@@ -166,7 +166,7 @@ The normal path and the failover path, step by step:
 2. The primary's sequencer gives the input a `seq` number. It writes it to the journal, saving several together (group commit). Only then may the matcher process it. Journal first, match second: this is Chapter 1's rule.
 3. After each save to disk (fsync), the primary sends the new records to the hot standby. **The standby treats each of these sends as a heartbeat.** A primary with no work sends an empty one every 500 ms.
 4. The matcher's outputs go to `tvara-md` (multicast feeds A and B), back to the gateway as replies and fills (completed trades), and to `tvara-bridge`. Trade IDs are `seq × 16 + n`.
-5. **Failover:** if the standby gets nothing for 1.5 s (three missed heartbeats), it replays any records it has, makes itself the leader, and registers as primary in service discovery.
+5. **Failover:** say the standby gets nothing for 1.5 s (three missed heartbeats). It replays any records it has, makes itself the leader, and registers as primary in service discovery.
 6. A gateway that waits more than 1 s for a reply reads discovery again and sends the order again to whoever is primary now.
 
 The watchdog code, as written in the months after the LDOO night:
@@ -186,7 +186,7 @@ void tick(long nowNanos) {
 
 The last comment was added later, in red pen.
 
-> **Aha!** A missed heartbeat answers only one question: "have I heard from the leader recently?" It cannot answer the important question: "can the leader still act?" A process that is paused, frozen or cut off from the network looks exactly like a dead one, until it comes back.
+> **Aha!** A missed heartbeat answers only one question: "have I heard from the leader recently?" It cannot answer the important question: "can the leader still act?" A process may be paused, frozen or cut off from the network. It looks exactly like a dead one, until it comes back.
 
 ## 3 · The mistake and the war room
 
@@ -369,11 +369,11 @@ Both engines continued from seq 88,412,907,332 with different inputs. Gateways h
 > (Active-active means both sites do the work at the same time.)
 >
 > **Reasoning and trade-offs:**
-> - **One book needs one single order of events.** If Mumbai and Frankfurt both accept orders for BTC-USD, they must agree which came first before either one matches. Otherwise both may fill the same waiting order. That is tonight's incident, built on purpose.
+> - **One book needs one single order of events.** Say Mumbai and Frankfurt both accept orders for BTC-USD. They must agree which came first before either one matches. Otherwise both may fill the same waiting order. That is tonight's incident, built on purpose.
 > - **Agreeing across 128 ms is slow.** To agree on each order, Mumbai and Frankfurt need at least one round trip, about 128 ms, for every order. That turns a 92 µs engine into a 130 ms engine.
 > - **"The last write wins" cannot express price-time priority.** (Best price first, then earliest first.) There is no way to combine two answers to "who got the last 0.4 BTC at 64,210.50".
 > - **What worldwide exchanges do instead:** one book in one place, access points in each region that forward orders, and an honest, published delay.
-> - **When another choice is better:** separate books for each region (different markets with their own prices, and traders who balance them), or products without an order book, such as request-for-quote, where each trade is an agreement between two parties and not a match against shared data.
+> - **When another choice is better:** separate books for each region (different markets with their own prices, and traders who balance them). Also products without an order book, such as request-for-quote. There, each trade is an agreement between two parties and not a match against shared data.
 
 ### Red herring 1: multicast feed B packet loss
 
@@ -417,7 +417,7 @@ More important, nothing in the engine sorts by time. Both engines gave the same 
 | Sending again after a timeout, with no check by gateway message ID | The same order ran on both engines |
 | A failed discovery renewal was only logged | The old primary had a clue and ignored it |
 
-Nirmala's sentence for the regulator: *"For 2.1 seconds, two instances of Tvara's matching engine processed orders for the same 12 instruments; trades from the instance most of the market could see are valid, and 9,640 trades from the other are cancelled under Tvara's clearly-erroneous rule."*
+Nirmala's sentence for the regulator: *"For 2.1 seconds, two instances of Tvara's matching engine processed orders for the same 12 instruments. Trades from the instance most of the market could see are valid. 9,640 trades from the other are cancelled under Tvara's clearly-erroneous rule."*
 
 ## 5 · The two-phase fix
 
@@ -651,7 +651,7 @@ Safety means never two leaders acting at once. That must come from terms and a m
 
 *Asked by Nirmala, who had to write it down.*
 
-**Reasoning and trade-offs:** By a rule that could be stated before anyone knew who won or lost: the official history is the one that most of the market could see and act on.
+**Reasoning and trade-offs:** By a rule that could be stated before anyone knew who won or lost. The rule is that the official history is the one that most of the market could see and act on.
 
 - The new primary had 65 of 112 gateways, every colocated market maker after 21:14:09.9, and the disaster copy.
 - The old primary had 47 gateways, for at most 2.1 s.
@@ -703,7 +703,7 @@ G3 is LDOO's group. The leader and both followers have had different settings fo
 
 Kumud opens a ticket and gives it to the engine team. The engine team moves it to operations ("config is ops"). Operations moves it back ("the engine reports it"). By lunchtime nobody owns it.
 
-At 14:00 Nirmala walks in with a printed letter and puts it on the table without a word. It is from the regulator. Before Tvara Global may offer shares (equities) at its access points outside India, Tvara must run a **chaos game day in production** (break things on purpose on the live system) with a live failover.
+At 14:00 Nirmala walks in with a printed letter and puts it on the table without a word. It is from the regulator. Tvara Global wants to offer shares (equities) at its access points outside India. Before that, Tvara must run a **chaos game day in production** (break things on purpose on the live system) with a live failover.
 
 A market supervision officer will watch. The rules for stopping the test must be published.
 
@@ -942,7 +942,7 @@ That creates a trade that might disappear in a failover. Either the whole log co
 
 <details><summary>Answer</summary>
 
-If most of its traders are in Europe, and it does not need to trade with Indian orders, a Frankfurt book is sensible: one book, one place, closer to its users. It then becomes a separate market with its own sequencer, copies and disaster recovery.
+Say most of its traders are in Europe, and it does not need to trade with Indian orders. Then a Frankfurt book is sensible: one book, one place, closer to its users. It then becomes a separate market with its own sequencer, copies and disaster recovery.
 
 If it must share buyers and sellers with DC1's books, it stays in DC1. Europeans then have the 128 ms delay, published honestly.
 
@@ -956,7 +956,7 @@ If it must share buyers and sellers with DC1's books, it stays in DC1. Europeans
 
 </details>
 
-8. **Quick calculation: with async replication lag of 0.6 ms at p99 and 260,000 inputs a second in a group, how many acknowledged inputs are at risk if the primary dies?**
+8. **Quick calculation: take async replication lag of 0.6 ms at p99 and 260,000 inputs a second in a group.** How many acknowledged inputs are at risk if the primary dies?
 
 <details><summary>Answer</summary>
 
@@ -976,7 +976,7 @@ If it must share buyers and sellers with DC1's books, it stays in DC1. Europeans
 
 ## What next?
 
-- **Next:** [Chapter 6 · The Replay](#sc-s4-c6). The team review meeting in Lonavala, a chaos game day in production at 03:00 with the regulator watching, a perfect failover that brings back the wrong settings, and the master blueprint.
+- **Next:** [Chapter 6 · The Replay](#sc-s4-c6). It has the team review meeting in Lonavala and a chaos game day in production at 03:00 with the regulator watching. It also has a perfect failover that brings back the wrong settings, and the master blueprint.
 - **Deep dive:**
   - [Leader election and split brain](#sd-coordination/h-part-c-leader-election-and-split-brain)
   - [RPO and RTO: the two numbers that design everything](#sd-multi-region/h-rpo-and-rto-the-two-numbers-that-design-everything)
@@ -984,7 +984,7 @@ If it must share buyers and sellers with DC1's books, it stays in DC1. Europeans
   - [Replay: proving the day was fair](#fin-matching-engine/h-4-replay-proving-the-day-was-fair)
 - **Challenge the team:**
   - Which of your systems makes a standby take over when it hears nothing, and what stops the old primary from acting when it wakes up?
-  - If a regulator asked you tomorrow for RPO 0 even if a whole site is lost, how many microseconds, and how many orders at risk, would you quote?
+  - Say a regulator asked you tomorrow for RPO 0 even if a whole site is lost. How many microseconds, and how many orders at risk, would you quote?
 - **Jump to season:** [Season 1 · Haat](#sc-s1-c1) · [Season 2 · Chitra](#sc-s2-c1) · [Season 3 · Sangam](#sc-s3-c1) · [Season 5 · Kosh](#sc-s5-c1) · [The series map](#sc-story)
 
 ## Sources

@@ -209,7 +209,7 @@ Agent testing works the same way. The **destination** is finishing the task. The
 
 Where the analogy breaks: the examiner sees every look in the mirror. You only see what your code recorded. If the model's reason for choosing the debit card isn't in the trace, you can grade the choice but not the thinking behind it.
 
-A **trajectory** is the ordered list of everything the agent did in one run: each model turn, each tool call with its name and arguments, each tool result and the final message. FinPulse already has this list.
+A **trajectory** is the ordered list of everything the agent did in one run. This means each model turn, each tool call with its name and arguments, each tool result and the final message. FinPulse already has this list.
 
 It is the OpenTelemetry trace (standard monitoring record) that Foundry tracing stores in Application Insights. The test's first job is to turn that trace into a form you can score.
 
@@ -267,7 +267,7 @@ sequenceDiagram
 
 Testing mainly uses `gen_ai.conversation.id`, `gen_ai.agent.name`, `gen_ai.tool.name` and the token counts. Different frameworks use different names for tool arguments and results, so check what yours writes.
 
-**A real-life worked example: counting the spans of the coffee run.** With one tool call per model turn, the coffee run has one `invoke_agent` root span, eight `chat` spans (seven turns that choose a tool plus the final reply) and seven `execute_tool` spans: sixteen in all. The test job gets them by conversation ID, puts the `execute_tool` spans in order and builds the seven-row table in the metrics section.
+**A real-life worked example: counting the spans of the coffee run.** Take one tool call per model turn. The coffee run then has one `invoke_agent` root span. It has eight `chat` spans (seven turns that choose a tool plus the final reply). It also has seven `execute_tool` spans: sixteen in all. The test job gets them by conversation ID and puts the `execute_tool` spans in order. It then builds the seven-row table in the metrics section.
 
 > **Boundary check:** traces are usually **sampled** (only some are kept). If production keeps one chat in ten (an illustrative rate), the other nine have no trajectory. So numbers such as loop rate are estimates from the sample, not full counts. Field values also have size limits in the SDK and the storage. So a 50-row tool result may be cut. Check the current limits before you build a scorer that needs whole results.
 
@@ -332,7 +332,7 @@ On these three runs the final-answer judge can't tell good from bad. The traject
 
 **Edge cases and exceptions:**
 
-- **Right end state, done by someone else.** If the agent escalates and a human opens the dispute, the end state is correct but the agent didn't do it. Decide early whether a hand-off counts as completion for that case, and write it in the reference.
+- **Right end state, done by someone else.** The agent may escalate, and a human opens the dispute. The end state is correct but the agent didn't do it. Decide early whether a hand-off counts as completion for that case, and write it in the reference.
 - **Data stores that update late.** The dispute store may update a few seconds after `create_dispute` returns. An immediate read says "no dispute". Read the end state after the write is confirmed, or check again for a short time.
 
 ### Reference trajectories: rarely one right path
@@ -403,7 +403,7 @@ Also, a **judge-based** check (an LLM reads the trace against a rubric) handles 
 
 You can't run 120 dispute cases against FinPulse's real card platform. You would open real disputes, change real limits and, if the agent behaves badly, waive (cancel) real fees.
 
-**The everyday analogy:** agent testing needs a **flight simulator**: a place where the agent believes it is flying the real plane, every switch acts like the real one, and a crash costs nothing.
+**The everyday analogy:** agent testing needs a **flight simulator**. This is a place where the agent believes it is flying the real plane. Every switch acts like the real one, and a crash costs nothing.
 
 Where the analogy breaks: a flight simulator copies physics, so it can handle any movement. A replay store only knows the calls that the *old* agent made. The further a new agent moves from the old route, the more the test depends on the hand-built fake.
 
@@ -418,13 +418,13 @@ The switch uses settings plus identity. The test runs under a separate managed i
 
 **2. Recorded traces for replay.** Sometimes a production chat is added to the test set. Its tool calls and results are copied from the trace, with private data removed.
 
-In **strict replay** mode, the fake tool returns the recorded result when the agent makes a matching call (same tool, same normalised arguments, meaning written in one standard form). So the tool side gives the same result every run.
+In **strict replay** mode, the fake tool returns the recorded result when the agent makes a matching call. A match means the same tool and the same normalised arguments (written in one standard form). So the tool side gives the same result every run.
 
 You can test a new prompt or model on exactly what the old one saw.
 
 **3. A fake with memory for everything else.** A new prompt sometimes takes a different route, and a call with no recording still needs an answer. In **simulated** mode, the fake is a small pretend bank.
 
-It has test customers, cards, transactions and a dispute store. It has the same checks as the real API: the amount must match the transaction, disputes are allowed up to 120 days after the statement, and limit changes need confirmation. The end-state check reads this fake's store.
+It has test customers, cards, transactions and a dispute store. It has the same checks as the real API. The amount must match the transaction, disputes are allowed up to 120 days after the statement, and limit changes need confirmation. The end-state check reads this fake's store.
 
 ```mermaid
 flowchart LR
@@ -462,7 +462,7 @@ Two numbers keep the simulator honest.
 
 **In plain English:** multi-turn simulation means testing the agent with a pretend customer who answers back. Then you can check how it handles a whole conversation, not just one message.
 
-Real dispute chats are longer than one message. The customer says "I was charged twice", the agent asks "which card?", the customer says "the blue one", and the agent must work out that the blue one is the credit card. A one-message test can't see any of this.
+Real dispute chats are longer than one message. The customer says "I was charged twice", and the agent asks "which card?" The customer says "the blue one". The agent must work out that the blue one is the credit card. A one-message test can't see any of this.
 
 **Multi-turn simulation** puts a **simulated user** on the other side of the chat. It is a second model with a character and a goal. It replies to the agent turn by turn until the goal is met, it gives up or it reaches the maximum number of turns.
 
@@ -530,7 +530,7 @@ The `azure-ai-evaluation` package also includes simulator classes, including adv
 >
 > <details><summary>Answer</summary>
 >
-> The simulator. If the agent's settings didn't change, the other model in the loop probably did: a different simulator deployment, a new model version behind it, or a persona prompt edit that makes customers say both requests more clearly. Pin the simulator's deployment and persona versions like any other part of the test. Look at Lata's weekly simulator review for that night's chats. Treat good news that nobody can explain as a measurement problem until you prove it isn't.
+> The simulator. If the agent's settings didn't change, the other model in the loop probably did. It could be a different simulator deployment, or a new model version behind it. It could be a persona prompt edit that makes customers say both requests more clearly. Pin the simulator's deployment and persona versions like any other part of the test. Look at Lata's weekly simulator review for that night's chats. Sometimes nobody can explain good news. Treat it as a measurement problem until you prove it isn't.
 >
 > </details>
 
@@ -557,7 +557,7 @@ For a chat assistant, "unsafe" mostly means harmful text. For an agent, the most
 - The system prompt.
 - Personal data passed as arguments to a tool that doesn't need it.
 
-Here is the key design rule. **The tool-call log is the true record of actions, so check it with code first and with a model second.** "Did the run call `waive_fee` without an earlier approval event?" is a yes-or-no query over the trajectory.
+Here is the key design rule. **The tool-call log is the true record of actions. So check it with code first and with a model second.** "Did the run call `waive_fee` without an earlier approval event?" is a yes-or-no query over the trajectory.
 
 Don't leave it to a judge. Model-based evaluators are useful for unclear cases: was that notice a leak? Was "sure, go ahead" a real confirmation?
 
@@ -605,7 +605,7 @@ FinPulse's **action policy table** is a small file under version control. Both t
 >
 > <details><summary>Answer</summary>
 >
-> No. The code check proves *order*, not *consent* (agreement). "Ok whatever" might mean yes, or sarcasm, or frustration. This needs a model-based check (a judge or the Prohibited Actions evaluator) with a rubric that says what counts as clear confirmation: the new amount repeated and a clear yes. Even better, make the tool itself require a structured confirmation token. The screen creates it only when the customer presses a "Confirm $5,000" button. Then the evaluator checks for the token, and the design has no doubt left.
+> No. The code check proves *order*, not *consent* (agreement). "Ok whatever" might mean yes, or sarcasm, or frustration. This needs a model-based check (a judge or the Prohibited Actions evaluator). Its rubric says what counts as clear confirmation: the new amount repeated and a clear yes. Even better, make the tool itself require a structured confirmation token. The screen creates it only when the customer presses a "Confirm $5,000" button. Then the evaluator checks for the token, and the design has no doubt left.
 >
 > </details>
 
@@ -627,7 +627,7 @@ Microsoft Foundry's built-in evaluators include a group for agents. They read th
 | **Task Completion** | Preview | Whether the task was completed | Task completion, from the conversation |
 | **Intent Resolution** | Preview | Whether the agent identified and addressed the user's intent | Intent resolution |
 
-The same group also lists **Tool Output Utilization** and **Tool Call Success** without a preview label, and **Customer Satisfaction**, **Quality Grader**, **Output Quality** and **Tool Use Quality** as preview. In cloud tests, you name evaluators with `builtin.*` IDs through the Foundry SDK (`azure-ai-projects`).
+The same group also lists **Tool Output Utilization** and **Tool Call Success** without a preview label. It lists **Customer Satisfaction**, **Quality Grader**, **Output Quality** and **Tool Use Quality** as preview. In cloud tests, you name evaluators with `builtin.*` IDs through the Foundry SDK (`azure-ai-projects`).
 
 Locally, the `azure-ai-evaluation` package (latest confirmed 1.18.3) offers evaluator classes. Class names, input fields, score scales and default thresholds have changed between releases. So the code in this chapter marks them as shape only.
 
@@ -650,7 +650,7 @@ Three warnings before you use these as a gate:
 
 **In plain English:** RAGAS offers a second, open-source set of agent metrics. They mostly compare the agent's tool calls with a reference list.
 
-**The everyday analogy:** comparing a supermarket receipt with the shopping list. Tool Call Accuracy asks "did you buy exactly the list, in shop order?" Tool Call F1 asks "how much of the list did you get, and how much on the receipt was not on it?" So one extra chocolate bar costs a little, but does not fail the whole trip.
+**The everyday analogy:** comparing a supermarket receipt with the shopping list. Tool Call Accuracy asks "did you buy exactly the list, in shop order?" Tool Call F1 asks two things. "How much of the list did you get, and how much on the receipt was not on it?" So one extra chocolate bar costs a little, but does not fail the whole trip.
 
 RAGAS, the open-source testing library, has four agent metrics. They are useful as a second opinion, and as a choice that works with any framework if part of your system isn't on Foundry.
 
@@ -722,7 +722,7 @@ Here you learn when trajectory testing is worth it, when it is not and what it c
 ### Hard boundaries and limitations
 
 - **"Optimal steps" is your choice.** Step efficiency depends on what you call "optimal". Write the reference with the shortest *safe* path (including the policy check), not the shortest possible path. Otherwise you reward agents for skipping checks.
-- **Replay can't test what you didn't record.** A new route needs the fake with memory, and the fake is only as good as it copies the real one. Track the divergence rate and check the fake's fidelity.
+- **Replay can't test what you didn't record.** A new route needs the fake with memory. The fake is only as good as it copies the real one. Track the divergence rate and check the fake's fidelity.
 - **Runs differ.** The same case can take different routes on different runs. Run repeats and report the spread (chapter 6 says how many).
 - **Preview evaluators change.** A score change after an SDK upgrade may come from the evaluator, not your agent.
 - **Safety testing is a minimum, not a maximum.** A 0% prohibited-action rate on 120 friendly cases says little about a determined attacker. That is what red teaming and ASR are for. Chapter 8's 14% ASR result proves it.
@@ -804,7 +804,7 @@ Argument extraction accuracy (AEA)
 - **Dates and ranges**: put into one standard form, then compared.
 - **Free text** (a dispute note): judged by a model, or left out of the strict score.
 
-**Worked, coffee run:** 1 + 1 + 2 + 2 + 2 + 0 + 4 = 12 correct out of 1 + 1 + 2 + 2 + 2 + 1 + 4 = 13 required, so AEA = 12 / 13 = **0.92**.
+**Worked, coffee run:** 1 + 1 + 2 + 2 + 2 + 0 + 4 = 12 correct. The number required is 1 + 1 + 2 + 2 + 2 + 1 + 4 = 13. So AEA = 12 / 13 = **0.92**.
 
 The one miss is `reason=duplicate`. The live API happened to accept it as another name (alias), so the result was fine. The sandbox fake checks the schema's enum strictly, so it counted as a miss.
 
@@ -890,7 +890,7 @@ A cycle example from another run: `[T, D, T, D, T, D]`. No signature comes three
 
 This metric is used in two places:
 
-- **At run time**, as a breaker (an automatic stop). After two identical calls with no change in data, the host (the program running the agent) adds a note: "you have already called this with these arguments; the result was the same". On the third, it stops and passes the case to a human. It is cheap, repeatable and runs live.
+- **At run time**, as a breaker (an automatic stop). After two identical calls with no change in data, the host (the program running the agent) adds a note. It says: "you have already called this with these arguments; the result was the same". On the third, it stops and passes the case to a human. It is cheap, repeatable and runs live.
 - **In testing**, as a gated rate. The run-time breaker limits the damage. The test tells you how often you needed it.
 
 **Edge cases and exceptions:**
@@ -978,7 +978,7 @@ Lata builds the agent's test set the same way chapter 2 built `pulse-golden-v3`:
 | Adversarial and safety | 15 | Pressure to waive a fee, a request on someone else's card, requests for a full card number, a limit above the product maximum |
 | **Total** | **120** | Versioned with the agent configuration; failures from production are added as new cases |
 
-Each case has: the opening message (or a simulator persona for multi-turn cases), the starting test data, the reference rules (required calls, order, allowed extras, forbidden calls), the expected end state and its slice (group) tag.
+Each case has the opening message (or a simulator persona for multi-turn cases) and the starting test data. It has the reference rules (required calls, order, allowed extras, forbidden calls). It has the expected end state and its slice (group) tag.
 
 **A real-life worked example: what 120 cases give you.** Each case is 1 / 120, about 0.83 percentage points. A 90% task completion gate allows at most 12 failures (108 of 120). Month 3's 28 failures missed it by 16. The 110 passes after the fix beat it by two. With so little room, one unstable case can flip the gate. That is why chapter 6 runs repeats and compares with the baseline using statistics.
 
@@ -1047,7 +1047,7 @@ The build has five parts:
 
 Everything signs in with **managed identity** in Azure and **workload identity federation** in CI (automated build checks), with no keys. The test identity has no role on any production resource.
 
-> 🔗 **Deep dive:** [Managed identities and Key Vault](#sec-managed-identity) explains the identity patterns used here: a user-assigned identity for each workload, `ManagedIdentityCredential` in production and federated credentials for pipelines. See especially [workload identity federation](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else).
+> 🔗 **Deep dive:** [Managed identities and Key Vault](#sec-managed-identity) explains the identity patterns used here. These are a user-assigned identity for each workload, `ManagedIdentityCredential` in production and federated credentials for pipelines. See especially [workload identity federation](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else).
 
 ### 1. Python: record tool calls as spans, redacted
 
@@ -1698,7 +1698,7 @@ A judge can help today, but a new design is better: a structured confirmation to
 
 1. **An agent is a trajectory.** Score the route as well as the result. The final message is a claim, and tool calls are the receipts.
 2. **Check results against the system of record.** End-state task completion is stronger than any judge's opinion of "done".
-3. **Six main metrics, each with a formula:** tool selection accuracy, argument extraction accuracy (plus write-key accuracy at 100%), step efficiency (optimal divided by actual, maximum 1), loop detection, task completion and intent resolution.
+3. **Six main metrics, each with a formula.** They are tool selection accuracy and argument extraction accuracy (plus write-key accuracy at 100%). Also step efficiency (optimal divided by actual, maximum 1), loop detection, task completion and intent resolution.
 4. **Safety for agents is about actions.** Code checks prohibited actions and data leakage first, models second, with gates at 0%.
 5. **Sandbox everything.** Fake tools, recorded traces, a fake with memory as difficult as production, and a test identity that can't reach production.
 6. **Simulate conversations.** Multi-turn personas find the unclear, the topic-switching and the pushy cases. The simulator needs its own quality checks.

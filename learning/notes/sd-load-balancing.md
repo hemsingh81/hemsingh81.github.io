@@ -504,7 +504,7 @@ flowchart TB
 
 One load balancer machine is also a single point of failure. The answers:
 
-- **Active-passive pair** with a floating IP (an address that can move; common in your own datacentre): one handles traffic, and the other takes the IP if it dies.
+- **Active-passive pair** with a floating IP: one handles traffic, and the other takes the IP if it dies. A floating IP is an address that can move; it is common in your own datacentre.
 - **Active-active with DNS or anycast**: several balancer copies all work. Routing or DNS shares clients between them.
 - **Managed, zone-redundant services** (Azure Load Balancer Standard, Application Gateway v2, Front Door): Azure runs many machines behind one address, spread across availability zones. So you rarely think about it on Azure. But where there is a choice, **choose the zone-redundant option**.
 
@@ -1001,7 +1001,7 @@ Re-encryption. The gateway must read requests for routing and WAF, and every ste
 
 - **Never have only one** of anything that the user waits on. Start with a load balancer and at least three servers across zones.
 - **L4** shares connections and works for any protocol. **L7** reads requests, so it can route, use a WAF and share each request. HTTP/2 and gRPC need L7 or client-side balancing.
-- **Algorithms matter**: round robin for short, similar requests; **least connections** for long-lived ones; **power of two choices** as a very good default; **consistent hashing** to keep a key on one server.
+- **Algorithms matter**: use round robin for short, similar requests, and **least connections** for long-lived ones. Use **power of two choices** as a very good default, and **consistent hashing** to keep a key on one server.
 - **Readiness checks** must be local, or a short problem in a shared service becomes a full outage. Drain connections on every release.
 - **TLS**: encrypt again from end to end, keep certificates in Key Vault with automatic renewal, and alert before expiry.
 - On Azure: **Front Door** for global HTTP, **Application Gateway** (or Application Gateway for Containers) for regional L7, **Load Balancer** for L4, **API Management** for API policies.
@@ -1019,4 +1019,7 @@ Re-encryption. The gateway must read requests for routing and WAF, and every ste
 - Martin Kleppmann, *Designing Data-Intensive Applications* (O'Reilly).
 - Alex Xu, *System Design Interview*, volumes 1 and 2.
 - Google, *Site Reliability Engineering*: "Load Balancing at the Frontend" and "Load Balancing in the Datacenter".
-- Microsoft Learn: "What is Azure Load Balancer?", "Azure Load Balancer distribution modes", "Cross-region load balancer", "What is Azure Application Gateway v2?", "Application Gateway health monitoring", "What is Application Gateway for Containers?", "Load-balancing options" (Azure Architecture Center), "YARP: load balancing and health checks", "Health checks in ASP.NET Core".
+- Microsoft Learn:
+  "What is Azure Load Balancer?", "Azure Load Balancer distribution modes", "Cross-region load balancer",
+  "What is Azure Application Gateway v2?", "Application Gateway health monitoring", "What is Application Gateway for Containers?",
+  "Load-balancing options" (Azure Architecture Center), "YARP: load balancing and health checks", "Health checks in ASP.NET Core".

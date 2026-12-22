@@ -320,7 +320,7 @@ sequenceDiagram
 - The approval waits all night. Your workflow must **pause and resume** from saved state. It must not keep a request open.
 - The newest GPT-6.x models fail on Chat Completions whenever `tools` is sent. If your agent client uses Chat Completions, choose a model that accepts tools there, or move to the Responses API ([reasoning-model rules](#azure-api-calls/h-reasoning-model-rules-as-of-december-2026)). Test tools again after **every** model change.
 
-**Stretch goals:** a **Copilot Studio** screen for staff that calls your agent; a second "triage" (sorting) agent on a small model that sends tickets to the right place before the main agent runs.
+**Stretch goals:** a **Copilot Studio** screen for staff that calls your agent. Also a second "triage" (sorting) agent on a small model. It sends tickets to the right place before the main agent runs.
 
 **The everyday analogy:** a junior bank clerk fills in the refund form, attaches the evidence and puts it in the manager's tray. The clerk cannot sign. The manager signs a **different** form that the clerk never touches.
 
@@ -692,7 +692,7 @@ Go and beat the boss. Then build the next one.
 
 > **Try this yourself:** before you close this page, open your calendar and book four 90-minute sessions, one each week, for the 30-day plan. A plan in your calendar is better than a plan in your head.
 
-> **Go deeper:** every level of this challenge has a detailed page behind it: [project types](#azure-project-types), [calling the model](#azure-api-calls), [prompts](#azure-prompt-engineering), [tokens and cost](#azure-tokens-cost), [models](#azure-models), [embeddings](#azure-embeddings), [semantic search](#azure-semantic-search) and [RAG patterns](#azure-rag-patterns).
+> **Go deeper:** every level of this challenge has a detailed page behind it. See [project types](#azure-project-types), [calling the model](#azure-api-calls) and [prompts](#azure-prompt-engineering). See [tokens and cost](#azure-tokens-cost), [models](#azure-models) and [embeddings](#azure-embeddings). See [semantic search](#azure-semantic-search) and [RAG patterns](#azure-rag-patterns).
 
 ## Mini-challenges
 

@@ -953,7 +953,7 @@ The break-even start is 85% × 24 ÷ 40 = **51%**. A game day that switches off 
 
 <details><summary>Answer</summary>
 
-With the 5-minute check, an extra sale just after a mark can wait up to 5 minutes for the window to close, plus up to 5 minutes for the next run. Worst case about 10 minutes: 35 × 10 = **350** orders.
+With the 5-minute check, an extra sale just after a mark can wait up to 5 minutes for the window to close. It can then wait up to 5 minutes for the next run. Worst case about 10 minutes: 35 × 10 = **350** orders.
 
 If the check saw orders right up to its run time, the worst case would be 35 × 5 = **175**. Game day's 6-minute gap gave **212**.
 

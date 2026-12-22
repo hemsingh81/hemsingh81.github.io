@@ -50,7 +50,7 @@ This chapter is about the choices that basic tutorials leave out:
 | Event | A message that says something happened |
 | Correlation ID | One ID that follows a request across services |
 
-> **Related tracks:** [Finance Domain: Ch 1 · How money actually moves: payment rails, clearing and settlement](#fin-payments); [Finance Domain: Ch 9 · Pre-trade risk, post-trade settlement and market protections](#fin-risk-settlement).
+> **Related tracks:** [Finance Domain: Ch 1 · How money actually moves: payment rails, clearing and settlement](#fin-payments). Also see [Finance Domain: Ch 9 · Pre-trade risk, post-trade settlement and market protections](#fin-risk-settlement).
 
 ## The architectural crisis
 
@@ -198,7 +198,7 @@ Their idea was simple and bold:
 
 Thirty years later, microservices found the idea again, for a different reason. The problem is not that locks last too long. The problem is that **there is no shared database to lock at all**.
 
-> 🔗 **Deep dive:** [Services · Ch 5 · Idempotency, retries and sagas — Transactions: from ACID to sagas](#services-resilience/h-transactions-from-acid-to-sagas) and [Services · Ch 5 · Idempotency, retries and sagas — The Saga pattern](#services-resilience/h-the-saga-pattern) cover the basics: why two-phase commit is not used across services, and what a compensation is. This chapter expects you to know them. It goes into design choices and limits.
+> 🔗 **Deep dive:** For the basics, see [Services · Ch 5 · Idempotency, retries and sagas — Transactions: from ACID to sagas](#services-resilience/h-transactions-from-acid-to-sagas) and [Services · Ch 5 · Idempotency, retries and sagas — The Saga pattern](#services-resilience/h-the-saga-pattern). They explain why two-phase commit is not used across services, and what a compensation is. This chapter expects you to know them. It goes into design choices and limits.
 
 **An everyday comparison: planning a trade conference.** You do these things:
 
@@ -247,7 +247,7 @@ sequenceDiagram
   Note over P: Never called, so nothing to refund
 ```
 
-**What a saga gives you, and what it takes away.** Database people describe transactions with **ACID**: atomic (all or nothing), consistent (rules stay true), isolated (hidden until finished), durable (saved for good). A saga keeps three of the four, in a weaker form:
+**What a saga gives you, and what it takes away.** Database people describe transactions with **ACID**. This means atomic (all or nothing), consistent (rules stay true), isolated (hidden until finished) and durable (saved for good). A saga keeps three of the four, in a weaker form:
 
 | Property | Single database transaction | Saga |
 |---|---|---|
@@ -339,7 +339,7 @@ Before you choose choreography or orchestration, every participant needs the sam
 4. Return a **business result** ("reserved" or "rejected because…"). Business answers are results, not exceptions. Only technical failures throw an exception, and only technical failures are retried.
 5. Save the reply under the idempotency key in the **same** transaction.
 
-> 🔗 **Deep dive:** [Services · Ch 5 · Idempotency, retries and sagas — How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works) and [Messaging · Ch 2 · Delivery, ordering and idempotency — The rules for idempotency keys](#messaging-delivery/h-the-rules-for-idempotency-keys) cover idempotency keys and the inbox table. Here we only use them.
+> 🔗 **Deep dive:** To learn about idempotency keys and the inbox table, see [Services · Ch 5 · Idempotency, retries and sagas — How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works). Also see [Messaging · Ch 2 · Delivery, ordering and idempotency — The rules for idempotency keys](#messaging-delivery/h-the-rules-for-idempotency-keys). Here we only use them.
 
 The messages are small records. Every saga message carries the same three IDs:
 
@@ -802,7 +802,7 @@ sequenceDiagram
   O-->>B: status Confirmed
 ```
 
-> 🔗 **Deep dive:** [Services · Ch 5 · Idempotency, retries and sagas — Step 7: the checkout saga with Durable Functions](#services-resilience/h-step-7-the-checkout-saga-with-durable-functions) and [Messaging · Ch 8 · Poison messages, DLQs and sagas — 7. The checkout saga with Durable Functions](#messaging-failures/h-7-the-checkout-saga-with-durable-functions) already build a first Durable Functions checkout (a stack of compensations, a timer and an outside event). The code below goes further:
+> 🔗 **Deep dive:** [Services · Ch 5 · Idempotency, retries and sagas — Step 7: the checkout saga with Durable Functions](#services-resilience/h-step-7-the-checkout-saga-with-durable-functions) already builds a first Durable Functions checkout. So does [Messaging · Ch 8 · Poison messages, DLQs and sagas — 7. The checkout saga with Durable Functions](#messaging-failures/h-7-the-checkout-saga-with-durable-functions). That checkout has a stack of compensations, a timer and an outside event. The code below goes further:
 >
 > - compensations stored as data;
 > - a separate compensation orchestration;
@@ -1371,7 +1371,7 @@ flowchart TB
 - A compensation is a **business process**. Finance must approve what "undo a captured card payment" means, including who pays the fee.
 - Compensations are where **idempotency** matters most. A half-finished compensation will run again, often because a person clicks "retry" on a parked message.
 
-> 🔗 **Deep dive:** [Messaging · Ch 8 · Poison messages, DLQs and sagas — The compensation that failed](#messaging-failures/h-the-compensation-that-failed) tells about a payment provider's void endpoint being down during compensation, and the parking queue that came from it. [Services · Ch 5 · Idempotency, retries and sagas — Step 10: reconciliation, the safety net](#services-resilience/h-step-10-reconciliation-the-safety-net) covers reconciliation as the last safety net.
+> 🔗 **Deep dive:** In one story, a payment provider's void endpoint was down during compensation. That led to the parking queue. To read it, see [Messaging · Ch 8 · Poison messages, DLQs and sagas — The compensation that failed](#messaging-failures/h-the-compensation-that-failed). For reconciliation as the last safety net, see [Services · Ch 5 · Idempotency, retries and sagas — Step 10: reconciliation, the safety net](#services-resilience/h-step-10-reconciliation-the-safety-net).
 
 > **Boundary check:** If you cannot write the compensation in one sentence that finance agrees with, the step cannot be compensated yet. Change the design of the step before you write code.
 
@@ -1551,7 +1551,7 @@ flowchart LR
   COMP --> PIV --> RETR
 ```
 
-> 🔗 **Deep dive:** [Messaging · Ch 8 · Poison messages, DLQs and sagas — Sagas: when one business action spans many services](#messaging-failures/h-sagas-when-one-business-action-spans-many-services) introduces the basic table of three types. Below is how to *choose* the type, and what to do about isolation.
+> 🔗 **Deep dive:** For the basic table of three types, see [Messaging · Ch 8 · Poison messages, DLQs and sagas — Sagas: when one business action spans many services](#messaging-failures/h-sagas-when-one-business-action-spans-many-services). Below is how to *choose* the type, and what to do about isolation.
 
 Three ideas that the basic table does not say:
 
@@ -1678,7 +1678,7 @@ quadrantChart
 | Cope with requests out of order | Not needed: one ordered log | **Version file** |
 | Run the risky cases one at a time | `SERIALIZABLE`, at a cost | **By value**: send them through a slower, safer path |
 
-> 🔗 **Deep dive:** [System Design · Ch 7 · CAP, PACELC and consistency models — Isolation levels are not consistency models](#sd-consistency/h-isolation-levels-are-not-consistency-models) explains why database isolation levels are different from distributed consistency models.
+> 🔗 **Deep dive:** Database isolation levels are different from distributed consistency models. To learn why, see [System Design · Ch 7 · CAP, PACELC and consistency models — Isolation levels are not consistency models](#sd-consistency/h-isolation-levels-are-not-consistency-models).
 
 ### Azure and C# implementation
 
@@ -1805,7 +1805,7 @@ COMMIT;
 
 The team then moved the write into these two statements. So no saga ever reads, changes and writes back a shared balance.
 
-> 🔗 **Deep dive:** [System Design · Ch 7 · CAP, PACELC and consistency models — Drop stock: a strongly consistent conditional decrement in Azure SQL](#sd-consistency/h-drop-stock-a-strongly-consistent-conditional-decrement-in-azure-sql) covers the "check and change in one conditional statement" method. [System Design · Ch 7 · CAP, PACELC and consistency models — Optimistic concurrency with ETags: no lost updates](#sd-consistency/h-optimistic-concurrency-with-etags-no-lost-updates) covers optimistic concurrency.
+> 🔗 **Deep dive:** For the "check and change in one conditional statement" method, see [System Design · Ch 7 · CAP, PACELC and consistency models — Drop stock: a strongly consistent conditional decrement in Azure SQL](#sd-consistency/h-drop-stock-a-strongly-consistent-conditional-decrement-in-azure-sql). For optimistic concurrency, see [System Design · Ch 7 · CAP, PACELC and consistency models — Optimistic concurrency with ETags: no lost updates](#sd-consistency/h-optimistic-concurrency-with-etags-no-lost-updates).
 
 **3. By value, as a setting.** The approval limit is not written into the orchestrator code. Credit decides it for each buyer, and the checkout request carries the answer:
 
@@ -1934,7 +1934,7 @@ These stories show how sagas fail in real use. Each one has a lesson you can reu
 Practise these interview questions. Give your own answer before you read the model one.
 
 **What did the 1987 *Sagas* paper propose, and why does it matter for microservices?**
-Split a long transaction into a list of short ones, each with a compensating transaction. Promise that either all of them run, or the first part runs and then its compensations run in reverse. It was made for one database, to avoid long locks. Microservices use it again because there is no shared database at all. More basics are in the [junior and mid-level interview bank](#dp-interview-junior).
+Split a long transaction into a list of short ones, each with a compensating transaction. Promise one of two results. Either all of them run, or the first part runs and then its compensations run in reverse. It was made for one database, to avoid long locks. Microservices use it again because there is no shared database at all. For more basics, see the [junior and mid-level interview bank](#dp-interview-junior).
 
 **Choreography or orchestration for a five-service checkout with a human approval step?**
 Orchestration. Five participants, money, a deadline and a choice in the flow all need one owner and one definition that people can read. Choreograph only the retriable spread of events after the pivot. The follow-up questions (versions of running sagas, the risk of a god orchestrator) are in the [senior interview bank](#dp-interview-senior). The classic version is [Services · Senior Q27](#services-interview-senior/h-q27-saga-choreography-vs-orchestration-and-how-does-compensation-work).
@@ -1943,7 +1943,7 @@ Orchestration. Five participants, money, a deadline and a choice in the flow all
 It is the go or no-go step: after it succeeds, the saga must finish. Put it after every step that is likely to fail, so failures stay cheap. For card payments, authorise early and capture as the pivot.
 
 **Sagas aren't isolated. Name two anomalies and how you'd counter them.**
-A dirty read (reading a credit hold that is released later) and a lost update (a compensation that overwrites a change made at the same time). Protect against them with a semantic lock on the order, commutative updates on balances, and reading the version again before final writes. See the [senior interview bank](#dp-interview-senior).
+One is a dirty read (reading a credit hold that is released later). The other is a lost update (a compensation that overwrites a change made at the same time). To protect against them, use a semantic lock on the order and commutative updates on balances. Also read the version again before final writes. See the [senior interview bank](#dp-interview-senior).
 
 **When is a saga the wrong answer?**
 It is wrong when the data is in one database (use a local transaction). It is wrong when a rule must be true at every moment (keep it in one aggregate). It is wrong when two services always change together (move the boundary). The architecture-review version is in the [principal interview bank](#dp-interview-principal). A full design for "exactly once across services" is in [System Design · Tier 3 Q50](#sd-interview-tier3/h-q50-design-workflows-across-services-that-behave-exactly-once-for-example-a-drop-purchase-reserve-stock-charge-create-order-notify-even-though-networks-retry-and-messages-duplicate).

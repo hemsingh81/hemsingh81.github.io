@@ -1115,7 +1115,7 @@ One replica per shard doubles this to about 1.34 TB of RAM. That is why only use
   - [A full mock interview: trending hashtags](#sd-interview-framework/h-a-full-mock-interview-pulsestream-s-trending-hashtags)
 - **Challenge the team:**
   - Sangam's block design fails closed when `graph-svc` is down, so nobody can reply. Which other features in your own system should fail closed, and which would you dare to fail open (allow by default)?
-  - If you had to give `safety-events` a strict priority over every other topic on the same brokers (Kafka servers), how would you do it without a second Kafka cluster?
+  - Say you had to give `safety-events` a strict priority over every other topic on the same brokers (Kafka servers). How would you do it without a second Kafka cluster?
 - **Jump to season:** [Season 1 · Haat](#sc-s1-c1) · [Season 2 · Chitra](#sc-s2-c1) · [Season 4 · Tvara Exchange](#sc-s4-c1) · [Season 5 · Kosh](#sc-s5-c1) · [The series map](#sc-story)
 
 ## Sources

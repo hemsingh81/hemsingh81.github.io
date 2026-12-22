@@ -365,7 +365,7 @@ Three months later, one query on 5030 tells Vishwanath what cashback cost.
 **Edge cases and exceptions:**
 
 - **Suspense (2900) is only a waiting place.** Every item needs an owner and an age. A suspense balance that only grows will slowly become another $14,000.
-- **Sub-ledger and control account (the total account) must match.** If the customer accounts do not add up to the 2010 total, something was recorded directly in the control account. Block this in code.
+- **Sub-ledger and control account (the total account) must match.** If the customer accounts do not add up to the 2010 total, someone recorded something directly in the control account. Block this in code.
 
 ### Journal vs ledger
 
@@ -399,7 +399,7 @@ At breaks, the scorers check that runs by batters plus extra runs equal the team
 **A worked example.** A sends B $40.00 (T1), then takes out $200.00 with the $1.50 fee (T2), as in movements 3 and 4 below.
 
 - The journal shows T1's two lines, then T2's three.
-- The ledger groups the same five lines by account: A has two debits ($40.00 and $201.50), B has one credit ($40.00), the bank one credit ($200.00), fee revenue one credit ($1.50).
+- The ledger groups the same five lines by account. A has two debits ($40.00 and $201.50) and B has one credit ($40.00). The bank has one credit ($200.00), and fee revenue has one credit ($1.50).
 - Debits are $241.50 and credits are $241.50.
 
 In the database it is one `ledger_entry` table, seen with `GROUP BY transaction_id` or `GROUP BY account_id`.
@@ -600,7 +600,7 @@ ApexWealth's hold is in the same database as the balance. So the money check and
 
 **In plain English:** once money is written down, it stays written down. To fix a mistake, add one line that cancels it and one line that does it right. Later readers can see the whole story.
 
-The rule has no exceptions: **never UPDATE and never DELETE journal transactions or entries.** Not by the application, not by support, and not by a DBA (database administrator) fixing a bug.
+The rule has no exceptions: **never UPDATE and never DELETE journal transactions or entries.** The application must not do it. Support must not do it. A DBA (database administrator) fixing a bug must not do it.
 
 Why so strict? An edit destroys proof. If an entry can change, the ledger cannot show what was true yesterday.
 
@@ -707,7 +707,7 @@ The example is not perfect: a cash box has one currency. A ledger has yen, dolla
 - **Calculate** with **`decimal`** when you need fractions: fee rates, FX rates, interest. .NET `decimal` is a 128-bit type. It stores a 96-bit integer scaled by a power of ten, with **28–29 significant digits**. It stores 0.1 exactly. It has **no NaN or Infinity**, so dividing by zero throws an error instead of silently giving a bad value.
 - **Change** from `decimal` back to minor units **once**, with a named rounding mode.
 
-In APIs and messages, send amounts in one of two ways: integer minor units with the currency, or a decimal **text** with exactly the currency's number of decimal places (as ISO 20022 does). Never send a JSON number that a client might read as a float.
+In APIs and messages, send amounts in one of two ways. Use integer minor units with the currency. Or use a decimal **text** with exactly the currency's number of decimal places (as ISO 20022 does). Never send a JSON number that a client might read as a float.
 
 #### ISO 4217: how many minor units?
 

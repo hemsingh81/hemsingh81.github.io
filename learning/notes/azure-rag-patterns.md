@@ -31,7 +31,7 @@ After reading this page, you'll be able to:
 
 The golden rule never changes: **add a pattern only when a measured problem asks for it.**
 
-> **Related tracks:** [RAG and LLM Applications: Ch 8 · Agentic RAG, corrective RAG, Self-RAG and GraphRAG](#rag-agentic-graphrag); [RAG and LLM Applications: Ch 5 · Chunking strategies and metadata enrichment](#rag-chunking).
+> **Related tracks:** Read [RAG and LLM Applications: Ch 8 · Agentic RAG, corrective RAG, Self-RAG and GraphRAG](#rag-agentic-graphrag). Also read [RAG and LLM Applications: Ch 5 · Chunking strategies and metadata enrichment](#rag-chunking).
 
 ## Words you need
 
@@ -96,7 +96,7 @@ Keep this picture in mind as you read. When something goes wrong, first ask **wh
 
 This is the simplest form of RAG. Know it first, because every other pattern fixes one of its weak points.
 
-Naive RAG is the textbook version, close to the original RAG paper: **embed the question, get the top k chunks by vector similarity, put them in the prompt, generate.**
+Naive RAG is the textbook version, close to the original RAG paper. It works like this: **embed the question, get the top k chunks by vector similarity, put them in the prompt, generate.**
 
 ```mermaid
 flowchart TB
@@ -166,7 +166,7 @@ def rewrite(question: str) -> str:
 
 **Edge cases and exceptions:**
 
-- **The rewriter answers instead of rewriting.** "filter how often" comes back as "Every 6 months." Keep "output only the query" in the prompt, limit `max_tokens`, and reject output that does not look like a query.
+- **The rewriter answers instead of rewriting.** "filter how often" comes back as "Every 6 months." Keep "output only the query" in the prompt and limit `max_tokens`. Reject output that does not look like a query.
 - **The language is lost.** If a German message is rewritten in English, you lose the German keyword search. Keep the original language, or search both ([Part 10](#azure-rag-patterns/h-part-10-rag-in-many-languages)).
 
 ### 2. Multi-query and RAG-Fusion
@@ -273,7 +273,7 @@ def hyde_retrieve(question: str, user_groups: list[str]) -> list[dict]:
 
 **The idea:** some questions are too specific to match anything. Ask the model for the **more general question behind it**. Search for both, and give the model both sets of results. This comes from Zheng et al.'s "Take a Step Back" work.
 
-*"Can I run my AirPure 300 in a bathroom while I shower?"* steps back to *"AirPure 300 operating conditions: humidity and water exposure limits."* The manual has a section for the general question, not for the specific one.
+*"Can I run my AirPure 300 in a bathroom while I shower?"* steps back to a general question. It is *"AirPure 300 operating conditions: humidity and water exposure limits."* The manual has a section for the general question, not for the specific one.
 
 | | |
 |---|---|
@@ -387,7 +387,7 @@ flowchart TB
 
 > **Boundary check:** self-query helps only when your chunks have clean labels. If half the documents have no `product` field, the filter hides them without telling anyone. Check how many documents have each field before you switch it on.
 
-> **Mini-challenge:** choose the first pattern for each message: (a) "filtr chnage 3oo??", (b) "Is the Mini cheaper to run than the 300, and is it quieter?", (c) "Can I use it in a caravan?", (d) "warranty terms for the AirPure Mini".
+> **Mini-challenge:** choose the first pattern for each message. (a) "filtr chnage 3oo??" (b) "Is the Mini cheaper to run than the 300, and is it quieter?" (c) "Can I use it in a caravan?" (d) "warranty terms for the AirPure Mini".
 
 <details><summary>Answer</summary>
 
@@ -488,7 +488,7 @@ def contextualise(doc_text: str, chunk_text: str) -> str:
 | **Cost** | One small-model call **per chunk at ingestion**, then nothing extra per question |
 | **Measure** | Recall@5 before and after, on the same test set. Build a **new index with a version number** to compare |
 
-**Worked example:** the chunk *"It is covered for 2 years"* is embedded together with *"From the AirPure 500 manual, Warranty section: the motor warranty, separate from the 30-day replacement window."* Now "how long is the AirPure 500 motor warranty?" finds it. "AirPure 300 warranty" no longer finds it, because the added text names another product.
+**Worked example:** take the chunk *"It is covered for 2 years"*. It is embedded together with a second text. *"From the AirPure 500 manual, Warranty section: the motor warranty, separate from the 30-day replacement window."* Now "how long is the AirPure 500 motor warranty?" finds it. "AirPure 300 warranty" no longer finds it, because the added text names another product.
 
 > **Boundary check:** the whole document must fit in that call. For a 300-page manual, send the section, not the document. The added text is written by a model, so check some of it by hand. A wrong sentence labels a chunk wrongly until you index again.
 
@@ -725,7 +725,7 @@ Conversational RAG also needs these:
 - **Keep summaries, not full chats.** Keep the last few turns word for word, and a short summary of the older ones. Do not put 40 turns into every prompt.
 - **Search again on every turn** with the standalone question. Old sources become useless as the topic changes.
 - **Notice a topic change.** If the standalone question is about something new, drop the old sources completely.
-- **Limits come from the session:** the customer's identity and access to orders come from the login, not from anything said in the chat ([Chapter 4](#azure-agents) covers chat limits and passing to a person).
+- **Limits come from the session.** The customer's identity and access to orders come from the login. They do not come from anything said in the chat. [Chapter 4](#azure-agents) covers chat limits and passing to a person.
 
 | | |
 |---|---|
@@ -1195,7 +1195,7 @@ Different users may need different answers and may see different documents. Keep
 
 People often mix up two different ideas:
 
-- **Permission-aware RAG** (security): *what may this user see?* [Chapter 3](#azure-rag-search) covers it in depth: `access_groups` on every chunk, filters built from the **session**, and a test that fails if a customer ever sees a staff chunk. Azure AI Search's built-in **document-level access control** with Microsoft Entra permissions is still growing. Check which parts are GA before you rely on it, and keep your own test in any case.
+- **Permission-aware RAG** (security): *what may this user see?* [Chapter 3](#azure-rag-search) covers it in depth. It needs `access_groups` on every chunk and filters built from the **session**. It also needs a test that fails if a customer ever sees a staff chunk. Azure AI Search has built-in **document-level access control** with Microsoft Entra permissions. It is still growing. Check which parts are GA before you rely on it, and keep your own test in any case.
 - **Personalised RAG** (usefulness): *what is most useful for this user?* Boost chunks for the **products the customer owns**, their **country's** policies, their **language** or their **support level**. Use filters for strict rules ("only policies for Germany"). Use **scoring profiles** or query-time boosting for preferences ("prefer the AirPure 300 manual").
 
 > **Aha!** Permissions are a **wall**. A chunk outside the wall must never be found, however useful it is. Personalisation is a **tilt** (a small lean in one direction). It moves results up or down but never goes over the wall. Build the wall in the filter and the tilt in the ranking. Never let the model touch the wall.
@@ -1434,7 +1434,7 @@ flowchart TB
 | Answers are out of date | Slow ingestion | Run it more often, update on events | APIs as tools, web grounding |
 | Bills are too high | Too many tokens per question | Fewer chunks, compression, small models for helper steps | Prompt caching, review agent rounds |
 
-> **Watch out!** The most common mistake is to **pile up patterns**: rewrite + HyDE + multi-query + decomposition + CRAG + agentic, all at once, because each sounded good. Delay becomes three times longer, cost four times higher, and nobody can tell which part helped. **One pattern, one measurement, one decision.** Keep a change log ([Chapter 6](#azure-production)).
+> **Watch out!** The most common mistake is to **pile up patterns**. A team adds rewrite + HyDE + multi-query + decomposition + CRAG + agentic, all at once, because each sounded good. Delay becomes three times longer and cost four times higher. Nobody can tell which part helped. **One pattern, one measurement, one decision.** Keep a change log ([Chapter 6](#azure-production)).
 
 > **Mini-challenge:** the test shows "the wrong product's manual is found" on 12% of questions and "typos fail" on 3%. You have time for one change this sprint. Which one, and what do you measure?
 
@@ -1509,7 +1509,7 @@ Most of the quality came from this stage. Most teams should spend their first we
 
 The team also saw that chunks from the AirPure 300 and 500 manuals were mixed up. So they added **contextual chunk headers**. Indexing again into `airpure-kb-v3` with headers improved the "right product" rate. So v3 became live, and v2 stayed so they could go back.
 
-**Stage 4 · Agentic with Foundry IQ.** Customers kept asking questions with several parts ("Is it covered, how do I send it back, and will I get the new model?").
+**Stage 4 · Agentic with Foundry IQ.** Customers kept asking questions with several parts. One example is "Is it covered, how do I send it back, and will I get the new model?".
 
 - The team moved search to a **Foundry IQ knowledge base** over the old index and the returns-policy folder in Blob Storage.
 - They used the GA extractive retrieval and kept **their own** answer writing and citation check.

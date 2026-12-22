@@ -28,9 +28,9 @@ That one change gives you:
 
 It costs you features for single messages: TTL, priority, scheduling and a built-in dead-letter queue.
 
-On Azure you can get the log in three ways: **Event Hubs** (Kafka protocol as a managed service), **Confluent Cloud** (full Kafka, managed), or **Strimzi on AKS** (full Kafka, that you run). This chapter teaches the log well. Then it shows you how to choose, and how not to get night-time alerts from it.
+On Azure you can get the log in three ways. **Event Hubs** gives the Kafka protocol as a managed service. **Confluent Cloud** is full Kafka, managed. **Strimzi on AKS** is full Kafka that you run. This chapter teaches the log well. Then it shows you how to choose, and how not to get night-time alerts from it.
 
-> **Related tracks:** [Data Engineering: Ch 5 · Delta Lake, Unity Catalog and streaming pipelines](#de-delta-streaming); [Data Engineering: Ch 2 · Connecting operational databases safely: watermarks, CDC and integration runtimes](#de-oltp-ingestion).
+> **Related tracks:** [Data Engineering: Ch 5 · Delta Lake, Unity Catalog and streaming pipelines](#de-delta-streaming). Also [Data Engineering: Ch 2 · Connecting operational databases safely: watermarks, CDC and integration runtimes](#de-oltp-ingestion).
 
 ## Words you need
 
@@ -58,7 +58,7 @@ This incident shows a need that a normal queue can't meet: going back to read pa
 
 Meghna Joshi had worked at QuickCart for exactly eleven working days when the recommendations became strange.
 
-"Customers who bought this 4K monitor also bought… a garden hose, a baby monitor and forty-seven HDMI cables?" Naina Oberoi read the support ticket aloud in the war room (the incident meeting room). Then she turned her laptop, so everyone could see the product page. "That is on the homepage. In the EU. Right now."
+Naina Oberoi read the support ticket aloud in the war room (the incident meeting room). "Customers who bought this 4K monitor also bought… a garden hose, a baby monitor and forty-seven HDMI cables?" Then she turned her laptop, so everyone could see the product page. "That is on the homepage. In the EU. Right now."
 
 The **Recommendations** service looked simple. It listened to `OrderPlaced`, `ProductViewed` and `InventoryChanged` events on Service Bus topics. A small projector (code that builds a view from events) turned them into a read model.
 
@@ -407,7 +407,7 @@ Kafka has real transactions. A producer can write to several partitions **and** 
 
 That gives **exactly-once processing from Kafka to Kafka**. You read from `orders.v1`, calculate, write to `payments.v1` and save the offset as one unit.
 
-The limit is clear: **a Kafka transaction does not include your database, an HTTP call or an email.** When anything outside Kafka takes part, you are back to at-least-once plus idempotency. Some teams read "exactly-once semantics" on a slide and think it covers their SQL write. They learn this in an expensive way.
+The limit is clear: **a Kafka transaction does not include your database, an HTTP call or an email.** When anything outside Kafka takes part, you are back to at-least-once plus idempotency. Some teams read "exactly-once semantics" on a slide. They think it covers their SQL write. They learn this in an expensive way.
 
 **An everyday example:** a shop till prints your receipt and updates the stock record in one action: both happen or neither. But the till cannot make the delivery van leave. Anything outside the till still needs its own protection.
 
@@ -649,7 +649,7 @@ partitions = ceil(peak_msgs_per_sec
 
 The ×2 gives spare room. QuickCart's clickstream is about 100,000 events/sec at the Black Friday peak, and one consumer handles \~2,000/sec. That is 50 consumers, so 100+ partitions. Choose a number that divides easily (**120**), so consumers get equal shares.
 
-Also watch for **skew** (uneven load). One key may be much bigger than the others: a huge business customer, a `null` key that always goes to the same place, or a fixed value like `"EU"`.
+Also watch for **skew** (uneven load). One key may be much bigger than the others. It can be a huge business customer, or a `null` key that always goes to the same place. It can also be a fixed value like `"EU"`.
 
 Then one partition does all the work and the others do nothing. More consumers change nothing. To fix it, use the *real* unit of order as the key (usually the order, not the customer), or split the hot key into smaller parts.
 
@@ -674,7 +674,7 @@ In the past, only **one** consumer in a group owned a Kafka partition. This make
 
 **Share groups** (KIP-932, called "Queues for Kafka") let many consumers read the **same** partition together. Each record is confirmed or delivered again on its own. This is much more like a queue.
 
-It is new. It arrived as early access in Kafka 4.0 and has improved since then. Before you use it in production, **check how mature it is in your Kafka version, and if your managed provider (Event Hubs, Confluent) supports it.** For now, the honest default is still: queue work goes to a queue.
+It is new. It arrived as early access in Kafka 4.0 and has improved since then. Before you use it in production, **check how mature it is in your Kafka version.** **Also check if your managed provider (Event Hubs, Confluent) supports it.** For now, the honest default is still: queue work goes to a queue.
 
 **An everyday example:** a post office with one long line for all counters, not a line for each counter. The next free counter serves the next customer, and a slow customer at counter 3 delays nobody else.
 
@@ -699,7 +699,7 @@ This section maps the ideas across products, and shows the ways to run a log on 
 | **Best speed range** | Hundreds of thousands to millions/sec | Thousands to tens of thousands/sec per namespace | Tens of thousands/sec per node |
 | **What the broker stores per reader** | One offset per partition per group | Lock + delivery count per message | List of unconfirmed messages per channel |
 
-In one sentence: **Kafka is excellent for "many readers of one saved stream" and weak for "a list of jobs with retry rules".** Service Bus and RabbitMQ are the opposite.
+In one sentence: **Kafka is excellent for "many readers of one saved stream".** **It is weak for "a list of jobs with retry rules".** Service Bus and RabbitMQ are the opposite.
 
 **Example: one `OrderPlaced` that three teams need** (Payments, Inventory, Recommendations):
 
@@ -1394,7 +1394,7 @@ offsets.retention.minutes: 20160        # 14 days — K5
 group.initial.rebalance.delay.ms: 3000  # let a rolling deploy settle
 ```
 
-Also use three KRaft controllers, brokers spread over availability zones (rack awareness), a **PodDisruptionBudget** (a limit on pods stopped at once), and a JVM heap (Java memory) of only \~20–25% of the container memory. Kafka wants the **page cache** (file cache of the operating system), not a huge heap.
+Also use three KRaft controllers, and spread brokers over availability zones (rack awareness). Add a **PodDisruptionBudget** (a limit on pods stopped at once). Give the JVM heap (Java memory) only \~20–25% of the container memory. Kafka wants the **page cache** (file cache of the operating system), not a huge heap.
 
 A 6 GB heap in a 32 GB container is right; 24 GB will make it very slow.
 
@@ -1580,7 +1580,7 @@ Reduce `max.poll.records` or increase `max.poll.interval.ms`: processing is too 
 
 <details><summary>Answer</summary>
 
-Keys move. New events of an order that is in progress can go to a different partition, be read by a different consumer, and be processed in the wrong order (incident K10).
+Keys move. New events of an order that is in progress can go to a different partition. A different consumer may read them, and they may be processed in the wrong order (incident K10).
 
 </details>
 
@@ -1608,7 +1608,7 @@ Service Bus. It is job-queue work: lock renewal, settlement for each message and
 - Consumers: **auto-commit off**, commit **after** the work, commit **processed + 1**, **idempotent** handlers, limited retries → DLQ topic → commit past.
 - Fix the **rebalance loop** with `max.poll.interval.ms` or smaller batches, and cooperative-sticky + static membership. Do not use the session timeout.
 - Increase **offset retention** to 14+ days, or a long weekend will replay your whole topic.
-- On Azure: **Event Hubs** for a managed Kafka protocol (check the features of each tier), **Confluent Cloud** for all the tools, **Strimzi on AKS** if you have a platform team. Use **Capture** to replay beyond retention.
+- On Azure: use **Event Hubs** for a managed Kafka protocol (check the features of each tier). Use **Confluent Cloud** for all the tools. Use **Strimzi on AKS** if you have a platform team. Use **Capture** to replay beyond retention.
 - Use logs for **events that many teams need**, and queues for **jobs that one worker must finish**. Most serious platforms, QuickCart too, run both.
 
 ## Next steps

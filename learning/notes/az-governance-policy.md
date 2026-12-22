@@ -303,7 +303,7 @@ It does nothing about destructive actions that normal roles already include. So 
 
 - **Approvers are asleep.** An incident at 3 a.m. needs Owner, and the only approver is on holiday. Name at least two approvers per role. Test the break-glass path every quarter, as AetherCorp does.
 
-> 🔗 **Workload deep dive:** For least privilege on the application side (a managed identity per service, no secrets in pipelines), see the Services track's [managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service) and [guardrails at scale with governance](#services-security/h-step-9-guardrails-at-scale-with-governance).
+> 🔗 **Workload deep dive:** for least privilege on the application side (a managed identity per service, no secrets in pipelines), see the Services track. It covers [managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service) and [guardrails at scale with governance](#services-security/h-step-9-guardrails-at-scale-with-governance).
 
 ### Anatomy of a policy definition
 
@@ -1441,7 +1441,7 @@ I check these:
 More in the [Tier 1 interview bank](#az-interview-tier1).
 
 **Q4. Azure Blueprints is retiring. What replaces it, and in what order would you migrate?**
-Template Specs for versioned artifacts, deployment stacks (preferred) for lifecycle and deny settings, and normal policy and role assignments in a policy-as-code repo. Build and check the stacks' deny settings **before** you remove blueprint assignments, because removing them removes the locks. Finish before 31 December 2026 (no more assignment edits), and certainly before the API and remaining locks go on 31 January 2027. Practise scenarios in the [Tier 3 interview bank](#az-interview-tier3).
+Use Template Specs for versioned artifacts, deployment stacks (preferred) for lifecycle and deny settings, and normal policy and role assignments in a policy-as-code repo. Build and check the stacks' deny settings **before** you remove blueprint assignments, because removing them removes the locks. Finish before 31 December 2026 (no more assignment edits). Certainly finish before the API and remaining locks go on 31 January 2027. Practise scenarios in the [Tier 3 interview bank](#az-interview-tier3).
 
 **Q5. Locks or deployment stack deny settings?**
 Locks are cheap, set per scope, and stop accidents. But Owners can remove them, and `ReadOnly` breaks POST operations. Stack deny settings create deny assignments that Owners cannot pass unless they are excluded. They cover only the resources the stack manages, and they add lifecycle management. Use locks for app resources that hold data, stacks for platform resources, and `denyAction` for "do not delete critical things" everywhere.

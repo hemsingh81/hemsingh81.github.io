@@ -89,7 +89,7 @@ Since then:
 - Chitra grew to 1.15 million users and moved into an office in HSR Layout.
 - The last warning, `transcode-jobs` receiving 1.87 messages for every one deleted, was put on the to-do list as "after Utsav".
 - ₹10 went into the debt jar, which is now nearly full.
-- The one big app is being split: `upload-svc` and `catalog-svc` exist, `playback-api` creates tokens, comments moved to their own database in September, and `view-svc` is still a part inside the big app.
+- The one big app is being split. `upload-svc` and `catalog-svc` exist, and `playback-api` creates tokens. Comments moved to their own database in September, and `view-svc` is still a part inside the big app.
 - Pavitra's notebook is on page 97.
 
 ## 1 · The scene and the scale numbers
@@ -169,7 +169,7 @@ flowchart LR
 
 **The view path:**
 
-1. The player sends a heartbeat every 30 seconds. After 30 seconds of watching, `view-svc` (a part of the big app) counts a "qualified view" with `UPDATE videos SET views = views + 1`, in its own transaction. Likes update the same row.
+1. The player sends a heartbeat every 30 seconds. After 30 seconds of watching, `view-svc` (a part of the big app) counts a "qualified view". It runs `UPDATE videos SET views = views + 1`, in its own transaction. Likes update the same row.
 2. Every API request, whether a counter write or a home page read, borrows one of PgBouncer's 60 connections for its transaction.
 
 The simple worker code:
@@ -353,7 +353,7 @@ A cut-off file with a changing frame rate crashes `ffmpeg` at the same frame eve
 > **Wait, why this?** *"Why not just set the visibility timeout to 12 hours and be done with it?"* — Pavitra
 >
 > **Reasoning and trade-offs** (Raghunath):
-> - **A long timeout hides crashes.** The timeout means two things: "do not give this to anyone else yet" and "if the worker died, give it to someone else". With 12 hours, if a worker dies at minute 3, its film stays hidden for 11 hours 57 minutes. The jury never sees it.
+> - **A long timeout hides crashes.** The timeout means two things. One is "do not give this to anyone else yet". The other is "if the worker died, give it to someone else". With 12 hours, if a worker dies at minute 3, its film stays hidden for 11 hours 57 minutes. The jury never sees it.
 > - **It is still a guess.** A heartbeat checks if the worker is alive instead. The worker extends its claim every minute while it lives, so the claim lasts exactly as long as the work. AWS advises this for SQS. SQS allows at most 12 hours from the first receipt (extending does not reset it). So 12 hours is the upper limit, not a safe default.
 > - **Zombies.** A worker can freeze (a memory cleanup pause, a network break), lose its claim, then wake up and write output. A lease with a fencing epoch rejects that late result.
 > - **Duplicates still happen.** At-least-once delivery means a repeat can happen even inside the timeout. So the worker must be safe to repeat anyway. Once it is, a long timeout adds little.
@@ -532,7 +532,7 @@ This takes eight weeks. Pavitra owns the orchestrator (the service that plans an
 The `transcode-orchestrator` cuts each video at GOP boundaries (places where a new group of frames starts) into **2-minute chunks**. Netflix describes chunks of "about 30 seconds to a couple of minutes", converted at the same time. The full design is in [the transcoding pipeline as a DAG of retryable steps](#sd-case-video/h-deep-dive-2-the-transcoding-pipeline-as-a-dag-of-retryable-steps). Here are Chitra's numbers.
 
 - A 22-minute 4K film becomes 11 chunks × 5 quality levels = **55 encode tasks** of about 5 minutes each. Each runs in a 4-vCPU task slot, so each 16-vCPU worker runs 4 slots.
-- Real time: probe (read the file details) and split 1 minute + encode 5 minutes (all 55 at once) + stitch (join) and package 3 minutes + verify 2 minutes = **11 minutes**, down from 55.
+- Real time: probe (read the file details) and split 1 minute + encode 5 minutes (all 55 at once). Then stitch (join) and package 3 minutes + verify 2 minutes = **11 minutes**, down from 55.
 - Compute goes up: 55 × 5 min × 4 vCPU = 1,100 vCPU-minutes, against 55 × 16 = 880 for the whole file. That is **25% extra** (reading details, start-up, chunk overlap, uploads). It is the price of turning an hour into eleven minutes.
 
 ```mermaid
@@ -723,7 +723,7 @@ sequenceDiagram
 
 **Practice tests, ten weeks later.** There were two.
 
-- **Transcode:** they replayed the busiest six hours of the festival (430 films from 12:00 to 18:00: 300 in 4K, 130 in 1080p, plus four broken files added on purpose) on 80 workers, 320 task slots.
+- **Transcode:** they replayed the busiest six hours of the festival on 80 workers, 320 task slots. That was 430 films from 12:00 to 18:00: 300 in 4K, 130 in 1080p. They added four broken files on purpose.
   - Duplicate ratio **1.00** (no extra copies).
   - Most attempts for one task: **3**.
   - **4 films** in the DLQ: the four added on purpose.
@@ -760,7 +760,7 @@ But it is still one transaction, one disk write and one pooled connection for ea
 
 Aggregating turns 1,800 counts a second into 4.8 UPDATEs, about 375 times fewer saves. The cost is safety and freshness: a crashed pod loses up to 5 seconds of its counts, and counts are 5 seconds late.
 
-View counts are not exact by nature, and fake views are filtered later, so this is an easy choice. The split table is better when you must not lose even one count and need it recorded at once: billing counts, ads you charge for, stock or quota amounts.
+View counts are not exact by nature, and fake views are filtered later, so this is an easy choice. The split table is better when you must not lose even one count and need it recorded at once. Examples are billing counts, ads you charge for, and stock or quota amounts.
 
 ### Q3. Why do view counts lag by five seconds now? The old ones were instant.
 
@@ -788,7 +788,7 @@ Splitting along the parts that failed gives each service its own pool, releases,
 
 Split by ownership and by what can fail together, not by every noun.
 
-One big app is still better while one team can understand it all, when the parts need the same kind of scaling, and when a failure in one part has never yet taken down another. Then, clear modules inside one app give most of the benefit at a much lower cost.
+One big app is still better while one team can understand it all. It is also better when the parts need the same kind of scaling. And when a failure in one part has never yet taken down another. Then, clear modules inside one app give most of the benefit at a much lower cost.
 
 ## 7 · The cliffhanger
 
@@ -927,7 +927,7 @@ This is the deep part of a video design question: the converting pipeline and vi
 
 **Things to say:**
 
-1. "Queues deliver at least once. I make the worker safe to repeat: a safe claim, a lease with a heartbeat, a fencing epoch when saving, and outputs written to a separate folder for each attempt."
+1. "Queues deliver at least once. I make the worker safe to repeat. It uses a safe claim, a lease with a heartbeat, a fencing epoch when saving, and a separate output folder for each attempt."
 2. "Every retry has a limit, waiting with jitter, and a dead-letter queue with an owner."
 3. "I split long videos into chunks of about 2 minutes at GOP boundaries and convert them as a DAG, so the time does not depend on one machine."
 4. "View counts do not update one row for every view. I add them up in memory or in a stream and write the totals. A single row can take only about one divided by its lock time."
@@ -939,7 +939,7 @@ This is the deep part of a video design question: the converting pipeline and vi
 | "Views are `UPDATE videos SET views = views + 1`." | "That makes everyone wait for one row, at about one over lock time. I would add counts up and write totals, or split the counter if every count must be safe on disk." |
 | "Failed jobs are retried until they succeed." | "Five attempts with waiting and jitter, then a DLQ with the evidence attached and an owner with an SLO." |
 
-**Bar-raiser follow-up** (a harder question to test you). *"Your lease is 5 minutes with a heartbeat every 60 seconds. A worker stalls for 6 minutes, another worker takes the task and finishes, and then the first worker wakes up and uploads its output to the same final path. What goes wrong, and how does your design prevent it?"*
+**Bar-raiser follow-up** (a harder question to test you). *"Your lease is 5 minutes with a heartbeat every 60 seconds. A worker stalls for 6 minutes. Another worker takes the task and finishes. Then the first worker wakes up and uploads its output to the same final path. What goes wrong, and how does your design prevent it?"*
 
 **Answer:** If it wrote to the final path, the old worker would replace a correct chunk with a maybe incomplete one. Nobody would notice until viewers saw glitches. Two things stop this.
 
@@ -1052,7 +1052,7 @@ Splitting the counter into, say, 64 rows spreads the lock waiting, and every cou
 
 <details><summary>Answer</summary>
 
-No. Short jobs finish well inside any sensible visibility timeout, a repeat costs a few minutes, and two people cannot afford to look after an orchestrator, a task table and lease code. Use a managed queue with a timeout well above the longest job, a safe claim, a limit on receives and a DLQ.
+No. Short jobs finish well inside any sensible visibility timeout, and a repeat costs a few minutes. Two people cannot afford to look after an orchestrator, a task table and lease code. Use a managed queue with a timeout well above the longest job, a safe claim, a limit on receives and a DLQ.
 
 Build the DAG when job length or speed targets require it.
 
@@ -1088,7 +1088,7 @@ Each pod writes the busy row at most once per write round, so 24 ÷ 5 = 4.8 UPDA
 
 ## What next?
 
-- **Next:** [Chapter 4 · The partition that went viral](#sc-s2-c4): ten million users, a super raid in a kabaddi match (a sport), and a comments partition key that puts one video's whole audience on one partition.
+- **Next:** [Chapter 4 · The partition that went viral](#sc-s2-c4). It has ten million users and a super raid in a kabaddi match (a sport). It also has a comments partition key that puts one video's whole audience on one partition.
 - **Deep dive:**
   - [The transcoding pipeline as a DAG of retryable steps](#sd-case-video/h-deep-dive-2-the-transcoding-pipeline-as-a-dag-of-retryable-steps)
   - [Why "just retry" turns into an infinite loop](#messaging-failures/h-why-just-retry-turns-into-an-infinite-loop)

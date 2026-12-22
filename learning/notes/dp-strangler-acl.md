@@ -27,7 +27,7 @@ Three patterns for living with a system you cannot switch off, and for slowly le
 - **Branch by Abstraction** does the same thing **inside the code**. Callers use an interface. Both implementations sit behind it, and toggles (on/off switches) decide which one runs.
 - **Anti-Corruption Layer (ACL)** is the **border post** between your model and the old model. It translates "7Z" and three-letter customer codes into your own words, so the old model cannot leak in.
 
-The rule that links them: **route at the edge, swap in the code, translate at the border, and never let two systems own the same thing at the same time.**
+The rule that links them: **route at the edge, swap in the code, translate at the border.** **And never let two systems own the same thing at the same time.**
 
 ## Words you need
 
@@ -163,14 +163,16 @@ You put a router in front of the old system. Then you move one slice at a time t
 
 You have seen the Strangler Fig before. Put a facade in front of the old system. Build new pieces next to it. Move traffic one route at a time. Delete the old code when nothing calls it.
 
-> 🔗 **Deep dive:** This is explained in detail in [Services · Ch 2 · Breaking the monolith — Step 4: the Strangler Fig pattern](#services-breaking-monolith/h-step-4-the-strangler-fig-pattern) (facade choices, YARP, shadow, canary and ramp stages). The front-end version is in [Angular · Ch 17 · Migrating a legacy Angular app — Three strategies](#ng-migration/h-three-strategies-big-bang-incremental-and-strangler-fig). The version with AI agents is in [Agentic SDLC · Ch 13 — Step 3: strangler-fig modernisation](#agentic-legacy/h-step-3-strangler-fig-modernisation-from-net-framework-4-8-to-modern-net). This chapter goes deeper on three things those pages only touch: **how fine the routing is, data sync, and moving items that have state.**
+> 🔗 **Deep dive:** For a detailed guide with facade choices, YARP, shadow, canary and ramp stages, see [Services · Ch 2 · Breaking the monolith — Step 4: the Strangler Fig pattern](#services-breaking-monolith/h-step-4-the-strangler-fig-pattern).
+>
+> For the front-end version, see [Angular · Ch 17 · Migrating a legacy Angular app — Three strategies](#ng-migration/h-three-strategies-big-bang-incremental-and-strangler-fig). For the version with AI agents, see [Agentic SDLC · Ch 13 — Step 3: strangler-fig modernisation](#agentic-legacy/h-step-3-strangler-fig-modernisation-from-net-framework-4-8-to-modern-net). This chapter goes deeper on three things those pages only touch: **how fine the routing is, data sync, and moving items that have state.**
 
 **An everyday example.** A hotel repairs one floor at a time and stays open. The reception desk (the facade) decides which floor each new guest goes to. Two rules keep it under control:
 
 - A guest who checked in on an old floor **stays on that floor until they leave**. You do not move them during their stay just because the new floor opened.
 - Some services (restaurant, laundry) are shared. So the new floors must still **send orders** to the old kitchen until the new kitchen opens.
 
-Invoices are those guests. An invoice lives for months: issued, part-paid, disputed, credited, paid. **The system that issued it must own it for its whole life.** And the new invoicing service must still send journal entries to LedgerPro's general ledger (the "old kitchen") until finance moves the ledger too.
+Invoices are those guests. An invoice lives for months: issued, part-paid, disputed, credited, paid. **The system that issued it must own it for its whole life.** The new invoicing service must still send journal entries to LedgerPro's general ledger (the "old kitchen"). It does this until finance moves the ledger too.
 
 **The steps in plain English, in more depth:**
 
@@ -229,7 +231,9 @@ The hardest part of the strangler is not routing. The old system **still needs d
 | Payments on `NX-` invoices | New Invoicing service | None, except journals | Built in, plus ledger journals |
 | General ledger | LedgerPro, until a later decision | Everything posts **into** it | Journals through the ACL |
 
-> **Aha!** This table answers both of Himani's rules. **Numbers with no gaps**: two series, each without gaps, each owned by exactly one system. (Whether two series side by side are acceptable is a question for your auditors and tax rules, not for engineers. NexusCommerce's auditors agreed in writing before the first cohort moved.) **A ledger that closes every month**: every new invoice posts its journal into LedgerPro, so the ledger stays complete all the time.
+> **Aha!** This table answers both of Himani's rules. **Numbers with no gaps**: there are two series, each without gaps, each owned by exactly one system. Are two series side by side acceptable? That is a question for your auditors and tax rules, not for engineers. NexusCommerce's auditors agreed in writing before the first cohort moved.
+>
+> **A ledger that closes every month**: every new invoice posts its journal into LedgerPro, so the ledger stays complete all the time.
 
 Here is how the journal is sent back for one new invoice:
 
@@ -260,7 +264,7 @@ Two details in that diagram hold up the whole design:
 - **One transaction, then a relay.** The invoice and its outbox row are saved together. The new service **never** calls LedgerPro inside the request that issues the invoice. If it did, LedgerPro could time out after the SQL save worked. You would get an invoice with no journal, or a journal with no invoice. This is the classic dual write (writing to two places, where one can fail).
 - **Check, then act.** LedgerPro has no idempotency keys. Service Bus may deliver a message more than once. So the ACL first asks LedgerPro "do you already have a journal with this external reference?" and posts only if it does not. The ACL adds the safe-repeat feature that the old system never had.
 
-> 🔗 **Deep dive:** The dual-write trap is covered in detail in [Messaging · Ch 3 — Why the obvious fixes do not work](#messaging-outbox/h-why-the-obvious-fixes-do-not-work) and [The insight: make it one write](#messaging-outbox/h-the-insight-make-it-one-write). Checking both sides as a last safety net is in [Services · Ch 5 — Step 10: reconciliation, the safety net](#services-resilience/h-step-10-reconciliation-the-safety-net). NexusCommerce runs a check every night: "every `NX-` invoice has exactly one LedgerPro journal".
+> 🔗 **Deep dive:** For a detailed guide to the dual-write trap, see [Messaging · Ch 3 — Why the obvious fixes do not work](#messaging-outbox/h-why-the-obvious-fixes-do-not-work) and [The insight: make it one write](#messaging-outbox/h-the-insight-make-it-one-write). For checking both sides as a last safety net, see [Services · Ch 5 — Step 10: reconciliation, the safety net](#services-resilience/h-step-10-reconciliation-the-safety-net). NexusCommerce runs a check every night: "every `NX-` invoice has exactly one LedgerPro journal".
 
 #### Cut-over for stateful entities: a cohort's lifecycle
 
@@ -297,7 +301,7 @@ stateDiagram-v2
 - **The system is small.** If a rewrite takes six weeks, a facade, cohorts and sync are more work than the rewrite. Rewrite it, with characterisation tests (tests that record what it does now).
 - **There is nothing to intercept.** The old system may be driven by database triggers, shared tables or night file drops that you cannot redirect. Then a facade has nothing to route. First create a seam (Branch by Abstraction in your code, or catching events), or think again.
 - **A product will replace the old system, not your code.** Moving to an online invoicing product is a **data migration** with a switch date, not a strangler.
-- **The company cannot pay for a long period with two systems.** Two systems, two sets of run guides, sync jobs and checks for a year or more is a real cost. Budget it, or do not start.
+- **The company cannot pay for a long period with two systems.** Think of two systems, two sets of run guides, sync jobs and checks. Running these for a year or more is a real cost. Budget it, or do not start.
 
 **Hard boundaries and trade-offs**
 
@@ -587,12 +591,12 @@ Three things make this flow safe:
 What did the parallel run find? In the first week, **3.1%** of drafts were different. The top three causes:
 
 1. **Rounding.** LedgerPro rounds tax **for each line**, with halves rounded away from zero. The new engine rounded the **invoice total**, using banker's rounding (halves go to the even number). Lavanya checked the contracts: buyers have signed for rounding per line. The new engine changed.
-2. **Due dates.** For buyers on "end of month plus 30 days" terms, LedgerPro treats an invoice dated on the **last day** of a month as part of the **next** month. Nobody had written that down. Himani's team confirmed that buyers depend on it.
+2. **Due dates.** Some buyers are on "end of month plus 30 days" terms. For them, LedgerPro treats an invoice dated on the **last day** of a month as part of the **next** month. Nobody had written that down. Himani's team confirmed that buyers depend on it.
 3. **EU reverse charge** (the buyer pays the tax). For three EU suppliers, LedgerPro adds a zero-rated reverse-charge tax line that the new engine had left out.
 
 > **Aha!** Each of those differences was a **business rule that nobody had written down**. Invoicing 2.0 had found some of them over nine months by reading LedgerPro's behaviour by hand. The parallel run found them in a week, from real traffic, with numbers. A parallel run is a tool to **discover requirements**, not only a safety net.
 
-> 🔗 **Deep dive:** Recording old behaviour with characterisation tests before you change anything is in [Agentic SDLC · Ch 13 — Step 2: characterisation tests before any change](#agentic-legacy/h-step-2-characterisation-tests-before-any-change). Such tests record what you **know** to ask. A parallel run finds what you **did not know** to ask. Dark launches and shadow traffic in general are in [Services · Ch 9 — Dark launches and shadow traffic](#services-deployments/h-dark-launches-and-shadow-traffic).
+> 🔗 **Deep dive:** To record old behaviour with characterisation tests before you change anything, see [Agentic SDLC · Ch 13 — Step 2: characterisation tests before any change](#agentic-legacy/h-step-2-characterisation-tests-before-any-change). Such tests record what you **know** to ask. A parallel run finds what you **did not know** to ask. For dark launches and shadow traffic in general, see [Services · Ch 9 — Dark launches and shadow traffic](#services-deployments/h-dark-launches-and-shadow-traffic).
 
 ### Pattern boundaries
 
@@ -632,7 +636,7 @@ What did the parallel run find? In the first week, **3.1%** of drafts were diffe
 
 LedgerPro should issue it, because that engine made the draft the buyer was shown. The draft carries `EngineId = "ledgerpro"`. `IssueAsync` routes by the draft's engine, not by the flag's current value.
 
-**A toggle decision must stay the same for the whole piece of work.** If you read the flag again at every step, a change in the middle can give an invoice calculated by one engine and issued by the other.
+**A toggle decision must stay the same for the whole piece of work.** Suppose you read the flag again at every step, and it changes in the middle. Then one engine can calculate an invoice and the other can issue it.
 
 </details>
 
@@ -998,7 +1002,7 @@ Also, every remaining group of differences is fixed, or signed off by Lavanya (f
 - **Application Insights** (workspace-based) through the Azure Monitor OpenTelemetry package. It gets the difference logs and counters. A workbook (report page) shows the difference rate by cohort and by group.
 - The monolith on **Container Apps** (or App Service), with a managed identity (an Azure identity with no password) that can read App Configuration.
 
-> **Try this yourself:** Before you turn on the new engine for anyone, run the parallel run at 100% for **one hour** in a test environment with replayed traffic, and read every difference. The groups you see in that hour are your work list for the next sprint.
+> **Try this yourself:** Do this before you turn on the new engine for anyone. Run the parallel run at 100% for **one hour** in a test environment with replayed traffic. Read every difference. The groups you see in that hour are your work list for the next sprint.
 
 ## Pattern: Anti-Corruption Layer
 
@@ -1054,8 +1058,8 @@ mindmap
 1. **Write your own model first**, in the shared business language. Lavanya's list: Draft, Issued, Held, Part-paid, Paid, Disputed, Voided. Plus one Lavanya did not need but engineering does: **NeedsReview**.
 2. **Define the port** (interface) your domain needs, in those words (this is `IInvoiceEngine` and the ACL client behind `LedgerProInvoiceEngine`).
 3. **Build the adapter**: one place that speaks SOAP, handles text encoding, finds errors hidden in successful replies, and sets time limits and retries.
-4. **Build the translator as data plus code**: a **mapping table** for codes (status, tax, customer), checked by people who know what the codes mean, and small, tested functions for formats.
-5. **Handle the unknown clearly.** A code with no mapping becomes `NeedsReview` with a reason, raises an alert, and is kept out of automatic steps (no credit is released on an invoice in `NeedsReview`). Never crash. Never guess.
+4. **Build the translator as data plus code**: make a **mapping table** for codes (status, tax, customer). People who know what the codes mean check it. Add small, tested functions for formats.
+5. **Handle the unknown clearly.** A code with no mapping becomes `NeedsReview` with a reason. It raises an alert and is kept out of automatic steps (no credit is released on an invoice in `NeedsReview`). Never crash. Never guess.
 6. **Translate in both directions.** Domain commands become LedgerPro requests on the way out, with the same tables.
 7. **Make sure the leak cannot come back**: an architecture test that fails if domain code uses anything shaped like LedgerPro.
 
@@ -1510,7 +1514,7 @@ The write endpoints (create invoice, post journal, apply payment) follow one rul
 
 It first calls LedgerPro's "find by external reference", and sends the write only if LedgerPro does not have it. LedgerPro never learned to handle repeats safely. The ACL does it for LedgerPro.
 
-> 🔗 **Deep dive:** The standard resilience handler and Polly v8 (.NET tools for retries and time limits) are in [Services · Ch 5 — Step 5: Polly v8 resilience](#services-resilience/h-step-5-polly-v8-resilience-with-microsoft-extensions-http-resilience). When LedgerPro slows to 30 seconds near month end, the circuit breaker and bulkhead around the ACL keep checkout alive: see this track's [Chapter 9](#dp-resilience).
+> 🔗 **Deep dive:** For the standard resilience handler and Polly v8 (.NET tools for retries and time limits), see [Services · Ch 5 — Step 5: Polly v8 resilience](#services-resilience/h-step-5-polly-v8-resilience-with-microsoft-extensions-http-resilience). Near month end, LedgerPro can slow to 30 seconds. Then the circuit breaker and bulkhead around the ACL keep checkout alive. See this track's [Chapter 9](#dp-resilience).
 
 **Making sure the leak cannot come back.** An architecture test, plus a simple CI check for text that looks like old codes.
 
@@ -1594,7 +1598,7 @@ resource acl 'Microsoft.App/containerApps@2024-03-01' = {
 - **Application Insights** for the `ledgerpro.unmapped_status` counter, with an alert to the integration on-call person.
 - **Microsoft Entra ID** tokens between the monolith, the Invoicing service and the ACL.
 
-> **Try this yourself:** Take one real LedgerPro reply, change its `StatCd` to a code that does not exist (`9Q`), and send it through the ACL in a test. You should see `NeedsReview`, a log line, a counter going up and **no exception**. If anything throws an error, the next vendor update will find it before you do.
+> **Try this yourself:** Take one real LedgerPro reply. Change its `StatCd` to a code that does not exist (`9Q`), and send it through the ACL in a test. You should see `NeedsReview`, a log line, a counter going up and **no exception**. If anything throws an error, the next vendor update will find it before you do.
 
 ## How these patterns combine
 
@@ -1682,11 +1686,21 @@ Use this checklist during a migration.
 
 These stories show migrations that went wrong, and why.
 
-> **Production war story:** **The strangler that shared a table.** Early in the migration, to "save a sprint", the new engine gave out invoice numbers by reading and updating LedgerPro's own invoice table directly over the VPN. It worked in testing. In production, LedgerPro has a night job that renumbers (it runs only when a financial period closes). It rewrote the table and gave out again 41 numbers that the new engine had already used. The auditors found duplicate invoice numbers in that month's sample. **Fix:** a separate `NX-` series owned fully by the new service, agreed in writing with the auditors, and a rule that no new code may connect to LedgerPro's database. **Lesson:** a strangler that writes into the old system's tables is not strangling anything. It is two systems sharing one body, and the older one has tricks you have not found yet.
+> **Production war story:** **The strangler that shared a table.** This was early in the migration. To "save a sprint", the new engine gave out invoice numbers from LedgerPro's own invoice table. It read and updated that table directly over the VPN. It worked in testing.
+>
+> In production, LedgerPro has a night job that renumbers (it runs only when a financial period closes). It rewrote the table. It gave out again 41 numbers that the new engine had already used. The auditors found duplicate invoice numbers in that month's sample.
+>
+> **Fix:** use a separate `NX-` series owned fully by the new service, agreed in writing with the auditors. Add a rule that no new code may connect to LedgerPro's database.
+>
+> **Lesson:** a strangler that writes into the old system's tables is not strangling anything. It is two systems sharing one body, and the older one has tricks you have not found yet.
 
 > **Production war story:** **The parallel run that broke month-end.** The first comparison worker did not trust the draft it was given. To be "fair", it asked LedgerPro for a **new** draft before comparing. It sampled 100% during the month-end close. That doubled the SOAP traffic to LedgerPro just when finance was posting thousands of journals. LedgerPro ran out of sessions, calls timed out, and finance closed a day late. Himani was not happy. **Fix:** the worker compares with the LedgerPro result the main path already got. Sampling dropped to 10%. The parallel run now pauses by itself in the last two business days of the month. **Lesson:** a parallel run must add load only to the **new** system. If it calls the old one twice, it is a load test you did not plan.
 
-> **Production war story:** **The rewrite that threw away the bug fixes.** This one is a well-known public story, not a NexusCommerce one. In April 2000, Joel Spolsky's essay "Things You Should Never Do, Part I" argued that Netscape's decision to rewrite its browser from zero was a disaster for its business. His main point: old, ugly code holds years of hard-won fixes for real problems. A rewrite throws that knowledge away while competitors keep releasing. The 96 red rows of Invoicing 2.0 were exactly that knowledge. **Lesson:** the strangler, branch by abstraction and the parallel run exist so that you **keep** the old system's knowledge while you replace its code, one tested slice at a time.
+> **Production war story:** **The rewrite that threw away the bug fixes.** This one is a well-known public story, not a NexusCommerce one. In April 2000, Joel Spolsky wrote the essay "Things You Should Never Do, Part I". It argued that Netscape's decision to rewrite its browser from zero was a disaster for its business.
+>
+> His main point: old, ugly code holds years of hard-won fixes for real problems. A rewrite throws that knowledge away while competitors keep releasing. The 96 red rows of Invoicing 2.0 were exactly that knowledge.
+>
+> **Lesson:** the strangler, branch by abstraction and the parallel run exist for one reason. You **keep** the old system's knowledge while you replace its code, one tested slice at a time.
 
 ## Interview corner
 
@@ -1705,13 +1719,13 @@ A: Split it. Parallel-run only the **pure** part (the calculation that makes a d
 A: Give it written rules. It translates and adapts, and never decides. The bounded context that uses it owns it. It is deleted when the old system is. Keep mappings as reviewed data with a record of the source. Turn unknown codes into "needs review", not crashes. Do not let other contexts call it directly (publish your own domain events instead). Watch for business rules slipping into translation. There is more at [Interview bank · Principal and architect](#dp-interview-principal).
 
 **Q: When should you stop strangling?**
-A: When moving what is left costs more than keeping it behind the ACL, **and** keeping it does not keep the whole old system alive. Measure progress by business operations and open old items, not by endpoints. Write down the "never moves" decision with a review date.
+A: Stop when moving what is left costs more than keeping it behind the ACL. Also, keeping it must **not** keep the whole old system alive. Measure progress by business operations and open old items, not by endpoints. Write down the "never moves" decision with a review date.
 
 > 🔗 **Deep dive:** The Services track's version of the strangler interview question, with follow-ups, is [Services · Interview · Senior — Q22. Walk me through executing a Strangler Fig migration](#services-interview-senior/h-q22-walk-me-through-executing-a-strangler-fig-migration). How to choose among all the patterns in this track is in [Chapter 13](#dp-selection-matrix).
 
 ## Key takeaways
 
-- **All-at-once rewrites must match everything before they give anything.** The patterns in this chapter give value slice by slice and learn the old system's secrets on the way.
+- **All-at-once rewrites must match everything before they give anything.** The patterns in this chapter give value slice by slice. They also learn the old system's secrets on the way.
 - **Route at the edge, swap in the code, translate at the border.** Strangler Fig, Branch by Abstraction and the ACL are three layers of one migration.
 - **One owner per item, visible in its ID.** New work routes by cohort. Existing work routes by owner. For items, rollback only goes forwards.
 - **No dual writes.** Sync what the old system still needs through an outbox, with check-then-act and a nightly check.

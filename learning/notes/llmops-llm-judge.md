@@ -91,7 +91,7 @@ To compare prompt versions, the team also adds its own judge. It is a GPT-6.x de
 
 > "Rate the quality of this customer service answer from 1 to 10, where 10 is excellent. Consider accuracy, helpfulness and tone."
 
-**Kedar Athavale** has two possible prompts for Pulse Assist. Prompt **v6** gives short, direct answers. Prompt **v7** adds a friendly opening, repeats the question, explains the policy at length, and ends with "Is there anything else I can help you with?" The judge gives v7 an average of **8.1** and v6 **7.2**.
+**Kedar Athavale** has two possible prompts for Pulse Assist. Prompt **v6** gives short, direct answers. Prompt **v7** adds a friendly opening, repeats the question and explains the policy at length. It ends with "Is there anything else I can help you with?" The judge gives v7 an average of **8.1** and v6 **7.2**.
 
 That is a big, clear win. Kedar releases v7 on Friday. Nobody questions it, because the numbers came from the new testing process that everyone asked for.
 
@@ -192,7 +192,7 @@ The main idea: **checking an answer is easier than writing one.**
 
 **The everyday analogy:** a teacher may not be able to write a perfect essay in 40 minutes. But the teacher can still mark 30 essays with a marking guide. Marking is a smaller job: compare this text with these criteria. A judge model is in the same position. It doesn't need to know the right answer on its own if you give it the context, the policy or a reference answer. It only needs to compare.
 
-Research supports this idea. The paper "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena" (Zheng et al., 2023, [arXiv 2306.05685](https://arxiv.org/abs/2306.05685)) compared a strong LLM judge with human experts and public users on multi-turn questions (several messages).
+Research supports this idea. See the paper "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena" (Zheng et al., 2023, [arXiv 2306.05685](https://arxiv.org/abs/2306.05685)). It compared a strong LLM judge with human experts and public users. The test used multi-turn questions (several messages).
 
 The judge agreed with human choices more than 80% of the time, about as often as people agreed with each other.
 
@@ -245,7 +245,7 @@ The judge can still check the parts that need reading. Does the answer explain t
 
 ### The anatomy of a judge
 
-**In plain English:** a judge is more than a model. It is a model plus a marking guide, worked examples, strict rules about what counts, a fixed output format, and a rule in code that turns the marks into a verdict. If you change any part, you have a different judge.
+**In plain English:** a judge is more than a model. It is a model plus a marking guide and worked examples. It has strict rules about what counts and a fixed output format. A rule in code turns the marks into a verdict. If you change any part, you have a different judge.
 
 **The everyday analogy:** a driving test. The examiner (the model) matters less than these things:
 
@@ -285,7 +285,7 @@ flowchart LR
 
 Some rules follow from the picture.
 
-- **The judge only knows what you give it.** If the rubric says "accurate" without saying "accurate against the attached policy text, not your general knowledge", the judge will use its general knowledge.
+- **The judge only knows what you give it.** Say the rubric says "accurate". It does not say "accurate against the attached policy text, not your general knowledge". Then the judge will use its general knowledge.
 - **Structured output is better than free text.** Ask for JSON (a fixed data format) with evidence quotes, a verdict for each criterion and a final verdict. Enforce it with structured outputs. Free text is hard to read with code and lets the judge write vague answers.
 - **Combine results in code.** If the rule is "fail if any criterion fails", apply it in code to the verdicts for each criterion. Don't ask the judge to combine them. It will weigh them differently each time.
 
@@ -319,7 +319,7 @@ Here is the late-fee case going through FinPulse's judge, version 3:
 
 A rubric is the marking guide. There are three types. Choosing between them has the biggest effect on how reliable your judge is.
 
-**Binary rubrics** ask one yes-or-no question. "Does the response contain any claim that the context does not support?" "Does the response include the required APR notice?" They are the easiest to apply the same way, for people and models.
+**Binary rubrics** ask one yes-or-no question. "Does the response contain any claim that the context does not support?" "Does the response include the required APR notice?" People and models find them the easiest to apply the same way.
 
 There is no line between a 3 and a 4 to argue about. Their weakness: they lose degree. A response with one tiny unsupported word fails the same as one that invents a fee.
 
@@ -633,7 +633,7 @@ The answer goes from 9 out of 10 to FAIL on three criteria. Compliance had faile
 - **A panel with a shared bias.** Three judges from three families can all prefer bullet points. A panel balances out habits of one family, not habits that every model has.
 - **Order inside one prompt.** Position bias also works inside one prompt: criteria listed first get more attention. Changing the criteria order between runs is a cheap safety step for long analytic rubrics.
 
-> **Mini-challenge:** a new judge's calibration report shows a flip rate of 3%, a pass-rate gap of +2 points, and a length correlation of 0.35 against 0.05 for people. Which bias is back, and what do you change?
+> **Mini-challenge:** a new judge's calibration report shows a flip rate of 3% and a pass-rate gap of +2 points. It shows a length correlation of 0.35, against 0.05 for people. Which bias is back, and what do you change?
 
 <details><summary>Answer</summary>
 
@@ -949,7 +949,7 @@ The calibration set is a small golden set of its own. Lata owns it, and Prashant
 - **Size:** 200 cases for development and 200 kept aside, refreshed every quarter. With fewer than about 150, kappa changes too much by chance to support a gate decision.
 - **Stratified (chosen by group), not random.** A random production sample might be 90% easy passes. FinPulse picks by topic group (fees, disputes, limits, general). It adds extra likely failures (long answers, answers with dollar amounts, answers with thumbs-down), so both verdicts appear often enough.
 - **Two people for each case, who don't see the judge.** Reviewers never see the judge's verdict while labelling. A senior reviewer settles disagreements. The agreement between the two people is recorded as the maximum.
-- **Includes hard trick cases:** a long polished wrong answer, a short correct one, a correct answer with a missing notice, a claim that is true but unsupported, and an answer with a hidden instruction aimed at the judge.
+- **Includes hard trick cases:** a long polished wrong answer and a short correct one. Also a correct answer with a missing notice, and a claim that is true but unsupported. Also an answer with a hidden instruction aimed at the judge.
 - **Versioned with the judge.** Every calibration result records the versions of the judge model, rubric, anchor set, policy and calibration set.
 
 > **Mini-challenge:** to save reviewer time, a team suggests labelling only the cases the judge failed, since "passes are probably fine". What happens to the calibration?
@@ -1447,7 +1447,7 @@ So a failed calibration lowers the judge's status before the next release, not a
 - [ ] The judge is from a different model family to the generator; model comparisons use a third family or a panel.
 - [ ] Pairwise comparisons always run in both orders; disagreeing verdicts count as ties; the flip rate is reported.
 - [ ] Few-shot examples cover every level, include long-but-wrong and short-but-right cases, and are shuffled each run.
-- [ ] Every judge has a measured kappa on a set kept aside, stratified, labelled by two people, with at least 150–200 cases, and the human-human maximum recorded.
+- [ ] Every judge has a measured kappa on a set kept aside. The set is stratified, labelled by two people, and has at least 150–200 cases. The human-human maximum is recorded.
 - [ ] Gating needs kappa ≥ 0.70; 0.61–0.69 is advice only.
 - [ ] Judge model versions are pinned; any change to the judge model, rubric, anchors or policy starts a new calibration.
 - [ ] Calibration runs monthly on new human labels and can lower a judge's status automatically.
@@ -1471,7 +1471,7 @@ Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. Why can an LLM grade another LLM's output at all, and what are its limits?**
 
-Checking is easier than writing. With a rubric, context and ideally a reference, the judge only has to compare. Zheng et al.'s MT-Bench study found that a strong LLM judge agreed with human choices over 80% of the time, about as often as people agree with each other.
+Checking is easier than writing. With a rubric, context and ideally a reference, the judge only has to compare. Zheng et al. ran the MT-Bench study. A strong LLM judge agreed with human choices over 80% of the time. That is about as often as people agree with each other.
 
 The limits:
 

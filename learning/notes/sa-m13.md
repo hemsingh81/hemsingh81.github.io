@@ -341,7 +341,7 @@ How to prove it:
 
 **2. Production architectural fix**
 
-1. **Quick win: split the data by how often it changes.** The docs say that UPDATE keeps unchanged values stored outside the row as they are, with no TOAST cost. Some large sections never change after they are captured, such as credit bureau reports and income proof. Move them into their own column or table. Then a step rewrites only the small part that changed.
+1. **Quick win: split the data by how often it changes.** The docs say UPDATE keeps unchanged values that are stored outside the row. It keeps them as they are, with no TOAST cost. Some large sections never change after they are captured, such as credit bureau reports and income proof. Move them into their own column or table. Then a step rewrites only the small part that changed.
 2. **Long-term design: current state, plus steps that are only added.**
    - The `application` row keeps the simple values that change: status, current step, amount and decision. These are narrow typed columns. Updates can be HOT if the columns are not indexed.
    - Each approval (underwriting) step inserts one row in `application_step`. It has a small jsonb payload of what that step decided. It is never updated.
@@ -645,7 +645,7 @@ flowchart TD
 
 > **Follow-up:** New inserts reuse the free space anyway. Why rewrite at all?
 >
-> **Quick answer:** It is true that the free space map (the list of pages with room) gives those pages to new inserts. If a few weeks of new data will fill the 1.1 TB again (illustrative), rebuild the indexes and wait. If not, every full table scan, backup and new replica keeps paying for 1.6 TB, and reused pages spread new rows across the old file, which makes date range scans slower.
+> **Quick answer:** It is true that the free space map (the list of pages with room) gives those pages to new inserts. Will a few weeks of new data fill the 1.1 TB again (illustrative)? If so, rebuild the indexes and wait. If not, every full table scan, backup and new replica keeps paying for 1.6 TB. Also, reused pages spread new rows across the old file, which makes date range scans slower.
 
 > 🔗 **Go deeper:** [VACUUM FULL vs pg_repack vs REPACK](#db-postgres-mvcc/h-vacuum-full-vs-pgrepack-vs-repack-concurrently) · [Declarative partitioning](#db-postgres-scale/h-declarative-partitioning-one-logical-table-many-physical-ones) · [Expand and contract](#db-schema-migrations/h-expand-and-contract-the-four-phases)
 
@@ -1377,7 +1377,7 @@ ORDER BY xmin_age DESC NULLS LAST;
    The speed of growth matters most: days left = (1.6B minus age) ÷ daily rise in "Maximum Used Transaction IDs".
 4. **Send alerts to the owner.** Each server has `owner-team` and `oncall` tags. One KQL (query language) alert for the whole workspace joins on these tags to pick the action group. So 150 servers share one rule.
 5. **Rights in the runbook.** Give `pg_signal_backend` (the right to stop sessions) to the on-call role, never rights like a superuser.
-   - **On-call may stop these without asking:** sessions idle in transaction, report or one-off queries above the page limit, and sessions holding old temporary tables (ending the session drops them).
+   - **On-call may stop these without asking:** sessions idle in transaction, and report or one-off queries above the page limit. Also sessions holding old temporary tables (ending the session drops them).
    - **These need the owning team:**
      - Prepared transactions. Commit or roll back only after the coordinator (the service running the two-phase commit) confirms the result.
      - Logical slots, because dropping one forces a CDC (change data capture) feed to copy all data again. A slot registered as disposable may be dropped at platform page level.
@@ -2085,7 +2085,7 @@ CREATE POLICY tenant_isolation ON docs.document
    - Review every `SECURITY DEFINER` function, and fix its `search_path`.
 6. **Test the way production connects.**
    - The integration tests use the same kind of connection string and the same role as production.
-   - A catalogue test fails CI if any table in customer schemas has no `relrowsecurity` or `relforcerowsecurity`, or is owned by the runtime role, or if the runtime role has BYPASSRLS or superuser rights.
+   - A catalogue test checks all tables in customer schemas. It fails CI if any has no `relrowsecurity` or `relforcerowsecurity`. It also fails if the runtime role owns a table, or has BYPASSRLS or superuser rights.
    - A test across customers reads a known document ID of customer B while signed in as customer A, and expects zero rows. Run it again against two test customers in production after each release.
 
 **3. Key trade-offs**
@@ -2524,7 +2524,7 @@ COMMIT;
 
 > **Follow-up:** Why not simply run `CREATE TABLE calls_2026_04 PARTITION OF calls` at 03:00 and accept the lock?
 >
-> **Quick answer:** It takes ACCESS EXCLUSIVE on the parent and must scan all 400 GB of the default under ACCESS EXCLUSIVE, and then it fails anyway, because the rows are there. Every billing insert and read would wait behind it, which is the same lock queue outage as a stuck migration.
+> **Quick answer:** It takes ACCESS EXCLUSIVE on the parent. It must also scan all 400 GB of the default under ACCESS EXCLUSIVE. Then it fails anyway, because the rows are there. Every billing insert and read would wait behind it. This is the same lock queue outage as a stuck migration.
 
 > 🔗 **Go deeper:** [Declarative partitioning](#db-postgres-scale/h-declarative-partitioning-one-logical-table-many-physical-ones) · [Partition maintenance in PL/pgSQL](#db-postgres-scale/h-5-partition-maintenance-in-pl-pgsql)
 
@@ -2683,7 +2683,7 @@ The other way is logical replication (copying row changes) into a new partitione
 
 > **Follow-up:** Can you avoid the registry by putting the month inside the reference?
 >
-> **Quick answer:** Yes, if you control the reference format. Partition on a simple `txn_month` column, make every reference contain its month, and add a CHECK that the two match. Then `UNIQUE (payment_reference, txn_month)` is unique everywhere, because a duplicate must go to the same partition, but this does not work for references created by card schemes or partners.
+> **Quick answer:** Yes, if you control the reference format. Partition on a simple `txn_month` column. Make every reference contain its month, and add a CHECK that the two match. Then `UNIQUE (payment_reference, txn_month)` is unique everywhere, because a duplicate must go to the same partition. But this does not work for references created by card schemes or partners.
 
 > 🔗 **Go deeper:** [Declarative partitioning](#db-postgres-scale/h-declarative-partitioning-one-logical-table-many-physical-ones) · [Splitting a 2-billion-row table](#db-schema-migrations/h-splitting-a-2-billion-row-table) · [Lock-timeout DDL and the two-step constraint](#db-schema-migrations/h-5-postgresql-lock-timeout-ddl-with-retries-and-the-two-step-constraint)
 
@@ -2783,7 +2783,7 @@ AzureDiagnostics
 
 One request hides two risks. (postgres_fdw and dblink are extensions that let one database query another.)
 
-1. **Saved passwords.** For users who are not superusers, postgres_fdw signs in with a password that is saved in a user mapping (the link's login settings) in the system catalogue. The `pg_user_mappings` view hides that option from most users, but not from:
+1. **Saved passwords.** For users who are not superusers, postgres_fdw signs in with a saved password. It is saved in a user mapping (the link's login settings) in the system catalogue. The `pg_user_mappings` view hides that option from most users, but not from:
    - the mapped user, if they own the foreign server (the definition of the remote database) or have USAGE on it;
    - the server owner, for PUBLIC mappings;
    - superusers.
@@ -2841,7 +2841,7 @@ WHERE p.prosrc ILIKE '%dblink%' AND n.nspname NOT IN ('pg_catalog', 'information
 
 > **Follow-up:** The data team says mirroring is too slow for an hourly operations report. Can they keep one fdw link?
 >
-> **Quick answer:** Measure first. Mirroring sends changes in batches, and by default it waits 30 seconds between batches when idle, so data is usually minutes old, not hours. If a link is still needed, put it on the reporting server, not on a production primary, and give it an owner, a review date and an outbound rule that names the one target.
+> **Quick answer:** Measure first. Mirroring sends changes in batches. By default it waits 30 seconds between batches when idle, so data is usually minutes old, not hours. If a link is still needed, put it on the reporting server, not on a production primary. Give it an owner, a review date and an outbound rule that names the one target.
 
 > 🔗 **Go deeper:** [Fabric mirroring: zero-ETL replication](#de-oltp-ingestion/h-fabric-mirroring-zero-etl-replication) · [Azure Firewall and egress control](#sec-zero-trust/h-azure-firewall-and-egress-control) · [Hub firewall egress or per-spoke NAT Gateway](#sa-m03/h-q149-hub-firewall-egress-or-per-spoke-nat-gateway)
 
@@ -3097,7 +3097,7 @@ If an outage of a region for a few hours is acceptable, geo-redundant backup wit
 
 > **Follow-up:** Promotion takes 1–3 minutes. Why not remove HA and depend on the DR replica?
 >
-> **Quick answer:** The 1–3 minutes starts only after a person decides, and at 03:00 that decision takes much longer. Asynchronous replication also loses the lag in a forced promotion, so RPO is never 0. You would swap an automatic zone failover with no data loss for a manual region failover with data loss, and every normal server failure would become a disaster event.
+> **Quick answer:** The 1–3 minutes starts only after a person decides, and at 03:00 that decision takes much longer. Asynchronous replication also loses the lag in a forced promotion, so RPO is never 0. Today you have an automatic zone failover with no data loss. You would swap it for a manual region failover with data loss. Every normal server failure would become a disaster event.
 
 > 🔗 **Go deeper:** [RPO and RTO](#sd-multi-region/h-rpo-and-rto-the-two-numbers-that-design-everything) · [Read replicas](#db-postgres-scale/h-read-replicas-take-the-reading-elsewhere)
 
@@ -3136,7 +3136,7 @@ When the lag clears, the WAL is reused but the disk size stays. So finance pays 
    - Premium SSD v2 lets you tune IOPS separately. But moving to it needs a point-in-time restore or a replica promotion, not an online switch.
    - If the business accepts hours of data loss (RPO), a geo-redundant backup is cheaper than a replica that is six hours behind.
    - Learn's own fix for long heavy writes is to drop and create the replica again. That leaves no disaster recovery (DR) while the geo base backup copies.
-5. **Get the money back, if it is worth it.** A smaller disk means a new server of the right size, filled by logical replication, and then a switch over. Compare the cost of that switch with the storage you would save. Check the current docs for which size a restore lets you choose.
+5. **Get the money back, if it is worth it.** A smaller disk means a new server of the right size. You fill it by logical replication and then switch over. Compare the cost of that switch with the storage you would save. Check the current docs for which size a restore lets you choose.
 6. **Safety checks.** Alert on storage above 80% and lag above 5 minutes. These are Learn's own examples. Add a cost (FinOps) alert on storage scaling events in the Activity Log.
 
 ```sql
@@ -3250,7 +3250,7 @@ If you only buy IOPS, you pay for a cycle that you created yourself. If you only
 
 > **Follow-up:** After tuning, checkpoints come every 15 minutes, but the last minute of each still shows a smaller spike. What is it?
 >
-> **Quick answer:** That is the forced save (fsync) at the end of the checkpoint, when pages written earlier and still in the operating system cache are pushed to disk. `checkpoint_flush_after` would make this smoother, but it is read-only on flexible server. If the spike still reaches the limit, your normal write rate needs more IOPS, and that is a good reason to buy them.
+> **Quick answer:** That is the forced save (fsync) at the end of the checkpoint. It pushes to disk the pages written earlier that are still in the operating system cache. `checkpoint_flush_after` would make this smoother, but it is read-only on flexible server. The spike may still reach the limit. Then your normal write rate needs more IOPS, and that is a good reason to buy them.
 
 > 🔗 **Go deeper:** [The write-ahead log](#db-postgres-mvcc/h-the-write-ahead-log-write-the-diary-first) · [Server parameters on flexible server](#db-postgres-mvcc/h-6-server-parameters-on-flexible-server)
 
@@ -3291,7 +3291,7 @@ The facts in the question are correct. Learn says servers on 13 were moved into 
 3. Publish all tables and subscribe. The 4 TB copy runs for hours or days while the slot holds WAL (change log). So plan the storage.
 4. Stop all schema changes until the switch.
 5. Build HA and replicas on green, then run ANALYZE.
-6. At the switch: block writes, wait for lag to reach 0, run `setval` for every sequence (number generator), and let Debezium read up to the last LSN (WAL position).
+6. At the switch: block writes and wait for lag to reach 0. Run `setval` for every sequence (number generator). Then let Debezium read up to the last LSN (WAL position).
 7. Point the apps to green. Start the connector on green without a new full copy. Check its snapshot modes.
 8. Start reverse replication, and keep blue for one week.
 
@@ -3315,7 +3315,7 @@ WHERE c.relkind = 'r' AND c.relreplident = 'd'
                   WHERE i.indrelid = c.oid AND i.indisprimary);
 ```
 
-**Recommendation:** use blue-green for a 24x7 payments system, and practise it twice. Choose in place only if the practice copy finishes well inside 30 minutes, and you accept the time without replicas and CDC (change data capture) while they are rebuilt.
+**Recommendation:** use blue-green for a 24x7 payments system, and practise it twice. Choose in place only if the practice copy finishes well inside 30 minutes. You must also accept the time without replicas and CDC (change data capture) while they are rebuilt.
 
 **3. Key trade-offs**
 
@@ -3352,7 +3352,7 @@ The product owner thinks that "listed" means "patched" (still getting fixes). Al
 What changes after these dates:
 
 - **Extended Support covers little.** It covers security patches, critical bug fixes and technical support. It does not cover general bug fixes or minor version upgrades. Learn lists a free billing month only for versions 11–13, so check if 14 gets one.
-- **One Learn page says more.** Its section on retired versions says that once the community retires a version, Azure "stops applying bug or security patches to the database engine". Azure still patches the host and operating system.
+- **One Learn page says more.** Its section covers retired versions. It says that once the community retires a version, Azure "stops applying bug or security patches to the database engine". Azure still patches the host and operating system.
 - **Other limits.** Azure may stop a server that is exposed to a critical vulnerability. Uptime SLAs do not cover downtime caused by engine bugs. No new extensions arrive.
 
 The two Learn pages disagree about the time between the community end of life and Extended Support. The committee needs Microsoft's written answer about that time, not a guess.
@@ -3510,7 +3510,7 @@ A publication (the list of tables to send) does more than listen. It changes wha
 
 - **What the publication covers.** `FOR ALL TABLES` includes every table in the database, also tables created later. By default it publishes INSERT, UPDATE, DELETE and TRUNCATE.
 - **What UPDATE and DELETE need.** To publish them, a table needs a **replica identity** (the column that identifies a row), so the subscriber can find the row. By default that is the primary key.
-- **What happens without one.** The PostgreSQL docs say that a table with replica identity `NOTHING`, or `DEFAULT` with no primary key, cannot support UPDATE or DELETE in such a publication. Trying one "will result in an error on the publisher".
+- **What happens without one.** The PostgreSQL docs cover a table with replica identity `NOTHING`, or `DEFAULT` with no primary key. Such a table cannot support UPDATE or DELETE in such a publication. Trying one "will result in an error on the publisher".
 - **What the application sees.** The error says "cannot update table ... because it does not have a replica identity and publishes updates", with a hint to set REPLICA IDENTITY. INSERTs still work, because they need no identity.
 
 So the factory floor half works. It can create work orders, but cannot change or delete lines in the old tables that have no key. One change to the database settings changed the write rules for every session.
@@ -3739,7 +3739,7 @@ INSERT INTO debezium.signal (id, type, data) VALUES ('gap-20261211', 'execute-sn
 
 > **Follow-up:** With slot sync on, the next failover produced a burst of duplicate events. Is that a bug?
 >
-> **Quick answer:** No. The standby's copy of the slot is updated from time to time, so it can be a little behind the consumer's last confirmation, and the new primary sends again from there. CDC delivers at least once, so consumers remove duplicates by event ID or LSN, as in [Q291](#sa-m06/h-q291-debezium-re-snapshot-after-uncompacted-connect-topics).
+> **Quick answer:** No. The standby's copy of the slot is updated from time to time. So it can be a little behind the consumer's last confirmation, and the new primary sends again from there. CDC delivers at least once. So consumers remove duplicates by event ID or LSN, as in [Q291](#sa-m06/h-q291-debezium-re-snapshot-after-uncompacted-connect-topics).
 
 > 🔗 **Go deeper:** [Debezium into Event Hubs](#de-oltp-ingestion/h-debezium-into-event-hubs-over-the-kafka-protocol) · [Debezium, Azure SQL CDC and Event Hubs](#messaging-outbox/h-7-variant-b-debezium-azure-sql-cdc-and-event-hubs)
 
@@ -3775,7 +3775,7 @@ How to prove it:
 2. **Choose a lasting fix by its cost.**
    - **(a) Move the busy counter out.** Put `view_count` in a narrow `title_stats` table, one row for each title. The catalogue row then stops changing on every view. So there are no placeholder events and almost no extra WAL. Leave `title_stats` out of the search pipeline, or send counts to the index in batches.
    - **(b) The "reselect columns" post processor.** Debezium asks the source database again for placeholder or null columns on its include list. It adds no WAL. But it costs one primary key read for each affected event. The docs say it reads the column's *current* value. That is fine for search, where the latest value wins, and wrong for audit history.
-   - **(c) `REPLICA IDENTITY FULL` on the catalogue table.** The docs say that when the old value is stored outside the row, it is always logged, changed or not. Then every view count update writes the whole old row, with the synopsis, into WAL. Illustrative: 20 kB × 30 million updates a day ≈ 600 GB of extra WAL a day.
+   - **(c) `REPLICA IDENTITY FULL` on the catalogue table.** The docs say an old value stored outside the row is always logged, changed or not. Then every view count update writes the whole old row, with the synopsis, into WAL. Illustrative: 20 kB × 30 million updates a day ≈ 600 GB of extra WAL a day.
    - **(d) A consumer that keeps state.** A store organised by key, such as a Kafka Streams table, fills placeholders from the last known value. It adds no WAL. But it needs a first load and a store to run.
 3. **Safety checks.**
    - A test of the pipeline updates a column that is not in TOAST, on a row with a 50 kB synopsis. It then checks that the search document has not changed.
@@ -4024,7 +4024,7 @@ How to prove which path fits:
 
 **2. Production architectural fix**
 
-1. **Buy spare capacity now.** Scale to 96 or 128 vCores. Learn documents near-zero-downtime scaling for HA servers. If 40% or more of the load is reads that can accept old data, move reports, exports and search to a read replica behind a virtual endpoint (a fixed name).
+1. **Buy spare capacity now.** Scale to 96 or 128 vCores. Learn documents near-zero-downtime scaling for HA servers. Check how much of the load is reads that can accept old data. If it is 40% or more, move reports, exports and search to a read replica behind a virtual endpoint (a fixed name).
 2. **Start the customer key work on today's server.** Elastic clusters need it, and it also makes the current system safer.
    - Add `tenant_id` to every table with customer data, and fill it.
    - Make primary keys, unique constraints and foreign keys composite (more than one column), such as `(tenant_id, id)`.
@@ -4071,7 +4071,7 @@ WHERE v.tenant_id = 812 AND v.scheduled_on = current_date;
 | Read replicas | Moves reads that can accept old data away | Writes are not helped. Lag. You must route reads that need your own latest writes |
 | Elastic clusters, split by rows | Writes and reads scale out, room to 20+ nodes | Schema and query changes. Citus feature limits. More nodes to pay for |
 
-Advice: scale up and add a replica now, do the customer key work now, and move once nearly all queries use a single customer and the practice run is clean.
+Advice: scale up and add a replica now, and do the customer key work now. Move once nearly all queries use a single customer and the practice run is clean.
 
 #### Follow-up question and quick answer
 
@@ -4248,7 +4248,7 @@ Schema-based starts faster, but will probably mean a second migration later.
 
 > **Follow-up:** The board wants the move done this school term, and the budget for code is small. Can you start schema-based and convert later?
 >
-> **Quick answer:** Yes, but plan the budget for two data moves. Use the schema-based move to leave the single server, start the `school_id` work at the same time, then combine the schemas into shared tables in waves, using the same routing table. Decide the trigger in advance: either a number of schools or the response time of an important report.
+> **Quick answer:** Yes, but plan the budget for two data moves. Use the schema-based move to leave the single server. Start the `school_id` work at the same time. Then combine the schemas into shared tables in waves, using the same routing table. Decide the trigger in advance: either a number of schools or the response time of an important report.
 
 > 🔗 **Go deeper:** [Elastic clusters: when one server isn't enough](#db-postgres-scale/h-elastic-clusters-when-one-server-isn-t-enough) · [Transaction pooling pitfalls: session state doesn't travel](#db-postgres-scale/h-transaction-pooling-pitfalls-session-state-doesn-t-travel) · [Q555](#sa-m12/h-q555-pools-serverless-or-shared-schema-for-1-500-hr-databases)
 

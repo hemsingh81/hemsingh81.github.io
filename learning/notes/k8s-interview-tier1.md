@@ -815,7 +815,7 @@ spec:
 
 **What great candidates add:**
 - Deleting a namespace deletes **everything** in it. Protect production namespaces with RBAC that blocks `delete` on namespaces, and with GitOps that creates them again.
-- A namespace stuck in `Terminating` almost always has a **finalizer** (a clean-up step that must run first) on an object inside it, or an aggregated API (an add-on API) that is not available.
+- A namespace may be stuck in `Terminating`. It almost always has a **finalizer** (a clean-up step that must run first) on an object inside it. Or it has an aggregated API (an add-on API) that is not available.
 - Do not put your own tools in `kube-system`. AKS manages it, and upgrades may overwrite what is there.
 
 **Red flags:**
@@ -959,7 +959,7 @@ Liveness only proves that the process can answer **that** endpoint. Measure even
 - over the CPU limit, the container is **throttled** (slowed down: CFS quota, `cpu.max`);
 - over the memory limit, it is **killed** by the OOM killer (`OOMKilled`, exit code 137).
 
-CPU can be slowed down, but memory cannot. CloudCart's rule after month 2: always set a memory request and limit, set CPU requests from real use, and **do not** set CPU limits on APIs where speed matters.
+CPU can be slowed down, but memory cannot. This is CloudCart's rule after month 2. Always set a memory request and limit. Set CPU requests from real use. **Do not** set CPU limits on APIs where speed matters.
 
 **Full answer:**
 
@@ -985,7 +985,7 @@ The pod went over 512 MiB, and the kernel killed it inside its cgroup with exit 
 
 After the fix, the pod had a 1 GiB request and limit, the cache had a size limit, and `.NET`'s GC respected the container limit.
 
-**CPU limits and p99 latency:** (p99 latency is the time that 99 out of 100 requests beat.) With a CPU limit of 500m, the container gets 50 ms of CPU in each 100 ms period.
+**CPU limits and p99 latency:** (p99 latency is the time that 99 out of 100 requests beat.) Take a CPU limit of 500m. The container gets 50 ms of CPU in each 100 ms period.
 
 Work on several threads at once can use the 50 ms in about 6 ms of real time. Then the container is **frozen for about 94 ms**. Average CPU looks like 30%.
 
@@ -1388,7 +1388,7 @@ It is an app or image bug, not Kubernetes. Check the `--previous` logs and wheth
 
 **Answer:** The pod's PVC is bound to an Azure Disk in one zone, say zone 1. No node in zone 1 that can take pods has room, or the zone-1 nodes were drained. A disk lives in one zone.
 
-Quick fix: add capacity in that zone (scale the zone-1 pool, or let NAP create nodes there). Real fix: zone-redundant storage where supported, `WaitForFirstConsumer` binding (create the disk only when the pod has a node), and one node pool per zone so the autoscaler can grow the right zone. This is the month-6 story in Chapter 7.
+Quick fix: add capacity in that zone (scale the zone-1 pool, or let NAP create nodes there). Real fix: use zone-redundant storage where supported. Use `WaitForFirstConsumer` binding (create the disk only when the pod has a node). Use one node pool per zone so the autoscaler can grow the right zone. This is the month-6 story in Chapter 7.
 
 ---
 
@@ -1484,7 +1484,7 @@ If the cluster is on the Free tier, moving to Standard is part of the fix.
 
 **Interviewer follow-up:** *If the whole AKS control plane went away for ten minutes, what would users notice?*
 
-**Answer:** Probably nothing at first. Running pods keep running, kube-proxy rules or eBPF tables stay in place, and traffic flows. What stops: new pods are not placed, failed pods are not replaced, HPA and KEDA cannot scale, endpoints do not update when pods die, and certificates or tokens that need renewal cannot be issued.
+**Answer:** Probably nothing at first. Running pods keep running, kube-proxy rules or eBPF tables stay in place, and traffic flows. Some things stop. New pods are not placed, failed pods are not replaced, and HPA and KEDA cannot scale. Endpoints do not update when pods die. Certificates or tokens that need renewal cannot be issued.
 
 So if a node fails **during** the outage, users notice. That is why both the SLA tier and nodes in several zones matter.
 
@@ -1614,7 +1614,7 @@ If the scheduler crashes, running pods are not affected, and a new scheduler pic
 
 ## Where to go next
 
-- [Tier 2](#k8s-interview-tier2): CNI and IP planning, kube-proxy modes, CoreDNS, Gateway API and the move from ingress-nginx, AGC, cert-manager, Workload ID, Key Vault CSI, network policies, PSA, Entra RBAC, HPA, KEDA, VPA, NAP, PDBs and GitOps.
+- [Tier 2](#k8s-interview-tier2): CNI and IP planning, kube-proxy modes, CoreDNS, and Gateway API and the move from ingress-nginx. Also AGC, cert-manager, Workload ID, Key Vault CSI, network policies and PSA. Also Entra RBAC, HPA, KEDA, VPA, NAP, PDBs and GitOps.
 - [Tier 3](#k8s-interview-tier3): investigations, upgrades with no downtime, the rollout 502 race, multi-cluster disaster recovery and AKS vs ACA.
 - [AKS and kubectl cheat sheet](#k8s-cheatsheet) and [the CloudCart story](#k8s-story).
 - Chapters: [containers](#k8s-containers), [control plane](#k8s-control-plane), [pod lifecycle](#k8s-pod-lifecycle), [networking](#k8s-networking), [secrets and config](#k8s-secrets-config), [stateful storage](#k8s-stateful-storage), [security](#k8s-security).

@@ -1354,7 +1354,7 @@ sequenceDiagram
 Practise naming the kind of state first, then its home.
 
 **Q: What are the different kinds of state in a frontend app, and where should each live?**
-Server state (a cache: use resources, a store over the API, or a query library), client UI state (local signals), form state (forms), URL state (route and query params) and session state (a root service). Most bugs come from storing one kind as if it were another. More in the [Tier 2 bank](#ng-interview-tier2).
+Server state is a cache: use resources, a store over the API, or a query library. The other kinds are client UI state (local signals) and form state (forms). Then there is URL state (route and query params) and session state (a root service). Most bugs come from storing one kind as if it were another. More in the [Tier 2 bank](#ng-interview-tier2).
 
 **Q: Service with signals, NgRx SignalStore, or classic NgRx Store?**
 Start with a service with signals: private writable, public read-only, methods with clear names, immutable updates. Move to SignalStore when you repeat the same item and async patterns and want ready features. Choose classic Store when you can name the need: many teams, audit history, time travel or many effects across the app. See the [Tier 3 bank](#ng-interview-tier3).

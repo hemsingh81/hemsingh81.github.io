@@ -76,7 +76,7 @@ It is **month 16**. The event page is fast now, thanks to [Chapter 5](#arch-cqrs
 
 "The web site wants the full event document," Rupali says. "My phone wants a title, a time, four numbers and a button. I am downloading a whole book to read one postcard."
 
-**The scanners almost stopped a sale.** At the Holi Colour Run gate opening the week before, one venue's handheld ticket scanners got a software update with a retry bug. Every failed scan was retried at once, again and again, without end.
+**The scanners almost stopped a sale.** This was at the Holi Colour Run gate opening the week before. One venue's handheld ticket scanners got a software update with a retry bug. Every failed scan was retried at once, again and again, without end.
 
 The scanners called `booking-api` directly, with an API key that had been in a config file since month 4. For twenty minutes they sent about **1,200 requests a second**. `booking-api` became slow for everyone, and an evening ticket sale for another event had trouble.
 
@@ -562,7 +562,7 @@ Line by line:
 
 - **Half a lock.** The `X-Azure-FDID` check stops simple bypass, but anyone who learns the ID could send the header themselves. Add network rules that accept traffic only from Front Door (the `AzureFrontDoor.Backend` service tag, a named group of addresses), or use a private connection.
 - **Portal edits are live at once.** A policy changed in the portal applies to every call immediately. Use revisions to test a change before making it live, and keep the main copy in Git.
-- **Changed secrets arrive late.** Named values backed by Key Vault are refreshed on a schedule, not as soon as you change them (check the current docs for how often). During a change, keep both the old and new secrets working for a while.
+- **Changed secrets arrive late.** Some named values are backed by Key Vault. They are refreshed on a schedule, not as soon as you change them (check the current docs for how often). During a change, keep both the old and new secrets working for a while.
 
 ### API gateway: Real-World Use Case
 
@@ -597,7 +597,7 @@ A month later, another venue's scanners hit the same retry bug. Rajendra's phone
 **Edge cases and exceptions:**
 
 - **Cancelling a key on match day.** Cancelling a venue's key stops its scanners while people are still entering. Agree a process with each venue, with a spare key, before you ever need it.
-- **The last 2% on `v1`.** When `/mobile/v1` is finally removed, those phones should get a friendly "please update" message from the gateway, not a plain 404 (not found) error.
+- **The last 2% on `v1`.** In the end, `/mobile/v1` is removed. Then those phones should get a friendly "please update" message from the gateway, not a plain 404 (not found) error.
 
 ### API gateway: Trade-offs (Pros & Cons)
 
@@ -1041,7 +1041,7 @@ As usual, Ujwala asked about cost. Two extra container apps cost very little, be
 **Edge cases and exceptions:**
 
 - **Shared needs that are not rules.** Both BFFs format prices for display. A small shared library for formatting is fine. A shared library that holds **pricing rules** is really a hidden service.
-- **A screen used by both apps.** When the web and phone need the same new data, add it to the **service** once, then shape it in each BFF. Do not make one BFF call the other.
+- **A screen used by both apps.** Sometimes the web and phone need the same new data. Add it to the **service** once, then shape it in each BFF. Do not make one BFF call the other.
 
 ### Backend-for-frontend: Trade-offs (Pros & Cons)
 

@@ -369,7 +369,7 @@ Once for every key press. Each render builds a new `ids` array. So React unsubsc
 
 **The everyday analogy:** the camping rule: leave the place as you found it. Whatever you put up, you take down before you move. Where the analogy stops working: React may ask you to move many times an hour, so packing must be quick and complete.
 
-A good test for any effect: to the user, **setup → cleanup → setup should look exactly like one setup.** If cleanup stops everything setup started, restarting cannot be seen.
+Here is a good test for any effect. To the user, **setup → cleanup → setup should look exactly like one setup.** Cleanup must stop everything setup started. Then nobody can see the restart.
 
 | Setup started... | Cleanup must... |
 |---|---|
@@ -561,7 +561,7 @@ The count goes from 0 to 1 and stops, because every tick calculates `0 + 1`.
 
 **Edge cases and exceptions:**
 
-- **After an `await`, you are still in the old render.** `await placeOrder(); if (draft) ...` reads the draft from the moment of the click, even 5 seconds later. Read the newest value from a ref.
+- **After an `await`, you are still in the old render.** Take `await placeOrder(); if (draft) ...`. It reads the draft from the moment of the click, even 5 seconds later. Read the newest value from a ref.
 - **Functions given once to a library** (a ChartKit `on("hover", fn)`) get old in the same way. Send them through an Effect Event.
 
 > **Mini-challenge:** The cleanup of the chat effect also reads `roomId` from an old render. Why does the stale-closure bug never appear there?

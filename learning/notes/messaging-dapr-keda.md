@@ -27,7 +27,7 @@ After reading this page, you'll be able to:
 
 Together they turn "forty services, three brokers, one spreadsheet" into a platform. But the real limits are still the broker's partitions and sessions, and your **database's connection limit**. No autoscaler can raise those.
 
-> **Related tracks:** [Kubernetes and AKS: Ch 9 · Autoscaling pods, nodes and events](#k8s-autoscaling); [Kubernetes and AKS: Ch 11 · When AKS beats Azure Container Apps, and when it doesn't](#k8s-aks-vs-aca).
+> **Related tracks:** [Kubernetes and AKS: Ch 9 · Autoscaling pods, nodes and events](#k8s-autoscaling). Also [Kubernetes and AKS: Ch 11 · When AKS beats Azure Container Apps, and when it doesn't](#k8s-aks-vs-aca).
 
 ## Words you need
 
@@ -293,7 +293,8 @@ Here is the hard truth. One API must work on Service Bus, Kafka, RabbitMQ, Redis
 | RabbitMQ | **Exchange types, routing keys, priority queues** | ❌ Lost: Dapr manages its own layout |
 | Any | "We really do not know which broker yet" | ✅ **The strongest reason for Dapr** |
 
-An earlier lesson in this course said: *"Don't build a lowest-common-denominator facade over your brokers."* (This means a layer that offers only what all brokers share.) Dapr **is** such a layer. Is the rule wrong? No. Three things change the answer:
+An earlier lesson in this course said: *"Don't build a lowest-common-denominator facade over your brokers."* (This means a layer that offers only what all brokers share.)
+Dapr **is** such a layer. Is the rule wrong? No. Three things change the answer:
 
 1. **You did not build it.** The warning is about the cost of building and looking after your own layer for ever. A tool kept up by a community is different.
 2. **It gives more than easy broker changes.** DLQs on Kafka, retry settings, an outbox and tracing across languages are things you would build anyway.
@@ -370,7 +371,7 @@ Think of a payments worker waiting for a slow PayGate API. Each handler is waiti
 
 > **Aha!** **Scale consumers on the work waiting, never on CPU.** Use queue length, consumer lag, or events not yet processed. A thermostat should read the room temperature, not the boiler's.
 
-**KEDA** (Kubernetes Event-Driven Autoscaling) does exactly this. It has **scalers** that read a number directly from the source: Service Bus queue length, Kafka consumer lag, RabbitMQ queue depth, Event Hubs unprocessed events, a timer, and many more. Azure Container Apps uses KEDA inside for its scale rules. AKS offers KEDA as a managed add-on.
+**KEDA** (Kubernetes Event-Driven Autoscaling) does exactly this. It has **scalers** that read a number directly from the source. Examples are Service Bus queue length, Kafka consumer lag and RabbitMQ queue depth. Others are Event Hubs unprocessed events, a timer, and many more. Azure Container Apps uses KEDA inside for its scale rules. AKS offers KEDA as a managed add-on.
 
 This is how it works, step by step:
 
@@ -591,7 +592,7 @@ QuickCart judged this honestly. **Most** services are .NET, but the recommendati
 - The **team is small**: one more system to upgrade and one more place to look during incidents.
 - **Services without Dapr share your topics** and you have not settled the CloudEvents question.
 
-> **Aha!** **The sign that Dapr costs more than it saves: you use Dapr, but go around it to reach broker features.** Someone adds a Kafka client next to `DaprClient` to reset offsets, or the Service Bus SDK to use sessions. Then remove Dapr **from that service**. That is not failure. It is useful information.
+> **Aha!** **The sign that Dapr costs more than it saves: you use Dapr, but go around it to reach broker features.** For example, someone adds a Kafka client next to `DaprClient` to reset offsets. Or someone uses the Service Bus SDK to get sessions. Then remove Dapr **from that service**. That is not failure. It is useful information.
 
 > **Mini-challenge:** the NorthStar warehouse team asks a question. They use only .NET and RabbitMQ, with priority queues for urgent pick lists. They plan to leave RabbitMQ next year. Should they adopt Dapr now, "so the migration is just a YAML change"? What do you tell them?
 >
@@ -1385,7 +1386,7 @@ Because consumers waiting on slow I/O use little CPU while the backlog grows. Sc
 At most 12 consume and 28 do nothing, and every scale change causes a rebalance. Limit replicas to the partition count (`allowIdleConsumers: false`). Or add partitions, knowing that this changes which partition each key goes to. More in the [production interview bank](#messaging-interview-production).
 
 **When would you put Dapr in front of your broker, and when would that be a mistake?**
-Use it for systems in many languages, when the broker is not decided yet, or when Kafka teams want DLQs and an outbox without building them. Do not use it when you need replay, sessions, scheduling or routing, or for a team with one language and one broker. The warning sign: going around Dapr to reach broker features.
+Use it for systems in many languages, or when the broker is not decided yet. Use it when Kafka teams want DLQs and an outbox without building them. Do not use it when you need replay, sessions, scheduling or routing. Do not use it for a team with one language and one broker. The warning sign: going around Dapr to reach broker features.
 
 **What's the CloudEvents trap?**
 By default, Dapr wraps data in an envelope. This breaks native consumers on the same topic. The envelope `id` also changes on every publish, so it cannot be an idempotency key.

@@ -81,7 +81,7 @@ Seven weeks is 35 working days. On Monday morning, that sounds like a lot.
 
 **14:00.** Mihir Agarwal (junior React developer) runs a **pseudo-localisation** build. This is a fake translation: it puts brackets around every text that needs translation and makes it 40% longer. He finds:
 
-- 340 texts written directly in the code, a cart badge that says "1 items", and messages joined from pieces, like `"You have " + count + " items"`.
+- There are 340 texts written directly in the code. A cart badge says "1 items". Messages are joined from pieces, like `"You have " + count + " items"`.
 - Prices printed with `` `₹${(price / 100).toFixed(2)}` ``.
 - `toLocaleDateString()` with no locale. The server (UTC, `en-US`) and Kunal's browser in Pune (`en-IN`, IST) get different results. React logs hydration mismatches.
 - "Buy now" breaks into three lines in Japanese. In Hindi, the brand font has no Devanagari letters (the Hindi script). And `line-height: 1` cuts off the vowel marks above the letters.
@@ -139,7 +139,7 @@ WCAG has four main ideas, called **POUR**:
 - **Understandable:** error messages say what to fix.
 - **Robust:** elements have real roles, names and states.
 
-WCAG 2.2 added rules that affect React apps directly: **Focus Not Obscured**, **Target Size (Minimum)** (24 by 24 CSS pixels, with exceptions), **Dragging Movements**, **Accessible Authentication** and **Redundant Entry** (not asking for the same data twice).
+WCAG 2.2 added rules that affect React apps directly. They are **Focus Not Obscured** and **Target Size (Minimum)** (24 by 24 CSS pixels, with exceptions). They are also **Dragging Movements**, **Accessible Authentication** and **Redundant Entry** (not asking for the same data twice).
 
 > **Boundary check:** AA is the lowest level to aim for. It does not prove the app is easy to use. A page can pass and still need forty Tab presses to reach Buy. An audit only shows one moment, unless tests protect the result.
 
@@ -690,7 +690,7 @@ Automatic tools find only some of the real problems. So PulseStream tests in lay
 | Page tests | Playwright with `@axe-core/playwright` | Real rendering, contrast and focus |
 | By hand | Keyboard only; NVDA, VoiceOver and TalkBack; 200% zoom | Judgement: "is this message useful?" |
 
-Avni's rule: **every new component comes with a keyboard test, and every release gets a screen reader check on the top five user paths.** [Chapter 14](#react-testing) adds this to CI.
+Avni has one rule: **every new component comes with a keyboard test, and every release gets a screen reader check on the top five user paths.** [Chapter 14](#react-testing) adds this to CI.
 
 **A real-life worked example: the audit's top four, by layer.**
 

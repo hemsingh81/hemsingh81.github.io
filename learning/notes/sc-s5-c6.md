@@ -145,7 +145,7 @@ Vimala reads the plan aloud, so it is on record.
 
 As always, the money is the hard part. During the test there are 9,000 journals a second, plus 4,000 interest journals a second from the end-of-day job. Every one must survive the death of the region where it started.
 
-Tonight's business goal is easy to say and hard to do: show a regulator, live, that Kosh can lose its main region at midnight on salary day and lose no money. Then close the books (finish the day's accounts).
+Tonight's business goal is easy to say and hard to do. Show a regulator, live, that Kosh can lose its main region at midnight on salary day and lose no money. Then close the books (finish the day's accounts).
 
 ## 2 · The architecture before it breaks
 
@@ -233,7 +233,7 @@ Kleppmann's 2016 article describes exactly this failure. A lock holder pauses (f
 
 The screen at the end of Chapter 5 had even shown the numbers: a 30-second lease and a 34-second GC pause.
 
-**3. A random ID in a batch job.** The FD module came from a partner bank's system, where it ran on one mainframe (large computer) that could not run it twice. Its tests ran each business date once.
+**3. A random ID in a batch job.** The FD module came from a partner bank's system. There it ran on one mainframe (large computer) that could not run it twice. Its tests ran each business date once.
 
 A new `uuid4()` (random ID) on each run did no harm there. Here, any second run creates new money.
 
@@ -500,7 +500,7 @@ if j.Writer.Kind == Batch {
 >
 > *When the alternative wins:* checks in the scheduler are still useful as a first, cheap filter that stops most old runs before they start. They just cannot be the last protection.
 
-**3. No random IDs for business actions.** A lint rule (automatic code check) in CI fails any build where code that calls `PostJournal` makes an ID from `uuid4()`, a timestamp or a counter. Every ID is built from **(action, business date, entity)**:
+**3. No random IDs for business actions.** A lint rule is an automatic code check in CI. It fails any build where code that calls `PostJournal` makes an ID from `uuid4()`, a timestamp or a counter. Every ID is built from **(action, business date, entity)**:
 
 - `accrual:{date}:{account}`
 - `fd-maturity:{date}:{deposit}`
@@ -517,7 +517,7 @@ Interest moves in week 1, maturity in week 3, penalty in week 5.
 
 **5. A chaos list that is generated, not remembered.** The blast radius list is now built from the service catalogue **plus** 30 days of network flow logs (records of which machine talked to which). Anything that talked to `ledger-svc`, `auth-svc` or `payments-svc` is included, listed or not. The first run finds the scheduler VM and two more forgotten machines.
 
-**6. Alert on ratios, not just errors.** These now page someone, for each type of client, next to the usual burn-rate alerts (how fast you use up your allowed errors): the `exists` ratio, the hold expiry ratio, the stand-in replay delay and fence refusals.
+**6. Alert on ratios, not just errors.** These now page someone, for each type of client, next to the usual burn-rate alerts (how fast you use up your allowed errors). They are the `exists` ratio, the hold expiry ratio, the stand-in replay delay and fence refusals.
 
 A success code at fifty times its normal level is a warning sign.
 
@@ -672,7 +672,7 @@ The cost is real: you fail in public, on record. *When the alternative wins:* do
 
 *Asked by Ketan.*
 
-**Reasoning and trade-offs:** The FD module holds years of a partner bank's product rules: how days are counted, penalties for taking money out early, special rates for senior citizens. A rewrite must discover all of them again, while a regulator watches, while 9,200-plus deposits keep earning interest every day.
+**Reasoning and trade-offs:** The FD module holds years of a partner bank's product rules. These include how days are counted, penalties for taking money out early, and special rates for senior citizens. A rewrite must discover all of them again, while a regulator watches. Meanwhile, 9,200-plus deposits keep earning interest every day.
 
 The strangler pattern moves one function at a time behind the ledger API, with fixed IDs and a comparison with the old output. So each step is small and can be undone. *When the alternative wins:* a rewrite is better when the module is small, fully understood and well tested, or when its rules are about to change anyway.
 
@@ -694,7 +694,7 @@ But a success code at fifty times its normal level is a warning sign: something 
 
 A random event ID would have doubled interest in the same way. The writer still needs a fence, and the event still needs a fixed ID. Event sourcing changes how you store and replay history ([event-sourced versus relational ledgers](#fin-ledger/h-event-sourced-vs-relational-acid-ledgers)).
 
-It does not change who is allowed to write. *When the alternative wins:* event sourcing is better when the history of a process is itself the product, not when the question is whether an old writer can add data.
+It does not change who is allowed to write. *When the alternative wins:* event sourcing is better when the history of a process is itself the product. It is not better when the question is whether an old writer can add data.
 
 ## 7 · The cliffhanger
 
@@ -769,7 +769,7 @@ This section works out the test load, the repeats and the season's growth.
 **5. The lease race.**
 - Last renewal 23:59:50.0 + TTL 30 s = end time **00:00:20.0**.
 - Check at 23:59:58.6, then a 22.4 s pause: it wakes at **00:00:21.0**, about 1 s after the end and 0.9 s after the new grant.
-- The check was 21.4 s before the end, so a 22.4 s pause was just long enough. If the check had been 2 s before the end (as in mini-challenge 2), the old holder would believe in its lease for about 20 s after it really ended.
+- The check was 21.4 s before the end, so a 22.4 s pause was just long enough. Suppose the check had been 2 s before the end (as in mini-challenge 2). Then the old holder would believe in its lease for about 20 s after it really ended.
 
 **6. Little's law for the ledger.**
 - Normal: 15,000 journals/s × 0.038 s = **570** in flight at p99.
@@ -874,7 +874,7 @@ For savings accounts it is much smaller than ₹191, but across many more accoun
 
 </details>
 
-> **Mini-challenge:** A scheduler's lease lasts 30 seconds. It checks the lease when 2 seconds remain, then a 22-second GC pause happens. For how long after the lease really ended does the scheduler still think it holds it? If it then saves batch journals at 4,000 a second for that whole time, how many old writes could reach the ledger, and how many get through with a fence?
+> **Mini-challenge:** A scheduler's lease lasts 30 seconds. It checks the lease when 2 seconds remain, then a 22-second GC pause happens. For how long after the lease really ended does the scheduler still think it holds it? Say it then saves batch journals at 4,000 a second for that whole time. How many old writes could reach the ledger, and how many get through with a fence?
 
 <details><summary>Answer</summary>
 
@@ -921,7 +921,7 @@ The lock service alone cannot do this, because it never sees the writes.
 
 <details><summary>Answer</summary>
 
-Card approval success at or above 99%; zero lost saves, checked with a log of replies to clients; and unmatched value in `recon-svc` below ₹1 lakh within 15 minutes. The abort condition was card approval success below 97% for 60 seconds.
+Card approval success at or above 99%, and zero lost saves, checked with a log of replies to clients. Also unmatched value in `recon-svc` below ₹1 lakh within 15 minutes. The abort condition was card approval success below 97% for 60 seconds.
 
 Tonight's bug did not directly break any of them, which is why the ratio alert mattered.
 
@@ -988,7 +988,7 @@ Ratio = exists ÷ all results = 2,290,800 ÷ (2,479,200 + 2,290,800) = 2,290,800
 - **Batch code and sleeping code are real production code.** List them from evidence (flow logs), not from memory.
 - **Alert on ratios for each type of client.** A success code far above its normal level is a warning sign.
 - **Prove your system survives failure, in the open.** A game day with a steady-state hypothesis and a reply log is better than any slide.
-- **The season in one line:** balanced journals, fixed IDs, rules in the database, reads from the true data, holds, no busy rows, named isolation problems, repeat-safe partners, ask before resending, RPO by what can fail, weaken on purpose, fence every writer.
+- **The season in one line:** balanced journals, fixed IDs, rules in the database, reads from the true data. Holds, no busy rows, named isolation problems, repeat-safe partners, ask before resending. RPO by what can fail, weaken on purpose, fence every writer.
 
 ## What next?
 

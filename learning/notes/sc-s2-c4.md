@@ -983,7 +983,7 @@ More shards make reads cost more: a hot hour needs 16 queries instead of 8. That
 
 </details>
 
-> **Mini-challenge:** The super raid clip gets 1,800 comment-page reads a second, spread evenly over 60 `comments-svc` pods. Each pod keeps the latest page in memory for 2 s and combines requests that miss at the same time, so only one request per pod per video goes to the database at a time. How many page builds per second reach the database? If the hour is hot (16 shards at 3 RU each), what is the RU/s?
+> **Mini-challenge:** The super raid clip gets 1,800 comment-page reads a second, spread evenly over 60 `comments-svc` pods. Each pod keeps the latest page in memory for 2 s. It also combines requests that miss at the same time. So only one request per pod per video goes to the database at a time. How many page builds per second reach the database? If the hour is hot (16 shards at 3 RU each), what is the RU/s?
 
 <details><summary>Answer</summary>
 

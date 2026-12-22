@@ -25,7 +25,9 @@ At first, everything goes through the API and into SQL. Three kinds of data beco
 
 > **Related tracks:** [Data Engineering: The OmniRetail Data story and cross-link map](#de-story); [Data Engineering: Ch 7 · Production vector data pipelines](#de-vector-pipelines); [RAG and LLM Applications: Ch 4 · Data ingestion and layout-aware parsing](#rag-ingestion).
 
-On Azure: Blob Storage with user delegation SAS and block uploads, Event Grid, Azure AI Search, Event Hubs with Capture, Azure Stream Analytics, Azure Databricks, Data Factory and Microsoft Fabric.
+On Azure:
+Blob Storage with user delegation SAS and block uploads, Event Grid and Azure AI Search.
+Event Hubs with Capture, Azure Stream Analytics, Azure Databricks, Data Factory and Microsoft Fabric.
 
 ## Words you need
 
@@ -453,7 +455,7 @@ BM25 is only a starting point. The business still has to decide what comes first
 - **popularity**: posts with more likes or sales get a small boost
 - **business rules**: a live Drop for the searched word is fixed at the top.
 
-Measure changes using what real users do: the click rate on the first results, "searches with no click", and "searches with zero results" (a great way to find missing synonyms).
+Measure changes using what real users do. Look at the click rate on the first results, "searches with no click", and "searches with zero results" (a great way to find missing synonyms).
 
 #### Keeping the index in sync
 
@@ -1183,7 +1185,17 @@ Renditions are never changed after transcoding. So "90 days since modified" arch
 - Stephen Robertson and Hugo Zaragoza, "The Probabilistic Relevance Framework: BM25 and Beyond" (2009).
 - Christopher Manning, Prabhakar Raghavan and Hinrich Schütze, *Introduction to Information Retrieval* (Cambridge University Press): inverted indexes, tokenisation and stemming.
 - Alex Xu, *System Design Interview*, volume 1 ("Design a search autocomplete system", "Design YouTube") and volume 2.
-- Microsoft Learn: "Create a user delegation SAS"; "Understand block blobs, append blobs and page blobs" and the Put Block and Put Block List REST operations; "Reacting to Blob storage events" with Event Grid; "Access tiers for blob data"; "Optimize costs by automatically managing the data lifecycle"; "Soft delete for blobs", "Blob versioning" and "Immutable storage".
+- Microsoft Learn:
+  "Create a user delegation SAS";
+  "Understand block blobs, append blobs and page blobs" and the Put Block and Put Block List REST operations;
+  "Reacting to Blob storage events" with Event Grid;
+  "Access tiers for blob data";
+  "Optimize costs by automatically managing the data lifecycle";
+  "Soft delete for blobs", "Blob versioning" and "Immutable storage".
 - Microsoft Learn: "Introduction to Azure AI Search"; "Indexers in Azure AI Search"; "Add scoring profiles"; "Add autocomplete and search suggestions"; "Analyzers for text processing".
-- Microsoft Learn: "Capture events through Azure Event Hubs in Azure Blob Storage or Azure Data Lake Storage"; "Introduction to Stream Analytics windowing functions"; "Configuring event ordering policies for Azure Stream Analytics"; Azure Databricks structured streaming documentation; Microsoft Fabric Real-Time Intelligence overview.
+- Microsoft Learn:
+  "Capture events through Azure Event Hubs in Azure Blob Storage or Azure Data Lake Storage";
+  "Introduction to Stream Analytics windowing functions";
+  "Configuring event ordering policies for Azure Stream Analytics";
+  Azure Databricks structured streaming documentation; Microsoft Fabric Real-Time Intelligence overview.
 - Azure Architecture Center: "Valet Key pattern" and "Choose a search data store".

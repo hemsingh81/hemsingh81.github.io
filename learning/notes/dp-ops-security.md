@@ -58,7 +58,7 @@ This section shows a big new customer and a security test with serious findings.
 
 **Year 3, month 7. Monday, 08:30.**
 
-Lavanya Kamath forwards an email with one line on top: *"This is the big one."* A national home-and-garden retailer with **640 stores** wants to move all of its buying from suppliers onto NexusCommerce. It would be the largest contract in the company's history.
+Lavanya Kamath forwards an email with one line on top: *"This is the big one."* A national home-and-garden retailer has **640 stores**. It wants to move all of its buying from suppliers onto NexusCommerce. It would be the largest contract in the company's history.
 
 It comes with a **212-question security questionnaire**. It also has a sentence that makes Vaibhav Kulshreshtha put his coffee down: *"Our appointed testers will begin a penetration test of your production platform on Wednesday."*
 
@@ -195,7 +195,7 @@ sequenceDiagram
 
 > **Aha!** The most important property of the gatekeeper is **what it cannot do**. It cannot read the database. It cannot decrypt secrets. A bug that lets an attacker run code on the gatekeeper is bad. The same bug inside the Orders API, which holds the database connection, is a data breach.
 
-> 🔗 **Deep dive:** Zones, layers and "never trust the network" are explained in [Services · Ch 10 · Security, secrets and governance — Defence in depth: layers, not a single wall](#services-security/h-defence-in-depth-layers-not-a-single-wall). Taking data stores off the internet is in [Step 4: get the data stores off the internet](#services-security/h-step-4-get-the-data-stores-off-the-internet).
+> 🔗 **Deep dive:** To learn about zones, layers and "never trust the network", see [Services · Ch 10 · Security, secrets and governance — Defence in depth: layers, not a single wall](#services-security/h-defence-in-depth-layers-not-a-single-wall). For taking data stores off the internet, see [Step 4: get the data stores off the internet](#services-security/h-step-4-get-the-data-stores-off-the-internet).
 
 ### Pattern boundaries
 
@@ -249,7 +249,7 @@ sequenceDiagram
 4. In APIM, check the **Front Door ID header** (a second safety check). Check tokens and content. Remove headers that can be faked. Apply limits and hide error details.
 5. In every service, keep checking tokens, limit request sizes and never return stack traces.
 
-> 🔗 **Deep dive:** Front Door, Application Gateway and similar products are compared in [Services · Ch 7 · Gateways, APIs and discovery — Azure Front Door and its cousins](#services-gateways/h-azure-front-door-and-its-cousins). APIM's basics are in [Azure API Management: the reception desk](#services-gateways/h-azure-api-management-the-reception-desk). In this track, the gateway's *routing and offloading* jobs are in [Chapter 7](#dp-gateway-bff). This chapter is only about its job as a **security boundary**.
+> 🔗 **Deep dive:** To compare Front Door, Application Gateway and similar products, see [Services · Ch 7 · Gateways, APIs and discovery — Azure Front Door and its cousins](#services-gateways/h-azure-front-door-and-its-cousins). For APIM's basics, see [Azure API Management: the reception desk](#services-gateways/h-azure-api-management-the-reception-desk). In this track, [Chapter 7](#dp-gateway-bff) covers the gateway's *routing and offloading* jobs. This chapter is only about its job as a **security boundary**.
 
 **Backends with no public ingress.** *This shows only the outline: check the networking properties for your environment type. An internal environment needs a VNet and private DNS.*
 
@@ -402,7 +402,7 @@ resource waf 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-02-
 >
 > A gatekeeper that nobody tests may be silently letting things through.
 
-> 🔗 **Deep dive:** A production-quality APIM inbound policy with identity, limits and usage counting is explained step by step in [Agentic SDLC · Ch 9 · The enterprise playbook — APIM policy: identity, limits, metering and no passthrough](#agentic-enterprise/h-2-apim-policy-identity-limits-metering-and-no-passthrough).
+> 🔗 **Deep dive:** For a production-quality APIM inbound policy with identity, limits and usage counting, explained step by step, see [Agentic SDLC · Ch 9 · The enterprise playbook — APIM policy: identity, limits, metering and no passthrough](#agentic-enterprise/h-2-apim-policy-identity-limits-metering-and-no-passthrough).
 
 **Defence in depth in the service.** Even with a gatekeeper, the backend must still protect itself:
 
@@ -514,7 +514,7 @@ flowchart TB
 
 > **Aha!** The 37 former employees were not a password problem. They were an **ownership** problem: NexusCommerce held accounts and had no way to know they were out of date. With federation, the retailer's HR process disables the account in the retailer's own directory. NexusCommerce then refuses new sign-ins without being told.
 
-> 🔗 **Deep dive:** Tokens, audiences, scopes, app roles, on-behalf-of and the trusted subsystem model between services are explained in [Services · Ch 7 · Gateways, APIs and discovery — Who are you, and what may you do? Security across services](#services-gateways/h-who-are-you-and-what-may-you-do-security-across-services). This section only covers what is new: **the identities of many organisations, one app**.
+> 🔗 **Deep dive:** To learn about tokens, audiences, scopes, app roles, on-behalf-of and the trusted subsystem model between services, see [Services · Ch 7 · Gateways, APIs and discovery — Who are you, and what may you do? Security across services](#services-gateways/h-who-are-you-and-what-may-you-do-security-across-services). This section only covers what is new: **the identities of many organisations, one app**.
 
 ### Pattern boundaries
 
@@ -709,7 +709,7 @@ Then tell the retailer the exact window in writing. Then it is a documented fact
 
 </details>
 
-> 🔗 **Deep dive:** How every service checks tokens with Microsoft.Identity.Web, and calls other services with a managed identity, is shown in [Services · Ch 7 — Tokens in every service](#services-gateways/h-tokens-in-every-service). Managed identities are explained in [Services · Ch 10 — Step 1: a managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service).
+> 🔗 **Deep dive:** Every service checks tokens with Microsoft.Identity.Web, and calls other services with a managed identity. To see how, read [Services · Ch 7 — Tokens in every service](#services-gateways/h-tokens-in-every-service). For managed identities, see [Services · Ch 10 — Step 1: a managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service).
 
 ## Pattern: Health Endpoint Monitoring
 
@@ -717,11 +717,13 @@ A health endpoint is an address that tells others whether your service can do it
 
 ### The core mechanics
 
-**In plain English:** **health endpoint monitoring** means each service has HTTP addresses that quickly answer one question: *"should you send me traffic, and if not, why?"* Several things call these addresses on a schedule: platforms (Container Apps), load balancers, global routers (Front Door) and outside monitors. They act on the answers. They restart an instance, stop sending it traffic, or move traffic to another region.
+**In plain English:** **health endpoint monitoring** means each service has HTTP addresses that quickly answer one question. The question is: *"should you send me traffic, and if not, why?"*
+
+Several things call these addresses on a schedule. These are platforms (Container Apps), load balancers, global routers (Front Door) and outside monitors. They act on the answers. They restart an instance, stop sending it traffic, or move traffic to another region.
 
 The basics of liveness and readiness are already taught elsewhere on this site. (Liveness: is the process stuck? Readiness: can it serve requests now?) This section goes one level deeper. It covers the question that really caused NexusCommerce's 40-minute incident, and that most teams get wrong: **what should each endpoint check, and who should act on it?**
 
-> 🔗 **Deep dive:** Liveness, readiness and startup probes, with the classic "database check in liveness" outage, are explained in [Services · Ch 4 · Observability — Step 9: health checks, liveness vs readiness](#services-observability/h-step-9-health-checks-liveness-vs-readiness). Draining and slow start are in [System Design · Ch 2 · Load balancers — Health checks, draining and slow start](#sd-load-balancing/h-health-checks-draining-and-slow-start). A readiness check that does not remove every instance at once is in [Code: readiness that doesn't take everyone down](#sd-load-balancing/h-code-readiness-that-doesn-t-take-everyone-down).
+> 🔗 **Deep dive:** For liveness, readiness and startup probes, with the classic "database check in liveness" outage, see [Services · Ch 4 · Observability — Step 9: health checks, liveness vs readiness](#services-observability/h-step-9-health-checks-liveness-vs-readiness). For draining and slow start, see [System Design · Ch 2 · Load balancers — Health checks, draining and slow start](#sd-load-balancing/h-health-checks-draining-and-slow-start). For a readiness check that does not remove every instance at once, see [Code: readiness that doesn't take everyone down](#sd-load-balancing/h-code-readiness-that-doesn-t-take-everyone-down).
 
 **The everyday analogy: three levels of check in a hospital.**
 
@@ -1058,7 +1060,7 @@ The algorithm, step by step:
 4. **Sign in with managed identity**. No connection strings, no access keys.
 5. **Load at start-up and check**: required settings are there and make sense, or the app refuses to start.
 6. **Refresh while running** with a **sentinel key** (one special key: when it changes, reload). Newer versions of the provider can watch all selected keys. Read settings through `IOptionsMonitor`, so the code sees new values.
-7. **Change through a pipeline:** settings as code, reviewed in a pull request, imported by the pipeline, frozen into a **snapshot** for each release, and rolled out stamp by stamp.
+7. **Change through a pipeline:** keep settings as code and review them in a pull request. The pipeline imports them and freezes them into a **snapshot** for each release. Then roll them out stamp by stamp.
 8. **Plan for the store being down:** copies in other regions, a start-up timeout, and a saved last good value.
 
 ```mermaid
@@ -1097,7 +1099,9 @@ sequenceDiagram
 
 > **Aha!** Ritesh's 2 a.m. environment variable would have been a **sentinel change** in App Configuration. Everyone would see it. Every replica would get it. The store's history would record it with his name. It would be easy to undo in the morning. The fix for the incident was right. The *place* where it lived was wrong.
 
-> 🔗 **Deep dive:** Key Vault itself (RBAC, soft delete, purge protection, rotation with two active passwords) is explained in [Services · Ch 10 — Step 3: Key Vault for the secrets that still must exist](#services-security/h-step-3-key-vault-for-the-secrets-that-still-must-exist). Feature flags with App Configuration and Microsoft.FeatureManagement, including targeting and flag debt (old flags left behind), are in [Services · Ch 9 — Strategy 5: Feature flags, the remote control for your code](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code).
+> 🔗 **Deep dive:** For Key Vault itself, see [Services · Ch 10 — Step 3: Key Vault for the secrets that still must exist](#services-security/h-step-3-key-vault-for-the-secrets-that-still-must-exist). It covers RBAC, soft delete, purge protection and rotation with two active passwords.
+>
+> For feature flags with App Configuration and Microsoft.FeatureManagement, see [Services · Ch 9 — Strategy 5: Feature flags, the remote control for your code](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code). It includes targeting and flag debt (old flags left behind).
 
 ### Pattern boundaries
 
@@ -1307,7 +1311,7 @@ That is why NexusCommerce also checks settings **in the pipeline** before import
 
 </details>
 
-> 🔗 **Deep dive:** Rate limiter rules stored in App Configuration with a sentinel key are worked through in [System Design · Case 1 · URL shortener and rate limiter — Rate limiter rules (Azure App Configuration)](#sd-case-url-shortener/h-rate-limiter-rules-azure-app-configuration). The Throttling pattern below reads its tenant limits in the same way.
+> 🔗 **Deep dive:** You can store rate limiter rules in App Configuration with a sentinel key. For a worked example, see [System Design · Case 1 · URL shortener and rate limiter — Rate limiter rules (Azure App Configuration)](#sd-case-url-shortener/h-rate-limiter-rules-azure-app-configuration). The Throttling pattern below reads its tenant limits in the same way.
 
 ## Pattern: Throttling
 
@@ -1326,7 +1330,9 @@ People often mix up four terms. They are related, but they are not the same:
 | **Load shedding** (dropping work) | Yours | The **whole system** is overloaded, even if each consumer is within its limit | Drop the least important work for everyone | Supplier analytics exports pause during a peak |
 | **Rate Limiting pattern** (client side) | **Theirs** | You slow **your own** calls to stay under someone else's limit | Queue and smooth your outgoing calls | NexusCommerce never sends LedgerPro more than 20 calls per second |
 
-> 🔗 **Deep dive:** The rate limiting algorithms (token bucket, leaky bucket, fixed and sliding windows), shared limits in Redis and the right response headers are explained in detail in [System Design · Ch 8 · Rate limiting and fault tolerance — Part A: Rate limiting](#sd-resilience/h-part-a-rate-limiting). Load shedding is in [Load shedding and admission control](#sd-resilience/h-load-shedding-and-admission-control). This section does not teach them again. It covers what is left: **tenant quotas** (allowed amounts), **limits based on cost** and **which action to take**.
+> 🔗 **Deep dive:** For a detailed guide, see [System Design · Ch 8 · Rate limiting and fault tolerance — Part A: Rate limiting](#sd-resilience/h-part-a-rate-limiting). It covers the rate limiting algorithms (token bucket, leaky bucket, fixed and sliding windows). It also covers shared limits in Redis and the right response headers.
+>
+> For load shedding, see [Load shedding and admission control](#sd-resilience/h-load-shedding-and-admission-control). This section does not teach them again. It covers what is left: **tenant quotas** (allowed amounts), **limits based on cost** and **which action to take**.
 
 **The everyday analogy: a water company.** Every house has a meter and an agreed supply.
 
@@ -1583,7 +1589,7 @@ app.MapPost("/api/prices/calculate", async (
 
 > **Watch out!** The degrade path above shows a **cached price for browsing only**. If you charge a buyer an old contract price because the pricing engine was busy, a throttling decision becomes a billing argument. Lavanya approved exactly which screens may show cached prices.
 
-> 🔗 **Deep dive:** Throttling seen from the other side, when Service Bus throttles *you*, is explained in [Messaging · Ch 4 · Azure Service Bus — Throughput, throttling and the bill](#messaging-service-bus/h-10-throughput-throttling-and-the-bill). A KQL query that shows who is being throttled is in [Agentic SDLC · Ch 9 — KQL: showback, throttling and an audit detection](#agentic-enterprise/h-7-kql-showback-throttling-and-an-audit-detection).
+> 🔗 **Deep dive:** Sometimes Service Bus throttles *you*. To see throttling from that other side, read [Messaging · Ch 4 · Azure Service Bus — Throughput, throttling and the bill](#messaging-service-bus/h-10-throughput-throttling-and-the-bill). For a KQL query that shows who is being throttled, see [Agentic SDLC · Ch 9 — KQL: showback, throttling and an audit detection](#agentic-enterprise/h-7-kql-showback-throttling-and-an-audit-detection).
 
 ## Pattern: Quarantine
 
@@ -1591,7 +1597,7 @@ New files wait in a separate place until they're checked. Only checked files mov
 
 ### The core mechanics
 
-**In plain English:** anything from outside your trust boundary (an uploaded file, a third-party package, a container image, a data feed) first goes into a **separate area that nothing trusted can read**. This is **quarantine**.
+**In plain English:** anything from outside your trust boundary first goes into a **separate area that nothing trusted can read**. This may be an uploaded file, a third-party package, a container image or a data feed. This area is **quarantine**.
 
 - There it is **checked**: for malware, and for the right file type, size and structure.
 - Only if it passes is it **released** into the trusted area, where your services and other users can use it.
@@ -1649,7 +1655,7 @@ flowchart LR
 
 > **Aha!** The tester's antivirus test file reached other buyers because **"uploaded" and "usable" were the same place**. Quarantine mostly means making them two places. Between them is a one-way door that only the release function can open.
 
-> 🔗 **Deep dive:** The valet key (a user delegation SAS that lets a client upload straight to Blob Storage) and the claim check are in this track's [Chapter 10](#dp-claim-check-async). Creating the SAS in C# is shown in [System Design · Ch 10 · Blobs, search and data pipelines — Issuing a user delegation SAS in C#](#sd-data-pipelines/h-issuing-a-user-delegation-sas-in-c). Upload design trade-offs are in [Uploads](#sd-data-pipelines/h-uploads).
+> 🔗 **Deep dive:** The valet key is a user delegation SAS that lets a client upload straight to Blob Storage. It and the claim check are in this track's [Chapter 10](#dp-claim-check-async). To create the SAS in C#, see [System Design · Ch 10 · Blobs, search and data pipelines — Issuing a user delegation SAS in C#](#sd-data-pipelines/h-issuing-a-user-delegation-sas-in-c). For upload design trade-offs, see [Uploads](#sd-data-pipelines/h-uploads).
 
 ### Pattern boundaries
 
@@ -1700,7 +1706,7 @@ flowchart LR
 4. The function moves harmful files to the vault and checks clean files. It copies valid files to the trusted account, deletes the incoming copy, updates the upload record and publishes `UploadReleased` to Service Bus.
 5. A **timer function** sends uploads stuck in `Scanning` for more than 30 minutes to `NeedsReview`.
 
-**Turning on scanning for the incoming account.** *This shows only the outline: the resource type, API version and property names here follow the published template, but they change between versions. Check the current docs.*
+**Turning on scanning for the incoming account.** *This shows only the outline. The resource type, API version and property names here follow the published template. But they change between versions. Check the current docs.*
 
 `infra/quarantine.bicep`
 
@@ -2038,14 +2044,14 @@ Rate limiting is a tool: counting requests per key per time window. Throttling i
 **5. How do you make sure an uploaded file is never used before it's scanned?**
 Make "uploaded" and "usable" two different places. Clients upload with a write-only valet key into an incoming account that no consumer can read. A release function moves files to a trusted account only after a clean scan and a content check. It publishes a claim check to the trusted copy. No scan result means not released.
 
-More questions at every level: [Junior and mid-level](#dp-interview-junior), [Senior](#dp-interview-senior) and [Principal and architect](#dp-interview-principal). Related questions elsewhere: [Services · Junior — Q6 on liveness vs readiness](#services-interview-junior/h-q6-what-are-health-checks-and-what-s-the-difference-between-liveness-and-readiness), [Q18 on managed identity](#services-interview-junior/h-q18-managed-identity-vs-connection-string-with-a-password-why-prefer-managed-identity), [Services · Senior — Q34 on rate limiting a public API](#services-interview-senior/h-q34-design-rate-limiting-for-a-public-api) and [System Design · Tier 2 — Q37 on large file uploads](#sd-interview-tier2/h-q37-how-do-you-design-large-file-uploads-why-upload-directly-to-blob-storage-with-sas).
+There are more questions at every level: [Junior and mid-level](#dp-interview-junior), [Senior](#dp-interview-senior) and [Principal and architect](#dp-interview-principal). Here are related questions elsewhere. See [Services · Junior — Q6 on liveness vs readiness](#services-interview-junior/h-q6-what-are-health-checks-and-what-s-the-difference-between-liveness-and-readiness) and [Q18 on managed identity](#services-interview-junior/h-q18-managed-identity-vs-connection-string-with-a-password-why-prefer-managed-identity). Also see [Services · Senior — Q34 on rate limiting a public API](#services-interview-senior/h-q34-design-rate-limiting-for-a-public-api) and [System Design · Tier 2 — Q37 on large file uploads](#sd-interview-tier2/h-q37-how-do-you-design-large-file-uploads-why-upload-directly-to-blob-storage-with-sas).
 
 ## Key takeaways
 
 - **A gatekeeper is about separation, not just checking.** It holds no data and no secrets, and backends accept traffic only from it.
 - **Check at the gate and again in the service.** The gatekeeper is the first line, never the only one.
 - **Federation moves passwords and removal of leavers to the customer.** Your job is the allowlist and the claims mapping, and both are security boundaries.
-- **A health check should fail only if the caller has somewhere better to send the traffic.** Local checks for readiness, dependency checks for the region, everything for people.
+- **A health check should fail only if the caller has somewhere better to send the traffic.** Use local checks for readiness. Use dependency checks for the region. Show everything to people.
 - **Settings are code that skips the tests**, unless you give them a pipeline, checks, snapshots and a canary.
 - **Secrets live in Key Vault, and settings hold references.** Treat anything that was ever in source control as stolen.
 - **Throttle on cost and concurrency, not just request counts**, and use the tenant from the token for every limit.

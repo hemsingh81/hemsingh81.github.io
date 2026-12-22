@@ -27,16 +27,16 @@ Most cloud bills are not high because compute (servers) is expensive. They are h
 
 Each of these is a design choice. Each one charges by the gigabyte, every month, for ever.
 
-This chapter is *how* to design Azure for cost. The *why* is in the Enterprise Architecture track's [FinOps chapter](#ea-finops) (FinOps is managing cloud money as a team): the way of working, the roles, cost per business unit and the monthly review.
+This chapter is *how* to design Azure for cost. The *why* is in the Enterprise Architecture track's [FinOps chapter](#ea-finops). (FinOps is managing cloud money as a team.) It covers the way of working, the roles, cost per business unit and the monthly review.
 
 Read that for the way of working. Read this for the meters, the ways to save and the code.
 
 The simple rules:
 
 - **Moving data is a design choice.** Data coming in is generally free. Traffic **between availability zones has been free since May 2024**. Traffic **between regions** and **out to the internet** (egress) is charged. The boxes on the path also charge for *processing*: NAT Gateway, Azure Firewall and Private Link (check the current price pages). Parts that talk a lot should be in the same region.
-- **Commit to the minimum you always use, and keep the rest flexible.** A Reservation (a one or three year promise) gives the biggest discount for a stable SKU in one region. A savings plan (a promise to spend an amount per hour) covers the flexible minimum across services and regions. Reservations apply first. Neither covers licence cost. Azure Hybrid Benefit (using licences you already own) covers that, and works together with both.
+- **Commit to the minimum you always use, and keep the rest flexible.** A Reservation (a one or three year promise) gives the biggest discount for a stable SKU in one region. A savings plan (a promise to spend an amount per hour) covers the flexible minimum across services and regions. Reservations apply first. Neither covers licence cost. Azure Hybrid Benefit (using licences you already own) covers that. It works together with both.
 - **The cheapest resource is one that is not running.** Use automatic shutdown, scale-to-zero, serverless tiers and Spot (cheap spare capacity) for work that can be interrupted. Delete unused resources on a schedule.
-- **Make cost visible before you make it smaller.** Use a tag rule enforced by Azure Policy, budgets connected to action groups, alerts for unusual spend, and Resource Graph queries that run every week.
+- **Make cost visible before you make it smaller.** Use a tag rule enforced by Azure Policy and budgets connected to action groups. Add alerts for unusual spend and Resource Graph queries that run every week.
 
 ## Words you need
 
@@ -203,7 +203,7 @@ sequenceDiagram
 
 **In plain English:** moving data inside one region, including between its zones, is generally free. Moving it between regions or out to the internet costs money. So does sending it through certain boxes on the way. The map shows which arrows on your diagram have a price.
 
-**The everyday analogy:** a city with free streets, paid bridges out of town, and toll gates on some roads that charge each car, on top of any bridge toll. Driving inside town costs nothing. Crossing the river twice a day adds up. The analogy is not exact in one way: a driver sees the toll gate. A packet going through a NAT Gateway or a private endpoint pays without anyone noticing.
+**The everyday analogy:** a city with free streets, paid bridges out of town, and toll gates on some roads. Each gate charges each car, on top of any bridge toll. Driving inside town costs nothing. Crossing the river twice a day adds up. The analogy is not exact in one way. A driver sees the toll gate. A packet going through a NAT Gateway or a private endpoint pays without anyone noticing.
 
 This is the most valuable diagram in the chapter. Learn which arrows cost money, because every one of them is a design decision.
 
@@ -288,7 +288,7 @@ Two decisions removed two meters. The private endpoint stayed. It still charges 
 
 **In plain English:** some network boxes charge for every gigabyte that passes through them, and also an hourly fee just to exist. You often do need them. The cost depends on how many bytes you send through them. So design how much data moves, not only which boxes you use.
 
-**NAT Gateway.** Default outbound access for VMs was retired on 2026-03-31 (new VNets use private subnets by default). So every workload that needs the internet needs a *clearly set* way out: a NAT Gateway, load-balancer outbound rules, a public IP on the instance, or a firewall or NVA (network appliance).
+**NAT Gateway.** Default outbound access for VMs was retired on 2026-03-31 (new VNets use private subnets by default). So every workload that needs the internet needs a *clearly set* way out. This can be a NAT Gateway, load-balancer outbound rules, a public IP on the instance, or a firewall or NVA (network appliance).
 
 NAT Gateway is the usual answer, and a good one. But it charges **per GB processed** on top of its hourly fee, and also on top of internet egress. Three things should not go through NAT:
 
@@ -328,7 +328,7 @@ Madhuri's fix: a Premium Azure Container Registry with a private endpoint and ca
 
 **Edge cases and exceptions:**
 
-- **Cheaper log plans give up some things.** Basic and Auxiliary plans lower ingestion cost but limit queries and alerts, and may charge for each query (check the current rules). Move a table only after you check that no alert depends on it.
+- **Cheaper log plans give up some things.** Basic and Auxiliary plans lower ingestion cost but limit queries and alerts. They may also charge for each query (check the current rules). Move a table only after you check that no alert depends on it.
 
 ```mermaid
 mindmap
@@ -456,7 +456,7 @@ AetherCorp's Leeds datacentre is full of licences with Software Assurance. So AH
 
 **Spot VMs** use spare capacity at a big discount. Azure can **evict** them (take them back) with short notice when it needs the capacity, or when the price goes above your limit. The notice comes through Scheduled Events.
 
-- Use them for work that can be *stopped and started again*: CI build agents, batch rendering, test environments, and AKS user node pools for jobs that can handle failure.
+- Use them for work that can be *stopped and started again*. Examples are CI build agents, batch rendering, test environments, and AKS user node pools for jobs that can handle failure.
 - Never use them for system node pools, single stateful services, or anything without checkpoints (saved progress).
 
 **Autoshutdown and start/stop.** For anything that does not serve users at night, use VM autoshutdown schedules, or start/stop automation controlled by tags. A dev VM that runs 50 hours a week instead of 168 costs much less than a third of the compute.
@@ -497,7 +497,7 @@ They commit 40 units an hour. The peaks stay on pay-as-you-go, which is exactly 
 - **Reservation scope.** A reservation limited to one subscription will not apply to identical VMs in another. Use shared or management-group scope where your agreement allows.
 - **Spot in AKS.** Spot nodes can be taken away at short notice, often several at once. Spread work that can handle failure across a Spot pool *and* a small regular pool. Then evictions slow jobs down instead of stopping them.
 
-> 🔗 **Workload deep dive:** for the way of working around all this, read [Commitment-based discounts: Reservations and savings plans](#ea-finops/h-commitment-based-discounts-reservations-and-savings-plans) and [The architectural cost levers](#ea-finops/h-the-architectural-cost-levers) in the EA track. The Services track's [Total cost of ownership: the bill you don't see](#services-compute/h-total-cost-of-ownership-the-bill-you-don-t-see) covers the choice of compute type.
+> 🔗 **Workload deep dive:** for the way of working around all this, read two pages in the EA track. They are [Commitment-based discounts: Reservations and savings plans](#ea-finops/h-commitment-based-discounts-reservations-and-savings-plans) and [The architectural cost levers](#ea-finops/h-the-architectural-cost-levers). The Services track covers the choice of compute type in [Total cost of ownership: the bill you don't see](#services-compute/h-total-cost-of-ownership-the-bill-you-don-t-see).
 
 This is how you choose a commitment for a workload:
 
@@ -632,7 +632,7 @@ In reality, the first signal was Sunanda's email after the invoice. With these p
 Every fix above came after the problem. The real job of a principal architect is to make the *next* design cheaper by default. AetherCorp adopted eight cost design rules and added them to the architecture review checklist:
 
 1. **Respect data gravity** (data pulls compute to itself). Put compute where the data is. A workload that reads more than it writes lives in the same region as its source. Reads across regions need an architecture decision record (ADR) with a volume estimate.
-2. **Design the outgoing path.** Every internet download path has edge caching (Front Door caching, or a CDN profile on a current, non-classic SKU), compression and files of a sensible size. Check Front Door's own data-transfer meters. Caching moves the charge, it does not remove it. But it cuts egress from your origin and makes pages faster.
+2. **Design the outgoing path.** Every internet download path has edge caching, compression and files of a sensible size. Edge caching means Front Door caching, or a CDN profile on a current, non-classic SKU. Check Front Door's own data-transfer meters. Caching moves the charge, it does not remove it. But it cuts egress from your origin and makes pages faster.
 3. **Pay for processing only where it gives security.**
    - Private endpoints for PaaS: yes, by default.
    - Firewall inspection between spokes: yes, for untrusted flows or flows between tiers. Review large trusted flows.
@@ -1281,7 +1281,7 @@ These stories show how costs and cost controls can surprise you.
 >
 > **Lesson:** commit to what you *will* run, not what you run *now*. Ask about the architecture roadmap before the invoice.
 
-> **War story:** *The tag policy that tagged nothing.* A company proudly assigned "Inherit a tag from the resource group" across its tenant, and showback coverage stayed at 40%. Nobody had run a **remediation task**. So the modify effect changed only resources created or updated after the assignment. Half the resources were old and stayed untagged.
+> **War story:** *The tag policy that tagged nothing.* A company proudly assigned "Inherit a tag from the resource group" across its tenant. But showback coverage stayed at 40%. Nobody had run a **remediation task**. So the modify effect changed only resources created or updated after the assignment. Half the resources were old and stayed untagged.
 >
 > **Lesson:** a modify or deployIfNotExists policy is only half a protection until remediation has run. Put "run remediation" in the same pipeline as the assignment.
 

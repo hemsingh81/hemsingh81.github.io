@@ -32,7 +32,9 @@ This page has the full answers to Module 15 of the [Solution Architect Interview
 
 Also [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns) and [Module 6 answers](#sa-m06) (messaging and event streaming). And [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI) and [Module 9 answers](#sa-m09) (.NET runtime and concurrency).
 
-Then [Module 10 answers](#sa-m10) (.NET web APIs and data access), [Module 11 answers](#sa-m11) (caching and distributed state), [Module 12 answers](#sa-m12) (Azure SQL and SQL Server), [Module 13 answers](#sa-m13) (PostgreSQL at scale) and [Module 14 answers](#sa-m14) (NoSQL and globally distributed databases).
+Then [Module 10 answers](#sa-m10) (.NET web APIs and data access), [Module 11 answers](#sa-m11) (caching and distributed state).
+
+[Module 12 answers](#sa-m12) (Azure SQL and SQL Server), [Module 13 answers](#sa-m13) (PostgreSQL at scale) and [Module 14 answers](#sa-m14) (NoSQL and globally distributed databases).
 
 We checked product behaviour, editions, limits, versions and support dates against the Snowflake documentation and Microsoft Learn in December 2026. The Sources section lists the pages we used. Sometimes a question assumes something that the documentation does not confirm.
 
@@ -174,7 +176,7 @@ Why it does not scale: only the parallel part of a job (the part split across se
 
 - **Many small statements.** A nightly data job is often hundreds of statements. The docs say "larger is not necessarily faster for small, basic queries". Compiling (preparing the query) runs in cloud services. It does not get faster with a bigger warehouse.
 - **Overheads that grow.** **Synchronization** and **Initialization** in the profile overview take a bigger share as more servers must work together.
-- **Steps that do not split.** A global sort, a window function without `PARTITION BY`, or a row-by-row UDF has a part that runs one step at a time. Extra servers cannot help with it. This is a general pattern, so confirm it for each step.
+- **Steps that do not split.** Examples are a global sort, a window function without `PARTITION BY`, or a row-by-row UDF. Each has a part that runs one step at a time. Extra servers cannot help with it. This is a general pattern, so confirm it for each step.
 - **Skew (uneven data).** One very common key, such as an "unknown title" ID, leaves most servers waiting on a few. The profile does not give you a skew number, so count how often each key appears.
 - **A chain of steps.** Step 7 waits for step 6. So the longest chain sets the run time, not the total compute. Meanwhile you pay for the 4X-Large while much of it is idle.
 
@@ -1378,7 +1380,7 @@ A clone copies the real data together with its access controls. Those controls u
 What the clone brought with it:
 
 - **Every row.** Masking hides values only when you query. The diagnoses are really stored in QA.
-- **Policy links.** "A cloned table maps to the same policies as the source table." If the policy is in the same database, the clone points at a copied policy with the same rules. If it is in a central governance database, the clone keeps pointing at the production policy. Either way, the rules are the same. Tags carry over too.
+- **Policy links.** "A cloned table maps to the same policies as the source table." If the policy is in the same database, the clone points at a copied policy with the same rules. It may instead be in a central governance database. Then the clone keeps pointing at the production policy. Either way, the rules are the same. Tags carry over too.
 - **Permissions on child objects.** A cloned database keeps the permissions on its tables and views, but not on the database itself. Once someone granted `USAGE` on the QA database, every production read permission came alive there.
 - **Database roles.** These are cloned with `CREATE DATABASE … CLONE`.
 
@@ -1919,7 +1921,7 @@ sequenceDiagram
 
 - **Filter vs seek (jump to a position).** Filtering re-reads up to one checkpoint interval from Event Hubs. That costs bandwidth, but works with the load-balancing processor. Seeking reads nothing twice, but needs you to assign partitions by hand.
 - **Waiting for commit delays checkpointing,** not loading. Checkpoint per batch, not per event.
-- **Offset tokens give exactly-once into the table only while each partition stays linked to the same channel.** Changing the hub's partitions breaks the link, so you need a planned switch.
+- **Offset tokens give exactly-once into the table only while each partition stays linked to the same channel.** If you change the hub's partitions, the link breaks. So you need a planned switch.
 
 #### Follow-up question and quick answer
 
@@ -2294,7 +2296,7 @@ Illustrative maths:
    - Set the last table's lag below the promise (say 3 minutes; the minimum is 60 seconds), because target lag is a goal, not an SLO.
    - A later table cannot have a shorter lag than a fixed lag before it.
 6. **Make the active data smaller.** Freeze shipments older than a few days with `FROZEN WHERE`, so busy-time refreshes touch only live shipments.
-7. **Design a fast route if 5 minutes is in the contract.** Serve the control tower from a short one- or two-level table over the last few hours of events. Let the deep chain serve history with a longer lag.
+7. **Design a fast route if 5 minutes is in the contract.** Serve the control tower from a short table over the last few hours of events. It should have one or two levels. Let the deep chain serve history with a longer lag.
 8. **Monitor and show freshness.**
    - Alert when the last table's lag passes 4 minutes or its ratio drops below 0.9.
    - Event-table alerts on refresh failures need `LOG_EVENT_LEVEL` set first.
@@ -2469,7 +2471,7 @@ flowchart LR
    - Add `<stage account>.privatelink.blob.core.windows.net` to the society's central privatelink.blob zone, linked to the resolver VNet (Azure network).
    - Snowflake warns that the first approval creates the public CNAME (alias record). So turn on **Fallback to Internet** on the zone first.
 4. **DNS for the service.**
-   - Every value the function returns must resolve to the account endpoint's IP: account and regionless URLs, `privatelink_ocsp-url`, the Snowsight (web screen) URLs, and the dashed forms if the account name has an underscore.
+   - Every value the function returns must resolve to the account endpoint's IP. This covers account and regionless URLs, `privatelink_ocsp-url` and the Snowsight (web screen) URLs. It also covers the dashed forms if the account name has an underscore.
    - Allow port 443, and port 80 for OCSP checks.
    - Check with `snow connection test`.
 5. **Proxies.** Make these hosts skip the company proxy, or make the proxy look them up in the private zones. Otherwise the proxy finds the public address.
@@ -2786,7 +2788,7 @@ sequenceDiagram
 
 **2. Production architectural fix**
 
-1. **Users must exist first.** SCIM (automatic user sync) from Entra creates every report viewer with `LOGIN_NAME` equal to their UPN (sign-in name), plus a default role and warehouse (see [Q733](#sa-m15/h-q733-scim-leavers-kept-local-passwords-and-grants)).
+1. **Users must exist first.** SCIM (automatic user sync) from Entra creates every report viewer. Each gets `LOGIN_NAME` equal to their UPN (sign-in name), plus a default role and warehouse (see [Q733](#sa-m15/h-q733-scim-leavers-kept-local-passwords-and-grants)).
 2. **Create the External OAuth integration** (Snowflake trusts tokens from Entra).
    - `EXTERNAL_OAUTH_TYPE = AZURE`.
    - The tenant's issuer URL. Snowflake says the slash at the end must match exactly.
@@ -2889,7 +2891,7 @@ Passwords for service users are going away anyway. Snowflake's retirement step f
    - Keep it in Key Vault, mounted through the Secrets Store CSI driver.
    - Change keys with `RSA_PUBLIC_KEY_2`: set the new key, restart pods, remove the old one. Or use named key pairs, which add an expiry date and role limits. Check their release status.
 5. **External OAuth with managed identities only where a tool supports OAuth but not WIF.**
-   - It needs an Entra app with `session:role:` app roles, an integration that links the app token to a user, and managed identities (Azure-managed app identities) given those roles.
+   - It needs an Entra app with `session:role:` app roles. It also needs an integration that links the app token to a user. And it needs managed identities (Azure-managed app identities) given those roles.
    - It has no stored password, but has more parts than WIF.
    - Snowflake's Azure guide documents only the `upn` mapping, so test the mapping for app-only tokens.
 6. **Safety rules.**
@@ -2944,7 +2946,7 @@ The IP is illustrative. This shows the shape only, so check the current docs.
 
 "Use data sharing" answers only part of this. Three boundaries divide the 120 customers. Each one changes who pays and how you remove access:
 
-- **Region and cloud.** Snowflake's docs are clear: "A direct share works only with accounts in the same region." Customers in other regions or clouds need a **listing with Cross-Cloud Auto-Fulfillment** (Snowflake copies the data to their region), or a replication group that you run yourself.
+- **Region and cloud.** Snowflake's docs are clear: "A direct share works only with accounts in the same region." Customers in other regions or clouds need one of two things. One is a **listing with Cross-Cloud Auto-Fulfillment** (Snowflake copies the data to their region). The other is a replication group that you run yourself.
 - **No Snowflake account.** About 40 customers (a third of 120) cannot import a share. They need a **reader account** that you own and pay for, or files sent to their own storage.
 - **Who holds the copy.** With a share or listing, customers query your data where it is, on their own warehouses, and you can remove access. With an export, they own a copy.
 
@@ -3013,7 +3015,7 @@ The partner's administrator did nothing unusual. Giving `IMPORTED PRIVILEGES` on
 This has two results:
 
 - **Role-based rules do not travel.** For a consumer, Snowflake returns NULL from `CURRENT_ROLE()`, `CURRENT_USER()` and secure UDFs in a provider's policy. So masking based on role names means nothing.
-- **The guarantee must be in the data itself.** The view must really return only two columns, and only consented rows (customers who agreed), to the partner's account, whoever runs the query. The controls that work across this boundary are `CURRENT_ACCOUNT()`, and shared **database roles** checked with `IS_DATABASE_ROLE_IN_SESSION`.
+- **The guarantee must be in the data itself.** To the partner's account, the view must really return only two columns. It must return only consented rows (customers who agreed), whoever runs the query. Some controls work across this boundary. They are `CURRENT_ACCOUNT()`, and shared **database roles** checked with `IS_DATABASE_ROLE_IN_SESSION`.
 
 **Proving the current state, from your (provider) side:**
 
@@ -3170,7 +3172,7 @@ The Horizon access page notes that its simple sample code "doesn't enforce data 
 
 **How to prove it:**
 
-- In `StorageBlobLogs`, look for reads on the table paths where `RequesterObjectId` is not the app identity of the Snowflake external volume, or where `AuthenticationType` is AccountKey or SAS.
+- In `StorageBlobLogs`, look for two kinds of read on the table paths. One is where `RequesterObjectId` is not the app identity of the Snowflake external volume. The other is where `AuthenticationType` is AccountKey or SAS.
 - Snowflake's `ACCESS_HISTORY`, filtered on the `horizon_irc` event source, will show no matching scan plans for those reads.
 
 ```mermaid
@@ -3706,7 +3708,7 @@ CREATE WORKLOAD CLASSIFIER wcEltDay WITH (WORKLOAD_GROUP = 'wgELT',
      - wgBI's limit of 60 means users can never take more than 60%. So the loader keeps at least 40% and is not starved.
      - The loader's real limit is 70%, because wgBI reserves 30%.
    - Each per-request share is a multiple of 0.25 and divides its group's minimum exactly, as Microsoft Learn requires.
-3. **Importance by time of day.** A classifier (a rule that assigns a request to a group) that matches a user and a time window scores 64 + 4 = 68. That beats the user-only classifier at 64. So the loader runs at HIGH overnight and drops to BELOW_NORMAL in the day.
+3. **Importance by time of day.** A classifier is a rule that assigns a request to a group. One that matches a user and a time window scores 64 + 4 = 68. That beats the user-only classifier at 64. So the loader runs at HIGH overnight and drops to BELOW_NORMAL in the day.
    - `START_TIME` and `END_TIME` are in **UTC**. 08:00 British Summer Time is 07:00 UTC, so set the window for summer.
    - Importance picks who starts next. It does not stop running queries. That is why you reserve minimums.
 4. **Classify Power BI correctly.** With SSO (users sign in as themselves), classify the Entra group. With a fixed account, classify that account. Use `WLM_LABEL` to send index rebuilds to a bigger memory share.
@@ -4036,7 +4038,7 @@ The real risk is the **chain of dependencies**. One unconverted MSTVF blocks eve
      - `nvarchar` to `varchar`;
      - `money` to `decimal(19,4)`;
      - `tinyint` to `smallint`.
-5. **Copying 40 TB of data.** Microsoft Learn recommends CETAS (save query results to files) on the dedicated pool to Parquet in ADLS, then `COPY INTO` or a pipeline into the warehouse:
+5. **Copying 40 TB of data.** Microsoft Learn recommends CETAS (save query results to files) on the dedicated pool to Parquet in ADLS. Then use `COPY INTO` or a pipeline into the warehouse:
    - CETAS uses one concurrency slot per table. So you do not need to scale to DWU6000 for split pipeline reads.
    - Parquet loads about 2.5 times faster than text.
    - Load lookup tables (dimensions) first, then fact tables by month in parallel.

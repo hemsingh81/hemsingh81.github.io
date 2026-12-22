@@ -128,7 +128,10 @@ App Service HTTP logs were not on for `payouts-admin` at all. The jump box has W
 
 Brijesh Talwar, the CEO, asks the second question: does this stop the large company deals? Usha Raman, the compliance and audit manager, answers as an auditor would.
 
-> **Auditor's view:** A QSA (card industry assessor) deciding the scope of PCI DSS asks one early question: "Show me how the systems that store, process or send cardholder data, or can affect their security, are separated from everything else." If the answer is "it is one flat network", everything on it is in scope. PCI DSS v4.0.1 also expects that where you rely on separation controls, penetration testing confirms them (requirement 11.4.5, and more often for service providers; check the current standard). A SOC 2 auditor asks the same thing in other words: how do you limit logical access to production data (CC6.1 and CC6.6 in the common criteria)?
+> **Auditor's view:** A QSA (card industry assessor) decides the scope of PCI DSS. The QSA asks one early question. "Which systems store, process or send cardholder data, or can affect their security? Show me how they are separated from everything else."
+> If the answer is "it is one flat network", everything on it is in scope.
+> PCI DSS v4.0.1 also expects penetration testing to confirm separation controls that you rely on (requirement 11.4.5). Service providers test more often; check the current standard.
+> A SOC 2 auditor asks the same thing in other words. How do you limit logical access to production data (CC6.1 and CC6.6 in the common criteria)?
 
 VaultPay uses a payment processor that replaces card numbers with tokens, so its card data environment is small. But payouts move real money to real bank accounts. The ledger holds merchant balances.
 
@@ -487,7 +490,7 @@ Keshav skipped steps 2 and 3 for Key Vault on a Friday afternoon. That is [the w
 
 **Edge cases and exceptions:**
 
-- **A Private Endpoint can reach anyone's resource.** Nothing stops a workload from creating a Private Endpoint to a storage account in an **attacker's** subscription and copying data there privately. Limit who can create Private Endpoints, and use Azure Policy to limit which resources they may target.
+- **A Private Endpoint can reach anyone's resource.** A workload can create a Private Endpoint to a storage account in an **attacker's** subscription. It can then copy data there privately. Nothing stops this. Limit who can create Private Endpoints. Use Azure Policy to limit which resources they may target.
 - **One service, several sub-resources.** A storage account has separate endpoints for blob, file, queue, table and Data Lake (`dfs`). A blob Private Endpoint does not cover `dfs`. Create one for each sub-resource you use.
 - **Two zones with the same name.** Say two VNets each link their own `privatelink.database.windows.net` zone. A resource registered in one cannot be seen from the other. Keep one zone per name, linked from the hub.
 
@@ -681,7 +684,7 @@ flowchart TD
 
 **mTLS is too much when:**
 
-- **Both ends are your own services in Azure.** A managed identity token over TLS already gives you strong workload identity, short-lived credentials (rotated by the platform), an audience per API and roles per action. Adding mTLS adds certificate work and gives very little more.
+- **Both ends are your own services in Azure.** A managed identity token over TLS already gives you strong workload identity. You get short-lived credentials (rotated by the platform), an audience per API and roles per action. Adding mTLS adds certificate work and gives very little more.
 - **You are adopting a service mesh *only* to get mTLS.** A mesh is a big platform decision. If your real need is "services authenticate each other", tokens do it with less machinery. (Meshes are worth it for traffic rules and monitoring. That is a topic for the Kubernetes track.)
 - **TLS ends before your code sees it.** On App Service, the platform ends TLS and passes the client certificate in the `X-ARR-ClientCert` header. That is fine. But if anyone can reach your app another way and set that header, your "mTLS" is only a header check. Make sure the only way in is the platform front end.
 
@@ -783,8 +786,8 @@ Here you learn where each control is worth its cost, and where it adds risk or w
 ### When to use it
 
 - **Client type: anything that calls an API.** Every browser, mobile app, service and partner gets an identity and a token. There are no exceptions for "internal".
-- **Trust boundary: every step that crosses one.** Internet to edge, edge to gateway, gateway to service, service to service, service to data, and service to the outside world (egress). Each crossing gets a check.
-- **Compliance reason: PCI DSS, SOC 2, ISO 27001, or any regulator who asks about segmentation.** Separating the systems that touch money or card data makes your audit scope smaller. A small, well-separated area is cheaper to defend than a large flat one.
+- **Trust boundary: every step that crosses one.** Internet to edge, edge to gateway, gateway to service, service to service and service to data. Also service to the outside world (egress). Each crossing gets a check.
+- **Compliance reason: PCI DSS, SOC 2, ISO 27001, or any regulator who asks about segmentation.** Separate the systems that touch money or card data. This makes your audit scope smaller. A small, well-separated area is cheaper to defend than a large flat one.
 - **Data stores: always.** Private Endpoints and disabled public access for SQL, Storage, Key Vault, Cosmos DB, Service Bus and AI services handling sensitive data.
 - **Privileged humans: always.** PIM for every role that can change production or read sensitive data.
 
@@ -1488,7 +1491,7 @@ These stories cover private DNS, a firewall that blocked real payouts and a tool
 
 ### The Private Endpoint that resolved publicly
 
-In month 3, week 2, Keshav adds a Private Endpoint for the Key Vault and turns off its public access. Ten minutes later, every service in the payments spoke fails to start: "Public network access is disabled and request is not from a trusted service nor via an approved private link."
+In month 3, week 2, Keshav adds a Private Endpoint for the Key Vault and turns off its public access. Ten minutes later, every service in the payments spoke fails to start. The error says: "Public network access is disabled and request is not from a trusted service nor via an approved private link."
 
 The Private Endpoint was fine. The **private DNS zone** `privatelink.vaultcore.azure.net` had been created in the payments subscription and linked to the payments VNet. But the payments VNet used custom DNS servers in the hub (to look up on-premises names).
 
@@ -1496,7 +1499,7 @@ Those servers sent Azure names to a public resolver, not to Azure DNS through th
 
 Keshav turned public access back on to stop the outage. That was the right choice at 16:55 on a Friday. On Monday, the zone moved to the connectivity subscription and was linked to the hub.
 
-The hub's DNS sent `privatelink.*` zones through the DNS Private Resolver. VaultPay wrote the lesson into its runbook: **prove the name resolves from the calling subnet before you turn off public access.** The full story of why this happens is in [Azure Infrastructure Chapter 4](#az-private-endpoints-dns).
+The hub's DNS sent `privatelink.*` zones through the DNS Private Resolver. VaultPay wrote the lesson into its runbook. **Prove the name resolves from the calling subnet before you turn off public access.** The full story of why this happens is in [Azure Infrastructure Chapter 4](#az-private-endpoints-dns).
 
 ### The WAF that blocked the payouts it was meant to protect
 
@@ -1547,11 +1550,11 @@ Choose mTLS:
 - when the client cannot run an OAuth flow;
 - for incoming webhooks from partners.
 
-Inside your own Azure system, managed identity tokens with app roles give stronger and richer proof (audience, role, short lifetime, credentials rotated by the platform), with much less running cost. mTLS everywhere is usually too much.
+Inside your own Azure system, use managed identity tokens with app roles. They give stronger and richer proof: audience, role, short lifetime and credentials rotated by the platform. They also cost much less to run. mTLS everywhere is usually too much.
 
 **Q4. A Private Endpoint is configured, but the app still connects to the public IP. What's wrong, and how do you prove it?**
 
-DNS. Either the private DNS zone is not linked to the VNet the app resolves from, or a custom DNS server does not forward the `privatelink` zone to Azure DNS (directly or through a DNS Private Resolver).
+DNS. There are two likely causes. The private DNS zone is not linked to the VNet the app resolves from. Or a custom DNS server does not forward the `privatelink` zone to Azure DNS (directly or through a DNS Private Resolver).
 
 Prove it by resolving the resource's normal FQDN from the app's subnet (from a VM there, or the App Service console). Check whether you get the private IP. Fix DNS before you turn off public access. Never "fix" it by turning public access back on for good.
 

@@ -1290,7 +1290,7 @@ So the setting update succeeds. The host starts with an empty or old container, 
 
 Three other causes give the same result. Check them at the same time:
 
-- **The package does not match the worker.** Common cases: an in-process .NET build, a Python package built on Windows without a remote build, or a zip with `host.json` one folder too deep. The host starts but finds nothing.
+- **The package does not match the worker.** Common cases are an in-process .NET build, or a Python package built on Windows without a remote build. Another is a zip with `host.json` one folder too deep. The host starts but finds nothing.
 - **IaC still sets old settings.** Examples are `FUNCTIONS_WORKER_RUNTIME`, `FUNCTIONS_EXTENSION_VERSION`, `WEBSITE_CONTENTSHARE` and `linuxFxVersion`. The runtime and version are now set in `functionAppConfig.runtime`.
 - **The app cannot read the container.** The identity for deployment storage does not have `Storage Blob Data Contributor` on that account.
 
@@ -1908,7 +1908,7 @@ Q12 explains the general cold start steps. The steps here are only for this migr
    - Measure both processes with `dotnet-counters` and `dotnet-gcdump`.
    - Remove double monitoring: set up the worker's Application Insights once, and lower the host's log levels in `host.json`.
    - Treat a change of GC mode (workstation or server GC) as a test, measured under load. Check the current docs for the worker's default.
-6. **Accept what is left and resize.** If memory per instance is still clearly higher after measuring, move from 2,048 MB to 4,096 MB instances on Flex, or lower per-instance concurrency. Do not fight the process model.
+6. **Accept what is left and resize.** After measuring, memory per instance may still be clearly higher. Then move from 2,048 MB to 4,096 MB instances on Flex, or lower per-instance concurrency. Do not fight the process model.
 7. **Guardrail.** Add a build check (CI) that fails if `PublishReadyToRun`, the runtime identifier or the placeholder setting is missing. Alert on the p95 time of the first request per instance.
 
 ```xml
@@ -1961,7 +1961,7 @@ Take an order that finished `ValidateOrder` and `ProcessPayment` under the old c
 
 Microsoft's list of breaking changes names exactly this: adding, removing or reordering calls to activities, timers, sub-orchestrations or events. Renaming an activity, or changing its input or output types, breaks replay in the same way.
 
-A second effect: **the failures arrive slowly over time, not all at once.** An instance fails only when it next wakes up: when its activity finishes, its timer fires or its event arrives. Orders waiting for a "wait for warehouse pick" event can fail days later. So 3,000 is today's count, not the final count.
+A second effect: **the failures arrive slowly over time, not all at once.** An instance fails only when it next wakes up. That is when its activity finishes, its timer fires or its event arrives. Orders waiting for a "wait for warehouse pick" event can fail days later. So 3,000 is today's count, not the final count.
 
 To find how many are affected:
 
@@ -2042,7 +2042,7 @@ When a result arrives, the orchestrator runs again from the top. Calls that are 
 
 **How a SIM gets activated twice.** There are two ways, and both need a restart.
 
-- **An episode runs again with a new key.** The Azure Storage backend (where the state is kept) does not save its table writes and queue messages as one all-or-nothing step. A host can stop after the `ActivateSim` message has been sent, but before the episode's checkpoint (save point) is stored. Then the episode runs again. With `Guid.NewGuid()`, the second message has a *different* request ID. So the carrier's duplicate check sees two different requests and activates twice.
+- **An episode runs again with a new key.** The Azure Storage backend (where the state is kept) does not save its table writes and queue messages as one all-or-nothing step. A host can stop after it sends the `ActivateSim` message, but before it stores the episode's checkpoint (save point). Then the episode runs again. With `Guid.NewGuid()`, the second message has a *different* request ID. So the carrier's duplicate check sees two different requests and activates twice.
 - **A decision that changes.** Suppose the code uses `DateTime.Now` to decide "send the activation again if more than 60 s have passed". The second run checks this at a different time, and can take the other path.
 
 Also, activities run at least once by design. So `ActivateSim` must be idempotent (safe to run twice) in any case.
@@ -2354,7 +2354,7 @@ public static async Task Run([TimerTrigger("0 */10 * * * *")] TimerInfo t,
 
 **3. Key trade-offs**
 
-- **Purging destroys evidence of the workflow.** If clinical audit needs it, first write an audit record with personal details removed to a store where records can only be added.
+- **Purging destroys evidence of the workflow.** Clinical audit may need it. If so, first write an audit record with personal details removed. Write it to a store where records can only be added.
 - **Passing references adds a read in each activity.** That means more delay and a dependency on the main record system. But the read is inside activities, which can retry.
 - **Encrypting data in the app with a custom serialiser is possible.** Microsoft recommends it only for short orchestrations. A long-running instance can live longer than the key that encrypted its history.
 - **Customer-managed keys on the storage account** meet rules about who holds keys. But they do not stop people who have data-plane access from reading.
@@ -2852,7 +2852,7 @@ stateDiagram-v2
 - **Slower rollouts.** 10 groups × (about 3 minutes warm-up + a 5-minute pause) ≈ 80 minutes for 20 instances.
 - **`maxSurge`** costs extra instances during the rollout, and needs quota for them.
 - **A long `gracePeriod`** delays finding a broken image. Set it to about twice the p99 warm-up time, not the maximum.
-- **Repairs create new VMs from the current model.** If the model has the bad image, repairs create bad VMs again and again, until the platform sets repairs to `Suspended`. Alert on that state, and fix the model first.
+- **Repairs create new VMs from the current model.** The model may have the bad image. Then repairs create bad VMs again and again, until the platform sets repairs to `Suspended`. Alert on that state, and fix the model first.
 
 #### Follow-up question and quick answer
 
@@ -3747,7 +3747,7 @@ $TargetDedicatedNodes = max($prewarm ? floorNodes : 0, need);
 $NodeDeallocationOption = taskcompletion;
 ```
 
-2. **Put the 6 GB into an Azure Compute Gallery image.** Microsoft's guidance is that installing on the OS disk in advance is faster and fails less than a start task.
+2. **Put the 6 GB into an Azure Compute Gallery image.** Microsoft's guidance is to install on the OS disk in advance. This is faster and fails less than a start task.
    - Batch accepts only generalised (reusable, with machine-specific details removed) gallery images.
    - Keep at least one replica (copy) per 300 nodes.
    - Build the image from a VM with ReadWrite OS disk caching, which Microsoft recommends for faster pool setup.

@@ -39,7 +39,9 @@ You will leave with:
 - a plan for running in a reduced mode;
 - **cost per order**, the number the whole company watches.
 
-> **Related tracks:** [Observability and SRE: Ch 4 · SLIs, SLOs, SLAs and error budgets](#sre-slos); [Azure Infrastructure: Ch 8 · Cloud economics and cost optimisation architecture](#az-cost); [Kubernetes and AKS: Ch 9 · Autoscaling pods, nodes and events](#k8s-autoscaling).
+> **Related tracks:** [Observability and SRE: Ch 4 · SLIs, SLOs, SLAs and error budgets](#sre-slos);
+> [Azure Infrastructure: Ch 8 · Cloud economics and cost optimisation architecture](#az-cost);
+> [Kubernetes and AKS: Ch 9 · Autoscaling pods, nodes and events](#k8s-autoscaling).
 
 ## Words you need
 
@@ -339,7 +341,7 @@ That is **queue-based load levelling** (using a queue to smooth sudden traffic).
 - A sudden rush becomes a **longer queue for a few minutes**, not a crashed service.
 
 There are two related ideas:
-- **Throttling and admission control** (limiting what you let in): when you really cannot keep up, say "not now" early with **429 Too Many Requests** and a `Retry-After` header. Do not accept work that will fail later.
+- **Throttling and admission control** (limiting what you let in). Sometimes you really cannot keep up. Then say "not now" early with **429 Too Many Requests** and a `Retry-After` header. Do not accept work that will fail later.
 - **Prioritisation:** if you must drop some load, drop **browsing** before **checkout**. A slow menu costs a little. A failed payment costs a customer.
 
 **A worked example.** For one minute, orders arrive 150 per second faster than workers can process them. The queue grows by 9,000 messages. Then more workers start and process, say, 40 per second more than arrive.
@@ -375,7 +377,7 @@ Stateless services scale out easily. **Databases do not.** That is why the datab
 **Edge cases and exceptions:**
 
 - **Replica lag breaks "read your own writes".** Ananya pays and the app opens "My orders". The list comes from a replica that is one second behind. Her order is missing, so she taps "pay" again. Read a customer's own new writes from the main database (or show the order from the checkout response). Use replicas for older history.
-- **Connections are shared.** Add up `maxReplicas × Max Pool Size` for **every** app that connects to the database: the checkout API, the order-intake worker and the report job too. Compare the total with the database's limit.
+- **Connections are shared.** Add up `maxReplicas × Max Pool Size` for **every** app that connects to the database. This includes the checkout API, the order-intake worker and the report job. Compare the total with the database's limit.
 
 #### Hot partitions: the busiest-shelf problem
 
@@ -909,7 +911,7 @@ requests
 | extend sli = 100.0 * good / total
 ```
 
-**Alert on burn rate, not on single errors.** A burn rate shows how fast you are using up the error budget, compared with using it "evenly over the month". The Google SRE workbook suggests alerts that look at more than one time window, for example:
+**Alert on burn rate, not on single errors.** A burn rate shows how fast you are using up the error budget. It compares this with using it "evenly over the month". The Google SRE workbook suggests alerts that look at more than one time window, for example:
 - **Call someone now:** the budget is used at about 14× the safe rate over both the last hour and the last 5 minutes.
 - **Call, less urgently:** used at about 6× over the last 6 hours (with a short window of 30 minutes).
 - **Ticket for tomorrow:** used at about 1× over the last 3 days.
@@ -1247,7 +1249,7 @@ RTO is how long you can be down. RPO is how much data you can lose. A short RTO 
 It is the share of failures the SLO allows (for 99.9%, that is 0.1%). While budget is left, teams release and experiment. When it is used up, they work on reliability. It changes "speed or safety" from an argument into a rule based on data.
 
 **4. How do you prevent a cache stampede?**
-Join requests so there is one rebuild for each key, add random time to expiry, refresh early in the background, and never empty the whole cache in production. In .NET, HybridCache joins the requests for you.
+Join requests so there is one rebuild for each key. Add random time to expiry and refresh early in the background. Never empty the whole cache in production. In .NET, HybridCache joins the requests for you.
 
 **5. How would you prove a system can survive a region failure?**
 Run a game day. Write down what you expect. Fail the region in a controlled way (Chaos Studio, failover drills). Measure against RTO and RPO, fix what you find, and repeat regularly. An untested failover is only a hope.

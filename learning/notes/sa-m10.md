@@ -367,7 +367,7 @@ var hits = await db.Customers
 
 > **Follow-up:** Would compiled queries lower the CPU use?
 >
-> **Quick answer:** Hardly. Learn says compiled queries skip the query cache lookup, which is tiny compared with building and tracking 50,000 rows. Check the EF Core `compiled_query_cache_hits` and `compiled_query_cache_misses` metrics: if the hit rate is already close to 100%, compiling is not your cost, and the query shape and row count are.
+> **Quick answer:** Hardly. Learn says compiled queries skip the query cache lookup. That lookup is tiny compared with building and tracking 50,000 rows. Check the EF Core `compiled_query_cache_hits` and `compiled_query_cache_misses` metrics. If the hit rate is already close to 100%, compiling is not your cost. The query shape and row count are.
 
 > 🔗 **Go deeper:** [Scaling the data tier: where the real limits live](#services-scale/h-scaling-the-data-tier-where-the-real-limits-live) · [The four signals at a glance](#sre-pillars/h-the-four-signals-at-a-glance)
 
@@ -503,7 +503,7 @@ await foreach (var fare in FaresByRoute(db, route, day, 50).WithCancellation(ct)
 
 > **Follow-up:** The profile shows that building objects, not the cache lookup, takes the most time. Do you move the six queries to Dapper?
 >
-> **Quick answer:** Maybe, but measure it the same way first. Return small DTOs with no tracking and profile again, because most object-building cost comes from wide entities. If plain mapping is still the biggest cost, move only those six read paths to Dapper, keep EF for writes, and prove the gain with the same three tests.
+> **Quick answer:** Maybe, but measure it the same way first. Return small DTOs with no tracking and profile again, because most object-building cost comes from wide entities. If plain mapping is still the biggest cost, move only those six read paths to Dapper. Keep EF for writes, and prove the gain with the same three tests.
 
 > 🔗 **Go deeper:** [Load testing with Azure Load Testing](#services-scale/h-7-load-testing-with-azure-load-testing)
 
@@ -724,7 +724,7 @@ var page    = await ordered.ThenBy(a => a.Id)
 
 > **Follow-up:** Why not keep `FromSqlRaw` and put the column name inside `QUOTENAME`?
 >
-> **Quick answer:** Quoting stops a user breaking out of the name, but they can still sort by any column, including ones they should not see or that have no index. An allow-list states what the product intends and can be tested. Quoting is at most a second layer behind it.
+> **Quick answer:** Quoting stops a user breaking out of the name. But they can still sort by any column, including ones they should not see or that have no index. An allow-list states what the product intends and can be tested. Quoting is at most a second layer behind it.
 
 > 🔗 **Go deeper:** [Injection: when data becomes code](#sec-owasp-web-api/h-4-injection-when-data-becomes-code)
 
@@ -927,7 +927,7 @@ To prove it, search the code for `BeginTransaction` and `TransactionScope`. Ever
 
 1. **Wrap each unit in the strategy.** Call `db.Database.CreateExecutionStrategy()`. Pass everything (begin, reads, writes, commit) as one delegate (block of code) to `ExecuteAsync`. Learn shows this for both `BeginTransactionAsync` and `TransactionScope`.
 2. **Make the delegate safe to run again.** Create a new context inside it, as Learn's sample does. Then no tracked data from a failed try remains. Read everything again inside it. Never call the payment provider or send messages from inside it.
-3. **Make it idempotent (safe to repeat), even when the commit result is unknown.** Give each payment an ID made by the client, and an idempotency key (a repeat-check ID) with a unique index ([Q215](#sa-m05/h-q215-idempotency-keys-for-a-timed-out-debit)). The first step in the delegate checks whether an earlier try already saved. Learn's other options are `ExecuteInTransactionAsync` with a `verifySucceeded` check, or a table that tracks transactions.
+3. **Make it idempotent (safe to repeat), even when the commit result is unknown.** Give each payment an ID made by the client. Also give it an idempotency key (a repeat-check ID) with a unique index ([Q215](#sa-m05/h-q215-idempotency-keys-for-a-timed-out-debit)). The first step in the delegate checks whether an earlier try already saved. Learn's other options are `ExecuteInTransactionAsync` with a `verifySucceeded` check, or a table that tracks transactions.
 4. **Move side effects to an outbox** (a table of messages to send later). Write the outbox row in the same transaction. Send the message after commit.
 5. **Retry in one layer only.** Do not stack SqlClient's configurable retry, EF retries and Polly (a .NET retry library) on the same call ([Q239](#sa-m05/h-q239-retry-amplification-across-five-layers)).
 6. **Safety rules.** Put one `ExecuteUnitAsync` helper in the data layer. Add an architecture test that bans `BeginTransaction` anywhere else. In a test environment, practise a failover (switch to a standby server) while a load test sends payments (check the current docs for the failover command). Then compare the records: no duplicates and no missing rows.
@@ -1053,7 +1053,7 @@ Pooling means the context object is used again. Learn says the pooled context is
 
 It does not reset your fields. The tenant (customer) filter reads a `TenantId` member on the context, and that member survived. It leaks in one of three ways:
 
-- **Set in the constructor from a scoped service.** The `AddDbContextPool` docs say that with pooling, "scoped services injected into the context will only be resolved once from the initial scope". Each pooled object keeps its first tenant for ever.
+- **Set in the constructor from a scoped service.** The `AddDbContextPool` docs cover pooling. They say that "scoped services injected into the context will only be resolved once from the initial scope". Each pooled object keeps its first tenant for ever.
 - **Set in `OnConfiguring`.** Learn says it runs only once, when the object is first created, and the pooling methods do not call it at all.
 - **Set by middleware (code every request passes through) as a property.** This works on the main path. But some paths skip the setter and keep the previous request's tenant. Examples are a SignalR hub, a webhook, a job that opens its own scope, or a request whose tenant lookup failed. This is the usual "days later, one dashboard" pattern.
 
@@ -1194,7 +1194,7 @@ foreach (var s in builder.Configuration.GetSection("Suppliers").Get<SupplierOpti
 
 > **Follow-up:** Can you not just turn on `tcp_tw_reuse`, or make the ephemeral port range bigger?
 >
-> **Quick answer:** That hides the symptom on the pod, but every call still pays for a TCP and TLS handshake, and still uses a new SNAT port on the way out. Reusing connections removes all three costs at once. Tune the operating system only after reuse is working, if you ever need to.
+> **Quick answer:** That hides the symptom on the pod. But every call still pays for a TCP and TLS handshake, and still uses a new SNAT port on the way out. Reusing connections removes all three costs at once. Only after reuse is working should you tune the operating system, if you ever need to.
 
 > 🔗 **Go deeper:** [HttpClient pooling that respects DNS](#sd-networking/h-code-httpclient-connection-pooling-that-respects-dns) · [Egress: NAT Gateway and SNAT](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access)
 
@@ -1602,7 +1602,7 @@ return await strategy.ExecuteAsync(async ct =>
 
 > **Follow-up:** Can you keep `TransactionScope` if both libraries use one connection?
 >
-> **Quick answer:** Yes. Learn says a scope with only one connection opened commits as a light local transaction, so nothing becomes distributed. But it stays fragile: the first person who opens a second connection brings back the Linux failure, and you keep `Serializable` as the default and a commit that blocks the thread. An explicit `DbTransaction` does the same job more safely.
+> **Quick answer:** Yes. Learn says a scope with only one connection opened commits as a light local transaction, so nothing becomes distributed. But it stays fragile. The first person who opens a second connection brings back the Linux failure. You also keep `Serializable` as the default and a commit that blocks the thread. An explicit `DbTransaction` does the same job more safely.
 
 > 🔗 **Go deeper:** [Why distributed transactions will not save you](#messaging-outbox/h-why-distributed-transactions-will-not-save-you) · [Concurrency, locking and deadlocks](#db-concurrency) · [Two-phase commit across Azure SQL and Cosmos DB](#sa-m05/h-q204-two-phase-commit-across-azure-sql-and-cosmos-db)
 
@@ -1668,7 +1668,7 @@ Choose Cosmos DB only if the whole catalogue moves for other reasons.
 
 > **Follow-up:** Facet counts from Azure AI Search sometimes differ from what Azure SQL says. Is the index broken?
 >
-> **Quick answer:** Probably not. Each shard (part of the index) returns its top N values and the service merges them, so counts can be too low when there are more different values than `count` asks for. Raise `count` for that facet (Learn notes `count:0` means unlimited) at some cost in speed, and tell users that the indexer (the sync job) may lag.
+> **Quick answer:** Probably not. Each shard (part of the index) returns its top N values and the service merges them. So counts can be too low when there are more different values than `count` asks for. Raise `count` for that facet (Learn notes `count:0` means unlimited), at some cost in speed. Tell users that the indexer (the sync job) may lag.
 
 > 🔗 **Go deeper:** [Non-SARGable predicates](#db-execution-plans/h-non-sargable-predicates) · [Search, and the inverted index](#sd-data-pipelines/h-part-b-search-and-the-inverted-index) · [Cross-partition fan-out in detail](#db-cosmos-partitioning/h-cross-partition-fan-out-in-detail)
 
@@ -1742,7 +1742,7 @@ modelBuilder.Entity<Tenant>().OwnsMany(t => t.Rules,
 
 > **Follow-up:** Can you not just run the ALTER with `ONLINE = ON` and avoid all of this?
 >
-> **Quick answer:** Do not assume an online alter covers a type change to `json` on a `max` column; test it on the restored copy before you rely on it. Even where an online alter is accepted, it still rewrites 2 TB and creates the same amount of log, so you swap blocking for hours of slowed log writes. Expand and contract lets you control the speed.
+> **Quick answer:** Do not assume an online alter covers a type change to `json` on a `max` column. Test it on the restored copy before you rely on it. An online alter may be accepted. It still rewrites 2 TB and creates the same amount of log. So you swap blocking for hours of slowed log writes. Expand and contract lets you control the speed.
 
 > 🔗 **Go deeper:** [SQL Server and Azure SQL: metadata-only or size-of-data?](#db-schema-migrations/h-sql-server-and-azure-sql-metadata-only-or-size-of-data) · [Backfilling in batches with throttling](#db-schema-migrations/h-backfilling-in-batches-with-throttling) · [EF Core 10: safe migrations](#db-schema-migrations/h-9-ef-core-10-safe-migrations)
 
@@ -1826,7 +1826,7 @@ flowchart LR
 
 > **Follow-up:** Why not run the bundle in an init container? It still runs before the app starts.
 >
-> **Quick answer:** An init container (runs before the app in each pod) runs once per pod, so 24 replicas still mean 24 attempts, each open to pod restarts and using the app's identity. A Job runs once per release, with its own identity, time limit and success signal, and the release can wait for that signal.
+> **Quick answer:** An init container (runs before the app in each pod) runs once per pod. So 24 replicas still mean 24 attempts, each open to pod restarts and using the app's identity. A Job runs once per release, with its own identity, time limit and success signal. The release can wait for that signal.
 
 > 🔗 **Go deeper:** [Migrations as a Job, not an init container](#k8s-pod-lifecycle/h-4-migrations-as-a-job-not-an-init-container) · [Probes: three questions, three consequences](#k8s-pod-lifecycle/h-probes-three-questions-three-consequences) · [Expand and contract: the four phases](#db-schema-migrations/h-expand-and-contract-the-four-phases)
 
@@ -1840,7 +1840,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-The proposal mixes up two features. EF Core 10's `SqlVector<float>` and `EF.Functions.VectorDistance()` give **exact** search. A vector (embedding) is a list of numbers that stands for the meaning of a text. The EF Core provider docs say this "computes the distance between the query vector and every row in the table", and that it "can be slow for large datasets because SQL Server must scan all rows".
+The proposal mixes up two features. EF Core 10's `SqlVector<float>` and `EF.Functions.VectorDistance()` give **exact** search. A vector (embedding) is a list of numbers that stands for the meaning of a text.
+
+The EF Core provider docs say this "computes the distance between the query vector and every row in the table". They also say it "can be slow for large datasets because SQL Server must scan all rows".
 
 Approximate search (close enough, much faster) is a different feature. It uses a DiskANN vector index, queried with `VECTOR_SEARCH` and `TOP (N) WITH APPROXIMATE`. It is GA in Azure SQL Database.
 
@@ -1870,7 +1872,7 @@ First answer the questions that decide it:
    - no DacPac deployment;
    - at least 100 rows before creation;
    - a drop and rebuild after you create new embeddings for most rows.
-6. **Cost.** Compare extra vCores (and maybe a read replica for search) with a search service plus a sync pipeline and security trimming (hiding results a user may not see).
+6. **Cost.** Compare two things. One is extra vCores (and maybe a read replica for search). The other is a search service plus a sync pipeline and security trimming (hiding results a user may not see).
 
 If the answers are "filters yes, only a little hybrid", stay in Azure SQL:
 
@@ -1948,7 +1950,7 @@ How to find how far it went:
 
 1. **Stop the leak.** Remove the flag and release again. In production settings, raise `Microsoft.EntityFrameworkCore.Database.Command` to `Warning`. Confirm that matching log entries drop to zero.
 2. **Limit access.** Restrict who can read the affected tables, using table-level access or a separate workspace. If query auditing is on, use it to find who read the data.
-3. **Treat it as a possible breach, now.** Bring in the DPO (data protection officer) and the legal team. Under UK GDPR, you must report a notifiable breach to the ICO (the UK data regulator) within 72 hours of learning about it, unless it is unlikely to cause a risk. If the risk is likely to be high, you must tell the patients. Write down the decision either way. Keep counts and proof of how far it went, not copies of the data.
+3. **Treat it as a possible breach, now.** Bring in the DPO (data protection officer) and the legal team. Under UK GDPR, you must report a notifiable breach to the ICO (the UK data regulator). Do this within 72 hours of learning about it, unless it is unlikely to cause a risk. If the risk is likely to be high, you must tell the patients. Write down the decision either way. Keep counts and proof of how far it went, not copies of the data.
 4. **Remove the data the right way.** Learn offers two APIs, and neither can be undone:
    - **Delete Data API:** marks matching rows as deleted, usually within minutes, up to 10 requests an hour per workspace.
    - **Purge API:** for removal that GDPR requires. 50 requests an hour, a promise to finish within 30 days, and you need the Data Purger role. Microsoft recommends the Delete Data API and allows purges only for GDPR compliance.
@@ -2063,7 +2065,7 @@ public static class Filters
 
 > **Follow-up:** RLS is in place. Why keep the EF tenant filter at all?
 >
-> **Quick answer:** The EF filter is the main control. It shapes every query, so indexes and joins are planned with the tenant condition. RLS is the last safety net for when code is wrong, and it does nothing for caches, exports or logs, so you want both layers, with tests on each.
+> **Quick answer:** The EF filter is the main control. It shapes every query, so indexes and joins are planned with the tenant condition. RLS is the last safety net for when code is wrong. It does nothing for caches, exports or logs. So you want both layers, with tests on each.
 
 > 🔗 **Go deeper:** [BOLA and IDOR: "is this object yours?"](#sec-owasp-web-api/h-1-bola-and-idor-is-this-object-yours) · [Tenant isolation end to end](#sec-interview-tier3/h-q42-vaultpay-is-a-multi-tenant-saas-design-tenant-isolation-end-to-end-from-sign-in-to-the-database-for-40-000-merchants-including-a-few-large-enterprises-with-their-own-entra-tenants)
 
@@ -2105,13 +2107,13 @@ Their "heavy action filters" map to endpoint filters (`IEndpointFilter`), but th
 **2. Production architectural fix**
 
 1. **Decide with data.** If the profile shows the MVC pipeline uses a small share of CPU, stop. Spend the three months on the I/O that the profile does show, such as round trips and N+1 queries.
-2. **If there is a real reason, name it.** Good reasons are Native AOT (MVC is not supported; minimal APIs are), start-up time for scale-to-zero (no instances when idle), or a cleaner new API. Move for that reason, and only where it applies.
+2. **If there is a real reason, name it.** Good reasons are Native AOT (MVC is not supported; minimal APIs are) and start-up time for scale-to-zero (no instances when idle). A cleaner new API is another. Move for that reason, and only where it applies.
 3. **Run both styles in one app.** `AddControllers()` and `MapControllers()` work beside `MapGroup`. Write **new** endpoints as minimal APIs. Leave the 600 actions alone unless a profile names them.
 4. **Move shared behaviour first.**
    - Action filters become endpoint filters attached to a group, or middleware if they do not need endpoint arguments.
    - Custom model binding becomes static `BindAsync` or `TryParse` methods on parameter types, or `[AsParameters]`.
    - Validation uses `AddValidation()`.
-5. **Move busy endpoints one route at a time (the strangler pattern: replace piece by piece).** For each route, delete the controller action in the same commit that adds the new mapping. Prove they behave the same with contract tests: the same OpenAPI document, status codes, `ProblemDetails` (standard error format) shape and headers.
+5. **Move busy endpoints one route at a time (the strangler pattern: replace piece by piece).** For each route, delete the controller action in the same commit that adds the new mapping. Use contract tests to prove they behave the same. Check the same OpenAPI document, status codes, `ProblemDetails` (standard error format) shape and headers.
 6. **Safety rule.** Run a load test in CI that tracks CPU per request for the moved routes. If the gain does not appear, stop moving them.
 
 ```csharp
@@ -2249,7 +2251,7 @@ System.Text.Json is where this difference shows first:
 - **Empty objects.** These usually have one of two causes:
   - Someone set `JsonSerializerIsReflectionEnabledByDefault=true` to hide that error. Learn's breaking change note says reflection over trimmed code "might or might not output the correct serialization data". Property details that the compiler never saw are gone.
   - A member is declared as a base type or `object`, and its real type is not registered. So only the declared shape is written.
-- **The image is a second possible cause of the error.** Learn says the chiseled (very small) `-aot` `runtime-deps` images have no ICU (language and culture data) or tzdata (time zone data). Converting a parcel arrival time to a depot's local time with `TimeZoneInfo` fails there, but passed on the test image.
+- **The image is a second possible cause of the error.** Learn says the chiseled (very small) `-aot` `runtime-deps` images have no ICU (language and culture data) or tzdata (time zone data). So converting a parcel arrival time to a depot's local time with `TimeZoneInfo` fails there. But it passed on the test image.
 
 How to prove which cause it is:
 
@@ -2333,7 +2335,7 @@ How to measure it:
 
 - **Trial-publish each candidate** with `PublishAot` and count the warnings per package.
 - **Compare start-up time and memory use** for JIT, ReadyToRun and AOT builds of one typical service.
-- **Put a price on the gain.** For example (illustrative): replicas × memory saved × hours, plus scale-outs per day × the start-up time difference during traffic jumps after disruption.
+- **Put a price on the gain.** For example (illustrative): replicas × memory saved × hours. Then add scale-outs per day × the start-up time difference during traffic jumps after disruption.
 
 ```mermaid
 flowchart TD
@@ -2357,7 +2359,7 @@ flowchart TD
    - Move to mappers generated at build time, or simple mapping written by hand.
    - Replace the plug-in loader. Include plug-ins at build time, as packages that a source generator registers. Or run plug-ins in a separate process behind a gRPC contract.
 5. **Keep the data-heavy services on JIT.** Use ReadyToRun to cut JIT work at start-up, and an EF compiled model to cut model-building time. Learn says tiered compilation later replaces busy ReadyToRun code with fully optimised JIT code. So speed under steady load stays the same.
-6. **Check each move.** A service ships as AOT only when it has a publish with no warnings, contract tests run against the published container, and a measured gain written into its decision record.
+6. **Check each move.** A service ships as AOT only when it meets three tests. It has a publish with no warnings. Contract tests run against the published container. A measured gain is written into its decision record.
 
 ```xml
 <!-- Shared libraries: shape only, names checked on Learn -->
@@ -2610,7 +2612,7 @@ app.UseOutputCache();
 
 > **Follow-up:** The bots change to random article slugs (URL names) instead. What do you do now?
 >
-> **Quick answer:** Unknown slugs return 404, and output caching stores only 200 responses by default, so every one reaches the database. Answer them from an in-memory list or Bloom filter (a small structure that says "definitely not here") of valid slugs, cache "not found" briefly, and rate-limit the clients at the WAF. This is called cache penetration defence.
+> **Quick answer:** Unknown slugs return 404, and output caching stores only 200 responses by default. So every one reaches the database. Answer them from an in-memory list or Bloom filter of valid slugs. (A Bloom filter is a small structure that says "definitely not here".) Also cache "not found" briefly, and rate-limit the clients at the WAF. This is called cache penetration defence.
 
 > 🔗 **Go deeper:** [Penetration defence: validate, Bloom-filter, cache the "not found"](#sd-caching/h-penetration-defence-validate-bloom-filter-cache-the-not-found) · [Front Door caching for media and public pages](#sd-caching/h-front-door-caching-for-media-and-public-pages)
 
@@ -2960,7 +2962,7 @@ To prove it, take a `dotnet-gcdump` memory snapshot. Waiting tick objects fill m
 **2. Production architectural fix**
 
 1. **Limit every client buffer now.** When a client's buffer is full, end only that call with a clear status. The client reconnects and gets a new full picture (snapshot). The other 1,990 notice nothing. The reason is the same as in [Q441](#sa-m09/h-q441-unbounded-channel-loses-acknowledged-meter-readings): "unbounded" really means "limited by the out-of-memory killer".
-2. **Conflate (merge) prices, because a price is a current state, not an event.** For each client, keep only the latest tick for each instrument (traded item), plus a "something changed" signal. The writer sends the newest value when the client can take it. Memory per client is then limited by the number of instruments they follow, not by how far behind they are. A slow client sees fewer, newer updates.
+2. **Conflate (merge) prices, because a price is a current state, not an event.** For each client, keep only the latest tick for each instrument (traded item), plus a "something changed" signal. The writer sends the newest value when the client can take it. The number of instruments they follow then limits memory per client. How far behind they are does not. A slow client sees fewer, newer updates.
 3. **Do not merge events.** Trades done, order confirmations and trade reports must never be dropped. Put those on a separate stream with a limited queue. When it overflows, disconnect. The client resumes from a sequence number for that stream.
 4. **Take care with `DropOldest`.** A limited `Channel` in `DropOldest` mode is simpler but wrong for prices. It can remove the only update for a quiet instrument while keeping ten old updates for a busy one.
 5. **Detect slow clients on purpose.** For each client, track the age of the oldest unsent update. If it stays above an agreed limit (illustrative: 5 s for 30 s), end the call. Set HTTP/2 keep-alive pings (`KeepAlivePingDelay`, `KeepAlivePingTimeout`), so dead links close instead of holding buffers. Obey `ServerCallContext.CancellationToken`.
@@ -3386,7 +3388,7 @@ If the devices cannot be updated, the answer is server fixes plus an edge gatewa
 
 > **Follow-up:** You now batch readings. One bad reading spoils a message of 50 readings. What do you do?
 >
-> **Quick answer:** Check each reading, not the whole message. Accept the good readings, set aside the bad ones with device and batch IDs, and count rejections per device software version, so a bad release shows up as one rising line, not as lost data.
+> **Quick answer:** Check each reading, not the whole message. Accept the good readings. Set aside the bad ones with device and batch IDs. Count rejections per device software version. Then a bad release shows up as one rising line, not as lost data.
 
 > 🔗 **Go deeper:** [Serialisation formats](#messaging-schemas/h-serialisation-formats) · [Event Hubs: throughput and partitions](#sd-numbers/h-event-hubs-throughput-and-partitions) · [Jittered reconnects for 50,000 IoT gateways](#sa-m05/h-q240-jittered-reconnects-for-50-000-iot-gateways)
 
@@ -3424,7 +3426,7 @@ sequenceDiagram
     A->>A: group send reaches only members on A
 ```
 
-How to prove it: in the App Service HTTP logs, find a negotiate on one `ComputerName`, followed by a 404 on the hub path from the same client on another. Then send a test group message and count who receives it on each instance.
+How to prove it: in the App Service HTTP logs, find a negotiate on one `ComputerName`. Then find a 404 on the hub path from the same client on another. Then send a test group message and count who receives it on each instance.
 
 **2. Production architectural fix**
 
@@ -3560,7 +3562,7 @@ How to prove it:
 **2. Production architectural fix**
 
 1. **Separate correctness from display.** Only the bid API decides about a bid. It accepts or rejects against the current price in the database with an optimistic check (version check at save time). It returns the result in the HTTP response. The live stream is only a view, never the source of truth.
-2. **Merge updates for watchers into snapshots.** One **lot ticker** per lot keeps only the latest state: price, hidden name of the leader, bid count, a sequence number that only goes up, and the closing time. It sends a snapshot at a fixed rate, for example 2 a second (illustrative), and only when something changed.
+2. **Merge updates for watchers into snapshots.** One **lot ticker** per lot keeps only the latest state. That is price, hidden name of the leader, bid count, a sequence number that only goes up, and the closing time. It sends a snapshot at a fixed rate, for example 2 a second (illustrative), and only when something changed.
    - 80,000 × 2 = 160,000 messages a second.
    - That is under the Unit 100 broadcast test figure, and 25 times fewer than today.
 
@@ -3617,7 +3619,7 @@ The transport is not the problem. Learn says receiving the token in the query st
 - Learn's SignalR security page says ASP.NET Core logs every request URL, with the query string, at `Info` level by default.
 - Request telemetry can store the full URL.
 
-So every bearer token (a token that works for whoever holds it) the browser uses for WebSockets or Server-Sent Events is copied into stores that many people can read and that keep data for a long time: Log Analytics, storage archives and SIEM (security log system) exports.
+A bearer token is a token that works for whoever holds it. The browser uses such tokens for WebSockets or Server-Sent Events. So every one is copied into stores that many people can read and that keep data for a long time. These are Log Analytics, storage archives and SIEM (security log system) exports.
 
 The exposure:
 
@@ -3866,7 +3868,7 @@ How to prove it:
    - Raise the limit for that request through `IHttpMaxRequestBodySizeFeature` before reading, after checking `IsReadOnly`. Reject a too-large `Content-Length` with 413 at the start.
    - Pass `Request.Body` straight into `BlockBlobClient.UploadAsync`. Then memory use depends on block size × parallel blocks, not on file size.
    - **Backpressure** (slowing the sender) happens naturally. Kestrel reads only as fast as Blob Storage accepts, and TCP flow control slows the client. Keep `MinRequestBodyDataRate`, so stalled clients are cut off.
-3. **Send large files straight to Blob Storage.** Do this when files are large (for example over 100 MB, illustrative), clients can use the Storage SDK, and you do not need to change the bytes on the way.
+3. **Send large files straight to Blob Storage.** Do this when files are large (for example over 100 MB, illustrative) and clients can use the Storage SDK. You also must not need to change the bytes on the way.
    - `POST /uploads` checks the user's permission, creates a Pending document record and returns a **user delegation SAS** (signed, limited link). It is for one blob name in a quarantine (holding) container. It allows create and write only and expires quickly. The delegation key itself lasts at most 7 days.
    - The client uploads in blocks, in parallel, and can resume. The API never touches the bytes.
 4. **Finish the process.**

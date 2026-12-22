@@ -41,14 +41,14 @@ So the question is never "Kubernetes or not". It is **"how much of Kubernetes do
   - Block storage for StatefulSets, or Windows containers.
   - Detailed network policy and eBPF tools, or a service mesh you control.
   - Very large steady fleets, where packing nodes tightly is cheaper than per-second billing.
-- **Most organisations of CloudCart's size run both.** The trick is to share everything *around* the compute: the VNet, the registry, the identity model, Key Vault, the Git repository and the monitoring backend. Then moving a workload is only a change of deployment target. It is not a project to rebuild the platform.
+- **Most organisations of CloudCart's size run both.** The trick is to share everything *around* the compute. This means the VNet, the registry, the identity model, Key Vault, the Git repository and the monitoring backend. Then moving a workload is only a change of deployment target. It is not a project to rebuild the platform.
 
 Key facts to remember:
 
 - ACA environments use a **workload profiles** model. It has a serverless **Consumption** profile and **Dedicated** profiles. Dedicated means reserved VM capacity of a size you choose, including GPU profiles. Limits per replica, per app and per environment change often: **check the current docs** before you quote any of them.
 - ACA **serverless GPUs** (A100 and T4, scale to zero, per-second billing) became generally available (GA) in March 2025 on Consumption GPU profiles. You must add Dedicated GPU profiles when you create the environment.
 - On AKS, CloudCart runs Kubernetes 1.37 on the **Standard** tier. It has Azure CNI Overlay powered by Cilium, NAP, the KEDA add-on (2.20.2 on 1.37), Workload Identity, Gateway API through app routing on Istio, and Flux v2.
-- CloudCart's final rule is very short: **start on ACA unless a hard requirement says AKS; move up to AKS when a hard requirement appears; never move for fashion.**
+- CloudCart's final rule is very short. **Start on ACA unless a hard requirement says AKS. Move up to AKS when a hard requirement appears. Never move for fashion.**
 
 > 🔗 **Deep dive:** the Services track covers the basics of choosing compute. It has the full comparison table across App Service, Functions, Container Apps and AKS. See [3. Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment), [4. Azure Kubernetes Service (AKS): owning the building](#services-compute/h-4-azure-kubernetes-service-aks-owning-the-building) and [Total cost of ownership: the bill you don't see](#services-compute/h-total-cost-of-ownership-the-bill-you-don-t-see). This chapter assumes you have read them. It goes one level deeper: what ACA does inside, where each platform's limits are, and how to run both without building two platforms.
 
@@ -229,7 +229,7 @@ The apartment comparison is not perfect. A tenant cannot move furniture into the
 
 > **Boundary check:** "it is Kubernetes inside" tells you about reliability, not about features. No setting on ACA reaches the hidden cluster, and no support ticket will install a CRD for you.
 
-> **Mini-challenge:** a developer in Malini's squad says, "ACA is Kubernetes, so I will just `kubectl apply` my Helm chart to it." What happens, and what does he do instead?
+> **Mini-challenge:** a developer in Malini's squad makes a claim. "ACA is Kubernetes, so I will just `kubectl apply` my Helm chart to it." What happens, and what does he do instead?
 
 <details><summary>Answer</summary>
 
@@ -445,7 +445,7 @@ An app is tied to its workload profile. It does not borrow capacity from another
 
 </details>
 
-> **Watch out!** Do not quote ACA limits from memory, blog posts or this page. These have all changed over time: maximum replicas per app, CPU and memory per replica on each profile, apps per environment, and the minimum subnet size for each environment type. Write "check the current docs" next to any number you use in a design review. Test the number that matters to you.
+> **Watch out!** Do not quote ACA limits from memory, blog posts or this page. These have all changed over time: maximum replicas per app, and CPU and memory per replica on each profile. So have apps per environment, and the minimum subnet size for each environment type. Write "check the current docs" next to any number you use in a design review. Test the number that matters to you.
 
 ### What AKS shows you that ACA doesn't
 
@@ -544,7 +544,7 @@ In this chapter, "it" means the **two-platform model**: ACA for some workloads, 
 
 - **You already run AKS for workloads that really need it**, and new teams arrive whose workloads do not. That is CloudCart in month 10.
 - **Your platform team is the slow point.** A stateless API may take weeks to set up because each one needs ten Kubernetes objects. ACA takes a whole type of work out of the queue.
-- **You have many small services that are mostly idle or have sudden peaks.** Examples: webhook receivers, internal tools, back-office APIs, scheduled jobs, event handlers that run in bursts.
+- **You have many small services that are mostly idle or have sudden peaks.** Examples: webhook receivers, internal tools, back-office APIs, scheduled jobs and event handlers that run in bursts.
 - **Teams know Kubernetes to different levels.** Product teams that want to own their app without learning Kubernetes suit ACA. Teams that work deeply with the platform (search, data, ML) suit AKS.
 - **You want a cheap, real way out.** Start on ACA with standard containers, OpenTelemetry and managed identities. Then a move to AKS, or back, is only a change of deployment target.
 
@@ -552,7 +552,7 @@ In this chapter, "it" means the **two-platform model**: ACA for some workloads, 
 
 - **Do not split because of team politics.** "The loyalty squad prefers ACA" is not a rule. "Stateless services with no AKS-only requirement go to ACA by default" is a rule.
 - **Do not run two of everything.** Two identity patterns, two secret stores, two log workspaces, two CI systems and two incident runbooks double what you must protect. The two-platform model only works with one shared base.
-- **Do not run one service on both platforms.** A service with replicas on AKS and ACA gets the worst of both: two scaling models that fight, two sets of probes, two rollout systems. One service, one platform.
+- **Do not run one service on both platforms.** A service with replicas on AKS and ACA gets the worst of both. It gets two scaling models that fight, two sets of probes and two rollout systems. One service, one platform.
 - **Do not use ACA to escape your own guardrails.** AKS requires a default-deny network policy and PSA `restricted`. So the ACA landing zone (the prepared setup) needs its own equal controls: subnet NSGs, egress through Azure Firewall, no privileged containers, policy on images. If not, people go to ACA to avoid the controls.
 - **Do not move a workload to AKS "to be safe".** Every workload on AKS adds setup, upgrade and on-call cost. Move only when a hard requirement appears.
 
@@ -576,7 +576,7 @@ These points end the debate for a workload. Each one means either "ACA cannot do
 
 Some costs do not fit in a table:
 
-- **The fixed cost of AKS is people.** There are upgrades every few months, add-on versions, node images, Gateway migrations (the NGINX retirement in Chapter 5), policy, capacity and debugging. CloudCart pays four platform engineers. That is the real price of "full control".
+- **The fixed cost of AKS is people.** There are upgrades every few months, add-on versions and node images. There are Gateway migrations (the NGINX retirement in Chapter 5), policy, capacity and debugging. CloudCart pays four platform engineers. That is the real price of "full control".
 - **The fixed cost of ACA is its limits.** When you reach a limit, you cannot work around it. You redesign, open a support case or change platform.
 - **Running both costs a little more than running one.** You need a second landing zone, a second deployment target in pipelines and two sets of platform docs. A shared base keeps this cost small.
 
@@ -626,7 +626,7 @@ mindmap
 
 #### 1. Control plane access
 
-**AKS:** you get the Kubernetes API. You can list every object, install admission webhooks (checks before a change is saved: Kyverno, Gatekeeper through Azure Policy), read audit logs, run `kubectl debug`, and write automation against the API.
+**AKS:** you get the Kubernetes API. You can list every object and install admission webhooks. These are checks before a change is saved: Kyverno, or Gatekeeper through Azure Policy. You can read audit logs, run `kubectl debug`, and write automation against the API.
 
 You also own the risks. A CI script that sends too many requests to the API server (the month 1 crisis in [Chapter 2](#k8s-control-plane)) is your outage.
 
@@ -669,7 +669,7 @@ flowchart LR
 
 **Edge cases and exceptions:**
 
-- **Traffic inside the VNet skips the firewall.** A `0.0.0.0/0` route to Azure Firewall does not catch traffic between subnets of the same VNet, because the VNet's own route is more exact. So ACA-to-AKS calls stay inside the spoke (your VNet) unless Govind adds routes for those ranges. Control these calls with NSGs and authentication.
+- **Traffic inside the VNet skips the firewall.** A `0.0.0.0/0` route to Azure Firewall does not catch traffic between subnets of the same VNet. This is because the VNet's own route is more exact. So ACA-to-AKS calls stay inside the spoke (your VNet) unless Govind adds routes for those ranges. Control these calls with NSGs and authentication.
 - **Each new trust zone is a new subnet.** "One environment for each trust zone" is good security. It also costs IP address space. That is why Govind wanted to agree the number of zones first.
 
 > **Interview tip:** someone may say "ACA has no network policies". The principal-level answer is "the environment is the policy boundary, so you design environments as trust zones". Then name the cost: more environments means more subnets. So it is also an IP planning decision.
@@ -712,7 +712,7 @@ For a data team that wants its own CUDA drivers and detailed GPU scheduling, cho
 
 **AKS:** DaemonSets put one pod on every node: log shippers, the OpenTelemetry Collector agent, security sensors (the Defender for Containers sensor runs this way), Cilium itself, CSI drivers.
 
-**ACA:** there are no DaemonSets, and no nodes to put them on. Logs and metrics go through the platform's built-in pipeline to Log Analytics, or through the environment's managed OpenTelemetry agent (check the current docs for what it sends and where).
+**ACA:** there are no DaemonSets, and no nodes to put them on. Logs and metrics go through the platform's built-in pipeline to Log Analytics. Or they go through the environment's managed OpenTelemetry agent (check the current docs for what it sends and where).
 
 If each replica needs a helper container, ACA supports sidecar and init containers in the app template.
 
@@ -802,7 +802,7 @@ What the model teaches:
 
 1. **At small scale, ACA wins by far**, because there is nothing to share AKS's fixed cost over. A new AKS cluster for one squad is almost never cheaper.
 2. **On an existing, well-run AKS cluster, the extra cost of a steady workload is low.** The fixed cost is already paid. This is Sarita's point, and it is right for steady load.
-3. **At large steady scale, packed nodes plus savings commitments are cheaper than per-second billing.** In the example, today's 600-unit core costs about the same as ACA Consumption once you count the fixed cost. The 1,500-unit plan is clearly cheaper on AKS. ACA Dedicated profiles make the gap much smaller. So compare against them too, not just against Consumption.
+3. **At large steady scale, packed nodes plus savings commitments are cheaper than per-second billing.** In the example, today's core is 600 units. It costs about the same as ACA Consumption once you count the fixed cost. The 1,500-unit plan is clearly cheaper on AKS. ACA Dedicated profiles make the gap much smaller. So compare against them too, not just against Consumption.
 4. **Waste decides it.** An AKS cluster used at only 35 per cent loses to ACA Consumption at almost any scale. A badly set ACA app with min replicas at 10 "just in case" loses to everything.
 
 > **Aha!** The cheapest platform is the one whose way of charging fits the **shape** of the workload. Sudden peaks and idle time: pay per second. Steady and large: pay for reserved capacity and fill it. Do not argue about platforms. Draw the workload on a chart.
@@ -1141,7 +1141,7 @@ flowchart TB
 - **Separate subnets in the same spoke.** AKS nodes have their own subnet (with Overlay, pods do not use VNet addresses). The ACA environment needs its own delegated subnet. Check the current docs for the minimum size on the workload profiles model, and plan for growth from day one. Govind made the ACA subnet big enough for a second environment, because he still remembered the month 3 /24 lesson. The planning method is in [CIDR planning and IPAM: the decision you can't undo](#az-hub-spoke/h-cidr-planning-and-ipam-the-decision-you-can-t-undo).
 - **Internal ingress only.** The ACA environment is internal. Public traffic arrives through Azure Front Door with WAF (web firewall), via Private Link or the hub, the same as for AKS.
 - **One way out.** Both subnets send `0.0.0.0/0` (all traffic) to Azure Firewall in the hub through user-defined routes. So the allow-lists of the airline partners and the payment provider see the same outgoing IPs. See [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access).
-- **One private DNS setup.** Both platforms find the private endpoints of Service Bus, Cosmos DB and Key Vault through the same private DNS zones linked to the spoke. The DNS trap is covered in [Private DNS zones, VNet links and 168.63.129.16](#az-private-endpoints-dns/h-private-dns-zones-vnet-links-and-168-63-129-16).
+- **One private DNS setup.** Service Bus, Cosmos DB and Key Vault have private endpoints. Both platforms find them through the same private DNS zones linked to the spoke. The DNS trap is covered in [Private DNS zones, VNet links and 168.63.129.16](#az-private-endpoints-dns/h-private-dns-zones-vnet-links-and-168-63-129-16).
 - **Calls between platforms go through a gateway, not around it.** `rewards-worker` on ACA may need basket data from `basket-api` on AKS. It calls the internal Gateway hostname, with a managed identity token. The AKS side treats ACA like any other client: authenticated, authorised and rate-limited.
 
 #### Worked example: rewards-worker asks basket-api a question
@@ -1536,7 +1536,7 @@ Two stories show a slow first request that broke a partner, and a second platfor
 > [!WARNING]
 > Scaling to zero makes the first caller wait while the app starts. Check how long your callers will wait.
 
-> **War story:** *The cold start that broke the partner.* A team moved a webhook receiver to a platform that scales to zero, and was happy about the saving. The partner's webhook client had a four-second timeout and no retries for one event type. The first event after every quiet night arrived during a cold start of about six seconds. It timed out and was lost. Nobody noticed for three weeks, until the partner's data check showed the missing events. **Lesson:** scale to zero moves cost from your bill to your first caller's waiting time. Before you set min replicas to zero, read your callers' timeout and retry rules. Also alert on the first request after an idle time.
+> **War story:** *The cold start that broke the partner.* A team moved a webhook receiver to a platform that scales to zero, and was happy about the saving. The partner's webhook client had a four-second timeout and no retries for one event type. The first event after every quiet night arrived during a cold start of about six seconds. It timed out and was lost. Nobody noticed for three weeks. Then the partner's data check showed the missing events. **Lesson:** scale to zero moves cost from your bill to your first caller's waiting time. Read your callers' timeout and retry rules before you set min replicas to zero. Also alert on the first request after an idle time.
 
 > **War story:** *The second platform nobody owned.* A company let one squad use a serverless container platform "as an experiment". Two years later, 40 services ran there. They had their own registry and their own way of storing secrets (connection strings in app settings). Half had public ingress, and there was no on-call runbook. A security test found more problems there in one day than in the Kubernetes setup in a year. **Lesson:** a second platform is fine. A second set of foundations is how you get hacked. Decide the landing zone, identity, registry and policy for the second platform before the first service goes live, and give it an owner.
 
@@ -1550,7 +1550,7 @@ On AKS you pay for control, and control brings work. There are version upgrades 
 
 ACA runs the same kinds of parts (Kubernetes, KEDA, Envoy, optional Dapr) and gives me fewer controls. Some teams run stateless services, workers and jobs and do not need the Kubernetes API. For them, those controls are enough. I also get scale to zero and no platform upgrades.
 
-I would use AKS where there is a hard requirement: CRDs and operators, DaemonSets, privileged or host access, block storage per replica, Windows containers, pod-level network policy or deep GPU control. I would also use it for a large steady load where packed nodes are cheaper.
+I would use AKS where there is a hard requirement. Examples are CRDs and operators, DaemonSets, and privileged or host access. Others are block storage per replica, Windows containers, pod-level network policy or deep GPU control. I would also use it for a large steady load where packed nodes are cheaper.
 
 The full senior-level answer is [Q36. Azure Container Apps vs AKS: how do you choose?](#services-interview-senior/h-q36-azure-container-apps-vs-aks-how-do-you-choose).
 
@@ -1658,7 +1658,7 @@ Two scaling models, two probe setups and two rollout systems would fight over on
 - ACA wins on time to first deploy, scale to zero, no platform upgrades and teams without Kubernetes skills.
 - Cost depends on the shape of the workload. Idle and small favours per-second billing. Steady and large favours packed nodes with commitments. Always compare against Dedicated profiles too.
 - Two compute platforms are fine. Two sets of foundations are dangerous. Share the VNet, registry, identity, Key Vault, monitoring and Git.
-- Write rules a team lead can use alone: default to ACA, AKS only on a written hard requirement, one service on one platform, move up on a trigger.
+- Write rules a team lead can use alone. Default to ACA. Use AKS only on a written hard requirement. Keep one service on one platform. Move up on a trigger.
 - Do not quote ACA limits from memory. Check the current docs and test the one that matters to you.
 
 ## Next steps

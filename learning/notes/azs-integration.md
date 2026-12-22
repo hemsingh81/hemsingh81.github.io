@@ -40,7 +40,7 @@ The chapter explains each service in the same six parts:
 
 It ends with two decision tables that you can paste into a design review: one for messaging and one for workflows.
 
-> **Aha!** The most common integration mistake on Azure is not a wrong setting. It is the wrong service. These all work in a demo and all cause trouble in production: a command sent through an event service, a job queue built on a stream, or a data pipeline built in a workflow tool. Most of this chapter is about choosing the right kind of service before you choose the SKU (size and price level).
+> **Aha!** The most common integration mistake on Azure is not a wrong setting. It is the wrong service. These all work in a demo and all cause trouble in production. A command sent through an event service. A job queue built on a stream. A data pipeline built in a workflow tool. Most of this chapter is about choosing the right kind of service before you choose the SKU (size and price level).
 
 > 🔗 **Deep dive:** this chapter is the list of services and their settings. For the theory of delivery promises, order and safe repeats (idempotency), read [Delivery, ordering and idempotency](#messaging-delivery). For a plain English tour of the four messaging services, read [The four Azure messaging services at a glance](#services-messaging/h-the-four-azure-messaging-services-at-a-glance).
 
@@ -222,7 +222,7 @@ sequenceDiagram
   Note over DLQ: Alert fires, an operator fixes the SKU and replays
 ```
 
-> 🔗 **Deep dive:** PeekLock (lock a message while you work), prefetch, lock renewal and settlement are explained in [PeekLock: a library loan with a due date](#messaging-service-bus/h-peeklock-a-library-loan-with-a-due-date) and [Sessions: a personal banker per customer](#messaging-service-bus/h-sessions-a-personal-banker-per-customer). The limits of duplicate detection are in [Duplicate detection: a bouncer with a short memory](#messaging-service-bus/h-duplicate-detection-a-bouncer-with-a-short-memory).
+> 🔗 **Deep dive:** for PeekLock (lock a message while you work), prefetch, lock renewal and settlement, see [PeekLock: a library loan with a due date](#messaging-service-bus/h-peeklock-a-library-loan-with-a-due-date). Also see [Sessions: a personal banker per customer](#messaging-service-bus/h-sessions-a-personal-banker-per-customer). The limits of duplicate detection are in [Duplicate detection: a bouncer with a short memory](#messaging-service-bus/h-duplicate-detection-a-bouncer-with-a-short-memory).
 
 #### When to use it and when not
 
@@ -231,7 +231,7 @@ sequenceDiagram
 - A message is a **command** or a **business action**: something that must take effect exactly once, such as "take payment" or "reserve stock".
 - You need **order per key** (sessions), **later delivery** (scheduled messages), **deferral**, or **receive and send as one step** (transactions inside one namespace).
 - You need **publish/subscribe with filters**: one `OrderPlaced` topic, where the email service subscribes only to `country = 'UK'`.
-- You connect with systems that use **AMQP 1.0**, or Java apps that use **JMS** (a Java messaging standard; JMS 2.0 support has been a Premium feature, so check the current docs).
+- You connect with systems that use **AMQP 1.0**, or Java apps that use **JMS** (a Java messaging standard). JMS 2.0 support has been a Premium feature, so check the current docs.
 
 **Do not use Service Bus when:**
 
@@ -432,7 +432,7 @@ await sender.SendMessageAsync(msg);
 
 The second most common failure is a DLQ that fills for weeks while nobody looks. For every production queue, make "DLQ count above zero for 15 minutes" an alert that calls the on-call engineer. Ship a tool to resend messages with the first release, not after the first incident.
 
-> 🔗 **Deep dive:** the job that empties and resends the DLQ, the three-level retry method and sagas (long steps with undo) with Durable Functions are in [Poison messages, DLQs and sagas](#messaging-failures), especially [The Service Bus DLQ drain and replay job](#messaging-failures/h-4-the-service-bus-dlq-drain-and-replay-job). Sizing, throttling and cost are in [Throughput, throttling and the bill](#messaging-service-bus/h-10-throughput-throttling-and-the-bill).
+> 🔗 **Deep dive:** some topics are in [Poison messages, DLQs and sagas](#messaging-failures). These are the job that empties and resends the DLQ, the three-level retry method and sagas (long steps with undo) with Durable Functions. See especially [The Service Bus DLQ drain and replay job](#messaging-failures/h-4-the-service-bus-dlq-drain-and-replay-job). Sizing, throttling and cost are in [Throughput, throttling and the bill](#messaging-service-bus/h-10-throughput-throttling-and-the-bill).
 
 **Interview check:** *"Duplicate detection is on. Why did we still process an order twice?"* In one line: duplicate detection only stops repeated sends with the same `MessageId` inside the window. A receiver whose lock expired during the work gets the message again, so the receiver must also be safe to repeat.
 
@@ -682,7 +682,7 @@ A second common failure is a handler that does slow work inside the webhook call
 
 > 🔗 **Deep dive:** for how Event Grid, Service Bus and Event Hubs work together in one design, see [The rest of the Azure family](#messaging-choosing/h-the-rest-of-the-azure-family).
 
-**Interview check:** *"Why would you put Service Bus behind Event Grid, instead of sending Event Grid straight to a Function?"* In one line: Event Grid retries only for a limited time and does not store events. Service Bus keeps them safely, has a DLQ and controls how many run at once when the receiver is slow or down.
+**Interview check:** *"Why would you put Service Bus behind Event Grid, instead of sending Event Grid straight to a Function?"* In one line: Event Grid retries only for a limited time and does not store events. Service Bus keeps them safely and has a DLQ. It also controls how many run at once when the receiver is slow or down.
 
 > **Mini-challenge:** six weeks after launch, the finance team finds three invoices that were read twice. Each made a double line in the pricing database. Is Event Grid broken, and where should the fix go?
 >
@@ -779,7 +779,7 @@ flowchart LR
   EH -->|"Capture, every 5 min"| ADLS["Azure Data Lake Storage<br/>bronze"]
 ```
 
-> 🔗 **Deep dive:** partitions, consumer groups, checkpoints and the Kafka endpoint with Entra ID are explained in [Kafka and Azure Event Hubs](#messaging-kafka), especially [Event Hubs: Kafka-shaped, Azure-managed](#messaging-kafka/h-event-hubs-kafka-shaped-azure-managed) and [Kafka clients on the Event Hubs Kafka endpoint, with Entra ID](#messaging-kafka/h-5-kafka-clients-on-the-event-hubs-kafka-endpoint-with-entra-id).
+> 🔗 **Deep dive:** for partitions, consumer groups, checkpoints and the Kafka endpoint with Entra ID, see [Kafka and Azure Event Hubs](#messaging-kafka). Read especially [Event Hubs: Kafka-shaped, Azure-managed](#messaging-kafka/h-event-hubs-kafka-shaped-azure-managed) and [Kafka clients on the Event Hubs Kafka endpoint, with Entra ID](#messaging-kafka/h-5-kafka-clients-on-the-event-hubs-kafka-endpoint-with-entra-id).
 
 #### When to use it and when not
 
@@ -836,7 +836,7 @@ flowchart LR
 - **A hot partition key.** A bot with one session ID sends 2,000 events a second, all to one partition. Its reader falls behind while the others do nothing. Watch the incoming rate per partition, and limit or redirect bad keys where events are received.
 - **No partition key means no order.** Events without a key are spread one by one across partitions. So one visitor's clicks arrive on different partitions in any order. Send the session ID as the key whenever order matters.
 - **When you save the checkpoint decides what goes wrong.** Save before processing, and a crash loses events. Save after, and a crash processes them again. Choose after, and make readers safe to repeat.
-- **A reader down for longer than the keeping period.** If the data pipeline is broken for four days with 72 hours kept, the oldest day is gone from the hub. Capture is the safety net: replay from the data lake files.
+- **A reader down for longer than the keeping period.** Say the data pipeline is broken for four days with 72 hours kept. Then the oldest day is gone from the hub. Capture is the safety net: replay from the data lake files.
 
 > **Interview tip:** if asked "how many partitions?", do not just give a number. Say: "Partitions limit how many readers can work at once, and keep order per key. I size for the peak number of readers with some spare. I choose a partition key that spreads load evenly. And the number is hard to change later." Then give a number for the workload in the question.
 
@@ -958,7 +958,7 @@ Another common surprise: the bill does not go down after a traffic peak, because
 
 > 🔗 **Deep dive:** for sending database changes with Debezium into Event Hubs using the Kafka protocol, see [Debezium into Event Hubs over the Kafka protocol](#de-oltp-ingestion/h-debezium-into-event-hubs-over-the-kafka-protocol). For the streaming side, from Event Hubs to raw Delta tables with Structured Streaming, see [POS events: Event Hubs to bronze, then a watermarked aggregate with restatement](#de-delta-streaming/h-4-pos-events-event-hubs-to-bronze-then-a-watermarked-aggregate-with-restatement). For useful monitoring of reader delay, see [Monitoring lag the way that actually helps](#messaging-kafka/h-9-monitoring-lag-the-way-that-actually-helps).
 
-**Interview check:** *"A team wants to use Event Hubs as a job queue for processing orders. What do you tell them?"* In one line: Event Hubs has no confirm per message and no DLQ, and checkpoints move in order on each partition, so one bad event blocks a partition. Use Service Bus for jobs and Event Hubs for streams.
+**Interview check:** *"A team wants to use Event Hubs as a job queue for processing orders. What do you tell them?"* In one line: Event Hubs has no confirm per message and no DLQ. Checkpoints move in order on each partition, so one bad event blocks a partition. Use Service Bus for jobs and Event Hubs for streams.
 
 > **Mini-challenge:** the live dashboard and a new fraud-scoring job both read the click data through the `$Default` consumer group. The fraud team says it sees only about half the events, and the dashboard's numbers drop whenever the fraud job restarts. Why?
 >
@@ -980,7 +980,7 @@ The next three services sit above the messaging layer. API Management controls w
 
 #### What it is and the problem it solves
 
-**In plain English:** API Management is one front door for your APIs. Every call passes through it. So you can check who is calling, limit how often, change the request on the way in and the response on the way out, and see it all in one place.
+**In plain English:** API Management is one front door for your APIs. Every call passes through it. So you can check who is calling and limit how often. You can change the request on the way in and the response on the way out. And you can see it all in one place.
 
 Azure API Management (APIM) is a managed **API gateway** with a **developer portal** (a website for API users) and a **management layer**. Every API call passes through the gateway. It runs a chain of **policies** (small XML rules) on the way in and on the way out. They can:
 
@@ -998,7 +998,7 @@ Where this comparison stops working: a front desk is one desk. APIM with several
 
 APIM solves Wednesday's and Thursday's problems:
 
-- **The partner API.** A product called "Horizon Learn Partner API" with subscription keys, an Entra ID token check, a rate limit and quota for each partner, a test area and a self-service developer portal.
+- **The partner API.** It is a product called "Horizon Learn Partner API". It has subscription keys, an Entra ID token check, and a rate limit and quota for each partner. It also has a test area and a self-service developer portal.
 - **The token bill.** An **AI gateway** in front of Azure OpenAI. It enforces a token budget for each customer, records token numbers per customer, caches similar questions and applies Prompt Shields (a check for attack prompts).
 
 ##### Classic tiers and v2 tiers
@@ -1095,7 +1095,7 @@ sequenceDiagram
   GW-->>APP: 200
 ```
 
-> 🔗 **Deep dive:** for the gateway pattern, BFFs (a back end made for one kind of app) and moving common work to the gateway, see [Azure API Management: the reception desk](#services-gateways/h-azure-api-management-the-reception-desk) and [The JWT problem, fixed at the root](#dp-gateway-bff/h-the-jwt-problem-fixed-at-the-root). For AI cost control with APIM, see [APIM as the cost referee](#llmops-finops/h-apim-as-the-cost-referee) and [Semantic caching: answering the same question once](#llmops-finops/h-semantic-caching-answering-the-same-question-once). For the content safety policy, see [The APIM llm-content-safety policy](#llmops-guardrails/h-the-apim-llm-content-safety-policy).
+> 🔗 **Deep dive:** for the gateway pattern, BFFs (a back end made for one kind of app) and moving common work to the gateway, see [Azure API Management: the reception desk](#services-gateways/h-azure-api-management-the-reception-desk). Also see [The JWT problem, fixed at the root](#dp-gateway-bff/h-the-jwt-problem-fixed-at-the-root). For AI cost control with APIM, see [APIM as the cost referee](#llmops-finops/h-apim-as-the-cost-referee) and [Semantic caching: answering the same question once](#llmops-finops/h-semantic-caching-answering-the-same-question-once). For the content safety policy, see [The APIM llm-content-safety policy](#llmops-guardrails/h-the-apim-llm-content-safety-policy).
 
 #### When to use it and when not
 
@@ -1153,7 +1153,7 @@ The back ends never saw the loop. That is why the limits are at the front door.
 - **A missing header becomes a shared customer.** In the AI policy below, a request with no `x-tenant-id` goes to the `unknown` key. So all such callers share one token budget and one cache section. Reject requests that you cannot link to a customer, instead of putting them together.
 - **Streaming answers are estimated.** With streaming (the answer arrives in pieces), token limits use estimates. So the counted number and the model's real use can differ. Compare the token numbers with the model's own usage numbers before you charge customers.
 - **Surprises from policy levels.** An operation-level policy without `<base />` silently drops the API and product policies above it, including the rate limit. Check policies in the pipeline for a missing `<base />`.
-- **Back ends that are slower than APIM's timeout.** If a back end takes longer than the gateway's forward timeout, the client gets an error while the back end keeps working. Set timeouts so the back end gives up first, and make writes safe to repeat.
+- **Back ends that are slower than APIM's timeout.** A back end may take longer than the gateway's forward timeout. Then the client gets an error while the back end keeps working. Set timeouts so the back end gives up first, and make writes safe to repeat.
 
 #### Reference architecture
 
@@ -1430,7 +1430,7 @@ sequenceDiagram
 
 > **Boundary check:** use an agent workflow only when the order of steps really differs from case to case. If the steps are always the same, build a normal workflow. It is cheaper, faster, predictable and easier to test. An agent is only as safe as its tools. You cannot trust it to follow a rule that its tools do not enforce.
 
-> 🔗 **Deep dive:** for lists of allowed tools, approval for write tools and protection against prompt injection (tricking the model with text), see [Layer 3: tools, permissions and human approval](#llmops-guardrails/h-layer-3-tools-permissions-and-human-approval). For choices to run sagas, including Logic Apps and Durable Functions, see [Other orchestration options on Azure](#messaging-failures/h-8-other-orchestration-options-on-azure).
+> 🔗 **Deep dive:** some controls protect you: lists of allowed tools, approval for write tools and protection against prompt injection (tricking the model with text). See [Layer 3: tools, permissions and human approval](#llmops-guardrails/h-layer-3-tools-permissions-and-human-approval). For choices to run sagas, including Logic Apps and Durable Functions, see [Other orchestration options on Azure](#messaging-failures/h-8-other-orchestration-options-on-azure).
 
 #### When to use it and when not
 
@@ -1605,7 +1605,7 @@ This is part of the workflow definition. It has a built-in Service Bus trigger t
 
 Another common failure: a Consumption workflow calls a back end on a Private Endpoint and fails with a timeout, because shared (multitenant) Consumption cannot reach into your VNet. If the target is private, the workflow belongs on Standard with VNet integration.
 
-**Interview check:** *"When would you choose Logic Apps Standard instead of Consumption?"* In one line: when the workflow must reach private endpoints, needs steady delay, holds many related workflows that are released together through CI/CD, or uses built-in connectors for speed. Consumption is for low-volume links between public online services.
+**Interview check:** *"When would you choose Logic Apps Standard instead of Consumption?"* In one line: choose Standard when the workflow must reach private endpoints or needs steady delay. Also choose it for many related workflows released together through CI/CD, or for built-in connectors for speed. Consumption is for low-volume links between public online services.
 
 > **Mini-challenge:** a team wants to process every click event through a Logic App, "so analysts can see each step in the run history". The stream peaks at 8,000 events a second. What do you tell them?
 >
@@ -1647,7 +1647,7 @@ Where this comparison stops working: a moving van makes one trip. ADF makes the 
 
 - **ADF is still supported.** Microsoft has announced no end date for ADF itself.
 - **Microsoft recommends Fabric Data Factory for new work.** The ADF introduction page now calls Fabric Data Factory "the next generation of Azure Data Factory". New users should start in Fabric. Existing work can be upgraded.
-- **There are ways to upgrade:** you can **mount an existing ADF in Fabric** (show it inside Fabric), run an **assessment tool (preview)**, and use a **PowerShell migration module**. **Global parameters become variable libraries** in Fabric. Suitable Mapping Data Flows upgrade to **MDF transforms** in Dataflow Gen2, which run on Spark and are GA.
+- **There are ways to upgrade.** You can **mount an existing ADF in Fabric** (show it inside Fabric). You can run an **assessment tool (preview)** and use a **PowerShell migration module**. **Global parameters become variable libraries** in Fabric. Suitable Mapping Data Flows upgrade to **MDF transforms** in Dataflow Gen2, which run on Spark and are GA.
 - **Parts of ADF are being retired:**
   - **Workflow Orchestration Manager** (Managed Airflow in ADF) has accepted no new instances since 2026-01-01. It is replaced by the **Apache Airflow job** in Fabric.
   - **Memory Optimized data flows retire on 2027-04-01**; use General Purpose. Compute Optimized data flows retired in 2024.
@@ -1670,7 +1670,7 @@ flowchart TB
   Q3 -->|"No"| MIG["Mount in Fabric, assess,<br/>migrate pipeline by pipeline"]
 ```
 
-> 🔗 **Deep dive:** for how ADF works inside, the framework driven by configuration data, triggers and floods of backfill runs, see [Azure Data Factory and choosing an orchestrator](#de-adf-orchestration), especially [ADF's status in 2026, and the Fabric path](#de-adf-orchestration/h-adf-s-status-in-2026-and-the-fabric-path) and [Integration runtimes: Azure, Self-Hosted and Managed VNet](#de-adf-orchestration/h-integration-runtimes-azure-self-hosted-and-managed-vnet). Fabric is covered in [Chapter 8](#azs-ai-data).
+> 🔗 **Deep dive:** for how ADF works inside, see [Azure Data Factory and choosing an orchestrator](#de-adf-orchestration). This covers the framework driven by configuration data, triggers and floods of backfill runs. Read especially [ADF's status in 2026, and the Fabric path](#de-adf-orchestration/h-adf-s-status-in-2026-and-the-fabric-path) and [Integration runtimes: Azure, Self-Hosted and Managed VNet](#de-adf-orchestration/h-integration-runtimes-azure-self-hosted-and-managed-vnet). Fabric is covered in [Chapter 8](#azs-ai-data).
 
 #### When to use it and when not
 
@@ -1684,7 +1684,7 @@ flowchart TB
 **Use Fabric Data Factory instead when:**
 
 - The work is **new**, especially if the data goes into OneLake (Fabric's data lake), a Lakehouse or a Fabric Warehouse.
-- You want **Copy job** to copy only new or changed data (incremental or CDC) without building a pipeline, **mirroring** to keep a copy in step with no ETL (data loading code), or **dbt jobs** or **Apache Airflow jobs** in the same platform.
+- You want one of these in the same platform. **Copy job** copies only new or changed data (incremental or CDC) without building a pipeline. **Mirroring** keeps a copy in step with no ETL (data loading code). You can also use **dbt jobs** or **Apache Airflow jobs**.
 
 **Use neither when:**
 
@@ -1969,7 +1969,7 @@ flowchart TB
 >
 > </details>
 
-> **Interview tip:** an interviewer asks, "Logic Apps or Durable Functions?" Answer with **who maintains it** and **what the work is**, not a list of features. "If integration specialists maintain a flow with many connectors and approvals, Logic Apps. If developers maintain a code-heavy flow that needs unit tests, Durable Functions." Then say that both can use a Service Bus queue as the front door, so you can change the choice for each process.
+> **Interview tip:** an interviewer asks, "Logic Apps or Durable Functions?" Answer with **who maintains it** and **what the work is**, not a list of features. "Do integration specialists maintain a flow with many connectors and approvals? Use Logic Apps. Do developers maintain a code-heavy flow that needs unit tests? Use Durable Functions." Then say that both can use a Service Bus queue as the front door. So you can change the choice for each process.
 
 > 🔗 **Deep dive:** for choosing between ADF, Fabric Data Factory, Lakeflow Jobs, Airflow and Dagster, see [Choosing an orchestrator](#de-adf-orchestration/h-choosing-an-orchestrator). Functions hosting plans are in [Chapter 1](#azs-compute). The checkout saga with Durable Functions is in [The checkout saga with Durable Functions](#messaging-failures/h-7-the-checkout-saga-with-durable-functions).
 
@@ -2048,7 +2048,7 @@ Fabric Data Factory: it is new work moving large data into OneLake. Logic Apps i
 
 ## Key takeaways
 
-- **Choose the kind of service before the SKU.** Commands, notices, streams and simple jobs each have a natural home: Service Bus, Event Grid, Event Hubs and Queue Storage. Most integration failures are a message in the wrong home.
+- **Choose the kind of service before the SKU.** Commands, notices, streams and simple jobs each have a natural home. These are Service Bus, Event Grid, Event Hubs and Queue Storage. Most integration failures are a message in the wrong home.
 - **Service Bus:** Standard limits messages to 256 KB. Premium defaults to 1 MB and goes up to 100 MB per queue or topic, over AMQP only. SBMP retired on 2026-09-30. Sessions give order per key. The DLQ needs an owner and an alert. Duplicate detection works only with `MessageId` values built from the data.
 - **Event Grid:** the Basic tier pushes system and custom topic events to handlers. The Standard tier adds namespaces with an MQTT broker (v3.1.1 and v5.0) and pull delivery. Never set up a push subscription without a dead-letter destination.
 - **Event Hubs:** Basic, Standard (TUs, auto-inflate), Premium (PUs) and Dedicated (CUs). The Kafka endpoint is on Standard and above. Kafka Streams and transactions are preview on Premium and Dedicated. Capture is the cheapest way into the data lake. There is no DLQ, so build "set aside and skip".

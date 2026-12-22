@@ -1370,5 +1370,7 @@ Readiness changes to 503 during shutdown, so traffic stops. Liveness stays healt
 - Microsoft Learn: "Virtual Machine Scale Sets orchestration modes"; "Automatic instance repairs".
 - Microsoft Learn: "Set scaling rules in Azure Container Apps"; KEDA documentation (keda.sh).
 - Kubernetes documentation: "Horizontal Pod Autoscaling" (scaling behaviour and stabilisation windows).
-- Microsoft Learn: "Distributed caching in ASP.NET Core"; "Session and state management in ASP.NET Core"; "Configure ASP.NET Core Data Protection"; "ASP.NET Core SignalR hosting and scaling" and "Azure SignalR Service".
+- Microsoft Learn:
+  "Distributed caching in ASP.NET Core"; "Session and state management in ASP.NET Core";
+  "Configure ASP.NET Core Data Protection"; "ASP.NET Core SignalR hosting and scaling" and "Azure SignalR Service".
 - Azure Architecture Center: "Web application with high availability"; "Stateless design" guidance in the Well-Architected Framework (Performance Efficiency and Reliability pillars).

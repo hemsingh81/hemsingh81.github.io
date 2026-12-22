@@ -448,7 +448,7 @@ To see how big the problem is, make a list:
 3. **Ship one small shared client package for each language.** It creates the client, holds the credential, handles retries and timeouts, and adds telemetry. Services stop creating clients themselves. Give each service's managed identity the **Cognitive Services OpenAI User** role on the resource.
 4. **Block bad changes with contract tests.** Record a few golden requests per service and replay them in CI against the v1 path. Check the fields that each service really reads. Learn warns that new response objects can be added at any time, so read only what you need.
 5. **Release in waves.** Use a feature flag per service to choose the old or new client. Send 5% of traffic to the new one first (illustrative). Compare error rate and latency, then delete the old path.
-6. **Turn on previews one feature at a time.** Learn says preview APIs on v1 are turned on with feature-specific preview headers, or are marked by their path (for example `alpha` in `/openai/v1/fine_tuning/alpha/graders/`). The shared package allows only previews on a fixed list, so production settings show exactly which previews are on. In .NET, Learn's samples hide the `OPENAI001` experimental-API warning. Treat that line of code as a flag to review.
+6. **Turn on previews one feature at a time.** Learn says you turn on preview APIs on v1 with feature-specific preview headers. Or they are marked by their path (for example `alpha` in `/openai/v1/fine_tuning/alpha/graders/`). The shared package allows only previews on a fixed list. So production settings show exactly which previews are on. In .NET, Learn's samples hide the `OPENAI001` experimental-API warning. Treat that line of code as a flag to review.
 7. **Add a guardrail.** A lint rule (automatic code check) fails the build on `api-version`, `AzureOpenAI(` or `azure-ai-inference`. A dependency bot upgrades the OpenAI SDK, and the contract tests must pass before the merge. Learn notes that SDK versions are separate from the API version: the Go SDK is at v3 but still calls the v1 API.
 
 ```python
@@ -480,7 +480,7 @@ def make_client(resource: str, preview_headers: dict | None = None) -> OpenAI:
 
 > **Follow-up:** Without a dated version, what stops a silent behaviour change from breaking a service?
 >
-> **Quick answer:** Most "behaviour" changes come from the model version, not the API path. So fix the model version on each deployment and control its upgrade policy ([Q303](#sa-m07/h-q303-letting-gpt-4o-auto-upgrade-to-gpt-5-1)). For the API, read only the fields you need, fix the SDK version, and run the contract tests every night against the live endpoint, as well as in CI.
+> **Quick answer:** Most "behaviour" changes come from the model version, not the API path. So fix the model version on each deployment and control its upgrade policy ([Q303](#sa-m07/h-q303-letting-gpt-4o-auto-upgrade-to-gpt-5-1)). For the API, read only the fields you need and fix the SDK version. Run the contract tests every night against the live endpoint, as well as in CI.
 
 > 🔗 **Go deeper:** [Pinning the model, and the deprecation calendar](#llmops-cicd-gates/h-pinning-the-model-and-the-deprecation-calendar) · [1. The client, with managed identity](#rag-llm-internals/h-1-the-client-with-managed-identity)
 
@@ -514,8 +514,8 @@ To prove how big it was and when it happened:
 
 1. **Stop the damage today.** Create a new value for the leaked key (`az cognitiveservices account keys regenerate` with the resource name, resource group and `--key-name key1`; shape only). This breaks the released desktop tool, which is correct. Lower the deployment's TPM (tokens per minute) limit and add a budget alert. Do not assume the change works everywhere at once. Test the old key until it returns 401.
 2. **Move services first.** Each backend (server service) gets a managed identity with **Cognitive Services OpenAI User**. Learn's table says that role can make model calls with Entra ID but cannot view, copy or regenerate keys. Remove **Cognitive Services Contributor**, which can, from anyone who does not need it.
-3. **Put a gateway in front of the desktop tool.** Users sign in with MSAL (authorisation code with PKCE) and get a token for your API, not for Azure OpenAI. APIM (API Management) checks the token, counts use per user, and calls the model with its own managed identity. Do not give every salesperson the OpenAI User role directly. It works, but it opens the model endpoint to them and gives you no limit per user.
-4. **Turn off key login (local auth).** Set `disableLocalAuth: true` in Bicep and assign the built-in policy "Azure AI Services resources should have key access disabled (disable local authentication)" at subscription level. Check with the old key: Learn says to expect HTTP 401 "Access denied due to invalid subscription key or wrong API endpoint".
+3. **Put a gateway in front of the desktop tool.** Users sign in with MSAL (authorisation code with PKCE). They get a token for your API, not for Azure OpenAI. APIM (API Management) checks the token and counts use per user. It calls the model with its own managed identity. Do not give every salesperson the OpenAI User role directly. It works, but it opens the model endpoint to them and gives you no limit per user.
+4. **Turn off key login (local auth).** Set `disableLocalAuth: true` in Bicep. At subscription level, assign the built-in policy "Azure AI Services resources should have key access disabled (disable local authentication)". Check with the old key. Learn says to expect HTTP 401 "Access denied due to invalid subscription key or wrong API endpoint".
 5. **Protect it from now on.** Add token limits per user, an alert on unusual tokens per hour, and a secret scanner in the desktop build pipeline.
 
 ```xml
@@ -662,7 +662,7 @@ To see what you give up, check the model availability table for each deployment 
 2. **Add Data Zone Provisioned (reserved capacity) for the steady base load** if traffic is high enough to justify it. Set up spillover (overflow) to a **Data Zone Standard** deployment in the same resource. Learn only requires a pay-as-you-go deployment of the same model and version. So if spillover points at a Global Standard deployment, extra traffic would quietly leave the zone.
 3. **Use regional Standard or Regional Provisioned** only if the legal team rejects processing in EFTA. Accept that new models come later and quota is lower.
 4. **Enforce it with Azure Policy.** Deny `GlobalStandard`, `GlobalProvisionedManaged`, `GlobalBatch` and `DeveloperTier`. Learn says the Developer type gives no guarantee about where data is kept.
-5. **Design failover (switching to a backup) yourself.** Learn warns that with Global Standard and Data Zone Standard, a problem in the primary region affects all traffic sent to it. Deploy a second resource in another EU region with matching Data Zone deployments, behind an APIM priority pool. Keep conversation state in your own store, because stored responses exist in only one resource.
+5. **Design failover (switching to a backup) yourself.** Learn gives a warning about Global Standard and Data Zone Standard. A problem in the primary region affects all traffic sent to it. Deploy a second resource in another EU region with matching Data Zone deployments, behind an APIM priority pool. Keep conversation state in your own store, because stored responses exist in only one resource.
 6. **Get early access to new models safely.** Test new models on Global Standard in a separate non-production subscription, with made-up data only, under a limited policy exception.
 
 ```mermaid
@@ -739,8 +739,8 @@ To prove the pattern, draw a **load-duration curve**: normalised TPM for every m
 
 **2. Production architectural fix**
 
-1. **Find the break-even utilisation (the point where both cost the same), u\*.** u\* = your reserved cost per PTU-hour ÷ the pay-as-you-go cost of the tokens that one fully used PTU processes in an hour. Take both from your own price sheet.
-2. **Buy PTUs up to the level that the load is above for u\* of the minutes.** PTU number *n* works only when the load needs more than *n* PTUs. Read that level from the curve. Illustrative: if the load needs more than 800 PTUs for more than u\* of the minutes, buy 800 PTUs, which carry about 1.7M raw TPM.
+1. **Find the break-even utilisation, u\*.** This is the point where both cost the same. u\* = your reserved cost per PTU-hour ÷ the pay-as-you-go cost of the tokens that one fully used PTU processes in an hour. Take both from your own price sheet.
+2. **Buy PTUs up to the level that the load is above for u\* of the minutes.** PTU number *n* works only when the load needs more than *n* PTUs. Read that level from the curve. Illustrative: the load may need more than 800 PTUs for more than u\* of the minutes. Then buy 800 PTUs, which carry about 1.7M raw TPM.
 3. **Check before you commit.** Use the capacity calculator, then run Learn's benchmarking tool with your real traffic pattern for at least 10 minutes. Watch **Provisioned-managed utilization V2**.
 4. **Deploy first, then reserve.** Learn says quota does not guarantee capacity, and reservations do not guarantee capacity. Create the deployment first, then buy the reservation (the discount commitment).
 5. **Turn on spillover.** Set `spilloverDeploymentName` on the provisioned deployment. Point it at a Standard deployment of the same model and version in the same resource. Learn's triggers are: a 429 when PTUs are full, a 400 for long-context requests the PTU cannot serve, and 500 or 503 errors.
@@ -855,7 +855,7 @@ Three things can send traffic out, even when the monthly figure is below 70%:
 
 1. **Admission uses an estimate.** For each request, the service estimates the cost as prompt tokens minus cached tokens, plus `max_tokens`. If you do not set `max_tokens`, the service picks a value. It corrects the number when the request finishes, but by then the 429 is already sent. Take an illustrative rental-agreement summary with a limit of 8,000 tokens that returns 400. At the start it reserves 20 times its real output.
 2. **Bursts inside one minute.** The leaky bucket (a counter that fills with use and empties over time) returns 429 as soon as utilisation reaches 100%. Monday-morning car pick-ups and 09:00 batch jobs can fill it for some seconds while the hourly average looks calm.
-3. **Counting by tokens is not the same as counting by requests.** The requests that spill are the biggest ones: long contracts that cause the 400 and large estimates that cause the 429. If 8% of requests spill (illustrative), they can still carry 30% of tokens.
+3. **Counting by tokens is not the same as counting by requests.** The requests that spill are the biggest ones. These are long contracts that cause the 400 and large estimates that cause the 429. If 8% of requests spill (illustrative), they can still carry 30% of tokens.
 
 ```mermaid
 flowchart LR
@@ -914,7 +914,9 @@ To prove it:
 
 A launch must pass three separate gates. The team thought that "the model is GA" (generally available) meant all three were passed.
 
-1. **Quota tier.** (Quota is the usage limit you are given.) Learn now puts each subscription in one of seven quota tiers: Free (Tier 0) and Tiers 1 to 6. The tier depends on usage, payment history, the Azure offer and your relationship with Microsoft (EA and MCA-E get higher tiers). The Tier 0 table lists no GPT-6 quota, and Tier 0 subscriptions cannot ask for increases. Learn's model page also says that some tiers need a quota request before GPT-6 can be deployed, while Tiers 5 and 6 have quota by default. The subscription that "cannot create the deployment at all" is most likely in one of those tiers, perhaps a test (sandbox) or credit-based offer.
+1. **Quota tier.** (Quota is the usage limit you are given.) Learn now puts each subscription in one of seven quota tiers: Free (Tier 0) and Tiers 1 to 6. The tier depends on usage, payment history, the Azure offer and your relationship with Microsoft (EA and MCA-E get higher tiers). The Tier 0 table lists no GPT-6 quota, and Tier 0 subscriptions cannot ask for increases.
+
+Learn's model page also says that some tiers need a quota request before GPT-6 can be deployed. Tiers 5 and 6 have quota by default. The subscription that "cannot create the deployment at all" is most likely in one of those tiers. It may be a test (sandbox) or credit-based offer.
 2. **Deployment type.** In the tier tables, GPT-6 quota appears only for Global Standard and Data Zone Standard. A team that tried regional Standard in a chosen region would find nothing to give it. Check the region availability page for each type before you choose regions.
 3. **TPM quota.** Quota is set per subscription, per region, per model and per deployment type. Defaults grow with the tier. For gpt-6-sol on Global Standard, Tier 1 gives 250,000 TPM and 250 RPM (requests per minute), and Tier 6 gives 15,000,000 TPM. Automatic upgrades follow your use over time. So a jump on launch day does not earn a higher tier by 09:00. Learn also describes pooling at subscription level: Global Standard deployments of one model share one pool across all regions. It started with some models and is coming to all. So three regions may share one pool and not add up.
 
@@ -926,7 +928,7 @@ To prove it:
 
 **2. Production architectural fix**
 
-1. **Make it stable today.** Put the two working subscriptions behind an APIM backend pool, queue the calls that are not critical, and turn on the feature flag for one group of users at a time.
+1. **Make it stable today.** Put the two working subscriptions behind an APIM backend pool. Queue the calls that are not critical. Turn on the feature flag for one group of users at a time.
 2. **Ask for quota now**, through the Foundry **Quota** page or the request form, for the deployment types you will really use. Learn says approval can take days, and customers who actively use their quota get priority. It adds quota without changing the tier.
 3. **Move to enterprise subscriptions.** Move production off credit or sandbox offers and onto the subscriptions covered by the EA or MCA-E.
 4. **Buy a base level.** Global Provisioned carries the launch base load, with spillover to Global Standard. PTU quota is also per subscription, region and deployment type, and it does not guarantee capacity. Create the deployment days ahead, check the Model Capacities API, then buy the reservation.
@@ -976,7 +978,7 @@ az rest --method get --url "https://management.azure.com/subscriptions/$SUB/prov
 The idea is right for one deployment type and wrong for the other. So first find out which limit is being hit.
 
 - **On a provisioned deployment, the 16,000 limit is the cause.** Learn's PTU admission estimate is prompt tokens minus cached tokens, plus `max_tokens`. With an illustrative prompt of 1,500 tokens, each call is counted at the start as about 17,500 tokens, but really uses about 1,800. The number is corrected after the call. But calls that arrive at the same time see a bucket full of reserved tokens. So 429s start when real use is still very low.
-- **On Standard, Learn now says the opposite.** The quota guide (both new and classic versions) states that rate limits use the real input and generated tokens: "Setting a higher output-token limit doesn't reserve that number of tokens against the TPM limit." Older versions of the guidance counted `max_tokens`, and many teams still believe it. APIM's `llm-token-limit` also counts real use.
+- **On Standard, Learn now says the opposite.** The quota guide (both new and classic versions) states that rate limits use the real input and generated tokens. It says: "Setting a higher output-token limit doesn't reserve that number of tokens against the TPM limit." Older versions of the guidance counted `max_tokens`, and many teams still believe it. APIM's `llm-token-limit` also counts real use.
 
 On Standard, the likely cause is **RPM** (requests per minute). RPM is set in proportion to TPM. The tier tables show 1 RPM per 1,000 TPM for current models such as gpt-5.5 and the GPT-6 family.
 
@@ -994,7 +996,7 @@ To prove it:
 **2. Production architectural fix**
 
 1. **Set the limit from data:** the p99 of reasoning plus visible tokens with some spare room, for example 1,200 (illustrative). On PTU this alone lets more calls run at once again. On reasoning models the limit also covers thinking, so do not set it to the 300 visible tokens.
-2. **Catch the rare long answer. Do not pay for it in advance.** If you get `status: "incomplete"` with reason `max_output_tokens` (Responses) or `finish_reason: "length"` (Chat Completions), send it once more on a long-answer route with a large limit. Either set `x-ms-spillover-deployment` on that retry or call a separate Standard deployment. Never send out the partial text.
+2. **Catch the rare long answer. Do not pay for it in advance.** You may get `status: "incomplete"` with reason `max_output_tokens` (Responses) or `finish_reason: "length"` (Chat Completions). Then send it once more on a long-answer route with a large limit. Either set `x-ms-spillover-deployment` on that retry or call a separate Standard deployment. Never send out the partial text.
 3. **Sort calls in advance where you can.** An exception with 40 scan events or a customs dispute goes straight to the long route.
 4. **For RPM, make each request bigger.** Put 10 to 20 exceptions in one call with structured output, which raises tokens per request above the 1,000 break-even point. Put a queue in front, so courier bursts are processed at a steady rate.
 5. **Then move quota around.** Raising TPM raises RPM in the same proportion. Move TPM from idle deployments or ask for more.
@@ -1138,7 +1140,7 @@ To prove it, query `ApiManagementGatewayLogs` and work out the p95 of `BackendTi
 1. **Take the region out now.** Remove the slow backend from the pool's `services` list through your IaC (infrastructure as code) pipeline. Keep the backend entity, so you can bring it back with one change. First check that the two other PTU regions can carry the load. When they are full they return 429s. Then the breaker (with `acceptRetryAfter`) sends traffic to Standard, as designed.
 2. **Turn slowness into a failure for calls that do not stream.** Set `timeout` or `timeout-ms` below the route's latency target (SLO) and put the call inside `retry`. Then a timed-out request is sent again to another pool member. Learn does not say whether a gateway timeout counts towards the breaker's failure rule. Test it against a fake backend that waits, before you rely on it.
 3. **Add a latency signal outside the request path.** An Azure Monitor alert on the p95 of `BackendTime` per backend starts a Function. The Function removes the backend from the pool and adds it back after N minutes of healthy traffic. Keep a small weighted share of real traffic on a recovering region as the test (canary), instead of fake calls that use up PTU.
-4. **Limit streams in the client or BFF (backend for your frontend).** Stop and retry somewhere else if no token arrives within, say, 5 s, or if the gap between tokens is more than a few seconds (both illustrative). Do this only before any text reaches the user.
+4. **Limit streams in the client or BFF (backend for your frontend).** Stop and retry somewhere else if no token arrives within, say, 5 s. Do the same if the gap between tokens is more than a few seconds (both illustrative). Do this only before any text reaches the user.
 5. **Size for N−1.** Two PTU regions plus Standard must carry peak load. If not, removing one region only moves the problem.
 6. **Add guardrails.** Alert on a latency target per region. Every three months, run a practice day that adds delay through a fake backend.
 
@@ -1194,7 +1196,9 @@ To prove it, log the value from the policy's `tokens-consumed-variable-name` for
 **2. Production architectural fix**
 
 1. **Unblock the tenants today.** `token-quota` accepts policy expressions. So raise the monthly limit for the affected tenants from a named value, and tell them why.
-2. **Keep the limit and the billing separate.** Treat the gateway quota as a backstop (last protection), set to the tenant's paid amount plus some spare, for example 120% (illustrative). Count paid use and invoices from the usage that the model reports in `ApiManagementGatewayLlmLog`, and require streaming clients to ask for usage. Do not use tenant ID as a dimension (label) on `llm-emit-token-metric`. Learn limits each dimension to 100 different values and silently drops the rest. With 300 tenants, you lose data.
+2. **Keep the limit and the billing separate.** Treat the gateway quota as a backstop (last protection). Set it to the tenant's paid amount plus some spare, for example 120% (illustrative). Count paid use and invoices from the usage that the model reports in `ApiManagementGatewayLlmLog`. Require streaming clients to ask for usage.
+
+Do not use tenant ID as a dimension (label) on `llm-emit-token-metric`. Learn limits each dimension to 100 different values and silently drops the rest. With 300 tenants, you lose data.
 3. **Use a trusted identity as the key.** Take the tenant from a checked token claim, never from a header the caller can set. Add the scope to the start of the key (`tpm-`, `month-`).
 4. **Set up price tiers correctly.** `tokens-per-minute` does not accept policy expressions. So make each tier a separate policy instance in a `choose` block, or a separate product. In v2 tiers, keep the same `tokens-per-minute` value for one key everywhere it appears.
 5. **Tell tenants how much they have left.** Return `remaining-tokens-header-name`, `remaining-quota-tokens-header-name` and `tokens-consumed-header-name`. Publish the rules: on a 429, wait and retry. On a 403, stop, show "quota exhausted" and do not retry. Alert tenants at 80% from your own count, not from the gateway's estimate, which Learn says can be too high.
@@ -1305,7 +1309,7 @@ Choose the home region, with your own transcript. Choose state held by the clien
 
 **1. Root cause / core challenge**
 
-The assistant has two single points of failure (one failure stops everything) behind one gateway: fine-tuned model weights (the trained numbers) served in one region, and PTU capacity in one region. A five-minute RTO (recovery time target) leaves no time to create a deployment during the outage.
+The assistant has two single points of failure (one failure stops everything) behind one gateway. One is the fine-tuned model weights (the trained numbers) served in one region. The other is PTU capacity in one region. A five-minute RTO (recovery time target) leaves no time to create a deployment during the outage.
 
 At that moment you need quota and capacity in the target region while everyone else is failing over too. Learn's cross-region deployment also names the source resource in the request. Learn does not say whether that works while the source region is down, so assume it does not.
 
@@ -1313,7 +1317,7 @@ Learn adds three traps:
 
 - **Idle standbys get deleted.** A fine-tuned deployment that gets no calls for 15 days is deleted, though the model itself is not. A standby that nobody calls disappears quietly.
 - **Idle deployments still cost money.** Each deployed fine-tuned model has an hourly hosting charge, however much traffic it gets.
-- **There are few deployment choices.** Fine-tuned Standard runs only in a few regions, depending on the model: the table lists East US 2, North Central US and Sweden Central. Fine-tuned Provisioned Throughput is listed only in North Central US and Sweden Central, for a few models. Global Standard is widely available for the listed models, but Learn warns that custom weights might be stored outside the resource's geography for a time. Developer deployments have no SLA (service promise) and are only for evaluation.
+- **There are few deployment choices.** Fine-tuned Standard runs only in a few regions, depending on the model. The table lists East US 2, North Central US and Sweden Central. Fine-tuned Provisioned Throughput is listed only in North Central US and Sweden Central, for a few models. Global Standard is widely available for the listed models. But Learn warns that custom weights might be stored outside the resource's geography for a time. Developer deployments have no SLA (service promise) and are only for evaluation.
 
 To prove the gap, list the deployments per region with `az cognitiveservices account deployment list`. Then hold a practice day: remove the primary region from the pool and time how long it takes to get back to 95% successful bookings.
 
@@ -1362,7 +1366,9 @@ Accept the limited mode only if it passes an agreed score on the booking golden 
 
 Both proxies (servers in the middle) buffer by default, which means they collect data before passing it on. An answer that arrives "all at once" means one of them held the whole stream.
 
-- **API Management.** `forward-request` has `buffer-response`, which is true by default. Chunks are held until 8 KB has collected or the stream ends. A short chat answer may never reach 8 KB, so it arrives in one burst. Learn's SSE (server-sent events, a way to stream text) guidance lists other things that buffer: `validate-content`, logging request or response bodies to Azure Monitor, Application Insights or Event Hubs (a global diagnostic setting applies to every API), and response caching. Any outgoing policy that reads the response body does the same.
+- **API Management.** `forward-request` has `buffer-response`, which is true by default. It holds chunks until 8 KB has collected or the stream ends. A short chat answer may never reach 8 KB, so it arrives in one burst.
+
+Learn's SSE (server-sent events, a way to stream text) guidance lists other things that buffer. These are `validate-content`, response caching, and logging request or response bodies. That logging is to Azure Monitor, Application Insights or Event Hubs (a global diagnostic setting applies to every API). Any outgoing policy that reads the response body does the same.
 - **Application Gateway.** The v2 SKU's response buffer is on by default. So it can collect the backend's response before sending it to the client. Learn's SSE article says to turn it off. The setting covers the whole resource, not one listener, and Learn says you cannot change it in the portal. The WAF does not affect response buffering.
 
 Six seconds is just how long the model takes to create the whole answer.
@@ -1441,8 +1447,8 @@ To prove it, take 1,000 streamed sessions and sort each one by its last event. T
 
 **2. Production architectural fix**
 
-1. **Label every stream by how it ended.** The client wrapper (shared code around the client) records one outcome per call: `completed`, `incomplete:<reason>`, `failed`, `error:<type>`, `transport_closed` (no final event), or `client_cancelled`. The success measure (SLI) becomes: streams that ended in `response.completed` with some text, divided by streams started.
-2. **Record the full shape of the stream.** Record time to first token, the longest gap between pieces of text, output tokens, finish reasons (`gen_ai.response.finish_reasons` in the OpenTelemetry GenAI conventions), deployment, region and gateway instance. A long last gap followed by `transport_closed` points to a timeout on some hop.
+1. **Label every stream by how it ended.** The client wrapper (shared code around the client) records one outcome per call. It is `completed`, `incomplete:<reason>`, `failed`, `error:<type>`, `transport_closed` (no final event), or `client_cancelled`. Then define the success measure (SLI). It is streams that ended in `response.completed` with some text, divided by streams started.
+2. **Record the full shape of the stream.** Record time to first token and the longest gap between pieces of text. Record output tokens, finish reasons (`gen_ai.response.finish_reasons` in the OpenTelemetry GenAI conventions), deployment, region and gateway instance. A long last gap followed by `transport_closed` points to a timeout on some hop.
 3. **Alert on the mix of outcomes, not the status code.** Page someone when the rate of not-completed streams goes above normal for a deployment or region. Treat `content_filter` and `max_output_tokens` as settings tickets, not outages.
 4. **Recover where you can.** Learn says to "gracefully stop or restart streaming", and that you do not pay for failed streaming responses. Retry `server_error` once, then honestly show "the answer was cut off, retry?". For long answers, `background: true` with `stream: true` lets you continue with `starting_after=<sequence_number>`. But it requires `store=true`, and Learn notes a longer time to the first token.
 5. **Fix the connection path.** Make the idle timeouts match across every hop. With Asynchronous Filter, handle the late signal by removing text you already showed.
@@ -1585,7 +1591,7 @@ flowchart LR
 2. **Write the request the same way every time.** Sort tools by name, fix the order of JSON keys, fix the schema version and use the same line endings. Freeze the system prompt for each release.
 3. **Order the files by how often they change.** Put rarely changed files first, sorted by path, and files being edited last. A change to an early file makes everything after it unusable in the cache. So send changes as a diff (list of changes) added later, and rebuild the full copy only after a commit.
 4. **Mark the part to reuse.** On GPT-5.6 and later Standard deployments, add `prompt_cache_breakpoint` after the repository block. Implicit mode also places a breakpoint on the latest message. On earlier models, set a stable `prompt_cache_key` such as `repo:<id>@<commit>`. You can pay for GPT-5.6 cache writes, so compare `cache_write_tokens` with later reads.
-5. **Add guardrails.** A CI test builds the prompt twice, with different times and users, and checks that the start up to the breakpoint is exactly the same, byte for byte. A dashboard charts `cached_tokens / input_tokens` per route, with an alert when it falls below normal.
+5. **Add guardrails.** A CI test builds the prompt twice, with different times and users. It checks that the start up to the breakpoint is exactly the same, byte for byte. A dashboard charts `cached_tokens / input_tokens` per route. It alerts when the value falls below normal.
 
 ```python
 # Shape only: breakpoint syntax from Learn's prompt-caching page (GPT-5.6+)
@@ -1607,7 +1613,7 @@ log(r.usage.input_tokens, r.usage.input_tokens_details.cached_tokens)
 - **A late timestamp** means the model sees "now" after a lot of context. That is rarely a problem, and it is far cheaper than a cache miss.
 - **Diffs instead of changing files in place** keep the start stable. But the model sees old file text plus a patch. Rebuild the full copy when the diff gets large.
 - **Breakpoints and a 12-hour TTL** (time-to-live) give more cache hits, but can add cache-write charges on GPT-5.6. Use them only for prefixes that are used again.
-- **Caching cuts the time to read the input, not the time to reason or write.** For latency at 150,000 tokens, also ask whether the whole repository needs to be in context, or whether searching it would be enough.
+- **Caching cuts the time to read the input, not the time to reason or write.** Think about latency at 150,000 tokens. Also ask whether the whole repository needs to be in context, or whether searching it would be enough.
 
 #### Follow-up question and quick answer
 
@@ -1648,7 +1654,7 @@ To prove it:
 **2. Production architectural fix**
 
 1. **Reduce the harm now.** Turn off the breakpoint feature flag in the library, or remove the fields at the gateway for the fallback (code below). Learn's default `implicit` mode already places a breakpoint on the latest message. So gpt-5.6 still caches without the explicit fields.
-2. **Keep a list of what each deployment can do.** Keep one versioned record per deployment: model family and version, deployment type, and supported fields and values (breakpoints, TTL values, effort values, `reasoning.context` modes, retention). Create it from Learn's tables during review. Never guess it while the system runs.
+2. **Keep a list of what each deployment can do.** Keep one versioned record per deployment. It holds the model family and version, deployment type, and supported fields and values (breakpoints, TTL values, effort values, `reasoning.context` modes, retention). Create it from Learn's tables during review. Never guess it while the system runs.
 3. **Shape the request after the routing choice.** Whoever picks the backend changes the request. Either the gateway routes openly (primary pool, then a fallback branch that simplifies the body). Or clients send a request that every model accepts, and the gateway adds extra fields only for backends that can use them. The client must never assume which model it will reach.
 4. **Treat 400 errors during failover as settings errors.** Do not retry them across the pool. Alert at once, with the parameter name.
 5. **Add guardrails.** Contract tests run every request template against every model in every pool, in CI and every night. Every month, in pre-production, force the primary breaker open and check there are zero 400 errors. Any shared library change that adds a field must name the models that support it in the list.
@@ -1720,7 +1726,7 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Route by affinity (stick to one place), not by turn.** Build a key in APIM: the conversation ID for history, plus a prefix family ID for the shared system prompt. Hash it (rendezvous or consistent hashing) onto the four backends, using `set-backend-service`. Then every turn of a conversation, and every request with the same prefix family, reaches the same warm cache.
+1. **Route by affinity (stick to one place), not by turn.** Build a key in APIM. Use the conversation ID for history, plus a prefix family ID for the shared system prompt. Hash it (rendezvous or consistent hashing) onto the four backends, using `set-backend-service`. Then every turn of a conversation reaches the same warm cache. So does every request with the same prefix family.
 2. **Or use APIM session awareness.** Pools support `sessionAffinity` with a session ID cookie under round-robin, weighted or priority balancing. Server-side callers must store the `Set-Cookie` value per conversation and send it again. Learn shows only a cookie as the source, so check the docs for other sources.
 3. **Keep failover inside the hash.** Each backend keeps its own circuit breaker. If the chosen one is tripped or returns 429, go to the next backend in that key's ring order. Then the fallback is also always the same one and warms up.
 4. **Spread busy keys on purpose.** A single prefix family used by every agent would tie it to one deployment. Split it into N sub-keys (`care-v7#0..3`, chosen by a hash of the conversation). Then each copy stays warm and the load still spreads. On models before GPT-5.6, also send that key as `prompt_cache_key`. Learn notes that above about 15 requests per minute for one prefix and key pair, some requests may miss.
@@ -1918,7 +1924,7 @@ To prove it, log a fingerprint (short code) of the found chunk IDs on every miss
    - This needs the documents to be labelled by class. A hash of each user's groups would split the cache almost as badly as a key per user.
 4. **Never cache the top class.** Answers that cite board or client-confidential material skip the cache. There are few of them and the risk is large.
 5. **Trust the header only from the orchestrator.** Check the orchestrator's managed identity token at the gateway, so a browser cannot fake a fingerprint.
-6. **Check citations again on a hit.** Before serving, check that this user can still see every cited document ID, by filtering a search on those IDs with the user's token. If the check fails, do not serve (fail closed).
+6. **Check citations again on a hit.** Before serving, check that this user can still see every cited document ID. Do this by filtering a search on those IDs with the user's token. If the check fails, do not serve (fail closed).
 7. **Test for leaks all the time.** Run tests with planted marker documents and two different test users in CI.
 
 ```xml
@@ -1995,7 +2001,7 @@ flowchart LR
    - The orchestrator sends a fingerprint of the found chunk IDs and their hashes (the same method as Q328), and APIM adds it to `vary-by`.
    - When the threshold paragraph changes, its hash changes. So every answer built on it misses on the very next request. Answers built on unchanged chunks still hit.
    - A key on one version for all documents would empty the cache every night. A key on content drops exactly what changed.
-3. **Make TTL a rule you decide.** `duration` accepts policy expressions, so set it by cache group: hours for stable how-to answers, minutes for anything that cites rules with start dates.
+3. **Make TTL a rule you decide.** `duration` accepts policy expressions, so set it by cache group. Use hours for stable how-to answers, and minutes for anything that cites rules with start dates.
 4. **Decide what may be cached at all.** The orchestrator labels each question type:
    - **May be cached:** how to use the product, where to find things, and definitions that rarely change.
    - **Short TTL:** explanations of a rule that cite a certain dated source.
@@ -2174,7 +2180,7 @@ So each attempt that times out pays for a large part of 1,800 pages and gets not
 
 There are two indexer limits underneath:
 
-- **Source file size and number of characters taken out.** Both depend on the tier: 128 MB and 4 million characters on S1, 256 MB and 8 million on S2. A scanned manual full of diagrams can go over them before the skill even runs.
+- **Source file size and number of characters taken out.** Both depend on the tier. The limits are 128 MB and 4 million characters on S1, and 256 MB and 8 million on S2. A scanned manual full of diagrams can go over them before the skill even runs.
 - **Run time.** Learn tells you to plan for two hours per indexer run in the public environment. A few slow manuals use up the time window for everything else.
 
 To prove it:
@@ -2190,7 +2196,7 @@ To prove it:
    - The full section path is the part's `root_section_path` followed by the skill's h1–h3 `sections`.
    - The real page number is `page_offset` plus the skill's `pageNumber`. Learn says `extractionOptions` applies to both output formats, so this is shape only. Confirm that `pageNumber` comes through in Markdown mode, or use text mode, which documents it.
    - Copy both values onto every chunk through index projections.
-4. **For manuals without bookmarks, run your own pipeline.** Use Durable Functions to make many calls to the layout API at once, with the `pages` parameter, for example `1-150` (illustrative), and `outputContentFormat=markdown`. Carry the list of current headings from the end of each page range into the next, so a chapter that crosses a border keeps its path. Then chunk and push to the index. If each range starts at a heading, you avoid splitting a table across two calls.
+4. **For manuals without bookmarks, run your own pipeline.** Use Durable Functions to make many calls to the layout API at once. Use the `pages` parameter, for example `1-150` (illustrative), and `outputContentFormat=markdown`. Carry the list of current headings from the end of each page range into the next. Then a chapter that crosses a border keeps its path. Then chunk and push to the index. If each range starts at a heading, you avoid splitting a table across two calls.
 5. **Retry without analysing again.** Store the layout output of each part in Blob, keyed by a content hash. If embedding or indexing fails, run those steps again from the stored Markdown. Never send pages again that you have already paid for. If the hash has not changed, skip it.
 6. **Add guardrails.** Before processing, check page count and size, and send large files to the splitter. Alert on any skill timeout, and on the ratio of pages billed to pages indexed. For new skillsets, Learn recommends the Content Understanding skill. It has different limits for processing and status checks, so check them before you rely on it.
 
@@ -2227,7 +2233,7 @@ So first find out which path you really run. Three common gaps explain weeks of 
 - **"Withdrawn" was not a delete.** The files were moved to an archive library that the indexer still reads, or a status column changed to "Superseded" (replaced). The index knows nothing about status, so the old version can be found as easily as the new one.
 - **The indexer stopped.** Delegated authentication (running as a user) needs a new sign-in when its token expires. Failed runs process no deletions, and nobody set an alert on the indexer status.
 
-To prove it, query the index for each of the 300 parent documents by source path, check each item in Graph, and read the time of the indexer's last successful run.
+To prove it, query the index for each of the 300 parent documents by source path. Check each item in Graph. Then read the time of the indexer's last successful run.
 
 ```mermaid
 flowchart LR
@@ -2252,7 +2258,9 @@ flowchart LR
    - Add fields you can filter on to every chunk: `doc_id`, `version`, `status` (`current`, `superseded` or `withdrawn`), `is_current`, `superseded_by` and `effective_to`.
    - Put `is_current eq true` in the knowledge source's `baseFilter`, so no client can forget it. Learn says a request's `filterAddOn` is combined with it using AND and cannot replace it.
    - When v3 is published, set `is_current: false` on v2's chunks in the same transaction.
-3. **Detect deletions on the path you really run.** For the built-in SharePoint indexer, rely on its deletion detection, but put it on a schedule and alert when a run fails. For a copy in Blob, a change event sets `IsDeleted=true` on the blob. The data source uses `SoftDeleteColumnDeletionDetectionPolicy`. The blob is really deleted only after the indexer has removed its documents. If the index was built without a policy, rebuild it with one and switch over with an alias.
+3. **Detect deletions on the path you really run.** For the built-in SharePoint indexer, rely on its deletion detection. But put it on a schedule and alert when a run fails.
+
+For a copy in Blob, a change event sets `IsDeleted=true` on the blob. The data source uses `SoftDeleteColumnDeletionDetectionPolicy`. The blob is really deleted only after the indexer has removed its documents. If the index was built without a policy, rebuild it with one and switch over with an alias.
 4. **Compare every night.** Compare the list of items now in the source, from Graph delta, with the list of parent keys in the index. Delete the ones with no source (orphans), and alert if there is ever more than zero.
 5. **Add guardrails.**
    - Set a target (SLO) for the time from withdrawal to "can no longer be found".
@@ -2299,7 +2307,7 @@ Its SharePoint troubleshooting table says it clearly: in this mode the indexer s
 
 But the leak needs a second fault. In the generally available version, an empty `userIds` or `groupIds` field gives nobody access. If only the ACL values were lost, salary chunks would be invisible to everyone, HR included. If every employee sees them, the chunks are completely outside the built-in enforcement:
 
-- **The new chunk index has no permission setup in its schema.** Integrated vectorisation set up in the portal creates a new index, and Learn says the portal does not support loading ACLs. "Enabled" was true on the old index. The new index has no `permissionFilter` fields, or `permissionFilterOption` is off, so nothing is filtered.
+- **The new chunk index has no permission setup in its schema.** Integrated vectorisation set up in the portal creates a new index. Learn says the portal does not support loading ACLs. "Enabled" was true on the old index. But the new index has no `permissionFilter` fields, or `permissionFilterOption` is off. So nothing is filtered.
 - **A wide permission was copied in.** Grants are combined with OR. If you map an `rbacScope` for a container that all staff can read, or fill `GroupIds` from a business field such as "audience: all staff", every chunk opens. Learn also says that from 8 March 2027, some indexers on preview API versions will fail with HTTP 400. These are the ones that write permission fields from anything other than connector metadata.
 - **The app skips filtering.** The app uses elevated read (a mode that ignores permissions), or sends no user token to an index without built-in permissions.
 
@@ -2437,7 +2445,9 @@ To prove it, label 100–200 test questions with two correct passages each: the 
 **2. Production architectural fix**
 
 1. **Reduce the harm without re-indexing.** For each found chunk of 200 tokens, also fetch the one or two chunks before it in the same section. Every chunk needs a `section_id` and a position number (shape only: add them in your own chunker or a custom skill).
-2. **The lasting fix: parent and child by section.** Split on headings (Markdown from the Document Layout skill, or Content Understanding semantic chunking, which Learn lists as generally available in the `2026-10-01` API). Embed child pieces of 200 tokens, and return the whole parent section, up to an illustrative 1,200 tokens. Index projections with `projectionMode` set to `skipIndexingParentDocuments` repeat parent fields such as `parent_id` and the title on every child. Learn notes that there are no joins at query time. So the orchestrator looks up the parent text and removes repeats when several children come from the same section.
+2. **The lasting fix: parent and child by section.** Split on headings. Use Markdown from the Document Layout skill, or Content Understanding semantic chunking, which Learn lists as generally available in the `2026-10-01` API. Embed child pieces of 200 tokens. Return the whole parent section, up to an illustrative 1,200 tokens.
+
+Index projections can repeat parent fields such as `parent_id` and the title on every child. Set `projectionMode` to `skipIndexingParentDocuments` for this. Learn notes that there are no joins at query time. So the orchestrator looks up the parent text. It removes repeats when several children come from the same section.
 3. **Keep prerequisites attached.** At loading time, take out the "Before you begin" blocks and add them as a short start to every child in that section. Then the prerequisite cannot be lost, even when the section is long.
 4. **Reject the other options, with evidence:**
    - **Overlap** cannot join two distant paragraphs. Learn's Text Split skill requires `pageOverlapLength` to be less than half the page length, so at 200 tokens you carry over under 100 tokens. Learn's general starting point is 512 tokens with 25% overlap.
@@ -2720,7 +2730,7 @@ flowchart LR
 **2. Production architectural fix**
 
 1. **Force the source where you know it is needed.** When your intent tagger marks a treasury topic, send that source in `knowledgeSourceParams` with `alwaysQuerySource: true`. Learn says only a clear `true` makes a source required, and `false` does not leave it out.
-2. **Rewrite the descriptions as rules for routing.** For each source, state what it contains, what it does not, sample questions, key terms and short forms (LDI, collateral, hedging, cash management), and how it differs from the most similar source. Write all eight together so they do not overlap.
+2. **Rewrite the descriptions as rules for routing.** For each source, state what it contains and what it does not. Add sample questions, and key terms and short forms (LDI, collateral, hedging, cash management). Say how it differs from the most similar source. Write all eight together so they do not overlap.
 3. **Add `retrievalInstructions`** to the knowledge base. Learn says they guide which sources the planner picks or skips, and that they work like a prompt. For example: "Questions on liquidity, collateral, hedging or cash management must use treasury-policy."
 4. **Use fewer sources.** Join sources that overlap (Learn's cost advice also recommends fewer sources). Or split into two knowledge bases, one for member-facing content and one for internal policy, and route between them in the application. Most tiers allow 10 sources per knowledge base, but using them all makes choosing harder.
 5. **Add a fixed fallback.** If a `low` request returns nothing useful, try once more at `minimal`, which searches all candidate sources. That costs more parallel searches, so do it only when you would otherwise say "no answer".
@@ -2834,7 +2844,7 @@ This is shape only, so check the current retrieve reference. In your evaluation,
 
 It is a fair question. The answer is this: fitting in the window does not mean being used well. Also, cost, latency and permissions all grow with the size of the document set, not with the size of the question.
 
-- **Accuracy.** A research paper, "Lost in the Middle: How Language Models Use Long Contexts" (Liu et al., 2023), found that models do best when the relevant text is at the start or end of the input, and worse when it is in the middle. Newer models do better, but you must measure that, not assume it. In a prompt of 600,000 tokens, almost every clause is in the middle. Contracts are also hard for long context. With 200 almost identical indemnity (compensation) clauses, it is easy to quote the limit from the wrong client's contract.
+- **Accuracy.** A research paper, "Lost in the Middle: How Language Models Use Long Contexts" (Liu et al., 2023), studied this. Models do best when the relevant text is at the start or end of the input. They do worse when it is in the middle. Newer models do better, but you must measure that, not assume it. In a prompt of 600,000 tokens, almost every clause is in the middle. Contracts are also hard for long context. With 200 almost identical indemnity (compensation) clauses, it is easy to quote the limit from the wrong client's contract.
 - **Latency.** The time to read the input grows with the number of input tokens. A cache hit cuts it, but a miss pays all of it.
 - **Cost.** Learn says cache reads are billed at a discount on input pricing, not for free. On GPT-5.6 and later, you can also pay for cache writes. In-memory caches are usually cleared after 5 to 10 minutes without use. On GPT-5.6, `prompt_cache_options.ttl` sets a minimum lifetime of 30 minutes by default, or 12 hours on supported deployments. Every change to a contract changes the prefix from that point on and forces a new write. Compare 600,000 input tokens with a RAG call of about 12,000 (illustrative): that is 50 times more tokens per call, cached or not.
 - **Permissions.** One prompt has one audience. Anyone who can call the assistant can get any clause from every client's contract. Consulting firms keep confidentiality walls between clients, and long context removes them.
@@ -2864,7 +2874,7 @@ Choose differently if the set is small, has one audience and is rarely edited. T
 
 > **Follow-up:** Windows keep growing and prices keep falling. When does your answer change?
 >
-> **Quick answer:** When the golden set shows that accuracy with full context matches RAG at every evidence position, and the cost difference per answer no longer matters at our volume. Even then, permissions do not change by themselves. A prompt has one audience, so we would need a separate set for each audience.
+> **Quick answer:** Two things must be true. On the golden set, accuracy with full context matches RAG at every evidence position. And the cost difference per answer no longer matters at our volume. Even then, permissions do not change by themselves. A prompt has one audience, so we would need a separate set for each audience.
 
 > 🔗 **Go deeper:** [RAG vs long context vs fine-tuning](#rag-vs-long-context) · [The cost and latency maths, worked](#rag-vs-long-context/h-2-the-cost-and-latency-maths-worked) · [Q323. Dynamic prefix breaks the prompt cache](#sa-m07/h-q323-dynamic-prefix-breaks-the-prompt-cache)
 
@@ -3026,8 +3036,10 @@ To prove it, sort the audit sample by type. For each failure, check whether a su
 
 **2. Production architectural fix**
 
-1. **Make claims checkable when the answer is written.** Use structured output: a list of sentences, each with its cited chunk IDs and a supporting quote copied word for word. Code checks that each quote appears in its cited chunk. This check is fixed and cheap (no chance involved), and it catches borrowed and wrongly cited claims without a model call.
-2. **Check each claim after the answer is written.** For every claim and its cited passage, run a judge model that returns supported, contradicted or not enough information (an NLI-style check: does text A support text B?). Use a small, fast deployment and check all claims at the same time. Azure AI Content Safety groundedness detection does something similar. It offers Medical and Generic domains, a fast non-reasoning mode and an optional correction feature. But Learn lists it as preview and English-only, and says it retires on 30 April 2027. Learn points instead to Foundry evaluation tools or your own check with an LLM. Do not build a new regulated control on it. Own the judge yourself.
+1. **Make claims checkable when the answer is written.** Use structured output. Return a list of sentences, each with its cited chunk IDs and a supporting quote copied word for word. Code checks that each quote appears in its cited chunk. This check is fixed and cheap (no chance involved). It catches borrowed and wrongly cited claims without a model call.
+2. **Check each claim after the answer is written.** For every claim and its cited passage, run a judge model. It returns supported, contradicted or not enough information (an NLI-style check: does text A support text B?). Use a small, fast deployment and check all claims at the same time.
+
+Azure AI Content Safety groundedness detection does something similar. It offers Medical and Generic domains, a fast non-reasoning mode and an optional correction feature. But Learn lists it as preview and English-only, and says it retires on 30 April 2027. Learn points instead to Foundry evaluation tools or your own check with an LLM. Do not build a new regulated control on it. Own the judge yourself.
 3. **Set the time budget.** Run the quote check first, then the judges at the same time. So the added time is about one small model call on the slowest claim. Plan for roughly 0.5 to 1.5 s (illustrative) and measure it. For these users, check before you show the text. Show a "checking sources" state and do not stream unchecked sentences.
 4. **Design what the user sees on failure.**
    - **Supported:** show the sentence with its citation.
@@ -3086,7 +3098,7 @@ Strict mode guarantees the shape of the answer, not its truth. Learn says struct
 - **The rules you need cannot go in the schema.** Learn lists `minimum`, `maximum`, `multipleOf`, `pattern` and `minItems` among the keywords that are not supported. So the model cannot be forced to follow "quantity greater than zero".
 - **No maths check and no grounding.** The model does not add up the lines to check the total. No field records where on the page a value came from.
 
-Some negative quantities may be correct: credit notes have negative lines. To prove the causes, sort the 2% into: total missing from the OCR text (text read from the scan), total on another page, lines that do not add up, or a credit note. Each needs its own fix.
+Some negative quantities may be correct, because credit notes have negative lines. To prove the causes, sort the 2% into four groups. These are: total missing from the OCR text (text read from the scan), total on another page, lines that do not add up, or a credit note. Each needs its own fix.
 
 ```mermaid
 flowchart LR
@@ -3102,7 +3114,7 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Stop posting the bad ones automatically today.** Send any invoice with a negative quantity, or with lines that do not add up to the total, to the accounts payable review queue.
+1. **Stop posting the bad ones automatically today.** Some invoices have a negative quantity, or lines that do not add up to the total. Send them to the accounts payable review queue.
 2. **Let the schema say "not found".** Allow money fields to be empty with `["number","null"]`, which Learn documents as the way to get an optional field. Add a `total_status` field with fixed values (`printed`, `not_found`, `illegible`) and a `document_type` field (`invoice`, `credit_note`). Next to each amount add a `source_text` string that holds the exact characters as printed.
 3. **Check in code, where the full JSON Schema works.** Quantity is above zero unless it is a credit note. Quantity times unit price equals the line amount. Lines plus tax minus discounts equal the total, with a small allowance for rounding. Also check the currency, the dates and the VAT number against the supplier's main record.
 4. **Check that each value appears on the page.** The cleaned `source_text` must appear in the OCR text of the page. Even better, read the invoice with Azure Content Understanding and turn on `estimateFieldSourceAndConfidence`. Learn says this gives each field a confidence from 0 to 1 and a link to the area of the page it came from. So reviewers see the value highlighted on the page. (Learn presents Content Understanding and Document Intelligence as one platform.)
@@ -3173,7 +3185,7 @@ To prove it, score a frozen sample of stored outputs again with the new judge, w
 2. **Build or update a human-labelled test set.** Take 300 to 500 items (illustrative), spread on purpose across subjects, difficulty and failure types. Each item is a query, its context and the response. Two subject experts label each one against written rules. First measure how well the two experts agree with each other: that is the best any judge can reach.
 3. **Compare each judge with the people.** Use Cohen's kappa (agreement beyond chance) on pass and fail, and weighted kappa on the 1 to 5 scale. Plain agreement makes a judge look good when most answers pass. If o3's old scores for these items were stored, work out its kappa too. Look at the confusion matrix (a table of right and wrong decisions): wrong passes matter most.
 4. **Tune the new judge until it matches the people, not the old judge.** Change the scoring examples in the rules, the prompt and the threshold. Set the judge's reasoning effort. If scores vary, score each item three times and take the majority.
-5. **Give the judge a version, like a piece of software.** Its identity is the evaluator name (and version, where your evaluator list records one), the judge deployment, the model version, a hash of the prompt and scoring rules, and the threshold. Store that identity with every score. Do not let the judge deployment auto-upgrade (see [Q303](#sa-m07/h-q303-letting-gpt-4o-auto-upgrade-to-gpt-5-1)).
+5. **Give the judge a version, like a piece of software.** Its identity has several parts. These are the evaluator name (and version, where your evaluator list records one), the judge deployment and the model version. They also include a hash of the prompt and scoring rules, and the threshold. Store that identity with every score. Do not let the judge deployment auto-upgrade (see [Q303](#sa-m07/h-q303-letting-gpt-4o-auto-upgrade-to-gpt-5-1)).
 6. **Set a new baseline.** Score a sample from the past again with the fixed judge, for example 90 days of sampled traces, to start a new series. Archive the o3 series.
 7. **Run continuous evaluation on that baseline.** In Foundry, evaluation rules handle both ways:
    - A continuous rule scores agent responses as they finish, up to `max_hourly_runs`, which is 100 an hour by default.
@@ -3221,7 +3233,7 @@ assert kappa >= 0.6 and false_pass <= 0.05, "judge not fit to gate"   # illustra
 
 **1. Root cause / core challenge**
 
-Fine-tuning changes behaviour. It is not a database. Learn's training overview lists what training helps with: accuracy on a task, a smaller prompt, steady style and structure, better tool use, good use of found context, and making a smaller model a specialist. It then says that training "doesn't replace retrieval for current information".
+Fine-tuning changes behaviour. It is not a database. Learn's training overview lists what training helps with. It helps with accuracy on a task, a smaller prompt, steady style and structure, and better tool use. It also helps with good use of found context, and making a smaller model a specialist. The overview then says that training "doesn't replace retrieval for current information".
 
 Four reasons explain it:
 
@@ -3234,7 +3246,7 @@ To prove it, take 500 recommendations (illustrative) and check every product, pr
 
 **2. Production architectural fix**
 
-1. **Stop using the fine-tuned model for facts now.** Send product questions to the base model with search, or add a check that blocks any SKU that is not active in the catalogue.
+1. **Stop using the fine-tuned model for facts now.** Send product questions to the base model with search. Or add a check that blocks any SKU that is not active in the catalogue.
 2. **Put descriptive data in a search index.** Index names, specifications, what fits with what, guides and reviews in Azure AI Search with hybrid search. Update it from catalogue change events, and filter on `status eq 'active'` and the customer's region.
 3. **Look up fast-changing facts with a tool at answer time.** Price, stock and delivery come from the pricing and inventory APIs, through a function call for each candidate SKU. Never answer them from the index or the model's memory. The answer shows "price checked at 14:02". If the tool fails, the answer says it cannot confirm the price and does not guess.
 4. **Keep the product choice under fixed rules.** The model may recommend only SKUs that came back from search or a tool in this turn. Check this in code before the answer is shown.
@@ -3292,10 +3304,10 @@ The model reads the same 3,000 tokens again on every request. It cannot produce 
 
 It needs at least 1,024 tokens, and is on by default for supported models. So the first question is why caching is not already removing this cost. The usual causes are:
 
-- **Something that changes sits early in the prompt.** A timestamp, the user's name or the found chunks placed before the style rules break the shared start (see [Q323](#sa-m07/h-q323-dynamic-prefix-breaks-the-prompt-cache)).
+- **Something that changes sits early in the prompt.** It may be a timestamp, the user's name or the found chunks, placed before the style rules. These break the shared start (see [Q323](#sa-m07/h-q323-dynamic-prefix-breaks-the-prompt-cache)).
 - **The cache goes cold.** On older models, in-memory caches are usually cleared after 5 to 10 minutes without use. Quiet hours and regions with little traffic miss.
 - **Requests are scattered.** Without a stable `prompt_cache_key`, related requests may not reach the place where their cache is (see [Q325](#sa-m07/h-q325-round-robin-scatters-the-prompt-cache)).
-- **The prompt is not the real problem.** If the model is a reasoning model, thinking time may be most of the time to first token, not reading the input.
+- **The prompt is not the real problem.** The model may be a reasoning model. Then thinking time may be most of the time to first token, not reading the input.
 
 To prove it, log `cached_tokens` and time to first token for each request. Then run an A/B test (compare versions): the full prompt, the full prompt fully cached, and no style prompt at all. That splits the second into reading the input, reasoning and network time.
 
@@ -3309,7 +3321,7 @@ To prove it, log `cached_tokens` and time to first token for each request. Then 
 
    Learn says caching does not change the output content, so the brand voice is not affected.
 2. **Shorten the prompt.** Remove examples one at a time and score each version against brand voice scoring rules. Twelve examples often go down to four with no loss you can measure (illustrative).
-3. **Distil only if time to first token is still too long.** (Distil means training a small model to copy a large one.) Learn's Managed Training supports distillation "through teacher-generated SFT data" (supervised fine-tuning data). It lists both cutting prompt overhead and making a smaller model a specialist as reasons to train. Stored completions retired on 15 October 2026, so build the data set yourself:
+3. **Distil only if time to first token is still too long.** (Distil means training a small model to copy a large one.) Learn's Managed Training supports distillation "through teacher-generated SFT data" (supervised fine-tuning data). It lists both cutting prompt overhead and making a smaller model a specialist as reasons to train. Stored completions retired on 15 October 2026. So build the data set yourself:
    - Log the answers of the large (teacher) model, made with the full prompt, on real questions, together with the context that was found.
    - Keep only answers that pass the groundedness evaluator and the voice scoring rules.
    - Include cases where the right answer is to refuse.
@@ -3366,7 +3378,7 @@ A fine-tuned model has no rows that you can delete. Training changes shared weig
 
 "Unlearning" methods are still research. They give no guarantee that you can check that a person is gone.
 
-The ICO (the UK data protection regulator) has a guidance page, *How do we ensure individual rights in our AI systems?*, part of its *Guidance on AI and data protection*. It makes the same split.
+The ICO (the UK data protection regulator) has a guidance page called *How do we ensure individual rights in our AI systems?* It is part of its *Guidance on AI and data protection*. It makes the same split.
 
 Erasing training data does not always require deleting the models built from it, "unless the models themselves contain that data or can be used to infer it". If a model does contain personal data, erasure may not be possible without training again, and the other option is to delete the model.
 

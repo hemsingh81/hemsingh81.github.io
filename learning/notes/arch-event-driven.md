@@ -322,7 +322,7 @@ Write a lag budget like this for every listener. It shows that one shared "older
 
 Service Bus keeps the `OrderPlaced` copies for loyalty safely in its subscription. When the loyalty service restarts at 10:09, it works through the backlog (waiting messages). Fans see their points a few minutes late. Nobody is woken up.
 
-**Failure 2: a message that can never succeed.** One `OrderPlaced` has a broken loyalty member number. The loyalty consumer tries, fails and tries again. After a set number of tries (Service Bus calls this the **max delivery count**), Service Bus moves the message to a **dead-letter queue**: a side place for messages that need a person.
+**Failure 2: a message that can never succeed.** One `OrderPlaced` has a broken loyalty member number. The loyalty consumer tries, fails and tries again. There is a set number of tries (Service Bus calls this the **max delivery count**). After that, Service Bus moves the message to a **dead-letter queue**: a side place for messages that need a person.
 
 The other messages keep flowing. Rajendra gets an alert, fixes the member number and sends the message again.
 
@@ -472,7 +472,7 @@ In a real service, you would create the sender once and reuse it. Here it is cre
 
 - **Works on your laptop, fails in Azure.** On your laptop, `DefaultAzureCredential` signs in as **you**, and you may have rights that the app's identity does not. Test the role assignment in a real environment. Many teams use `ManagedIdentityCredential` directly in production, so start-up does not try several credential types one after another.
 - **A message over the size limit** (256 KB on Standard) fails when you send it, not at the consumer. Send a reference (a link to the data) instead: the claim check pattern in [Chapter 8](#arch-data-workflow-patterns).
-- **Event Grid retries too.** If a system-topic subscriber is down, it gets the event again later, within Event Grid's retry window (check the current docs for its schedule). So `catalogue-api` must handle a repeated "seat map uploaded".
+- **Event Grid retries too.** A system-topic subscriber may be down. Then it gets the event again later, within Event Grid's retry window (check the current docs for its schedule). So `catalogue-api` must handle a repeated "seat map uploaded".
 
 ### Event-driven architecture: Real-World Use Case
 
@@ -539,7 +539,7 @@ The team makes three changes:
 
 **Rule of thumb:** call directly when you need an answer. Announce an event when others only need to know.
 
-> **Mini-challenge:** sort these four MelaPass actions into "direct call" or "event": (a) checking a seat is free before holding it, (b) sending a receipt email, (c) updating the organiser's sales dashboard, (d) telling the fan their card was declined.
+> **Mini-challenge:** sort these four MelaPass actions into "direct call" or "event". (a) Checking a seat is free before holding it. (b) Sending a receipt email. (c) Updating the organiser's sales dashboard. (d) Telling the fan their card was declined.
 
 <details><summary>Answer</summary>
 
@@ -955,7 +955,7 @@ Every time you pay in or take out money, the bank prints **a new line** in the b
 
 Your balance is not stored in a special place. You get it by adding up every line from the top.
 
-Because every line is kept, you can answer questions that the balance alone cannot: "Why did my balance go down on the 3rd?" "What did I have on 1 March?"
+Every line is kept. So you can answer questions that the balance alone cannot: "Why did my balance go down on the 3rd?" "What did I have on 1 March?"
 
 That is **event sourcing**. You don't store only the **current state** of something (the balance). You store **every event that changed it** (the lines), in order, for ever. You work out the current state by reading the events from the start.
 
@@ -1154,7 +1154,7 @@ The first fan was told "you hold F12", but the stream no longer says so. And if 
 
 A few Cosmos DB facts from the docs that matter here:
 
-- A **logical partition** (all items with one partition key value) can hold up to **20 GB** and gets effectively up to **10,000 RU/s** (request units per second, Cosmos DB's measure of work). A block stream, even with every event of a season, stays far below the size limit. The busiest block's writes during a drop stay well below the speed limit. That is one reason "one stream per block" is a good partition key.
+- A **logical partition** is all items with one partition key value. It can hold up to **20 GB** and gets effectively up to **10,000 RU/s** (request units per second, Cosmos DB's measure of work). A block stream stays far below the size limit, even with every event of a season. The busiest block's writes during a drop stay well below the speed limit. That is one reason "one stream per block" is a good partition key.
 - Cosmos DB has five consistency levels. The default, **Session**, means a client always reads its own writes. `booking-api` needs this when it appends and reads again.
 
 ```mermaid
@@ -1336,7 +1336,7 @@ These are the traps teams fall into when they start using events. Check your des
 - **Idempotent consumers** are a must, because reliable brokers deliver at least once.
 - **Event sourcing** stores the story (`SeatHeld`, `SeatReleased`, `SeatSold`) and works out the ending. It gives history, safe competing writes and replay, but it adds real complexity.
 - In Cosmos DB, an item ID made of stream plus sequence number gives **optimistic concurrency**. **Snapshots** keep busy streams quick to read. The **change feed** keeps read models up to date, in order for each stream.
-- Use the simplest tool that works: a direct call when you need an answer, a queue for one worker, a topic for many listeners, and event sourcing only where history matters.
+- Use the simplest tool that works. Use a direct call when you need an answer, a queue for one worker and a topic for many listeners. Use event sourcing only where history matters.
 
 ## Check yourself
 

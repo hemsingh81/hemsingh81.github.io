@@ -28,7 +28,7 @@ This is part 2 of the React interview bank: **Q19–Q40**. Tier 1 asked "do you 
 
 Interviewers love these questions, because a learned answer fails at the second follow-up.
 
-> **Aha!** A middle-level answer names the API. A senior answer names the API, then how it works inside (snapshot, identity, call order, priority), then how it fails, then the fix, then the cost of the fix. Practise saying all five.
+> **Aha!** A middle-level answer names the API. A senior answer names the API, then how it works inside (snapshot, identity, call order, priority). Then it says how it fails, then the fix, then the cost of the fix. Practise saying all five.
 
 ## How to use this tier
 
@@ -258,7 +258,7 @@ The screen shows the **newest** render. The listener shows the render in which t
 - `// eslint-disable-next-line react-hooks/exhaustive-deps` as a fix.
 - "Just put everything in a ref."
 
-**Follow-up:** *Why does `useEffect` sometimes read an outdated variable value even though the screen shows the updated value, and how do you fix it without causing an infinite loop?*
+**Follow-up:** *Why does `useEffect` sometimes read an outdated variable value, even though the screen shows the updated value? How do you fix it without causing an infinite loop?*
 
 **Answer:** The screen always shows the newest render. But an effect's callbacks belong to the render in which the effect last ran. React runs an effect again only when a dependency changes (by `Object.is`).
 
@@ -441,7 +441,7 @@ Whether the server stops working depends on the server. If it ignores the cancel
 
 **Short answer:** `useEffectEvent`, added in React 19.2, lets you move **non-reactive** logic (logic that should not run the effect again) out of an effect. The function it returns always sees the newest props and state.
 
-But it is not a dependency, so changes to the values it reads do not run the effect again. Use it when an effect must *react* to some values (the Drop ID) but only *read* others (the mute setting, the theme, the cart count for an analytics event).
+But it is not a dependency. So changes to the values it reads do not run the effect again. Use it when an effect must *react* to some values (the Drop ID) but only *read* others. Examples of values it only reads are the mute setting, the theme, and the cart count for an analytics event.
 
 **Full answer:**
 
@@ -571,7 +571,7 @@ const visible = products.filter((p) => p.inStock || showSoldOut);
 
 The "before" version renders once with the old `visible` list, draws it, and then renders again with the new one. That wastes work and may briefly show wrong content.
 
-**Effects to keep:** the chat WebSocket, keeping the ClipKit video player in step, an `IntersectionObserver` for autoplay, a `ResizeObserver` (or a ref callback with cleanup), and focus handling that needs elements on screen.
+**Effects to keep:** the chat WebSocket, and keeping the ClipKit video player in step. Also an `IntersectionObserver` for autoplay, a `ResizeObserver` (or a ref callback with cleanup), and focus handling that needs elements on screen.
 
 **What great candidates add:**
 - Event logic inside effects runs again when it should not: when the component mounts again, when an `<Activity>` boundary becomes visible again, and twice in Strict Mode.
@@ -664,7 +664,7 @@ export function ResizablePanel({ children }: { children: ReactNode }) {
 
 **Follow-up:** *A child wrapped in `memo` still re-renders every time. Why?*
 
-**Answer:** Something in its props is new on every render: an inline object, array or arrow function, or `children` JSX (a new element object each time, which makes `memo` useless). Or it reads a context that changed, or its own state or hooks changed.
+**Answer:** Something in its props is new on every render. It may be an inline object, array or arrow function. It may be `children` JSX (a new element object each time, which makes `memo` useless). Or the component reads a context that changed, or its own state or hooks changed.
 
 The "why did this render" output of the Profiler tells you which prop changed.
 
@@ -968,7 +968,7 @@ Show a "new messages" button that scrolls when clicked. Without this, the Mega D
 
 > **The idea:** Choose by how your values relate. When they change together or follow rules, put all the changes in one function.
 
-**Short answer:** Use `useState` for simple values that do not depend on each other. Use `useReducer` when several values change together, when the next state depends on the previous one in complex ways, or when you want a **state machine** (a fixed set of states with rules for moving between them).
+**Short answer:** Use `useState` for simple values that do not depend on each other. Use `useReducer` when several values change together. Also use it when the next state depends on the previous one in complex ways. Use it when you want a **state machine** (a fixed set of states with rules for moving between them).
 
 A pure `reducer(state, action)` over a discriminated-union state makes impossible states (loading *and* error at once) impossible to write. You can also test the logic without React.
 
@@ -1224,7 +1224,7 @@ Keep server data in Server Components or TanStack Query, not in a global store.
 
 > **The idea:** Some data lives outside React and can change at any time. This hook makes sure the whole screen shows the same version of it.
 
-**Short answer:** It is the hook for subscribing to a store that React does not own (a store fed by a socket, `navigator.onLine`, `matchMedia`, `localStorage`, a third-party library) in a way that is safe with concurrent rendering.
+**Short answer:** It is the hook for subscribing to a store that React does not own. Examples are a store fed by a socket, `navigator.onLine`, `matchMedia`, `localStorage` or a third-party library. It does this in a way that is safe with concurrent rendering.
 
 It prevents **tearing**, where different components show different versions of the same store in one render. You pass `subscribe`, `getSnapshot` and, for server rendering, `getServerSnapshot`.
 
@@ -1356,7 +1356,7 @@ const updatePrice = useMutation({
 });
 ```
 
-**Optimistic updates** for likes: show the result before the server confirms it (shape only; check the v5 docs for the exact callback signatures, which got extra parameters in later v5 minor versions):
+**Optimistic updates** for likes show the result before the server confirms it. This is shape only. Check the v5 docs for the exact callback signatures. They got extra parameters in later v5 minor versions:
 
 ```ts
 // useLikeComment.ts
@@ -1395,7 +1395,7 @@ export function useLikeComment(dropId: string) {
 
 **Follow-up:** *If `staleTime` is 0, why doesn't PulseBoard refetch on every render?*
 
-**Answer:** Because "stale" does not mean "load again now". It means "load again when something triggers it": a new component mounts and watches the query, the window gets focus, the network reconnects, a timer fires, or you invalidate it. A re-render is not a trigger.
+**Answer:** Because "stale" does not mean "load again now". It means "load again when something triggers it". A new component mounts and watches the query, or the window gets focus. Or the network reconnects, a timer fires, or you invalidate it. A re-render is not a trigger.
 
 **Follow-up:** *What if `gcTime` is shorter than `staleTime`?*
 
@@ -1413,7 +1413,9 @@ Then `onSettled` invalidates the list, and the reload removes the deleted commen
 
 > **The idea:** Suspense lets you show a placeholder while something is not ready. Only certain data sources can trigger it.
 
-**Short answer:** `<Suspense fallback={...}>` shows the fallback while something inside it is not ready. Only **sources that support Suspense** can suspend (make React wait): `lazy` components, `use(promise)` with a cached promise, libraries with Suspense APIs such as `useSuspenseQuery` in TanStack Query, and data in Server Components from a framework. Loading data in `useEffect` never suspends. Boundaries decide what loads together. Transitions keep existing content on screen instead of briefly showing the fallback.
+**Short answer:** `<Suspense fallback={...}>` shows the fallback while something inside it is not ready. Only **sources that support Suspense** can suspend (make React wait). These are `lazy` components, `use(promise)` with a cached promise, and libraries with Suspense APIs such as `useSuspenseQuery` in TanStack Query. Data in Server Components from a framework also counts.
+
+Loading data in `useEffect` never suspends. Boundaries decide what loads together. Transitions keep existing content on screen instead of briefly showing the fallback.
 
 **Full answer:**
 
@@ -1514,7 +1516,7 @@ The promise must stay the same: cached by a library, kept in a cache by URL, or 
 
 > **The idea:** If users expect a view to survive Back, refresh or sharing, keep it in the address. Then the router holds that state.
 
-**Short answer:** Anything that a user expects to keep after Back, refresh or a shared link (filters, sort, tab, page number, selected item) belongs in the **URL**, not in `useState`. The router then holds the state.
+**Short answer:** A user expects some things to stay after Back, refresh or a shared link. Examples are filters, sort, tab, page number and selected item. These belong in the **URL**, not in `useState`. The router then holds the state.
 
 Components read search params and change them by navigating (push or replace). Route **loaders** load data before the page renders, which avoids waterfalls. The common choices are React Router v8 (Framework, Data and Declarative modes) and TanStack Router v1 (search params with types).
 
@@ -1705,7 +1707,7 @@ export async function createDrop(input: unknown) {
 
 **Short answer:** A custom hook is a function whose name starts with `use` and that calls other hooks, to package reusable **logic with state**. Each call gets its own state: hooks share logic, not state.
 
-A good hook has one job, a small typed API, returned functions that stay the same, cleanup for everything it starts, safety during server rendering, and tests with `renderHook`.
+A good hook has one job and a small typed API. The functions it returns stay the same. It cleans up everything it starts and is safe during server rendering. It has tests with `renderHook`.
 
 **Full answer:**
 
@@ -1810,7 +1812,9 @@ Simple values keep the dependency honest and cheap. If you need arrays, accept t
 
 > **The idea:** The browser expects its first drawing to match the server's HTML. Anything that differs between the two causes an error.
 
-**Short answer:** Hydration is when React attaches event handlers and state to HTML that the server rendered. It expects the first render in the browser to produce exactly the same HTML. Mismatches come from different output on the server and the browser: dates and time zones, `Math.random()`, `typeof window` checks, local number and date formats, reading `localStorage` during render, wrong HTML nesting, and browser extensions that change the DOM.
+**Short answer:** Hydration is when React attaches event handlers and state to HTML that the server rendered. It expects the first render in the browser to produce exactly the same HTML. Mismatches come from different output on the server and the browser.
+
+Common causes are dates and time zones, `Math.random()`, `typeof window` checks and local number and date formats. Others are reading `localStorage` during render, wrong HTML nesting, and browser extensions that change the DOM.
 
 React reports a recoverable error and renders that part again in the browser, so you lose the benefit of SSR. To fix it, make the first render always give the same result, and move browser-only differences into effects or `useSyncExternalStore` with a server value.
 
@@ -1862,7 +1866,7 @@ flowchart TB
   s2 --> c1
 ```
 
-The better long-term fix for PulseStream was to know the viewer's time zone on the server (from a cookie set on the first visit) and use it on both sides. Then the correct time is in the HTML, for search engines and link previews, with no second render.
+There was a better long-term fix for PulseStream. Get the viewer's time zone on the server (from a cookie set on the first visit). Use it on both sides. Then the correct time is in the HTML, for search engines and link previews, with no second render.
 
 **What great candidates add:**
 - React 19 shows hydration errors with one clear comparison of what was different. This makes them much easier to fix than in React 18.
@@ -1879,7 +1883,7 @@ The better long-term fix for PulseStream was to know the viewer's time zone on t
 
 **Follow-up:** *Is `suppressHydrationWarning` ever right?*
 
-**Answer:** Yes, in narrow cases. Use it for differences that you cannot avoid in one element's own text or attributes, such as a timestamp, or on the `html` element when a script sets a theme class before hydration.
+**Answer:** Yes, in narrow cases. Use it for differences that you cannot avoid in one element's own text or attributes, such as a timestamp. Or use it on the `html` element when a script sets a theme class before hydration.
 
 It works only one level deep. It does not fix the mismatch (React still keeps the server's text). If you use it too much, it hides real bugs.
 
@@ -1982,7 +1986,7 @@ CI is slower, so timing bugs that hide on a fast laptop appear there.
 
 **Follow-up:** *How would you test a Server Component?*
 
-**Answer:** Mostly with end-to-end Playwright tests against a running Next.js app, because async Server Components need the framework's server (check what Testing Library and Vitest support today before you depend on unit tests). Keep the Server Component thin.
+**Answer:** Mostly with end-to-end Playwright tests against a running Next.js app. This is because async Server Components need the framework's server. Before you depend on unit tests, check what Testing Library and Vitest support today. Keep the Server Component thin.
 
 Move data shaping and permission logic into simple functions that you can unit test. Test interactive Client Components with RTL (React Testing Library).
 

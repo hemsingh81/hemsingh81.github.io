@@ -850,7 +850,7 @@ Time-ordered feeds are easy to understand. Ranked feeds keep people scrolling. I
    - "popular in your city" lists;
    - "similar to what you liked" lists (vector search over embeddings, see [Embeddings in depth](#azure-embeddings));
    - new posts from favourite creators.
-2. **Feature fetch** (under 40 ms). A feature is a fact the model uses. For each candidate we get these: post age, author affinity (how often Kunal interacts with this creator), engagement rate so far, media type, and Kunal's recent watch time per category. They come from a **feature store**: values calculated by a stream job and cached in Redis.
+2. **Feature fetch** (under 40 ms). A feature is a fact the model uses. For each candidate we get these: post age, author affinity (how often Kunal interacts with this creator) and engagement rate so far. We also get media type, and Kunal's recent watch time per category. They come from a **feature store**: values calculated by a stream job and cached in Redis.
 3. **Scoring** (under 50 ms). A model predicts how likely the user is to engage (watch, like, comment, share, buy). A cheap model scores all 1,000. An expensive model scores the top 200 again. This is called a **cascade**.
 4. **Re-ranking and policy** (under 10 ms). This stage applies:
    - variety rules (no more than 2 posts in a row from one creator, mix video lengths);

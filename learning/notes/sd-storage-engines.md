@@ -685,7 +685,7 @@ WHERE Status = 'Active';
 
 PostgreSQL calls these partial indexes (`CREATE INDEX … WHERE …`).
 
-**The write cost of indexes.** One insert into a table with six secondary indexes is **seven** B-tree inserts, seven sets of log records, and up to seven page splits. This is exactly what happened to `ClientEvents`.
+**The write cost of indexes.** Take one insert into a table with six secondary indexes. It is **seven** B-tree inserts, seven sets of log records, and up to seven page splits. This is exactly what happened to `ClientEvents`.
 
 | Index type | Speeds up | Costs |
 |---|---|---|
@@ -887,7 +887,7 @@ The same query takes seconds instead of minutes.
 
 **Edge cases and exceptions:**
 
-- **Small, frequent inserts make small blocks.** If you insert a few rows at a time into a columnstore, they stay in the delta store, and the compressed blocks stay small. Load in batches. In SQL Server, use around 100,000 rows or more per batch for direct compression (check the current guidance).
+- **Small, frequent inserts make small blocks.** You may insert a few rows at a time into a columnstore. Then they stay in the delta store, and the compressed blocks stay small. Load in batches. In SQL Server, use around 100,000 rows or more per batch for direct compression (check the current guidance).
 - **`SELECT *` loses the benefit.** Asking for all 40 columns reads all 40. Name the columns you need.
 
 ### 13. MVCC and isolation levels, briefly
@@ -1310,7 +1310,9 @@ This story shows how random keys can make an index large and slow to write.
 
 > **Production war story: the GUID that fragmented everything.** An early version of PulseStream's `Comments` table used `NEWID()` GUIDs as the clustered key. With a few million rows, nobody noticed. At 300 million, inserts went to random leaf pages and split them all the time. Pages ended up about 60% full. The index was nearly twice the size it should be, and the log volume grew in the same way. The fix: use a time-ordered `BIGINT` ID as the clustered key ([Chapter 9](#sd-coordination)). The GUID stayed as a unique secondary column for the public API. Inserts went back to the end of the table.
 
-> **Production war story: the tombstone graveyard.** A team at an imaginary partner company used a Cassandra table as a work queue: insert a job, process it, delete it. Reading "the next job" got slower every day. Every delete wrote a tombstone. Every read had to skip hundreds of thousands of them until compaction could remove them. (Tombstones are kept for a grace period, so that other copies do not bring deleted data back.) The lesson: LSM-based wide-column databases are very good for data that is mostly added, and very bad as queues. Use a real queue ([Messaging Chapter 1](#messaging-why)).
+> **Production war story: the tombstone graveyard.** A team at an imaginary partner company used a Cassandra table as a work queue: insert a job, process it, delete it. Reading "the next job" got slower every day. Every delete wrote a tombstone.
+
+> Every read had to skip hundreds of thousands of them until compaction could remove them. (Tombstones are kept for a grace period, so that other copies do not bring deleted data back.) The lesson: LSM-based wide-column databases are very good for data that is mostly added. They are very bad as queues. Use a real queue ([Messaging Chapter 1](#messaging-why)).
 
 > **Production war story: fourteen indexes, three used.** During the incident review, Tanvi ran the index-usage query from section 10 on the old `ClientEvents` table. There were fourteen indexes (six on the busy table, eight on related tables). Only three had any reads in the last month. Each had been added for a dashboard that someone built once. Removing eleven indexes cut the write time on that database by half. No design change was needed for this.
 

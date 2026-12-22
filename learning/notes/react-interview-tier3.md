@@ -21,7 +21,7 @@ After reading this page, you'll be able to:
 
 This is the hardest part of the React interview bank. [Tier 1](#react-interview-tier1) checked that you can build with React. [Tier 2](#react-interview-tier2) checked that you understand closures, rendering, state and data.
 
-Tier 3 asks a different question: **can people trust you with the whole frontend?** Think of seven teams, two apps, a CVSS 10.0 security warning (the highest score) at 2 a.m., and a migration that cannot stop new features.
+Tier 3 asks a different question: **can people trust you with the whole frontend?** Think of seven teams and two apps. Think of a CVSS 10.0 security warning (the highest score) at 2 a.m. Think of a migration that cannot stop new features.
 
 Every answer in Q41–Q58 uses PulseStream with 100 million daily users. **PulseStream Web** runs on Next.js 16 App Router with React Server Components. **PulseBoard**, the analytics dashboard for creators, is a Vite SPA with TanStack Query and React Router. Live coding and full frontend system design rounds are on [the practical page](#react-interview-practical).
 
@@ -111,7 +111,7 @@ If a single action such as a click caused the render, React may run passive effe
 
 **Lanes.** Each update gets one bit in a bitmask (a number where each bit is a flag). Roughly, there are lanes for single actions (click, key press), continuous input (scroll, pointer move), normal updates, transitions, Suspense retries and idle work.
 
-Bitmasks make batching cheap, and let React ask "is anything urgent waiting below here?" When urgent work arrives during a render, React drops the work-in-progress, does the urgent work, then starts the lower-priority render again with the new state.
+Bitmasks make batching cheap. They let React ask "is anything urgent waiting below here?" Urgent work may arrive during a render. Then React drops the work-in-progress and does the urgent work. Then it starts the lower-priority render again with the new state.
 
 ```mermaid
 flowchart TB
@@ -269,7 +269,7 @@ Keep the data that drives a transition in **one place**. Then test with a slowed
 
 Same type in the same position, or same key, means "update in place and keep state".
 
-The limits: state cannot move between parents, changing a wrapper creates the child again, components defined inside components are created again on every render, index keys put state on the wrong item, and some reorders move more DOM elements than needed.
+There are limits. State cannot move between parents. Changing a wrapper creates the child again. Components defined inside components are created again on every render. Index keys put state on the wrong item. Some reorders move more DOM elements than needed.
 
 **Full answer:**
 
@@ -396,7 +396,7 @@ On Vite 8, `@vitejs/plugin-react` v6 removed Babel. So PulseBoard turns on the c
 
 **Follow-up:** *After enabling it, Mihir's "refresh stats" effect stopped firing when Anushka changes the date range. Why?*
 
-**Answer:** The effect probably depended on an object that was **new on every render**. So it ran after every render, including the render after the date range changed. Now that object changes only when its real inputs change, and the date range was not one of them (the code read it from a ref or a changeable variable).
+**Answer:** The effect probably depended on an object that was **new on every render**. So it ran after every render, including the render after the date range changed. Now that object changes only when its real inputs change. The date range was not one of them (the code read it from a ref or a changeable variable).
 
 Make the dependency honest (`range.from`, `range.to`), or move the data loading into TanStack Query with the range in the key. The compiler showed a bug that was already there.
 
@@ -422,7 +422,7 @@ If INP does not change, say so. "1,200 manual memo calls deleted and one kind of
 
 The browser builds the screen from it without downloading Server Component code. `"use client"` marks where the browser's module tree starts, and everything that crosses this line must be serialisable (able to be sent as data).
 
-`await` calls inside one another create server waterfalls. In Next.js 16 with Cache Components, you turn caching on yourself: `"use cache"` with `cacheLife` and tags, `cache()` for one request, a prerendered shell, the router cache and the CDN.
+`await` calls inside one another create server waterfalls. In Next.js 16 with Cache Components, you turn caching on yourself. Use `"use cache"` with `cacheLife` and tags, and `cache()` for one request. You also have a prerendered shell, the router cache and the CDN.
 
 **Full answer:**
 
@@ -519,10 +519,10 @@ After a bio change, Parth's Server Action calls `updateTag` with the same tag, s
 
 **Short answer:** There are two problems.
 
-- **Your code:** every Server Function is a public HTTP address. So, inside the function, check sign-in, check permission, check input with a schema, limit the request rate, make writes safe to repeat, and return only what the caller may see.
+- **Your code:** every Server Function is a public HTTP address. So, inside the function, check sign-in and permission, and check input with a schema. Limit the request rate and make writes safe to repeat. Return only what the caller may see.
 - **The platform:** React2Shell (CVE-2025-55182, 3 December 2025, CVSS 10.0) let anyone, without signing in, run code on the server. The hole was in React's own RSC packages and was reached through Server Function addresses. No checks in your code could stop it.
 
-The second problem needs **patch governance** (a process for updating fast): a list of your apps, an SBOM (a list of every package in a build), alerts, a target to patch and redeploy within hours, and WAF rules only as a short-term help.
+The second problem needs **patch governance** (a process for updating fast). You need a list of your apps, an SBOM (a list of every package in a build) and alerts. You need a target to patch and redeploy within hours. Use WAF rules only as a short-term help.
 
 **Full answer:**
 
@@ -705,7 +705,7 @@ Search engines index the shell. That is why you check that the page exists **bef
 
 **Follow-up:** *Why not prerender everything and fetch dynamic parts on the client?*
 
-**Answer:** This works, but it costs a second trip to the server after JavaScript loads (painful for Savita), sends the data-loading code to the browser and needs sign-in for the API in the browser. Partial prerendering fills the holes in the **same response**, close to the API.
+**Answer:** This works, but it has costs. It needs a second trip to the server after JavaScript loads (painful for Savita). It sends the data-loading code to the browser. It also needs sign-in for the API in the browser. Partial prerendering fills the holes in the **same response**, close to the API.
 
 PulseBoard is behind a login and needs no SEO, so loading data in the browser is still right there (Q48).
 
@@ -765,7 +765,7 @@ The reason: Next.js hybrid rendering on Static Web Apps is still in preview, wit
 ```
 
 **What great candidates add:**
-- **Using one method everywhere also has a cost.** Two rendering models are fine, because the design system, API client, schemas, query keys and lint rules are shared in the monorepo.
+- **Using one method everywhere also has a cost.** Two rendering models are fine. This is because the monorepo shares the design system, API client, schemas, query keys and lint rules.
 - If PulseBoard ever needs public pages, they become Next.js routes. The dashboard does not move.
 - SSR for millions of visitors who are not signed in means a big server bill. A prerendered shell keeps most of it cheap.
 
@@ -780,7 +780,7 @@ The reason: Next.js hybrid rendering on Static Web Apps is still in preview, wit
 
 **Follow-up:** *PulseBoard's first load takes 4 seconds on a creator's old laptop. Move to SSR?*
 
-**Answer:** Measure first. It is almost always JavaScript size plus a request waterfall. These fix it much more cheaply than new servers and new ways for attackers to get in: split code by route, load route data at the same time as code (router loaders) and make the first chunk smaller.
+**Answer:** Measure first. It is almost always JavaScript size plus a request waterfall. Fix these much more cheaply than with new servers and new ways for attackers to get in. Split code by route. Load route data at the same time as code (router loaders). Make the first chunk smaller.
 
 **Follow-up:** *Could you use RSC without SSR?*
 
@@ -1050,7 +1050,7 @@ new Intl.NumberFormat("hi-IN", { style: "currency", currency: "INR" }).format(12
 | Fallback | `es-MX` → `es` → `en` | Partly translated pages still make sense |
 | Layout and fonts | CSS logical properties, `dir` on `html`; split fonts with `unicode-range` | Right-to-left later without a rewrite. Savita does not download huge Chinese, Japanese and Korean fonts |
 
-Safety checks: pseudo-localisation in CI (fake translations with accents and 30–40% longer text), a count of missing keys for each language in real-user data, and help for translators through `description` and screenshots.
+There are three safety checks. Run pseudo-localisation in CI (fake translations with accents and 30–40% longer text). Count missing keys for each language in real-user data. Help translators with `description` and screenshots.
 
 **What great candidates add:**
 - **Hydration safety:** server and browser format with the same language **and time zone**, passed in openly. A plain `toLocaleString()` uses the server's language on the server and the device's language in the browser.
@@ -1080,9 +1080,11 @@ Safety checks: pseudo-localisation in CI (fake translations with accents and 30�
 
 > **The idea:** The real question is which problem you're solving. Separate releases at runtime cost a lot, so choose them only when teams cannot share a release.
 
-**Short answer:** For PulseStream, use a **monorepo modular monolith**: pnpm workspaces with Turborepo or Nx, one package per feature with enforced boundaries, CODEOWNERS, CI that runs only what changed with a remote cache, and feature flags, so that deploy and release are separate.
+**Short answer:** For PulseStream, use a **monorepo modular monolith**. Use pnpm workspaces with Turborepo or Nx, and one package per feature with enforced boundaries. Add CODEOWNERS, CI that runs only what changed with a remote cache, and feature flags. Then deploy and release are separate.
 
-Micro-frontends (Module Federation) give you **separate deploys at runtime**. You pay with: one shared React, keeping versions the same, failures that appear only when parts join, duplicated code and harder testing. They are worth it when teams really cannot share one release: a company you bought, a different framework, an old app that you are replacing, or dozens of teams.
+Micro-frontends (Module Federation) give you **separate deploys at runtime**. You pay a price. You need one shared React and must keep versions the same. Some failures appear only when parts join. You get duplicated code and harder testing.
+
+They are worth it when teams really cannot share one release. Examples are a company you bought, a different framework, an old app that you are replacing, or dozens of teams.
 
 **Full answer:**
 
@@ -1146,7 +1148,7 @@ The only split similar to a micro-frontend was the old CRA admin during its move
 
 **Follow-up:** *How do you stop shared packages becoming a dumping ground?*
 
-**Answer:** Each shared package has an owner team, a public API exported only through `index.ts` (enforced by lint), and a "rule of two": code becomes shared when two users need it, with docs and tests. Review every quarter, and delete what nobody imports.
+**Answer:** Each shared package has an owner team. It has a public API exported only through `index.ts` (enforced by lint). It has a "rule of two": code becomes shared when two users need it, with docs and tests. Review every quarter, and delete what nobody imports.
 
 ---
 
@@ -1399,7 +1401,7 @@ Vite also fires a `vite:preloadError` event when a dynamic import fails. PulseBo
 On the server side ([Deployments](#services-deployments)):
 
 - PulseStream Web deploys to an **App Service staging slot**, warms up, runs basic tests and swaps. Or it moves **Container Apps revisions** 5% → 25% → 100%, comparing errors and INP by version.
-- PulseBoard deploys to Static Web Apps in one step. Hashed assets are also kept in storage behind Front Door, so the chunks of build 41 live longer than build 42's release (check how your host treats old files).
+- PulseBoard deploys to Static Web Apps in one step. Hashed assets are also kept in storage behind Front Door. So the chunks of build 41 live longer than build 42's release (check how your host treats old files).
 - Before big Drops, the team agrees with Ishaan on a period with no deploys.
 
 **What great candidates add:**
@@ -1487,7 +1489,7 @@ Class components **still work in React 19**. So the goal is not to convert all o
 | `shouldComponentUpdate` | `memo`, or the React Compiler | Custom comparisons that hide bugs |
 | `componentDidCatch` | **No hook equivalent** | Keep a class error boundary |
 
-The rule that avoids a feature stop: **new code is modern; old code becomes modern when someone touches it or when it has high priority.** Each step goes to a preview environment, then an internal ring, then everyone, while feature teams keep merging.
+There is a rule that avoids a feature stop: **new code is modern; old code becomes modern when someone touches it or when it has high priority.** Each step goes to a preview environment, then an internal ring, then everyone. Feature teams keep merging.
 
 **What great candidates add:**
 - **Do not combine migrations.** CRA → Vite, 18 → 19, classes → hooks and Pages → App Router are four projects. If you combine them, every bug has four possible causes.
@@ -1544,7 +1546,7 @@ What changes in real code:
 - `propTypes` and `defaultProps` on function components, string refs, legacy context and `ReactDOM.render`/`hydrate` are removed;
 - `react-test-renderer` is deprecated;
 - errors caught by boundaries are no longer thrown again, and new root options report them;
-- TypeScript types are stricter (for example, `useRef` needs an argument, and ref callbacks that return a value by accident are reported, because callbacks can now return a cleanup).
+- TypeScript types are stricter. For example, `useRef` needs an argument. Ref callbacks that return a value by accident are reported, because callbacks can now return a cleanup.
 
 Check the upgrade guide for the full list.
 
@@ -1632,7 +1634,7 @@ The interviewer is testing if you can run a **decision**. Describe the case: int
 - it is a separate programme in the organisation that shares no code;
 - there is already a lot of Angular code to build on ([the Angular track](#ng-story) shows a well-run Angular platform).
 
-If it is really close, build the same small piece in both for two weeks (a complex form, a table with pages, a process with permissions, two languages) and score it with the table.
+If it is really close, build the same small piece in both for two weeks. Use a complex form, a table with pages, a process with permissions and two languages. Then score it with the table.
 
 **What great candidates add:**
 - **Total cost over five years**: upgrades, patching, hiring, training new people, design-system work.

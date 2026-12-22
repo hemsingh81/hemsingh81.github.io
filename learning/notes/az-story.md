@@ -422,7 +422,7 @@ Three rules hold this design together. [Chapter 3](#az-hub-spoke) explains each 
 When does AetherCorp choose **Virtual WAN** (a hub that Microsoft manages) instead? Chapter 3 answers that fully. In short:
 
 - AetherCorp has one hub region, one datacentre and about twelve spokes. For this, a hub you manage yourself is simpler and cheaper.
-- Virtual WAN is worth it with many branch offices, several hub regions, and a need for every site to reach every other with routing intent (central routing rules).
+- Virtual WAN is worth it with many branch offices and several hub regions. It also needs a need for every site to reach every other with routing intent (central routing rules).
 
 ### Hybrid DNS: one name, two answers
 
@@ -474,7 +474,7 @@ sequenceDiagram
 
 > **Watch out!** A private endpoint without the right DNS is worse than no private endpoint. You then turn off public network access. Every client that still gets the public IP breaks. Design DNS **before** you create the first private endpoint, not after the first outage.
 
-> 🔗 **Workload deep dive:** [System Design · Ch 1 · DNS: the internet's phone book](#sd-networking/h-dns-the-internet-s-phone-book) explains how DNS works in general, from resolvers that look names up to TTLs (how long an answer is kept). This track adds the Azure split-horizon design (different answers for inside and outside): private DNS zones, `168.63.129.16`, DNS Private Resolver and conditional forwarding from on-premises.
+> 🔗 **Workload deep dive:** [System Design · Ch 1 · DNS: the internet's phone book](#sd-networking/h-dns-the-internet-s-phone-book) explains how DNS works in general. It goes from resolvers that look names up to TTLs (how long an answer is kept). This track adds the Azure split-horizon design (different answers for inside and outside). This covers private DNS zones, `168.63.129.16`, DNS Private Resolver and conditional forwarding from on-premises.
 
 ### Resilience and cost at a glance
 
@@ -628,7 +628,7 @@ This track teaches infrastructure. This section shows where to read about the ap
 > [!NOTE]
 > The pound amounts and incidents are made-up examples. Check current limits and versions on Microsoft Learn.
 
-This track has one main rule: **infrastructure here, applications there**. The rest of the site already teaches a lot of Azure for applications. For example, it shows how SwiftBite's small services use managed identities (sign-in without passwords), how PulseStream switches between regions, and how NexusCommerce uses deployment stamps (repeatable copies of a system).
+This track has one main rule: **infrastructure here, applications there**. The rest of the site already teaches a lot of Azure for applications. For example, SwiftBite's small services use managed identities (sign-in without passwords). PulseStream switches between regions. NexusCommerce uses deployment stamps (repeatable copies of a system).
 
 This track does not repeat them. When a chapter touches one of these topics, it does three things:
 
@@ -636,9 +636,9 @@ This track does not repeat them. When a chapter touches one of these topics, it 
 2. It does not teach the application part again.
 3. It links to the exact section, like this:
 
-> 🔗 **Workload deep dive:** [Services · Ch 8 · The decision tree](#services-compute/h-the-decision-tree) explains how to choose between App Service, Functions, Container Apps and AKS (Azure's Kubernetes) for a service. This track adds the landing zone where those platforms run: the spoke, its private endpoints and its rules.
+> 🔗 **Workload deep dive:** [Services · Ch 8 · The decision tree](#services-compute/h-the-decision-tree) explains how to choose a compute option for a service. The options are App Service, Functions, Container Apps and AKS (Azure's Kubernetes). This track adds the landing zone where those platforms run: the spoke, its private endpoints and its rules.
 
-The Enterprise Architecture track is a special case. It explains **why** a company needs governance as code (rules written as code) and FinOps (managing cloud cost together): the way of working, the review boards, the business reasons. This track shows **how**: the management groups, the policy definitions, the budgets as code.
+The Enterprise Architecture track is a special case. It explains **why** a company needs governance as code (rules written as code) and FinOps (managing cloud cost together). It covers the way of working, the review boards and the business reasons. This track shows **how**: the management groups, the policy definitions, the budgets as code.
 
 This is how the tracks connect:
 

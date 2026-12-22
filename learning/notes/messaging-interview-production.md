@@ -278,7 +278,7 @@ There are other forms:
 - "We wrap the publish in a retry loop."
 
 **Follow-up:** "What happens if your outbox relay crashes right after publishing to Service Bus, before marking the row as sent?"
-**Answer:** After restarting, it sees the row as unsent and publishes it again: a duplicate. Two layers stop it. If duplicate detection is on and the second send is inside the time window, Service Bus drops it with no error, because the `MessageId` is the same. If not, the consumer's idempotency check catches it. Never mark the row as sent **before** publishing. That is at-most-once, and a crash then loses the message for ever.
+**Answer:** After restarting, it sees the row as unsent and publishes it again: a duplicate. Two layers stop it. Say duplicate detection is on and the second send is inside the time window. Then Service Bus drops it with no error, because the `MessageId` is the same. If not, the consumer's idempotency check catches it. Never mark the row as sent **before** publishing. That is at-most-once, and a crash then loses the message for ever.
 
 **Follow-up:** "Two relay instances run at the same time. What breaks?"
 **Answer:** If they do not coordinate, both read the same rows. This gives duplicates, and messages may be published in the wrong order. There are three solutions:
@@ -328,7 +328,7 @@ resource ordersQueue 'Microsoft.ServiceBus/namespaces/queues@2022-10-01-preview'
 ```
 
 **How the others compare:**
-- Kafka's **idempotent producer** uses a producer ID and sequence numbers per partition to drop repeated batches in one producer session (and across restarts if you use a transactional ID).
+- Kafka's **idempotent producer** uses a producer ID and sequence numbers per partition. With these, it drops repeated batches in one producer session (and across restarts if you use a transactional ID).
 - RabbitMQ has nothing built in. Remove duplicates in the consumer.
 
 **What great candidates add:**
@@ -653,7 +653,7 @@ Newer SDK versions can also tell your handler when its lock is lost, so it can s
 The invoice PDF crisis in [Chapter 4](#messaging-service-bus) was exactly this problem. Making a PDF took longer than the lock, with a prefetch of 50, so the same invoice was made three or four times.
 
 **What great candidates add:**
-- Lost locks are often a **sign** that the client is short of resources: containers limited in CPU, blocking code that uses up all threads, or too much work at once.
+- Lost locks are often a **sign** that the client is short of resources. Examples are containers limited in CPU, blocking code that uses up all threads, or too much work at once.
 - Do not retry `Complete` after a lost lock. The message belongs to someone else now.
 
 **Red flags:**
@@ -742,7 +742,7 @@ flowchart LR
 **Answer:** No. It is fixed when the queue is created. Create a new queue with sessions, point producers at it, empty the old one, and then move the consumers over.
 
 **Follow-up:** "What would you use session state for?"
-**Answer:** For small progress data per session, such as the last applied sequence number or the current step of an order process. One use is putting messages back in order. If message 5 arrives before 4, defer 5, save its sequence number in session state, and get it after 4 is processed.
+**Answer:** For small progress data per session. Examples are the last applied sequence number or the current step of an order process. One use is putting messages back in order. Say message 5 arrives before 4. Defer 5 and save its sequence number in session state. Get it after 4 is processed.
 
 ---
 
@@ -917,7 +917,7 @@ catch (Exception ex)
 - Catching every error and abandoning.
 
 **Follow-up:** "Why does the scheduled retry get a new `MessageId`?"
-**Answer:** If duplicate detection is on, a copy with the original `MessageId` sent inside the window is dropped with no error. So the retry would disappear. Give the copy a new ID made from the old one. Make consumers remove duplicates using a business key inside the message (such as `QC-20417:PaymentRequested`), not only the broker's `MessageId`.
+**Answer:** Say duplicate detection is on. A copy with the original `MessageId`, sent inside the window, is dropped with no error. So the retry would disappear. Give the copy a new ID made from the old one. Make consumers remove duplicates using a business key inside the message (such as `QC-20417:PaymentRequested`). Do not use only the broker's `MessageId`.
 
 **Follow-up:** "PayGate is down for 20 minutes and every payment message fails. Is that poison?"
 **Answer:** No, a dependency is down. A circuit breaker (a switch that stops calls after many failures) should open and **pause reading messages** (stop the processor, or stop polling). Otherwise you use up retries and fill the DLQ. Start again when a test call (a half-open probe) succeeds. Meanwhile the messages wait safely in the queue.
@@ -998,7 +998,7 @@ while (replayed < limit)
 2. Move its offsets back with `kafka-consumer-groups.sh --reset-offsets --to-datetime ... --execute`.
 3. Start the members again. Consumers must be idempotent.
 
-A safer way is often this: start a **new** consumer group that builds a fresh read model (a copy of the data for reading) next to the old one. Compare them, then switch.
+A safer way is often this. Start a **new** consumer group that builds a fresh read model (a copy of the data for reading) next to the old one. Compare them, then switch.
 
 ---
 
@@ -1061,7 +1061,7 @@ flowchart LR
 > **The idea:** Choose by the kind of work. Business commands and large event streams need different things.
 
 **Short answer:**
-- **Service Bus** for business processes on Azure: commands, sessions, scheduling, TTL per message, a built-in DLQ, transactions and broker filters, at medium traffic, with no brokers to run.
+- **Service Bus** is for business processes on Azure. It offers commands, sessions, scheduling, TTL per message, a built-in DLQ, transactions and broker filters. Use it at medium traffic, with no brokers to run.
 - **Kafka or Event Hubs** for very busy streams, many readers and replay.
 
 Many platforms correctly use both.
@@ -1076,7 +1076,7 @@ Many platforms correctly use both.
 | Change data capture from databases | **Kafka or Event Hubs** | Logs suit CDC naturally |
 | NorthStar warehouse routing | **RabbitMQ today, Service Bus later** | Rich routing; moved in [Chapter 10](#messaging-schemas) |
 
-One thing rules Service Bus out, so say it first: if anyone says "we might want to process these events again later", Service Bus alone is not enough, because completed messages are deleted.
+One thing rules Service Bus out, so say it first. If anyone says "we might want to process these events again later", Service Bus alone is not enough. This is because completed messages are deleted.
 
 Kafka on Azure comes in three forms:
 
@@ -1108,7 +1108,7 @@ Kafka on Azure comes in three forms:
 
 > **The idea:** Old and new programs read the same messages. So a change must not break anyone who hasn't updated yet.
 
-**Short answer:** Only add fields, and make them optional. Never rename, remove or reuse a field in place. Put a version number in the message, use a schema registry (a store of message shapes) where you have one, and run breaking changes as separate v1 and v2 streams side by side.
+**Short answer:** Only add fields, and make them optional. Never rename, remove or reuse a field in place. Put a version number in the message. Use a schema registry (a store of message shapes) where you have one. Run breaking changes as separate v1 and v2 streams side by side.
 
 **Full answer:**
 
@@ -1329,7 +1329,7 @@ Dapr is built into Azure Container Apps, and there is a Dapr extension for AKS. 
 **Answer:** No. A new one is created on each publish. So when your app retries a publish, the duplicate gets a new ID. Put your own deterministic key inside the data.
 
 **Follow-up:** "You're on Kafka through Dapr and need to replay from yesterday."
-**Answer:** You would have to stop the sidecars and change the offsets of Dapr's consumer group outside Dapr. That is exactly going around the common interface. If a service needs replay often, read from Kafka directly.
+**Answer:** You would have to stop the sidecars. Then you change the offsets of Dapr's consumer group outside Dapr. That is exactly going around the common interface. If a service needs replay often, read from Kafka directly.
 
 ---
 
@@ -1430,7 +1430,7 @@ On QuickCart's fourth Black Friday, scaling only after the load arrived was too 
 - A `maxReplicaCount` of 1,000 with no thought for the database.
 
 **Follow-up:** "KEDA scaled the Kafka consumer to 30 pods, but the topic has 12 partitions."
-**Answer:** By default, the Kafka scaler does not go above the partition count, exactly because the extra pods would do nothing. If someone changed that, 18 pods are doing nothing, and every scaling step causes a rebalance. Scale in bigger steps and use cooperative assignment.
+**Answer:** By default, the Kafka scaler does not go above the partition count, exactly because the extra pods would do nothing. Someone may have changed that. Then 18 pods are doing nothing, and every scaling step causes a rebalance. Scale in bigger steps and use cooperative assignment.
 
 **Follow-up:** "Scale-in killed pods mid-message, and customers got duplicate emails. Fix it."
 **Answer:** Handle shutdown properly. On SIGTERM:

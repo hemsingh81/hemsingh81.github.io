@@ -1312,5 +1312,8 @@ Fixed logical partitions plus a directory. Then resharding means moving whole pa
 - Microsoft Learn: "Read queries on replicas (read scale-out)"; "Hyperscale secondary replicas" (HA and named replicas); "Active geo-replication"; "Failover groups overview".
 - Microsoft Learn: "Elastic Database client library" and "Shard map management" for Azure SQL Database.
 - Microsoft Learn: "Read replicas in Azure Database for PostgreSQL flexible server"; "Elastic clusters in Azure Database for PostgreSQL" (check current status).
-- Microsoft Learn: "Partitioning and horizontal scaling in Azure Cosmos DB"; "Hierarchical partition keys"; "Consistency levels in Azure Cosmos DB" (session tokens); "Service quotas" (per-partition limits); "Diagnose and troubleshoot hot partitions".
+- Microsoft Learn:
+  "Partitioning and horizontal scaling in Azure Cosmos DB"; "Hierarchical partition keys";
+  "Consistency levels in Azure Cosmos DB" (session tokens); "Service quotas" (per-partition limits);
+  "Diagnose and troubleshoot hot partitions".
 - Azure Architecture Center: "Sharding pattern"; "Data partitioning guidance"; "Data partitioning strategies".

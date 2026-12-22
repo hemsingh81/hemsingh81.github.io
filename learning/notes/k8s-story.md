@@ -607,7 +607,7 @@ This track has one main rule. **Explain what Kubernetes does once, here. Link to
 2. It gives a summary of one or two sentences, not a second lesson.
 3. It adds a box that links to the exact section, like this:
 
-> 🔗 **Deep dive:** How a workload outside Azure swaps its own token for an Entra token is taught in [Security Ch 4 · Workload identity federation: trust a token from somewhere else](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else).
+> 🔗 **Deep dive:** A workload outside Azure can swap its own token for an Entra token. This is taught in [Security Ch 4 · Workload identity federation: trust a token from somewhere else](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else).
 
 Here's which tracks feed which parts of this one:
 

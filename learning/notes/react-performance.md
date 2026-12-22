@@ -281,7 +281,7 @@ None of them shows the count. Instead, move the counter into a small `ViewerBadg
 
 Yes. It has no props, but its parent rendered, and that is reason 2. React cannot know that `ProductGrid` does not care about `likes`.
 
-You have to do one of these: skip it with `memo`, let the compiler cache the element, or change the structure so `ProductGrid` is not a child of the component that owns `likes` (section 5).
+You have to do one of these. Skip it with `memo`, or let the compiler cache the element. Or change the structure so `ProductGrid` is not a child of the component that owns `likes` (section 5).
 
 </details>
 
@@ -374,7 +374,7 @@ In these cases they only add cost:
 
 - **A custom `arePropsEqual`** (your own compare function for `memo`) that ignores a function prop keeps an old function. The row then reports the wrong message. If you write one, compare every prop the component uses.
 - **Strict Mode runs the `useMemo` calculation twice in development.** This finds impure code (code that changes things outside itself). A calculation that logs, changes data or fetches will do it twice. The bug is in your code, not in the tool.
-- **`memo` does not help a component that reads a fast-changing context.** Split the context, or move the read lower ([Ch 7 · Memoising the value, and what the React Compiler changes](#react-context-state/h-5-memoising-the-value-and-what-the-react-compiler-changes)).
+- **`memo` does not help a component that reads a fast-changing context.** Split the context, or move the read lower. See [Ch 7 · Memoising the value, and what the React Compiler changes](#react-context-state/h-5-memoising-the-value-and-what-the-react-compiler-changes).
 
 ### 4. The React Compiler 1.0: memoisation you don't write
 
@@ -2015,7 +2015,7 @@ export function useSalesBuckets(orders: readonly OrderEvent[], bucketMs: number)
 
 These stories show that a speed change can also change behaviour. Test what users see, not only the numbers.
 
-> **Production war story:** **The video that kept playing sound.** Weeks after the team added `<Activity>` to the Drop page, users reported: "I can hear Anushka's video while I read the About tab." The ClipKit player ([Chapter 4](#react-refs)) was inside a hidden Activity. CSS `display: none` hid the `<video>` element, but nothing told it to pause. The player's effect only *created* the player and never cleaned up. Mihir added a cleanup that calls `player.pause()`. Hidden Activities clean up their effects, so the video now pauses when hidden and can continue when visible. Lesson: hiding is not stopping. Effects need a real cleanup.
+> **Production war story:** **The video that kept playing sound.** The team added `<Activity>` to the Drop page. Weeks later, users reported: "I can hear Anushka's video while I read the About tab." The ClipKit player ([Chapter 4](#react-refs)) was inside a hidden Activity. CSS `display: none` hid the `<video>` element, but nothing told it to pause. The player's effect only *created* the player and never cleaned up. Mihir added a cleanup that calls `player.pause()`. Hidden Activities clean up their effects. So the video now pauses when hidden and can continue when visible. Lesson: hiding is not stopping. Effects need a real cleanup.
 
 > **Production war story:** **The problem that existed only in development** (a well-known public pattern). Teams often profile in development and find a component that takes 40 ms. They spend a week improving it. Then they find that it took only 4 ms in production. Development builds have extra checks, and in Strict Mode they render components twice. Use development profiles to find which parts are *slower than others*. Confirm with a production build and field data before you spend much effort.
 
@@ -2029,7 +2029,7 @@ These questions are popular for senior roles. Practise explaining the reason beh
 There are three reasons: its own state changed, its parent re-rendered, or a context it reads changed. "Props changed" is not a separate reason. Props change only because the parent rendered. The child renders even with the same props, unless `memo` or the compiler lets React skip it. More in [Tier 2](#react-interview-tier2).
 
 **Q: When does `useCallback` actually improve performance?**
-It helps in three cases: the function goes to a memoised child (so `memo` can work), it is an effect dependency, or it goes into a context value. By itself it makes nothing faster. It only keeps the same function object. With the React Compiler, new code rarely needs it. See [Tier 1](#react-interview-tier1).
+It helps in three cases. The function goes to a memoised child (so `memo` can work). It is an effect dependency. Or it goes into a context value. By itself it makes nothing faster. It only keeps the same function object. With the React Compiler, new code rarely needs it. See [Tier 1](#react-interview-tier1).
 
 **Q: What's the difference between `useTransition` and `useDeferredValue`, and how is either different from debouncing?**
 `useTransition` marks a state update that you control as not urgent. `useDeferredValue` lets a value that you receive update later. Both render in the background, can be interrupted, and have no fixed delay, so they adjust to the device. A debounce waits a fixed time and does not make rendering interruptible. Use it for network calls.

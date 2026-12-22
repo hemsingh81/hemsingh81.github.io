@@ -356,7 +356,7 @@ It has an `Edm.GeographyPoint` field for `location`, plus `name` and `category` 
 
 This step shows the two kinds of data going to two different stores.
 
-**The everyday analogy:** a railway station has a printed timetable (rarely changes, must be right) and a live tracker for each train (changes all the time, fine to lose for a minute). Nobody prints the tracker or puts the timetable on GPS. Places are the timetable. Sellers are the tracker.
+**The everyday analogy:** a railway station has a printed timetable (rarely changes, must be right). It also has a live tracker for each train (changes all the time, fine to lose for a minute). Nobody prints the tracker or puts the timetable on GPS. Places are the timetable. Sellers are the tracker.
 
 ```mermaid
 flowchart TB
@@ -700,7 +700,7 @@ At 21,000 QPS, many queries are **almost the same**. Thousands of people around 
 1. Snap the user's location to a **precision-6 cell** (about 1.2 km × 0.6 km).
 2. Build a cache key from the **cell, the filters and the radius group** (500 m / 1 km / 3 km / 10 km): `near:v3:tek92e:popup:open:3km`.
 3. If the key is not in the cache (a miss), compute the result for the **cell centre**. Use the asked radius + half the cell's diagonal (corner-to-corner length). This set covers anyone standing anywhere in the cell. Store the top 200 candidates with their coordinates, **TTL 60 seconds** for static places.
-4. If the key is there (a hit), **rank again for each user**: compute exact distances from the user's real position to those 200 candidates (cheap, in memory), remove anything beyond their radius, and return the top 50.
+4. If the key is there (a hit), **rank again for each user**. Compute exact distances from the user's real position to those 200 candidates (cheap, in memory). Remove anything beyond their radius, and return the top 50.
 5. **Live sellers are not cached like this.** They are read fresh from Redis GEO each time (it is already in memory and fast), then added.
 6. **Clear the cache** by cell when a place in that cell changes: the change feed handler deletes `near:*:{cell}:*` for the cell and its neighbours. Or just wait for the 60-second TTL, if data one minute old is fine.
 
@@ -769,7 +769,7 @@ Live sellers are the opposite of static places in almost every way.
 **The algorithm in plain English** (the seller's phone):
 
 1. While live, read the position every 5 seconds.
-2. **Send only if** at least 15 seconds have passed since the last send **and** the seller moved more than 50 metres, **or** 60 seconds have passed (a heartbeat, meaning "I am still here"). A stall that does not move sends one heartbeat a minute, not 12 updates.
+2. **Send only if** at least 15 seconds have passed since the last send **and** the seller moved more than 50 metres. **Or** send if 60 seconds have passed (a heartbeat, meaning "I am still here"). A stall that does not move sends one heartbeat a minute, not 12 updates.
 3. Include the accuracy (in metres) and a timestamp. The server drops positions with very poor accuracy, or older than the last one it accepted (arrived out of order).
 
 **The server, for each update:**

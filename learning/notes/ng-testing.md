@@ -58,7 +58,7 @@ A broken coupon box gets past a large test set. The review asks what those tests
 
 It is year 3, a grey Tuesday afternoon. The Checkout corner smells of reheated biryani, and people are nervous because it is release week. Yash Saxena watches the CI circle next to his pull request turn green.
 
-"Ship it?" he asks (release it). Riya Malhotra is walking past with a mug and looks at the tick: "Two thousand four hundred tests say yes." Nobody knows that by evening, about 1,900 shoppers will be told that their good coupons are fake.
+"Ship it?" he asks (release it). Riya Malhotra is walking past with a mug and looks at the tick. "Two thousand four hundred tests say yes," she says. Nobody knows what will happen by evening. About 1,900 shoppers will be told that their good coupons are fake.
 
 The EU launch went well, and the Checkout team is cleaning up before the sale. One small pull request moves the coupon box in the order summary to the new design system components from [Chapter 13](#ng-a11y-i18n).
 
@@ -183,9 +183,9 @@ The example is not perfect: a building stays the same after the check, but your 
 
 Every test has two numbers. One is how much **confidence** it gives (would it catch a real bug that a user would meet?). The other is how much it **costs** (time to write, time to run, time to maintain, and how often it fails for no reason). The goal is the most confidence for each minute.
 
-One idea from the Testing Library project guides most good choices: the more a test is like the real use of your software, the more confidence it can give you. Shoppers do not call `couponApi.apply()`. They type in a box and press a button, and the browser sends JSON to a server.
+One idea from the Testing Library project guides most good choices. Make a test as much like the real use of your software as you can. Then it can give you more confidence. Shoppers do not call `couponApi.apply()`. They type in a box and press a button, and the browser sends JSON to a server.
 
-> **Aha!** A test that checks *how* the code works (which method was called with which values) breaks when you tidy the code, and passes when the code is wrong. A test that checks *what* the user sees, or *what goes over the network*, does the opposite. That is the whole lesson of the coupon incident.
+> **Aha!** Some tests check *how* the code works (which method was called with which values). Such a test breaks when you tidy the code, and passes when the code is wrong. Other tests check *what* the user sees, or *what goes over the network*. They do the opposite. That is the whole lesson of the coupon incident.
 
 **A worked example: three ways to protect the coupon field.** Here are three tests Aditi could write for the same feature. The run times are illustrative, but the pattern is real:
 
@@ -206,11 +206,11 @@ The middle row is the best deal. It gives nearly all the confidence of the brows
 **The everyday analogy:** a restaurant planning a new menu.
 
 - The pyramid says: taste every ingredient alone, many times.
-- The trophy says: check the menu for spelling (static), taste the tricky sauces alone (unit), mostly cook whole dishes and taste the plate (integration), and run one full evening before opening (E2E).
+- The trophy says: check the menu for spelling (static). Taste the tricky sauces alone (unit). Mostly cook whole dishes and taste the plate (integration). Run one full evening before opening (E2E).
 
 The example is not perfect: in a kitchen, cooking a whole dish is costly. In Angular, rendering a whole tree of components costs milliseconds. That is exactly why the shape changed.
 
-The classic **test pyramid** says: many unit tests at the bottom, fewer integration tests, very few screen tests at the top, because higher tests used to be slow and fragile. The **testing trophy** (made popular by Kent C. Dodds) changes the shape for modern frontends: a wide base of **static analysis** (checking code without running it), a small layer of unit tests, the **biggest layer of integration tests**, and a small top of E2E tests.
+The classic **test pyramid** says: many unit tests at the bottom, fewer integration tests, very few screen tests at the top. This is because higher tests used to be slow and fragile. The **testing trophy** (made popular by Kent C. Dodds) changes the shape for modern frontends. It has a wide base of **static analysis** (checking code without running it). Above that is a small layer of unit tests. Then comes the **biggest layer of integration tests**, and a small top of E2E tests.
 
 ```mermaid
 flowchart TB
@@ -315,7 +315,7 @@ For `@defer` blocks, TestBed can render each deferred state when you ask, with `
 | `jasmine.clock().tick(300)` or `fakeAsync` with `tick(300)` | `vi.useFakeTimers()` then `await vi.advanceTimersByTimeAsync(300)` |
 | `done` callbacks | `async` and `await` |
 
-**A worked example: the test that is in the wrong place.** Shreya's new order summary folds into an accordion (open and close panel) when it is narrower than 600 px. Yash's Vitest test renders it in a 500 px box and expects the accordion.
+**A worked example: the test that is in the wrong place.** Shreya's new order summary folds into an accordion (open and close panel). This happens when it is narrower than 600 px. Yash's Vitest test renders it in a 500 px box and expects the accordion.
 
 In jsdom every width is 0, so the component always thinks it is narrow. The test passes whatever the CSS says. He moves that one test to browser mode, where real Chromium does the layout. He keeps the other order summary tests in jsdom.
 
@@ -621,7 +621,7 @@ Accessibility checks run axe-core inside the same Playwright tests through `@axe
 
 The coupon bug was a **contract** bug: the frontend and backend disagreed about the shape of a request. Contract testing writes that agreement down and checks it. QuickCart uses the lightest method that would have caught the bug:
 
-1. **The API publishes its contract.** Recent ASP.NET Core versions can create an OpenAPI document (a description of every endpoint and data shape that a machine can read) during the build. Check Microsoft Learn for the setup in your .NET version. Vivek's pipeline publishes it as a versioned file.
+1. **The API publishes its contract.** Recent ASP.NET Core versions can create an OpenAPI document during the build. It describes every endpoint and data shape in a form a machine can read. Check Microsoft Learn for the setup in your .NET version. Vivek's pipeline publishes it as a versioned file.
 2. **The frontend makes its types from it.** A tool such as `openapi-typescript` turns the document into TypeScript types. Hand-written request types are banned. Now `{ couponCode: code }` does not compile.
 3. **The API checks for breaking changes.** A compare tool such as `oasdiff` compares the new document with the one in production. It fails Vivek's build if he removes or renames something the frontend may use. Check its docs for the exact flags.
 4. **Fakes follow the contract.** MSW handlers and test data use the generated types. So a fake cannot differ from the real API without a compile error.
@@ -681,7 +681,7 @@ The order matters: the cheapest and most likely to fail go first. A type error f
 - **A minimum, not a target**: about 70 to 80% line coverage overall, mostly to find folders with no tests. When a measure becomes a target, people cheat it (Goodhart's law), and `should create` tests are what cheating looks like.
 - **Coverage of changed lines** on pull requests: tests should run the new and changed code.
 - **Depth by risk**: checkout, payments, prices and login get the most integration tests, whatever the percentage says.
-- **Sometimes mutation testing** on critical modules: a tool (StrykerJS is a common choice; check its Vitest support) makes small changes to your code and checks that some test fails. A change that survives shows checks that do not really check.
+- **Sometimes mutation testing** on critical modules. A tool makes small changes to your code and checks that some test fails. (StrykerJS is a common choice; check its Vitest support.) If a change survives, your tests do not really check that code.
 
 **The everyday analogy:** airport security. Passports are checked first because it is quick and stops most problems. Only those who pass go on to the slower scanners.
 
@@ -1822,7 +1822,7 @@ describe('productResource', () => {
 
 ### 12. A contract-shaped network fake with MSW
 
-**Shape only — check the MSW docs for your version.** These handlers serve local development and the component gallery, and they check requests the way the real API does.
+**Shape only — check the MSW docs for your version.** These handlers serve local development and the component gallery. They check requests the way the real API does.
 
 **src/testing/msw/coupon-handlers.ts**
 
@@ -2189,7 +2189,7 @@ On the API side, Vivek's pipeline adds one step before release. It compares the 
 
 These incidents show tests that looked fine but protected nothing.
 
-> **Production war story:** *The fake that agreed with everyone.* The coupon incident in one sentence: a unit test faked `HttpClient`, checked that `post` was called with `{ couponCode }`, and was changed in the same commit as the bug.
+> **Production war story:** *The fake that agreed with everyone.* Here is the coupon incident in one sentence. A unit test faked `HttpClient` and checked that `post` was called with `{ couponCode }`. Someone changed that test in the same commit as the bug.
 >
 > **Lesson:** a test that repeats how the code works cannot catch wrong code. Put the source of truth outside your head: generated contract types, a fake server that checks like the real one, and a quick test against the real API.
 

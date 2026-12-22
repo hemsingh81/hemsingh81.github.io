@@ -288,7 +288,7 @@ With only a `dfs` endpoint, the Spark jobs work. The gateway still resolves `blo
 
 **Edge cases and exceptions:**
 
-- **A recreated endpoint gets a new IP.** If you delete and recreate the endpoint with a dynamic IP, any firewall rule or hand-made record with the old IP is out of date. Use fixed IPs, or zone groups and rules based on domain names.
+- **A recreated endpoint gets a new IP.** Say you delete and recreate the endpoint with a dynamic IP. Then any firewall rule or hand-made record with the old IP is out of date. Use fixed IPs, or zone groups and rules based on domain names.
 - **Pending looks like an outage.** A connection that waits for approval passes no traffic. It gives no error except a timeout. Check the connection state before you debug DNS.
 - **The target is deleted.** The endpoint goes to Disconnected but stays, and so does its record. Delete the endpoint too. Otherwise a later resource with the same name resolves to a dead IP.
 
@@ -701,7 +701,7 @@ flowchart LR
 Two details that both the exam and real life test:
 
 - **DINE runs after the resource provider succeeds.** Azure Policy checks `deployIfNotExists` only after the private endpoint exists, and the deployment then takes some time. So for seconds or minutes, the endpoint has no DNS record. A pipeline that deploys and then tests at once should wait for the zone group. Or it can create the zone group itself in IaC. The policy then finds it compliant and does nothing.
-- **The policy's identity needs rights on the zones.** The DINE assignment's managed identity needs a role that can write zone groups on the endpoint and records in the central zones. This is usually **Network Contributor** or **Private DNS Zone Contributor** on the zones' resource group. A missing role assignment is the most common reason why "the policy did nothing".
+- **The policy's identity needs rights on the zones.** The DINE assignment has a managed identity. It needs a role that can write zone groups on the endpoint and records in the central zones. This is usually **Network Contributor** or **Private DNS Zone Contributor** on the zones' resource group. A missing role assignment is the most common reason why "the policy did nothing".
 
 ALZ ships built-in and custom definitions for this pattern for dozens of services. Check the current ALZ library before you write your own for each service.
 
@@ -794,7 +794,7 @@ A few notes for particular services. Check all of them against current docs:
 
 **Edge cases and exceptions:**
 
-- **Tools that run outside your network.** A hosted build agent, an online reporting tool, a support engineer's laptop: each needs a private path or a written exception before the change.
+- **Tools that run outside your network.** Examples are a hosted build agent, an online reporting tool and a support engineer's laptop. Each needs a private path or a written exception before the change.
 - **An owner turns it back on.** Without a deny policy, a resource owner can turn public access on during an incident and forget it. The deny policy, with an exemption process, makes this visible.
 
 > 🔗 **Workload deep dive:** DNS caching and TTLs (how long an answer is kept) in clients can delay a change like this. Some runtimes keep answers far longer than the record's TTL. The System Design track covers this in [DNS TTL choices](#sd-networking/h-dns-ttl-choices). How resolvers and records work is in [DNS: the internet's phone book](#sd-networking/h-dns-the-internet-s-phone-book).

@@ -88,7 +88,7 @@ Try each drill yourself first. Then compare your answer with the solution.
 > [!TIP]
 > Say your plan before you type. Get the simple case working first, then improve it.
 
-Every solution uses Angular 22 defaults: standalone, OnPush by default, signals that work without Zone.js, `inject()`, built-in control flow and the v20+ file names (`product-search.ts`; older projects use `product-search.component.ts`).
+Every solution uses Angular 22 defaults. These are standalone, OnPush by default, signals that work without Zone.js, `inject()` and built-in control flow. They also use the v20+ file names (`product-search.ts`; older projects use `product-search.component.ts`).
 
 ### Drill 1 · A debounced typeahead with cancellation
 
@@ -438,7 +438,7 @@ export class MoneyField implements FormValueControl<number | null> {
 }
 ```
 
-Usage with Signal Forms: `form(signal({ price: null as number | null }), (p) => { required(p.price, { message: 'Enter a price' }); })` and `<qc-money-field label="Price" [formField]="f.price" />`, importing `FormField`.
+To use it with Signal Forms, write `form(signal({ price: null as number | null }), (p) => { required(p.price, { message: 'Enter a price' }); })`. Then add `<qc-money-field label="Price" [formField]="f.price" />`, and import `FormField`.
 
 **What great candidates add:**
 - Not every currency has two decimals. Read the number of decimals from `Intl.NumberFormat(...).resolvedOptions().maximumFractionDigits` with `style: 'currency'`.
@@ -740,7 +740,7 @@ The order timeline is a heavy chart, so `@defer` loads its code only when someon
 
 **Follow-up:** *Screen-reader users and Ctrl+F can't find rows that aren't rendered. Is that acceptable?*
 
-**Answer:** It is the cost of virtual scrolling, so make up for it: a real filter box, `aria-rowcount` and `aria-rowindex` so screen readers know the position, and an export for "I need everything". Say this out loud; interviewers listen for it.
+**Answer:** It is the cost of virtual scrolling, so make up for it. Add a real filter box. Add `aria-rowcount` and `aria-rowindex` so screen readers know the position. Add an export for "I need everything". Say this out loud; interviewers listen for it.
 
 ---
 
@@ -1175,7 +1175,7 @@ If you must measure the DOM first, do it in `afterNextRender` and write a signal
 **Diagnosis steps:**
 1. The error names the component and shows the expected and real node. Start there.
 2. View the page source (the server HTML) and compare it with the live DOM in Elements.
-3. Usual causes: invalid nesting that the browser "fixes" (a `<div>` inside a `<p>`), dates formatted in different time zones on server and browser, `Math.random()` IDs, content for one user, direct `document` access, and an edge HTML optimiser that removes the comment nodes that hydration needs.
+3. Usual causes: invalid nesting that the browser "fixes" (a `<div>` inside a `<p>`), and dates formatted in different time zones on server and browser. Also `Math.random()` IDs, content for one user and direct `document` access. Also an edge HTML optimiser that removes the comment nodes that hydration needs.
 
 **Fix:**
 
@@ -1284,7 +1284,7 @@ Do not rely on a global opt-out. Check the v22 update guide, and report it to th
 
 **Symptoms:** After going zoneless, some storefront routes take too long on the server. Front Door returns a gateway timeout after 30 seconds, and the SSR logs show renders that never finish. Other routes are fine.
 
-**Short answer:** Without Zone.js, the server decides that the page is ready when Angular's **pending tasks** are done. Something on those routes starts async work that never ends: a live stock stream, an `rxResource` stream, a `pendingUntilEvent()` on an endless observable, or a `PendingTasks` entry that is never removed.
+**Short answer:** Without Zone.js, the server decides that the page is ready when Angular's **pending tasks** are done. Something on those routes starts async work that never ends. It can be a live stock stream, an `rxResource` stream, or a `pendingUntilEvent()` on an endless observable. It can also be a `PendingTasks` entry that is never removed.
 
 **Diagnosis steps:**
 1. Narrow it down: which routes hang? Which components do they share?
@@ -1358,7 +1358,7 @@ flowchart LR
   RM --> SNAP
 ```
 
-**Requirements I would confirm:** can staff act on orders (I assume yes, with normal HTTP calls), how old the data may be (I assume 2 seconds), and which browsers (managed Chrome).
+**Requirements I would confirm:** can staff act on orders (I assume yes, with normal HTTP calls)? How old may the data be (I assume 2 seconds)? Which browsers do they use (managed Chrome)?
 
 **Data and state:** Each event has `seq` (sequence number), `orderId`, `status`, `totalMinor`, `warehouse` and `at`. The store holds a `ReadonlyMap` of order summaries and `lastSeq`. Keep server state (orders) and browser state (filters, chosen widget layout in the URL and local storage) separate.
 
@@ -1455,9 +1455,9 @@ export const serverRoutes: ServerRoute[] = [
 The buy box and reviews are in the server HTML (good for SEO) but cost no JavaScript until needed. Event replay keeps an early tap on **Add to cart**. Recommendations are personal, so the server renders only the placeholder (with a fixed height, so the layout does not jump), and the browser fills it.
 
 **Cross-cutting:**
-- **SEO:** real HTML from the server, `Title` and `Meta` for title, description and Open Graph tags (link previews), a canonical URL (the main address), `hreflang` for EU locales, Product structured data, and a real 404 status for missing products (check the SSR guide for how your version sets the response status).
-- **Core Web Vitals** (good at the 75th percentile: LCP within 2.5 s, INP within 200 ms, CLS within 0.1): `NgOptimizedImage` with `priority` for the LCP image, HTML from the edge, critical CSS in the page, images and placeholders with fixed sizes for CLS, and incremental hydration for INP.
-- **Traffic:** anonymous HTML cached briefly per locale at the edge, origin autoscaling and warm-up before midnight, a load test at three times the forecast, and App Configuration flags to switch off reviews and recommendations if the origin struggles. Checkout capacity is the backend's job ([flash sale case study](#sd-case-flash-sale)).
+- **SEO:** send real HTML from the server. Use `Title` and `Meta` for title, description and Open Graph tags (link previews). Add a canonical URL (the main address), `hreflang` for EU locales and Product structured data. Return a real 404 status for missing products (check the SSR guide for how your version sets the response status).
+- **Core Web Vitals** are good at the 75th percentile when LCP is within 2.5 s, INP within 200 ms and CLS within 0.1. Use `NgOptimizedImage` with `priority` for the LCP image. Use HTML from the edge and critical CSS in the page. Give images and placeholders fixed sizes for CLS. Use incremental hydration for INP.
+- **Traffic:** cache anonymous HTML briefly per locale at the edge. Use origin autoscaling and warm-up before midnight. Run a load test at three times the forecast. Use App Configuration flags to switch off reviews and recommendations if the origin struggles. Checkout capacity is the backend's job ([flash sale case study](#sd-case-flash-sale)).
 
 **Follow-up:** *Prices change at midnight. How do you avoid showing a stale price?*
 
@@ -1518,7 +1518,7 @@ export const routes: Routes = [
 
 **Cross-cutting:**
 
-- Angular, RxJS and the design system are shared as strict singletons (one copy), so teams upgrade majors together on a shared schedule (one major a year from v22 helps).
+- Angular, RxJS and the design system are shared as strict singletons (one copy). So teams upgrade majors together on a shared schedule (one major a year from v22 helps).
 - Speed budgets and accessibility checks per remote in CI.
 - A CSP that lists the allowed remote origins.
 - Application Insights tagged with remote and release.

@@ -26,7 +26,8 @@ You do not "rewrite into microservices". Do it in three steps:
 
 Microservices let teams work alone and let you scale only the busy parts. You pay for this with network failures, harder data, more operations work and more things to understand. Pay only when the benefit is worth it.
 
-> **Related tracks:** [Databases in Depth: Ch 9 · Zero-downtime schema changes with expand and contract](#db-schema-migrations); [Data Engineering: Ch 2 · Connecting operational databases safely: watermarks, CDC and integration runtimes](#de-oltp-ingestion).
+> **Related tracks:** [Databases in Depth: Ch 9 · Zero-downtime schema changes with expand and contract](#db-schema-migrations);
+> [Data Engineering: Ch 2 · Connecting operational databases safely: watermarks, CDC and integration runtimes](#de-oltp-ingestion).
 
 ## Words you need
 
@@ -320,7 +321,8 @@ flowchart TB
 
 > **Try this yourself:** Choose one feature of a system you work on. Write every business event you can think of, in the past tense, on sticky notes (or a whiteboard app). Put them in time order. Draw lines where the words change. You have done a small event storm.
 
-> **Aha!** Raghav the rider told them something that no engineer knew: "When I arrive and the food is not ready, I wait, and you do not pay me for waiting." This became a new event, **"Rider waiting at restaurant"**, and later a whole feature. Event storming finds **business** facts, not only service boundaries.
+> **Aha!** Raghav the rider told them something that no engineer knew: "When I arrive and the food is not ready, I wait. You do not pay me for waiting."
+> This became a new event, **"Rider waiting at restaurant"**, and later a whole feature. Event storming finds **business** facts, not only service boundaries.
 
 > **Boundary check:** event storming finds **possible** boundaries and the problems worth discussing. It does not give you data models or APIs. The people who do the real work must be in the room. If only developers write on the wall, they mostly draw the database tables again.
 
@@ -410,7 +412,7 @@ The benefit: you get most of the **design** advantages of microservices (clear o
 
 **Edge cases and exceptions:**
 
-- **Reports want to join everything.** Give them a read model (a copy shaped for reading) that module events keep up to date, or a read-only replica ([Chapter 3](#services-data)).
+- **Reports want to join everything.** Give them a read model (a copy shaped for reading) that module events keep up to date. Or give them a read-only replica ([Chapter 3](#services-data)).
 - **In-process events are lost in a crash.** A message system in memory forgets events if the process stops after the save but before sending. If the event matters, write it to an outbox table (a "to be sent" table) in the same transaction ([Chapter 5 · The transactional outbox](#services-resilience/h-the-transactional-outbox-the-dual-write-trap)).
 
 > **Mini-challenge:** a Promotions developer adds a cache that keeps every offer's eligible customers in memory. On Friday night the App Service instance runs out of memory and restarts. Did the module boundary protect checkout? What would protect it?
@@ -771,7 +773,7 @@ app.Run();
 
 #### Extracting Notifications, step by step
 
-1. **Publish events from the monolith.** Wherever the monolith called `_sms.Send(...)`, it now also publishes an `OrderPlaced` event to a Service Bus topic (a channel that many services can listen to). For now, both ways run.
+1. **Publish events from the monolith.** The monolith used to call `_sms.Send(...)`. In each of those places, it now also publishes an `OrderPlaced` event to a Service Bus topic. A topic is a channel that many services can listen to. For now, both ways run.
 2. **Build the Notifications service** on Container Apps. It listens to the topic and sends messages through Azure Communication Services. Run it in **shadow mode**: it logs "I would have sent X" but sends nothing.
 3. **Compare.** For one week, compare "what the monolith sent" with "what the new service would have sent". Fix the differences. There were three: time zones, Hindi message texts, and a missing "order cancelled" case.
 4. **Switch.** Turn on real sending in the new service, and turn it off in the monolith with a **feature flag** (an on/off switch; more in [Chapter 9](#services-deployments)). To go back, change one switch.
@@ -1004,7 +1006,9 @@ In the end, SwiftBite has **8 services for about 120 engineers** (by [Chapter 11
 
 These stories show how services can stay tied together after a split.
 
-> **Production war story: the shared DTO that stopped six teams.** During the change, SwiftBite created `SwiftBite.Contracts.Common`, a NuGet package (a shared .NET library) with DTOs that every service used. The Ordering team added a required field to `OrderDto`. Five other services broke on their next build. For two weeks, all six teams had to deploy together. **Lesson:** each service owns its own contracts. Each user of a contract keeps its own copy of the shape it needs. Changes only add things, and have versions.
+> **Production war story: the shared DTO that stopped six teams.** During the change, SwiftBite created `SwiftBite.Contracts.Common`. It is a NuGet package (a shared .NET library) with DTOs that every service used.
+> The Ordering team added a required field to `OrderDto`. Five other services broke on their next build. For two weeks, all six teams had to deploy together.
+> **Lesson:** each service owns its own contracts. Each user of a contract keeps its own copy of the shape it needs. Changes only add things, and have versions.
 
 > **Production war story: the rewrite that was never released (illustrative).** Before SwiftBite, Maya worked at a company that tried to rewrite its whole monolith "properly" as microservices. After eighteen months, the new system had 70% of the old features. The old system had grown by 30% in that time. The project was cancelled. **Lesson:** the Strangler Fig works because the business never waits for you. Each step gives value by itself.
 
@@ -1017,7 +1021,7 @@ Use these questions to practise explaining boundaries and migration.
 1. **What is a bounded context and how is it related to a microservice?** It is a boundary where one business model and one set of words apply. It is the best starting choice for a service boundary. A service should rarely cover two contexts. More in [Interview bank · Junior and mid-level](#services-interview-junior).
 2. **Why would you choose a modular monolith over microservices?** You get clear boundaries and owners without the network, data and running costs. You can still move parts out later, because the seams are already there.
 3. **Explain the Strangler Fig pattern.** Put a routing facade in front of the old system. Build the new function next to it. Move traffic route by route (or event by event). Delete the old part when nothing uses it. See [Interview bank · Senior](#services-interview-senior).
-4. **What is a distributed monolith and how do you recognise one?** Services that must be deployed together, share a database, or call each other in long chains where each waits. You pay for separate services without getting independence.
+4. **What is a distributed monolith and how do you recognise one?** Its services must be deployed together, share a database, or call each other in long chains where each waits. You pay for separate services without getting independence.
 5. **How does Conway's Law affect architecture decisions?** Systems copy how people communicate. Design team boundaries and service boundaries together, as in [Interview bank · Principal and architect](#services-interview-principal).
 
 ## Check your understanding

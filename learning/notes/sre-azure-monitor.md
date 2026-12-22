@@ -165,7 +165,7 @@ By lunchtime, the alert reads the new table. The design is so good that it becom
 
 ### What the review found
 
-Sayali runs a blameless review and starts with the line that matters: "Ninad did exactly what the portal invited him to do, to solve a problem we asked him to solve. Nothing told him what depended on that table." Ninad had already written a long apology in the channel.
+Sayali runs a blameless review and starts with the line that matters. "Ninad did exactly what the portal invited him to do, to solve a problem we asked him to solve. Nothing told him what depended on that table." Ninad had already written a long apology in the channel.
 
 She asks him to delete it and to write the fix with her instead.
 
@@ -325,7 +325,7 @@ Not every combination happens, so real numbers are lower. But the multiplication
 
 **Edge cases and exceptions:**
 
-- **Series churn (series that keep changing).** A label that changes on every deploy (a pod name, a version hash) creates new series each time, and the old ones stop. The store bills the new samples, and long-range queries touch many dead series.
+- **Series churn (series that keep changing).** Some labels change on every deploy (a pod name, a version hash). Each change creates new series, and the old ones stop. The store bills the new samples, and long-range queries touch many dead series.
 - **Recording rules cost samples too.** They save query time, but each one writes new series. Record only what dashboards and alerts really use.
 
 ### Application Insights is a lens on a workspace
@@ -345,7 +345,8 @@ The Application Insights resource itself is only a **lens** (a way to look). The
 
 On the SDK side, two things changed recently. Both matter for cost, because they decide *what* is sent:
 
-- Microsoft now points new .NET, Node.js and Python apps to the **Microsoft OpenTelemetry Distro** (packages `Microsoft.OpenTelemetry`, `@microsoft/opentelemetry` and `microsoft-opentelemetry`). The page does not confirm its GA (generally available) status, so check the current docs. Teams already on the **Azure Monitor OpenTelemetry Distro** do not need to do anything, and Java stays on the Azure Monitor distro's agent (3.7.9 at the time of writing).
+- Microsoft now points new .NET, Node.js and Python apps to the **Microsoft OpenTelemetry Distro**. The packages are `Microsoft.OpenTelemetry`, `@microsoft/opentelemetry` and `microsoft-opentelemetry`. The page does not confirm its GA (generally available) status, so check the current docs.
+  Teams already on the **Azure Monitor OpenTelemetry Distro** do not need to do anything. Java stays on the Azure Monitor distro's agent (3.7.9 at the time of writing).
 - The **Application Insights .NET SDK 3.x** is now based on OpenTelemetry, and OpenCensus is retired. **Direct OTLP ingestion** (sending OpenTelemetry data straight in) into Azure Monitor is GA (check the current docs for the date and endpoint details). So an OpenTelemetry Collector can send straight to Azure Monitor over OTLP.
 
 [Chapter 2](#sre-otel) explains the distros and the Collector. Here, just remember that the SDK and Collector settings are your first and cheapest way to control cost.
@@ -409,7 +410,8 @@ There are two kinds of DCR:
 
 **In plain English:** a DCR is a small recipe joined to a data source: collect this, reshape it like this, and put the result in that table. Agents and the Logs Ingestion API follow the recipe.
 
-**The everyday analogy:** a standing order at a print shop. "Every Monday: take our files, cover the phone numbers, print the summary in colour for the board and the full copy in grey for the archive." Nobody has to remember the instructions, because they come with the order. The comparison is not perfect. If you change the standing order, every future job changes silently, with no test copy to approve first.
+**The everyday analogy:** a standing order at a print shop. "Every Monday: take our files and cover the phone numbers. Print the summary in colour for the board and the full copy in grey for the archive."
+Nobody has to remember the instructions, because they come with the order. The comparison is not perfect. If you change the standing order, every future job changes silently, with no test copy to approve first.
 
 > **Boundary check:** a DCR shapes data on the way in; it cannot go back in time. Rows stored before a DCR change keep their old shape and their old table. So after the month-4 split, `PayoutBankEvents_CL` started empty. The moved alert could not see anything sent before the split. It needed two hours of new data before it could fire at all.
 
@@ -582,7 +584,8 @@ The DCR split fixed the gap by Tuesday lunchtime, without touching the table's p
 
 Retention has two levels:
 
-- **Interactive retention** is the time when you can query the data normally, under the table plan's rules. Analytics tables include a default interactive period at no extra cost (check the current docs for the default; it differs for some tables, such as the Application Insights ones). You can make it longer per table, at a cost. Basic tables have 30 days.
+- **Interactive retention** is the time when you can query the data normally, under the table plan's rules. Analytics tables include a default interactive period at no extra cost. Check the current docs for the default; it differs for some tables, such as the Application Insights ones.
+  You can make it longer per table, at a cost. Basic tables have 30 days.
 - **Long-term retention** (once called "archive") keeps data at a lower cost after the interactive period ends. It can keep it up to a total period set for each table. You cannot query it directly. You get it back in one of two ways. A **search job** copies matching rows into a new table. A **restore** makes a time range interactive again. Both take time and cost money. Check the current docs for the limits.
 
 ```mermaid
@@ -634,7 +637,8 @@ Without long-term retention, the answer would be "deleted".
 Traces are the part of the Application Insights bill that changes the most, and **sampling** is the main way to control it. [Chapter 2](#sre-otel) explains how head and tail sampling work. Here is the view for cost and accuracy:
 
 - **Head sampling in the SDK.** This is a fixed percentage, or a limit on traces per second, depending on the distro version (check the current docs). The choice is made when the trace starts, so a whole trace is kept or dropped together. It is cheap and simple. But it cannot know ahead which traces will turn out to have errors or be slow.
-- **Tail sampling in the OpenTelemetry Collector.** The Collector holds spans until a trace is complete, and then decides: keep all errors, keep all slow traces, keep 5% of the rest. It keeps the interesting traces and drops the boring ones. The price is Collector memory, plus a load-balancing level so that all spans of a trace reach the same Collector.
+- **Tail sampling in the OpenTelemetry Collector.** The Collector holds spans until a trace is complete, and then decides. It keeps all errors, all slow traces and 5% of the rest. So it keeps the interesting traces and drops the boring ones.
+  The price is Collector memory, plus a load-balancing level so that all spans of a trace reach the same Collector.
 - **Ingestion sampling** on the Application Insights resource is an older, last choice, used when the SDK does not sample. Check the current docs to see if it applies to your data path.
 
 ```mermaid
@@ -756,7 +760,7 @@ erDiagram
   }
 ```
 
-*Four things drive the bill: what reaches each table, which plan it is on, how long it stays, and (for the cheaper plans and Prometheus) how often it is read.*
+*Four things drive the bill: what reaches each table, which plan it is on, and how long it stays. For the cheaper plans and Prometheus, how often it is read also counts.*
 
 > **Mini-challenge:** a team wants to move `AppDependencies` to Basic to save money. It is large, it feeds the application map, and one Grafana panel queries it every minute. What do you check, and what might you do instead?
 >
@@ -768,7 +772,7 @@ erDiagram
 > - one dashboard asks it every minute (on Basic, each refresh costs a query charge);
 > - any alert rule that reads it.
 >
-> Then look at volume instead of plan: tail sampling on critical paths, sampling Redis spans at 1% (as the table register does), and 30 days of interactive retention. That cuts the bill without making every read more expensive.
+> Then look at volume instead of plan. Use tail sampling on critical paths. Sample Redis spans at 1% (as the table register does). Keep 30 days of interactive retention. That cuts the bill without making every read more expensive.
 >
 > </details>
 
@@ -855,7 +859,7 @@ All values are illustrative. Put in prices from the current pricing page.
 >
 > **Monthly Basic or Auxiliary cost** ≈ daily GB × 30 × that plan's ingestion price + GB scanned by queries × query price + retention
 >
-> **Break-even for a cheaper plan**: a table is cheaper on Basic only while (GB scanned by queries per month × query price) is less than (monthly GB ingested × the difference in ingestion price)
+> **Break-even for a cheaper plan**: compare two costs. A table is cheaper on Basic only while (GB scanned by queries per month × query price) is less than (monthly GB ingested × the difference in ingestion price)
 
 A worked example with relative prices. Say Analytics ingestion costs 1 unit per GB and Basic ingestion 0.2 units per GB. A Basic query costs *q* units per GB scanned. After the clean-up, `ContainerLogV2` ingests 300 GB a month. So in ingestion Basic saves each month:
 
@@ -875,7 +879,7 @@ A worked example with relative prices. Say Analytics ingestion costs 1 unit per 
 > The ingestion saving is 150 × 0.8 = **120 units**.
 >
 > - Engineers only: 100 × 0.5 = 50 units of query charges, so Basic saves about 70.
-> - With the dashboard: 288 refreshes a day × 0.2 GB × 30 days is about 1,730 GB a month, or about 865 units of query charges, plus the 50.
+> - With the dashboard: 288 refreshes a day × 0.2 GB × 30 days is about 1,730 GB a month. That is about 865 units of query charges, plus the 50.
 >
 > Now Basic costs far more than it saves. Keep the table on Analytics, or point the dashboard at a metric.
 >
@@ -1581,7 +1585,8 @@ The `Usage` table, grouped by `DataType`, to find which tables grew. Then `_Bill
 
 <details><summary>Answer</summary>
 
-As early as you can make a good decision: log levels, probe filters and head sampling in the SDK; tail sampling in the Collector; dropping, shortening and hiding data in the DCR. Plans and retention come last, because they change what stored data costs, not how much you store.
+Act as early as you can make a good decision. Set log levels, probe filters and head sampling in the SDK. Do tail sampling in the Collector. Drop, shorten and hide data in the DCR.
+Plans and retention come last. They change what stored data costs, not how much you store.
 
 </details>
 

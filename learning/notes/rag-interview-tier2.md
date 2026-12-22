@@ -393,7 +393,7 @@ It improves **recall** for unclear or incomplete questions. The costs are an ext
 
 **Full answer:**
 
-**DocuMind example:** "What are our obligations if there's a data breach?" The user might mean the DPA's notification clause (DPA: data processing agreement), the MSA's liability clause (main service contract) or the security schedule. One query vector lands near only one of them.
+**DocuMind example:** "What are our obligations if there's a data breach?" The user might mean the DPA's notification clause (DPA: data processing agreement). Or they might mean the MSA's liability clause (main service contract) or the security schedule. One query vector lands near only one of them.
 
 ```mermaid
 flowchart LR
@@ -482,7 +482,7 @@ The idea comes from Google DeepMind's 2023 "Take a Step Back" paper (Zheng et al
 
 **Interviewer follow-up:** *Mrunal worries the bot will "apply" a rule in a way a lawyer wouldn't. How do you present step-back answers?*
 
-**Answer:** Say clearly that it is a reading: "Clause 8 covers charges for changes in scope. A server move is likely a scope change, but the contract doesn't name it." Mark the answer as an interpretation, quote the clause word for word, and suggest a review for legal users.
+**Answer:** Say clearly that it is a reading: "Clause 8 covers charges for changes in scope. A server move is likely a scope change, but the contract doesn't name it." Mark the answer as an interpretation. Quote the clause word for word. For legal users, suggest a review.
 
 The structured answer can carry an `inference: true` flag, so the screen shows it differently.
 
@@ -1332,7 +1332,7 @@ On the Responses API, **compaction** (shrinking history: `responses.compact`, or
 
 **Interviewer follow-up:** *At turn 30 a user says "you told me the cap was £2m". The summary says £2m, but the contract says £1m. What happened, and what do you do?*
 
-**Answer:** A summary error, or an early wrong answer, got saved and then repeated. The bot must search again and answer from the contract: "Clause 9.1 sets the cap at £1m; I may have stated it wrongly earlier." Then fix the saved facts and log a memory-correction event for review. This is why answers quote sources, not memory.
+**Answer:** A summary error, or an early wrong answer, got saved and then repeated. The bot must search again and answer from the contract: "Clause 9.1 sets the cap at £1m; I may have stated it wrongly earlier." Then fix the saved facts. Log a memory-correction event for review. This is why answers quote sources, not memory.
 
 **Interviewer follow-up:** *Can summarising run in the background?*
 

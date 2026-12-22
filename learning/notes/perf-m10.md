@@ -325,7 +325,7 @@ Every other post shares that database. So the CPU used by one thread becomes wai
 
 ### Q457. Tax-year deadline floods a shared mainframe gateway
 
-> **Scenario.** At 16:30 on the last day of the tax year, a banking group's three brands see savings deposits at 14 times normal, because deposits must settle before midnight to count in this year's tax-free allowance. By 16:41 the shared mainframe payments gateway has 40,000 queued messages. By 16:50 settlement takes 25 minutes instead of 30 seconds, and each brand's director demands priority. What do you decide in the war room (incident team) now, and what group-wide peak calendar and capacity rules do you set afterwards?
+> **Scenario.** It is 16:30 on the last day of the tax year. A banking group's three brands see savings deposits at 14 times normal. Deposits must settle before midnight to count in this year's tax-free allowance. By 16:41 the shared mainframe payments gateway has 40,000 queued messages. By 16:50 settlement takes 25 minutes instead of 30 seconds, and each brand's director demands priority. What do you decide in the war room (incident team) now? What group-wide peak calendar and capacity rules do you set afterwards?
 
 > **The idea:** A shared gateway clears work at a fixed rate. Decide what goes first by deadline, not by who asks loudest.
 
@@ -376,7 +376,7 @@ There are two more causes, both in how things are built.
 
 1. **First 15 minutes: decide by deadline, not by brand.**
    - The incident commander (the person leading the response) announces the rule. **Customer deposits with a deadline go first, from any brand.** Then other customer payments. Then everything that can wait. Brand directors are told, not asked, because the rule is about customers, not brands.
-   - **Delay work that can wait.** Hold these in the cloud queue in front of the gateway: internal money transfers, statement and interest batches, and regular payments not due today. That gives the 27 a second to deposits.
+   - **Delay work that can wait.** In the cloud queue in front of the gateway, hold internal money transfers, statement and interest batches, and regular payments not due today. That gives the 27 a second to deposits.
    - **Ask compliance (the rules team) one question now.** Do the product terms count the deposit when the bank **received** it, or when it finished? If the received time counts, record and keep proof of the received time for every deposit before midnight. Then the slow queue is no longer a deadline problem. Check the current rules and terms. Do not assume.
    - **Ask for a temporary increase** of the mainframe limit, if the contract allows it. The CIO (head of IT) and finance decide in minutes. They compare the cost with the cost of compensation.
    - Publish the same status for all brands every 15 minutes: queue length, clearing speed and expected clear time.
@@ -415,7 +415,7 @@ There are two more causes, both in how things are built.
 
 ### Q458. Black Friday bridge of 140 people cannot decide
 
-> **Scenario.** At 00:00 a retail group starts Black Friday across 18 brands. By 00:07 checkout errors reach 9%. At 00:25 they are still 9%. 140 people are on one call, four teams each show a green dashboard for their own service, nobody can say which part is full, and rolling back the evening's pricing release needs three vice-presidents to approve. How do you take control in the next five minutes? What peak-day working model, signals and decision rights do you set up before the next peak?
+> **Scenario.** At 00:00 a retail group starts Black Friday across 18 brands. By 00:07 checkout errors reach 9%. At 00:25 they are still 9%. 140 people are on one call. Four teams each show a green dashboard for their own service, and nobody can say which part is full. Rolling back the evening's pricing release needs three vice-presidents to approve. How do you take control in the next five minutes? What peak-day working model, signals and decision rights do you set up before the next peak?
 
 > **The idea:** A large call with no leader can't decide. Put one person in charge and watch the whole customer journey.
 
@@ -564,7 +564,7 @@ Also check how licences are designed. The app may ask for a licence **for each t
 **2. Production architectural fix**
 
 1. **First 15 minutes: stop the retry loop and protect first plays.**
-   - **Limit what you accept, and tell apps when to retry.** At the entry to the licence service, allow only as many requests at once as it can handle at normal speed. Reject the rest at once with a 503 (service unavailable) and a random retry delay (for example 5 to 30 seconds). A quick, cheap "no" is better than a slow failure.
+   - **Limit what you accept, and tell apps when to retry.** At the entry to the licence service, set a limit on requests at once. Use the number it can handle at normal speed. Reject the rest at once with a 503 (service unavailable) and a random retry delay (for example 5 to 30 seconds). A quick, cheap "no" is better than a slow failure.
    - **First play before fetching ahead.** Drop or delay licence requests for upcoming tracks. A fan waiting for track 1 matters more than track 7.
    - **Make licences last longer.** Increase the licence lifetime for this release, so each listener needs fewer renewals tonight. Stay within what the rights holders (owners of the music) allow.
    - **Add instances** to the licence tier, which keeps no data. Do this after you limit requests, so new instances are not flooded while they start up.
@@ -722,7 +722,7 @@ Queueing on the link explains why everyone slows down.
 
 The ERP has not become slower per request. Packets wait in line, TCP (the network protocol) slows its sending, and the ERP's connection pool fills. Twelve brands share that queue.
 
-The deeper cause is the design. It sends "is it in stock?" questions, which are mostly reads and need no exact answer, to a transaction system over a hybrid link (cloud to own data centre). A product page needs "available or not", not the exact count.
+The deeper cause is the design. It sends "is it in stock?" questions to a transaction system over a hybrid link (cloud to own data centre). These are mostly reads and need no exact answer. A product page needs "available or not", not the exact count.
 
 **How to prove it:**
 
@@ -742,7 +742,7 @@ The deeper cause is the design. It sends "is it in stock?" questions, which are 
    - **Cache stock for browsing.** Turn on a short stock cache (5 to 30 seconds) for product views. Group identical requests into one (request coalescing). Start with the viral SKU. Show a range ("in stock", "low stock"), not a number.
    - **Check exact stock only at add-to-basket and checkout.** That is where an exact answer matters.
    - **Limit the viral brand's stock calls** at the gateway, so it cannot take more than its share of the link. Extra views get the cached answer.
-   - **Ask the network team about spare capacity.** Microsoft Learn says you can increase a circuit's bandwidth without downtime if the port has room, but you cannot reduce it later. It is a valid option, but not the first one.
+   - **Ask the network team about spare capacity.** Microsoft Learn says you can increase a circuit's bandwidth without downtime if the port has room. But you cannot reduce it later. It is a valid option, but not the first one.
 2. **Lasting fix: browsing never crosses the link.**
    - **Copy stock to the cloud.** The ERP publishes each stock change as an event, using change data capture (reading changes from the database) or ERP outbound messages. A cloud store or cache receives them, and product pages read it. The link then carries only changes: a few hundred stock updates a second instead of every view.
    - **Keep the link for transactions** (reservations, orders). Give each brand a limit at the hybrid API gateway.
@@ -959,7 +959,7 @@ flowchart LR
 
 1. **First 15 minutes: break the loop.**
    - **Control who gets in, at the edge** (the first servers users reach). Let in a fixed share of clients, for example 10% first, chosen by a hash of the user ID. Reject the rest with a 503 (service unavailable) and a **random** retry delay (say 60 to 600 seconds). Do this before login checks or any backend call, so rejecting costs almost nothing.
-   - **Send a "lite sync" from the server.** A flag makes the sync endpoint return only the newest 20 items and cached unread counts, not the full timeline, whatever the app asks for.
+   - **Send a "lite sync" from the server.** A flag makes the sync endpoint return only the newest 20 items and cached unread counts. It does not return the full timeline, whatever the app asks for.
    - **Fill the caches** for the users you let in before you let in more.
    - **Increase slowly.** Raise the share in steps (10, 25, 50, 100%) every few minutes. Only do it while p99 (99% of requests finish within it) and error rate stay within target.
 2. **Lasting fix: apps that recover politely.**
@@ -1189,7 +1189,7 @@ livenessProbe:
 
 ### Q466. Weekend backlog drains into a capped mainframe
 
-> **Scenario.** At 07:00 on Monday, after a weekend mainframe upgrade, 45 cloud integration flows at a bank start clearing the 3 million requests they queued in Service Bus during the outage. Each team drains at full speed. By 07:08 the mainframe is at its capacity limit, and by 07:15 35% of mobile balance checks time out. Every team says its own drain speed is reasonable. What do you do in the next hour, and what company rule for catching up after outages do you set afterwards?
+> **Scenario.** It is 07:00 on Monday, after a weekend mainframe upgrade. A bank has 45 cloud integration flows. They start clearing the 3 million requests they queued in Service Bus during the outage. Each team drains at full speed. By 07:08 the mainframe is at its capacity limit, and by 07:15 35% of mobile balance checks time out. Every team says its own drain speed is reasonable. What do you do in the next hour? What company rule for catching up after outages do you set afterwards?
 
 > **The idea:** Sending faster than a system can accept doesn't finish sooner. One shared control must set the total rate.
 
@@ -1243,8 +1243,8 @@ Sending at full speed cannot beat that. It only harms live traffic.
 
 1. **The incident commander (the person leading) pauses all 45 senders at once.** Set each queue or subscription to `ReceiveDisabled`. Messages stay stored, senders keep working, and nothing needs redeploying. Within minutes the mainframe's queue empties and balances work again.
 
-2. **Give live work priority on the mainframe.** Ask the mainframe team to give online balance checks a higher priority in its workload manager (which shares out CPU) than catch-up work. Check what your system supports.
-3. **Sort the backlog by value.** Old messages that no longer matter, such as expired balance requests, are moved to the dead-letter queue (a holding area for unprocessed messages) and recorded, not sent. Money movements and legal records must be delivered.
+2. **Give live work priority on the mainframe.** Ask the mainframe team to rank online balance checks above catch-up work in its workload manager (which shares out CPU). Check what your system supports.
+3. **Sort the backlog by value.** Some old messages no longer matter, such as expired balance requests. Move them to the dead-letter queue (a holding area for unprocessed messages) and record them. Do not send them. Money movements and legal records must be delivered.
 
 **Rest of the hour: release by priority within a budget.**
 
@@ -1318,7 +1318,7 @@ The architecture review board (approval group) owns the rule. The core banking p
 
 ### Q467. Full CDN purge sends thirty times traffic to origin
 
-> **Scenario.** At 10:00 a short-video app finds that a bad release published wrong thumbnails, and the on-call engineer purges the whole CDN cache to clear them. By 10:03 origin requests are 30 times normal, origin storage is throttling, and video start time rises from 0.8 s to 8 s worldwide, though only 2% of files were wrong. What do you do now to recover the hit ratio and origin, and what purge, versioning and origin protection practices do you adopt afterwards?
+> **Scenario.** At 10:00 a short-video app finds that a bad release published wrong thumbnails. The on-call engineer purges the whole CDN cache to clear them. By 10:03 origin requests are 30 times normal and origin storage is throttling. Video start time rises from 0.8 s to 8 s worldwide, though only 2% of files were wrong. What do you do now to recover the hit ratio and origin? What purge, versioning and origin protection practices do you adopt afterwards?
 
 > **The idea:** An edge cache protects the origin only while it holds copies. Emptying all of it sends every request to the origin.
 
@@ -1677,7 +1677,7 @@ The lasting fix is one catch-up controller for the mainframe: budget = limit −
 
 ### Q470. Leaking payment pods all die within five minutes
 
-> **Scenario.** Since a release nine days ago, each pod of a payments API grows from 1.2 GB to 3.6 GB and is killed for using too much memory about every 30 hours. p99 rises from 80 ms to 400 ms in its last six hours. At 10:15 today, 14 of 40 pods hit the limit within five minutes, because the same release started them together, and authorisation errors reach 6%. What do you do right now, and how do you find the leak and catch slow memory growth before it causes another incident?
+> **Scenario.** Since a release nine days ago, each pod of a payments API grows from 1.2 GB to 3.6 GB. About every 30 hours it is killed for using too much memory. p99 rises from 80 ms to 400 ms in its last six hours. The same release started the pods together. At 10:15 today, 14 of 40 pods hit the limit within five minutes, and authorisation errors reach 6%. What do you do right now? How do you find the leak and catch slow memory growth before it causes another incident?
 
 > **The idea:** A slow leak looks harmless until many pods reach the limit together. Buy time first, then find what holds the memory.
 
@@ -1781,7 +1781,7 @@ Perf
 
 ### Q471. Forgotten 41-day transaction bloats the orders table
 
-> **Scenario.** At 11:30 a shop's order status page misses its target: a lookup that took 4 ms six weeks ago now takes 140 ms on Azure Database for PostgreSQL flexible server. The orders table is nine times larger than its live rows. Autovacuum runs all the time but removes almost nothing, and one reporting session has been idle inside an open transaction for 41 days. Nobody noticed the slow climb. What do you do now, in what order, and which limits and alerts do you add so it cannot build up again?
+> **Scenario.** At 11:30 a shop's order status page misses its target. A lookup that took 4 ms six weeks ago now takes 140 ms on Azure Database for PostgreSQL flexible server. The orders table is nine times larger than its live rows. Autovacuum runs all the time but removes almost nothing. One reporting session has been idle inside an open transaction for 41 days. Nobody noticed the slow climb. What do you do now, in what order? Which limits and alerts do you add so it cannot build up again?
 
 > **The idea:** Old row versions can't be removed while an old transaction is still open. End it, then clean up.
 
@@ -1887,7 +1887,7 @@ Or on an analysis copy fed by change data capture (a stream of data changes).
 
 ### Q472. Never-pruned notification inboxes creep to 85 RU
 
-> **Scenario.** At 20:05 a social app's notification inbox starts returning throttling errors from Cosmos DB. Nothing changed today. Over 14 months, the cost of reading the inbox has crept from 6 to 85 RU, because notifications are never deleted and the unread query searches each user's whole history. The busiest accounts' logical partitions are now close to the 20 GB maximum. What do you do tonight to restore the inbox, and how do you redesign data retention, the query and the data model afterwards?
+> **Scenario.** At 20:05 a social app's notification inbox starts returning throttling errors from Cosmos DB. Nothing changed today. Over 14 months, the cost of reading the inbox has crept from 6 to 85 RU. This is because notifications are never deleted and the unread query searches each user's whole history. The busiest accounts' logical partitions are now close to the 20 GB maximum. What do you do tonight to restore the inbox? How do you redesign data retention, the query and the data model afterwards?
 
 > **The idea:** A query's cost grows with what it must check, not what it returns. Delete old data and limit the search.
 
@@ -2618,7 +2618,7 @@ So a hanging call can be tried three times and still fail at 30 s. Its circuit b
 
 **Lasting fix: a time budget for each dependency, not a default.**
 
-4. **Give every synchronous (waited-for) dependency a written share of checkout p99.** For example, if the checkout p99 target is 1.5 s, tax gets 300 ms including any retry (illustrative). The timeout comes from this budget, not from a library default.
+4. **Give every synchronous (waited-for) dependency a written share of checkout p99.** For example, take a checkout p99 target of 1.5 s. Tax then gets 300 ms including any retry (illustrative). The timeout comes from this budget, not from a library default.
 5. **Separate the tax client (bulkhead).** Use a limiter with a small number of permits and a queue of zero. Then a slow vendor can only take a limited share of threads.
 6. **Make the breaker watch slowness.** Count calls slower than the budget as failures, so a 4 s "success" counts.
 7. **Calculate early where you can.** Calculate tax when the basket changes, not only at the final click. Cache results by basket hash for minutes, so the payment step rarely calls the vendor.
@@ -2712,8 +2712,8 @@ A second effect makes it worse. Slow users try again, and mobile apps often relo
 
 **First 15 minutes: make it stable. Protect balances, then payments.**
 
-1. **Limit the check's share of workers now.** Add a limit on parallel calls in the payee-check client, for example 40 at once with no queue (illustrative), through live settings. Extra requests fail quickly into the backup in step 2. Balances recover within a minute, because most workers are freed.
-2. **Use the scheme's backup for "check unavailable".** Many name-check rulebooks expect the payer to see a warning such as "we couldn't check this name" and choose whether to continue. Confirm your scheme's exact rule and your fraud team's policy before you rely on this. Show the message after a 1 s timeout, instead of making the customer wait 3 s or more.
+1. **Limit the check's share of workers now.** Add a limit on parallel calls in the payee-check client, through live settings. An example is 40 at once with no queue (illustrative). Extra requests fail quickly into the backup in step 2. Balances recover within a minute, because most workers are freed.
+2. **Use the scheme's backup for "check unavailable".** Many name-check rulebooks expect the payer to see a warning and choose whether to continue. An example is "we couldn't check this name". Confirm your scheme's exact rule and your fraud team's policy before you rely on this. Show the message after a 1 s timeout, instead of making the customer wait 3 s or more.
 3. **Add backend instances** only as extra help. More pods add more workers, but the limit is what stops the check from taking them all.
 
 **Lasting fix: separate by user journey.**
@@ -2736,9 +2736,9 @@ A second effect makes it worse. Slow users try again, and mobile apps often relo
 
 **Edge cases and exceptions:**
 
-- **An old "match" for a payee used again.** If a successful match is saved too long, an account taken over by a criminal still shows a green tick. Reuse it only for a short time, and check again when payee details change.
+- **An old "match" for a payee used again.** A successful match may be saved too long. Then an account taken over by a criminal still shows a green tick. Reuse the match only for a short time, and check again when payee details change.
 - **The limit is per pod, not for all pods.** With 50 pods and a limit of 40, up to 2,000 calls can be in progress to the shared service. That may slow it more. Work out the per-pod limit from a total budget and the number of pods.
-- **Gateway timeout shorter than the backup.** If the API gateway times out at 2 s but the backup starts at 3 s, customers see a general error instead of the warning. Set the backup timeout below every outer timeout.
+- **Gateway timeout shorter than the backup.** Say the API gateway times out at 2 s but the backup starts at 3 s. Then customers see a general error instead of the warning. Set the backup timeout below every outer timeout.
 
 #### Follow-up question and quick answer
 
@@ -2815,7 +2815,7 @@ Two more effects add to it.
 
 **Edge cases and exceptions:**
 
-- **Fetching a URL for users is a security risk (request forgery).** A link to an internal address, or one that redirects there, can make your fetcher read internal services. Look up the DNS address first. Refuse private and link-local address ranges after every redirect. Run fetchers in a separate network area.
+- **Fetching a URL for users is a security risk (request forgery).** A link may point to an internal address, or redirect there. It can make your fetcher read internal services. Look up the DNS address first. Refuse private and link-local address ranges after every redirect. Run fetchers in a separate network area.
 - **One URL in many shapes.** Tracking parameters, mobile addresses and short links all avoid the cache. Make URLs uniform before caching. Follow redirects once, and store the final URL.
 - **A site that blocks robots.** Some sites return a check page instead of page details, and you would cache "Access denied" as the card. Treat a non-200 answer or missing details as "no preview", and remember that only for a short time.
 
@@ -2881,9 +2881,9 @@ That one table turns "unknown risk" into a number.
 
 **Lasting fix: one standard, many implementations.**
 
-4. **Publish a group standard for when dependencies fail.** Each critical dependency gets a **degradation profile** (what to do when it is slow): timeout, backup per risk level, recording and re-check. The risk owner signs it, and engineering builds it. Fraud scoring is the first.
-5. **Set risk appetite in numbers.** For example, the maximum unscored money per hour per line, and the maximum rise in decline rate before you change level (illustrative figures set by the risk committee). When a limit is reached, the backup becomes stricter automatically.
-6. **Offer it as a platform feature.** A shared scoring library, or a sidecar (a helper next to each app), enforces the timeout, the backup by level and the record. Then no line can quietly "just wait".
+4. **Publish a group standard for when dependencies fail.** Each critical dependency gets a **degradation profile** (what to do when it is slow). It sets the timeout, backup per risk level, recording and re-check. The risk owner signs it, and engineering builds it. Fraud scoring is the first.
+5. **Set risk appetite in numbers.** For example, set the maximum unscored money per hour per line. Also set the maximum rise in decline rate before you change level. The risk committee sets these figures (illustrative). When a limit is reached, the backup becomes stricter automatically.
+6. **Offer it as a platform feature.** Use a shared scoring library, or a sidecar (a helper next to each app). It enforces the timeout, the backup by level and the record. Then no line can quietly "just wait".
 7. **Depend less on the vendor.** Keep your own rules engine or a smaller model ready as the first backup, and test it monthly.
 
 **Management.** The operational risk committee owns the standard. The architecture review board checks every new critical dependency for a signed profile. Measure success with:
@@ -2917,7 +2917,7 @@ That one table turns "unknown risk" into a number.
 
 ### Q482. Hosted search vendor degrades for twenty brands at once
 
-> **Scenario.** At 13:00 on a Saturday, the hosted shop search service used by a retail group's 20 brands gets worse in one region, and search p99 rises from 120 ms to 5 s. About 35% of sales start with a search, and no brand has a fallback because the supplier contract promised high availability. By 13:20 sales are down 25% against the same hour last week. What do you do in the next hour, and how do you decide afterwards which fallback, exit option or second supplier is worth paying for?
+> **Scenario.** It is 13:00 on a Saturday. A retail group's 20 brands use a hosted shop search service. It gets worse in one region, and search p99 rises from 120 ms to 5 s. About 35% of sales start with a search. No brand has a fallback, because the supplier contract promised high availability. By 13:20 sales are down 25% against the same hour last week. What do you do in the next hour? How do you decide afterwards which fallback, exit option or second supplier is worth paying for?
 
 > **The idea:** A supplier's uptime promise is not a backup plan. Decide what customers see when search is slow.
 
@@ -3346,7 +3346,7 @@ Where the analogy stops: on this road, modern "scraping" is almost instant. The 
 
 The lock is documented behaviour. Microsoft Learn's `CREATE INDEX` page says this. An **offline** build of a **nonclustered** index (a separate look-up list) takes a **shared (S) lock** on the table for the whole operation.
 
-Reads continue, but inserts, updates and deletes wait. (An offline build of a clustered index, which orders the table itself, takes a schema lock that blocks reads too.) So every order insert waits behind the migration (database change), and checkouts fail when they time out.
+Reads continue, but inserts, updates and deletes wait. (An offline build of a clustered index, which orders the table itself, blocks reads too. It takes a schema lock.) So every order insert waits behind the migration (database change), and checkouts fail when they time out.
 
 Now the decision. It is 40% done after about 6 minutes. A straight-line guess says 9 more minutes. But index builds do not move in a straight line, and the sorting and final steps can take longer. Waiting means 30% of checkouts failing for 9 minutes or more.
 
@@ -3413,7 +3413,7 @@ CREATE INDEX IX_Orders_CustomerDate
 
 ### Q487. Five percent fraud model rollout goes to everyone
 
-> **Scenario.** At 14:00 a card company pushes a setting change meant to send 5% of authorisations to a new fraud model. A percentage was read as a fraction, so 100% of traffic moves. The new model's p99 is 70 ms against the old model's 25 ms, and by 14:03 end-to-end authorisation p99 is close to the scheme timeout, with 4% of authorisations refused. What do you do in the next two minutes, and how do you make settings changes and gradual rollout safe afterwards?
+> **Scenario.** At 14:00 a card company pushes a setting change meant to send 5% of authorisations to a new fraud model. A percentage was read as a fraction, so 100% of traffic moves. The new model's p99 is 70 ms against the old model's 25 ms. By 14:03 end-to-end authorisation p99 is close to the scheme timeout, with 4% of authorisations refused. What do you do in the next two minutes? How do you make settings changes and gradual rollout safe afterwards?
 
 > **The idea:** A wrong unit in a setting can send all traffic to a new version. Treat settings like releases, in small steps.
 
@@ -3539,7 +3539,7 @@ The old CDN probably ignored query strings for pictures, or used only a few name
 
 **First 15 minutes: make it stable and protect picture delivery.**
 
-1. **Fix the cache key on the picture route now.** Set query string caching to **Include Specified Query Strings**, with only the parameters that change the picture (for example `w` and `fmt`). If none change it, use **Ignore Query String**. Microsoft Learn says Rules Engine cache settings always override the route, so check rule sets too.
+1. **Fix the cache key on the picture route now.** Set query string caching to **Include Specified Query Strings**. List only the parameters that change the picture (for example `w` and `fmt`). If none change it, use **Ignore Query String**. Microsoft Learn says Rules Engine cache settings always override the route, so check rule sets too.
 2. **Protect the origin while the cache fills again.** Add origin servers for a while. If needed, limit how fast small pictures (thumbnails) are recreated, so original pictures stay fast.
 3. **Do not purge (empty the cache).** The new cache key starts filling at once. A purge only adds misses.
 
@@ -3578,7 +3578,7 @@ The old CDN probably ignored query strings for pictures, or used only a few name
 
 ### Q489. Downstream polling swamps the new core on day one
 
-> **Scenario.** At 08:30 on the first Monday after a bank moves 2 million accounts from its mainframe to a new cloud core-banking platform, API load on the new core is five times the forecast. About 140 systems that used to read a nightly mainframe file now call the API every minute instead. By 09:10, payment posting is 25 minutes behind. What do you do this morning, and how should the migration programme have listed and controlled these users of data before switching?
+> **Scenario.** A bank moves 2 million accounts from its mainframe to a new cloud core-banking platform. At 08:30 on the first Monday after, API load on the new core is five times the forecast. About 140 systems used to read a nightly mainframe file. They now call the API every minute instead. By 09:10, payment posting is 25 minutes behind. What do you do this morning? How should the migration programme have listed and controlled these users of data before switching?
 
 > **The idea:** A system that changes may still have many readers with old habits. Know who reads it, and how often.
 
@@ -3619,7 +3619,7 @@ The second problem is **shared capacity**. Payment posting (recording) and read 
 
 1. **Limit the pollers at the gateway.** With Azure API Management in front, apply `rate-limit-by-key` for each caller identity. Give generous limits to callers that serve customers and tight limits to back-office checking (illustrative levels). Posting traffic is not limited.
 2. **Keep capacity for posting.** If the core supports priorities or separate pools, put posting first. If not, add more read servers.
-3. **Bring back the old method for a while.** Create a daily or hourly file from the new core for systems that only ever needed the nightly file, and ask their owners to stop polling. The programme's incident lead calls the ten biggest callers directly.
+3. **Bring back the old method for a while.** Some systems only ever needed the nightly file. Create a daily or hourly file for them from the new core, and ask their owners to stop polling. The programme's incident lead calls the ten biggest callers directly.
 
 **Lasting fix: manage how data is used.**
 
@@ -3739,13 +3739,13 @@ flowchart LR
 
 **First 15 minutes: make it stable and protect checkout.**
 
-1. **Put the log level back, by the fastest safe way.** If levels load from a source that reloads while running (App Configuration, a reloaded ConfigMap), set the module back to `Information`. If not, **roll back the release**.
+1. **Put the log level back, by the fastest safe way.** Levels may load from a source that reloads while running (App Configuration, a reloaded ConfigMap). If so, set the module back to `Information`. If not, **roll back the release**.
 2. **Watch checkout p99 and agent CPU recover.** If p99 does not fall after log volume falls, there is a second cause, so keep the incident open.
 3. **Stop the cost without losing sight.** Do not use a daily data limit on the whole workspace: it would also stop logs and alerts you need. If the rollback is slow, filter the noisy pods using annotations (tags on pods). Or use an ingestion-time transformation (a filter before storing) that removes `DEBUG` rows (check the current docs for your table).
 
 **Lasting fix.**
 
-4. **Remove the waiting.** For logs that are not for audit, set the console logger to drop messages when the queue is full (`QueueFullMode = DropWrite`), and count the dropped lines. Use source-generated `LoggerMessage` methods, so turned-off levels cost almost nothing.
+4. **Remove the waiting.** This applies to logs that are not for audit. Set the console logger to drop messages when the queue is full (`QueueFullMode = DropWrite`), and count the dropped lines. Use source-generated `LoggerMessage` methods, so turned-off levels cost almost nothing.
 5. **Make debug a limited, temporary switch.** Turn on debug only through a feature flag (an on/off switch) for one pod, customer group or trace sample. It switches off automatically, for example after 30 minutes (illustrative).
 6. **Move large logs to cheaper storage.** `ContainerLogV2` supports the cheaper Basic Logs plan. Keep only what alerts need on the Analytics plan.
 
@@ -3781,7 +3781,7 @@ flowchart LR
 
 ### Q491. Replatformed brand loses seven percent of conversion
 
-> **Scenario.** On Monday at 09:00, after the sixth of a retail group's 25 brands moved to the shared headless commerce platform (front end separate from back end) over the weekend, mobile product page LCP rises from 1.9 s to 3.4 s, and sales conversion is 7% below the same week last year. The programme's acceptance tests checked only server response time, which improved. By 11:00 the brand's director wants to roll back. What do you decide today, and what speed rules must every remaining brand meet before it moves?
+> **Scenario.** A retail group has 25 brands. Over the weekend, the sixth brand moved to the shared headless commerce platform (front end separate from back end). On Monday at 09:00, mobile product page LCP rises from 1.9 s to 3.4 s. Sales conversion is 7% below the same week last year. The programme's acceptance tests checked only server response time, which improved. By 11:00 the brand's director wants to roll back. What do you decide today? What speed rules must every remaining brand meet before it moves?
 
 > **The idea:** A fast server can still give a slow page. Test what shoppers see, not only server time.
 
@@ -3884,7 +3884,7 @@ Then a 72-hour fix will not work. Pause the other waves, move this brand back if
 
 ### Q492. Broker migration sized on averages throttles the evening peak
 
-> **Scenario.** Over a weekend, a social media group moves 120 services from its own Kafka cluster to Azure Event Hubs through its Kafka endpoint, copying client settings unchanged. At 19:00 on Monday the evening peak arrives. Incoming data is throttled, because capacity was sized from average daily traffic, and by 19:30 notification consumer lag reaches 12 minutes. Thirty teams each report the problem separately. What do you do tonight, and how should the move have been sized and tested before switching?
+> **Scenario.** Over a weekend, a social media group moves 120 services from its own Kafka cluster to Azure Event Hubs through its Kafka endpoint. It copies client settings unchanged. At 19:00 on Monday the evening peak arrives. Incoming data is throttled, because capacity was sized from average daily traffic. By 19:30 notification consumer lag reaches 12 minutes. Thirty teams each report the problem separately. What do you do tonight? How should the move have been sized and tested before switching?
 
 > **The idea:** An average day hides the busiest minute. Size a new platform from the peak.
 
@@ -3983,7 +3983,7 @@ One query across the namespace shows that all 30 teams' problems come from one l
 
 ### Q493. New app version triples balance calls overnight
 
-> **Scenario.** At 07:00 a new mobile banking app version reaches 40% of users through store auto-updates. It calls the accounts endpoint on every tab change instead of reusing the result it already has. By 08:30 the accounts API gets three and a half times yesterday's requests, the adapter to core banking is queuing, and balance p99 has risen from 250 ms to 2 s. You cannot take back installed apps. What do you do now, and which checks would have caught this before release?
+> **Scenario.** At 07:00 a new mobile banking app version reaches 40% of users through store auto-updates. It calls the accounts endpoint on every tab change instead of reusing the result it already has. By 08:30 the accounts API gets three and a half times yesterday's requests. The adapter to core banking is queuing, and balance p99 has risen from 250 ms to 2 s. You cannot take back installed apps. What do you do now, and which checks would have caught this before release?
 
 > **The idea:** You can't pull back an installed app. Protect the service on the server side while a fix is released.
 
@@ -4030,7 +4030,7 @@ Each upgraded user now makes about seven times the calls. When the other 60% upd
 
 1. **Stop the spread.** Stop the step-by-step rollout in Google Play. Users who already have it keep it. On iOS, pause the phased release (step-by-step release) if one is running. Apple allows pauses of up to 30 days in total. Reaching 40% by 07:00 suggests no phased release was set. Note that for the review.
 2. **Protect the core.** Add a bulkhead (separate section) in the adapter: keep sessions for payments and transfers, and limit balance reads to the rest. Balance reads wait. Payments do not.
-3. **Answer repeat calls from a cache.** At the API gateway or the backend-for-frontend (a server built for the app), save each customer's accounts answer for a short time (TTL), for example 15 seconds (illustrative). Use the customer as the key. A tab change within 15 seconds never reaches the core. Clear the saved answer after that customer's own payments, so they see the new balance.
+3. **Answer repeat calls from a cache.** Do this at the API gateway or the backend-for-frontend (a server built for the app). Save each customer's accounts answer for a short time (TTL), for example 15 seconds (illustrative). Use the customer as the key. A tab change within 15 seconds never reaches the core. Clear the saved answer after that customer's own payments, so they see the new balance.
 
 ```xml
 <!-- shape only - check the current docs (APIM inbound/outbound) -->
@@ -4157,7 +4157,7 @@ Three ideas (hypotheses) fit yesterday's timeline:
 
 **Prove which idea is true.**
 
-4. **Separate pool waiting from database time.** From traces or client measures, chart the time to get a connection against the time in the database query, from 15:00 to 16:30 yesterday. If 15:20 shows long waits for a connection and short query times, the pool was the queue. If query time rose first, the database was the blockage, and the pool was only a sign.
+4. **Separate pool waiting from database time.** Use traces or client measures from 15:00 to 16:30 yesterday. Chart the time to get a connection against the time in the database query. If 15:20 shows long waits for a connection and short query times, the pool was the queue. If query time rose first, the database was the blockage, and the pool was only a sign.
 5. **Compare at equal load.** Chart p99 against requests per second for yesterday and the same day last week. If yesterday's points after 15:55 sit on last week's line at the same lower load, lower traffic explains the recovery.
 6. **Find what started at 15:20.** Something changed: a traffic jump, a deployment, a batch job, a slow query plan. Query Store wait statistics by type (lock, buffer IO, CPU) and the slowest queries from 15:15 to 15:25 will show it.
 7. **Run a controlled test.** In a test system like production, replay yesterday's 15:20 load at full rate with pool 50, then 200. Measure p99, work done per second and lock waits. If 200 gives the same work with more lock waits, the change made things worse. If you must test in production, split pods into two groups with different pool sizes at today's peak and compare.
@@ -4358,7 +4358,7 @@ That shard runs out of CPU and network long before the rest of the cluster notic
 
 **Lasting fix: make a popular key cheap.**
 
-5. **A small cache inside each app (near cache) for popular keys.** Each feed pod keeps the few hundred most popular posts in memory, for a short time (TTL) such as 2 seconds (illustrative). With 300 pods, one key then costs the shard at most 300 reads every 2 seconds. That is 150 a second, instead of 60,000.
+5. **A small cache inside each app (near cache) for popular keys.** Each feed pod keeps the few hundred most popular posts in memory. It keeps them for a short time (TTL), such as 2 seconds (illustrative). With 300 pods, one key then costs the shard at most 300 reads every 2 seconds. That is 150 a second, instead of 60,000.
 6. **Find popular keys automatically.** Each pod counts key reads with a small structure that keeps the top ones (top-K sketch). Keys above a limit move into the near cache.
 7. **Make the value smaller.** Cache a short summary of the post for the feed, not the full object. Half the size means half the network traffic.
 8. **Copy the busiest keys** across slots: write `post:123:r0` to `post:123:r7`, and readers pick one at random. Use this for the rare key that stays busy even after the near cache.
@@ -4408,7 +4408,7 @@ flowchart LR
 
 ### Q497. Averages stayed green while one acquirer route timed out
 
-> **Scenario.** At 09:12 last Thursday, card authorisations on one of a payment processor's six acquirer routes (paths to card banks) started timing out for 8% of its merchants. Fleet-wide averages stayed green, and the first alert came at 09:38 from a merchant's phone call. The team has since added delay and error measures per route with burn-rate alerts (how fast the error budget is used). How do you prove the new alerts would have fired within minutes on Thursday's data? What else must change so customers are never again the first to notice?
+> **Scenario.** A payment processor has six acquirer routes (paths to card banks). At 09:12 last Thursday, card authorisations on one route started timing out for 8% of its merchants. Fleet-wide averages stayed green, and the first alert came at 09:38 from a merchant's phone call. The team has since added delay and error measures per route with burn-rate alerts (how fast the error budget is used). How do you prove the new alerts would have fired within minutes on Thursday's data? What else must change so customers are never again the first to notice?
 
 > **The idea:** A small group's failures can disappear in an overall average. Measure each route on its own.
 
@@ -4455,7 +4455,7 @@ So the rule must be tested, not assumed.
 
 **2. Production architectural fix**
 
-**First 15 minutes (on any repeat): make it stable and protect authorisations.** When the route's measure (SLI) is burning, move the affected merchants to another acquirer route, where contracts allow. Tell them on the merchant status page before they phone.
+**First 15 minutes (on any repeat): make it stable and protect authorisations.** The route's measure (SLI) starts burning. Then move the affected merchants to another acquirer route, where contracts allow. Tell them on the merchant status page before they phone.
 
 **Prove the alerting on Thursday's data.**
 
@@ -4530,7 +4530,7 @@ Where the analogy stops: railways have a legal duty to report near-misses. Most 
 
 Near-miss reports are the group's early warning of speed risks. They fell from 30 to 4 a month, an 87% drop, just after the review named a person. The risk did not fall by 87%. The **willingness to report** did. The two incidents found by customers are the price of that silence.
 
-The first review answered "who ran it?" The useful question is "**why did running it seem safe?**" The engineer who ran the migration (database change) acted on what they knew, inside a process that approved it.
+The first review answered "who ran it?" The useful question is "**why did running it seem safe?**" The engineer who ran the migration (database change) acted on what they knew. They worked inside a process that approved it.
 
 If the process allowed a change that slows checkout for 50 minutes to run at 10:05 on a shopping day, the process failed first. Naming a person also ends the search too early. It stops at the last action, not at the conditions that made that action seem reasonable.
 
@@ -4573,7 +4573,7 @@ If the process allowed a change that slows checkout for 50 minutes to run at 10:
 8. **Keep learning separate from performance reviews, in writing.** Incident and near-miss data never go into a person's appraisal. HR and engineering leaders sign this rule.
 9. **Fix the rewards.** Stop ranking teams by number of incidents, which rewards hiding. Track instead: near misses reported, time to detect, and share of incidents found by your own monitoring.
 
-**Guardrail.** The engineering-practices group checks three early signs each month: near-miss reports (aim back above 25 a month, illustrative) and the share of incidents found by your own monitoring. The third is a short quarterly survey: do people feel safe to speak (psychological safety)?
+**Guardrail.** The engineering-practices group checks three early signs each month. One is near-miss reports (aim back above 25 a month, illustrative). Another is the share of incidents found by your own monitoring. The third is a short quarterly survey: do people feel safe to speak (psychological safety)?
 
 The facilitators send back to its author any review that names a person.
 
@@ -4630,7 +4630,7 @@ Generous default settings turn a slow dependency into an outage upstream (in the
 
 Calls in progress = rate × time held. When the time held rises from 50 ms to 10 s, calls in progress rise 200 times, and pools empty.
 
-**Retries at every layer multiply load.** If each of three layers makes up to 4 tries (1 + 3 retries), one user request can cause 4 × 4 × 4 = 64 tries on the lowest dependency. This happens exactly when it is slowest.
+**Retries at every layer multiply load.** Take three layers that each make up to 4 tries (1 + 3 retries). One user request can then cause 4 × 4 × 4 = 64 tries on the lowest dependency. This happens exactly when it is slowest.
 
 For scale: say the library uses .NET's standard resilience handler without changes. Microsoft Learn lists:
 
@@ -4651,7 +4651,7 @@ Local fixes do not last. Each team changes its own calls, while new services get
 
 **2. Production architectural fix**
 
-**First 15 minutes (on Sunday's repeat or the next one): make it stable and protect the feed.** Open the circuit (stop calls) to the slow dependency at the edge. Serve a reduced feed (saved timeline, no extra ranking). Turn off retries to the slow service through the library's live settings, if it has them.
+**First 15 minutes (on Sunday's repeat or the next one): make it stable and protect the feed.** At the edge, open the circuit (stop calls) to the slow dependency. Serve a reduced feed (saved timeline, no extra ranking). Turn off retries to the slow service through the library's live settings, if it has them.
 
 **Platform-level fix.**
 

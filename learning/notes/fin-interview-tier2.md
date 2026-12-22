@@ -19,11 +19,11 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is part 2 of the Finance Domain interview bank: **Q17–Q38**. [Tier 1](#fin-interview-tier1) asked "do you know the language of money?" Tier 2 asks the harder question: **can you build a system that moves money and trades securities without losing either?** These questions show whether senior engineers have handled these in real systems, or have only read about them: concurrency (things happening at the same time), duplicates, late data and regulation.
+This is part 2 of the Finance Domain interview bank: **Q17–Q38**. [Tier 1](#fin-interview-tier1) asked "do you know the language of money?" Tier 2 asks the harder question: **can you build a system that moves money and trades securities without losing either?** These questions test concurrency (things happening at the same time), duplicates, late data and regulation. They show whether senior engineers have handled these in real systems, or have only read about them.
 
 The questions cover:
 
-- wallets and ledgers: transfers at the same time and double-spend, holds and available balance, payment APIs that are safe to repeat, unknown payment results, event-sourced vs relational ledgers, and entries in several currencies;
+- wallets and ledgers: transfers at the same time and double-spend, holds and available balance. Also payment APIs that are safe to repeat and unknown payment results. Also event-sourced vs relational ledgers, and entries in several currencies;
 - portfolio accounting: tax lots, splits and dividends in historical returns, the bitemporal security master, the NAV pipeline and cut-off, and TWR vs MWR;
 - portfolio construction: drift and rebalancing, carrying out a rebalance without moving the market, tax-loss harvesting and wash sales, and pre-trade compliance;
 - trading: OMS vs EMS vs SOR, the FIX session layer, PossDup and duplicate orders, ExecutionReports and partial fills, cancel/replace races and stale market data;
@@ -162,7 +162,7 @@ COMMIT TRANSACTION;
 
 The first transfer's `UPDATE` locks the row and reduces it to $100. The second waits for the lock. Then it checks the `WHERE` condition again against $100, matches no rows, and fails cleanly with "insufficient balance".
 
-> 🔗 **Deep dive:** the Databases track's [concurrency chapter](#db-concurrency) covers isolation levels and locking. The System Design track shows the same conditional decrease for stock levels in [Drop stock: a strongly consistent conditional decrement in Azure SQL](#sd-consistency/h-drop-stock-a-strongly-consistent-conditional-decrement-in-azure-sql), and the single-writer option in [A single writer per key with Service Bus sessions](#sd-coordination/h-a-single-writer-per-key-with-service-bus-sessions). [Chapter 2](#fin-ledger) tells the double-spend story.
+> 🔗 **Deep dive:** the Databases track's [concurrency chapter](#db-concurrency) covers isolation levels and locking. The System Design track shows the same conditional decrease for stock levels. See [Drop stock: a strongly consistent conditional decrement in Azure SQL](#sd-consistency/h-drop-stock-a-strongly-consistent-conditional-decrement-in-azure-sql). The single-writer option is in [A single writer per key with Service Bus sessions](#sd-coordination/h-a-single-writer-per-key-with-service-bus-sessions). [Chapter 2](#fin-ledger) tells the double-spend story.
 
 **What great candidates add:**
 - **Deadlocks**: transfers A→B and B→A at the same moment can deadlock if each locks its source first. Lock accounts in a fixed order (lowest `AccountId` first), or update the destination without a balance check, as above, so only one row needs the checked lock.
@@ -305,7 +305,7 @@ Most designs miss the last row. Suppose the API crashed after charging the proce
 
 That is also why ApexWealth passes its key to the processor: the processor's own idempotency protects the step that ApexWealth cannot see.
 
-> 🔗 **Deep dive:** the Services track answers this exact question in [Q29, idempotency keys for a payments API with concurrent duplicates](#services-interview-senior/h-q29-design-idempotency-keys-for-a-payments-api-that-must-handle-concurrent-duplicates), with code in [Step 1: an idempotency table in Azure SQL](#services-resilience/h-step-1-an-idempotency-table-in-azure-sql). The Messaging track covers [the rules for idempotency keys](#messaging-delivery/h-the-rules-for-idempotency-keys) on the receiving side.
+> 🔗 **Deep dive:** the Services track answers this exact question in [Q29, idempotency keys for a payments API with concurrent duplicates](#services-interview-senior/h-q29-design-idempotency-keys-for-a-payments-api-that-must-handle-concurrent-duplicates). The code is in [Step 1: an idempotency table in Azure SQL](#services-resilience/h-step-1-an-idempotency-table-in-azure-sql). The Messaging track covers [the rules for idempotency keys](#messaging-delivery/h-the-rules-for-idempotency-keys) on the receiving side.
 
 **What great candidates add:**
 - The **client** must create the key once per **intention** and keep it across retries. A mobile app that creates a new key on every tap breaks the whole design. Save the key with the pending payment on the phone.
@@ -616,7 +616,7 @@ Check the current IRS rules for when a choice takes effect, and for average-cost
 
 **Interviewer / Chief Risk Officer follow-up:** *"How do you test the lot engine?"*
 
-**Answer:** First, property tests (random tests that check rules that must always hold): total remaining quantity equals the position; cost used plus cost left equals total cost paid; no lot goes below zero. Then golden-file tests (compare with saved correct results) for each method, with examples checked by hand like the table above, including splits, part sales and same-day buys.
+**Answer:** First, use property tests (random tests that check rules that must always hold). Total remaining quantity equals the position. Cost used plus cost left equals total cost paid. No lot goes below zero. Then use golden-file tests (compare with saved correct results) for each method. Check the examples by hand, like the table above, including splits, part sales and same-day buys.
 
 Then a nightly reconciliation of positions from lots against positions from the custodian.
 
@@ -628,7 +628,7 @@ Then a nightly reconciliation of positions from lots against positions from the 
 
 **Short answer:** Keep the **raw** prices exactly as traded. Store each corporate action as an event with an **adjustment factor** (a number you multiply by). Build adjusted price series from them:
 - a **split-adjusted** series divides all prices before a 10-for-1 split's ex-date by 10;
-- a **total-return** series also multiplies earlier prices by a dividend factor of (P − D) ÷ P, where P is the close before the ex-date and D is the dividend.
+- a **total-return** series also multiplies earlier prices by a dividend factor of (P − D) ÷ P. Here P is the close before the ex-date and D is the dividend.
 
 Charts use split-adjusted prices. **Performance** uses total return, or the same thing from position values plus cash income. Never overwrite raw prices.
 
@@ -686,7 +686,7 @@ If we paid the wrong dividend into wallets, that is a ledger correction with a r
 - **Valid time** is when the fact was true in the real world ("the ticker was VINDGL from month 2, day 10").
 - **Transaction (system) time** is when **we recorded** it ("we recorded this on day 13").
 
-With both, you can answer "what was true on day 10?" **and** "what did we **believe** on day 10 when we calculated the NAV?" Funds need this because published numbers (NAVs, factsheets, client reports, regulatory filings) must be **rebuilt exactly as they were**, even after data is corrected.
+With both, you can answer "what was true on day 10?" You can **also** answer "what did we **believe** on day 10 when we calculated the NAV?" Funds need this for published numbers: NAVs, factsheets, client reports and regulatory filings. These must be **rebuilt exactly as they were**, even after data is corrected.
 
 **Full answer:**
 
@@ -1542,7 +1542,7 @@ For buying power: when a buy is changed from $50.00 to $51.00, keep the **higher
 - **instrument:** time since the last update, compared with what is normal for that instrument;
 - **session:** is the market open, halted or paused?
 
-Every price carries its **source and times** (exchange time and receive time). When data is old, the system must **say so** and **reduce what it does safely**: mark prices as old on screen, and stop stop-order triggers and market orders that depend on them.
+Every price carries its **source and times** (exchange time and receive time). When data is old, the system must **say so** and **reduce what it does safely**. Mark prices as old on screen. Stop stop-order triggers and market orders that depend on them.
 
 It must also tighten collars, and switch to a backup feed. A quiet stock that trades rarely is not stale. A silent feed is.
 
@@ -1704,11 +1704,11 @@ No money is returned or moved without compliance approval. Every step is recorde
 
 ## Where to go next
 
-- [Tier 1](#fin-interview-tier1): debits and credits, decimal money, minor units, card lifecycle, ACH vs card vs UPI, chargebacks, reconciliation, NAV, TWR, order types, time-in-force, spreads, identifiers, corporate actions, T+1, KYC and AML.
+- [Tier 1](#fin-interview-tier1): debits and credits, decimal money, minor units, card lifecycle, ACH vs card vs UPI and chargebacks. Also reconciliation, NAV, TWR, order types, time-in-force and spreads. Also identifiers, corporate actions, T+1, KYC and AML.
 - [Tier 3](#fin-interview-tier3): matching engines, risk latency, reconciliation at scale and settlement failures, including the LUMORA earnings-gap scenario.
 - [Finance glossary and cheat sheet](#fin-cheatsheet) and [the ApexWealth & Trade story](#fin-story).
-- Chapters: [payment rails](#fin-payments), [double-entry ledgers](#fin-ledger), [risk, fraud, KYC and AML](#fin-compliance), [security master](#fin-security-master), [portfolio accounting and NAV](#fin-portfolio-nav), [rebalancing and risk](#fin-rebalancing-risk), [trading platform anatomy](#fin-trading-anatomy), [matching engines](#fin-matching-engine), [pre-trade risk and settlement](#fin-risk-settlement).
-- Related tracks: [Databases: concurrency](#db-concurrency), [Services: idempotency keys for payments](#services-interview-senior/h-q29-design-idempotency-keys-for-a-payments-api-that-must-handle-concurrent-duplicates), [Messaging: the outbox](#messaging-outbox), [Messaging: Service Bus](#messaging-service-bus), [Design Patterns: event sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing), [System Design: IDs, locks and clocks](#sd-coordination), [Enterprise Architecture: data and AI governance](#ea-data-ai).
+- Chapters: [payment rails](#fin-payments), [double-entry ledgers](#fin-ledger), [risk, fraud, KYC and AML](#fin-compliance) and [security master](#fin-security-master). Also [portfolio accounting and NAV](#fin-portfolio-nav), [rebalancing and risk](#fin-rebalancing-risk) and [trading platform anatomy](#fin-trading-anatomy). Also [matching engines](#fin-matching-engine) and [pre-trade risk and settlement](#fin-risk-settlement).
+- Related tracks: [Databases: concurrency](#db-concurrency) and [Services: idempotency keys for payments](#services-interview-senior/h-q29-design-idempotency-keys-for-a-payments-api-that-must-handle-concurrent-duplicates). Also [Messaging: the outbox](#messaging-outbox) and [Messaging: Service Bus](#messaging-service-bus). Also [Design Patterns: event sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing), [System Design: IDs, locks and clocks](#sd-coordination) and [Enterprise Architecture: data and AI governance](#ea-data-ai).
 
 ## Summary
 

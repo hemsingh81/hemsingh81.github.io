@@ -575,7 +575,7 @@ If you store the card number (the **PAN**), your systems must follow **PCI DSS**
 | Your PCI scope | Full | Smaller | Smaller |
 | India rules | Not allowed for merchants since 30 Sep 2022 | Allowed as an interface to CoFT | Card-on-file tokenisation (CoFT) |
 
-In India, **only card banks and networks may store card data**. Merchants had to delete it by **30 September 2022**. ApexWealth's week-4 rule: **no PAN ever reaches its servers.** It uses hosted card fields (input boxes run by the gateway) and network tokens, and stores only the last four digits to show them.
+In India, **only card banks and networks may store card data**. Merchants had to delete it by **30 September 2022**. ApexWealth's week-4 rule: **no PAN ever reaches its servers.** It uses hosted card fields (input boxes run by the gateway) and network tokens. It stores only the last four digits to show them.
 
 > **Boundary check:** tokens make PCI DSS scope smaller, but do not remove it. The page that loads the hosted card fields is still in scope, including the payment-page script requirements 6.4.3 and 11.6.1. Also, not every card bank supports network tokens yet. So for some cards you will use gateway tokens too.
 
@@ -693,7 +693,7 @@ The network limit was $500,000 at the start. It went up to $1 million in June 20
 For ApexWealth, instant rails change where the risk is:
 
 - **Incoming** instant payments are excellent top-ups: final, cheap and ready at once. There are no chargebacks and no returns.
-- **Outgoing** instant payments (wallet withdrawals) are final too. A criminal who takes over an account can withdraw $5,000 by FedNow, and you cannot call it back. All checks must happen *before* sending: check the receiver's name, limit how often and how much, add a waiting time for new receivers, and check the device ([Chapter 3](#fin-compliance)).
+- **Outgoing** instant payments (wallet withdrawals) are final too. A criminal who takes over an account can withdraw $5,000 by FedNow, and you cannot call it back. All checks must happen *before* sending. Check the receiver's name and limit how often and how much. Add a waiting time for new receivers, and check the device ([Chapter 3](#fin-compliance)).
 
 > **Boundary check:** "final" means you have no **right** to take it back. The sender's bank can ask for a return, but the receiving bank and its customer do not have to agree. A criminal's receiving account (mule account) is usually empty by then. Plan as if every instant payment you send is gone for ever.
 
@@ -730,7 +730,7 @@ The regulation also sets a target of ten seconds to complete; check the current 
 
 **Pay.UK** runs **Faster Payments** 24/7/365. The system's limit per transaction is **£1 million** (since February 2022), and banks set lower limits. The UK's name check before payment is **Confirmation of Payee**. Check the current Pay.UK and PSR rules to see who must offer it.
 
-In an **authorised push payment (APP) scam**, a criminal tricks the victim into sending money. Since **7 October 2024**, victims of APP scams over Faster Payments must be paid back, up to **£85,000 per claim** (PSR policy statement PS24/7; the same limit applies to CHAPS).
+In an **authorised push payment (APP) scam**, a criminal tricks the victim into sending money. Since **7 October 2024**, victims of APP scams over Faster Payments must be paid back. The limit is **£85,000 per claim** (PSR policy statement PS24/7; the same limit applies to CHAPS).
 
 For a wallet, this is a direct cost in profit and loss. So checks on outgoing payments save more money than they cost.
 
@@ -899,7 +899,7 @@ quadrantChart
 
 ### ISO 20022: the language of bank payments
 
-For many years, banks used short, hard-to-read messages with a fixed format (SWIFT MT messages, national formats). **ISO 20022** replaces them with XML messages with a clear structure and much more data: full names and addresses in separate fields, purpose codes, payment details and end-to-end references (IDs that stay the whole way). The change is now mostly done:
+For many years, banks used short, hard-to-read messages with a fixed format (SWIFT MT messages, national formats). **ISO 20022** replaces them with XML messages. These have a clear structure and much more data. Examples are full names and addresses in separate fields, purpose codes, payment details and end-to-end references. (These references are IDs that stay the whole way.) The change is now mostly done:
 
 - Fedwire changed in July 2025, and CHAPS in June 2023.
 - **SWIFT stopped running old (MT) and new (MX) formats together for cross-border payment instructions on 22 November 2025**.
@@ -1045,7 +1045,7 @@ That last row shows why **holds matter**. ApexWealth's week-4 rules:
 
 ### Reconciliation: proving the money actually moved
 
-Reconciliation answers one question every day: **does what we think happened match what outside companies say happened?** It is like checking your own money notes against the bank statement, but done by computer for millions of rows.
+Reconciliation answers one question every day: **does what we think happened match what outside companies say happened?** It is like checking your own money notes against the bank statement. But a computer does it for millions of rows.
 
 **Three-way reconciliation** compares three records:
 

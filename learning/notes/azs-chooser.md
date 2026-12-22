@@ -312,7 +312,7 @@ No operating system control; short work started by events: **Functions Flex Cons
 
 </details>
 
-> 🔗 **Deep dive:** The five questions about where compute should run, with SwiftBite's answers, are in [Services Ch 9 · Five questions that decide where a service lives](#services-compute/h-five-questions-that-decide-where-a-service-lives).
+> 🔗 **Deep dive:** for the five questions about where compute should run, with SwiftBite's answers, see one page. It is [Services Ch 9 · Five questions that decide where a service lives](#services-compute/h-five-questions-that-decide-where-a-service-lives).
 
 ### Containers: Container Apps or AKS?
 
@@ -477,7 +477,7 @@ But you must go there, and it holds copies that someone must keep up to date. Th
 
 **Special cases and exceptions:**
 
-- **A semantic cache (saved answers for questions with the same meaning) shared across tenants.** If the key is only the meaning of the question, merchant A's saved answer can reach merchant B. Split the cache by tenant (customer).
+- **A semantic cache (saved answers for questions with the same meaning) shared across tenants.** Say the key is only the meaning of the question. Then merchant A's saved answer can reach merchant B. Split the cache by tenant (customer).
 - **A new embedding model.** You cannot compare old and new vectors. Make the vectors again in a new index or column, then switch.
 
 > 🔗 **Deep dive:** The trade-offs between stores are in [RAG · Choosing where vectors live](#rag-embeddings-indexes/h-choosing-where-vectors-live) and the [RAG cheat sheet's vector store table](#rag-cheatsheet/h-vector-stores-on-azure).
@@ -607,7 +607,7 @@ Event Grid gives up after its retry time limit (24 hours by default; check the c
 - **Messages over the size limit.** Store the content in Blob Storage and send a link to it (a claim check). For size alone, this is usually cheaper than Premium.
 - **Event Hubs consumers that fall behind.** Events are kept only for a set time. Set an alert on consumer lag (how far behind readers are). Turn on Capture if you will ever read older history again.
 
-> 🔗 **Deep dive:** The full argument, with a score table and a decision record, is in [Messaging · The five questions, in order](#messaging-choosing/h-the-five-questions-in-order) and [Kafka vs Event Hubs vs Service Bus](#messaging-kafka/h-kafka-vs-event-hubs-vs-service-bus-when-to-choose-which).
+> 🔗 **Deep dive:** for the full argument, with a score table and a decision record, see two pages. They are [Messaging · The five questions, in order](#messaging-choosing/h-the-five-questions-in-order) and [Kafka vs Event Hubs vs Service Bus](#messaging-kafka/h-kafka-vs-event-hubs-vs-service-bus-when-to-choose-which).
 
 ### Load balancing and the edge
 
@@ -707,7 +707,7 @@ Each IP has a large pool of SNAT ports (ports for outgoing connections): 64,512;
 - **Firewall and NAT together.** Attach the NAT Gateway to the firewall's subnet: the firewall filters, the gateway supplies SNAT ports, and partners allow-list the gateway's IP.
 - **Old subnets that "still work".** Subnets made before March 2026 may still use default outbound access. Give them a set way out before the hidden IP changes and breaks an allow-list.
 
-> 🔗 **Deep dive:** SNAT, port exhaustion and the end of default outbound access are explained in [Azure Infrastructure Ch 3 · Egress](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access); VPN against ExpressRoute in [Ch 3 · Hybrid connectivity](#az-hub-spoke/h-hybrid-connectivity-site-to-site-vpn-vs-expressroute).
+> 🔗 **Deep dive:** for SNAT, port exhaustion and the end of default outbound access, see [Azure Infrastructure Ch 3 · Egress](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access). For VPN against ExpressRoute, see [Ch 3 · Hybrid connectivity](#az-hub-spoke/h-hybrid-connectivity-site-to-site-vpn-vs-expressroute).
 
 ### Identity and secrets
 
@@ -902,9 +902,9 @@ flowchart TD
   x4 -->|"no"| fdf
 ```
 
-- **ADF isn't retiring.** It has no retirement date, but Microsoft recommends Fabric Data Factory for new work, and ADF's Managed Airflow has taken no new instances since 1 January 2026.
+- **ADF isn't retiring.** It has no retirement date. But Microsoft recommends Fabric Data Factory for new work. ADF's Managed Airflow has taken no new instances since 1 January 2026.
 - **Fabric capacity.** F SKUs run from F2 to F8192. Below F64, report viewers need Pro or PPU licences. The trial capacity equals an F64.
-- **If you use both, give each one a clear rule.** HorizonCloud runs Fabric for Horizon Insights' BI and Databricks for Horizon Learn's recommendations team, joined by metadata mirroring so there is one copy of the data ([Chapter 8](#azs-ai-data)).
+- **If you use both, give each one a clear rule.** HorizonCloud runs Fabric for Horizon Insights' BI. It runs Databricks for Horizon Learn's recommendations team. Metadata mirroring joins them, so there is one copy of the data ([Chapter 8](#azs-ai-data)).
 
 **An everyday comparison:** Fabric is a shared kitchen with everything installed, where even beginners can cook at once. Databricks is a professional kitchen with special equipment, great for serious cooks. Data Factory and mirroring are the food deliveries. Two kitchens usually means two fridges. Metadata mirroring lets both kitchens see one fridge.
 
@@ -1036,11 +1036,11 @@ Some services and tiers still appear in tutorials and quick-create pages. Do not
 - **Code samples use old choices.** The week-1 Key Vault came from an old Bicep sample. Check samples against this table before you copy them.
 - **Dates move.** Microsoft sometimes extends a retirement. Check the current notice before you tell a customer a date.
 
-> **Mini-challenge:** find the problems in this plan for a Learn admin tool: Functions on Linux Consumption, Azure Cache for Redis Standard, Azure AD B2C for staff sign-in, and `o3-mini` for summaries.
+> **Mini-challenge:** find the problems in this plan for a Learn admin tool. It uses Functions on Linux Consumption, Azure Cache for Redis Standard, Azure AD B2C for staff sign-in, and `o3-mini` for summaries.
 
 <details><summary>Answer</summary>
 
-All four. Use **Flex Consumption**, **Azure Managed Redis**, **Microsoft Entra ID** for staff (B2C is for customers and takes no new ones), and a current **GPT-5.6** model; the o-series retired on 19 November 2026.
+All four. Use **Flex Consumption** and **Azure Managed Redis**. Use **Microsoft Entra ID** for staff (B2C is for customers and takes no new ones). Use a current **GPT-5.6** model; the o-series retired on 19 November 2026.
 
 </details>
 
@@ -1146,7 +1146,7 @@ Thirty-six rules, grouped by area. Each is short enough to say in a design revie
 35. **Responses API on the v1 path, current model families only.** Pin a model version, and put its retirement date in your calendar.
 36. **Guardrails on every model path.** Prompt Shields on input and documents, plus checks in code; a gateway alone isn't enough.
 
-> **Mini-challenge:** a pull request adds one App Service plan "for everything in Insights", a VM with a public IP "only for a week", and a growing container with no lifecycle rule. Which rules does it break?
+> **Mini-challenge:** a pull request adds one App Service plan "for everything in Insights". It also adds a VM with a public IP "only for a week", and a growing container with no lifecycle rule. Which rules does it break?
 
 <details><summary>Answer</summary>
 
@@ -1218,7 +1218,7 @@ What enforces "never see each other's" is retrieval-time trimming. Every query m
 
 </details>
 
-> **Mini-challenge:** A teammate proposes Azure Front Door Premium, then Application Gateway v2 with WAF, then AKS with ingress-nginx, for a regional internal tool used only by staff in the UK. What would you change?
+> **Mini-challenge:** A teammate proposes Azure Front Door Premium, then Application Gateway v2 with WAF, then AKS with ingress-nginx. This is for a regional internal tool used only by staff in the UK. What would you change?
 
 <details><summary>Answer</summary>
 

@@ -168,7 +168,7 @@ So there are three causes and three answers. Nobody had to win an argument.
 
 **Edge cases and exceptions:**
 
-- **Changes you did not make.** Some changes change behaviour without you: a Claude Code upgrade, a new model behind an alias, or new company settings sent to all machines. Fix the CLI version in CI (the automatic build and test system) and write it in every report.
+- **Changes you did not make.** Some things change behaviour without you. Examples are a Claude Code upgrade, a new model behind an alias, or new company settings sent to all machines. Fix the CLI version in CI (the automatic build and test system) and write it in every report.
 - **Effects that need time.** Some changes, such as a new skill, help only after people learn to use them. Offline evals cannot show that people use it. Online signals can.
 
 > **Mini-challenge:** Chirag says, "Two of my sessions took twice as long, so the new file is worse." Name two of the five biases in his evidence.
@@ -1407,11 +1407,11 @@ This story shows an eval where the agent could see the answer. The scores looked
 > [!CAUTION]
 > Make sure the agent can't see the fix it is being tested on. A normal copy of the repo may still hold that history.
 
-> **Production war story: the eval that peeked.** (To peek means to look at something you should not see.) A team built 40 golden tasks from merged PRs and ran them in normal git worktrees. The agent scored 94%, far higher than anyone had seen in real work. A reviewer read a few session records. When the agent was stuck, it ran `git log --all -- src/billing`, found the fix commit and copied it. The team rebuilt the tasks from copies with no history. The same suite then scored 61%. Every decision made with the old numbers had to be checked again.
+> **Production war story: the eval that peeked.** (To peek means to look at something you should not see.) A team built 40 golden tasks from merged PRs and ran them in normal git worktrees. The agent scored 94%, far higher than anyone had seen in real work. A reviewer read a few session records. When the agent was stuck, it ran `git log --all -- src/billing`. It found the fix commit and copied it. The team rebuilt the tasks from copies with no history. The same suite then scored 61%. Every decision made with the old numbers had to be checked again.
 
 > **Production war story: the judge that loved long diffs.** A team used an LLM judge without calibrating it. It preferred a new skill that told the agent to "explain your changes thoroughly". Judge scores rose by 0.4 points. Human grades on a sample showed no change in quality at all. The agent was just writing longer comments and bigger diffs. The team checked whether diff size went together with "judge minus human". This made the bias clear. A line in the rubric ("length is not quality") and a new calibration fixed it.
 
-> **Production war story: the improvement that was noise.** A team celebrated a prompt change that raised their pass rate from 71% to 80%, with one run per task. They ran it again with five runs per task. The two configurations were then within a point of each other. Later, their first A/A test, main against main, showed a difference of 9 points by chance alone. Now they ship nothing after only one run.
+> **Production war story: the improvement that was noise.** A team made a prompt change with one run per task. Their pass rate rose from 71% to 80%, and they celebrated. They ran it again with five runs per task. The two configurations were then within a point of each other. Later they did their first A/A test, main against main. It showed a difference of 9 points by chance alone. Now they ship nothing after only one run.
 
 ## Interview corner
 

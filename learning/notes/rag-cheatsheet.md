@@ -249,7 +249,7 @@ The formula is: chunks × dimensions × bytes per dimension.
 
 - 40,000,000 × 1,024 × 4 bytes = 163.84 billion bytes.
 
-At the time of writing, AI Search gives newer services in most regions this vector index quota (limit) per partition: 35 GB on S1, 150 GB on S2 and 300 GB on S3. Older services get less.
+At the time of writing, AI Search gives newer services in most regions a vector index quota (limit) per partition. It is 35 GB on S1, 150 GB on S2 and 300 GB on S3. Older services get less.
 
 So the prototype's settings could not work after month 5. That is why DocuMind uses 1,024 dimensions with scalar quantization and rescoring. [Chapter 6](#rag-embeddings-indexes) explains the decision.
 
@@ -445,15 +445,15 @@ Tools let the model ask your code to do something: look up an order, run a query
 
 - [ ] Use the **Responses API** for tools. Several current reasoning models refuse `tools` on Chat Completions, or accept them only with reasoning off.
 - [ ] Set `strict: true` on every function definition.
-- [ ] Follow the rules for strict schemas: every field is in `required` (use `["type","null"]` for optional ones), `additionalProperties: false` is on every object, there is no `anyOf` at the root, and there are at most 100 properties and 5 levels of nesting.
+- [ ] Follow the rules for strict schemas. Every field is in `required` (use `["type","null"]` for optional ones). `additionalProperties: false` is on every object, and there is no `anyOf` at the root. There are at most 100 properties and 5 levels of nesting.
 - [ ] Do not rely on `minLength`, `pattern`, `minimum` and similar words. Strict mode does not enforce them. Check the values in code.
 - [ ] If you also need structured outputs (answers in a fixed format), set `parallel_tool_calls: false`. The two are not supported together.
 
 **The tool**
 
-- [ ] **Read-only by default.** A tool that writes, sends, pays or deletes needs approval from a person, and an idempotency key (an ID that makes a repeat harmless).
+- [ ] **Read-only by default.** Some tools write, send, pay or delete. Such a tool needs approval from a person, and an idempotency key (an ID that makes a repeat harmless).
 - [ ] **Least privilege.** Each tool runs with its own identity and the smallest role. For text-to-SQL, use a read-only database role, never the app's owner login.
-- [ ] **Text-to-SQL safety rules:** use a read-only copy or role, a list of allowed views, a parser that rejects everything except `SELECT`, a row limit and a time limit. Code, not the model, adds the tenant filter.
+- [ ] **Text-to-SQL safety rules:** use a read-only copy or role and a list of allowed views. Use a parser that rejects everything except `SELECT`, a row limit and a time limit. Code, not the model, adds the tenant filter.
 - [ ] **Tenant and user come from the token (sign-in proof), not the arguments.** The model must never be able to choose `tenantId`.
 - [ ] **Time-outs and errors** go back as tool results that can be read, not as exceptions that stop the turn. Return only the fields the model needs.
 
@@ -769,6 +769,8 @@ These are the short lessons from the whole track, grouped by topic.
 - Günther, M. and others (Jina AI), "Late Chunking: Contextual Chunk Embeddings Using Long-Context Embedding Models", arXiv 2409.04701, 2024.
 - Kusupati, A. and others, "Matryoshka Representation Learning", arXiv 2205.13147, 2022.
 - Anthropic, "Introducing Contextual Retrieval", 19 September 2024 (anthropic.com/news/contextual-retrieval): top-20 retrieval failure reductions of 35%, 49% and 67%.
-- Microsoft Learn (learn.microsoft.com): Foundry models, retirement schedule, reasoning, prompt caching, structured outputs, v1 API and Responses API; Azure AI Search vector search, quantization, hybrid and semantic ranking, agentic retrieval, document-level access and limits; Cosmos DB, Azure SQL and PostgreSQL vector search; Azure Managed Redis; API Management AI gateway policies and MCP support; Azure OpenAI spillover.
+- Microsoft Learn (learn.microsoft.com): Foundry models, retirement schedule, reasoning, prompt caching, structured outputs, v1 API and Responses API.
+  It also covers Azure AI Search vector search, quantization, hybrid and semantic ranking, agentic retrieval, document-level access and limits.
+  And Cosmos DB, Azure SQL and PostgreSQL vector search; Azure Managed Redis; API Management AI gateway policies and MCP support; Azure OpenAI spillover.
 - Model Context Protocol specification 2026-07-28, changelog and authorization (modelcontextprotocol.io).
 - OWASP Top 10 for LLM Applications 2025 (genai.owasp.org/llm-top-10).

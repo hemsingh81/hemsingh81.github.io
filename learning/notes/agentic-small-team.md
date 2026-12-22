@@ -101,7 +101,7 @@ Here is the plan, week by week, followed by month two. A **baseline** is a recor
 4. **Safety rules before growth.** Settings and budget limits come before skills and CI automation.
 5. **Decide on day 30 with data, then keep measuring.** Each practice gets its own decision, and measuring happens on a schedule.
 
-**In plain English:** measure first, share one setup, start small with people who will tell you the truth, add safety before speed, decide with numbers and then keep checking.
+**In plain English:** measure first and share one setup. Start small with people who will tell you the truth. Add safety before speed. Decide with numbers, and then keep checking.
 
 **The everyday analogy:** think of starting at a gym. You do not begin with six training days a week and a cupboard full of supplements. You weigh yourself on day 1. You go twice a week with a friend who knows the right technique. You add weight only when your technique is right. You check the numbers after a month, and every month after that. The analogy is not perfect: at the gym only you get hurt. At SwiftLaunch, bad technique harms customers' checkout pages. So the "safety rules before weight" rule matters more, not less.
 
@@ -284,11 +284,11 @@ A **skill** is like a senior engineer's advice written down. It is a `SKILL.md` 
 
 **The everyday analogy:** recipe cards on the wall of a restaurant kitchen. The head chef does not read out every recipe at the start of each shift. A cook takes the right card when that dish is ordered. The analogy is not perfect: a cook reads the card's title and knows what it is for. The agent decides from the `description` alone. A vague description is a card nobody can find. A description that is too wide is a card that gets into every dish.
 
-**A real-life worked example: the endpoint skill, from start to end.** In week 5 (the skills were late, see below) Nupur asks: "Add an endpoint that returns the waitlist count for a storefront."
+**A real-life worked example: the endpoint skill, from start to end.** It is week 5, because the skills were late (see below). Nupur asks: "Add an endpoint that returns the waitlist count for a storefront."
 
 1. The task is about a new route under `apps/api/src/routes`. This matches the `api-endpoint` description, so Claude loads the skill.
 2. Step 1 of the skill: it writes the zod (data checking library) request and response schemas and **stops** to show them. Nupur sees that the count should not include people who unsubscribed, and says so.
-3. It writes a small route, one service function and the tests the skill asks for: success, bad input, not allowed, plus a unit test for the "leave out unsubscribed" rule.
+3. It writes a small route, one service function and the tests that the skill asks for. These are success, bad input and not allowed. It also writes a unit test for the "leave out unsubscribed" rule.
 4. Its report lists one thing it assumed and did not check: "storefront IDs are UUIDs" (long unique codes). Nupur checks; they are.
 
 The skill cut a 20-minute review to 6 minutes, because the PR had the shape every reviewer already expected.
@@ -297,7 +297,7 @@ The skill cut a 20-minute review to 6 minutes, because the PR had the shape ever
 
 **Edge cases and exceptions:**
 
-- **A description that is too wide.** "Use for any backend work" loads the skill into tasks it does not fit, and uses context (the model's working memory) every time. Name the folder, the file pattern or the action.
+- **A description that is too wide.** Say the description is "Use for any backend work". It loads the skill into tasks that it does not fit. It also uses context (the model's working memory) every time. Name the folder, the file pattern or the action.
 - **Two skills that both match.** If `api-endpoint` and a later `webhook-handler` skill both claim `apps/api/**`, the agent may choose either. Write the descriptions so they do not overlap, and say which one wins.
 - **Skills get out of date like `CLAUDE.md`.** The example endpoint `waitlist.ts` changes, but the skill still points to the old pattern. Give each skill the same owner and monthly review as `CLAUDE.md`.
 
@@ -494,7 +494,7 @@ That was when the team wrote its rules for new people:
 
 1. **Explain before merge.** Every PR from Uday includes his own explanation of the change. Any reviewer can ask him to explain any line.
 2. **Plan mode, and a local file that says explain first.** His `CLAUDE.local.md`, which git ignores (blueprint, section 11), tells Claude to explain the plan before writing code. For core logic it gives hints and a failing test, not the answer. After each change it asks him one question to check he understands.
-3. **The agent as teacher.** A read-only `tutor` subagent (helper agent) answers "explain this module", "why does this test exist?" and "what would break if I removed this?", then tests him. Claude Code's output styles, including ones made for learning, can help too; check the current choices.
+3. **The agent as teacher.** A read-only `tutor` subagent (helper agent) answers questions, then tests him. Examples are "explain this module", "why does this test exist?" and "what would break if I removed this?" Claude Code's output styles, including ones made for learning, can help too. Check the current choices.
 4. **He writes the core; it writes the routine code.** Business rules, SQL and payments logic: Uday writes the first version, and the agent reviews it. Types, connecting code and test data: the agent writes them and lists what it wrote.
 5. **Pairing** (two people working together). Two sessions a week with Nupur, where she says her thoughts aloud while reviewing agent output. One a week with Ojas on payments. Working with a person is how the *why* is passed on.
 6. **Some work with no agent, on purpose.** One small task a week by hand, then compared with what the agent would have done.
@@ -564,7 +564,7 @@ SwiftLaunch's limit is $1,500 a month, CI included. There is no person in charge
 | **Identity** | Single sign-on on higher plans (check) | An API key, which is a secret you must protect | Entra ID and managed identity; no keys needed |
 | **Watch out** | Paying for seats nobody uses | A leaked key lets anyone spend your money | Needs an Azure Marketplace subscription; Fable models are not on Azure-hosted deployments |
 
-**SwiftLaunch's split (ADR-007): people use seats, automated jobs use a metered key with a limit.** ADR-007's plan for later is to move to Foundry, if a business customer asks for processing only on Azure ([Chapter 9](#agentic-enterprise)). If you are already there, the Azure budget in the blueprint is your monthly safety net.
+**SwiftLaunch's split (ADR-007): people use seats, automated jobs use a metered key with a limit.** ADR-007's plan for later is to move to Foundry. That happens if a business customer asks for processing only on Azure ([Chapter 9](#agentic-enterprise)). If you are already there, the Azure budget in the blueprint is your monthly safety net.
 
 **Limits in layers, from seconds to months:**
 
@@ -614,7 +614,7 @@ The limit per run stops *one* run that goes wild. The start rule stops *many* no
 **Edge cases and exceptions:**
 
 - **Chat sessions are outside the CI limits.** `--max-budget-usd` protects headless runs (runs with no person). Pranav's nine-hour Saturday was a chat session. What stops that now is a Team seat with usage limits instead of a personal metered key, plus the `CLAUDE.md` rule "three different failures, stop and report".
-- **Prompt caching changes the estimate, not the limit.** Cached input is billed at a lower rate (check current cache pricing), so real runs often cost less than the example. Keep the limits as they are; just do not be surprised when the bill is lower.
+- **Prompt caching changes the estimate, not the limit.** Cached input is billed at a lower rate (check current cache pricing). So real runs often cost less than the example. Keep the limits as they are. Just do not be surprised when the bill is lower.
 
 **Two things that are not limits:**
 - **Cost Management data is late**, often by many hours. A daily script warns about trends; it cannot stop anything at once. Limits per run and per workspace are the instant controls.
@@ -1473,7 +1473,7 @@ This story shows how a session left running can spend money while nobody watches
 > [!WARNING]
 > Set a hard spending limit before you start. A warning alone does not stop a session that runs all night.
 
-> **Production war story: the $214 Saturday.** In week 1, before ADR-007, Pranav left a session running on Friday evening on his personal key. He had asked it to "get the integration tests green". One test was flaky because it used another company's test system, which slowed requests (rate limit) at night. The agent retried, changed timeouts, ran all tests again and retried again, for nine hours. There was no turn limit, no budget limit and no timeout, because it was a chat session that nobody was watching. The fix was not "be careful". It was **built into the system**: company accounts with spending limits, `--max-turns` and `--max-budget-usd` on anything running alone, and a CLAUDE.md line: "if a test fails three times with different errors, stop and report; don't keep changing timeouts".
+> **Production war story: the $214 Saturday.** In week 1, before ADR-007, Pranav left a session running on Friday evening on his personal key. He had asked it to "get the integration tests green". One test was flaky because it used another company's test system. That system slowed requests (rate limit) at night. For nine hours, the agent retried, changed timeouts, ran all tests again and retried again. It was a chat session that nobody was watching. So there was no turn limit, no budget limit and no timeout. The fix was not "be careful". It was **built into the system**. It added company accounts with spending limits, and `--max-turns` and `--max-budget-usd` on anything running alone. It also added a CLAUDE.md line: "if a test fails three times with different errors, stop and report; don't keep changing timeouts".
 
 > **Production war story: the bot that called itself.** In week 3, the review job's summary comment quoted a reviewer's line, "ask `@claude` for tests". The workflow that reacts to mentions saw `@claude` in a new comment. So the bot's own comment started the bot. It ran twelve times in forty minutes before Tara noticed. The limit per run (`--max-budget-usd`) and the concurrency group (one run at a time per PR) kept the damage to about $15. The fix: ignore comments from bots and require a team member, as in the blueprint. Automation that starts itself from its own comments is a well-known problem. That is why limits are added **before** the first workflow, not after the first incident.
 
@@ -1486,7 +1486,7 @@ These questions ask you to defend a rollout plan. Answer in order: what you meas
 **Q: You have 30 days to roll out an agentic workflow to a six-person team. What do you do?**
 A:
 
-- **Week 1:** a baseline (deployment frequency, lead time, change failure rate, recovery time, plus PR size, review wait and escaped defects) with written definitions and labels; one shared `CLAUDE.md` with an owner; safe settings; a doubter and a keen person as volunteers.
+- **Week 1:** make a baseline with written definitions and labels. It covers deployment frequency, lead time, change failure rate, recovery time, PR size, review wait and escaped defects. Also set up one shared `CLAUDE.md` with an owner and safe settings. Pick a doubter and a keen person as volunteers.
 - **Week 2:** tool choice, budget limits, skills for the most common tasks, read-only MCP, a PR template with an AI note.
 - **Week 3:** CI review with strict limits, and tests on request.
 - **Week 4:** measure, decide about each practice separately, and **schedule** the measuring.

@@ -160,7 +160,7 @@ The main idea is a clear split of work, and the parts below apply it. A **canary
 
 Each one fails in a different way. The split keeps every failure cheap.
 
-**The everyday analogy:** a hospital emergency department. The **triage nurse** (who decides who is most urgent) checks vital signs, reads the patient notes, asks the right questions and calls the right doctor with a short clear summary. The nurse does not operate. The **monitors** beep at fixed limits that nobody argues about at 3 a.m. The **surgeon** decides and operates. The analogy is not perfect: a triage nurse is trained, licensed and responsible for what they say. An agent is none of these. So its notes must include the proof, and not ask you to just trust it.
+**The everyday analogy:** a hospital emergency department. The **triage nurse** decides who is most urgent. The nurse checks vital signs, reads the patient notes and asks the right questions. Then the nurse calls the right doctor with a short clear summary. The nurse does not operate. The **monitors** beep at fixed limits that nobody argues about at 3 a.m. The **surgeon** decides and operates. The analogy is not perfect. A triage nurse is trained, licensed and responsible for what they say. An agent is none of these. So its notes must include the proof, and not ask you to just trust it.
 
 The same three roles fit agent operations:
 
@@ -221,7 +221,7 @@ Only one row belongs to the agent alone: the one that cost Pranav 35 minutes.
 - **The gate rolls back by itself.** That looks like code changing production, and it is. It is allowed because the rule and the action were both approved in daytime. A change of traffic share can be undone in seconds.
 - **Nobody answers the page (urgent call).** The default must be the safe choice: wait, do not promote, keep calling the next person. It must never be "let the agent decide".
 
-> **Mini-challenge:** Chirag suggests a shortcut: "If the triage agent's confidence is `high`, let it call the rollback workflow itself." Which role does this break, and what would you offer him instead?
+> **Mini-challenge:** Chirag suggests a shortcut: "If the triage agent's confidence is `high`, let it call the rollback workflow itself." Which role does this break? What would you offer him instead?
 
 <details><summary>Answer</summary>
 
@@ -267,7 +267,7 @@ flowchart LR
 
 1. **The agent writes code in a branch, never in the portal.** Its only Azure commands are `az bicep build`, `az bicep lint` and `az deployment group what-if`. Permission rules block `az deployment group create`, `az resource delete` and similar commands. The real wall is RBAC, role-based access control: the developer's own `az login` identity cannot write to production at all.
 2. **Compile, lint and static policy (rules checked without running anything).** `az bicep build` finds syntax errors. `az bicep lint` finds common mistakes, such as old API versions or secrets in outputs. A static policy scanner checks rules like "no public network access" before anything touches Azure. **PSRule for Azure** is Microsoft's open source choice. **Checkov** works with Bicep and Terraform. Check the current docs to see which rules they cover.
-3. **What-if against the real environment.** `az deployment group what-if` asks ARM, "if I deployed this, what would change?" It returns a change type for each resource: `Create`, `Delete`, `Modify`, `NoChange`, `Ignore`, `Deploy` or `Unsupported`, with the changes to each setting. The agent turns that JSON into a summary a reviewer can read in 60 seconds, with security changes at the top.
+3. **What-if against the real environment.** `az deployment group what-if` asks ARM, "if I deployed this, what would change?" It returns a change type for each resource, with the changes to each setting. The types are `Create`, `Delete`, `Modify`, `NoChange`, `Ignore`, `Deploy` or `Unsupported`. The agent turns that JSON into a summary that a reviewer can read in 60 seconds. Security changes are at the top.
 4. **A person approves, and a pipeline applies.** Only a deployment pipeline with its own managed identity (an Azure account for software) can deploy. **Azure Policy** rules with `deny` effects are the last protection. Even an approved template cannot create a public database if policy forbids it.
 
 > **Aha!** what-if is the **diff (list of changes) for your infrastructure**. You would never approve a code PR without seeing the changes. Never approve an infrastructure PR without seeing the what-if. The agent's job is to make it readable, not to replace it.
@@ -287,7 +287,7 @@ flowchart LR
 
 One more rule: **the agent never reads state files** (Terraform's record of what exists). Terraform state can hold secrets in plain text. Only the pipeline identity touches remote state.
 
-**At ApexBank, the agent also drafts the change record.** The change-advisory board (CAB, the team that approves changes) wants a description, a risk level, a test plan and a rollback plan.
+**At ApexBank, the agent also drafts the change record.** The change-advisory board (CAB) is the team that approves changes. It wants a description, a risk level, a test plan and a rollback plan.
 
 - The agent drafts all four from the PR, the what-if summary and the test results.
 - It saves them as an Azure Boards work item through the Azure DevOps MCP server (tool connector).
@@ -349,9 +349,9 @@ A canary sends a small share of real traffic to a new version and watches it bef
 | **AKS** (Azure Kubernetes) | Argo Rollouts or Flagger through an ingress or service mesh (traffic control tools) | Built-in analysis steps, for example using Azure Monitor managed Prometheus (check the sign-in setup) | ApexBank's newer .NET 8 services |
 | **App Service** | Deployment slots (extra copies of the app) with traffic routing, e.g. `staging=10` | Your own gate script | Swap with preview for the final switch |
 
-> **Watch out!** On Container Apps, a traffic rule with `latestRevision: true` sends **100% of traffic** to a new revision as soon as it is healthy, even in multiple-revision mode. For canaries, send traffic to **named** revisions. The new revision then starts at 0%, and only your pipeline gives it traffic.
+> **Watch out!** On Container Apps, a traffic rule can have `latestRevision: true`. Then a new revision gets **100% of traffic** as soon as it is healthy, even in multiple-revision mode. For canaries, send traffic to **named** revisions. The new revision then starts at 0%, and only your pipeline gives it traffic.
 
-**The canary is only as good as the data for each revision.** If your dashboards mix old and new revisions, a canary that fails all of its 10% looks like a small 10% problem. Mark every request with the revision.
+**The canary is only as good as the data for each revision.** Your dashboards may mix old and new revisions. Then a canary that fails all of its 10% looks like a small 10% problem. Mark every request with the revision.
 
 Container Apps gives the container the revision name in the `CONTAINER_APP_REVISION` environment variable. SwiftLaunch sets it as the OpenTelemetry (standard for app data) `service.version`. It appears as `AppVersion` in the `AppRequests` table.
 
@@ -404,7 +404,7 @@ The result is HOLD, with the reason "canary p95 230ms above 1.2x stable". The ag
 > **Boundary check:** a canary tests a version with only the traffic it got in 15 minutes. It does not test the month-end batch job, a code path that the 10% never used, or a leak that takes an hour to cause harm. It also cannot protect anything both revisions share: databases, queues, caches or a schema (database structure).
 
 **Edge cases and exceptions:**
-- **Too little traffic.** At 1 a.m. SwiftLaunch's canary may never reach 300 requests, so the gate holds for ever. You have three options: watch for longer; send test requests straight to the canary revision (Container Apps can give each revision its own address; check the docs); or let a person decide for very quiet services. [Low-traffic services](#sre-burn-rate/h-low-traffic-services) covers the same problem for alerts.
+- **Too little traffic.** At 1 a.m. SwiftLaunch's canary may never reach 300 requests, so the gate holds for ever. You have three options. Watch for longer. Or send test requests straight to the canary revision (Container Apps can give each revision its own address; check the docs). Or let a person decide for very quiet services. [Low-traffic services](#sre-burn-rate/h-low-traffic-services) covers the same problem for alerts.
 - **Shoppers who move between revisions.** With a 90/10 split, one shopper's requests can reach both revisions. The new one may write a cookie that the old one cannot read. Then users have errors that no chart for one revision shows. Every change must be readable by both versions.
 - **Schema changes.** During the canary, both revisions use one database, so the schema must work for both. This is [expand and contract](#db-schema-migrations/h-expand-and-contract-the-four-phases).
 
@@ -458,8 +458,8 @@ flowchart LR
 
 1. **Alerts fire as they do now.** The action group calls a webhook (a web address that receives messages) with the **common alert schema** turned on. So every alert has the same JSON shape. `data.essentials` holds the rule, severity, `monitorCondition`, `firedDateTime` and `alertTargetIDs`.
 2. **A small Azure Function receives them.** An Azure Function is a small piece of code that runs on demand. It groups alerts into an **incident** (same subscription, same 15-minute bucket, or time slot). It puts **one** job per incident on a queue with a 3-minute delay, so all the alerts can arrive. It returns `202` (accepted) at once. Functions started by HTTP should not do long work while the caller waits: an idle HTTP response is cut off at about 230 seconds.
-3. **An agent worker runs the Claude Agent SDK** (code kit for building agents) with **read-only tools only**: approved KQL (Azure's log query language), failure rates for each revision, recent deployments from the Activity log, and runbooks through MCP. No shell, files or web.
-4. **The agent writes a report in a fixed format:** impact, first unusual event, likely trigger, evidence (each claim with its KQL), confidence, one runbook action, and **what it did not check**.
+3. **An agent worker runs the Claude Agent SDK** (code kit for building agents) with **read-only tools only**. These are approved KQL (Azure's log query language) and failure rates for each revision. They also include recent deployments from the Activity log, and runbooks through MCP. It has no shell, files or web.
+4. **The agent writes a report in a fixed format.** It lists impact, first unusual event and likely trigger. It gives evidence (each claim with its KQL), confidence and one runbook action. It also says **what it did not check**.
 5. **Plain code posts it** to Slack (SwiftLaunch) or Teams (ApexBank) through a fixed webhook. The agent cannot send messages anywhere.
 6. **A person decides:** a one-click rollback (an approved pipeline that can be undone), a draft hotfix PR, or passing it to someone senior.
 
@@ -472,7 +472,7 @@ flowchart LR
 | `recent_changes` | Successful deployments and config changes from `AzureActivity` | Fixed query; the agent can only choose how far back to look |
 | `search_runbooks`, `get_runbook` | Finds the runbook step for a symptom | Comes from a read-only MCP server (hosted as in [Chapter 5](#agentic-coding)); the token works only for that server |
 
-**Alert storms cost money as well as causing noise.** If 340 alerts start 340 agent runs, you pay for 340 investigations of the same incident and post 340 messages. So:
+**Alert storms cost money as well as causing noise.** Say 340 alerts start 340 agent runs. Then you pay for 340 investigations of the same incident and post 340 messages. So:
 
 - group the alerts first;
 - wait for them to stop arriving;
@@ -514,7 +514,7 @@ Simon Willison's **lethal trifecta** (three dangerous things together) is privat
 
 **Where the person sits, and why:**
 - **The agent never confirms, mutes or closes alerts.** Muting is how incidents disappear.
-- **The agent never runs a rollback.** At SwiftLaunch, the fixed canary gate may roll back by itself during a deploy, because that rule was written and approved in daytime. Outside a deploy, a person clicks.
+- **The agent never runs a rollback.** At SwiftLaunch, the fixed canary gate may roll back by itself during a deploy. This is because that rule was written and approved in daytime. Outside a deploy, a person clicks.
 - **The agent never tells people to stand down.** It can suggest "this looks like a copy of incident X"; a person closes it.
 
 ### Part 4 · From triage to a draft hotfix PR
@@ -627,8 +627,8 @@ flowchart TB
 
 **The rules SwiftLaunch and ApexBank wrote down:**
 1. **Read-only by default.** Agents start at L0. Moving up needs a PR to change this rule and a named owner.
-2. **No permanent write access for agents. Ever.** If automation really needs write access, make it last a short time (a role given for the window and removed after; check what PIM supports for software identities in your tenant), or put it behind an L2 runbook.
-3. **Can be undone, or a person does it.** Automation may only do things that can be undone in seconds: traffic shares, scaling (more or fewer copies), feature flags (on/off switches for features). Data changes, deletes and key changes are L3.
+2. **No permanent write access for agents. Ever.** If automation really needs write access, make it last a short time. Give a role for the window and remove it after. Check what PIM supports for software identities in your tenant. Or put it behind an L2 runbook.
+3. **Can be undone, or a person does it.** Automation may only do things that can be undone in seconds. Examples are traffic shares, scaling (more or fewer copies) and feature flags (on/off switches for features). Data changes, deletes and key changes are L3.
 4. **Keep secrets out of reach.** Reader cannot call `listKeys` or read Key Vault secrets. Keep it that way. Never put secrets in plain Container Apps environment variables, which Reader *can* see.
 5. **Emergency access is visible.** Every PIM activation posts to the incident channel and appears in the review.
 6. **Each agent has its own identity**, never a person's. Then the activity log shows exactly what it touched. **Microsoft Entra Agent ID** is Microsoft's new identity system for agents; check its status and licensing.
@@ -664,7 +664,7 @@ First, check that the **off** path really works. A flag that nobody has turned o
 
 </details>
 
-> **Enterprise tip:** Shalini's team added one more rule at ApexBank: **the agent's read access must be smaller than the on-call person's.** Log Analytics Reader on a whole workspace can show tables with personal data. ApexBank sends the agent's queries to a workspace that has only operations tables. Where sensitive tables must be in the same place, it controls access table by table. Check the current docs for detailed Log Analytics RBAC.
+> **Enterprise tip:** Shalini's team added one more rule at ApexBank: **the agent's read access must be smaller than the on-call person's.** Log Analytics Reader on a whole workspace can show tables with personal data. ApexBank sends the agent's queries to a workspace that has only operations tables. Sometimes sensitive tables must be in the same place. Then it controls access table by table. Check the current docs for detailed Log Analytics RBAC.
 
 ### Part 6 · Build your own, or use Azure SRE Agent?
 
@@ -696,7 +696,7 @@ A fair comparison:
 
 **How to choose:**
 - **Azure SRE Agent** fits when incidents are mostly about the Azure platform (scaling, settings, resource health) and you want value this month without looking after an agent. Start in **Review mode** with **read-only** roles.
-- **Build your own** when the investigation depends on things only you have (runbooks, code, pipelines, tools outside Azure), or when you need a fixed model version, your own test proof and a particular output format.
+- **Build your own** when the investigation depends on things only you have (runbooks, code, pipelines, tools outside Azure). Also build your own when you need a fixed model version, your own test proof and a particular output format.
 - **ApexBank uses both:** Microsoft's agent in Review mode for platform signals, and its own Claude agent for application incidents. Rekha's team reviews them **as two separate AI systems**.
 - **SwiftLaunch** started even smaller. A scheduled headless job summarised the night's alerts and deploys into the team channel at 7 a.m. It also had paging (urgent calls) for real outages. After the 1 a.m. night it tried both choices and kept its own agent that reacts to alerts. Its incidents were application bugs, and it wanted the draft hotfix flow. Pranav: "If our problems were AKS node pools (groups of servers), I would have bought, not built."
 
@@ -1582,7 +1582,7 @@ async def triage(incident_key: str, alerts: list[dict]) -> dict:
 Notes on the design:
 - **Three layers of tool control.** `allowed_tools` approves five tools in advance. `disallowed_tools` removes shell, file and web tools (even `Read`, which could read `/proc/self/environ`, the program's secret settings). The hook refuses everything else, including tools that a future SDK version adds.
 - **No model key.** Set `CLAUDE_CODE_USE_FOUNDRY=1`, `ANTHROPIC_FOUNDRY_RESOURCE=<resource>` and `ANTHROPIC_DEFAULT_SONNET_MODEL=<deployment-name>`. The managed identity needs Foundry User or Cognitive Services User on the Foundry resource.
-- **Cost for each incident.** 300K input and 15K output tokens on Sonnet 5.5 is about $0.60 + $0.15 = **$0.75** (list price, Dec 2026; check current pricing; Foundry bills in Claude Consumption Units). Grouping the alerts matters more than which model you choose.
+- **Cost for each incident.** 300K input and 15K output tokens on Sonnet 5.5 is about $0.60 + $0.15 = **$0.75**. This is the list price, Dec 2026. Check current pricing. Foundry bills in Claude Consumption Units. Grouping the alerts matters more than which model you choose.
 - **Where it runs.** The Python SDK runs the Claude Code program underneath. Check whether your version includes it or needs Node and `@anthropic-ai/claude-code`. A **container** gives the fewest surprises.
 
 ### 9. The Azure Function trigger
@@ -1850,9 +1850,9 @@ ApexBank does the same in Azure Pipelines with headless `claude -p`, and opens a
 - [ ] Shared services (database connections, queues) are part of the canary gate.
 - [ ] The SRE agent has L0 read-only roles, its own managed identity, a tool list enforced by a hook, and no shell, file or web tools.
 - [ ] KQL only allows approved tables, blocks calls to other resources and outside data, and limits how far back and how many rows.
-- [ ] Telemetry is marked as not trusted when the model gets it; the agent has no way to send data out; the posting code removes URLs and turns off link previews.
+- [ ] Telemetry is marked as not trusted when the model gets it. The agent has no way to send data out. The posting code removes URLs and turns off link previews.
 - [ ] Alerts are grouped into incidents with a short wait; one agent run per incident; limits on turns, time and budget for each run.
-- [ ] Rollback is an approved, recorded action that can be undone and that a person starts; hotfixes are draft PRs from an identity with no production access.
+- [ ] Rollback is an approved, recorded action that can be undone and that a person starts. Hotfixes are draft PRs from an identity with no production access.
 - [ ] Emergency access is for people only, with a time limit through PIM, approved by a second person and announced in the incident channel.
 - [ ] PIRs are drafted by agents and owned by people; each real incident joins the agent's test set.
 - [ ] The rollback route is tested every month, without the agent.
@@ -1961,7 +1961,7 @@ Buy: Azure SRE Agent in Review mode with read-only roles. Build with the Claude 
 ## Key takeaways
 
 - **Agents read, code decides, humans change production.** Put every operations task into one of these three roles before you automate it.
-- Agents are very good at drafting infrastructure code **behind four gates**: build and lint; static policy; what-if summarised with security first; and human approval with deploys only by pipeline. Azure Policy is the last protection, not the first.
+- Agents are very good at drafting infrastructure code **behind four gates**. These are build and lint, static policy, and what-if summarised with security first. The last is human approval, with deploys only by pipeline. Azure Policy is the last protection, not the first.
 - **A canary plus a fixed gate** gives most of the safety with no AI at all. Send traffic to named revisions, mark telemetry with the revision, compare with stable in the same window and watch shared services.
 - The on-call SRE agent is a **read-only triage nurse**. It groups the storm, finds the first unusual event, gives KQL for every claim, says what it did not check and suggests one runbook action.
 - **Attackers control what is in logs.** Remove the way out in the lethal trifecta: no tools that send data, fixed posting code and removal of URLs.

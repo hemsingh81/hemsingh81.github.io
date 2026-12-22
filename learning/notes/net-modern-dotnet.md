@@ -44,7 +44,7 @@ These dates matter in December 2026:
 
 **.NET 10** brings:
 
-- a faster JIT (the compiler that runs while your app runs): more devirtualisation (direct calls instead of virtual ones), more small objects on the stack, better handling of structs and code layout
+- a faster JIT (the compiler that runs while your app runs). It has more devirtualisation (direct calls instead of virtual ones) and more small objects on the stack. It also handles structs and code layout better
 - stricter JSON options
 - a NuGet audit (security check) that includes indirect packages, on by default
 - **ASP.NET Core 10**: built-in validation for minimal APIs, OpenAPI 3.1, Server-Sent Events, automatic freeing of pooled memory
@@ -147,12 +147,12 @@ The easy idea was to upgrade all eleven before the fifteenth. You argued against
 
 An upgrade from .NET 8 to .NET 10 crosses **two major releases**, plus EF Core 9 and 10 and ASP.NET Core 10. Most things that break are changes in behaviour: start-up order, logging, connection pools, query plans, and GC behaviour when traffic jumps.
 
-You only find these with realistic traffic. Upgrading eleven services in the two weeks before peak would replace one known risk (no patches for a few weeks) with eleven unknown ones (new behaviour under peak load), with no time to recover.
+You only find these with realistic traffic. Say you upgrade eleven services in the two weeks before peak. You replace one known risk (no patches for a few weeks) with eleven unknown ones (new behaviour under peak load). And you have no time to recover.
 
 So you split the work:
 
-- **December, before the freeze: make the upgrade boring.** List everything, fix the SDK version, use central package management, build shared libraries for both versions, turn the breaking-change review into tests. Then **upgrade every service on a branch and run it in staging under a load test with traffic bursts**. Nothing goes to production.
-- **During peak: limit the risk.** Shirish signs a written acceptance of the risk, and other protections are put in place. There is also a **break-glass plan** (emergency plan). If Microsoft announces a vulnerability (security hole) that matters for these services during peak, the tested .NET 10 branch of each affected service is released through an emergency canary. The hard learning is already done.
+- **December, before the freeze: make the upgrade boring.** List everything and fix the SDK version. Use central package management, build shared libraries for both versions, and turn the breaking-change review into tests. Then **upgrade every service on a branch**. **Run it in staging under a load test with traffic bursts**. Nothing goes to production.
+- **During peak: limit the risk.** Shirish signs a written acceptance of the risk, and other protections are put in place. There is also a **break-glass plan** (emergency plan). Microsoft may announce a vulnerability (security hole) that matters for these services during peak. Then release the tested .NET 10 branch of each affected service through an emergency canary. The hard learning is already done.
 - **January: release in waves.** From 4 January, waves ordered by risk go to production, each through a canary revision. On the way, `label-print` moves to the isolated worker and the two App Service APIs move to Container Apps ([Chapter 7](#net-hosting-aot) explains this hosting decision).
 
 "The .NET 8 upgrade matters more for the whole year than for these two weeks," you told Shirish. "It goes in January with a plan, not in peak week with only hope." He signed the risk acceptance that afternoon.
@@ -210,7 +210,7 @@ gantt
 
 *You learn everything risky before the freeze. Everything that touches production happens after it, one canary at a time.*
 
-The rest of this chapter explains each part: the support policy, what is new, what breaks, how to upgrade, how to release it, and what .NET 11 tells you about the next upgrade.
+The rest of this chapter explains each part. It covers the support policy, what is new and what breaks. It covers how to upgrade and how to release it. It also covers what .NET 11 tells you about the next upgrade.
 
 ## How it works under the hood
 
@@ -291,7 +291,7 @@ They were "on a supported version" but not on a supported patch. This check told
 
 Tushar argued for .NET 11 at the decision meeting, and he had good points. It is newer and faster in some places. Also, for the first time an STS release has **the same end-of-support date as the LTS before it** (14 November 2028). "If we are upgrading anyway, why not go to the newest?"
 
-**An everyday comparison:** you choose between a car model that has been on the road for a year, with its first faults already fixed, and a new model launched last month. The new one is a bit quicker and has better features, and both warranties end on the same date.
+**An everyday comparison:** you choose between two car models. One has been on the road for a year, with its first faults already fixed. The other was launched last month. The new one is a bit quicker and has better features, and both warranties end on the same date.
 
 For one family car, either is fine. For forty company vans, you want the model whose problems your mechanics already know. The comparison is not perfect: running two models is expensive.
 
@@ -533,7 +533,7 @@ In staging, `scan-ingest-worker` on .NET 10 used about a third less memory per r
 
 ### The .NET 10 libraries: what changes for services
 
-**In plain English:** the .NET 10 libraries give you stricter settings that you can turn on, some building blocks that you used to download, and one header change that matters across 40 services.
+**In plain English:** the .NET 10 libraries give you stricter settings that you can turn on. They add some building blocks that you used to download. And they make one header change that matters across 40 services.
 
 You will use most new library features later. These are the ones that matter for many APIs:
 
@@ -542,7 +542,7 @@ You will use most new library features later. These are the ones that matter for
 - **`System.Linq.AsyncEnumerable` is in the core libraries.** LINQ over `IAsyncEnumerable<T>` is built in. If you use the community package `System.Linq.Async`, expect "ambiguous call" errors until you remove it.
 - **`LeftJoin` and `RightJoin`** LINQ operators, which EF Core 10 translates to SQL.
 - **`WebSocketStream`**, a `Stream` over a WebSocket, which removes most hand-written message code.
-- **Post-quantum cryptography** (safe against future quantum computers): ML-KEM, ML-DSA and SLH-DSA, where the operating system's crypto library supports them (OpenSSL 3.5 or later, or Windows CNG with PQC). Most types are still marked experimental. Know that they exist, but do not build on them yet.
+- **Post-quantum cryptography** (safe against future quantum computers): ML-KEM, ML-DSA and SLH-DSA. These work where the operating system's crypto library supports them (OpenSSL 3.5 or later, or Windows CNG with PQC). Most types are still marked experimental. Know that they exist, but do not build on them yet.
 - **Diagnostics**: telemetry schema URLs on `ActivitySource` and `Meter`, which match OpenTelemetry. The default format for passing trace information is now **W3C**, and it writes the `baggage` header.
 
 > 🔗 **Deep dive:** [OpenTelemetry end to end](#sre-otel) explains W3C `traceparent`, baggage and why this change matters across 40 services. In short: if any ParcelPath service still reads an old correlation header, the .NET 10 default will not write it.
@@ -552,7 +552,7 @@ You will use most new library features later. These are the ones that matter for
 **Edge cases and exceptions:**
 
 - **Repeated keys from real clients.** Some hand-built JSON in older integrations sends a property twice by mistake. With `AllowDuplicateProperties = false`, those requests start failing with 400. Check one day of traffic first.
-- **Mixed trace formats during the waves.** While some services are on .NET 8 and others on .NET 10, check that traces still connect between them before you trust a dashboard that covers several services.
+- **Mixed trace formats during the waves.** For a time, some services are on .NET 8 and others on .NET 10. Check that traces still connect between them before you trust a dashboard that covers several services.
 
 ### The SDK: build-time changes you'll feel first
 
@@ -588,7 +588,7 @@ ASP.NET Core 10 has a lot of Blazor work, which ParcelPath does not use. For API
 - **OpenAPI 3.1 by default**, served as JSON or YAML (`app.MapOpenApi("/openapi/{documentName}.yaml")`). The underlying `Microsoft.OpenApi` library moved to 2.0, which **breaks custom document and schema transformers**, and `WithOpenApi()` is deprecated.
 - **Server-Sent Events** (the server keeps sending updates) with `TypedResults.ServerSentEvents`. This is attractive for live tracking pages (Chapter 3 explains when to use it).
 - **Automatic memory pool eviction** in Kestrel: unused memory buffers are given back over time with no setup. This helps long-running pods after a traffic spike.
-- **Cookie sign-in no longer redirects API endpoints.** Known API endpoints (`[ApiController]`, minimal APIs that read or write JSON, `TypedResults`, SignalR) now return **401 and 403** instead of a 302 redirect to a login page.
+- **Cookie sign-in no longer redirects API endpoints.** Known API endpoints now return **401 and 403**, not a 302 redirect to a login page. These are `[ApiController]`, minimal APIs that read or write JSON, `TypedResults` and SignalR.
 - **Handled exceptions are not logged by default.** If an `IExceptionHandler.TryHandleAsync` returns `true`, the exception middleware no longer writes its logs. To get the old behaviour back, use `SuppressDiagnosticsCallback`.
 - **JSON request bodies are read through `PipeReader`.** A custom `JsonConverter` that ignores `Utf8JsonReader.HasValueSequence` can lose data or throw. The AppContext switch `Microsoft.AspNetCore.UseStreamBasedJsonParsing` is a temporary way out. The real fix is to correct the converter.
 - **Obsolete (old, to be removed)**: `WebHostBuilder`, `IWebHost` and `WebHost`; `IActionContextAccessor`; Razor runtime compilation; and `IPNetwork` with `ForwardedHeadersOptions.KnownNetworks`.
@@ -856,7 +856,7 @@ flowchart LR
 
 ### Step 4: using the GitHub Copilot upgrade agent
 
-Microsoft has **deprecated .NET Upgrade Assistant**. It is replaced by the **GitHub Copilot upgrade agent**. You can use it in Visual Studio (right-click the solution and choose **Modernize**, or type `@Modernize` in Copilot Chat), in Visual Studio Code and in the GitHub Copilot CLI (`@upgrade`).
+Microsoft has **deprecated .NET Upgrade Assistant**. The **GitHub Copilot upgrade agent** replaces it. You can use it in Visual Studio: right-click the solution and choose **Modernize**, or type `@Modernize` in Copilot Chat. You can also use it in Visual Studio Code and in the GitHub Copilot CLI (`@upgrade`).
 
 It upgrades from .NET 5 or later to .NET 8 or later. It also has separate tasks for Newtonsoft.Json to System.Text.Json, SqlClient, Azure Functions in-process to isolated, and Aspire.
 
@@ -905,7 +905,7 @@ The ordering rules:
 
 1. **Shared libraries first**, built for both versions (`<TargetFrameworks>net8.0;net10.0</TargetFrameworks>`). Then a service can move without waiting for others. Remember: the EF Core 10 tools need `--framework` when a project has more than one target.
 2. **Start with the most exposed services that have the most evidence.** The tracking-path services go in wave 1. They matter most to retailers, so they gain most from getting patches again. December's staging runs also gave them the most evidence.
-3. **Inside a wave, start with the service that can do the least harm, and move workers before the APIs that read their data.** Then a problem shows as a delay in a queue, which you can see and clear, not as errors for users. `address-lookup` fails gently (booking forms switch to manual entry). `booking-api` does not.
+3. **Inside a wave, start with the service that can do the least harm.** **Move workers before the APIs that read their data.** Then a problem shows as a delay in a queue, which you can see and clear, not as errors for users. `address-lookup` fails gently (booking forms switch to manual entry). `booking-api` does not.
 4. **Platform-specific services go last**, because App Service and Functions need setting changes outside the container image.
 5. **One named owner on call for each service in each wave**, written on the card.
 
@@ -950,7 +950,7 @@ The pass rules (gates) were written down before wave 1, so nobody argued about t
 **Edge cases and exceptions:**
 
 - **Both revisions share one database.** During the canary, .NET 8 and .NET 10 code use the same database structure. Any migration released with the wave must work for both. That is why the `json` column change waits.
-- **A "latest revision" traffic rule breaks the canary.** If the app's traffic setup gives a share to the latest revision, a new revision gets that share as soon as it is created. Check the traffic rules before the first `az containerapp update`.
+- **A "latest revision" traffic rule breaks the canary.** The app's traffic setup may give a share to the latest revision. Then a new revision gets that share as soon as it is created. Check the traffic rules before the first `az containerapp update`.
 - **Requests jump between versions.** Two calls from a retailer one second apart may reach different revisions. So responses must work both ways: no new required fields and no renamed JSON properties in the upgrade release.
 
 > **Mini-challenge:** wave 2, `booking-api` has 10% of traffic on .NET 10. After 30 minutes, the canary's p99 is 6% above the .NET 8 revision, which is inside the 10% limit. But Azure SQL CPU rose by 40% (illustrative) in the first 20 minutes and is now going down. Do you promote, hold or roll back?
@@ -1019,7 +1019,7 @@ flowchart LR
 
 *The trial branch costs one day and turns next year's surprises into this year's notes.*
 
-> **Interview tip:** If asked "should we move to .NET 11?", give the dates first: same end of support as .NET 10, one patch so far, and the services are already on 10. Then say what you would do instead: a trial branch on one typical service to learn Runtime Async and C# 15, and a plan to move all services to .NET 12 within six months of its release.
+> **Interview tip:** If asked "should we move to .NET 11?", give the dates first. It has the same end of support as .NET 10, one patch so far, and the services are already on 10. Then say what you would do instead. Run a trial branch on one typical service to learn Runtime Async and C# 15. Plan to move all services to .NET 12 within six months of its release.
 
 ## Azure and code implementation
 
@@ -1047,7 +1047,7 @@ These files and commands put the method into practice. You'll see the settings, 
 **Edge cases and exceptions:**
 
 - **A build agent with only an older feature band fails.** `latestFeature` moves forward, never back. An image with only a 10.0.1xx SDK cannot satisfy `10.0.405`, and the build stops with an "SDK not found" error. That is why the pipeline installs the SDK from `global.json`.
-- **A `global.json` in a parent folder applies to every project under it.** A forgotten one in the root of a monorepo (one repository for many services) can fix the SDK for services that you did not mean to change.
+- **A `global.json` in a parent folder applies to every project under it.** Someone may forget one in the root of a monorepo (one repository for many services). It can fix the SDK for services that you did not mean to change.
 
 ### 2. `Directory.Build.props`: one place for the target and the rules
 
@@ -1122,7 +1122,7 @@ With **central package management** (CPM), every version is in one file at the r
 
 **Edge cases and exceptions:**
 
-- **Indirect pins stay after their reason has gone.** With transitive pinning on, a version that you set centrally for an unsafe indirect package becomes a direct dependency of every project that uses it. That is the purpose. But remove the pin when the parent package is fixed, or it stays for years.
+- **Indirect pins stay after their reason has gone.** Say transitive pinning is on, and you set a version centrally for an unsafe indirect package. It becomes a direct dependency of every project that uses it. That is the purpose. But remove the pin when the parent package is fixed, or it stays for years.
 - **A package missing from the central file makes restore fail.** A `PackageReference` with no matching `PackageVersion` is an error (`NU1010`). So new packages always arrive with a reviewed central version.
 
 CPM logs `NU1507` if more than one package source is set up, because a package could come from either one. ParcelPath uses one Azure Artifacts feed with nuget.org as an upstream source, and maps every package to it:
@@ -1344,7 +1344,7 @@ az functionapp create -g rg-parcelpath-prod -n label-print-flex \
 
 `label-print` is the hardest of the eleven, because it is two changes in one:
 
-- from the **in-process model to the isolated worker** (new start-up, new binding packages, and the isolated worker's HTTP types or its ASP.NET Core integration instead of the in-process types)
+- from the **in-process model to the isolated worker**. This means new start-up and new binding packages. It also means the isolated worker's HTTP types, or its ASP.NET Core integration, instead of the in-process types
 - from .NET 8 to .NET 10
 
 The isolated worker project uses the `Azure.Functions.Sdk` project SDK and a direct `Microsoft.Azure.Functions.Worker` reference. Microsoft's minimum for .NET 10 is 2.50.0 or later. Linux Consumption cannot run .NET 10, so it moves to Flex Consumption at the same time.
@@ -1395,11 +1395,11 @@ AppRequests
 
 These short stories show what goes wrong when the ideas in this chapter are missed. Each one ends with a lesson you can reuse.
 
-> **War story:** *The green build that turned the audit off.* A team at a company much like ParcelPath upgraded to .NET 10 and got `NU1903` errors from indirect packages during restore. To unblock a release, they set `NuGetAuditMode` to `direct` in their props file, "just for this sprint". Eight months later, a penetration tester (a hired attacker) used the security hole in the indirect parser that the audit had reported all along. The props change was still there, with no ticket and no end date. **Lesson:** never turn an alarm down to make it stop ringing. Fix the parent package, set the indirect version centrally, or hide exactly one warning with an owner and a date.
+> **War story:** *The green build that turned the audit off.* A team at a company much like ParcelPath upgraded to .NET 10. They got `NU1903` errors from indirect packages during restore. To unblock a release, they set `NuGetAuditMode` to `direct` in their props file, "just for this sprint". Eight months later, a penetration tester (a hired attacker) used the security hole in the indirect parser. The audit had reported it all along. The props change was still there, with no ticket and no end date. **Lesson:** never turn an alarm down to make it stop ringing. Fix the parent package, or set the indirect version centrally. Or hide exactly one warning with an owner and a date.
 
 > **War story:** *The quiet error dashboard.* A team upgraded to ASP.NET Core 10. Their alert "unhandled exceptions per minute", built on counting logs, went to zero and stayed there. For nine days, everyone celebrated how stable the new runtime was. Then a retailer reported failed bookings. Their custom `IExceptionHandler` returned `true`, so the middleware stopped logging the exceptions. **Lesson:** after an upgrade, a number that suddenly gets better is as suspicious as one that gets worse. Alert on response status metrics, and turn handled-exception logging back on.
 
-> **War story:** *The service nobody owned.* During a penetration test, a company found an internal API still on a runtime that had had no support for two years. It had no owner in the service list. Its pipeline had been turned off after teams were reorganised. It was still running only because nobody had switched it off. The upgrade took a day. Finding someone who could approve the change took three weeks. **Lesson:** keeping runtimes up to date is an ownership problem before it is a technical one. A pipeline check that fails on an unsupported runtime only helps if every service has a pipeline and an owner.
+> **War story:** *The service nobody owned.* During a penetration test, a company found an internal API still on an old runtime. That runtime had had no support for two years. The API had no owner in the service list. Its pipeline had been turned off after teams were reorganised. It was still running only because nobody had switched it off. The upgrade took a day. Finding someone who could approve the change took three weeks. **Lesson:** keeping runtimes up to date is an ownership problem before it is a technical one. A pipeline check that fails on an unsupported runtime only helps if every service has a pipeline and an owner.
 
 ## Interview corner
 
@@ -1413,11 +1413,11 @@ Today, .NET 8 and 9 have had no support since 10 November 2026. .NET 10 (LTS) an
 
 It has a year of patches, most services are probably already on it, and one runtime means one image and one set of breaking changes. I would allow .NET 11 for a service with a real need and an owner.
 
-I would try it in a branch to learn Runtime Async and C# 15, and plan to move all services to .NET 12 within six months of its release, well before November 2028.
+I would try it in a branch to learn Runtime Async and C# 15. I would plan to move all services to .NET 12 within six months of its release, well before November 2028.
 
 **Q2. You've found 11 of 40 services on an unsupported runtime, two weeks before your busiest period. Walk me through what you do.**
 
-First, I would confirm the facts from code and release data, not from a wiki, and measure the risk: which services face the internet, which hold personal data, and which are on the busiest path.
+First, I would confirm the facts from code and release data, not from a wiki. Then I would measure the risk: which services face the internet, which hold personal data, and which are on the busiest path.
 
 Then I would separate learning the upgrade from releasing it. A jump from .NET 8 to 10 crosses two major versions, plus changes in EF Core and ASP.NET Core. Most things that break are changes in behaviour.
 
@@ -1526,7 +1526,7 @@ Learn in staging, release in January. Have a written risk acceptance, other prot
 2. **Supported means the latest patch.** For containers, that is a habit of rebuild and deploy after every Patch Tuesday, not a code change.
 3. **Make the current LTS the default for all services.** Allow STS as an exception, with an owner and an end date. This year that meant .NET 10, not .NET 11.
 4. **C# 14 mostly makes code nicer to write**: extension members, `field`, null-conditional assignment. Watch which span methods are chosen in expression trees.
-5. **The jump from 8 to 10 is two releases.** Read the .NET 9, .NET 10, ASP.NET Core 10, EF Core 9 and EF Core 10 breaking changes, and turn each relevant one into a test.
+5. **The jump from 8 to 10 is two releases.** Read the breaking changes for .NET 9, .NET 10, ASP.NET Core 10, EF Core 9 and EF Core 10. Turn each relevant one into a test.
 6. **The dangerous breaks are behavioural**: start-up order, exception logging, connection pools, query plans and GC behaviour under bursts.
 7. **Fix the SDK version, set targets and versions in one place, audit indirect packages**, and never silence an audit to get a green build.
 8. **Release in waves with canary revisions**, shared libraries first, with written pass rules and the old revision kept running.
@@ -1545,7 +1545,7 @@ Learn in staging, release in January. Have a written risk acceptance, other prot
 - Microsoft Learn: [What's new in C# 14](https://learn.microsoft.com/dotnet/csharp/whats-new/csharp-14)
 - Microsoft Learn: [What's new in ASP.NET Core in .NET 10](https://learn.microsoft.com/aspnet/core/release-notes/aspnetcore-10.0) and [Breaking changes in ASP.NET Core 10](https://learn.microsoft.com/aspnet/core/breaking-changes/10/overview)
 - Microsoft Learn: [What's new in EF Core 10](https://learn.microsoft.com/ef/core/what-is-new/ef-core-10.0/whatsnew), [Breaking changes in EF Core 10](https://learn.microsoft.com/ef/core/what-is-new/ef-core-10.0/breaking-changes) and [Breaking changes in EF Core 9](https://learn.microsoft.com/ef/core/what-is-new/ef-core-9.0/breaking-changes)
-- Microsoft Learn: [Breaking changes in .NET 10](https://learn.microsoft.com/dotnet/core/compatibility/10) and [Breaking changes in .NET 9](https://learn.microsoft.com/dotnet/core/compatibility/9.0), including [BackgroundService runs all of ExecuteAsync as a Task](https://learn.microsoft.com/dotnet/core/compatibility/extensions/10.0/backgroundservice-executeasync-task), [dotnet restore audits transitive packages](https://learn.microsoft.com/dotnet/core/compatibility/sdk/10.0/nugetaudit-transitive-packages), [Default .NET container tags now use Ubuntu](https://learn.microsoft.com/dotnet/core/compatibility/containers/10.0/default-images-use-ubuntu), [C# 14 overload resolution with span parameters](https://learn.microsoft.com/dotnet/core/compatibility/core-libraries/10.0/csharp-overload-resolution) and [No default termination signal handler](https://learn.microsoft.com/dotnet/core/compatibility/core-libraries/10.0/sigterm-signal-handler)
+- Microsoft Learn: [Breaking changes in .NET 10](https://learn.microsoft.com/dotnet/core/compatibility/10) and [Breaking changes in .NET 9](https://learn.microsoft.com/dotnet/core/compatibility/9.0). This includes [BackgroundService runs all of ExecuteAsync as a Task](https://learn.microsoft.com/dotnet/core/compatibility/extensions/10.0/backgroundservice-executeasync-task) and [dotnet restore audits transitive packages](https://learn.microsoft.com/dotnet/core/compatibility/sdk/10.0/nugetaudit-transitive-packages). Also [Default .NET container tags now use Ubuntu](https://learn.microsoft.com/dotnet/core/compatibility/containers/10.0/default-images-use-ubuntu) and [C# 14 overload resolution with span parameters](https://learn.microsoft.com/dotnet/core/compatibility/core-libraries/10.0/csharp-overload-resolution). Also [No default termination signal handler](https://learn.microsoft.com/dotnet/core/compatibility/core-libraries/10.0/sigterm-signal-handler)
 - Microsoft Learn: [Garbage collector configuration settings](https://learn.microsoft.com/dotnet/core/runtime-config/garbage-collector), for DATAS defaults
 - Microsoft Learn: [What's new in .NET 11](https://learn.microsoft.com/dotnet/core/whats-new/dotnet-11/overview), [Breaking changes in .NET 11](https://learn.microsoft.com/dotnet/core/compatibility/11) and [Minimum hardware requirements updated](https://learn.microsoft.com/dotnet/core/compatibility/jit/11/minimum-hardware-requirements)
 - Microsoft Learn: [Central Package Management](https://learn.microsoft.com/nuget/consume-packages/central-package-management)

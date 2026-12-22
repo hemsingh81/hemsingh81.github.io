@@ -122,7 +122,7 @@ Your component has two users:
 - the **end user** (Kunal, who clicks and reads);
 - the **developer user** (the code that renders it and passes props).
 
-**Implementation details** are all the things neither of them can see: internal state, which child got which props, how many times a hook ran, class names and DOM structure.
+**Implementation details** are all the things neither of them can see. These are internal state, which child got which props, how many times a hook ran, class names and DOM structure.
 
 Tests tied to implementation details fail in both directions:
 
@@ -265,7 +265,7 @@ Every user-event call is `async`, so always `await` it. The checkout test that u
 
 **The everyday analogy:** taking a photo at the end of a race. You do not take it at exactly 10.0 seconds and hope. You wait for the runner to cross the line. `findBy` waits for the line. A fixed sleep takes the photo at 10.0 seconds.
 
-React groups state updates and applies them later. **`act`** is a test helper that says: "run this, then finish every update and effect before I check." RTL already puts `render`, user-event and its async tools inside `act`.
+React groups state updates and applies them later. **`act`** is a test helper. It says: "run this, then finish every update and effect before I check." RTL already puts `render`, user-event and its async tools inside `act`.
 
 So you rarely call it yourself. In React 19, import `act` from `react`. The export from `react-dom/test-utils` is deprecated.
 
@@ -390,7 +390,7 @@ Async Server Components are hard to unit test. At the time of writing, the Next.
 
 **The everyday analogy:** you cannot bring a restaurant kitchen into the dining room. You taste each sauce alone (unit). You test the waiter with a pretend kitchen (fake action). Once a night you eat a real meal (end-to-end).
 
-> **Boundary check:** calling an action directly skips everything Next.js does around it: the action ID, turning data into text, the check of the request origin (against CSRF, forged requests from other sites) and the request context. Only Playwright against a real build covers these.
+> **Boundary check:** calling an action directly skips everything Next.js does around it. That means the action ID, turning data into text and the request context. It also means the check of the request origin (against CSRF, forged requests from other sites). Only Playwright against a real build covers these.
 
 **Edge cases and exceptions:**
 
@@ -530,7 +530,7 @@ Keep snapshots small, written inside the test and about **data**: an error turne
 
 **A real-life worked example** (illustrative). Free delivery starts at ₹999. StrykerJS changes `subtotal >= FREE_DELIVERY_FROM` to `>`. The tests only check baskets of ₹500 and ₹1,500. Both still pass, so the mutant survives. The report shows the gap: nobody tested exactly ₹999, the edge where customers notice.
 
-> **Boundary check:** a snapshot is fine when the output **is** the promise and is small enough to read, such as a created URL or an error as text. It is wrong when you care about behaviour.
+> **Boundary check:** a snapshot is fine when the output **is** the promise and is small enough to read. Examples are a created URL or an error as text. It is wrong when you care about behaviour.
 
 ### 14. The post-mortem: which test would have caught it?
 

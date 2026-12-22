@@ -412,9 +412,9 @@ More memory changed *when* it crashed, not *whether* it crashed.
 > **Wait, why this?** *"Why not just give the gateway more memory? Memory is cheap, and an outage isn't."* — Kumud
 >
 > **Reasoning and trade-offs:**
-> - **A queue with no limit will fill any amount of memory.** The queue grows at (send speed minus receive speed). If that is above zero and nothing stops it, a bigger heap only means a later crash: 2 minutes at 3 GB, 7 at 7 GB, about an hour at 64 GB.
+> - **A queue with no limit will fill any amount of memory.** The queue grows at (send speed minus receive speed). If that is above zero and nothing stops it, a bigger heap only means a later crash. It takes 2 minutes at 3 GB, 7 at 7 GB, about an hour at 64 GB.
 > - **A bigger heap costs everyone.** Java has more memory to clean, so its cleaning pauses get longer. All 1,600 clients on that pod feel them, not only the slow one. You pay this on every pod, all the time, just to survive one bad client.
-> - **It hides the real decision.** Someone must decide what happens when a client can't keep up: drop its messages, jump to the latest one, or disconnect it. More memory doesn't decide this. It only delays it.
+> - **It hides the real decision.** Someone must decide what happens when a client can't keep up. You can drop its messages, jump to the latest one, or disconnect it. More memory doesn't decide this. It only delays it.
 > - **When the other choice is better:** a short burst with a known maximum size. Suppose a client reconnects and needs the last 30 seconds again, at most 2 MB. Keeping it in memory is right, because the size has a limit.
 
 ### The root cause
@@ -600,7 +600,7 @@ The operations dashboard moves to an internal feed in DC1 that the public gatewa
 > - **Conflation makes the limit safe.** A latest-value slot holds one item per subscription, however fast the book changes. So a slow phone can't build up a queue of L1 updates at all.
 > - **Professionals get every message.** Dhara's systems read every delta with `md_seq`, and fill gaps from the ring and snapshots. Later they get a separate feed inside the venue.
 > - **The cost:** two code paths, and a rule that everyone must remember.
-> - **When the other choice is better:** anything that counts every change must never use the conflated path: traded volume, candles (price charts), surveillance (watching for misuse) and stop orders. These always read the full stream.
+> - **When the other choice is better:** anything that counts every change must never use the conflated path. This covers traded volume, candles (price charts), surveillance (watching for misuse) and stop orders. These always read the full stream.
 
 ### The architecture after the fix
 
@@ -711,7 +711,7 @@ Nirmala's test was: can she explain it to the regulator in one paragraph? She co
 
 *Asked by Shankar.*
 
-**Reasoning and trade-offs:** A CDN (servers around the world that keep copies of files) is excellent for things that many people ask for: images, scripts, a delayed price page. A live order book is not like that.
+**Reasoning and trade-offs:** A CDN (servers around the world that keep copies of files) is excellent for things that many people ask for. Examples are images, scripts and a delayed price page. A live order book is not like that.
 
 - It changes thousands of times a second.
 - Each client subscribes to its own set of books.

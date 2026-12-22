@@ -311,7 +311,7 @@ flowchart TB
   q3 -->|"no, regional"| lb
 ```
 
-> 🔗 **Workload deep dive:** L4 vs L7, algorithms, health checks and draining (finishing current requests before removing a server) are explained in two places: [System Design · Ch 2 · L4 vs L7: what the balancer can see](#sd-load-balancing/h-l4-vs-l7-what-the-balancer-can-see) and [System Design · Ch 1 · Traffic Manager vs Front Door](#sd-networking/h-traffic-manager-vs-front-door). This track adds two things. Where each balancer sits in a landing zone (a prepared Azure environment). And which balancers are retired.
+> 🔗 **Workload deep dive:** L4 vs L7, algorithms, health checks and draining (finishing current requests before removing a server) are explained in two places. See [System Design · Ch 2 · L4 vs L7: what the balancer can see](#sd-load-balancing/h-l4-vs-l7-what-the-balancer-can-see) and [System Design · Ch 1 · Traffic Manager vs Front Door](#sd-networking/h-traffic-manager-vs-front-door). This track adds two things. It shows where each balancer sits in a landing zone (a prepared Azure environment). And it shows which balancers are retired.
 
 ## Storage redundancy
 
@@ -398,7 +398,7 @@ flowchart LR
 | A cache (fast temporary store) in front of the database | **Azure Managed Redis** (check the current docs for older Azure Cache for Redis tiers) | Going to the database for every read |
 | Private access to any of these from on-premises | **Private endpoint plus hub DNS**, as in the private endpoints section | Public endpoints with IP firewall rules |
 
-> 🔗 **Workload deep dive:** These two chapters explain Cosmos DB multi-region writes, conflict resolution and SQL failover groups at app level: [System Design · Ch 11 · Cosmos DB: multi-region writes and conflict resolution](#sd-multi-region/h-cosmos-db-multi-region-writes-and-conflict-resolution) and [System Design · Ch 11 · Azure SQL failover groups](#sd-multi-region/h-azure-sql-failover-groups).
+> 🔗 **Workload deep dive:** these two chapters explain Cosmos DB multi-region writes, conflict resolution and SQL failover groups at app level. See [System Design · Ch 11 · Cosmos DB: multi-region writes and conflict resolution](#sd-multi-region/h-cosmos-db-multi-region-writes-and-conflict-resolution) and [System Design · Ch 11 · Azure SQL failover groups](#sd-multi-region/h-azure-sql-failover-groups).
 
 ## Business continuity and disaster recovery
 
@@ -536,7 +536,7 @@ flowchart TB
   q3 -->|"yes"| ahb
 ```
 
-> 🔗 **Workload deep dive:** The FinOps (cloud cost management) operating model, unit economics (cost per unit of business) and how to buy commitments are in [Enterprise Architecture · Ch 6 · Commitment-based discounts: Reservations and savings plans](#ea-finops/h-commitment-based-discounts-reservations-and-savings-plans) and [EA · Ch 6 · Tagging and cost allocation](#ea-finops/h-tagging-and-cost-allocation-walls-first-sticky-notes-second). This page only covers the architecture decisions.
+> 🔗 **Workload deep dive:** this page only covers the architecture decisions. For the FinOps (cloud cost management) operating model, unit economics (cost per unit of business) and how to buy commitments, see two pages. They are [Enterprise Architecture · Ch 6 · Commitment-based discounts: Reservations and savings plans](#ea-finops/h-commitment-based-discounts-reservations-and-savings-plans) and [EA · Ch 6 · Tagging and cost allocation](#ea-finops/h-tagging-and-cost-allocation-walls-first-sticky-notes-second).
 
 ## Infrastructure as code
 

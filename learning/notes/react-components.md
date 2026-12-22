@@ -406,7 +406,7 @@ No badge? Do not pass `eyebrow`. There is no more `showBadge`. The card's API sa
 
 `Card` got no new prop for any row. Later, Ishaan may want a "Live now" label on search cards. That is one element passed to `eyebrow` in one place.
 
-> **Aha!** A slot moves a decision from inside the component (an `if` on a flag) to the place where you use it (pass an element or do not). Each slot removes at least one boolean and its `if`. The caller's code then looks like the UI it creates.
+> **Aha!** A slot moves a decision from inside the component (an `if` on a flag) to the place where you use it. There you pass an element or you do not. Each slot removes at least one boolean and its `if`. The caller's code then looks like the UI it creates.
 
 > **Watch out!** Do not use `React.Children.map` and `cloneElement` to push props into `children`. react.dev lists both as legacy (old) APIs. The code breaks easily (when someone wraps a child in a fragment or another component) and is hard to type. Use named slots, or compound components with Context (next section).
 
@@ -414,7 +414,7 @@ No badge? Do not pass `eyebrow`. There is no more `showBadge`. The card's API sa
 
 **Special cases:**
 
-- **Context depends on where an element is shown, not where you wrote it.** `<Drop.Timer />` is created in `ProductCard` but shown inside `Card`, under `Drop.Root`, so it finds the Drop context. If you move the Root inside `Card`, the same element breaks.
+- **Context depends on where an element is shown, not where you wrote it.** `<Drop.Timer />` is created in `ProductCard` but shown inside `Card`, under `Drop.Root`. So it finds the Drop context. If you move the Root inside `Card`, the same element breaks.
 
 ### 5. Compound components with Context
 
@@ -496,8 +496,8 @@ The kitchen may ask 30 times in one meal, once per row, so your answer must be q
 
 Hooks are now the usual way to share logic. They add no extra layers, you can combine several, and they are easy to test ([Chapter 6](#react-custom-hooks)). Render props are still useful when the component must **own something in the tree** and only hands over part of the drawing:
 
-- **A list that decides which items exist.** A virtualised list draws only the visible rows, so it must call you once per row: `renderItem={(item) => <Row item={item} />}` ([Chapter 11](#react-performance)).
-- **A component that must own a DOM element** that a hook cannot create, such as a measured wrapper or a portal target (a place elsewhere in the page).
+- **A list that decides which items exist.** A virtualised list draws only the visible rows. So it must call you once per row: `renderItem={(item) => <Row item={item} />}` ([Chapter 11](#react-performance)).
+- **A component that must own a DOM element** that a hook cannot create. Examples are a measured wrapper or a portal target (a place elsewhere in the page).
 - **Headless (unstyled) widgets** that give each item the props it needs (`getItemProps`) inside a loop that they control.
 
 > **Legacy vs modern:** Before hooks, teams shared logic with render props and **higher-order components** (HOCs: a function that wraps a component), like `withCountdown(DropCard)`. HOCs hid where props came from, had clashing prop names and made very deep trees in DevTools. Today: hooks for logic, render props only when the component must own the loop or the element, and HOCs almost never.
@@ -1421,7 +1421,9 @@ And Ishaan's Mega Drop card, on Friday, is one use of the component, not a new c
 
 These stories show how component and styling choices can fail for real users. Each one ends with a fix.
 
-> **Production war story: the clickable card that nobody could reach with Tab.** A common public pattern: a whole product card is made clickable with `<div onClick>`, or a polymorphic component is rendered `as="div"`. It works with a mouse. But keyboard users cannot reach it, and screen readers read it as plain text. So an accessibility audit (check) fails. The reliable fix is a real link around the title (stretched over the card with CSS if needed) and real buttons for actions. PulseStream's `ButtonElement` type exists so that the bad version cannot compile.
+> **Production war story: the clickable card that nobody could reach with Tab.** This is a common public pattern. A whole product card is made clickable with `<div onClick>`, or a polymorphic component is rendered `as="div"`. It works with a mouse. But keyboard users cannot reach it, and screen readers read it as plain text. So an accessibility audit (check) fails.
+>
+> The reliable fix is a real link around the title and real buttons for actions. If needed, stretch the link over the card with CSS. PulseStream's `ButtonElement` type exists so that the bad version cannot compile.
 
 > **Production war story: the classes that disappeared in production.** A PulseStream engineer built badge colours as `` `bg-${tone}-500` ``. Development looked fine, because other files happened to use the same classes. In production, `bg-warning-500` was never created (no file had that full string). The "Low stock" badge had no background colour. The fix: an object that maps each tone to a complete class name.
 
@@ -1438,13 +1440,13 @@ Each boolean doubles the possible states, and many mixes are impossible or untes
 A Root component provides a Context value. Parts read it with `use` or `useContext` at any depth. Trade-offs: a hidden link between parts (guard it with a hook that throws), all readers render again when it changes, and they work only as Client Components. Follow-up questions are in [Tier 2](#react-interview-tier2).
 
 **Q: When would you still use a render prop instead of a hook?**
-When the component must own part of the tree. Examples: a virtualised list that draws only visible rows, a component that owns a DOM element or portal, or a headless widget that gives props to each item inside its own loop.
+When the component must own part of the tree. One example is a virtualised list that draws only visible rows. Others are a component that owns a DOM element or portal. Another is a headless widget that gives props to each item inside its own loop.
 
 **Q: Your design system must work in Next.js Server Components with streaming. How do you style it?**
 Avoid runtime CSS-in-JS. Use plain CSS files made at build time: Tailwind with tokens in `@theme`, CSS Modules or a zero-runtime library. Keep interactive pieces as small Client Components. Architect follow-up questions are in [Tier 3](#react-interview-tier3).
 
 **Q: Live coding: type a polymorphic `Button` that accepts `href` only when it renders an `a`.**
-Make it generic over `E extends ElementType`, take `as?: E`, intersect with `Omit<ComponentProps<E>, keyof OwnProps>`, and default `E` to `'button'`. Restrict `E` to interactive elements. See [practical](#react-interview-practical).
+Make it generic over `E extends ElementType` and take `as?: E`. Intersect with `Omit<ComponentProps<E>, keyof OwnProps>`, and default `E` to `'button'`. Restrict `E` to interactive elements. See [practical](#react-interview-practical).
 
 ## Check your understanding
 

@@ -29,7 +29,7 @@ This page shows **every main prompting method**, each with a weak and a strong A
 
 At the end you get a set of templates to copy and a review checklist.
 
-> **Related tracks:** [RAG and LLM Applications: Ch 3 · Production prompt and context engineering](#rag-context-engineering); [LLMOps and AI Evaluation: Ch 6 · Continuous evaluation in CI/CD, versioning and safe rollouts](#llmops-cicd-gates).
+> **Related tracks:** Read [RAG and LLM Applications: Ch 3 · Production prompt and context engineering](#rag-context-engineering). Also read [LLMOps and AI Evaluation: Ch 6 · Continuous evaluation in CI/CD, versioning and safe rollouts](#llmops-cicd-gates).
 
 New to prompts? First read the basics in [Chapter 1](#azure-how-ai-thinks) (message roles, prompt parts, caching). This page goes much deeper.
 
@@ -685,7 +685,7 @@ Keep **enum values** and **field names** in English. Then your code and reports 
 - **Tickets with mixed languages** ("Hallo, my AirPure 300 macht Geräusche"). "Same language as the ticket" is not clear here. Use the language of the customer's account, or of the first sentence, and say which.
 - **Quotes as evidence.** A quote must stay in the original language, letter for letter, even when the summary is in English. Say this in the prompt, or your quote check will fail.
 
-> **Mini-challenge:** choose the method for each job: (a) a yes/no "is this a legal threat?" flag, where missing one is expensive; (b) one prompt that sorts, extracts and drafts a reply at once; (c) a priority label with a meaning special to AirPure.
+> **Mini-challenge:** choose the method for each job. (a) A yes/no "is this a legal threat?" flag, where missing one is expensive. (b) One prompt that sorts, extracts and drafts a reply at once. (c) A priority label with a meaning special to AirPure.
 
 <details><summary>Answer</summary>
 
@@ -765,7 +765,7 @@ Where you put text, and how long it is, affects quality and cost. This part cove
 
 ### Order matters
 
-Research on long inputs ("Lost in the Middle", Liu et al., 2023) found that models use information at the **start** and **end** of a long prompt better than information in the middle.
+There is research on long inputs ("Lost in the Middle", Liu et al., 2023). It found that models use information at the **start** and **end** of a long prompt better than information in the middle.
 
 | Put here | What |
 |---|---|
@@ -1144,7 +1144,7 @@ Before you merge any prompt change, check:
 
 ## Mini-challenges
 
-> **Mini-challenge 1:** take Developer A's prompt from the hook ("Classify this ticket.") and improve it in three rounds: (1) clear instructions, (2) an enum through structured outputs, (3) three borderline examples. Measure each round on 20 tickets. Which round gave the biggest gain?
+> **Mini-challenge 1:** take Developer A's prompt from the hook ("Classify this ticket.") and improve it in three rounds. (1) Clear instructions. (2) An enum through structured outputs. (3) Three borderline examples. Measure each round on 20 tickets. Which round gave the biggest gain?
 
 <details><summary>Answer</summary>
 
@@ -1160,7 +1160,7 @@ In the first case, it should answer "no, the filter must not be washed" and cite
 
 </details>
 
-> **Mini-challenge 3:** ask the same policy question (is it eligible?) in two ways: on a chat model with a step-by-step prompt, and on a reasoning model with a goal-only prompt. Compare accuracy, total tokens (including reasoning tokens) and waiting time.
+> **Mini-challenge 3:** ask the same policy question (is it eligible?) in two ways. Ask a chat model with a step-by-step prompt. Ask a reasoning model with a goal-only prompt. Compare accuracy, total tokens (including reasoning tokens) and waiting time.
 
 <details><summary>Answer</summary>
 

@@ -23,7 +23,7 @@ After reading this page, you'll be able to:
 
 Most companies do this with **checklists and review meetings**. Checklists are slow for teams and weak for auditors. They prove what someone **said** at one moment, not what was true all year.
 
-> **Related tracks:** [Azure Infrastructure: Ch 2 · Governance as code: Azure Policy, RBAC and deployment stacks](#az-governance-policy); [LLMOps and AI Evaluation: Ch 10 · Enterprise AI governance, compliance and auditability](#llmops-governance).
+> **Related tracks:** [Azure Infrastructure: Ch 2 · Governance as code: Azure Policy, RBAC and deployment stacks](#az-governance-policy). Also see [LLMOps and AI Evaluation: Ch 10 · Enterprise AI governance, compliance and auditability](#llmops-governance).
 
 **Governance as code** turns the rules into automatic **guardrails** (safe limits):
 
@@ -252,7 +252,7 @@ People often mix up the two words, and the difference matters.
 
 On Monday you showed Sushant this rule for NexaCorp:
 
-> **Default to guardrails. Use a gate only when the decision is rare, high-impact, and can't be written as a rule.** Every gate must have an owner, a service level (for example "decided within 3 working days") and a published list of what it covers.
+> **Default to guardrails. Use a gate only when the decision is rare, high-impact, and can't be written as a rule.** Every gate must have an owner and a service level (for example "decided within 3 working days"). It must also have a published list of what it covers.
 
 **Worked example:** in week 3 of month 6, the claims team sends two requests within an hour.
 
@@ -330,7 +330,7 @@ NexaCorp followed these design rules from the Cloud Adoption Framework guidance:
 
 > **Aha!** The **PCI** management group is the one place where NexaCorp added a level on purpose. Card data workloads need stricter policies, separate networks and tighter access. Under their own folder, those rules apply automatically to anything placed there, and to nothing else. It also makes scope easy to see. A subscription that is not under PCI must not touch card data.
 
-> 🔗 **Deep dive:** A landing zone includes security controls such as managed identities, private endpoints, Key Vault and least privilege (only the access needed). See [Services · Ch 10 · Security, secrets and governance — Step 9: guardrails at scale with governance](#services-security/h-step-9-guardrails-at-scale-with-governance) and [Services · Ch 10 — Least privilege and blast radius](#services-security/h-least-privilege-and-blast-radius).
+> 🔗 **Deep dive:** A landing zone includes security controls. Examples are managed identities, private endpoints, Key Vault and least privilege (only the access needed). See [Services · Ch 10 · Security, secrets and governance — Step 9: guardrails at scale with governance](#services-security/h-step-9-guardrails-at-scale-with-governance) and [Services · Ch 10 — Least privilege and blast radius](#services-security/h-least-privilege-and-blast-radius).
 
 **Worked example:** vending places `sub-claims-intake-prod` under Landing zones and then Online. It inherits:
 
@@ -480,7 +480,7 @@ Three more ideas complete the picture:
 - **No alias, no rule.** New or preview properties may have no alias. Check before you promise a guardrail. If there is none, use a pipeline check.
 - **Remediation needs permissions.** A deployIfNotExists assignment may have a managed identity without the right role. Then it reports non-compliance for ever and fixes nothing. Give the role in the same pipeline.
 
-> **Mini-challenge:** Pick an effect:
+> **Mini-challenge:** Pick an effect for each:
 > (a) every resource has its resource group's `capability` tag;
 > (b) every Key Vault sends audit logs to a central place;
 > (c) nobody may delete the hub firewall outside the pipeline.
@@ -736,7 +736,7 @@ Auditors want evidence that a control worked **for the whole period**. Governanc
 | "Security posture is monitored against the standard" | **Defender for Cloud** regulatory compliance dashboard and its exports |
 | "Exceptions are approved and time-limited" | Exemption records in the policy repository, with approvals and end dates |
 
-> **Try this Monday:** Pick your three most important controls and ask: "If an auditor asked for proof this worked on every day of the last six months, where would it come from?" If the answer is "a screenshot", that control should probably become governance as code.
+> **Try this Monday:** Pick your three most important controls. Ask: "If an auditor asked for proof this worked on every day of the last six months, where would it come from?" If the answer is "a screenshot", that control should probably become governance as code.
 
 **Worked example:** auditors usually test a sample. Say the auditor picks 25 dates and 25 production changes (an illustrative sample).
 
@@ -814,7 +814,7 @@ The key columns:
 - **Interest**: what keeping it costs per month. This means lost engineering time, incident risk, cloud cost, audit exposure or blocked roadmap items. Put a pound figure on it where you can, even a rough one.
 - **Decision**: **pay down**, **carry** (keep on purpose, with a review date), or **write off** (retire the system instead).
 
-This gives a simple order of priority. **Pay first the items with the highest interest for each unit of principal.** A two-week fix that saves £8K a month and removes an audit finding is better than a six-month rewrite that saves £10K.
+This gives a simple order of priority. **Pay first the items with the highest interest for each unit of principal.** Compare two fixes. One takes two weeks, saves £8K a month and removes an audit finding. It is better than a six-month rewrite that saves £10K.
 
 **Worked example:** take the two items above.
 
@@ -847,7 +847,7 @@ Debt never wins sprint planning by itself, because the feature always looks more
 - **Growing principal.** Each feature built on a shortcut makes the fix bigger, as the two payment services showed.
 - **Writing off is better than paying** when retiring the system is cheapest. This links to the TIME model in [Chapter 5](#ea-tech-strategy).
 
-> **Mini-challenge:** Place these on Fowler's quadrant: (1) load tests skipped for the insurer launch, recorded in an ADR with a booked follow-up; (2) a team built its own retry library, not knowing the platform had one.
+> **Mini-challenge:** Place these on Fowler's quadrant: (1) load tests were skipped for the insurer launch, recorded in an ADR with a booked follow-up; (2) a team built its own retry library. It did not know the platform had one.
 
 <details><summary>Answer</summary>
 
@@ -1318,7 +1318,9 @@ This is an exemption, stored as code in the policy repository. It shows only the
 }
 ```
 
-> 🔗 **Deep dive:** For taking data stores off the public internet with private endpoints, see [Services · Ch 10 · Security, secrets and governance — Step 4: get the data stores off the internet](#services-security/h-step-4-get-the-data-stores-off-the-internet). The checklist for each service is in [The new-service security checklist](#services-security/h-the-new-service-security-checklist). Governance for AI agents and the AI gateway is in [Agentic SDLC · Ch 9 · The enterprise playbook — Guardrails checklist](#agentic-enterprise/h-guardrails-checklist) and [Agentic SDLC · Ch 11 · Agent security and the threat model](#agentic-security). Data residency (where data must stay) rules for multi-region designs are in [System Design · Ch 11 — Data residency and sovereignty](#sd-multi-region/h-data-residency-and-sovereignty).
+> 🔗 **Deep dive:** For taking data stores off the public internet with private endpoints, see [Services · Ch 10 · Security, secrets and governance — Step 4: get the data stores off the internet](#services-security/h-step-4-get-the-data-stores-off-the-internet). For the checklist for each service, see [The new-service security checklist](#services-security/h-the-new-service-security-checklist).
+>
+> For governance for AI agents and the AI gateway, see [Agentic SDLC · Ch 9 · The enterprise playbook — Guardrails checklist](#agentic-enterprise/h-guardrails-checklist) and [Agentic SDLC · Ch 11 · Agent security and the threat model](#agentic-security). Data residency means where data must stay. For its rules in multi-region designs, see [System Design · Ch 11 — Data residency and sovereignty](#sd-multi-region/h-data-residency-and-sovereignty).
 
 ## War stories
 
@@ -1327,7 +1329,9 @@ Read how a rule that blocked too early broke the month-end work.
 > [!WARNING]
 > Don't switch a policy from audit to deny without a safe rollout. It can stop critical work.
 
-> **War story:** **The deny that broke month-end.** In month 7, on a Thursday afternoon, the platform team switched "diagnostic settings required" from audit to deny across Landing zones. They skipped the audit ring because "everyone already complies". The policy-admin team's month-end batch created temporary storage accounts with an old script that did not set diagnostics. Month-end billing failed at 02:00 on Friday.
+> **War story:** **The deny that broke month-end.** In month 7, on a Thursday afternoon, the platform team changed one policy across Landing zones. They switched "diagnostic settings required" from audit to deny. They skipped the audit ring because "everyone already complies".
+>
+> The policy-admin team's month-end batch created temporary storage accounts with an old script. That script did not set diagnostics. Month-end billing failed at 02:00 on Friday.
 >
 > **Lesson:** every new deny goes through audit first. Before you enforce it, the compliance report must show zero violations from **every** deployment path, including scripts and batch jobs. The fix was a **deployIfNotExists** policy for diagnostics, not a deny.
 

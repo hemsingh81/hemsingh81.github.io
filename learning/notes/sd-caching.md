@@ -566,7 +566,7 @@ Fixes:
 
 L1 takes the hottest keys, and a circuit breaker returns old data. So users see a slightly older feed, not an error page.
 
-> **Boundary check:** replicas protect you when a **node** dies, not when the cache is **emptied**. These leave every replica empty too: a `FLUSHALL` command, a change in how data is saved (see the war stories), or a restart with persistence (saving to disk) turned off.
+> **Boundary check:** replicas protect you when a **node** dies, not when the cache is **emptied**. Some things leave every replica empty too. These are a `FLUSHALL` command, a change in how data is saved (see the war stories), or a restart with persistence (saving to disk) turned off.
 
 **Edge cases and exceptions:**
 

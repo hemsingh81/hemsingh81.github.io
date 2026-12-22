@@ -21,7 +21,7 @@ After reading this page, you'll be able to:
 
 This chapter is about **where the data lives, and which questions it can answer cheaply**.
 
-> **Related tracks:** [Databases in Depth: Ch 7 · Thinking in NoSQL: Cosmos DB partitioning and RU economics](#db-cosmos-partitioning); [Databases in Depth: Ch 6 · PostgreSQL index types, partitioning and connection pooling](#db-postgres-scale).
+> **Related tracks:** [Databases in Depth: Ch 7 · Thinking in NoSQL: Cosmos DB partitioning and RU economics](#db-cosmos-partitioning). Also see [Databases in Depth: Ch 6 · PostgreSQL index types, partitioning and connection pooling](#db-postgres-scale).
 
 - **Sharding** splits one big set of data across many partitions, so that writes and storage can grow. Every shard key makes some questions cheap and all others expensive.
 - **Index Table** pays for those other questions ahead of time. It is a second copy of just enough data, with a different key, kept up to date from the change feed.
@@ -542,7 +542,7 @@ public sealed class OrderWriter(BuyerPlacementResolver placements)
 }
 ```
 
-> 🔗 **Deep dive:** Writing an event next to the data, and letting the change feed send it, is covered in [Messaging · Ch 3 — Variant A: Cosmos DB, where the change feed is the relay](#messaging-outbox/h-6-variant-a-cosmos-db-where-the-change-feed-is-the-relay).
+> 🔗 **Deep dive:** You can write an event next to the data, and let the change feed send it. To see how, read [Messaging · Ch 3 — Variant A: Cosmos DB, where the change feed is the relay](#messaging-outbox/h-6-variant-a-cosmos-db-where-the-change-feed-is-the-relay).
 
 **The lookup layer.** A tiny container, cached for a minute, tells the app where each buyer lives. During the migration it holds groups. In [Chapter 11](#dp-geode-stamps), the same idea sends tenants to stamps.
 
@@ -602,7 +602,7 @@ CDBPartitionKeyRUConsumption
 
 Alert on the **share** of RU used by the top key, not only on the container total. A key that takes more than, say, 15% of a container's RU is becoming a whale. Also alert on **storage per logical partition**. Nakul's 14 GB finding should have been an alert at 10 GB, months earlier.
 
-> 🔗 **Deep dive:** How to read the Normalized RU Consumption chart per partition key range is in [System Design · Ch 4 — Azure Cosmos DB: logical and physical partitions](#sd-replication-sharding/h-azure-cosmos-db-logical-and-physical-partitions). For general incident queries in KQL, see [Services · Ch 4 — Step 7: KQL queries for the war room](#services-observability/h-step-7-kql-queries-for-the-war-room).
+> 🔗 **Deep dive:** To learn how to read the Normalized RU Consumption chart per partition key range, see [System Design · Ch 4 — Azure Cosmos DB: logical and physical partitions](#sd-replication-sharding/h-azure-cosmos-db-logical-and-physical-partitions). For general incident queries in KQL, see [Services · Ch 4 — Step 7: KQL queries for the war room](#services-observability/h-step-7-kql-queries-for-the-war-room).
 
 **The exact Azure parts:**
 
@@ -705,7 +705,7 @@ The maintainer sees only the **new** version of the order. So it cannot know wha
 
 The maintainer marks as removed those that are not on it any more.
 
-> **Watch out!** This is the general lesson of point 3: **an index maintainer can only be as correct as the information in the change it gets.** If the source document does not say enough to remove old entries, no clever code in the maintainer can fix it. Design the source document with the index in mind.
+> **Watch out!** This is the general lesson of point 3: **an index maintainer can only be as correct as the information in the change it gets.** Maybe the source document does not say enough to remove old entries. Then no clever code in the maintainer can fix it. Design the source document with the index in mind.
 
 **4. Backfill and rebuild.** The latest-version change feed holds the current version of every item. So a **rebuild** is just a new processor (a new lease prefix) that reads **from the beginning** into a new container, `ordersBySupplier-v2`.
 
@@ -713,7 +713,7 @@ When it catches up, switch the router and delete the old one. You need this ever
 
 **5. Lag is a feature, so show it.** Measure `now − source _ts` for every entry written, alert on the p95, and **show it to users**. "Updated 3 seconds ago" on Prerna's board turns lag from a bug report into a normal fact.
 
-> 🔗 **Deep dive:** What "a few seconds behind" means, and how session tokens give read-your-writes, is in [System Design · Ch 7 — Eventual consistency](#sd-consistency/h-eventual-consistency) and [Causal and session consistency](#sd-consistency/h-causal-and-session-consistency). This chapter needs only the rule: read from the index, act on the source.
+> 🔗 **Deep dive:** What does "a few seconds behind" mean? How do session tokens give read-your-writes? See [System Design · Ch 7 — Eventual consistency](#sd-consistency/h-eventual-consistency) and [Causal and session consistency](#sd-consistency/h-causal-and-session-consistency). This chapter needs only the rule: read from the index, act on the source.
 
 #### Hierarchical partition keys: the alternative that sometimes works
 
@@ -1153,7 +1153,7 @@ Files that rarely change, such as images and PDFs, go straight from storage thro
 
 ### The core mechanics
 
-**Static Content Hosting** means putting files that are the **same for every visitor** (images, PDFs, fonts, JavaScript files) in a storage service that can send them directly over HTTP, usually behind a CDN. Your application stops handling those files. It only gives out **URLs**.
+**Static Content Hosting** means putting files that are the **same for every visitor** in a storage service. Examples are images, PDFs, fonts and JavaScript files. The storage service sends them directly over HTTP, usually behind a CDN. Your application stops handling those files. It only gives out **URLs**.
 
 **An everyday example.** In a trade showroom, every visitor who wants a product leaflet must wait at the sales desk. The salesperson walks to the back office, copies the leaflet and hands it over. Meanwhile, the customer who wants to place a large order waits behind 40 leaflet collectors.
 
@@ -1217,13 +1217,15 @@ The most important design decision: **the content at a URL never changes**. A ne
 - **You do not need to purge** anything when content changes. The old URL is just not used any more.
 - Going back is free. Point the product record back at the old hash, and the old URLs are still there and still cached.
 
-What does change is the small item that **points** at the files, which is cached only for a short time: the product JSON, the HTML page, the portal's `index.html`. Only these ever need purging or re-checking.
+What does change is the small item that **points** at the files. It is cached only for a short time. Examples are the product JSON, the HTML page and the portal's `index.html`. Only these ever need purging or re-checking.
 
 One case is awkward: people want a link that **stays the same**. Suppliers paste "my current price list" into emails, and that link must still work when next month's PDF replaces this month's. The answer is a tiny **alias** address, `/pricelists/public/{supplierId}/latest.pdf`.
 
 It returns a short-lived `302` redirect to the current versioned URL. The alias is live and cheap. The 8 MB PDF behind it is fixed and cached.
 
-> 🔗 **Deep dive:** How edges build cache keys, check again with ETags and use origin shields is in [System Design · Ch 1 — CDNs and the edge](#sd-networking/h-cdns-and-the-edge-bringing-the-far-end-closer). The Cache-Control words are in [Code: telling caches what to do](#sd-networking/h-code-telling-caches-what-to-do). Why clearing caches is hard in general is in [System Design · Ch 6 — Invalidation: the hard part](#sd-caching/h-5-invalidation-the-hard-part). This section only covers what is special to this pattern.
+> 🔗 **Deep dive:** To learn how edges build cache keys, check again with ETags and use origin shields, see [System Design · Ch 1 — CDNs and the edge](#sd-networking/h-cdns-and-the-edge-bringing-the-far-end-closer). For the Cache-Control words, see [Code: telling caches what to do](#sd-networking/h-code-telling-caches-what-to-do).
+>
+> To learn why clearing caches is hard in general, see [System Design · Ch 6 — Invalidation: the hard part](#sd-caching/h-5-invalidation-the-hard-part). This section only covers what is special to this pattern.
 
 #### Public is easy; private is a different pattern
 
@@ -1284,7 +1286,7 @@ This is the **Valet Key** pattern, and it has its own chapter.
 
 There is a useful middle step. If moving files to storage is hard today, put **Front Door in front of the app** and send immutable `Cache-Control` headers. The edge then takes most requests, and the app sees only the misses. It is not the full pattern, but on Monday it would have saved checkout.
 
-> 🔗 **Deep dive:** Front Door caching rules for media and public pages are in [System Design · Ch 6 — Front Door caching for media and public pages](#sd-caching/h-front-door-caching-for-media-and-public-pages). A full media delivery design is in [System Design · Case 5 — CDN delivery with Front Door](#sd-case-video/h-deep-dive-7-cdn-delivery-with-front-door). For hosting a single-page app, see [Deploying Angular to Azure](#ng-azure-deploy) or [Deploying React and Next.js to Azure](#react-azure-deploy).
+> 🔗 **Deep dive:** For Front Door caching rules for media and public pages, see [System Design · Ch 6 — Front Door caching for media and public pages](#sd-caching/h-front-door-caching-for-media-and-public-pages). For a full media delivery design, see [System Design · Case 5 — CDN delivery with Front Door](#sd-case-video/h-deep-dive-7-cdn-delivery-with-front-door). For hosting a single-page app, see [Deploying Angular to Azure](#ng-azure-deploy) or [Deploying React and Next.js to Azure](#react-azure-deploy).
 
 ### Azure and C# implementation
 
@@ -1312,7 +1314,7 @@ stnexusweb
   $web/assets/main.{hash}.js                             immutable
 ```
 
-The `r2` in the image names is a **rendition version** (which way the sizes were made). If you change how you make them (a new quality setting, a new format), increase it. If you do not, the new images would have the same names as the old ones, and the "never replace" rule would keep the old files without telling you.
+The `r2` in the image names is a **rendition version** (which way the sizes were made). Increase it if you change how you make them (a new quality setting, a new format). If you do not, the new images would have the same names as the old ones. Then the "never replace" rule would keep the old files without telling you.
 
 **Turn on the static website** for the portal front end. It is a data setting, so people usually do it with the command line, not as a property in Bicep:
 
@@ -1611,8 +1613,8 @@ stateDiagram-v2
 **The exact Azure parts:**
 
 - **Blob Storage** (StorageV2): `media` and `contracts` in an account with public network access off. A `$web` static website in a second account for the portal front end. Also blob index tags, a lifecycle policy, and soft delete as a safety net.
-- **Azure Front Door Premium**: a Private Link origin to the media account, a `/media/*` route with caching and `IgnoreQueryString`, a rule set for security headers and a backup TTL, and a custom domain such as `cdn.nexuscommerce.example`. Remember that Front Door (classic) retires on 31 March 2027. Put new work on Standard or Premium.
-- **Event Grid** for `BlobCreated`, **Azure Functions** for image sizes and clean-up, and **Defender for Storage** malware scanning before publishing (check the current docs for feature names and result tags).
+- **Azure Front Door Premium**: add a Private Link origin to the media account, and a `/media/*` route with caching and `IgnoreQueryString`. Add a rule set for security headers and a backup TTL, and a custom domain such as `cdn.nexuscommerce.example`. Remember that Front Door (classic) retires on 31 March 2027. Put new work on Standard or Premium.
+- **Event Grid** for `BlobCreated`, and **Azure Functions** for image sizes and clean-up. Also **Defender for Storage** malware scanning before publishing (check the current docs for feature names and result tags).
 - **Catalogue service** on Container Apps returns URLs, never files.
 
 > **Try this yourself:** Ask for one image URL twice through Front Door with `curl -sI` and look at the response headers. You will see the `Cache-Control` you set at upload. On the second request, a header shows a cache hit (the exact header name is in the Front Door docs). Then ask for the same file straight from the storage account's public address. It should fail, because the account only accepts traffic over Private Link.
@@ -1708,9 +1710,19 @@ Check this list before your data layout goes live.
 
 These stories show what goes wrong with keys and caches.
 
-> **Production war story:** **The index that fell 40 minutes behind.** In autumn of year 2, NexusCommerce added a regional chain and loaded two years of its old orders: three million documents in one hour. All of them went through the change feed. The maintainer's plan allowed at most 10 copies, so it could not use all its leases, and lag grew to 40 minutes. In those 40 minutes, supplier boards showed no new orders, and three suppliers called support, sure their accounts were broken. **Fix:** bulk loads now write with `"type": "import"` at a limited speed. The maintainer skips them on the live path, and a separate one-time job indexes them. The board's freshness label turns amber after 60 seconds. **Lesson:** size the index maintainer for your **biggest burst of writes**, not your normal day. Lag that users can see is much better than lag they find out by themselves.
+> **Production war story:** **The index that fell 40 minutes behind.** In autumn of year 2, NexusCommerce added a regional chain. It loaded two years of the chain's old orders: three million documents in one hour. All of them went through the change feed. The maintainer's plan allowed at most 10 copies, so it could not use all its leases. Lag grew to 40 minutes.
+>
+> In those 40 minutes, supplier boards showed no new orders. Three suppliers called support, sure their accounts were broken.
+>
+> **Fix:** bulk loads now write with `"type": "import"` at a limited speed. The maintainer skips them on the live path, and a separate one-time job indexes them. The board's freshness label turns amber after 60 seconds.
+>
+> **Lesson:** size the index maintainer for your **biggest burst of writes**, not your normal day. Lag that users can see is much better than lag they find out by themselves.
 
-> **Production war story:** **The logo that would not die.** Before the versioned pipeline, a supplier changed its brand, and someone uploaded the new logo over `logo.png`, which was served with `max-age=31536000`. Front Door was purged in minutes. Browsers were not, because **you cannot purge a browser**. For weeks, returning buyers saw the old logo. **Fix:** names with a content hash for everything with a long TTL, and a CI check that rejects uploads to an existing path. **Lesson:** "immutable" is a promise. If you break it once, the caches you do not control will keep you to it.
+> **Production war story:** **The logo that would not die.** This was before the versioned pipeline. A supplier changed its brand. Someone uploaded the new logo over `logo.png`, which was served with `max-age=31536000`.
+>
+> Front Door was purged in minutes. Browsers were not, because **you cannot purge a browser**. For weeks, returning buyers saw the old logo.
+>
+> **Fix:** use names with a content hash for everything with a long TTL. Add a CI check that rejects uploads to an existing path. **Lesson:** "immutable" is a promise. If you break it once, the caches you do not control will keep you to it.
 
 > **Production war story:** **The contract price list on the public edge.** During the year-3 security audit ([Chapter 12](#dp-ops-security)), a tester found something. A contract PDF downloaded once with a valid SAS could be downloaded again **without** one, from the CDN host name. A helpful engineer had added `/contracts/*` to the media route "for speed", and the route ignored query strings. The edge stored the first allowed copy under the plain path. Nothing had yet leaked to a real outsider. **Fix:** the route was deleted, the edge purged, and a policy check now fails any Front Door route whose origin path includes a private container. **Lesson:** a cache key that ignores the query string also ignores the SAS in it.
 
@@ -1728,12 +1740,12 @@ A: A fan-out query is fine only if it is rare. For a busy path, build an **index
 A: Use IDs built from the data and a source version check, so repeats are harmless. Soft deletes and supplier history in the source let the maintainer mark old entries as removed. A retry policy and a holding container deal with bad changes. Measure lag and show it to users. Actions always read the source again. A nightly check samples and repairs drift. Rebuilds use a new lease prefix from the start of the change feed.
 
 **Q: How would you change the partition key of a live Cosmos DB container with zero downtime?**
-A: You cannot change it in place. Create a new container with the new key. Copy with a change feed processor started from the beginning (upserts that are safe to repeat). Put a **placement lookup** in front, so you can move tenants in groups: pause a group's writes for a short time, wait for the lag to reach zero, change its placement, then continue. Keep the old container as a way back for a while. There is more at [Interview bank · Principal and architect](#dp-interview-principal).
+A: You cannot change it in place. Create a new container with the new key. Copy with a change feed processor started from the beginning (upserts that are safe to repeat). Put a **placement lookup** in front, so you can move tenants in groups. For each group, pause its writes for a short time and wait for the lag to reach zero. Then change its placement and continue. Keep the old container as a way back for a while. There is more at [Interview bank · Principal and architect](#dp-interview-principal).
 
 **Q: A product photo changed but buyers still see the old one. Why, and how do you design so it can't happen?**
-A: The file was replaced in place under a long `max-age`, so the edge and browsers kept their copies. Purging fixes the edge but not browsers. Design with names that hold a **content hash** and never change: a new photo is a new URL. The product record points at the new URL, and only that short-cached pointer ever changes.
+A: The file was replaced in place under a long `max-age`, so the edge and browsers kept their copies. Purging fixes the edge but not browsers. Design with names that hold a **content hash** and never change. A new photo is a new URL. The product record points at the new URL. Only that short-cached pointer ever changes.
 
-> 🔗 **Deep dive:** The general interview versions are in [System Design · Tier 2 — How do you choose a good shard key?](#sd-interview-tier2/h-q21-how-do-you-choose-a-good-shard-partition-key), [How do you reshard a live database without downtime?](#sd-interview-tier2/h-q22-how-do-you-reshard-a-live-database-without-downtime) and [System Design · Tier 1 — What does a CDN do?](#sd-interview-tier1/h-q3-what-does-a-cdn-do-and-how-do-cache-control-headers-decide-what-it-caches).
+> 🔗 **Deep dive:** For the general interview versions, see [System Design · Tier 2 — How do you choose a good shard key?](#sd-interview-tier2/h-q21-how-do-you-choose-a-good-shard-partition-key) and [How do you reshard a live database without downtime?](#sd-interview-tier2/h-q22-how-do-you-reshard-a-live-database-without-downtime). Also see [System Design · Tier 1 — What does a CDN do?](#sd-interview-tier1/h-q3-what-does-a-cdn-do-and-how-do-cache-control-headers-decide-what-it-caches).
 
 ## Key takeaways
 

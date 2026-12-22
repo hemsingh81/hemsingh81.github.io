@@ -20,15 +20,15 @@ After reading this page, you'll be able to:
 
 Resilience (the ability to survive failures) on Azure is three separate questions. Teams that mix them up pay for it at 3 a.m.
 
-1. **How available is the system while nothing big breaks?** This is high availability (HA): availability zones (separate data centres in one region), zone-redundant services, load balancers and health probes. You measure it with the **composite SLA** (the combined uptime promise) of everything on the request path.
-2. **How do you survive the loss of a whole region?** This is disaster recovery (DR): region pairs, replication (copying data), Azure Site Recovery (ASR), database failover groups and a runbook. You measure it with **RTO** (how long you are down) and **RPO** (how much data you lose).
+1. **How available is the system while nothing big breaks?** This is high availability (HA). It uses availability zones (separate data centres in one region), zone-redundant services, load balancers and health probes. You measure it with the **composite SLA** (the combined uptime promise) of everything on the request path.
+2. **How do you survive the loss of a whole region?** This is disaster recovery (DR). It uses region pairs, replication (copying data), Azure Site Recovery (ASR), database failover groups and a runbook. You measure it with **RTO** (how long you are down) and **RPO** (how much data you lose).
 3. **How do you survive your own mistakes?** This is backup, for deletion, damaged data and ransomware. Replication copies your mistakes to the other region within seconds. Only point-in-time backups that cannot be changed protect you from your own pipeline.
 
 The chapter's simple rules:
 
 - **Multiply for services in a chain. For copies side by side, multiply the failure chances.** Take seven services, each with "three or four nines" (99.9% or 99.99%), all in one chain. Together they give fewer nines than any single one.
 - **Zone-redundant is better than zonal, and zonal is better than regional.** Make zone redundancy the default for production in any region that has zones. Data transfer between zones has been free since May 2024, so the old cost argument is gone.
-- **Choose RPO and RTO for each tier (group of systems), not for the whole company.** Then choose the cheapest DR strategy that meets them, from this list: backup and restore, pilot light, warm standby or active-active.
+- **Choose RPO and RTO for each tier (group of systems), not for the whole company.** Then choose the cheapest DR strategy that meets them. The list is backup and restore, pilot light, warm standby or active-active.
 - **A DR plan that nobody has tested is only a guess.** The only RTO that counts is the one you measured in a drill.
 
 This track explains *how*. The *why* is in the Enterprise Architecture track's [governance chapter](#ea-governance): who owns resilience decisions, how much risk is accepted, and what proof auditors need.
@@ -413,7 +413,7 @@ WareFlow now survives the loss of a building, with a smaller bill.
 
 **In plain English:** most regions have a partner region in the same geography (country or area). The partner gets the geo-redundant storage copies and never has Microsoft's maintenance at the same time. It is a standard partnership, not a spare reserved for you.
 
-**The everyday analogy:** two hospitals in neighbouring towns agree to take each other's patients. They never repair wards on the same weekend. If the county floods, one of the two is brought back first. The analogy is not exact in one way: the other hospital may be smaller, have fewer wards (fewer SKUs, maybe no zones) and keep no beds free for you.
+**The everyday analogy:** two hospitals in neighbouring towns agree to take each other's patients. They never repair wards on the same weekend. If the county floods, one of the two is brought back first. The analogy is not exact in one way. The other hospital may be smaller, with fewer wards (fewer SKUs, maybe no zones). It may keep no beds free for you.
 
 Most Azure regions are **paired** with another region in the same geography. UK South pairs with UK West, and North Europe pairs with West Europe. A pair gives you three things:
 
@@ -484,7 +484,7 @@ Two related numbers keep these honest:
 - **MTD (maximum tolerable downtime)** is the point where the business cannot cope any more. RTO must be well inside it.
 - **Time to detect and decide.** In Month 6, the team spent the first 70 minutes deciding *whether* to fail over. A four-hour RTO with a three-hour decision leaves only one hour for the technical work.
 
-> 🔗 **Workload deep dive:** [RPO and RTO: the two numbers that design everything](#sd-multi-region/h-rpo-and-rto-the-two-numbers-that-design-everything) in the System Design track covers the data side, including why synchronous replication gives RPO zero but adds delay. The Services track covers the same idea for microservices in [Multi-region patterns, RTO and RPO](#services-scale/h-multi-region-patterns-rto-and-rpo).
+> 🔗 **Workload deep dive:** [RPO and RTO: the two numbers that design everything](#sd-multi-region/h-rpo-and-rto-the-two-numbers-that-design-everything) in the System Design track covers the data side. This includes why synchronous replication gives RPO zero but adds delay. The Services track covers the same idea for microservices in [Multi-region patterns, RTO and RPO](#services-scale/h-multi-region-patterns-rto-and-rpo).
 
 #### Worked example: an RTO is a budget
 
@@ -922,7 +922,7 @@ A DR plan becomes real in three steps: **write it as code, practise it on fixed 
 
 **Runbook structure (AetherCorp's template):**
 
-1. **Declare.** Write clear rules for declaring a regional disaster. For example: "Tier 1 error rate above 25% for 20 minutes, with an Azure Service Health incident for a dependency in the region, and no time estimate for a fix." Name who may declare (the incident commander; the CIO is informed, not asked). This ends the 70-minute debate.
+1. **Declare.** Write clear rules for declaring a regional disaster. For example: "Tier 1 error rate above 25% for 20 minutes, with an Azure Service Health incident for a dependency in the region, and no time estimate for a fix." Name who may declare: the incident commander. The CIO is informed, not asked. This ends the 70-minute debate.
 2. **Communicate.** Use status page and customer messages written in advance.
 3. **Foundation first.** Check that the DR hub, DNS, Key Vault and pipeline are healthy in the second region.
 4. **Data.** Fail over the SQL failover group (force it only if a planned failover is impossible, and write down how much data may be lost). Fail over the Cosmos DB region. Decide about the storage account failover, using the Last Sync Time.
@@ -932,7 +932,7 @@ A DR plan becomes real in three steps: **write it as code, practise it on fixed 
 8. **Record.** Write down the measured RTO and RPO, what went differently from the plan, and the tickets to improve it.
 9. **Failback.** Do it later, as a planned and practised event: protect again in the other direction, sync again, then do a planned failover back.
 
-> 🔗 **Workload deep dive:** [Failover and failback: runbooks, split brain, and who presses the button](#sd-multi-region/h-failover-and-failback-runbooks-split-brain-and-who-presses-the-button) and [A region-evacuation runbook (outline)](#sd-multi-region/h-a-region-evacuation-runbook-outline) explain split brain (two primaries at once) and fencing (blocking the old one) in more detail.
+> 🔗 **Workload deep dive:** for more detail on split brain (two primaries at once) and fencing (blocking the old one), see two pages. They are [Failover and failback: runbooks, split brain, and who presses the button](#sd-multi-region/h-failover-and-failback-runbooks-split-brain-and-who-presses-the-button) and [A region-evacuation runbook (outline)](#sd-multi-region/h-a-region-evacuation-runbook-outline).
 
 **Drill types, cheapest first:**
 
@@ -945,7 +945,7 @@ A DR plan becomes real in three steps: **write it as code, practise it on fixed 
 | Fault injection with Azure Chaos Studio | Zone loss and dependency loss behave as designed | Controlled | Monthly in staging; per quarter in production for zone faults |
 | Full region game day | Everything, including the people | Real | Twice a year |
 
-> 🔗 **Workload deep dive:** [DR drills and game days](#sd-multi-region/h-dr-drills-and-game-days), [Chaos engineering with Azure Chaos Studio](#services-scale/h-8-chaos-engineering-with-azure-chaos-studio) and [Proving it: metrics, Azure Load Testing and Chaos Studio](#dp-resilience/h-proving-it-metrics-azure-load-testing-and-chaos-studio) cover the experiment design.
+> 🔗 **Workload deep dive:** these pages cover the experiment design. See [DR drills and game days](#sd-multi-region/h-dr-drills-and-game-days) and [Chaos engineering with Azure Chaos Studio](#services-scale/h-8-chaos-engineering-with-azure-chaos-studio). See also [Proving it: metrics, Azure Load Testing and Chaos Studio](#dp-resilience/h-proving-it-metrics-azure-load-testing-and-chaos-studio).
 
 #### Worked example: the first planned failover drill
 
@@ -1031,7 +1031,7 @@ This section says how much resilience is worth paying for, and lists the limits.
   - one region cannot meet the composite SLA target.
 
   *Reliability, Operational Excellence.*
-- **Active-active:** use it when all of these are true: RTO is near zero, users are spread across places so both regions do useful work, and the data model can handle writes in many places or split writes. *Reliability, Performance Efficiency.*
+- **Active-active:** use it when all of these are true. RTO is near zero. Users are spread across places, so both regions do useful work. The data model can handle writes in many places or split writes. *Reliability, Performance Efficiency.*
 - **Backups that cannot be changed, protected by MUA:** use them for every production data store, with no exceptions. Ransomware and a harmful insider are not limited to one region. *Security, Reliability.*
 
 ### When NOT to use it
@@ -1426,9 +1426,9 @@ pwsh -Command '
 
 ### Guardrails checklist
 
-- [ ] Every Tier 1 and Tier 2 user journey has a **written composite SLA** calculation, using current published SLAs and a list of hard and soft dependencies.
+- [ ] Every Tier 1 and Tier 2 user journey has a **written composite SLA** calculation. It uses current published SLAs and a list of hard and soft dependencies.
 - [ ] RPO, RTO and MTD are agreed **for each tier**, approved by the business owner, and stored with the architecture decision record.
-- [ ] Azure Policy **audits or blocks** non-zonal SKUs for production in regions with zones: storage that is not ZRS or GZRS, SQL without zone redundancy, Standard public IPs without zones. See [Chapter 2](#az-governance-policy).
+- [ ] Azure Policy **audits or blocks** non-zonal SKUs for production in regions with zones. These are storage that is not ZRS or GZRS, SQL without zone redundancy, and Standard public IPs without zones. See [Chapter 2](#az-governance-policy).
 - [ ] Policy forces backup (`deployIfNotExists` to a vault in each region) for every production VM and supported PaaS store.
 - [ ] Production vaults have **soft delete always on**, **immutability** (locked after legal approval) and **multi-user authorisation** with a Resource Guard owned by the security team.
 - [ ] Any vault meant to survive the loss of a region is **GRS with cross-region restore**.

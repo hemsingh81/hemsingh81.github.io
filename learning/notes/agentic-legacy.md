@@ -75,7 +75,7 @@ It sounds easy. But waitlist messages are sent by `waitlist-notifier`, a two-yea
 - it runs raw SQL against the `waitlist_entries` table;
 - it has a `utils.js` file that is 1,100 lines long.
 
-Chirag opens Claude Code and types: *"Upgrade this to the current Node LTS, convert it to TypeScript and add SMS through the new provider."* (LTS means long-term support version.)
+Chirag opens Claude Code and types a request. *"Upgrade this to the current Node LTS, convert it to TypeScript and add SMS through the new provider."* (LTS means long-term support version.)
 
 Twenty minutes later the agent has changed 37 files. The container builds and the service starts.
 
@@ -141,7 +141,7 @@ flowchart LR
   rec -->|"no"| alert["1,912 accounts<br/>each off by one cent"]
 ```
 
-No customer was affected, because the reconciliation in UAT caught it. But at the weekly steering meeting (where managers review the programme), Girish asks the obvious question: *"If we can't trust an agent with rounding, why are we paying for it?"*
+No customer was affected, because the reconciliation in UAT caught it. But the weekly steering meeting is where managers review the programme. There, Girish asks the obvious question: *"If we can't trust an agent with rounding, why are we paying for it?"*
 
 Rekha adds a harder one: *"And how would we have known if that reconciliation job didn't exist?"*
 
@@ -301,7 +301,7 @@ Where the comparison stops working: a scan is a measurement, but an agent's map 
 
 The cheapest legacy bug is the one you never write, because you understood the code first. At ApexBank, no agent changes a module until a reviewed **comprehension pack** exists for that module. It has five parts:
 
-1. **A code map.** Projects, entry points (WCF endpoints, ASMX methods, scheduled tasks), the main classes, and how they are connected: `web.config`, the XML file of the dependency-injection container, and factories that use reflection.
+1. **A code map.** It lists projects, entry points (WCF endpoints, ASMX methods, scheduled tasks) and the main classes. It shows how they are connected. That means `web.config`, the XML file of the dependency-injection container, and factories that use reflection.
 2. **A call graph.** From each entry point down to the data, showing the methods that matter. Not every small getter method.
 3. **Data-flow notes.** Which tables, stored procedures, files and queues the module reads and writes, and in what order.
 4. **A glossary of business terms.** "EOD", "ADB" (average daily balance), "waiver threshold", "day-count convention", "X9 product". This is the most valuable document of all. Every later prompt needs it, and no code file contains it.
@@ -367,7 +367,7 @@ The most dangerous thing an agent produces on old code is a map that reads well,
 | **Runtime evidence** | Application Insights data, IIS logs (web server logs) or SQL Server traces show what really runs. The map from the code must agree with this. | "Dead" code that is called by reflection, and "live" code that nobody calls |
 | **Prove it** | For any important claim, ask the agent to write a tiny test that shows it. If the test fails, the map was wrong. | Claims about behaviour that sound true but are false |
 
-One more method works surprisingly well: a **hostile second reading** (an adversarial pass). Start a new session with no shared context. Give it the map and the code, and ask: *"Find the three claims in this map most likely to be wrong, and show evidence."* The second reader does not share the first reader's assumptions, so it finds what the first one missed.
+One more method works surprisingly well: a **hostile second reading** (an adversarial pass). Start a new session with no shared context. Give it the map and the code. Ask: *"Find the three claims in this map most likely to be wrong, and show evidence."* The second reader does not share the first reader's assumptions. So it finds what the first one missed.
 
 > **Watch out!** "This class has no callers, it is dead code" is the most dangerous sentence an agent says about old .NET. A text search will not find:
 >
@@ -436,7 +436,7 @@ flowchart TB
 
 **What the agent does well here:**
 - Lists every branch in a method, and the inputs that reach each one.
-- Builds a set of test inputs (an input matrix) that tries the edge values: zero, negative, exactly on a limit, one cent above and below, values that land on a half-cent, month-end dates, 29 February.
+- Builds a set of test inputs (an input matrix) that tries the edge values. These are zero, negative, exactly on a limit, and one cent above and below. They also include values that land on a half-cent, month-end dates and 29 February.
 - Writes the repetitive test code and the code that writes the outputs as text.
 - Suggests **seams**: places where you can replace a part in a test without changing behaviour.
 
@@ -652,7 +652,7 @@ Some words that you will see in every session:
 
 - **Explain a program paragraph by paragraph.** They follow the `PERFORM` chains and say what each paragraph is for.
 - **Turn copybooks into readable tables:** field, type, length, decimals and meaning. They include every `REDEFINES` and every 88-level condition name (a named value for a field).
-- **Read JCL** and draw the flow of the job: which programs run in which steps, which datasets move between them, and where an error code stops the job.
+- **Read JCL** and draw the flow of the job. Show which programs run in which steps and which datasets move between them. Also show where an error code stops the job.
 - **Build a data dictionary and glossary**, and keep it in agreement with the .NET side.
 - **Find what a change would affect** (impact analysis): "Which programs read `AAR-RATE-BPS`, and which write it?"
 - **Draft made-up test records** that match a copybook layout, as a readable description. The mainframe team then turns them into real test datasets with their own tools.
@@ -1912,7 +1912,7 @@ Not yet. Factories that use reflection, and quarter-end or year-end jobs, can hi
 - **Replace step by step, do not rewrite.** One seam at a time. Build for both versions, run the same golden master on both, and move traffic slowly behind a facade. See [breaking the monolith](#services-breaking-monolith).
 - **Agents explain COBOL; humans change COBOL.** COBOL's decimal rules, the EBCDIC sort order and behaviour outside the source make agent rewrites risky.
 - **A 1M-token window still needs careful choice:** explorer subagents, path-scoped rules, nested `CLAUDE.md` files, `claudeMdExcludes`, an index and deny rules on noise.
-- **Migration programmes are batches with checks:** codemods where a rule exists, the agent for the rest, one project per PR, stop at the first failure, and a ledger for every batch.
+- **Migration programmes are batches with checks.** Use codemods where a rule exists, and the agent for the rest. Do one project per PR. Stop at the first failure. Keep a ledger for every batch.
 - **Pair agents with the people who have the knowledge.** Their time is what really limits you, and their names belong on the documents.
 
 ## Next steps

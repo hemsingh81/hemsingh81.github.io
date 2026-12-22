@@ -747,7 +747,7 @@ Lock after qualification is the host who checks the booking list *before* walkin
 
 Two parties that each hold the other's table are still stuck.
 
-**Optimized locking** is a newer way of locking in the database engine. It is **always on in Azure SQL Database**. It is also a SQL Server 2025 feature, where you turn it on for each database, and it needs ADR (check the current docs for the exact steps and for Managed Instance). It has two parts.
+**Optimized locking** is a newer way of locking in the database engine. It is **always on in Azure SQL Database**. It is also a SQL Server 2025 feature. There you turn it on for each database, and it needs ADR. Check the current docs for the exact steps and for Managed Instance. It has two parts.
 
 **1. Transaction ID (TID) locking.** With ADR, every row version already carries the ID of the transaction that last changed it. Optimized locking uses that:
 
@@ -786,7 +786,7 @@ sequenceDiagram
 
 *Two writers on the same row still take turns, as they must. What is gone is the pile of row locks that each one held while doing other work.*
 
-**Worked example: what LAQ saves.** Say the expiry `UPDATE dbo.InventoryReservations SET Released = 1 WHERE ExpiresAt < SYSUTCDATETIME() AND Released = 0` looks at 50,000 rows to find 6,200 (illustrative):
+**Worked example: what LAQ saves.** Take the expiry `UPDATE dbo.InventoryReservations SET Released = 1 WHERE ExpiresAt < SYSUTCDATETIME() AND Released = 0`. Say it looks at 50,000 rows to find 6,200 (illustrative):
 
 | | Without optimized locking | With TID and LAQ |
 |---|---|---|
@@ -825,7 +825,7 @@ A **deadlock graph** is an XML report. The engine writes it every time it stops 
 - **SQL Server and Managed Instance:** the built-in **`system_health`** Extended Events session saves `xml_deadlock_report` events in its ring buffer (a fixed-size memory area) and `.xel` files. No setup is needed. But old entries are overwritten, so on a busy server old deadlocks disappear.
 - **Azure SQL Database:** create a **database-scoped Extended Events session** with the `sqlserver.database_xml_deadlock_report` event. Write it to a ring buffer or an event file in Azure Storage. You can also send the **Deadlocks** diagnostic category to Log Analytics.
 
-Here is one of ShopScale's Black Friday deadlocks, made shorter. Gangadhar repeated it the next morning on a test copy with optimized locking turned off, because the graph is easier to read that way. In production on Azure SQL Database, at least one side of the same circle shows as a wait on a transaction ID lock, not a `KEY` lock (check the current docs for the exact XML). The way you read it stays the same.
+Here is one of ShopScale's Black Friday deadlocks, made shorter. Gangadhar repeated it the next morning on a test copy with optimized locking turned off. The graph is easier to read that way. In production on Azure SQL Database, at least one side of the same circle shows as a wait on a transaction ID lock. It does not show as a `KEY` lock (check the current docs for the exact XML). The way you read it stays the same.
 
 ```xml
 <deadlock>
@@ -1170,7 +1170,7 @@ That is a strong reason to choose a partition key that keeps items you change to
 
 For counters such as stock, a **conditional patch** with a filter condition (`FROM c WHERE c.available >= 2`) checks and subtracts in one atomic request. It is the same idea as the atomic `UPDATE` in SQL.
 
-> 🔗 **Deep dive:** ETags as a general pattern, including the lost-update problem they solve, are explained in [Optimistic concurrency with ETags: no lost updates](#sd-consistency/h-optimistic-concurrency-with-etags-no-lost-updates) and [Optimistic concurrency with Cosmos DB ETags](#sd-coordination/h-optimistic-concurrency-with-cosmos-db-etags). Consistency levels, which are about replicas (copies) and not about writers at the same time, are in [Chapter 8](#db-cosmos-modeling).
+> 🔗 **Deep dive:** ETags are a general pattern that solves the lost-update problem. See [Optimistic concurrency with ETags: no lost updates](#sd-consistency/h-optimistic-concurrency-with-etags-no-lost-updates) and [Optimistic concurrency with Cosmos DB ETags](#sd-coordination/h-optimistic-concurrency-with-cosmos-db-etags). Consistency levels are about replicas (copies), not about writers at the same time. They are in [Chapter 8](#db-cosmos-modeling).
 
 The three engines make the same choice in different ways:
 
@@ -1222,7 +1222,7 @@ WHERE r.blocking_session_id <> 0
 ORDER BY role DESC, r.wait_time DESC;
 ```
 
-A head blocker (the session at the front of the queue) with `status = sleeping` and `open_transaction_count > 0` is an application that started a transaction and left it. This is the most common blocking chain of all.
+A head blocker is the session at the front of the queue. Look for one with `status = sleeping` and `open_transaction_count > 0`. That is an application that started a transaction and left it. This is the most common blocking chain of all.
 
 ### 2. What locks a session holds
 
@@ -1381,7 +1381,7 @@ BEGIN
 END;
 ```
 
-(`#released` is a temporary table created before the loop with `Sku int, Quantity int` columns.) `READPAST` lets runs of the job that work side by side skip rows that another run has locked. `ORDER BY Sku` keeps the same access order as checkout.
+(`#released` is a temporary table with `Sku int, Quantity int` columns, created before the loop.) Several runs of the job can work side by side. `READPAST` lets them skip rows that another run has locked. `ORDER BY Sku` keeps the same access order as checkout.
 
 Read `@@ROWCOUNT` **right away** after the `UPDATE`. Statements such as `SET`, `PRINT` and `BEGIN TRANSACTION` reset it. A harmless-looking line in between would make every reservation "insufficient stock".
 
@@ -1536,7 +1536,7 @@ gantt
 - [ ] "Check then change" logic is one atomic statement, or uses `UPDLOCK`, or an ETag check.
 - [ ] Batch jobs process at most a few thousand rows per transaction.
 - [ ] No transaction stays open across an HTTP call, a message send or user input.
-- [ ] Errors 1205 and 3960 (SQL Server), 40001 and 40P01 (PostgreSQL) and 412 (Cosmos DB) are retried a limited number of times, with jitter, on idempotent operations.
+- [ ] Retry these errors a limited number of times, with jitter, on idempotent operations: 1205 and 3960 (SQL Server), 40001 and 40P01 (PostgreSQL) and 412 (Cosmos DB).
 - [ ] Alerts exist for head blockers older than 30 seconds, growth of the version store or PVS, and the age of the oldest active transaction.
 
 ## War stories
@@ -1553,7 +1553,7 @@ These short stories show what went wrong elsewhere. Each one ends with a lesson 
 
 Here you practise explaining this chapter's ideas, as you would in an interview.
 
-These are short versions. The full answers with follow-up questions are in [Interview bank · Tier 1](#db-interview-tier1) (isolation basics), [Interview bank · Tier 2](#db-interview-tier2) (MVCC and RCSI in depth) and [Interview bank · Tier 3](#db-interview-tier3) (finding the causes of deadlocks).
+These are short versions. For the full answers with follow-up questions, see the interview bank. [Interview bank · Tier 1](#db-interview-tier1) has isolation basics. [Interview bank · Tier 2](#db-interview-tier2) covers MVCC and RCSI in depth. [Interview bank · Tier 3](#db-interview-tier3) covers finding the causes of deadlocks.
 
 **Q1. What's the difference between blocking and a deadlock?**
 
@@ -1670,4 +1670,4 @@ Only in the workers. In the balance check it would silently leave out locked row
 - Dan R. K. Ports and Kevin Grittner, "Serializable Snapshot Isolation in PostgreSQL", VLDB 2012
 - Azure Cosmos DB docs: [Optimistic concurrency control](https://learn.microsoft.com/azure/cosmos-db/nosql/database-transactions-optimistic-concurrency), [Transactional batch](https://learn.microsoft.com/azure/cosmos-db/nosql/transactional-batch) and [Partial document update](https://learn.microsoft.com/azure/cosmos-db/partial-document-update)
 - Hal Berenson and others, "A Critique of ANSI SQL Isolation Levels", SIGMOD 1995
-- Books and posts: Kalen Delaney, *SQL Server Concurrency: Locking, Blocking and Row Versioning* (Redgate); Alex Petrov, *Database Internals* (O'Reilly, 2019); Martin Kleppmann, *Designing Data-Intensive Applications* (O'Reilly, 2017), chapter 7; Brent Ozar's and Erik Darling's posts on blocking and deadlocks, in general terms
+- Books and posts: Kalen Delaney, *SQL Server Concurrency: Locking, Blocking and Row Versioning* (Redgate). Alex Petrov, *Database Internals* (O'Reilly, 2019). Martin Kleppmann, *Designing Data-Intensive Applications* (O'Reilly, 2017), chapter 7. Also Brent Ozar's and Erik Darling's posts on blocking and deadlocks, in general terms

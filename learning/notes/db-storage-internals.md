@@ -57,7 +57,7 @@ Key facts to remember:
 
   A primary can have up to **30 named replicas**. Each one can have up to 4 HA (high availability) replicas.
 
-> 🔗 **Deep dive:** the System Design track introduces the ideas this chapter looks at closely: [Under the hood: the write-ahead log](#sd-storage-engines/h-6-under-the-hood-the-write-ahead-log), [B-trees: the library card catalogue](#sd-storage-engines/h-7-b-trees-the-library-card-catalogue) and [the three amplifications](#sd-storage-engines/h-9-the-three-amplifications). If "B-tree vs LSM-tree" is new to you, read those first. This chapter expects you to know them. It goes one level deeper, into the actual bytes of SQL Server.
+> 🔗 **Deep dive:** The System Design track introduces the ideas this chapter looks at closely. See [Under the hood: the write-ahead log](#sd-storage-engines/h-6-under-the-hood-the-write-ahead-log) and [B-trees: the library card catalogue](#sd-storage-engines/h-7-b-trees-the-library-card-catalogue). Also see [the three amplifications](#sd-storage-engines/h-9-the-three-amplifications). If "B-tree vs LSM-tree" is new to you, read those first. This chapter expects you to know them. It goes one level deeper, into the actual bytes of SQL Server.
 
 ## Words you need
 
@@ -426,7 +426,7 @@ A **clustered index** stores the table itself as a **B+ tree** sorted by the clu
 
 **The everyday analogy:** a large dictionary with thumb tabs. The tabs (the root) send you to the right letter. The guide words at the top of each page (the middle level) take you to one page. The page itself (the leaf) holds the word. Three quick looks find any word out of 100,000.
 
-- The **root page** at the top has one entry for each page in the level below: the lowest key on that child page and the child's page ID.
+- The **root page** at the top has one entry for each page in the level below. The entry holds the lowest key on that child page and the child's page ID.
 - Zero or more **intermediate (middle) levels** do the same.
 - The **leaf level** (bottom) holds the real entries. In a clustered index, the leaf rows *are* the data rows. In a non-clustered index, each leaf row holds the index key, any `INCLUDE` columns, and a **row locator** (a pointer back to the data).
 - Pages on the same level are linked both ways (the previous and next page IDs in the header). So a range scan can move sideways along the leaf level without going back up.
@@ -498,7 +498,7 @@ The first point has a big effect: **the clustering key is copied into every non-
 
 With six non-clustered indexes on 18 million orders, this difference alone means about 1.3 GB of extra index storage and buffer pool memory for the GUID.
 
-> 🔗 **Deep dive:** [Chapter 2](#db-indexing) is about choosing and designing those B+ trees: clustered key choices, composite column order, covering and filtered indexes, columnstore and write amplification (one change causing many writes). This chapter stays with what a page *is*.
+> 🔗 **Deep dive:** [Chapter 2](#db-indexing) is about choosing and designing those B+ trees. It covers clustered key choices and composite column order. It covers covering and filtered indexes, columnstore and write amplification (one change causing many writes). This chapter stays with what a page *is*.
 
 ### The buffer pool: the picking desk
 
@@ -591,7 +591,7 @@ Where the picture is not exact: a real desk is cleared by one tidy clerk. The bu
 **Edge cases and exceptions:**
 
 - **After a failover or a size change, memory starts empty.** A scale-up (a bigger size) moves the database to new compute with an empty buffer pool. This is one reason why the 20:31 scale-up on Friday did not help much at first. Do planned size changes away from busy times, and expect a warm-up.
-- **A dirty page cannot be removed from memory until it is written.** With many writes and a small buffer pool, you pay twice: once to write the old page out and once to read the new one in.
+- **A dirty page cannot be removed from memory until it is written.** With many writes and a small buffer pool, you pay twice. You write the old page out, and you read the new one in.
 - **One huge report can push out the pages in heavy use.** A 20-minute scan of the whole orders table pulls rarely used pages through memory. This removes the pages that checkout uses. Run big reports on a readable replica if your tier has one.
 
 ### Why the random GUID hurt the buffer pool
@@ -623,7 +623,7 @@ On Friday, the S3 database had a buffer pool of a few gigabytes. To insert, it n
 
 **Edge cases and exceptions:**
 
-- **A GUID that is "in order" in your application may not be in order for SQL Server.** SQL Server sorts `uniqueidentifier` values starting from the *last* six bytes. So a time-ordered UUID version 7 made in .NET (`Guid.CreateVersion7()`) can still land in random places in a SQL Server index. Check the byte order before you trust it. [Chapter 2](#db-indexing/h-choosing-a-clustered-key) compares the options.
+- **A GUID that is "in order" in your application may not be in order for SQL Server.** SQL Server sorts `uniqueidentifier` values starting from the *last* six bytes. You can make a time-ordered UUID version 7 in .NET (`Guid.CreateVersion7()`). It can still land in random places in a SQL Server index. Check the byte order before you trust it. [Chapter 2](#db-indexing/h-choosing-a-clustered-key) compares the options.
 - **`NEWSEQUENTIALID()` only increases in order on one machine, between restarts.** After a restart or failover it can start from a lower value. Then you sometimes get inserts in the middle of the index. It is better than `NEWID()`, but not as good as a `bigint`.
 
 ### The transaction log: the ledger
@@ -809,14 +809,14 @@ Everything so far is true for every kind of SQL Server. What changes between Azu
 - **Business Critical** keeps the store room inside the kitchen, with three identical spare kitchens next door.
 - **Hyperscale** is a central supply centre. The kitchen only cooks. A separate team keeps, holds and delivers ingredients when asked.
 
-Where the analogy is not exact: you can change between most of these kitchens in minutes, but you can never go back from the supply centre to the set menu.
+The analogy is not exact in one place. You can change between most of these kitchens in minutes. But you can never go back from the supply centre to the set menu.
 
 #### Purchasing models: DTU vs vCore
 
 - **DTU** (database transaction unit) is one mixed measure of CPU, memory, data IO and log IO. It is sold in tiers: **Basic**, **Standard** (S0 to S12) and **Premium** (P1 to P15). You buy one number. When any one resource reaches its share of that number, you are slowed down (throttled), even if the others are free. On Friday, ShopScale was throttled on log IO while CPU was at 70%.
 - **vCore** lets you choose compute (the number of vCores, or virtual processors, and the hardware generation) and storage separately. It has three service tiers: **General Purpose**, **Business Critical** and **Hyperscale**. It supports **provisioned** or **serverless** compute, **Azure Hybrid Benefit** (reuse SQL Server licences) and **reservations** (pay in advance for a discount). Microsoft Learn marks vCore as the **recommended** model.
 
-A useful rule from the docs: **once you move to Hyperscale, you cannot move back to the DTU model.** You can move from Hyperscale back to General Purpose only in limited cases. Check the current docs before you depend on it.
+Here is a useful rule from the docs: **once you move to Hyperscale, you cannot move back to the DTU model.** You can move from Hyperscale back to General Purpose only in limited cases. Check the current docs before you depend on it.
 
 #### The vCore service tiers, by where the data lives
 
@@ -872,7 +872,7 @@ It is the usual choice when you move an on-premises instance that needs these se
 
 **SQL Server on an Azure VM** is normal SQL Server on a rented virtual machine (IaaS). You get the operating system, every feature and any version (including SQL Server 2025). You also get your own disk layout and patching (with help from the SQL IaaS Agent extension).
 
-You are also responsible for high availability, backups and storage tuning. Choose it when you need something a managed service will not give you: an outside agent on the operating system, a feature MI does not have, or control of the exact version.
+You are also responsible for high availability, backups and storage tuning. Choose it when you need something a managed service will not give you. Examples are an outside agent on the operating system, a feature MI does not have, or control of the exact version.
 
 **A worked example: Friday at 20:03 on each option.** The same 900 random inserts a second, before the key fix (a description, not a benchmark test):
 
@@ -1018,7 +1018,7 @@ Here you learn when this knowledge helps, when not to use it and what it costs.
 Knowing the storage engine helps when a problem is about **IO, memory or the log**, not about the plan of one query:
 
 - **Tables with many writes.** Orders, ledger entries, events and audit logs. The clustering key decides whether inserts are added in order at the end or written in random places. That choice is very hard to change later.
-- **Workloads limited by the log.** When you see `WRITELOG`, `LOG_RATE_GOVERNOR` or a high `avg_log_write_percent`, think about how much log each transaction creates: splits, wide rows, too many indexes, one commit per row.
+- **Workloads limited by the log.** You may see `WRITELOG`, `LOG_RATE_GOVERNOR` or a high `avg_log_write_percent`. Then think about how much log each transaction creates. Causes are splits, wide rows, too many indexes, and one commit per row.
 - **Workloads limited by memory.** A falling page life expectancy and `PAGEIOLATCH_*` waits mean the pages in heavy use do not fit in memory. Fuller pages, shorter rows and a better key are often cheaper fixes than more memory.
 - **Platform choices.** DTU or vCore, and General Purpose, Business Critical or Hyperscale, are choices about storage design. Make them knowing where pages and log records are stored.
 
@@ -1136,7 +1136,7 @@ Every read and write has a price in **request units** (RU). An RU combines CPU, 
 
 **The everyday analogy:** a post office sorting room. Each letter's postcode (the partition key) decides which slot it goes in. Each sorter (a physical partition) looks after a set of slots. You never see the shelves. You only see how fast your letters move, and you pay per letter.
 
-**A worked example: reading a cart in two ways.** A point read of a 1 KB cart by `id` and full partition key is the cheapest operation in Cosmos DB, about 1 RU. A query on `userId` alone, with no partition key, must ask every physical partition to find the same cart.
+**A worked example: reading a cart in two ways.** Take a point read of a 1 KB cart by `id` and full partition key. This is the cheapest operation in Cosmos DB, about 1 RU. Now take a query on `userId` alone, with no partition key. It must ask every physical partition to find the same cart.
 
 Its cost grows with the number of partitions. Same item, same bytes, very different cost. [Chapter 7](#db-cosmos-partitioning/h-point-reads-queries-and-writes-the-price-list-you-must-memorise) has the full price list.
 
@@ -1382,7 +1382,7 @@ az sql db update --resource-group rg-shopscale-data --server sql-shopscale-prod 
   --ha-replicas 1
 ```
 
-If the database's diagnostic setting sends metrics to Log Analytics, this KQL (Azure's log query language) shows log pressure next to CPU (metric names show only the general form; check the current docs):
+The database's diagnostic setting may send metrics to Log Analytics. Then this KQL (Azure's log query language) shows log pressure next to CPU. The metric names show only the general form, so check the current docs:
 
 ```kusto
 AzureMetrics

@@ -1309,7 +1309,7 @@ These incidents show why shortcuts and hidden habits cause long problems.
 Practise these answers. Give the safe order of steps and the reason.
 
 **Q: Why can't you jump from Angular 8 straight to 22?**
-Each major's migrations expect the previous major's code, and `ng update` moves `@angular/core` one major at a time. More in the [Tier 3 bank](#ng-interview-tier3).
+Each major's migrations expect the previous major's code. And `ng update` moves `@angular/core` one major at a time. More in the [Tier 3 bank](#ng-interview-tier3).
 
 **Q: A library doesn't support your target version. What do you do?**
 Upgrade it, replace it, wrap then swap it, fork it, delete the feature, or force it for a while with `overrides` and strong tests. Name the hard limits early: View Engine-only libraries stop at v16.

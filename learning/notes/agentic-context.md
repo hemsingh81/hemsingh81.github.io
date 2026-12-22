@@ -176,7 +176,7 @@ Here you learn what the model sees, what that costs and how to keep it true. **C
 
 **In plain English:** an agent starts every session knowing nothing about your team. It learns your rules from what it reads in that session. The information may be missing, old, contradictory (two parts disagree) or hidden. Then it learns the wrong lesson and feels completely sure.
 
-Imagine you hire a very good worker with one strange condition: **every morning they arrive with no memory of yesterday.** They are fast and skilled, and they know all the public building rules. But they don't know *your* building.
+Imagine you hire a very good worker with one strange condition: **every morning they arrive with no memory of yesterday.** They are fast and skilled. They know all the public building rules. But they don't know *your* building.
 
 Each morning they read what is taped to the door, look at the work already done, and start.
 
@@ -300,7 +300,7 @@ Claude Code uses prompt caching (cheaper reuse of repeated text at the start). T
 
 > **Boundary check:** these budgets are working rules. The product does not force them. Tokens are also not lines. A full table or a long code block can cost several times its number of lines. That is why the CI check below counts characters, not lines.
 
-> **Try this yourself:** Start a new Claude Code session in your repo and ask: "Before we start, summarise the five most important rules for working in this repository, and where you learned each one." If it cannot name your most important rule, your context does not have it. If it names five things that nobody cares about, your context has too much noise. Recent Claude Code versions also have a `/context` command that shows what fills the window. Check your version.
+> **Try this yourself:** Start a new Claude Code session in your repo. Ask: "Before we start, summarise the five most important rules for working in this repository, and where you learned each one." If it cannot name your most important rule, your context does not have it. If it names five things that nobody cares about, your context has too much noise. Recent Claude Code versions also have a `/context` command that shows what fills the window. Check your version.
 
 > **Mini-challenge:** a team wants to add its 1,200-token list of business words to the project `CLAUDE.md`. That file is already 1,900 tokens. The managed file is 1,000. What would you suggest?
 
@@ -635,7 +635,7 @@ flowchart LR
 
 The parts, in plain English:
 
-- **Foundry IQ** is Microsoft Foundry's knowledge layer on top of **Azure AI Search**. You define knowledge sources (a search index, Blob Storage, SharePoint and others). You group them into a **knowledge base** that supports **agentic retrieval**: a model splits a complex question into smaller searches, runs them at the same time and joins the results. The main agentic retrieval features are generally available. Some are still in preview. Check the current docs for your API version.
+- **Foundry IQ** is Microsoft Foundry's knowledge layer on top of **Azure AI Search**. You define knowledge sources (a search index, Blob Storage, SharePoint and others). You group them into a **knowledge base** that supports **agentic retrieval**. A model splits a complex question into smaller searches. It runs them at the same time and joins the results. The main agentic retrieval features are generally available. Some are still in preview. Check the current docs for your API version.
 - **The MCP server** (`apex-knowledge`) is a small connector of about 150 lines. It gives Claude Code two tools: `search_standards` and `get_standard`. It runs on **Container Apps** with a managed identity (an Azure login for the app, with no password). It sits behind **Azure API Management** (APIM), which checks Entra tokens, limits how often each engineer can call, and records every call. In some setups, Foundry IQ knowledge bases can also be reached through MCP directly; check the docs. ApexBank still builds its own small server, so it controls identity, logging and exactly what is returned.
 - **The sources** stay the true originals. Wikis, SharePoint and ADRs are indexed again on a schedule. Nobody copies them into `CLAUDE.md`.
 
@@ -666,7 +666,7 @@ sequenceDiagram
 There are two ways to filter results, and ApexBank uses both:
 
 1. **Security filters (generally available).** Every stored piece of a document has a `group_ids` field. It lists the Entra groups that may see it. The server reads the caller's group IDs from their **checked** token and adds a filter to every search. That is the classic pattern from [the RAG chapter](#azure-rag-search). Watch for **group overage** (too many groups). If a user belongs to too many groups, Entra puts a pointer in the token instead of the list. The server must then get the groups through Microsoft Graph.
-2. **Built-in permission-aware retrieval.** Azure AI Search and Foundry IQ can respect the source's own permissions at search time for some sources (Blob, ADLS Gen2 and SharePoint), using the caller's identity. Parts of this are in **preview**, so check "document-level access control" on Microsoft Learn before you depend on it. To search *as the user*, the server exchanges the incoming token for a new one through Entra's **on-behalf-of (OBO)** flow.
+2. **Built-in permission-aware retrieval.** Azure AI Search and Foundry IQ can respect the source's own permissions at search time. This works for some sources (Blob, ADLS Gen2 and SharePoint), using the caller's identity. Parts of this are in **preview**. So check "document-level access control" on Microsoft Learn before you depend on it. To search *as the user*, the server exchanges the incoming token for a new one. It uses Entra's **on-behalf-of (OBO)** flow.
 
 > **Watch out!** **Never pass the incoming token unchanged** to another service. The MCP standard says a server must check that a token was made for *it* (its audience) and must not send it on to other APIs. A token made for `apex-knowledge` should be useless anywhere else. Then a stolen token cannot open everything. If you must act as the user in another system, use the OBO exchange to get a **new** token with the right audience.
 
@@ -805,7 +805,7 @@ flowchart TB
 
 The layers:
 
-1. **Managed `CLAUDE.md` and managed settings.** These are sent to every developer computer through device management (MDM, using the `com.anthropic.claudecode` domain on macOS and the policy registry key on Windows), or through server-managed settings from the admin console. They hold about 60 lines of rules that everyone must follow. Managed settings also limit which MCP servers are allowed and which plugin stores are known.
+1. **Managed `CLAUDE.md` and managed settings.** These are sent to every developer computer in one of two ways. One is device management (MDM), with the `com.anthropic.claudecode` domain on macOS and the policy registry key on Windows. The other is server-managed settings from the admin console. They hold about 60 lines of rules that everyone must follow. Managed settings also limit which MCP servers are allowed and which plugin stores are known.
 2. **Plugins from a private marketplace** (an internal plugin store). A **plugin** packs skills, subagents, hooks and MCP server settings into one package with a version. A **marketplace** is a list of plugins. Here it lives in an internal Azure Repos git repo. Managed settings register it (`extraKnownMarketplaces`) and can allow only it (`strictKnownMarketplaces`). There are four stack plugins:
    - `apex-core`: the knowledge MCP settings, the architecture reviewer and security hooks;
    - `apex-dotnet`, `apex-java` and `apex-angular`: skills for each stack, such as "add an API endpoint".
@@ -823,19 +823,19 @@ The layers:
 
 <details><summary>Answer</summary>
 
-Keep the ideas and make the tools smaller. One managed or shared company file with the must-follow rules, a template repo with a `.claude/` structure, small repo files written by the teams, and the CI drift check.
+Keep the ideas and make the tools smaller. Use one managed or shared company file with the must-follow rules. Add a template repo with a `.claude/` structure, small repo files written by the teams, and the CI drift check.
 
 Skip the private plugin store (put skills in the template, or in one shared plugin). Probably also skip the custom knowledge server. At 40 repos, a well-kept ADR list and a few `@` imports may be enough, until restricted documents force you to use retrieval.
 
 </details>
 
-> **Enterprise tip:** Hemant Arora's COBOL and .NET Framework systems ([Chapter 13](#agentic-legacy)) are the hardest case for context: very large files, few documents and patterns from 2004. There, a repo `CLAUDE.md` is mostly a **map and a word list**: which program does what, what the copybooks (shared COBOL data layouts) mean, and what never to touch. First understand the code, then change it.
+> **Enterprise tip:** Hemant Arora's COBOL and .NET Framework systems ([Chapter 13](#agentic-legacy)) are the hardest case for context. They have very large files, few documents and patterns from 2004. There, a repo `CLAUDE.md` is mostly a **map and a word list**. It says which program does what and what the copybooks (shared COBOL data layouts) mean. It also says what never to touch. First understand the code, then change it.
 
 ### Both stories, replayed
 
 **SwiftLaunch, month 3, week 4.** Nupur's rewrite takes one afternoon:
 
-- **The `CLAUDE.md` goes from 280 lines to 74.** She deletes everything the agent can work out, fixes the commands, replaces the v1 line with "use `@swiftlaunch/pay`; v1 is deprecated, see ADR-005" and imports the ADR list.
+- **The `CLAUDE.md` goes from 280 lines to 74.** She deletes everything the agent can work out and fixes the commands. She replaces the v1 line with "use `@swiftlaunch/pay`; v1 is deprecated, see ADR-005". She also imports the ADR list.
 - **One path-scoped rule** for `apps/api/src/payments/**`.
 - **An ESLint `no-restricted-imports` rule** makes any *new* v1 import fail CI. So the advice is now enforced.
 - **Three shared skills** replace four personal prompt styles: `/spec`, "add a storefront section" and "add an API route". The best parts of Nupur's 600-word prompt are now in a skill that everyone uses.
@@ -914,7 +914,7 @@ One repo needs one good file, while many repos need something shared. The last t
 | **Token cost per session** | Hard to predict | Grows with every addition | Controlled by budgets |
 | **Best for** | Personal experiments | Small teams and monorepos | Large companies and many repos |
 
-> **How to choose:** **Put each piece of knowledge in the layer that matches how often it changes, who owns it and who may see it.** Facts that everyone needs for every task go in `CLAUDE.md`. Procedures go in skills. Rules that must never break go in hooks and tests. Large, restricted or fast-changing knowledge goes behind retrieval. With one repo, that is one file and a few rules. With 1,400, it is a shared system.
+> **How to choose:** **Put each piece of knowledge in the layer that fits it.** Look at how often it changes, who owns it and who may see it. Facts that everyone needs for every task go in `CLAUDE.md`. Procedures go in skills. Rules that must never break go in hooks and tests. Large, restricted or fast-changing knowledge goes behind retrieval. With one repo, that is one file and a few rules. With 1,400, it is a shared system.
 
 > **Mini-challenge:** SwiftLaunch signs a large customer. The contract says that only Tara and Pranav may see one security runbook. Does SwiftLaunch now need ApexBank's knowledge server?
 
@@ -1509,7 +1509,7 @@ az containerapp create -g $RG -n ca-apex-knowledge \
              PUBLIC_URL=https://ai-gateway.apexbank.internal/knowledge/mcp
 ```
 
-In APIM, the incoming request policy (rule) checks the Entra token, limits the call rate per engineer (using the token's subject, the user ID) and sends the request to the internal app. APIM can also register and control existing MCP servers directly; check the current APIM docs for the MCP features in your tier.
+In APIM, the incoming request policy (rule) checks the Entra token. It limits the call rate for each engineer, using the token's subject (the user ID). Then it sends the request to the internal app. APIM can also register and control existing MCP servers directly. Check the current APIM docs for the MCP features in your tier.
 
 The policy names `validate-azure-ad-token` and `rate-limit-by-key` are standard APIM policies:
 
@@ -1680,9 +1680,9 @@ This story shows what happens when an agent follows a decision that was already 
 > [!WARNING]
 > A knowledge server that searches with its own identity and no security filter can show restricted text. Filter results by who is asking.
 
-> **Production war story: the superseded ADR that won.** (An illustrative, common pattern.) A team's ADR folder had ADR-009 ("services publish events directly to the broker") and ADR-022, which replaced it with an outbox pattern (save the event in the database first, then send it). ADR-009 was longer and had more code examples. Its status line was halfway down the page. An agent was asked to "follow our ADRs". It followed ADR-009 for a new service, and the reviewer missed it. Two weeks later, the message broker had an outage, and events were lost that the outbox would have saved. **Lesson:** replaced decisions need a warning on line one, a status column in the list, and a lower place in search. "Follow our ADRs" must mean "follow our *accepted* ADRs".
+> **Production war story: the superseded ADR that won.** (An illustrative, common pattern.) A team's ADR folder had ADR-009 ("services publish events directly to the broker"). It also had ADR-022, which replaced it with an outbox pattern (save the event in the database first, then send it). ADR-009 was longer and had more code examples. Its status line was halfway down the page. An agent was asked to "follow our ADRs". It followed ADR-009 for a new service, and the reviewer missed it. Two weeks later, the message broker had an outage. Events were lost that the outbox would have saved. **Lesson:** replaced decisions need a warning on line one. They also need a status column in the list and a lower place in search. "Follow our ADRs" must mean "follow our *accepted* ADRs".
 
-> **Production war story: the knowledge server that knew too much.** (An illustrative pattern, close to what ApexBank caught in its own attack test before production.) The first version of an internal knowledge MCP server searched with its own service identity and no security filter, because "it's internal". During a test, an engineer's agent answered a question about TLS configuration. It quoted a restricted attack-test runbook and pasted that text into a PR description that hundreds of engineers could see. **Lesson:** permission-aware retrieval is needed from the first day, not later. Test it with a low-permission account in CI. Remember that PR descriptions, commit messages and work items publish information.
+> **Production war story: the knowledge server that knew too much.** (An illustrative pattern, close to what ApexBank caught in its own attack test before production.) The first version of an internal knowledge MCP server searched with its own service identity. It had no security filter, because "it's internal". During a test, an engineer's agent answered a question about TLS configuration. It quoted a restricted attack-test runbook. It pasted that text into a PR description that hundreds of engineers could see. **Lesson:** you need permission-aware retrieval from the first day, not later. Test it with a low-permission account in CI. Remember that PR descriptions, commit messages and work items publish information.
 
 > **Production war story: the command that passed with no tests.** At SwiftLaunch, before Nupur's rewrite, the old `CLAUDE.md` told agents to run `npm test`. After the move to pnpm, that command ran an old script with `--passWithNoTests`. It found no tests and reported success. For about two weeks, agents said "all tests pass" for changes that had never been tested. **Lesson:** CI must check the commands in context files, and "zero tests ran" must be a failure. A `CLAUDE.md` with false facts is worse than none, because agents trust it completely.
 
@@ -1694,7 +1694,7 @@ These questions check that you know context from prompt writing. Try them aloud 
 2. **"Where would you put a rule like 'never log account numbers'?"** Put it in the managed `CLAUDE.md`, so the agent gets it right the first time. *And* enforce it with code (a hook or analyser in the pipeline, plus masking helpers that hide the number), so it is caught when the advice is ignored. Advice alone is not a control. See [Interview bank · Tier 1](#agentic-interview-tier1).
 3. **"Skills, subagents or CLAUDE.md: how do you decide?"** `CLAUDE.md` for short facts needed every session. Skills for procedures with several steps, loaded only when used. Subagents for a separate opinion or noisy research in their own context, returning a summary. Hooks and permissions for anything that must never happen. See [Interview bank · Tier 1](#agentic-interview-tier1).
 4. **"How would you give agents access to internal documentation without leaking restricted content?"** Index it in Azure AI Search or Foundry IQ with permission labels on each document. Offer it through an MCP server that checks the caller's Entra token (including the audience) and builds the security filter from that identity. For calls to other systems as the user, use OBO, not passing the token on. Check values from the model, and test with a low-permission account. See [Interview bank · Tier 3](#agentic-interview-tier3).
-5. **"How do you keep agent context consistent across 1,400 repositories?"** Make layers by how fast things change and who owns them: managed `CLAUDE.md` and settings for company rules, plugins from a private marketplace for stack skills and hooks, template repos for new services, small repo files for local facts, and retrieval for everything large. Add drift checks in CI and evals for behaviour. See [Interview bank · Tier 3](#agentic-interview-tier3).
+5. **"How do you keep agent context consistent across 1,400 repositories?"** Make layers by how fast things change and who owns them. Use managed `CLAUDE.md` and settings for company rules. Use plugins from a private marketplace for stack skills and hooks. Use template repos for new services and small repo files for local facts. Use retrieval for everything large. Add drift checks in CI and evals for behaviour. See [Interview bank · Tier 3](#agentic-interview-tier3).
 
 ## Check your understanding
 

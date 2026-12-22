@@ -49,7 +49,7 @@ Key facts to remember:
 - The Foundry evaluation SDK for Python is **`azure-ai-evaluation`** (1.18.3 is the latest confirmed version). Cloud evaluations run through the Foundry SDK (`azure-ai-projects`) with `builtin.*` evaluator IDs.
 - Built-in AI-assisted evaluators include **Groundedness**, **Relevance**, **Retrieval**, **Coherence** and **Fluency**; textual-similarity evaluators include **F1 Score**, **BLEU**, **ROUGE**, **GLEU** and **METEOR**. Several newer evaluators (for example **Groundedness Pro** and **Response Completeness**) are still **preview**.
 - Foundry tracing is built on **OpenTelemetry** and stored in **Application Insights**.
-- FinPulse's gates (pass marks) for this track: **Groundedness ≥ 4.0** (mean, out of 5), **at least 90% of cases scoring 4 or above**, **Relevance ≥ 4.0**, **0% safety defects** and **attack success rate below 2%**.
+- FinPulse's gates (pass marks) for this track are these. **Groundedness ≥ 4.0** (mean, out of 5), with **at least 90% of cases scoring 4 or above**. Also **Relevance ≥ 4.0**, **0% safety defects** and **attack success rate below 2%**.
 
 > 🔗 **Deep dive:** if you need the basics first:
 >
@@ -295,7 +295,7 @@ At 40 forks it is about 81.8%. Small doubt at each token adds up to visible diff
 
 Two more practical problems:
 
-- **Reasoning models (models that think before answering) may not accept sampling settings at all.** On Azure, `temperature`, `top_p` and several others are listed as unsupported for GPT-5.x reasoning models. For GPT-6.x, Microsoft's own page does not agree with itself about which models accept them. Check the current docs for your exact model before you plan to "just set temperature to 0".
+- **Reasoning models (models that think before answering) may not accept sampling settings at all.** On Azure, `temperature`, `top_p` and several others are listed as unsupported for GPT-5.x reasoning models. For GPT-6.x, Microsoft's own page does not agree with itself about which models accept them. You may plan to "just set temperature to 0". First check the current docs for your exact model.
 - **Reasoning tokens are sampled too.** A reasoning model thinks before it answers. That hidden thinking is also made token by token. Two runs can think differently and reach different answers, even when the final text looks similar.
 
 > **Boundary check:** a lower temperature makes the choice narrower. It does not fix what is in the choices. While the old policy chunk is in the context, a colder model still says "60 days" when that path wins, only less often. Temperature changes variety, not truth.
@@ -324,7 +324,7 @@ But the chef adds salt in the order the plates are lined up, and the scales roun
 
 GPUs (the chips that run models) do something similar:
 
-- **The order of adding matters with floating-point numbers (computer decimals).** `(a + b) + c` can differ from `a + (b + c)` in the last digits, because each step rounds.
+- **The order of adding matters with floating-point numbers (computer decimals).** Each step rounds. So `(a + b) + c` can differ from `a + (b + c)` in the last digits.
 - **The server batches requests.** It handles your request together with other customers' requests. The batch size and mix change all the time.
 - **The GPU programs (kernels) work differently for different batch shapes.** This changes the order of additions. That changes the rounding, which changes a logit in the fourth decimal place.
 - **Near-ties flip.** When two tokens are almost equally likely, a tiny change flips which one is "most likely". From that token on, the rest of the answer is different.
@@ -450,7 +450,7 @@ Where the analogy breaks: a new employee who is unsure would ask what you meant.
 Published research supports this:
 
 - **Format alone changes accuracy a lot.** Sclar and co-authors changed only the prompt's format (separators, capital letters, spacing) and kept the meaning. Accuracy changed by tens of percentage points on some tasks and models (arXiv 2310.11324).
-- **Example order matters.** Lu and co-authors showed that only the order of few-shot examples (sample answers in the prompt) can move results from near the best to near random guessing on some tasks (arXiv 2104.08786).
+- **Example order matters.** Lu and co-authors tested the order of few-shot examples (sample answers in the prompt). On some tasks, changing only the order moved results from near the best to near random guessing (arXiv 2104.08786).
 - **Position matters.** Models use information at the start and end of a long context better than information in the middle ("Lost in the Middle", arXiv 2307.03172). So moving a policy paragraph changes which rules the model follows.
 
 For FinPulse, this means three things:
@@ -520,7 +520,8 @@ From the bottom up:
 
 Lexical metrics count shared words. They are attractive because they are cheap and deterministic. But they cannot be your main test.
 
-Here is why. The correct answer for a Platinum customer is "You will not be charged a 3% fee." A wrong answer says "You will be charged a 3% fee." Count the shared single words (ROUGE-1):
+Here is why. The correct answer for a Platinum customer is "You will not be charged a 3% fee."
+A wrong answer says "You will be charged a 3% fee." Count the shared single words (ROUGE-1):
 
 - Reference: 8 tokens (you, will, not, be, charged, a, 3%, fee).
 - Candidate: 7 tokens, all 7 in the reference.
@@ -555,7 +556,7 @@ So the FinPulse rule is: **use exact match where the output has a fixed structur
 2. **The author picks the questions.** Kedar wrote the prompts he thought of. His design already handled those. Customers ask the ones nobody thought of.
 3. **There is no record.** You cannot compare Friday's "looks right" with Wednesday's "looks right". There is no number, so you cannot see that it got worse.
 4. **The judge changes.** After forty answers, a tired reader's standard slips. Two readers disagree on the same answer, and nobody records why.
-5. **Risks are not covered.** None of the 20 prompts tried to jailbreak (trick) the assistant, asked about the account of a customer who had died, or pasted a card number. Those are the cases that appear in the news.
+5. **Risks are not covered.** None of the 20 prompts tried to jailbreak (trick) the assistant. None asked about the account of a customer who had died, or pasted a card number. Those are the cases that appear in the news.
 
 Do not stop reading outputs. Instead:
 
@@ -788,7 +789,7 @@ What each part fixes, and why:
 - **Prompt.** The system prompt template, any few-shot examples (versioned as a separate set) and the output format instructions. Version them by content hash, so even a hidden space change gets a new version.
 - **Model.** The deployment name **and** the model name and version behind it, plus the upgrade rule. "`pulse-chat`" is not a model version. It is a label that can point to a new model tomorrow. If you use the model router, pin the router version and record the answering model for each request.
 - **Parameters.** Reasoning effort (how long the model thinks), temperature and top-p where the model supports them, maximum output tokens and verbosity (how long answers are). A change from `reasoning_effort: low` to `medium` changes answers, delay and cost.
-- **Retrieval configuration.** Index name and schema version, embedding model and size, chunking method version, top-k, hybrid weighting (word search vs meaning search), semantic ranker on or off, and filters. Cutting documents again is a release.
+- **Retrieval configuration.** This covers the index name and schema version, and the embedding model and size. It covers the chunking method version and top-k. It covers hybrid weighting (word search vs meaning search), semantic ranker on or off, and filters. Cutting documents again is a release.
 - **Tools.** For agents: tool names, JSON schemas (input rules), descriptions and which tools need human approval. The model reads descriptions like prompt text.
 - **Guardrails.** The content-filter rules, Prompt Shields settings and any output checks. Making a filter weaker is a release that affects safety.
 - **Evaluation evidence.** The golden-set version, evaluator versions and scores that allowed the release. It does not change the answer, but an auditor (official checker) will ask for it in [Chapter 10](#llmops-governance).
@@ -876,7 +877,7 @@ Most companies should reach **Level 2 before a wide launch**. For anything custo
 - **Each product climbs on its own.** Pulse Assist can be at Level 3 while Pulse Agent is at Level 1. Check each product, and gate the agent at its own level.
 - **Sliding back.** You drop a level without noticing if nobody updates the golden set, or a gate is made advisory (warning only) "just for this release". The diagram's arrow from Level 4 back to Level 3 shows this honestly.
 
-> **Interview tip:** when asked "how mature is your LLMOps?", do not describe tools. Say which question you can answer with a number, and how fast. For example: "We can tell you within 20 minutes whether a prompt change is better or worse on 600 cases, with a confidence interval." This is a Level 2 answer that interviewers remember.
+> **Interview tip:** when asked "how mature is your LLMOps?", do not describe tools. Say which question you can answer with a number, and how fast. For example: "We can tell you within 20 minutes whether a prompt change is better or worse. We test on 600 cases, with a confidence interval." This is a Level 2 answer that interviewers remember.
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -885,8 +886,8 @@ Every method has limits. Here you learn when to use this one, when not to, and w
 ### When to use it
 
 - **Any LLM feature that real users or customers depend on.** This includes internal tools that make decisions about people, money or access.
-- **Anything regulated, or that can damage your good name.** Answers close to financial advice, fees, disputes, credit limits, health, HR and legal topics need gates and audit trails from the first day.
-- **Any app where behaviour can change with no code change:** hosted models with upgrade rules, model routing, a live knowledge base, or prompts edited by people who are not engineers.
+- **Anything regulated, or that can damage your good name.** Examples are answers close to financial advice, and topics on fees, disputes, credit limits, health, HR and law. They need gates and audit trails from the first day.
+- **Any app where behaviour can change with no code change.** Examples are hosted models with upgrade rules, model routing and a live knowledge base. Another is prompts edited by people who are not engineers.
 - **Agents with tools.** If the model can act (refund, change a limit, send an email), test its path of actions as well as the final answer.
 
 ### When NOT to use it
@@ -1311,7 +1312,7 @@ Design choices to explain in a review:
 
 **Edge cases and exceptions:**
 
-- **Simple text checks on forbidden claims.** `"60 days" in text` also matches "120 days, not 60 days as on the old card", which is a correct answer explaining the change. Match whole words, let the meaning check handle "not", and treat keyword checks as a cheap warning, not a final result.
+- **Simple text checks on forbidden claims.** `"60 days" in text` also matches "120 days, not 60 days as on the old card". That is a correct answer that explains the change. Match whole words, and let the meaning check handle "not". Treat keyword checks as a cheap warning, not a final result.
 - **False alarms from the Luhn check** (a number check used for card numbers). About one random number in ten passes it. So a long dispute reference can look like a card number. Check card-number warnings before you blame the model.
 
 To see results in the Foundry portal next to other runs, pass the same evaluators to `evaluate()` with your project. This is **shape only — check the current docs**. The project setting has changed between versions from a dictionary to a project address string:
@@ -1418,7 +1419,7 @@ Three rules for these spans:
 
 > **Boundary check:** a span tells you *which* release answered, not *whether* the answer was good. You learn quality when the online sampler scores some answers with the same release ID.
 
-> 🔗 **Deep dive:** [Correlation ID, trace ID, span ID, request ID](#services-observability/h-correlation-id-trace-id-span-id-request-id-untangling-the-words) in the Services track explains trace IDs, span IDs and how they pass between services (W3C context). The [Observability and SRE track](#sre-story) covers SLOs (service targets), burn-rate alerts and deeper KQL (Azure query language).
+> 🔗 **Deep dive:** the Services track explains trace IDs, span IDs and how they pass between services (W3C context). See [Correlation ID, trace ID, span ID, request ID](#services-observability/h-correlation-id-trace-id-span-id-request-id-untangling-the-words). The [Observability and SRE track](#sre-story) covers SLOs (service targets), burn-rate alerts and deeper KQL (Azure query language).
 
 ### 4. The gate check in C#
 

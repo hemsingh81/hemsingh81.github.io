@@ -37,7 +37,9 @@ Earlier modules:
 - [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid).
 - [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming).
 - [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency).
-- [Module 10 answers](#sa-m10) (.NET web APIs and data access), [Module 11 answers](#sa-m11) (caching and distributed state), [Module 12 answers](#sa-m12) (Azure SQL and SQL Server) and [Module 13 answers](#sa-m13) (PostgreSQL at scale).
+- [Module 10 answers](#sa-m10) (.NET web APIs and data access), [Module 11 answers](#sa-m11) (caching and distributed state).
+
+  [Module 12 answers](#sa-m12) (Azure SQL and SQL Server) and [Module 13 answers](#sa-m13) (PostgreSQL at scale).
 
 We checked product behaviour, tiers, limits, versions and support dates against Microsoft Learn in December 2026. The pages we used are listed under Sources.
 
@@ -1939,7 +1941,7 @@ flowchart LR
      - Freshness: copied in the background, usually seconds behind.
      - Cost: you pay for the whole container's RU/s and storage again, and every report still pays RU to scan.
      - Worth it only if you want the region for disaster recovery anyway.
-   - **Change feed to a lakehouse (a data lake with tables).** A Spark job or change feed processor writes Delta tables into ADLS (Azure Data Lake Storage) or a Fabric Lakehouse.
+   - **Change feed to a lakehouse (a data lake with tables).** A Spark job or change feed processor writes Delta tables. They go into ADLS (Azure Data Lake Storage) or a Fabric Lakehouse.
      - RU cost: reading the change feed uses RU, but only for changes. That is far less than hourly full scans.
      - Freshness: minutes.
      - Operations: you own the pipeline, changes in data shape, filling old data and replays.
@@ -1996,7 +1998,7 @@ Each of the 12 instances has its own `CosmosClient` with its own token cache.
 3. Instance B has no token for that partition, or an older one. Learn says reads without a token "behave as reads with Eventual Consistency".
 4. A Session or Eventual read goes to **one replica** (copy). Writes are saved on a local majority, three of the four replicas. If B's read hits the one replica that has not applied the write yet, the customer sees the old address. The window is only milliseconds, so only a few reads fall in it: here, 3%.
 
-Learn's own example is this exact case: web servers that each have their own CosmosClient, behind a load balancer with no affinity (no fixed link between user and server).
+Learn's own example is this exact case. Web servers each have their own CosmosClient. They sit behind a load balancer with no affinity (no fixed link between user and server).
 
 ```mermaid
 sequenceDiagram
@@ -2021,7 +2023,7 @@ sequenceDiagram
 **2. Production architectural fix**
 
 1. **Return what was written.** The PUT returns the updated customer document, and the next screen draws from it. This fixes what the user sees, with no extra read.
-2. **Pass the session token along.** Learn's documented fix is to send the token to the client "using a cookie or some other mechanism" and pass it back on reads.
+2. **Pass the session token along.** Learn's documented fix is to send the token to the client "using a cookie or some other mechanism". The client then passes it back on reads.
    - Tokens belong to one partition. The customer's data is in one logical partition (`/customerId`), so one token per customer is enough.
    - Do not look inside it or change it. Learn says not to modify it.
 
@@ -2790,7 +2792,7 @@ Point-in-time restore (PITR) helps a little. It restores to a new account at any
    - The audit projector reads from there. So it can be down for weeks without touching the Cosmos DB window.
 3. **Keep a series of saved positions.** Learn says an AVAD continuation token stays valid while its changes are inside the window. Save one every hour, so a reader can restart anywhere in the window.
 4. **Buy more time.** Move to the 30- or 35-day tier, which adds a backup storage charge. Do not assume that changing tier brings back changes already lost.
-5. **Alert against the window.** Page someone on the age of the oldest unread change as a share of the retention time, for example 3 days on a 30-day tier (illustrative). Check counts every day.
+5. **Alert against the window.** Take the age of the oldest unread change as a share of the retention time. Page someone on it, for example 3 days on a 30-day tier (illustrative). Check counts every day.
 6. **Strongest design.** Write an audit item that is only ever added, in the same transactional batch as each change. Then history lives in the container, and the feed only moves it.
 
 ```mermaid
@@ -3551,7 +3553,7 @@ db.runCommand({ getLastRequestStatistics: 1 });   // read RequestCharge
 | Replica cluster for reports | Site kept apart from reports | Extra cluster cost, replica delay |
 | Online migration | Minutes of downtime | Continuous backup on the source, a TTL plan, practice time |
 
-Stay on Cosmos DB, or move to Cosmos DB for NoSQL, if the real need is flexible global scale and the grouping queries can move to a reporting store.
+Stay on Cosmos DB, or move to Cosmos DB for NoSQL, if the real need is flexible global scale. The grouping queries must also be able to move to a reporting store.
 
 #### Follow-up question and quick answer
 

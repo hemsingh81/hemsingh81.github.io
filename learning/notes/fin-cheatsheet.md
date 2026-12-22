@@ -895,7 +895,7 @@ FIX 4.4 is still widely used in real systems. FIX Latest can run over FIXT.1.1 o
 | 14 | CumQty | 151 | LeavesQty |
 | 6 | AvgPx | | |
 
-Other tags you will see every day, from the FIX 4.4 dictionary (check the current repository): 34 MsgSeqNum, 43 PossDupFlag, 97 PossResend, 41 OrigClOrdID, 31 LastPx, 32 LastQty, 55 Symbol, 48 SecurityID, 60 TransactTime.
+You will see other tags every day. These are from the FIX 4.4 dictionary (check the current repository). They are: 34 MsgSeqNum, 43 PossDupFlag, 97 PossResend and 41 OrigClOrdID. Also 31 LastPx, 32 LastQty, 55 Symbol, 48 SecurityID and 60 TransactTime.
 
 ### ExecType (150) and OrdStatus (39)
 

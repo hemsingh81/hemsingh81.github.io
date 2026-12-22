@@ -60,7 +60,7 @@ A senior engineer knows how to fix the slow query. A principal knows four more t
 
 Prakash Bhandari, ShopScale's CTO, says this when he interviews architects:
 
-> **Prakash:** "I don't need someone who can recite isolation levels. I need someone who can tell me why checkout was slow last night, what we're changing, what that change costs us, and how we'll know if it made things worse."
+> **Prakash:** "I don't need someone who can recite isolation levels. I need someone who can tell me why checkout was slow last night. Tell me what we're changing, what that change costs us, and how we'll know if it made things worse."
 
 | Lens | Senior answer | Principal answer |
 |---|---|---|
@@ -96,7 +96,7 @@ Interviewers at this level usually look for four things:
 3. **Can be undone:** can you stop, pause or undo every step?
 4. **Communication:** can both Narendra Bhide in finance and a junior developer follow you?
 
-Each question has a **Short answer**, a **Full answer** with ShopScale diagrams, **What great candidates add**, **Red flags**, and two or three **Interviewer follow-ups** that test the 3 a.m. special cases.
+Each question has a **Short answer** and a **Full answer** with ShopScale diagrams. It also has **What great candidates add**, **Red flags**, and two or three **Interviewer follow-ups** that test the 3 a.m. special cases.
 
 ---
 
@@ -164,7 +164,7 @@ Three changes make the single writer last much longer:
 
 1. **Partition `dbo.Orders` and `dbo.OrderLines` by month**, using the same partition function. Old months switch out as a metadata change only and go to the lake. The live table stays near 1.5 billion rows, not 50.
 2. **Move history reads off the primary.** The `orders-view` container is filled from the transactional outbox (see the [outbox chapter's insight](#messaging-outbox/h-the-insight-make-it-one-write)). So "my orders" never touches the order store.
-3. **Make less log for each order.** Use clustered keys that only go up instead of random GUIDs (the week-1 crisis), have fewer non-clustered indexes on busy tables, and insert order lines as a set.
+3. **Make less log for each order.** Use clustered keys that only go up instead of random GUIDs (the week-1 crisis). Have fewer non-clustered indexes on busy tables. Insert order lines as a set.
 
 Then put a number on the limit. Gangadhar tracks `avg_log_write_percent` in `sys.dm_db_resource_stats` at every peak. Agree this rule with Prakash: **when peak log write reaches 60% of the limit in two sales in a row, sharding work starts**. This gives the team two quarters of warning, not a surprise at 03:00.
 
@@ -208,7 +208,7 @@ quadrantChart
 2. Check `sys.dm_exec_requests` and Query Store for the biggest log creators. One forgotten `UPDATE` without a `WHERE` on a big table can use all the capacity.
 3. If there is a queue in front of order creation, let it take the burst. Accept the order and write it within seconds, not milliseconds. This is queue-based load levelling; see the [ticket-rail analogy](#services-scale/h-queue-based-load-levelling-the-restaurant-ticket-rail).
 
-What I will **not** do at 02:00: drop indexes I have not measured, or change tier in the middle of the peak without knowing how long it takes and what it does to connections. After the night, the incident review uses this evidence to bring the sharding date earlier.
+These are things I will **not** do at 02:00. I will not drop indexes I have not measured. I will not change tier in the middle of the peak without knowing how long it takes and what it does to connections. After the night, the incident review uses this evidence to bring the sharding date earlier.
 
 **Interviewer follow-up:** *Why not just put orders in Cosmos DB? It "scales infinitely".*
 
@@ -300,7 +300,7 @@ For the basics of shard keys and consistent hashing, see [choosing a shard key](
 **What great candidates add:**
 - They test the key against the **peak** spread, not the yearly average. A flash sale puts writes on one merchant in a way that a monthly chart hides.
 - They name the reads that the key makes expensive, and give each a home (here, `orders-view` for buyers and the data lake for finance).
-- They note that a Cosmos DB hierarchical partition key (`/tenantId` then `/userId`, up to three levels) is the same idea as a managed feature: the first level groups, the second spreads.
+- They note that a Cosmos DB hierarchical partition key is the same idea as a managed feature. It uses `/tenantId` then `/userId`, up to three levels. The first level groups, and the second spreads.
 
 **Red flags:**
 - "Hash the order ID; it's perfectly balanced." Balance without locality means every business query must ask all shards and combine the results.
@@ -347,7 +347,7 @@ Keep the source as a read-only copy for rollback for a few days, then clean up.
 
 **Full answer:**
 
-Think of moving a shop to a new building while it stays open. You copy the stock early, keep a list of everything sold or delivered since then, close the door for a minute, apply the last changes, change the street sign, and lock the old building so nobody delivers there by mistake.
+Think of moving a shop to a new building while it stays open. You copy the stock early and keep a list of everything sold or delivered since then. You close the door for a minute and apply the last changes. You change the street sign. You lock the old building so nobody delivers there by mistake.
 
 The steps for one bucket:
 
@@ -562,7 +562,7 @@ With optimized locking in Azure SQL Database, the cycle appears on transaction I
 
 Gangadhar captured it from the checkout database's Extended Events session. The next morning he repeated it on a test copy with optimized locking and RCSI turned off, because the graph is easier to read that way.
 
-In Azure SQL Database, capture the database deadlock report event with your own Extended Events session, or send the Deadlocks diagnostic category to Log Analytics (check the current docs for the exact setup). The graph below is shortened but looks like a real one:
+In Azure SQL Database, capture the database deadlock report event with your own Extended Events session. Or send the Deadlocks diagnostic category to Log Analytics (check the current docs for the exact setup). The graph below is shortened but looks like a real one:
 
 ```xml
 <deadlock>
@@ -805,7 +805,7 @@ A useful load test uses a realistic spread of products, adds provider delay, and
 
 **Answer:** Not without thought. A lock timeout turns waiting into an error. If every client retries at once, you have swapped a queue for a retry storm.
 
-It is useful in two places: DDL and maintenance (so a schema change gives up instead of making everyone queue behind it, Q49), and reads where speed matters and there is a backup answer. For checkout, a short command timeout plus idempotent retry with growing delays is cleaner.
+It is useful in two places. One is DDL and maintenance, so a schema change gives up instead of making everyone queue behind it (Q49). The other is reads where speed matters and there is a backup answer. For checkout, a short command timeout plus idempotent retry with growing delays is cleaner.
 
 ---
 
@@ -817,7 +817,7 @@ It is useful in two places: DDL and maintenance (so a schema change gives up ins
 
 - A statistics update removes saved plans. The **next compile** saw unusual parameter values (merchant 40017), or used a histogram that misses the newest data. It built a plan that is very bad for everyone else.
 - Triage (first response) with **Query Store**: find the query that got worse, compare the old and new plans, and **force the last good plan**. In Azure, automatic plan correction may already have done this.
-- Then fix it for good: PSP optimization at compatibility level 160 or higher, a Query Store hint, a better index, or statistics that are sampled the same way each time.
+- Then fix it for good. Use PSP optimization at compatibility level 160 or higher, a Query Store hint, or a better index. Or use statistics that are sampled the same way each time.
 
 **Full answer:**
 
@@ -892,7 +892,7 @@ EXEC sys.sp_query_store_set_hints @query_id = 48213,
 
 **What great candidates add:**
 - They **make things stable first, then diagnose**. Forcing a known good plan is fast and can be undone. Rewriting the query at 03:15 is neither.
-- They treat a forced plan as **debt** (something to fix later): written down, owned and reviewed, because a forced plan slowly stops being the best as data changes, with no warning.
+- They treat a forced plan as **debt** (something to fix later). It is written down, owned and reviewed. This is because a forced plan slowly stops being the best as data changes, with no warning.
 - They ask why the alert came 10 minutes late. CPU alerts should page someone at a steady 90%, and Query Store slowdowns should be on a dashboard.
 
 **Red flags:**
@@ -997,7 +997,7 @@ Since PostgreSQL 14, a table older than `vacuum_failsafe_age` (1.6 billion by de
 
 If it passes the 3-million line, the database accepts only read-only transactions. Current PostgreSQL docs say to run `VACUUM` normally as a superuser or table owner. Single-user mode is no longer the advised way.
 
-On Azure flexible server you do not get superuser or single-user mode anyway. So: a member of `azure_pg_admin` or the table owner runs the vacuums, and you open a support case at the same time (check the current docs for details of the managed service).
+On Azure flexible server you do not get superuser or single-user mode anyway. So a member of `azure_pg_admin` or the table owner runs the vacuums. At the same time, you open a support case (check the current docs for details of the managed service).
 
 ```mermaid
 gantt
@@ -1169,7 +1169,7 @@ Do not shrink afterwards; the space will be used again.
 
 - Throughput is set for each container but **enforced for each physical partition**. A single **logical partition** cannot go above about 10,000 RU/s.
 - Low total use with many 429s means a **hot partition**. Here, the catalogue item for the sale product, keyed by `/merchantId`, gets tens of thousands of point reads a second on one logical partition. Retries made it worse.
-- Fix the shape of the traffic (cache the hot item, or copy it across several keys), stop retries from multiplying, run background work at low priority, and only then talk about RU/s.
+- Fix the shape of the traffic: cache the hot item, or copy it across several keys. Stop retries from multiplying and run background work at low priority. Only then talk about RU/s.
 
 **Full answer:**
 
@@ -1226,11 +1226,11 @@ The .NET SDK already retries 429s by itself and obeys the server's `x-ms-retry-a
 
 **Fixes, biggest effect first:**
 
-1. **Do not read the same item 50,000 times a second from the database.** Cache the sale item: Azure Managed Redis, or an in-memory cache that lives 2 seconds, or the Cosmos DB integrated cache through a dedicated gateway. Prices change once a minute, so a 2-second old read is fine.
+1. **Do not read the same item 50,000 times a second from the database.** Cache the sale item. Use Azure Managed Redis, or an in-memory cache that lives 2 seconds. Or use the Cosmos DB integrated cache through a dedicated gateway. Prices change once a minute, so a 2-second old read is fine.
 2. **Spread busy read-only items.** For known busy items, write N copies with keys that end in different suffixes, and read one at random. This is the read version of a split counter.
-3. **Stop retries multiplying.** Keep only one retry layer: let the SDK retry with its limits, remove the application retry on 429, and fail fast with a cached backup answer.
+3. **Stop retries multiplying.** Keep only one retry layer. Let the SDK retry with its limits and remove the application retry on 429. Fail fast with a cached backup answer.
 4. **Priority.** Mark the abandoned-cart job and other background work as **low priority** (priority-based execution is GA, but not on serverless), so they are limited first.
-5. **Fix the key.** The catalogue moves from `/merchantId` to `/productId` in the new `catalog` container, with the GA partition key change or a copy into a new container (Q52).
+5. **Fix the key.** The catalogue moves from `/merchantId` to `/productId` in the new `catalog` container. Use the GA partition key change or a copy into a new container (Q52).
 6. **Only then, RU/s.** Burst capacity can absorb short spikes from unused capacity, but it is not guaranteed. Per-partition autoscale helps when busy partitions are uneven. Neither raises the limit of one logical partition.
 
 > **Watch out!** Raising the container from 40,000 to 200,000 RU/s during the incident would cost real money and fix nothing for one logical partition. It might even start partition splits that move throughput around in the middle of the sale.
@@ -1238,7 +1238,7 @@ The .NET SDK already retries 429s by itself and obeys the server's `x-ms-retry-a
 **What great candidates add:**
 - They say a **small** 429 rate (a few percent, retried with success) is healthy at full use. Alert on requests that still fail after retries, and on delay, not on raw 429 counts.
 - They split 429s by substatus code, because different substatus codes mean different things (check the current docs for the codes).
-- They link the hot item to the business: the sale page is the most valuable page of the day, so it gets a fixed backup copy at the CDN.
+- They link the hot item to the business. The sale page is the most valuable page of the day, so it gets a fixed backup copy at the CDN.
 
 **Red flags:**
 - "Increase RU/s" as the first and only step.
@@ -1358,7 +1358,7 @@ gantt
   Drop old columns :c2, after c1, 1d
 ```
 
-PostgreSQL does the same with `ADD COLUMN` (metadata-only, even with a non-volatile default, since PostgreSQL 11), `CREATE INDEX CONCURRENTLY`, constraints added as `NOT VALID` and checked separately, and `SET lock_timeout`. [Chapter 9](#db-schema-migrations) walks through it fully. The general idea of separating deploy from release is in [the database deployment section](#services-deployments/h-the-database-where-zero-downtime-goes-to-die).
+PostgreSQL does the same with `ADD COLUMN`, which is metadata-only. This is true even with a non-volatile default, since PostgreSQL 11. It also has `CREATE INDEX CONCURRENTLY`, `SET lock_timeout`, and constraints added as `NOT VALID` and checked separately. [Chapter 9](#db-schema-migrations) walks through it fully. For the general idea of separating deploy from release, see [the database deployment section](#services-deployments/h-the-database-where-zero-downtime-goes-to-die).
 
 **What great candidates add:**
 - They make every phase possible to release and **undo** on its own, and they say what rollback means in each phase.
@@ -1437,7 +1437,7 @@ sequenceDiagram
   App->>OnP: If rollback, switch back, reverse sync made it current
 ```
 
-The **reverse sync** is what makes rollback instant. Without it, rolling back after an hour of writes on Hyperscale means losing that hour, or fixing it by hand. There are choices: change data capture on the Hyperscale side, applied to on-premises by your own small service or a third-party CDC tool; or the application writing to both for that period. Choose the one you can test.
+The **reverse sync** is what makes rollback instant. Say you roll back after an hour of writes on Hyperscale. Without it, you lose that hour, or you fix it by hand. There are choices. Use change data capture on the Hyperscale side, applied to on-premises by your own small service or a third-party CDC tool. Or the application writes to both for that period. Choose the one you can test.
 
 ```mermaid
 gantt
@@ -1457,7 +1457,7 @@ gantt
   Decommission on-premises :c3, after c2, 30d
 ```
 
-**Go and no-go rules** are written before the night: sync lag under 5 seconds for an hour, clean checks, both rehearsals within the time limit, reverse sync tested in rehearsal 2, and a named person (Prakash) who can order a rollback.
+**Go and no-go rules** are written before the night. Sync lag must be under 5 seconds for an hour, and checks must be clean. Both rehearsals must be within the time limit. Reverse sync must be tested in rehearsal 2. A named person (Prakash) can order a rollback.
 
 **Speed surprises.** Hyperscale compute keeps a local cache in front of the page servers. So the first reads after cutover can be slower until the cache fills. At cutover, keep the database **compatibility level** the same as on premises, so plans do not change at the same time as the platform.
 
@@ -1467,7 +1467,7 @@ Network and sign-in details (private endpoints, DNS, Entra-only sign-in) are in 
 
 **What great candidates add:**
 - They treat rollback as a **feature with tests**, practised like the cutover.
-- They say when rollback stops being possible ("after 14 days, or after schema changes on Hyperscale, we only move forward") and get the business to agree in advance.
+- They say when rollback stops being possible and get the business to agree in advance. For example: "after 14 days, or after schema changes on Hyperscale, we only move forward".
 - They are careful with tool names and know that the tools changed in 2026.
 
 **Red flags:**
@@ -1500,7 +1500,7 @@ With four kinds of fixable blocker and heavy reporting, Hyperscale wins. With fo
 **Short answer:**
 
 - The schema converts easily. The **behaviour** causes the problems.
-- Watch: collation (SQL Server usually ignores case and spaces at the end; PostgreSQL text is case-sensitive), date and time types, GUID order, money types, identity values, T-SQL procedures and what the ORM assumes.
+- Watch these differences. SQL Server usually ignores case and spaces at the end, but PostgreSQL text is case-sensitive (collation). Also check date and time types, GUID order, money types and identity values. Check T-SQL procedures and what the ORM assumes.
 - Use steps with no tool names: assess, convert, load, CDC, check with shadow reads, cut over, reverse sync for rollback.
 - There is no confirmed Microsoft tool of its own for SQL Server to PostgreSQL. So plan for third-party or manual tools and check the current docs.
 
@@ -1562,7 +1562,7 @@ The forward path was SQL Server CDC into Debezium and Event Hubs, applied to Pos
 
 **Answer:** Case sensitivity. On SQL Server, `Finance@Merchant.example` and `finance@merchant.example` were the same value for searches and for the unique index. On PostgreSQL they are different. So searches with different case miss, and the unique index allows both.
 
-Fix now: add a unique index on `lower(email)` (after merging the duplicates from two days, with the service owner) and search on `lower(email)`, or change the column to `citext`. Then add this case to the shadow-read tests, because they should have caught it.
+Fix now: merge the duplicates from two days, with the service owner. Then add a unique index on `lower(email)` and search on `lower(email)`, or change the column to `citext`. Then add this case to the shadow-read tests, because they should have caught it.
 
 **Interviewer follow-up:** *Daily payout totals differ by a few cents between the two systems.*
 
@@ -1580,7 +1580,7 @@ Compare transaction by transaction, not the daily total, to find which. For mone
 
 > **The idea:** You can't change these keys in place. So you move to a new container while the app stays live.
 
-**Short answer:** Hierarchical keys are set when a container is created. So this means a **move to a new container**. There are two ways: the **change partition key** feature (GA since 2026-06-02; it copies into a new container, and you still switch the application yourself, so check the current docs), or your own change feed migration.
+**Short answer:** Hierarchical keys are set when a container is created. So this means a **move to a new container**. There are two ways. One is the **change partition key** feature (GA since 2026-06-02). It copies into a new container, and you still switch the application yourself, so check the current docs. The other is your own change feed migration.
 
 Both ways: backfill, catch up, dual-read, switch writes, check, remove the old one. Watch for **deletes** (the latest-version change feed does not deliver them) and **order** (promised only inside one logical partition).
 
@@ -1605,7 +1605,7 @@ sequenceDiagram
 
 Key details:
 
-1. **Deletes.** The default latest-version change feed does not show deletes. Either use **all versions and deletes** mode (GA since 2026-06-02; it needs continuous backup and shows changes only within the backup period), or make the app use **soft deletes** (a mark plus a TTL) during the migration.
+1. **Deletes.** The default latest-version change feed does not show deletes. You can use **all versions and deletes** mode (GA since 2026-06-02). It needs continuous backup and shows changes only within the backup period. Or make the app use **soft deletes** (a mark plus a TTL) during the migration.
 2. **Order and duplicates.** The change feed is ordered inside one logical partition of the **source**, and the processor can deliver again. Write with a condition: put a version number in the document, and skip any upsert whose version is older than what is already in the new container.
 3. **Cost.** Every document is read once from the feed and written once to the new container. At, for example, 10 RU per write, 300 million carts is 3 billion RU. Run it outside sales. Raise the new container's throughput for the backfill and lower it after.
 4. **Cutover order.** Switch reads first (with a fallback to the old container for carts not yet copied), then writes. Because writes switch last, there is never a moment when both containers accept writes for the same cart.
@@ -1659,7 +1659,7 @@ To repair: compare the two containers for carts changed in that period. Where an
 - Check (lint) it for operations that delete data or block.
 - Apply it in a separate pipeline step, with its own deploy identity, **before** the app is released.
 - Allow only **expand** changes in the same release as the code. Contract changes (removing things) go in a later release.
-- Know the EF Core 10 changes: all pending migrations are no longer in one transaction; native `json` columns may convert existing `nvarchar` JSON columns in the next migration; named default constraints rename every default.
+- Know the EF Core 10 changes. All pending migrations are no longer in one transaction. Native `json` columns may convert existing `nvarchar` JSON columns in the next migration. Named default constraints rename every default.
 
 **Full answer:**
 
@@ -1678,10 +1678,10 @@ flowchart LR
 
 1. **No `Database.Migrate()` at startup.** With 20 pods starting at once, they compete, and the app identity would need DDL rights it should never have. (Newer EF Core versions take a lock during migration, but that does not fix the permission problem.)
 2. **A separate identity applies migrations.** It is a managed identity used only by the pipeline step, with schema rights. App identities get data rights only.
-3. **Lint every migration.** Fail the build on `DropColumn`, `RenameColumn`, `AlterColumn` type changes and index creation that is not online, unless the pull request is marked as a contract step or has an exception. EF Core creates `sp_rename` when you rename a property, which breaks running pods of the previous version.
+3. **Lint every migration.** Fail the build on `DropColumn`, `RenameColumn`, `AlterColumn` type changes and index creation that is not online. Allow them only if the pull request is marked as a contract step or has an exception. EF Core creates `sp_rename` when you rename a property. This breaks running pods of the previous version.
 4. **Online operations need raw SQL.** EF's `CreateIndex` does not add `ONLINE = ON, RESUMABLE = ON`; use `migrationBuilder.Sql(...)`. For PostgreSQL, `CREATE INDEX CONCURRENTLY` cannot run inside a transaction. So that migration must turn the transaction off and be safe to repeat (`IF NOT EXISTS`).
 5. **Roll forward.** `Down()` migrations are rarely safe in production, because they often delete data. Fix with a new migration.
-6. **See all services at once.** A dashboard of `__EFMigrationsHistory` for each service and environment shows differences (a fix applied by hand in one region is visible on the first day).
+6. **See all services at once.** Build a dashboard of `__EFMigrationsHistory` for each service and environment. It shows differences. A fix applied by hand in one region is visible on the first day.
 
 **EF Core 10 details** (it is the LTS, long-term support, release):
 
@@ -1737,7 +1737,7 @@ These questions ask you to design whole systems and defend the trade-offs.
 
 **Short answer:**
 
-- Start from the **rules that must always be true** (invariants), not from the database: balanced double-entry accounting, no double payouts, a record of who did what, and atomic writes across accounts.
+- Start from the **rules that must always be true** (invariants), not from the database. Examples are balanced double-entry accounting and no double payouts. Others are a record of who did what, and atomic writes across accounts.
 - These need a relational database with real transactions and constraints.
 - At ShopScale the answer is **PostgreSQL flexible server**, extending Kamala's ledger, because the team, runbooks and monitoring already exist.
 - Azure SQL would win if auditors want its tamper-evident (change-proof) ledger tables, or if the SQL Server team owned the ledger.
@@ -1809,7 +1809,7 @@ quadrantChart
 The idempotency key and the journal entry go in the **same transaction**. So a retry hits the unique constraint and returns the first result. The payout to the bank goes through the outbox (see [the outbox insight](#messaging-outbox/h-the-insight-make-it-one-write)), with the same key sent to the provider. A nightly reconciliation matches every payout with the provider's report.
 
 **What great candidates add:**
-- They say what would **change their mind**: an audit rule that needs built-in tamper evidence (Azure SQL ledger tables), or a firm need to write in several regions with one home region for each account (Cosmos DB with careful design).
+- They say what would **change their mind**. One example is an audit rule that needs built-in tamper evidence (Azure SQL ledger tables). Another is a firm need to write in several regions, with one home region for each account (Cosmos DB with careful design).
 - They treat **which team owns it** as a major factor. A second ledger engine doubles what on-call people must know.
 - They keep the **read model** separate: merchants looking at their split history read from a copy made for reading, not from the ledger.
 
@@ -1902,7 +1902,7 @@ Fix: use one document **for each cart line** (adds never clash), or a custom con
 **Orders and the ledger** use the geode-style home-region model (see [multi-region active-active](#dp-geode-stamps/h-pattern-multi-region-active-active)). Every merchant and account belongs to exactly one region. A failure there pauses or moves only its tenants. DR choices for each data store are in [databases and messaging: DR is a data problem first](#az-bcdr/h-databases-and-messaging-dr-is-a-data-problem-first).
 
 **What great candidates add:**
-- They name the **write delay** of copying to another region before commit (a trip across the Atlantic on every commit) and say why they will not pay it for orders.
+- They name the **write delay** of copying to another region before commit. That is a trip across the Atlantic on every commit. They say why they will not pay it for orders.
 - They plan for **data residency** (where data must stay): EU customer data may have to stay in the EU, which pushes towards home regions anyway.
 - They test conflict handling on a game day (a practice failure) that writes the same cart in two regions at once.
 

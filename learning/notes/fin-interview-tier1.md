@@ -554,7 +554,7 @@ flowchart LR
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "A new US customer tops up $2,000 by ACH and immediately tries to buy shares. Do we let them?"*
 
-**Answer:** Not the full $2,000 on day 1. The bank can still return the debit: soon for lack of funds, or much later as unauthorised; check the current Nacha rules (the ACH rules) for the exact times.
+**Answer:** Not the full $2,000 on day 1. The bank can still return the debit. This can be soon, for lack of funds, or much later, as unauthorised. Check the current Nacha rules (the ACH rules) for the exact times.
 
 ApexWealth gives new customers a small instant buying limit, for example $250 (illustrative), covered by its own risk budget. It releases the rest after the return window, or as the customer builds history. If shares are bought with money that is later returned, ApexWealth must sell them and take any loss.
 
@@ -564,7 +564,7 @@ So the limit is a lending decision that Damodar's team owns.
 
 **Answer:** "Payment processing, no need to pay again". The ₹2,000 is not added yet, and there is no second pay button. In the background, ApexWealth checks the status with growing waits, within the call limits.
 
-In the end it is either a success (add to the wallet) or a failure (tell the customer; if the bank took the money, the scheme's reversal process returns it). Tier 2 has the [full design for an unknown result](#fin-interview-tier2).
+In the end it is either a success or a failure. For success, add the money to the wallet. For failure, tell the customer; if the bank took the money, the scheme's reversal process returns it. Tier 2 has the [full design for an unknown result](#fin-interview-tier2).
 
 ---
 ### Q6. What is a chargeback, and how should a wallet business handle one?
@@ -795,7 +795,7 @@ So investors who leave early avoid their share of the fee. Adding it daily (0.75
 
 The fee job stopped silently for 30 days, and by day 120 the missing liability was $26,750. [Chapter 5](#fin-portfolio-nav) goes through it.
 
-**Cut-off and forward pricing** (your order gets a price not yet known). In India, SEBI rules link the NAV for a purchase to when the money is **received** in the scheme's account before the cut-off: **3:00 p.m.** for most schemes, **1:30 p.m.** for liquid and overnight funds, and 3:00 p.m. for redemptions (money taken out).
+**Cut-off and forward pricing** (your order gets a price not yet known). In India, SEBI rules link the NAV for a purchase to a time. It is when the money is **received** in the scheme's account before the cut-off. The cut-off is **3:00 p.m.** for most schemes and **1:30 p.m.** for liquid and overnight funds. It is 3:00 p.m. for redemptions (money taken out).
 
 The SEBI (Mutual Funds) Regulations, 2026 replaced the 1996 rules from 1 April 2026; check the current rules for any change to cut-off times. US mutual funds use a similar forward pricing at the daily valuation point; check the current SEC rules for details.
 
@@ -1135,7 +1135,7 @@ A ticker is like a person's nickname at one club. They may change it, another cl
 | MIC | The venue (market) | 4 | — | ISO 10383; operating MIC vs segment MIC, such as XNAS |
 | LEI | The **issuer** or counterparty, a legal entity | 20 | No | ISO 17442; not a security identifier |
 
-Here is an illustrative ISIN for the fictional NorthPeak Industries: **US98NPK11097**. `US` is the country, `98NPK1109` is the national number (here the CUSIP) and `7` is the check digit (calculated with the standard "double-add-double" method; the number itself is made up).
+Here is an illustrative ISIN for the fictional NorthPeak Industries: **US98NPK11097**. `US` is the country and `98NPK1109` is the national number (here the CUSIP). `7` is the check digit, calculated with the standard "double-add-double" method. The number itself is made up.
 
 **ApexWealth's year 2 crisis.** The first portfolio system used the **ticker** as the primary key in the holdings, prices and transactions tables. In year 2, month 2, a fictional company, Vindhya Logistics, renamed itself Vindhya Global and changed its ticker from **VINDLG** to **VINDGL**.
 
@@ -1248,7 +1248,7 @@ timeline
   Pay date : Cash is paid, 200 shares receive 100.00
 ```
 
-Under US T+1 settlement, the ex-date and the record date usually fall on the same business day for regular dividends; check the current exchange rules for the exact rules. In the portfolio system, the right to the dividend is recorded on the ex-date as money **receivable**.
+Under US T+1 settlement, the ex-date and the record date usually fall on the same business day for regular dividends. Check the current exchange rules for the exact rules. In the portfolio system, you record the right to the dividend on the ex-date as money **receivable**.
 
 The cash arrives on the pay date. That is why the NAV in Q8 had "dividends receivable" as an asset.
 
@@ -1478,10 +1478,10 @@ The limit must be enforced in the ledger and payment services, not only hidden i
 
 ## Where to go next
 
-- [Tier 2](#fin-interview-tier2): wallets and double-spend, holds, idempotent payment APIs, ledgers, tax lots, bitemporal data, NAV pipelines, TWR vs MWR, rebalancing, wash sales, OMS vs EMS, FIX sessions, partial fills, stale market data and sanctions screening.
+- [Tier 2](#fin-interview-tier2): wallets and double-spend, holds, idempotent payment APIs, ledgers, tax lots and bitemporal data. Also NAV pipelines, TWR vs MWR, rebalancing and wash sales. Also OMS vs EMS, FIX sessions, partial fills, stale market data and sanctions screening.
 - [Tier 3](#fin-interview-tier3): matching engines, risk latency, reconciliation at scale and settlement failures, including the LUMORA earnings-gap scenario.
 - [Finance glossary and cheat sheet](#fin-cheatsheet) and [the ApexWealth & Trade story](#fin-story).
-- Chapters: [payment rails](#fin-payments), [double-entry ledgers](#fin-ledger), [risk, fraud, KYC and AML](#fin-compliance), [security master](#fin-security-master), [portfolio accounting and NAV](#fin-portfolio-nav), [rebalancing and risk](#fin-rebalancing-risk), [trading platform anatomy](#fin-trading-anatomy), [matching engines](#fin-matching-engine), [pre-trade risk and settlement](#fin-risk-settlement).
+- Chapters: [payment rails](#fin-payments), [double-entry ledgers](#fin-ledger), [risk, fraud, KYC and AML](#fin-compliance) and [security master](#fin-security-master). Also [portfolio accounting and NAV](#fin-portfolio-nav), [rebalancing and risk](#fin-rebalancing-risk) and [trading platform anatomy](#fin-trading-anatomy). Also [matching engines](#fin-matching-engine) and [pre-trade risk and settlement](#fin-risk-settlement).
 - Related tracks: [Services: idempotency, retries and sagas](#services-resilience), [Messaging: delivery, ordering and idempotency](#messaging-delivery), [System Design: payment ledger design](#sd-interview-tier3/h-q58-design-pulsestream-s-payment-ledger-purchases-creator-payouts-refunds-and-fees-with-double-entry-accounting-and-reconciliation), [Security: PCI scope reduction](#sec-interview-tier3/h-q55-the-pci-dss-assessment-is-in-five-months-vaultpay-s-whole-azure-estate-is-currently-considered-in-scope-how-do-you-reduce-pci-scope), [Databases: concurrency](#db-concurrency).
 
 ## Summary

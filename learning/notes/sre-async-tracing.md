@@ -167,7 +167,8 @@ timeline
 
 ### What the review found
 
-Sayali runs the review. She starts it the way you agreed she would: "The worker did exactly what its code told it to do, and the code was written the way our template showed. Nobody here lost a payout. Our system did." Mandar wrote the first batch loop two years ago. You can see him relax.
+Sayali runs the review. She starts it the way you agreed she would. "The worker did exactly what its code told it to do. The code was written the way our template showed. Nobody here lost a payout. Our system did."
+Mandar wrote the first batch loop two years ago. You can see him relax.
 
 The review follows the path of the payout. It marks every place where the baton was dropped:
 
@@ -1027,7 +1028,7 @@ Here you learn when these techniques help, when they don't, and what they cost. 
 - **Do not stretch one trace over days.** Examples: a dead-letter replay three days later, a monthly settlement run, a refund one week after the payment. Use a new trace with a link. A three-day trace breaks duration views, latency percentiles and sampling buffers.
 - **Do not link everything to everything.** A settlement batch made from 4,000 payouts does not need 4,000 links. Limit the links (PulsePay uses 128). Record the full count as an attribute, and keep the full list of IDs in the business data.
 - **Do not use baggage to move data around.** It goes everywhere, including to other companies. Use only short, non-sensitive keys from the allow-list.
-- **Do not build a nice-looking "service map" and say the job is done.** A map with every service connected can still hide a consumer that starts a new trace for each message. The map draws the line from the broker's dependency span, not from a connected trace. Measure the orphan rate instead.
+- **Do not build a nice-looking "service map" and say the job is done.** A map can show every service connected and still hide a problem. A consumer may start a new trace for each message. The map draws the line from the broker's dependency span, not from a connected trace. Measure the orphan rate instead.
 
 ### Hard boundaries and costs
 
@@ -1270,7 +1271,7 @@ The `decision_wait` is the problem for async flows. A consumer span that arrives
 2. **Check the message.** Peek (look without removing) a message with Service Bus Explorer in the portal, or in code, and look at its application properties. No `Diagnostic-Id` or `traceparent` means the **producer** is not injecting. Possible causes: Azure SDK tracing is off, a custom sender, or the outbox has no context columns.
 3. **Context is there, but the consumer is an orphan.** The **consumer** is not extracting. Possible causes: a custom receive loop, a batch handler, or an SDK version without tracing on. Check that it uses the SDK's processor and that the Azure SDK activity sources are registered.
 4. **The consumer span is connected, but children are missing.** The context is extracted but not made **current**. Look for a span started without `start_as_current_span` (Python), or one that is not the current `Activity` (.NET).
-5. **Everything connects in test but breaks in production.** Look at what is different: a proxy, a sampler setting, a library version, or a feature flag that uses a different sender.
+5. **Everything connects in test but breaks in production.** Look at what is different. It could be a proxy, a sampler setting, a library version, or a feature flag that uses a different sender.
 6. **Fix it.** Then add the edge to the end-to-end test and the propagation contract table, and watch the orphan rate drop.
 
 ## Azure and code implementation
@@ -1781,7 +1782,8 @@ using (var run = Telemetry.Source.StartActivity("job reconcile-payouts", Activit
 tracerProvider.ForceFlush(timeoutMilliseconds: 10_000);
 ```
 
-The same rule applies to any pod that is about to stop: flush (send the waiting data) on shutdown, within the termination grace period (the time Kubernetes gives before it kills the pod). For the race between `SIGTERM`, work in progress and the grace period, see [The termination sequence: the race behind the 15-second errors](#k8s-pod-lifecycle/h-the-termination-sequence-the-race-behind-the-15-second-errors).
+The same rule applies to any pod that is about to stop. Flush (send the waiting data) on shutdown, within the termination grace period. This is the time Kubernetes gives before it kills the pod.
+`SIGTERM`, work in progress and the grace period can race. See [The termination sequence: the race behind the 15-second errors](#k8s-pod-lifecycle/h-the-termination-sequence-the-race-behind-the-15-second-errors).
 
 You create the job with the Azure CLI (shape only — check the current `az containerapp job` options):
 
@@ -2101,7 +2103,9 @@ This is severity 3. It creates a ticket, not a page (an alert that calls a perso
 
 These short stories show how tracing across queues can go wrong, sometimes because of a tidy-looking fix. Read each lesson before you design your own.
 
-> **War story:** *The retry that joined a three-day-old trace.* After the month-1 fixes, PulsePay's DLQ replay tool used each message's first context as the **parent** of the replayed process span. It looked neat. Then the latency dashboard, built on trace duration, showed a p99.9 of 71 hours, because replays stretched traces over days. The tail sampler waited 30 seconds for each trace, so it also dropped the replays. **Lesson:** work that happens long after the first work, or because a person pressed "replay", is a new trace with a **link**. Use parents for work that is part of the same story, still running.
+> **War story:** *The retry that joined a three-day-old trace.* This was after the month-1 fixes. PulsePay's DLQ replay tool used each message's first context as the **parent** of the replayed process span. It looked neat.
+> Then the latency dashboard, built on trace duration, showed a p99.9 of 71 hours, because replays stretched traces over days. The tail sampler waited 30 seconds for each trace, so it also dropped the replays.
+> **Lesson:** some work happens long after the first work, or because a person pressed "replay". That is a new trace with a **link**. Use parents for work that is part of the same story, still running.
 
 > **War story:** *The header that came back twice.* The `risk-events` records passed through a small service that adds extra data. It read a record, added fields and sent it again. It copied the incoming headers to the outgoing record, and then its own propagator injected too. So every record had **two** `traceparent` headers: the first one and the new service's. The Python consumer's getter returned the **first** value. So every later span attached to the first producer and skipped the new service completely. The trace looked connected but was wrong, and nobody noticed. A 900 ms delay in the new service was blamed on Kafka. **Lesson:** setters remove before they add. Getters take the last value. A unit test must check that the consumer's parent is the *nearest* producer, not just *a* producer.
 
@@ -2205,7 +2209,7 @@ Peek a message and look for `Diagnostic-Id` or `traceparent`. If it is missing, 
 ## Key takeaways
 
 1. **Async boundaries need a logbook.** Write the context down with the work (message properties, Kafka headers, outbox columns, job arguments). Read it back when the work starts again. Instrumentation does HTTP and gRPC for you. It rarely does your tables and loops.
-2. **Context per message, span per message, settlement per message.** One span and one "complete all" for a batch of 50 is how a payout disappears while every dashboard is green.
+2. **Context per message, span per message, settlement per message.** Do not use one span and one "complete all" for a batch of 50. That is how a payout disappears while every dashboard is green.
 3. **Parent for one cause, links for many causes or a late start.** Batches, fan-ins, replays and scheduled jobs are new roots with links.
 4. **The business key is your backup plan.** Put it on spans, logs and messages. Then you can put the story together even where a trace is broken.
 5. **The browser and the database are part of the trace.** CORS must allow `traceparent`. The SQL session can carry the trace ID into blocking investigations.

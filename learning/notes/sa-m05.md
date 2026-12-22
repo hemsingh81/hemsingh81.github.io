@@ -409,8 +409,8 @@ To prove it:
    - When held seats are more than zero, show "all seats are currently held, check back in a few minutes" instead of "sold out".
 2. **Make expiry part of the lock.** Each seat row has `holdId` and `holdExpiresUtc`. A claim is one conditional update that treats an expired hold as free. Confirmation must check, in the same step, that the `holdId` still matches and the hold has not expired. So the next buyer releases an expired hold, and no cleanup job is needed on the main path.
 3. **Use short holds that can be extended by real progress.** Each real step (seats chosen, details entered, payment started) extends the hold once, up to a maximum. Starting payment extends it long enough for strong customer authentication (the bank's extra check). So a paying buyer never expires in the middle of payment.
-4. **Release early when the buyer leaves.** Treat a `pagehide` signal (the page closing), an emptied basket, a session ending or leaving checkout as an early release, when you receive it. Back each hold with a Service Bus scheduled message or a saved timer. Learn notes that a scheduled message can activate and be cancelled at the same moment. So the release handler must check the hold's state, not trust that the message was cancelled.
-5. **Let in only as many people as checkout can serve.** A waiting room gives out entry tokens at a rate that matches the seats left and the checkout speed. So 50,000 people do not all compete for holds at once. Splitting busy stock into parts is covered in [Q30](#sa-m01/h-q30-sharding-a-hot-seat-inventory-entity).
+4. **Release early when the buyer leaves.** Some signals mean an early release, when you receive them. These are a `pagehide` signal (the page closing), an emptied basket, a session ending or leaving checkout. Back each hold with a Service Bus scheduled message or a saved timer. Learn notes that a scheduled message can activate and be cancelled at the same moment. So the release handler must check the hold's state. It must not trust that the message was cancelled.
+5. **Let in only as many people as checkout can serve.** A waiting room gives out entry tokens. The rate matches the seats left and the checkout speed. So 50,000 people do not all compete for holds at once. [Q30](#sa-m01/h-q30-sharding-a-hot-seat-inventory-entity) covers splitting busy stock into parts.
 6. **Size the reservation service for many changes, not only sales.** Short holds mean more hold, extend and release operations per sale. Load-test with a realistic number of people leaving. Partition seats by `showId` and block, so one section does not become a hot (overloaded) partition.
 7. **Add guardrails.**
    - Alert when p99 release lag is above 30 seconds (an example limit).
@@ -715,7 +715,7 @@ To prove it, pick 20 reversed payments. Try to work out from the data alone who 
 
 1. **Stop the damage.** Remove `UPDATE` and `DELETE` permission on the capture tables from the application's identity. Turn on database auditing if it is off, and keep the logs you already have.
 2. **Treat money as a ledger.** A `Capture` row is never changed. A refund or void is its **own record** (`Reversal`). It points to the `CaptureId`, and has its own PSP reference, reason and actor. The status is worked out from these records, or kept in a projection (a read view).
-3. **Add a saga log where entries are only added.** Every *try* of a step is one entry: saga ID, sequence, step, attempt number, result, error code, correlation and causation IDs, actor, time. Failed tries are proof too, so log them.
+3. **Add a saga log where entries are only added.** Every *try* of a step is one entry. It holds the saga ID, sequence, step, attempt number, result, error code, correlation and causation IDs, actor and time. Failed tries are proof too, so log them.
 4. **Make changes visible with Azure SQL ledger.**
    - Create the log and `Reversal` as **append-only ledger tables**. Learn says they "block updates and deletions at the API level", and a ledger table "can't be reverted" to a normal table.
    - Use an **updatable ledger table** for the status view, so every old value goes into its history table.
@@ -1226,7 +1226,7 @@ CREATE TABLE dbo.IdempotencyRecord (
 
 > **Follow-up:** What if the customer reinstalls the app, loses the key and pays again?
 >
-> **Quick answer:** Then it is a new business action, and the key cannot help. Add a business check: the same customer, payee and amount within a short time shows a clear "did you mean to pay twice?" question, instead of a silent second charge.
+> **Quick answer:** Then it is a new business action, and the key cannot help. Add a business check. It looks for the same customer, payee and amount within a short time. It then asks "did you mean to pay twice?" clearly, instead of making a silent second charge.
 
 > 🔗 **Go deeper:** [Q29. Design idempotency keys for a payments API that must handle concurrent duplicates](#services-interview-senior/h-q29-design-idempotency-keys-for-a-payments-api-that-must-handle-concurrent-duplicates) · [Step 1: an idempotency table in Azure SQL](#services-resilience/h-step-1-an-idempotency-table-in-azure-sql) · [The rules for idempotency keys](#messaging-delivery/h-the-rules-for-idempotency-keys)
 
@@ -1339,7 +1339,7 @@ To prove it:
 2. **Create the inbox table in the points database** (a list of handled messages), keyed on (`ConsumerName`, `MessageId`). Learn's Idempotent Consumer pattern puts the consumer's name in the key, so one consumer cannot block another.
 3. **Save the inbox row and the points in one transaction, then confirm the message.** Insert the inbox row first. A duplicate fails on the primary key (SQL error 2627), and the handler treats that as "already done". A unique constraint, not "check first, then insert", settles races between two instances. Use the sender's fixed event ID as the key (for example CloudEvents `source` plus `id`). Never use offsets, sequence numbers or lock tokens.
 4. **Use natural idempotency where you can.** Put a unique constraint on `PointsLedger(MemberId, SourceEventId)`. Then the ledger row *is* the duplicate marker, and it is kept as long as the ledger anyway.
-5. **Set how long to keep rows from how late a repeat can arrive, not from habit.** Learn says to keep records at least as long as the broker can still deliver again, *plus* any resends from the dead-letter queue:
+5. **Decide how long to keep rows from how late a repeat can arrive, not from habit.** Learn says to keep records at least as long as the broker can still deliver again. *Plus* allow for any resends from the dead-letter queue:
    - Service Bus: message TTL, plus lock duration × max delivery count, plus your rule for replaying the dead-letter queue (DLQ). DLQs never clean themselves.
    - Event Hubs: up to the hub's retention period (how long it keeps events), because resetting a checkpoint can read anything still kept.
 
@@ -1509,7 +1509,7 @@ To prove it:
 
 1. **Return the new state from the command.** The `PUT` returns the updated object plus its version (ETag or `rowversion`). The screen shows that, and does not read again at once. Most of the tickets stop here.
 2. **Use a version token.** The client keeps the last version it wrote, per product, and sends it with queries. The query code uses the read view if it has reached that version. If not, it waits a short time, then reads that single item from the write store, *for the seller's own items only*.
-3. **Send the editing seller to the write model for a short time.** The seller's "my listings" page reads from the write model for, say, 30 seconds after a change (illustrative). This is the usual read-your-writes method used with database replicas. Buyer traffic never touches the write store.
+3. **Send the editing seller to the write model for a short time.** After a change, the seller's "my listings" page reads from the write model for, say, 30 seconds (illustrative). This is the usual read-your-writes method used with database replicas. Buyer traffic never touches the write store.
 4. **Reduce the delay itself.**
    - Push changes instead of checking for them (change data capture, or the Cosmos DB change feed as the relay).
    - Check for `429`s (too many requests) on the monitored and lease containers. Learn says throttling delays the change feed.
@@ -1680,7 +1680,7 @@ opts.Select.Add("slotStart"); opts.Select.Add("clinicianName");
 var hits = await search.SearchAsync<SlotDoc>(query.Text, opts);
 ```
 
-4. **Think about built-in document-level access in Azure AI Search.** Sending permission lists (ACLs) into the index and filtering by permission at query time are generally available in the `2026-10-01` REST API. The service checks the signed-in user's Entra token, sent in `x-ms-query-source-authorization`, against `userIds` or `groupIds` permission fields.
+4. **Think about built-in document-level access in Azure AI Search.** You can send permission lists (ACLs) into the index and filter by permission at query time. This is generally available in the `2026-10-01` REST API. The service checks the signed-in user's Entra token, sent in `x-ms-query-source-authorization`. It checks it against `userIds` or `groupIds` permission fields.
    - This suits staff who sign in with Entra.
    - A product with its own user system should keep security filters.
    - In both cases, Learn says permission updates do not remove access at once, so plan for that delay.
@@ -2300,7 +2300,7 @@ I would use all three, in this order.
    - **Learning.** A student's enrolment, schedule, progress, deadlines and grades. It changes per student and has many writes.
 
    Move schedule and progress out of "course" into one merged Learning service with the enrolment code. Most of the 11 calls were these two halves talking to each other.
-3. **Cut the last link with local copies.** Learning keeps the course data it needs (title, module list, deadline rules) from `CoursePublished` and `CourseChanged` events, sent through an outbox (see [Q211](#sa-m05/h-q211-dual-writes-that-lose-and-invent-orders)). Catalogue keeps enrolment counts from `StudentEnrolled` events. Commands no longer call across. If Catalogue is down, only new publishing stops, and students keep working.
+3. **Cut the last link with local copies.** Learning keeps the course data it needs (title, module list, deadline rules). It gets it from `CoursePublished` and `CourseChanged` events, sent through an outbox (see [Q211](#sa-m05/h-q211-dual-writes-that-lose-and-invent-orders)). Catalogue keeps enrolment counts from `StudentEnrolled` events. Commands no longer call across. If Catalogue is down, only new publishing stops, and students keep working.
 4. **Add guardrails.**
    - An automated design test that fails the build on any new loop of direct calls between services.
    - An alert when calls per dashboard load pass a limit (say 3, illustrative).
@@ -3030,7 +3030,7 @@ new HttpCircuitBreakerStrategyOptions
 2. **Increase slowly after closing.** Closing should not mean "100% now". Put a rate limiter in front of the breaker. Its allowed rate starts at about 10% of normal when the circuit closes, and rises over one or two minutes. So the carrier warms up gradually. This is the "slow start" idea from load balancers. Polly has no built-in slow start, so write it yourself. Use a token bucket (a counter of allowed calls) and raise its refill rate from the `OnClosed` callback.
 3. **Make the decision once, not 200 times.** Use one of two options:
    - **One central exit point.** Send carrier calls through an API Management backend with a circuit-breaker rule plus `limit-concurrency`. Learn notes that gateway instances do not share breaker state, and that after the break time "traffic resumes" with no half-open step. So a few gateway units replace 200 breakers, but you still need the limit on calls at once.
-   - **A shared health signal.** One checker, such as a single scheduled job, tests the carrier's health endpoint and publishes the state (for example, a key in Azure App Configuration). Each instance controls its breaker with Polly's `ManualControl` (isolate or close). Learn's pattern suggests calling a health endpoint instead of testing with real traffic.
+   - **A shared health signal.** One checker, such as a single scheduled job, tests the carrier's health endpoint. It publishes the state (for example, a key in Azure App Configuration). Each instance controls its breaker with Polly's `ManualControl` (isolate or close). Learn's pattern suggests calling a health endpoint instead of testing with real traffic.
 4. **Ask the carrier to push back.** If you can influence the carrier, ask it to return `429` or `503` with `Retry-After` while it warms up, and obey it. API Management's breaker rule can use `Retry-After` (`acceptRetryAfter`). If the carrier is another company, write this into the integration contract.
 5. **Give a simpler result while open.** Serve saved prices with an "estimated" mark, so an open breaker costs accuracy, not bookings.
 6. **Add a guardrail.** Alert when more than a set share of instances change breaker state within the same 5 s. That line is the sign that the instances are acting together.
@@ -3095,7 +3095,7 @@ AppRequests
    - Keep them for a short time (for example, 5 minutes, illustrative).
    - Use them while the service is down.
    - Never invent a new allow. Remove entries when access is withdrawn, if you get those events.
-6. **Make the permission service itself highly available.** Use copies across data centres (zone-redundant), a rule store built for fast reads, and an availability target stricter than any of its callers.
+6. **Make the permission service itself highly available.** Use copies across data centres (zone-redundant) and a rule store built for fast reads. Set an availability target stricter than any of its callers.
 7. **Add guardrails.**
    - A chaos test (break it on purpose), for example with Azure Chaos Studio or a fake failure in staging. It stops the permission service and checks that other users' bookings return `503`, never `200`.
    - A code review rule or code checker that flags any fallback that returns "allow".
@@ -3538,7 +3538,7 @@ To prove it:
 5. **Take the sign-in service off the main path.**
    - **Check JWTs (tokens) locally.** `Microsoft.IdentityModel`'s `ConfigurationManager` refreshes signing keys every 12 hours by default. It limits extra refreshes to one every 5 minutes. It also keeps the last good configuration (`UseLastKnownGoodConfiguration` is true by default). Use one shared instance per sign-in authority, never one per request.
    - **Reuse the tokens you get.** MSAL (the Microsoft sign-in library) caches them, and app-to-app sign-in uses an app token cache. Use the Microsoft.Identity.Web distributed cache across instances. Managed identities refresh before the token expires.
-   - **Use the backup system where it applies.** If the sign-in service is Microsoft Entra ID, its backup authentication system covers managed identities, but **not** ordinary service principals (app identities).
+   - **Use the backup system where it applies.** The sign-in service may be Microsoft Entra ID. Its backup authentication system covers managed identities, but **not** ordinary service principals (app identities).
    - **Slow down politely.** On 429 or 5xx, obey `Retry-After`. Learn's guidance for background apps says to wait at least 5 seconds before the first retry if there is no header.
 6. **Prove it with chaos tests** (break it on purpose). In Azure Chaos Studio, run a DNS-outage or network Scenario on the path to the sign-in service, before production. Watch the recovery as well as the outage.
 7. **Set a standard.** Publish one shared resilience package with `ConfigureHttpClientDefaults` and named profiles (query, command, bulk). Add a check in the build pipeline that compares each caller's timeout with the called service's published time limit.
@@ -3757,7 +3757,7 @@ To prove it:
 **2. Production architectural fix**
 
 1. **Contain it.** Run a one-time job that finds players with two overlapping assignments, keeps the earlier one and cancels the other. Then run matchmaking as a single instance until the new election is released.
-2. **Use an existing tool; do not repair your own.** To fix the protocol properly means building Raft (a standard agreement method) again: votes, terms, saved state, changes of members and network-split testing. That is years of hard work that etcd, Consul and ZooKeeper already have. Choose the lightest option that fits:
+2. **Use an existing tool; do not repair your own.** A proper fix to the protocol means building Raft (a standard agreement method) again. That means votes, terms, saved state, changes of members and network-split testing. That is years of hard work that etcd, Consul and ZooKeeper already have. Choose the lightest option that fits:
    - **Kubernetes Lease objects**, if matchmaking runs on AKS. Azure runs the control plane, including etcd, and Kubernetes documents Leases for leader election in your own apps.
    - **A blob lease** (timed lock on a storage file), lasting 15–60 s or with no end.
    - **A Cosmos DB lease document**, won by a conditional replace on its ETag.
@@ -3783,7 +3783,7 @@ To prove it:
 
 **3. Key trade-offs**
 
-- **Managed lease or your own cluster.** A blob or Cosmos DB lease adds no new servers, but failover takes longer: a new leader waits for the lease to expire. A self-run etcd or Consul cluster elects faster, but it is one more quorum system to update and to place across zones (see [Q246](#sa-m05/h-q246-quorum-placement-for-a-two-region-lock-cluster)).
+- **Managed lease or your own cluster.** A blob or Cosmos DB lease adds no new servers, but failover takes longer. A new leader waits for the lease to expire. A self-run etcd or Consul cluster elects faster. But it is one more quorum system to update and to place across zones (see [Q246](#sa-m05/h-q246-quorum-placement-for-a-two-region-lock-cluster)).
 - **Availability.** With a quorum rule, the smaller side of a split stops matchmaking instead of booking twice. That is the right exchange for player assignments.
 - **Fencing needs help from others.** The allocator must check epochs. If it cannot, the unique assignment constraint is the last protection.
 
@@ -3811,7 +3811,7 @@ Three effects add up:
 
 - **Differences between servers.** Each instance's clock drifts and is corrected separately. Learn's Linux time guidance recommends chrony (a time sync tool) against the Azure host's precise clock (PTP, `/dev/ptp_hyperv`). But it gives no accuracy number that you could design around.
 - **Pauses and jumps.** During some maintenance, a virtual machine can be paused for up to 30 seconds, then have its clock corrected. Also, chrony's `makestep` can make time jump. A clock can even seem to run backwards.
-- **Where the time is read.** `DateTime.UtcNow` read when a request arrives on instance A can be later than a time read at a later save on instance B.
+- **Where the time is read.** Instance A reads `DateTime.UtcNow` when a request arrives. That time can be later than a time read at a later save on instance B.
 
 Better clock sync (NTP) makes the gap smaller but never closes it. Cause and effect need a **logical** order.
 
@@ -3968,7 +3968,7 @@ The real requirement is not a strong global counter. It is **never sell unit 5,0
    ```
 
    The global rule is true by design: the quotas add up to 5,000, and no region can go below zero.
-2. **Move stock before a region runs out.** When a region's remaining stock falls below a limit (for example 10% of its quota, illustrative), it asks a region with spare stock.
+2. **Move stock before a region runs out.** A region's remaining stock may fall below a limit (for example 10% of its quota, illustrative). Then it asks a region with spare stock.
    - The giving region **subtracts first** in its own transaction.
    - Then it sends a transfer with an idempotent `TransferId`.
    - The receiving region adds it.

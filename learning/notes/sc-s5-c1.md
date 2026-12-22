@@ -713,7 +713,7 @@ sequenceDiagram
 
 **The practice test, two weeks later:**
 
-- **Chaos test (breaking things on purpose):** 10,000 transfers while a script runs `kill -9` on a random worker every 2 seconds, with added SMS delays from 0 to 45 seconds. Result: **0 half-done transfers. Every journal balanced.** Vimala then tried to commit an unbalanced journal by hand, to prove the trigger refuses it. It did.
+- **Chaos test (breaking things on purpose):** 10,000 transfers, with added SMS delays from 0 to 45 seconds. A script runs `kill -9` on a random worker every 2 seconds. Result: **0 half-done transfers. Every journal balanced.** Vimala then tried to commit an unbalanced journal by hand, to prove the trigger refuses it. It did.
 - **Duplicate test:** 5,000 transfers, each sent 3 times at the same moment with the same key. Result: **5,000 journals, and 10,000 repeats answered from the saved result.**
 - **Transfer p99:** down from 4 s to 140 ms, because no network call happens inside the request now.
 - **Rebuild test:** all 3,200 balances worked out again from postings in 41 seconds, with 0 differences. Saturday's rebuild took 14 hours.
@@ -768,7 +768,7 @@ The team asks about direct edits, lock order and event sourcing.
 - One PostgreSQL transaction does that in about 3 ms with no new systems.
 - Full event sourcing adds projections (tables built from events), snapshots and event versions. That is a lot for a team of five.
 
-[The Finance Domain track compares the two](#fin-ledger/h-event-sourced-vs-relational-acid-ledgers). *When the other choice is better:* when the history of a long process (a loan application, a dispute) is itself the product, and cross-account atomicity is not the hard part.
+[The Finance Domain track compares the two](#fin-ledger/h-event-sourced-vs-relational-acid-ledgers). *When the other choice is better:* when the history of a long process is itself the product, and cross-account atomicity is not the hard part. Examples are a loan application or a dispute.
 
 ## 7 · The cliffhanger
 
@@ -837,7 +837,7 @@ This section shows how every number in the chapter is worked out. The story numb
 - 19:40 to 21:55 = 2 h 15 min = 8,100 s.
 - 405 transfer requests (including app retries) ÷ 8,100 s = **0.05 a second**.
 - By outcome: 318 + 38 + 39 + 6 + 4 = **405**.
-- Different transfers people meant to make: 273 that finished in under 20 s, plus 45 killed (each with a finished retry), plus 19 duplicated, plus 4 rejected = 341.
+- Different transfers people meant to make: 273 that finished in under 20 s, plus 45 killed (each with a finished retry). Add 19 duplicated, plus 4 rejected = 341.
 - Requests: 273 + 45 + 45 + 38 + 4 = 405. Both ways agree.
 
 **8. The money.**
@@ -889,7 +889,7 @@ Where the comparison fails: you can see a clerk faint. A killed worker makes no 
 
 These are the cases the new ledger still has to handle with care.
 
-- **The key is only as good as the app.** A new key for every tap, instead of one per intended transfer, turns an accidental double tap into two transfers. Kosh ties the key to one visit to the send screen.
+- **The key is only as good as the app.** There should be one key per intended transfer. A new key for every tap turns an accidental double tap into two transfers. Kosh ties the key to one visit to the send screen.
 - **A key reused with a different body** returns 422. A faulty app version that reuses keys will show errors instead of moving money. Loud errors are right, but the support team needs written steps.
 - **Keys are not kept for ever everywhere.** Kosh keeps journal keys permanently, because they are part of the record. Many APIs delete old keys. Stripe removes them once they are at least 24 hours old. A retry after that counts as a new request.
 - **`on_commit` can lose work.** If the process dies between `COMMIT` and queuing the job, the SMS is lost. Chapter 2 fixes this with an outbox table.

@@ -390,7 +390,7 @@ Read these four honest notes before you trust any cell in that table.
 - At MelaPass, ticket PDF work is very busy for ten minutes and then does nothing. Scaling to zero saves real money.
 - A job that runs at full speed all day pays for each use of something that is always in use. A container that is always on is often cheaper.
 
-The opposite is also true. API Management units and Premium Service Bus namespaces cost the same on a quiet Tuesday as on drop day, because **you pay for idle capacity** (space you are not using). That is why this track shows no prices. Check the Azure pricing calculator with your own numbers.
+The opposite is also true. API Management units and Premium Service Bus namespaces cost the same on a quiet Tuesday as on drop day. This is because **you pay for idle capacity** (space you are not using). That is why this track shows no prices. Check the Azure pricing calculator with your own numbers.
 
 **3. "Scalability" means "helps you carry load", not "is good".** Retry is rated Low because it does not help you carry more load. It can even add load during an incident. That does not make it a bad pattern. It makes it a reliability pattern, not a scaling one.
 
@@ -686,7 +686,7 @@ These are the mistakes this track saw most often, at MelaPass or on the way ther
 
 1. **Microservices on day one.** If you split before you know the boundaries, you get all the costs of a distributed system and none of the benefits. **Fix:** start with a layered monolith, make it modular, and split only when you can name the problem the split will fix.
 2. **The distributed monolith.** Services that share a database, or must all deploy together, are a monolith with network calls added. **Fix:** one owner for each piece of data. Other services use its API or its events.
-3. **Too many calls in a chain, each waiting for the next.** A request that calls five services one after another is as slow as the slowest and as easy to break as all five together. **Fix:** make sure every waiting call is really needed. Publish events for anything the user does not wait for.
+3. **Too many calls in a chain, each waiting for the next.** A request calls five services one after another. It is as slow as the slowest and as easy to break as all five together. **Fix:** make sure every waiting call is really needed. Publish events for anything the user does not wait for.
 4. **No timeouts, or one very large timeout.** The default `HttpClient` timeout is 100 seconds. During the Riverside T20 drop, that is how waiting threads built up. **Fix:** give every call a timeout shorter than its caller's, based on real p99 data (the time within which 99 of 100 calls finish).
 5. **Retry storms.** Retries at every layer multiply into 27 calls to a partner that is already struggling. **Fix:** one retry owner for each call, with backoff and jitter, a total time limit, and a circuit breaker in front.
 6. **Money without idempotency.** A repeated payment or a duplicate message charges a fan twice. **Fix:** an idempotency key on every money call, and idempotent consumers on every subscription.
@@ -697,7 +697,7 @@ These are the mistakes this track saw most often, at MelaPass or on the way ther
 
 > **War story:** before the West Europe stamp could be built, the team had to remove 11 hard-coded resource names from the code and pipelines. Any one of them would have pointed the EU stamp at UK resources. The stamp took three weeks to build. The next one, from a clean template, should take far less.
 
-> **Mini-challenge:** find the anti-patterns in this plan for a merchandise (fan goods) shop: five microservices for a team of three, all sharing one Azure SQL database, with a "bundle discount" in an API Management policy.
+> **Mini-challenge:** find the anti-patterns in this plan for a merchandise (fan goods) shop. It has five microservices for a team of three, all sharing one Azure SQL database. It also has a "bundle discount" in an API Management policy.
 
 <details><summary>Answer</summary>
 

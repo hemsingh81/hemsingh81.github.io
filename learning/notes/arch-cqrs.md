@@ -558,7 +558,7 @@ Or the refreshes reached replicas that took their one-second copies at different
 
 </details>
 
-> **Interview tip:** say "eventual consistency" (the copy catches up after a short time), then explain it in one go: "the read side matches the write side soon, usually within a second or two. Every important decision is checked on the write side." Interviewers are waiting for that second part.
+> **Interview tip:** say "eventual consistency" (the copy catches up after a short time). Then explain it in one go: "the read side matches the write side soon, usually within a second or two. Every important decision is checked on the write side." Interviewers are waiting for that second part.
 
 ### When things go wrong
 
@@ -646,7 +646,7 @@ Every box in the flow matches one Azure service. MelaPass already had most of th
 
 A few notes for beginners:
 
-- **Why Cosmos DB for the read model?** A **point read** (fetch one document by its ID and partition key) is the cheapest and fastest operation in Cosmos DB. The event page is exactly one document.
+- **Why Cosmos DB for the read model?** A **point read** fetches one document by its ID and partition key. It is the cheapest and fastest operation in Cosmos DB. The event page is exactly one document.
   - The partition key is `/eventId`, so each event's page is in its own logical partition.
   - A logical partition can hold up to 20 GB and, in practice, 10,000 RU/s (request units per second, how Cosmos DB measures work).
   - One event page is a few kilobytes, so size is not a problem.

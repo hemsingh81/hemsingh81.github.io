@@ -69,7 +69,7 @@ The committee is reacting to a label, not to a support promise. Three facts are 
 
 - **Semantic Kernel 1.x is still supported.** The Semantic Kernel (SK) team wrote a post in October 2025. It promises to support SK v1.x while many developers use it. That is for at least one year after Agent Framework is generally available. It promises fixes for critical bugs and security issues. Most new features go to Agent Framework. Agent Framework 1.0 shipped for .NET and Python on 3 April 2026. So support runs until at least about April 2027. That date is my own estimate. Microsoft has not published an end date.
 - **End of life looks different.** The AutoGen repository is archived. Its README says Microsoft provides no bug fixes or security fixes. That is the state the committee fears, and SK is not in it.
-- **The real risk is the planners.** (A planner is an old SK part that plans which steps to run.) Learn says the Stepwise and Handlebars planners were deprecated. They were removed from the SK packages and are not supported in any language. An assistant (copilot) that still runs a planner is stuck on an old package. It already gets no fixes.
+- **The real risk is the planners.** (A planner is an old SK part that plans which steps to run.) Learn says the Stepwise and Handlebars planners were deprecated. They were removed from the SK packages and are not supported in any language. An assistant (copilot) may still run a planner. Then it is stuck on an old package. It already gets no fixes.
 
 So the risk is different for each assistant. Rewriting all 14 in one quarter adds more risk than it removes.
 
@@ -585,7 +585,7 @@ The differences between these three lists are your findings.
 3. **Make tools a contract: MCP behind API Management.** High-risk actions become MCP tools that are available only through APIM (API Management). APIM can turn a REST API into an MCP server, or sit in front of an existing one. It can check Entra JWTs (signed tokens). Learn notes that policies apply to all tools in an MCP server. So put `send_email` in its own MCP server with its own allow-list of agent identities. Register servers in API Center. Then remove direct mail permissions from every agent identity. Also block mail endpoints at the outbound firewall of the agent subnets.
 4. **Put one AI gateway in front of every model.** APIM applies the shared baseline once: `llm-content-safety` with Prompt Shields, token limits and logging. Teams may keep their own filters as extras, not as replacements. The routing patterns from [Q315](#sa-m07/h-q315-retry-after-keeps-the-ptu-backend-tripped) to [Q318](#sa-m07/h-q318-stored-responses-break-round-robin-follow-up-turns) work the same here.
 5. **Make telemetry a contract: the OpenTelemetry GenAI conventions** (standard names for AI traces). Agent Framework creates `invoke_agent`, `chat` and `execute_tool` spans with `gen_ai.agent.id`. Other frameworks need added tracing code or a thin adapter. The conventions are still experimental, so fix the version. Agent Framework follows `OTEL_SEMCONV_STABILITY_OPT_IN`.
-6. **Move new work over, but do not force old work to move.** Agent Framework 1.0 (GA, generally available, in April 2026 for .NET and Python) replaces Semantic Kernel and AutoGen, with migration guides. New agents start there. Semantic Kernel and AutoGen teams move on their normal release cycle. The LangGraph teams can stay, if they follow the three contracts.
+6. **Move new work over, but do not force old work to move.** Agent Framework 1.0 replaces Semantic Kernel and AutoGen, with migration guides. It was GA (generally available) in April 2026 for .NET and Python. New agents start there. Semantic Kernel and AutoGen teams move on their normal release cycle. The LangGraph teams can stay, if they follow the three contracts.
 7. **Add a guardrail.** A release check confirms that each agent is registered and has its own identity. It reaches tools only through the gateway, and sends correct spans.
 
 ```kusto
@@ -838,7 +838,7 @@ Metering sees a bill question and hands back. Each expert agent is told to handl
 
 Agent Framework's handoff pattern makes this easy to fall into:
 
-- **It is a mesh (everyone linked to everyone) with no central controller.** Learn says the receiving agent takes full ownership, and any agent can then hand off again. In Python, every agent can hand off to every other unless you limit it with `add_handoff`.
+- **It is a mesh (everyone linked to everyone) with no central controller.** Learn says the receiving agent takes full ownership. Any agent can then hand off again. In Python, every agent can hand off to every other unless you limit it with `add_handoff`.
 - **The reason is not passed on.** Handoffs are tool calls. Learn says tool content, including handoff calls, is not sent to the other agents. The receiver sees the user's words but not why it was called. So it makes the same unclear decision again.
 - **Nothing counts the moves.** In autonomous mode the default limit is 50 turns per agent. So the session timeout is the only thing that breaks the loop.
 
@@ -862,7 +862,7 @@ flowchart LR
 2. **No sideways handoffs.** Expert agents hand back only to the first-line (triage) agent or to the human bridge, never to each other. That turns ping-pong into a routing decision you can see.
 3. **One owner, with a tie-break rule.** Triage applies a written rule for questions about both. If the question is about the amount owed, billing owns it, even when a reading is involved. Billing then **consults** metering as an agent-as-tool (calls it like a tool). Learn's difference matters here. With agent-as-tools, the main agent stays responsible. With a handoff, it gives responsibility away.
 4. **Give every handoff a contract.** Write down what each expert needs before it starts. Metering, for example, needs a meter serial number and a disputed reading. A handoff must state the reason and which needs are met. Send this as a message, not only as a tool call, so the receiver sees it. Check the current rules for how context is shared. A receiver may refuse only with a reason, and that refusal goes back to triage.
-5. **A way to reach a person.** Route to a person when the customer asks, when they are clearly frustrated, when the switch limit is hit, or when a vulnerable customer flag is set. The person gets the summary, the list of owners and the chat record. So the customer does not repeat themselves.
+5. **A way to reach a person.** Route to a person when the customer asks, or when they are clearly frustrated. Do the same when the switch limit is hit, or a vulnerable customer flag is set. The person gets the summary, the list of owners and the chat record. So the customer does not repeat themselves.
 6. **Guardrails.** Add a test set of mixed-need questions. Release only if loop rate and handoffs per chat are acceptable. Alert on the loop rate live. Include a plan for traffic spikes with each price change launch.
 
 ```python
@@ -1118,7 +1118,7 @@ To find the gap, replay price talks in a test environment. Count the turns where
 **2. Production architectural fix**
 
 1. **Sign a master agreement first.** Chat never binds anyone. A contract is made only by a signed **firm offer** with a quote ID, plus a signed **acceptance** of that offer's hash (digital fingerprint). The agreement also sets how long offers are valid, an obvious error clause and how disputes use the logs. Legal writes it; you build to it.
-2. **Make the contract between agents a schema.** The offer is a versioned JSON document: `quote_id`, lane (route), equipment, currency, rate, surcharges, validity, terms version and the person or company who authorised it. Learn lists the `a2a` tool (protocol 1.0) as GA. But Foundry's incoming endpoint accepts text only. So send the offer as standard-form JSON text and check it when it arrives. Agent Framework's A2A hosting packages are still prerelease.
+2. **Make the contract between agents a schema.** The offer is a versioned JSON document. It has `quote_id`, lane (route), equipment, currency, rate, surcharges, validity, terms version and the person or company who authorised it. Learn lists the `a2a` tool (protocol 1.0) as GA. But Foundry's incoming endpoint accepts text only. So send the offer as standard-form JSON text and check it when it arrives. Agent Framework's A2A hosting packages are still prerelease.
 3. **Put authority outside the model.** A rule-based policy service checks every offer and acceptance. It checks the route's allowed rate range, a value limit per booking, approved carriers and currency. Only this service can ask Key Vault to sign, and the private key never leaves Key Vault. The agent can propose; it cannot sign.
 4. **Escalate above the limits.** Anything outside the range pauses safely until a commercial manager also signs, using the pattern in [Q365](#sa-m08/h-q365-durable-pause-and-resume-for-human-decisions).
 5. **Ask the same from carriers.** Their acceptance carries their signature over your offer hash, checked before booking. A carrier that cannot sign stays on EDI.
@@ -1183,7 +1183,7 @@ To prove it:
 **2. Production architectural fix**
 
 1. **Contain.** Fix the previous model version, or set `NoAutoUpgrade`. Learn warns that a `NoAutoUpgrade` deployment stops working at retirement. So give the fixed version an owner and an end date. Mark the affected answers again and give pupils their correct marks.
-2. **Remove the hidden link.** The marking agent receives a typed `GradingInput`: the question, the marking scheme version, the pupil's answer and the tutor's working, each in a named field. It never reads the chat record (see [Q360](#sa-m08/h-q360-seven-agents-re-reading-one-shared-transcript)). Then tool order cannot change the verdict.
+2. **Remove the hidden link.** The marking agent receives a typed `GradingInput`. It has the question, the marking scheme version, the pupil's answer and the tutor's working, each in a named field. It never reads the chat record (see [Q360](#sa-m08/h-q360-seven-agents-re-reading-one-shared-transcript)). Then tool order cannot change the verdict.
 3. **Build a golden set for each agent and for the whole system.** Include pupil answers labelled by teachers, both right and wrong. Include unusual but valid methods, and wording designed to trick. Store each one as a recorded trace, so a replay runs the same tool outputs.
 4. **Choose tests that match each question.** All the names below are from Learn's page on agent evaluators (scoring tools).
    - **Task level, rule-based:** does the marking agent agree with teachers' labels? Check the false negative rate first. This check would have caught the 7%.
@@ -1506,7 +1506,7 @@ partner = MCPTool(
 
 The MCP server acted like a postbox, not a guard. It broke two rules from the MCP authorisation specification:
 
-- **Audience checking.** (The audience is the app a token was made for.) Servers MUST check that access tokens were issued for them as the intended audience (RFC 8707). They must accept only tokens valid for their own resources. Entra's own advice says the same. An API must only accept tokens whose `aud` is one of its App ID URIs. It calls accepting another resource's token an example of the confused deputy problem (a trusted service tricked into acting for the wrong caller).
+- **Audience checking.** (The audience is the app a token was made for.) Servers MUST check that access tokens were issued for them as the intended audience (RFC 8707). They must accept only tokens valid for their own resources. Entra's own advice says the same. An API must only accept tokens whose `aud` is one of its App ID URIs. Entra calls accepting another resource's token an example of the confused deputy problem. That is a trusted service tricked into acting for the wrong caller.
 - **No token passthrough.** (Passthrough means forwarding the caller's token.) The specification says MCP servers MUST NOT accept or pass on any other tokens. Its security advice calls passthrough a clearly forbidden bad practice. It skips controls tied to the audience. It hides the MCP server's identity from later logs. It turns the server into a relay for anyone with a stolen token.
 
 There is also a second finding. An Entra access token has one `aud`. One token cannot be valid for three different APIs. So at least two of the later APIs must also be accepting tokens that were not made for them. The hole is in four services, not one.
@@ -1915,7 +1915,7 @@ Employer A controls that salary data. Her new role gives no right to it. This is
 There are three faults.
 
 - **The wrong owner of memory.** Memory should belong to the tenant membership (tenant, user), not to the person.
-- **The filter is in the wrong place.** If a tenant filter exists at all, it is probably built from a value that the model or the client sends. So nothing on the server enforces it.
+- **The filter is in the wrong place.** A tenant filter may exist. If so, it is probably built from a value that the model or the client sends. So nothing on the server enforces it.
 - **No limit on what is kept, and no life cycle.** Salary figures should never have become "memory". Leaving a tenant triggered nothing.
 
 To prove it:
@@ -2125,7 +2125,9 @@ To size each layer, label a sample of real turns: fixed fact, past event, or cur
 
 1. **Current session: Responses state.** Within one play session, link turns with `previous_response_id`. Or run `store=false` and hold the items yourself, as in [Q308](#sa-m07/h-q308-stateless-responses-calls-with-store-set-to-false). Turn on compaction with `context_management` for long sessions. Nothing here needs to live longer than the session.
 2. **Profile: one Cosmos DB document per player.** Use a container partitioned on `/playerId`. Store preferences, characters, progress flags, consent settings and a short "what we last talked about" note, each with an `asOf` timestamp. Reading one item by ID and partition key costs about 1 RU (Cosmos cost unit) for a 1 KB item. So load it once at the start of a session. Index only the fields you search.
-3. **Past events: a second container with built-in vector search.** At the end of a session, a background job (not the live turn) sums it up into three to five events. It creates an embedding (number form of the meaning) for each once. It writes them with the same `/playerId` partition key and an expiry time per item. Every recall search filters on `playerId`, so it searches only one player's few hundred vectors. Learn suggests `quantizedFlat` when searches stay in one partition and cover 50,000 vectors or fewer. Use `diskANN` only for features across many players.
+3. **Past events: a second container with built-in vector search.** At the end of a session, a background job (not the live turn) sums it up into three to five events. It creates an embedding (number form of the meaning) for each once. It writes them with the same `/playerId` partition key and an expiry time per item. Every recall search filters on `playerId`. So it searches only one player's few hundred vectors.
+
+Learn suggests `quantizedFlat` when searches stay in one partition and cover 50,000 vectors or fewer. Use `diskANN` only for features across many players.
 4. **Build the context for each turn:** the profile (always), the top three past events (only when the turn refers to the past), then the current session.
 5. **Guardrails.** Set a format for what may be written. Treat player text as untrusted before it becomes memory. Give "forget me" one path that deletes the player's partition in both containers. Alert on memory tokens per turn.
 
@@ -2317,7 +2319,7 @@ To prove it:
 1. **Stop the damage.** Learn's advice for false positives is to switch from block to annotate (only label it) and review the results. On a model deployment, the Foundry guardrail supports annotate only. With the separate API, your code decides. Keep blocking only on paths that can take actions.
 2. **Send the right fields.** Send the lawyer's own typed message as `userPrompt`. Send pasted or attached text as `documents`, and never send the system prompt. Put the system prompt in the `system` role, which Learn says also helps the model give it priority. The separate API takes a prompt of up to 10K characters and up to five documents totalling 10K characters. So long matters must be split into pieces (Q386 covers scanning at scale).
 3. **Skip trusted sources.** Learn suggests leaving trusted input sources out of document attack scanning. The firm's own precedent library and DMS (document system) templates are trusted. Documents from the other side are not.
-4. **Treat a detection as a risk signal, not a final verdict.** When something is detected, the request runs in a reduced mode: no tools, no outside actions, no access to other matters. The event is logged for security review. The lawyer gets an answer, not a wall.
+4. **Treat a detection as a risk signal, not a final verdict.** When something is detected, the request runs in a reduced mode. It has no tools, no outside actions and no access to other matters. The event is logged for security review. The lawyer gets an answer, not a wall.
 5. **Measure.** Build a labelled set of real questions and known attacks. Track the false positive rate per practice area and the share of attacks caught. Accept a settings change only if both pass.
 6. **Stop use of unapproved AI (shadow AI).** Tell lawyers what changed. Use your web filtering and DLP controls to block, or warn about, public chatbots for client data. Make the approved tool the faster choice.
 
@@ -2483,7 +2485,7 @@ The design treats the system prompt as a safe and the model as an approver. It i
 
 - **The prompt is not secret.** OWASP (a web security group) lists this as LLM07:2025 (System Prompt Leakage). It says the system prompt "should not be considered a secret, nor should it be used as a security control". Anything the model can read, a determined user can in the end get it to repeat. Role-play is one of the attack types Learn lists for Prompt Shields, but a filter only lowers the chance on each try.
 - **The key gives direct access.** With the key, a user can call the internal API without the agent at all. Treat it as stolen from the first time it was taken.
-- **The model decides fee removals (waivers).** The rules were in the prompt, so the model applied them, using facts the customer claimed ("I was charged because of your outage"). Once users knew the exact rules, they repeated the facts that qualify. The fourfold rise is not really a jailbreak problem. The problem is that permission is given by a part that believes what it reads.
+- **The model decides fee removals (waivers).** The rules were in the prompt, so the model applied them. It used facts the customer claimed ("I was charged because of your outage"). Once users knew the exact rules, they repeated the facts that qualify. The fourfold rise is not really a jailbreak problem. The problem is that permission is given by a part that believes what it reads.
 
 OWASP's point is that the leak matters because it shows these weaknesses. A leaked prompt in a sound design costs little.
 
@@ -2570,7 +2572,7 @@ Give each check one owner, at the layer that has the information it needs.
 | Groundedness | Agent, after the answer is generated | It has the sources ([Q389](#sa-m08/h-q389-replacing-english-only-groundedness-for-welsh-members)) |
 | Identity, token limits, metrics | APIM | Needs no chat context, and is shared |
 
-1. **Remove `llm-content-safety` from APIs that agents use.** If you keep it at all, put it on a separate product for teams that call the model directly without their own checks. Route by subscription, not by a header the caller can fake.
+1. **Remove `llm-content-safety` from APIs that agents use.** Some teams call the model directly without their own checks. If you keep it at all, put it on a separate product for those teams. Route by subscription, not by a header the caller can fake.
 2. **Cut delay.** Make one shields call per user turn, not two. Run it at the same time as retrieval. Do not run any tool or send any token until the result is in.
 3. **Make every block explainable.** Every layer returns the same error package (your own app format; the one below is an example). In a stream, the agent sends it as a final event before closing.
 
@@ -2670,7 +2672,7 @@ To prove it, list the account's approved app roles and Azure role assignments. C
 
 1. **Contain now.** Add logging in each app with agent name, user object ID and correlation ID on every outgoing call. That gives partial tracing within days. Remove permissions that the logs show nobody uses. Replace any client secret with a certificate or federated credential.
 2. **Give each agent its own identity.** Use Microsoft Entra Agent ID. A blueprint (template) holds sign-in credentials and policy. Each logical agent gets an agent identity. Learn says agents that are managed separately need their own identities; copies of one agent can share. Learn says every blueprint and agent identity must have a sponsor, the person responsible for it. Name a technical owner too. On Foundry, Learn says new agents get their own blueprint and identity when created. Elsewhere, back the blueprint with a managed identity as a federated credential, so no secret exists.
-3. **Act on behalf of the user when a person is behind the action.** An interactive agent receives the user's token and uses on-behalf-of to call Graph with **delegated** scopes (rights passed on by the user). Access is then only what both the agent and the user are allowed. On Foundry, an agent identity acting for the user is in preview and limited to listed tools, so check yours.
+3. **Act on behalf of the user when a person is behind the action.** An interactive agent receives the user's token. It uses on-behalf-of to call Graph with **delegated** scopes (rights passed on by the user). Access is then only what both the agent and the user are allowed. On Foundry, an agent identity acting for the user is in preview. It is limited to listed tools, so check yours.
 4. **Use app-only access only for agents that work alone, and keep it narrow.** Give rights on single resources. Give storage roles at container level, not account or subscription. For SharePoint, use `Sites.Selected` rather than access to all sites (check the current Graph permissions reference).
 5. **Keep a record file per agent.** List identity, sign-in flow, scopes and sponsor in source control, and review it like code. Sponsors confirm it every 6 to 12 months through access reviews, as Learn suggests.
 6. **Log identity from start to end.** Entra sign-in logs show which agent identity got a token for which resource, and for which user when delegated. Put agent and user IDs on every trace span too.
@@ -2735,7 +2737,7 @@ To prove it:
    - **Approve automatically:** inside an open purchase order or long-term contract, a known supplier, unchanged bank details, an amount inside the usual range, and budget available. No person sees these, but a sample is audited later.
    - **Reject automatically:** no budget code, a supplier not on the approved list, or orders split to stay just under the limit. A broken policy needs no opinion.
    - **Person reviews:** everything else: tens a day, not 300.
-3. **Design the card around differences.** Show what is unusual: new supplier, bank details changed (with date and by whom), amount compared with this supplier's 12-month middle value (median), delivery address not a known site, requester not on the project. Use business words, not JSON. For a high-risk flag, the approver confirms the exact check done ("called the supplier back"), not just Approve.
+3. **Design the card around differences.** Show what is unusual. Show a new supplier, or changed bank details (with date and by whom). Compare the amount with this supplier's 12-month middle value (median). Flag a delivery address that is not a known site, or a requester not on the project. Use business words, not JSON. For a high-risk flag, the approver confirms the exact check done ("called the supplier back"), not just Approve.
 4. **Separate duties outside the agent.**
    - The person who asks cannot approve their own order.
    - Whoever changed a supplier's bank details cannot approve payments to that supplier.
@@ -3104,19 +3106,19 @@ At high effort, most of the bill is often reasoning (thinking) tokens. They are 
 
 Two facts shape the options:
 
-- **Model router does not send to gpt-6.2-sol today.** (The router picks a model for each prompt.) Learn's model list for version `2025-11-18` (as of 18 November 2026) includes gpt-6.1-sol and gpt-6-sol, but not gpt-6.2-sol. Cost mode would move every step off your current model.
-- **Learn itself names legal review as a good fit for Quality mode, not Cost mode.** Cost mode considers a wider range of quality (Learn's example is 5–6%) and picks the cheapest model in it. A 5% drop on a question of legal privilege or time limits is not "without losing quality".
+- **Model router does not send to gpt-6.2-sol today.** (The router picks a model for each prompt.) Look at Learn's model list for version `2025-11-18` (as of 18 November 2026). It includes gpt-6.1-sol and gpt-6-sol, but not gpt-6.2-sol. Cost mode would move every step off your current model.
+- **Learn itself names legal review as a good fit for Quality mode, not Cost mode.** Cost mode considers a wider range of quality (Learn's example is 5–6%). It picks the cheapest model in that range. Think of a question on legal privilege or time limits. A 5% drop there is not "without losing quality".
 
 To prove where the money goes, tag every model span with the step name. Then add up input, cached and reasoning tokens per step (`output_tokens_details.reasoning_tokens` in Responses usage; shape only). Rank steps by share of cost and by how much legal judgement each needs.
 
 **2. Production architectural fix**
 
-1. **Build the measuring stick first.** Collect a golden set of about 300 real matters with names removed (illustrative size). Lawyers label the answers for each step: the correct matter type, the extracted clauses, and for drafts a score against a marking guide plus a list of serious errors. Check the AI judge against the lawyers' labels before you trust it, as in [Q347](#sa-m07/h-q347-judge-swap-moves-groundedness-eleven-points).
+1. **Build the measuring stick first.** Collect a golden set of about 300 real matters with names removed (illustrative size). Lawyers label the answers for each step. They label the correct matter type and the extracted clauses. For drafts, they give a score against a marking guide plus a list of serious errors. Before you trust the AI judge, check it against the lawyers' labels, as in [Q347](#sa-m07/h-q347-judge-swap-moves-groundedness-eleven-points).
 2. **Remove model calls you do not need.** Formatting, date calculations and case law lookups become code.
 3. **Set levels by step.** Sorting and extraction go to a smaller GPT-5.6 deployment at `low` or `none` effort (GPT-5.6 models accept `none`; GPT-6 models do not). Use strict structured outputs for extraction. Drafting stays on gpt-6.2-sol. Test `medium` against `high` on the golden set. Learn says models already spend fewer tokens on easy tasks within one setting.
 4. **Make context smaller and stable.** Pass extracted clauses to the drafter, not whole document bundles. Put the fixed instructions and style guide first so prompt caching works. Clear cache breakpoints work on GPT-5.6 and later.
 5. **Move work that is not urgent off the live path.** Run overnight due diligence (checking) sweeps as background or batch jobs (check batch pricing and model support).
-6. **Use the router only where it fits.** For low-risk internal questions, a router deployment with a chosen set of models and Data Zone Standard keeps client data in its zone. Learn says Global Standard can process data in any geography where the chosen model is deployed. First compare it on your own prompts, using the single-model baselines on the Monitor tab.
+6. **Use the router only where it fits.** This means low-risk internal questions. There, a router deployment with a chosen set of models and Data Zone Standard keeps client data in its zone. Learn says Global Standard can process data in any geography where the chosen model is deployed. First compare the router on your own prompts, using the single-model baselines on the Monitor tab.
 
 ```python
 # Shape only: step policy read by the orchestrator

@@ -84,7 +84,7 @@ Aalo nearly broke Sangam.
 
 - A feed query read every post. It filled the four-core database at 20 requests per second.
 - An emergency index was built without `CONCURRENTLY`. It stopped the whole site for 44 seconds.
-- The team then fixed it properly: indexes built concurrently with a lock timeout, keyset cursors, pushes moved to Sidekiq (background jobs), and photos sent straight from object storage.
+- The team then fixed it properly. They built indexes concurrently with a lock timeout and used keyset cursors. They moved pushes to Sidekiq (background jobs), and sent photos straight from object storage.
 
 Then Kalyani announced big news. **Utsav Bangla**, a festival network of 38 colleges across West Bengal, Odisha and Assam, had chosen Sangam as its official app. They expected 150,000 signups in two weeks.
 

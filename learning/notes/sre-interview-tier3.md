@@ -46,7 +46,7 @@ A senior SRE knows how to build the dashboard, write the alert and run the query
 
 Sharad Gharpure, PulsePay's CTO, interviews every principal candidate himself, and says it like this:
 
-> **Sharad:** "I don't need someone who can recite the burn-rate table. I need someone who can tell me, in the first five minutes of a bad night, where to look, and who can tell the board next morning why it won't happen again."
+> **Sharad:** "I don't need someone who can recite the burn-rate table. I need someone who can tell me where to look, in the first five minutes of a bad night. The same person must tell the board next morning why it won't happen again."
 
 | Lens | Senior answer | Principal answer |
 |---|---|---|
@@ -77,8 +77,8 @@ flowchart TB
 
 Interviewers at this level usually look for four things:
 
-1. **Speed to the signal:** in fault-finding questions, do you split up latency, check for full queues and look at recent changes in the first two minutes, or do you wander through dashboards?
-2. **Detail when asked:** when pushed, can you write the KQL, name the Collector processor, or explain why waiting on a lock does not show in DTU (database load units)?
+1. **Speed to the signal:** this is for fault-finding questions. Do you split up latency, check for full queues and look at recent changes in the first two minutes? Or do you wander through dashboards?
+2. **Detail when asked:** when pushed, can you write the KQL or name the Collector processor? Can you explain why waiting on a lock does not show in DTU (database load units)?
 3. **Cost and risk:** do you put a price on telemetry, chaos and spare systems, and say what you would choose not to do?
 4. **Effect on the organisation:** do your answers change how teams behave, or only how one dashboard looks?
 
@@ -94,8 +94,8 @@ Each question below has a **Short answer**, a **Full answer** with PulsePay diag
 
 **Short answer:** Separate **where data is kept** from **where you view it**.
 
-- Keep raw telemetry (logs, traces, Prometheus metrics) in the residency zone where it is created: one Log Analytics workspace and one Azure Monitor workspace per zone, with workspace-based Application Insights per zone and environment.
-- Build the single view on top with queries across workspaces, one Grafana instance with a data source for each workspace, and a small set of **summarised SLO metrics without personal data** that may be sent to one central place.
+- Keep raw telemetry (logs, traces, Prometheus metrics) in the residency zone where it is created. Use one Log Analytics workspace and one Azure Monitor workspace per zone, with workspace-based Application Insights per zone and environment.
+- Build the single view on top with queries across workspaces. Use one Grafana instance with a data source for each workspace. Add a small set of **summarised SLO metrics without personal data** that may be sent to one central place.
 - Run alerts close to the data, in each zone.
 - Design for losing a region: telemetry for UK South must not depend only on UK South.
 
@@ -145,7 +145,7 @@ Main design choices:
 
 - **Collector gateways in each region.** Every region has its own OTel Collector gateway layer, so the services of one region never depend on another region's Collector. Each gateway sends to the workspace of its zone. The DR region's gateway runs ready at small size, so it can take over when traffic moves.
 - **Application Insights per zone and environment**, workspace-based (the classic resources are retired). So `checkout-api` in the UK and `checkout-api` in the EU are separate components, with `cloud.region` set as a resource attribute. Use the same `service.name` in both, so queries and dashboards are the same.
-- **Views across workspaces.** On-call engineers start in Grafana (`amg-pulsepay`, Standard tier; Essential is deprecated) with one data source per workspace, or in a workbook that combines both workspaces:
+- **Views across workspaces.** On-call engineers start in Grafana (`amg-pulsepay`, Standard tier; Essential is deprecated) with one data source per workspace. Or they start in a workbook that combines both workspaces:
 
 ```kusto
 union
@@ -167,13 +167,14 @@ union
   2. **The ability to see UK West's telemetry**, because UK West's gateway writes to a workspace that can still be reached.
   3. **Recent logs** for the incident. Log Analytics has a workspace replication (copy) feature for this. Check the current docs for its status, which tables and regions it supports, and how ingestion and queries switch over. Where it does not fit, send only the small, critical signals (SLO metrics, error logs) to a second workspace in the DR region as well.
 
-> **Watch out!** The classic mistake is to build a great DR plan for the application and forget that the Collector gateway, the workspace, Grafana and the alert rules are all in the main region. Your first region drill should ask: "what can we still see?"
+> **Watch out!** The classic mistake is to build a great DR plan for the application and forget something. The Collector gateway, the workspace, Grafana and the alert rules are all in the main region.
+> Your first region drill should ask: "what can we still see?"
 
 **What great candidates add:**
 - They treat the **residency boundary** as the unit, not the region, and explain why the DR region in a zone can write to that zone's workspace.
 - They keep **alert checks close to the data** and explain that alert queries across workspaces are slower, cost more and create a link between zones.
 - They mention that managed Prometheus stores data in the region of the Azure Monitor workspace, so the EU needs its own, and that Grafana can query several.
-- They work out the cost: a workspace per zone adds a small fixed cost, and sending only SLO metrics and error logs twice adds perhaps a few percent of ingestion (illustrative), not 100%.
+- They work out the cost. A workspace per zone adds a small fixed cost. Sending only SLO metrics and error logs twice adds perhaps a few percent of ingestion (illustrative), not 100%.
 
 **Red flags:**
 - "One central workspace, it's simpler." It is, until the DPO or the regulator asks.
@@ -182,9 +183,9 @@ union
 
 **Interviewer follow-up:** *Why not just send everything from both zones to one workspace in the EU? The EU is stricter, so UK data there is fine.*
 
-**Answer:** By law, it might be allowed to keep UK data in the EU (the UK and the EU have an adequacy arrangement, which treats each other's data protection as good enough, but check with the DPO, because such decisions can change).
+**Answer:** By law, it might be allowed to keep UK data in the EU. The UK and the EU have an adequacy arrangement. It treats each other's data protection as good enough. But check with the DPO, because such decisions can change.
 
-Technically, it makes UK operations depend on one EU region, adds delay between regions and network charges for every UK span, and means a West Europe outage blinds both zones at once. Residency is one reason to separate; limiting the effect of failures is the other.
+Technically, it makes UK operations depend on one EU region. It adds delay between regions and network charges for every UK span. A West Europe outage would blind both zones at once. Residency is one reason to separate; limiting the effect of failures is the other.
 
 I would keep the zones separate and combine only the view.
 
@@ -206,7 +207,8 @@ Any difference that is not an input value (workspace, region, limits scaled to t
 - the message's application properties over Service Bus;
 - span links where one message leads to several.
 
-Make sure the **sampling decision** is the same across regions (parent-based sampling everywhere, so a later region follows the earlier decision). Then **query by trace ID across workspaces**. A break in the middle is usually one of three things: a step that does not pass on context, a region that samples on its own, or a tail-sampling layer that saw only half the trace.
+Make sure the **sampling decision** is the same across regions. Use parent-based sampling everywhere, so a later region follows the earlier decision. Then **query by trace ID across workspaces**.
+A break in the middle is usually one of three things. A step does not pass on context, a region samples on its own, or a tail-sampling layer saw only half the trace.
 
 **Full answer:**
 
@@ -272,7 +274,7 @@ PulsePay's answer mixes both:
 
 - **Head sampling at the first service**, parent-based everywhere, at 10% for checkout. This gives complete, consistent traces for a known share.
 - **Tail sampling inside each region** to keep *extra* local spans for errors and slow requests, accepting that these may be partial traces. Mark them with an attribute (`sampling.reason = "tail-local"`) so nobody expects a complete trace.
-- **Pass a "keep" hint onwards** for interesting requests: when `checkout-api` sees a risky pattern (for example, a retry), it can set the sampled flag before it calls the next service, so the rest of the path is kept. This is head sampling with a smarter first decision, and it works across regions.
+- **Pass a "keep" hint onwards** for interesting requests. When `checkout-api` sees a risky pattern (for example, a retry), it can set the sampled flag before it calls the next service. Then the rest of the path is kept. This is head sampling with a smarter first decision, and it works across regions.
 
 **What great candidates add:**
 - They separate **keeping the same ID** (context passing) from **keeping all the data** (sampling), and find which one broke before they fix anything.
@@ -312,7 +314,7 @@ I would write down this analysis for the DPO instead of just stating it. I would
 - **completeness** (how much of what was sent arrived);
 - **alert path works** (would a page really reach a person).
 
-Measure each with **independent** signals: the Collector's own metrics, the arrival delay from `ingestion_time()`, a **synthetic canary trace** (a test request) whose arrival you check, and a **dead man's switch**: an alert that always fires as a heartbeat, watched by something outside the pipeline.
+Measure each with **independent** signals. Use the Collector's own metrics and the arrival delay from `ingestion_time()`. Use a **synthetic canary trace** (a test request) whose arrival you check. Use a **dead man's switch**: an alert that always fires as a heartbeat, watched by something outside the pipeline.
 
 **Full answer:**
 
@@ -436,7 +438,7 @@ Deleting a person's data from logs (erasure requests) is painful, so design so t
 
 **Full answer:**
 
-Personal data gets into telemetry in ordinary ways: a URL with an email address in the query part, an exception message that includes a cardholder name, a log line that writes a whole request body, a `user.id` attribute that is really an email, a client IP address.
+Personal data gets into telemetry in ordinary ways. Examples: a URL with an email address in the query part, or an exception message that includes a cardholder name. Also a log line that writes a whole request body, a `user.id` attribute that is really an email, or a client IP address.
 
 Payments adds card data rules: full card numbers must never appear in logs at all.
 
@@ -506,11 +508,11 @@ source
 
 DCR transformations support only part of KQL, and multi-stage transformations are in preview. Check the docs for which tables and operators are supported.
 
-**4. In storage.** A workspace for each residency zone (Q39). Access by role: most engineers get access to the data of their own services; only a small group can query the raw `AppTraces` table where log text is kept.
+**4. In storage.** Use a workspace for each residency zone (Q39). Give access by role. Most engineers get access to the data of their own services. Only a small group can query the raw `AppTraces` table where log text is kept.
 
 How long data is kept is set per table: detailed logs for a short time, SLO metrics for a long time.
 
-**Erasure requests.** Log Analytics has a purge API to remove data about a person, but it is slow, heavy and meant for exceptional cases; check the current docs for its limits. If your design depends on purging telemetry often, the design has failed.
+**Erasure requests.** Log Analytics has a purge API to remove data about a person. But it is slow, heavy and meant for exceptional cases. Check the current docs for its limits. If your design depends on purging telemetry often, the design has failed.
 
 Stand-in IDs help: the link from the token to the person is in the application's database, where deleting is normal. Once the link is gone, the telemetry no longer identifies anyone.
 
@@ -529,7 +531,8 @@ The wider system design for residency and sovereignty (which laws apply to data)
 
 **Interviewer follow-up:** *An engineer needs a merchant's raw logs to debug a production issue, and the merchant is in the EU. The engineer is in the UK. What's the process?*
 
-**Answer:** If the merchant's support case allows an investigation, the engineer asks for time-limited access to the EU workspace through privileged access management (controlled special access), with the case number as the reason. Access is to the data of that workspace through the query tool, so the data stays stored in the EU.
+**Answer:** The merchant's support case may allow an investigation. Then the engineer asks for time-limited access to the EU workspace through privileged access management (controlled special access). The case number is the reason.
+Access is to the data of that workspace through the query tool. So the data stays stored in the EU.
 
 Queries are recorded. If the investigation needs data copied out, that is a separate, approved step. Most of the time, the cleaned telemetry with stand-in IDs is enough, and nobody needs raw access.
 
@@ -540,7 +543,7 @@ Queries are recorded. If the investigation needs data copied out, that is a sepa
 1. A shared logging library with typed fields, so there is no natural place to put a card number.
 2. A code analysis rule and a unit test helper that fails when a test's log output matches a card pattern.
 3. The Collector's masking as a safety net.
-4. A scheduled KQL query in each workspace that searches recent logs for card number patterns that pass a Luhn check (the check digit test for card numbers), and pages security if it finds one.
+4. A scheduled KQL query in each workspace. It searches recent logs for card number patterns that pass a Luhn check (the check digit test for card numbers). It pages security if it finds one.
 
 The last one detects, it does not prevent. But it turns a silent leak into an incident with an owner.
 
@@ -584,7 +587,7 @@ timeline
 
 **Where experiments come from.** A good list has three sources:
 
-1. **Postmortems.** Every SEV1 or SEV2 postmortem asks: "what experiment would have found this first, and what experiment proves our fix?" The stopped payout worker that Anjali found in month 8 became an experiment within a week.
+1. **Postmortems.** Every SEV1 or SEV2 postmortem asks: "what experiment would have found this first, and what experiment proves our fix?" Anjali found the stopped payout worker in month 8. It became an experiment within a week.
 2. **The dependency map.** For each tier-1 (most important) service, list every dependency it waits for and ask "what happens when it is slow? down? returning errors?" This is in fact a failure mode and effects analysis (FMEA).
 3. **Untested claims.** Architecture documents are full of them: "zone-redundant", "retries with backoff", "falls back to cache". Each one is a hypothesis (an idea to test).
 
@@ -637,11 +640,12 @@ There, faults are added at dependencies and inside the app behind feature flags.
 
 **Answer:** First, make it cheap: the SRE team writes the first experiment with them and runs it in staging, and the cost to the team is one hour. Second, make it useful: choose the experiment from their own last incident or their own resilience claim.
 
-Third, make it part of the rules for being ready for production: a tier-1 service must have passing experiments for its critical dependencies, in the same way it must have an SLO. If they still refuse, that is a decision for their director to accept the risk, written down with the risk named, not a fight between SRE and the team.
+Third, make it part of the rules for being ready for production. A tier-1 service must have passing experiments for its critical dependencies, in the same way it must have an SLO.
+If they still refuse, their director can decide to accept the risk. It is written down with the risk named. It is not a fight between SRE and the team.
 
 **Interviewer follow-up:** *How do you stop chaos experiments from becoming the cause of incidents?*
 
-**Answer:** Small blast radius, short runs, an automatic stop tested before use, an error budget check, no experiments at busy times or during incidents, and the incident commander's right to stop them. And be honest: sometimes an experiment will affect customers.
+**Answer:** Use a small blast radius, short runs, and an automatic stop tested before use. Check the error budget. Run no experiments at busy times or during incidents. The incident commander has the right to stop them. And be honest: sometimes an experiment will affect customers.
 
 Then it gets a postmortem like any other incident, and the question is whether the safety controls worked. If the stop fired in 90 seconds and 200 checkouts failed, that is a cheap lesson. If it did not fire, that is the most important finding of the quarter.
 
@@ -657,13 +661,14 @@ Then it gets a postmortem like any other incident, and the question is whether t
 - a communication plan and incident command roles;
 - a strict order: prepare the DR region, move the data with planned failovers (no data loss), move traffic at Front Door, then messaging.
 
-Watch the SLIs that users feel from **both** regions and from outside Azure, plus replication and telemetry. Measure success as the achieved RTO (recovery time) and RPO (data loss) against targets, whether the runbook was correct, and whether you could still see everything during the move.
+Watch the SLIs that users feel from **both** regions and from outside Azure. Also watch replication and telemetry. Measure success as the achieved RTO (recovery time) and RPO (data loss) against targets. Also check whether the runbook was correct, and whether you could still see everything during the move.
 
 Then move back (fail back), which is its own drill.
 
 **Full answer:**
 
-The application design (active-passive with a ready standby, SQL failover groups, Cosmos DB in several regions, Front Door origin groups) is covered in the Azure track's [BCDR chapter](#az-bcdr) and the System Design track's [DR drills and game days](#sd-multi-region/h-dr-drills-and-game-days).
+The Azure track's [BCDR chapter](#az-bcdr) covers the application design (active-passive with a ready standby, SQL failover groups, Cosmos DB in several regions, Front Door origin groups).
+So does the System Design track's [DR drills and game days](#sd-multi-region/h-dr-drills-and-game-days).
 
 The SRE questions are: is it safe to run, can you see it, and did it meet the targets?
 
@@ -761,8 +766,8 @@ In OpenTelemetry, the region is a resource attribute. Where it appears in the Ap
 The drill report is a postmortem, with the same template and action time limits.
 
 **What great candidates add:**
-- They do the first drill at low traffic, then **at normal traffic**, because a drill at 06:00 on Sunday does not prove that UK West can handle Friday evening.
-- They separate **planned** failover (no data loss, needs both regions working) from **forced** failover (the real disaster, data loss possible), and practise the forced one on a copy that is not production.
+- They do the first drill at low traffic, then **at normal traffic**. A drill at 06:00 on Sunday does not prove that UK West can handle Friday evening.
+- They separate two kinds of failover. **Planned** failover has no data loss and needs both regions working. **Forced** failover is the real disaster, with data loss possible. They practise the forced one on a copy that is not production.
 - They measure **failback** separately; many teams can fail over and then struggle for days to get back.
 - They check hidden dependencies on one region: Key Vault, container registry, DNS zones, identity and the CI/CD system.
 
@@ -773,15 +778,15 @@ The drill report is a postmortem, with the same template and action time limits.
 
 **Interviewer follow-up:** *Halfway through, UK West checkout p99 is 1.4 s and climbing. Abort or continue?*
 
-**Answer:** The stop conditions were written before the drill, so I would follow them. If the rule is "p99 above 2 s for 2 minutes, or success below 99.5%", then 1.4 s and rising means watch closely and get ready to roll back, not stop yet.
+**Answer:** The stop conditions were written before the drill, so I would follow them. Say the rule is "p99 above 2 s for 2 minutes, or success below 99.5%". Then 1.4 s and rising means watch closely and get ready to roll back, not stop yet.
 
-I would look for the reason: UK West pods may still be scaling up (empty caches, Redis warming up, a slow autoscaler), or apps may still be calling a dependency in UK South. If it is warming up, it should level out in minutes.
+I would look for the reason. UK West pods may still be scaling up (empty caches, Redis warming up, a slow autoscaler). Or apps may still be calling a dependency in UK South. If it is warming up, it should level out in minutes.
 
 If it is a dependency in another region, that is a finding, and I would fail back rather than leave customers on a slow path. In both cases, the scribe records it.
 
 **Interviewer follow-up:** *Leadership asks why you'd risk a drill at all. "If it breaks, we've caused an outage."*
 
-**Answer:** Because the outage will come anyway. The question is whether it happens at 06:00 on a Sunday with everyone ready and a rollback plan, or at 18:00 on a Friday during a real regional incident when nobody has done it before.
+**Answer:** Because the outage will come anyway. It can happen at 06:00 on a Sunday with everyone ready and a rollback plan. Or it can happen at 18:00 on a Friday during a real regional incident when nobody has done it before.
 
 An untested DR plan has an unknown RTO. The regulator and the board will ask for proof that it works, and a drill report is that proof. I would also show the risk: at Sunday traffic, the worst case is a few minutes of failed checkouts, well inside the month's error budget.
 
@@ -834,7 +839,8 @@ New chain: 0.9995 × 0.9995 × 0.999999 × 0.9999 ≈ **99.89%**. It is closer, 
 
 The maths tells you where the work is. (Assuming independent failures is optimistic: two card networks can share a cause of failure, such as your own outgoing network. The maths is in the Azure track's [composite SLA section](#az-bcdr/h-composite-slas-the-maths-every-architect-must-do-by-hand).)
 
-**Dependency SLOs, measured from the caller.** `fraud-svc` can report 99.99% success for its own requests while `checkout-api` sees timeouts, because the time is lost in the network, in DNS or in a connection pool. So every internal dependency SLO is measured on `AppDependencies` from the caller's side, and it is stricter than the caller's own SLO.
+**Dependency SLOs, measured from the caller.** `fraud-svc` can report 99.99% success for its own requests while `checkout-api` sees timeouts. The time is lost in the network, in DNS or in a connection pool.
+So every internal dependency SLO is measured on `AppDependencies` from the caller's side. It is stricter than the caller's own SLO.
 
 **Degraded-mode SLOs.** For soft dependencies, the question is not "is `fraud-svc` up?" but "does checkout behave well when it is not?". PulsePay writes:
 
@@ -885,7 +891,7 @@ The error budget policy can say: budget used by a named outside cause leads to w
 
 **Interviewer follow-up:** *Two dependencies both claim 99.99%. Checkout still misses its SLO. Where do you look?*
 
-**Answer:** At the gap between what the dependencies report and what checkout sees: timeouts on the caller side, waiting for a connection pool, DNS, retries that multiply the delay, and a dependency that returns success with a wrong or late answer.
+**Answer:** At the gap between what the dependencies report and what checkout sees. Look for timeouts on the caller side, waiting for a connection pool, DNS and retries that multiply the delay. Also a dependency that returns success with a wrong or late answer.
 
 The query that assigns budget, run on client-side spans, usually shows it. I would also check whether checkout's SLI counts something that the dependencies do not, such as requests rejected at the edge.
 
@@ -901,7 +907,7 @@ The query that assigns budget, run on client-side spans, usually shows it. I wou
 - Weight them by how **critical** the service is.
 - Publish the trend, not a ranking of teams.
 
-To stop cheating, measure results as well as practices (SLO met, repeat incidents, failed hypotheses fixed), require evidence for every tick, and never link the score to a person's performance review.
+To stop cheating, measure results as well as practices (SLO met, repeat incidents, failed hypotheses fixed). Require evidence for every tick. Never link the score to a person's performance review.
 
 **Full answer:**
 
@@ -942,9 +948,10 @@ quadrantChart
   reporting-svc: [0.8, 0.15]
 ```
 
-The four-box chart (quadrant) is the real result of the scorecard. It tells Sharad where the next quarter's reliability work goes: `payout-worker` and `merchant-api` in the top left, and maybe less work on `reporting-svc`, which is better protected than it needs to be.
+The four-box chart (quadrant) is the real result of the scorecard. It tells Sharad where the next quarter's reliability work goes. That is `payout-worker` and `merchant-api` in the top left. Maybe less work goes on `reporting-svc`, which is better protected than it needs to be.
 
-**Cheating, and how to stop it.** Goodhart's law applies: when a measure becomes a target, it stops being a good measure. Common tricks: a runbook that is only one empty line; a chaos experiment that kills one pod of a service with 40 replicas and is called "dependency tested"; an SLO so easy that it is always met. The answers:
+**Cheating, and how to stop it.** Goodhart's law applies: when a measure becomes a target, it stops being a good measure.
+Common tricks: a runbook that is only one empty line. A chaos experiment that kills one pod of a service with 40 replicas and is called "dependency tested". An SLO so easy that it is always met. The answers:
 
 - **Proof, not claims.** Every tick links to the real item. The SRE team reviews a sample of ticks each quarter.
 - **Result criteria** sit next to practice criteria. A service that ticks every practice box and still misses its SLO becomes visible.
@@ -970,9 +977,9 @@ If they relate to ticked criteria, the evidence needs checking. And the result r
 
 **Interviewer follow-up:** *How do you get 40 teams to care?*
 
-**Answer:** Make it useful to the teams before it is useful to leaders. Each team gets its own view with the next two actions that would improve its score the most, linked to templates and examples (an SLO file, an alert module, an experiment card).
+**Answer:** Make it useful to the teams before it is useful to leaders. Each team gets its own view. It shows the next two actions that would improve its score the most. These link to templates and examples (an SLO file, an alert module, an experiment card).
 
-The platform makes the common criteria cheap: the Helm chart includes a PDB and topology spread by default, and the alert module creates burn-rate alerts from the SLO file. When a criterion costs one pull request and not a project, teams do it.
+The platform makes the common criteria cheap. The Helm chart includes a PDB and topology spread by default. The alert module creates burn-rate alerts from the SLO file. When a criterion costs one pull request and not a project, teams do it.
 
 ---
 
@@ -1190,18 +1197,18 @@ AppMetrics
 - They say "waiting, not working" in the first sentence, and mention **Little's law** and **USE** (how busy compared with how much is waiting).
 - They reduce the harm before they finish diagnosing: remove the bad pod, turn off the feature flag, roll back the last change. They check the **recent changes** panel first, because most incidents come after a change.
 - They know a 0% error rate often means **long timeouts**: a 30-second timeout hides a 10-second wait.
-- They name the trap in trace views: a span can look healthy while it holds a resource (a lock, a connection, a semaphore) that makes **other** requests slow. The slow trace is not always the guilty one.
+- They name the trap in trace views. A span can look healthy while it holds a resource (a lock, a connection, a semaphore) that makes **other** requests slow. The slow trace is not always the guilty one.
 - They know Azure SQL DTU does not show lock waits, and use DMVs (the database's live status views) or Query Store wait statistics.
 
 **Red flags:**
-- "Scale out." More pods mean more requests at once competing for the same lock and more connections to the same database; it can make a lock or pool problem worse.
+- "Scale out." More pods mean more requests at once competing for the same lock. They also mean more connections to the same database. It can make a lock or pool problem worse.
 - Spending the five minutes on CPU, memory and garbage collection (GC) dashboards.
 - Only looking at average latency, or at a single slow trace without comparing it with fast ones.
 - Not knowing what's in a span: "the trace shows the SQL call is slow, so the database is slow."
 
 **Interviewer follow-up:** *There is no gap and no slow child. The server span of `payments-svc` itself is slow, but the client span in `checkout-api` that calls it is 600 ms slower still. Where is the time?*
 
-**Answer:** Between the end of the client span in `checkout-api` and the start of the server span in `payments-svc`: the network, setting up the connection, a proxy, or the server's own queue before the handler runs. Possible causes:
+**Answer:** The time is between the end of the client span in `checkout-api` and the start of the server span in `payments-svc`. This covers the network, setting up the connection, a proxy, or the server's own queue before the handler runs. Possible causes:
 
 - the client's HTTP connection pool (time waiting for a free connection);
 - DNS on new connections;
@@ -1221,7 +1228,7 @@ The gap analysis uses ratios inside each trace, so sampling does not distort it.
 
 **Interviewer follow-up:** *How would you catch this kind of problem before it breaks the SLO?*
 
-**Answer:** Measure waiting, not only how busy things are: pool wait time, thread pool queue length, lock waits from Query Store, HTTP client queue time, each with an alert on lasting growth. Add a code review rule and an automatic check against calls to other services inside database transactions.
+**Answer:** Measure waiting, not only how busy things are. Measure pool wait time, thread pool queue length, lock waits from Query Store and HTTP client queue time. Give each an alert on lasting growth. Add a code review rule and an automatic check against calls to other services inside database transactions.
 
 And add a chaos experiment that adds delay to `fraud-svc` while a load test sends heavy traffic for one merchant. That would have reproduced this exact incident in staging.
 
@@ -1247,7 +1254,8 @@ Do the maths first. This is what the interviewer is testing:
 
 - Overall failure ratio = slice share × slice failure ratio = 0.05 × 0.02 = **0.001**.
 - Burn rate = observed failure ratio ÷ budget ratio = 0.001 ÷ 0.001 = **1**.
-- From the multi-window table for a 99.9% SLO: page at burn rate 14.4 (1 h and 5 m) or 6 (6 h and 30 m); ticket at burn rate 1 (3 d and 6 h). So the leak uses about 10% of the monthly budget in 3 days and creates one ticket. That is what happened to PulsePay in month 3: the ticket went into a queue during the weeks when Anjali was tired of alerts.
+- From the multi-window table for a 99.9% SLO: page at burn rate 14.4 (1 h and 5 m) or 6 (6 h and 30 m). Ticket at burn rate 1 (3 d and 6 h). So the leak uses about 10% of the monthly budget in 3 days and creates one ticket.
+  That is what happened to PulsePay in month 3. The ticket went into a queue during the weeks when Anjali was tired of alerts.
 
 ```mermaid
 flowchart LR
@@ -1292,7 +1300,7 @@ AppRequests
 
 In PulsePay's case, the pattern was one card scheme through one acquirer. The acquirer had changed a certificate, and an intermediate certificate in PulsePay's list of trusted certificates was out of date on some pods. The `ResultCode` was a general 502 from `payments-svc`, so nobody noticed a new type of error.
 
-**The design fix.** Have SLIs for the slices that matter to the business: each card scheme, each acquirer, each region, and the top merchants (by tier, not by single ID, to keep cardinality limited). Each gets a burn-rate alert with **its own** budget.
+**The design fix.** Have SLIs for the slices that matter to the business. These are each card scheme, each acquirer, each region, and the top merchants (by tier, not by single ID, to keep cardinality limited). Each gets a burn-rate alert with **its own** budget.
 
 Then 2% failure in a 5% slice is a burn rate of 20 for that slice: a page within minutes. Keep the number of slices small (about a dozen, not thousands), or you are back to 400 alerts a night.
 
@@ -1309,7 +1317,7 @@ Then 2% failure in a 5% slice is a burn rate of 20 for that slice: a page within
 
 **Interviewer follow-up:** *Same question, but the slow leak is memory: `fraud-svc` pods are restarted by OOM kills every 26 hours. Nobody noticed. How do you find and prove it?*
 
-**Answer:** Restarts hide leaks, because every restart resets the chart. I would look at the number of container restarts with reason `OOMKilled` for each deployment, and at the memory in use (working set) of each pod over a week.
+**Answer:** Restarts hide leaks, because every restart resets the chart. I would look at the number of container restarts with reason `OOMKilled` for each deployment. I would also look at the memory in use (working set) of each pod over a week.
 
 A pattern like saw teeth, rising and then dropping at each restart, is the sign. `series_decompose_anomalies` with the `linefit` trend, or `series_fit_line` on each pod's memory between restarts, gives the leak speed in MB per hour.
 
@@ -1352,7 +1360,8 @@ flowchart LR
   X --> Y["= about 138 million<br/>series, from one label"]
 ```
 
-PulsePay's `MerchantId` label in week 1 was exactly this: about 3.8 million active series instead of 54,000, and a checkout panel whose queries timed out and showed "No data" for two weeks. In a Prometheus you host yourself, it can also appear as memory growth until the server is OOM-killed and restarts into a long replay of its write-ahead log (WAL).
+PulsePay's `MerchantId` label in week 1 was exactly this. It gave about 3.8 million active series instead of 54,000. A checkout panel's queries timed out and showed "No data" for two weeks.
+In a Prometheus you host yourself, it can also appear as memory growth. The server is then OOM-killed and restarts into a long replay of its write-ahead log (WAL).
 
 With **Azure Monitor managed service for Prometheus** (`amw-pulsepay`), the managed back end does not crash. But it has ingestion limits per Azure Monitor workspace (active time series and events per minute; check the current docs for default limits and how to raise them).
 
@@ -1444,13 +1453,14 @@ Questions about single merchants go to logs and traces, or to exemplars that lin
 
 **Interviewer follow-up:** *Product genuinely needs per-merchant success rates for the top 500 merchants. How do you give it to them?*
 
-**Answer:** Keep cardinality limited. Put a `merchant_tier` label (4 values: enterprise, large, standard, trial) on the metric. Add a **recording** job that calculates success for each of the top 500 merchants from logs (`AppRequests` summarised by merchant every 5 minutes, into a small custom table or a Grafana panel that uses KQL).
+**Answer:** Keep cardinality limited. Put a `merchant_tier` label on the metric, with 4 values: enterprise, large, standard, trial.
+Add a **recording** job that calculates success for each of the top 500 merchants from logs. It summarises `AppRequests` by merchant every 5 minutes, into a small custom table or a Grafana panel that uses KQL.
 
 That is 500 rows per period, not 500 × routes × status × pods series. If they need it in Prometheus, a separate metric with only `merchant_id` and `outcome` labels for a fixed list of 500 merchants is acceptable: about 1,000 series.
 
 **Interviewer follow-up:** *How do you know the next one is coming before it hits the limit?*
 
-**Answer:** Alert on how fast the active series of each job change, not only on the total: a job whose series count doubles in an hour is suspicious, whatever the number. And the CI check catches most cases before release.
+**Answer:** Alert on how fast the active series of each job change, not only on the total. A job whose series count doubles in an hour is suspicious, whatever the number. And the CI check catches most cases before release.
 
 ---
 
@@ -1543,9 +1553,9 @@ The first caused missing child spans; the second caused missing first (root) spa
 
 **Interviewer follow-up:** *The Collector gateway shows no refused or dropped spans, but spans still go missing at peak. What else?*
 
-**Answer:** The loss may be before the gateway: the SDK's send queue in each pod is full (spans dropped inside the program, logged only in SDK diagnostics), node agents drop data before passing it on, or network policy or DNS problems between pods and the gateway.
+**Answer:** The loss may be before the gateway. The SDK's send queue in each pod may be full (spans dropped inside the program, logged only in SDK diagnostics). Node agents may drop data before passing it on. There may be network policy or DNS problems between pods and the gateway.
 
-I would compare the spans created (an SDK counter if there is one) with the spans received by the gateway for each pod, and check the queue size and timeout settings of the SDK exporter.
+I would compare the spans created (an SDK counter if there is one) with the spans received by the gateway for each pod. I would also check the queue size and timeout settings of the SDK exporter.
 
 **Interviewer follow-up:** *How do you prevent sampler drift across 40 services?*
 
@@ -1560,7 +1570,7 @@ I would compare the spans created (an SDK counter if there is one) with the span
 **Short answer:**
 
 - **Now:** the incident commander gives someone the job of **alert clean-up**. That person adds a time-limited block (suppression) for alerts that are known symptoms of the declared cause (limited by dependency and service, not "everything"). **SLO burn alerts and anything unrelated** keep coming, and the noise moves out of the incident channel.
-- **Afterwards:** page only on **symptoms** (SLO burn for each user journey), group alerts by incident, add **inhibition** so a "dependency is down" alert blocks its later symptoms, and set an alert budget for each team.
+- **Afterwards:** page only on **symptoms** (SLO burn for each user journey) and group alerts by incident. Add **inhibition** so a "dependency is down" alert blocks its later symptoms. Set an alert budget for each team.
 
 **Full answer:**
 
@@ -1652,7 +1662,7 @@ In Azure Monitor alerts, you get the same result by combining fewer alert rules 
 
 **Interviewer follow-up:** *The block hid a real second failure: Redis went down at 18:30 and nobody noticed until 19:00. What went wrong?*
 
-**Answer:** Either the block was too wide (it matched Redis alerts because of a loose name filter), or the Redis failure appeared only as cause alerts while the checkout SLO was already burning because of scheme B, so the burn alert did not look "new". Fixes:
+**Answer:** There are two likely reasons. The block may be too wide (it matched Redis alerts because of a loose name filter). Or the Redis failure appeared only as cause alerts while the checkout SLO was already burning because of scheme B. So the burn alert did not look "new". Fixes:
 
 - limit blocks by dependency label, not by name pattern;
 - review what is blocked every 30 minutes during the incident;
@@ -1674,7 +1684,7 @@ I would measure whether it reduces pages per incident without hiding real ones (
 
 > **The idea:** An SRE team should raise the standard for other teams, not take over running their services.
 
-**Short answer:** A small central SRE team that owns **reliability as a product**: the SLO framework, standards for the observability platform, the incident and postmortem process, and the checks for being ready for production. It works by a mix of **advising** and short periods **inside** service teams, plus a network of supporters ("champions") in teams.
+**Short answer:** A small central SRE team that owns **reliability as a product**. It owns the SLO framework, standards for the observability platform, the incident and postmortem process, and the checks for being ready for production. It works by a mix of **advising** and short periods **inside** service teams. It also has a network of supporters ("champions") in teams.
 
 Teams keep running their own services ("you build it, you run it"); SRE raises the lowest standard and handles the hardest problems.
 
@@ -1707,12 +1717,12 @@ flowchart TB
 
 **Year 1, in order:**
 
-1. **Months 1 to 3: stop the worst problems.** SLOs for the main user journeys (checkout, payouts), burn-rate alerts to replace the noise of 400 a night, incident command roles and the postmortem process. These are the chapters of this track, and PulsePay's story spent its first months on them.
+1. **Months 1 to 3: stop the worst problems.** Set SLOs for the main user journeys (checkout, payouts). Add burn-rate alerts to replace the noise of 400 a night. Set up incident command roles and the postmortem process. These are the chapters of this track, and PulsePay's story spent its first months on them.
 2. **Months 3 to 6: the platform.** OpenTelemetry standards and the Collector tier with Ninad's platform team, Log Analytics cost controls with Aparna, dashboards as code, deployment annotations.
 3. **Months 6 to 9: raise the lowest standard.** Production readiness reviews for tier-1 services, the resilience scorecard (Q46), time limits for postmortem actions, the first GameDays.
 4. **Months 9 to 12: grow through others.** A champions network, SREs spending periods inside teams, chaos experiments run by service teams, SLOs for all tier-1 and tier-2 services.
 
-**Hiring.** Two more SREs in year 1. Mix deep software engineering skill (people who can read `payments-svc` code and fix a sync-over-async bug, where code blocks while waiting for async work) with deep operations skill (people who have carried a pager for systems spread over many machines).
+**Hiring.** Add two more SREs in year 1. Mix two skills. One is deep software engineering (people who can read `payments-svc` code and fix a sync-over-async bug, where code blocks while waiting for async work). The other is deep operations (people who have carried a pager for systems spread over many machines).
 
 Hire for curiosity and calm under pressure; both show in a fault-finding interview like Q47.
 
@@ -1725,7 +1735,7 @@ Hire for curiosity and calm under pressure; both show in a fault-finding intervi
 
 That last rule is what stops SRE becoming the operations team again.
 
-**How you measure the function.** Not by tickets closed. Use: the share of tier-1 and tier-2 journeys with SLOs; whether SLOs are met; pages per on-call shift; toil percentage (measured by sampling, not guessed); whether postmortem actions are completed; and the trend in repeat incidents.
+**How you measure the function.** Not by tickets closed. Use the share of tier-1 and tier-2 journeys with SLOs, and whether SLOs are met. Use pages per on-call shift and toil percentage (measured by sampling, not guessed). Also check whether postmortem actions are completed, and the trend in repeat incidents.
 
 **What great candidates add:**
 - They name what they will **not** do, and how that is enforced.
@@ -1748,7 +1758,7 @@ I would design this with Chandrakant, not without him: he became a strong owner 
 
 **Interviewer follow-up:** *When does SRE take a service's pager?*
 
-**Answer:** Only after a production readiness review: SLOs and burn-rate alerts, a runbook for every page, dashboards, tested rollback, a passing chaos experiment for each critical dependency, and an operations load below the agreed limit for a month.
+**Answer:** Only after a production readiness review. It needs SLOs and burn-rate alerts, a runbook for every page, dashboards and tested rollback. It needs a passing chaos experiment for each critical dependency, and an operations load below the agreed limit for a month.
 
 And it can be undone: if the operations load of the service stays above the limit, the pager goes back to the development team until it is fixed. That is Google's "hand back the pager" principle, and it keeps everyone's interests aligned.
 
@@ -1800,7 +1810,8 @@ flowchart LR
 | **Tier 2** | Important but not on a synchronous critical path | Optional, often one availability SLO | Tickets |
 | **Tier 3** | Internal tools, batch reports | None; basic health checks | Business-hours tickets |
 
-**SLO as code.** PulsePay uses one YAML file for each SLO in the repository of each service, in its own simple format. (Open specifications such as OpenSLO, and generators such as Sloth for Prometheus, also exist; check their current state before you use them.) A generator turns each file into Bicep alert rules for Log Analytics or Prometheus rules for `amw-pulsepay`, a Grafana dashboard and a row in the monthly report. Shape only:
+**SLO as code.** PulsePay uses one YAML file for each SLO in the repository of each service, in its own simple format. (Open specifications such as OpenSLO, and generators such as Sloth for Prometheus, also exist; check their current state before you use them.)
+A generator turns each file into Bicep alert rules for Log Analytics or Prometheus rules for `amw-pulsepay`. It also makes a Grafana dashboard and a row in the monthly report. Shape only:
 
 ```yaml
 slo:
@@ -1858,7 +1869,7 @@ Contract tests in CI also check that the routes named in SLO files exist in the 
 
 > **The idea:** On-call costs people sleep and focus, and you can measure it. Treat it like a budget with targets.
 
-**Short answer:** On-call has real costs that can be measured: interrupted work, lost sleep, slower work the next day, and people leaving, which is the biggest cost of all. Manage it like any budget:
+**Short answer:** On-call has real costs that can be measured. They are interrupted work, lost sleep and slower work the next day. The biggest cost of all is people leaving. Manage it like any budget:
 
 - measure pages per shift, pages outside working hours, time to confirm (acknowledge) and the share of pages that needed action;
 - set targets (the Google SRE book suggests at most two incidents per 12-hour shift);
@@ -1874,7 +1885,7 @@ The costs, with illustrative numbers. In month 3, PulsePay's alert channel got a
 
 That is 10 hours a night of broken time, for perhaps one incident that needed action. Over a year, even before the human cost, that is thousands of engineer hours spent on noise.
 
-The bigger costs are not in that sum: a tired engineer makes more mistakes the next day (the same people who then release changes to `payments-svc`), and an engineer who leaves takes months of production knowledge with them. Anjali missing the real page in month 3 is the safety cost.
+The bigger costs are not in that sum. A tired engineer makes more mistakes the next day, and the same people then release changes to `payments-svc`. An engineer who leaves takes months of production knowledge with them. Anjali missing the real page in month 3 is the safety cost.
 
 ```mermaid
 pie showData
@@ -1896,7 +1907,7 @@ pie showData
 | Time on call | At most 25% of an engineer's time; total operational work at most 50% |
 | Compensation | An on-call allowance plus time off after any night with a page (PulsePay policy; follow local law and contracts) |
 
-**Making rotas possible to keep up.** PulsePay is in the UK and EU, mostly in one time zone, so "follow the sun" (passing on-call between time zones) is not possible. The options:
+**Making rotas possible to keep up.** PulsePay is in the UK and EU, mostly in one time zone. So "follow the sun" (passing on-call between time zones) is not possible. The options:
 
 - have a first and a second on-call person, so the second is rarely woken;
 - split by journey (checkout and payouts) once each has enough people;
@@ -1921,7 +1932,7 @@ Toil that comes back is automated. Every page has a runbook, and every page with
 
 **Interviewer follow-up:** *Leadership says the on-call allowance is too expensive. How do you respond?*
 
-**Answer:** With a comparison: the allowance against the cost of replacing one experienced engineer (hiring, months to learn the job, lost production knowledge), and against the incident cost of a missed page like Anjali's in month 3.
+**Answer:** With a comparison. Compare the allowance with the cost of replacing one experienced engineer (hiring, months to learn the job, lost production knowledge). Also compare it with the incident cost of a missed page like Anjali's in month 3.
 
 Then I would offer to reduce the cost the right way: fewer pages means fewer days off to give. If the allowance is cut while pages stay high, the cost comes back as people leaving.
 
@@ -1933,7 +1944,7 @@ Then I would offer to reduce the cost the right way: fewer pages means fewer day
 - they confirm alerts first and become the person everyone escalates to;
 - people pull them in informally because they know a system best.
 
-I would look at the data (pages by person, by service, by hour) and fix the system: balance the cover again, write down the knowledge they have so others can respond, and make sure escalation goes through the rota, not to their personal phone.
+I would look at the data (pages by person, by service, by hour) and fix the system. Balance the cover again. Write down the knowledge they have so others can respond. Make sure escalation goes through the rota, not to their personal phone.
 
 ---
 
@@ -1941,7 +1952,7 @@ I would look at the data (pages by person, by service, by hour) and fix the syst
 
 > **The idea:** AI help is safest where you can check the answer easily. Anything that changes production needs a person to approve it.
 
-**Short answer:** Use AI help where the result is cheap to check and slow for a person to do: summarising an incident, gathering information, writing and running read-only KQL, linking alerts with recent changes and suggesting runbook steps.
+**Short answer:** Use AI help where the result is cheap to check and slow for a person to do. Examples: summarising an incident, gathering information, and writing and running read-only KQL. Also linking alerts with recent changes and suggesting runbook steps.
 
 Be careful where it acts: anything that changes production should need a person's approval, run under an identity with narrow permissions and be fully recorded. The **Azure SRE Agent** is generally available (announced March 2026, billed in Azure Agent Units, with a 30-day trial).
 
@@ -1957,7 +1968,7 @@ What AI help can do well in operations today:
 - **Communication drafts:** a status page update or an incident summary for Ashwini to edit.
 - **Toil:** routine diagnostics that follow a runbook.
 
-What it can get wrong: causes that sound right but are wrong (especially when telemetry is incomplete, as in Q50), confident summaries that miss the second failure (Q51), and actions whose range of damage the model does not understand.
+What it can get wrong: causes that sound right but are wrong (especially when telemetry is incomplete, as in Q50). Also confident summaries that miss the second failure (Q51). And actions whose range of damage the model does not understand.
 
 ```mermaid
 quadrantChart
@@ -2005,12 +2016,12 @@ Safety rules:
 
 1. **Read-only by default.** The agent's identity has Log Analytics Reader and similar roles. Write actions need a separate, scoped identity and explicit human approval per action.
 2. **Evidence, not only conclusions.** Every suggestion links to the queries and traces it is based on, so a person can check it quickly.
-3. **Testing before trust.** Replay 20 past PulsePay incidents (the blackout, the month-6 SEV1, the month-9 lock) and score them: did it find the right cause, how fast, and how often was it confidently wrong?
+3. **Testing before trust.** Replay 20 past PulsePay incidents (the blackout, the month-6 SEV1, the month-9 lock) and score them. Did it find the right cause, how fast, and how often was it confidently wrong?
 4. **Cost and data.** Agent units cost money for each use; watch it like any other bill with Aparna. Also check where the agent processes data, against the residency design (Q42).
 5. **Skills.** Keep people practised. Some GameDays still run without the agent, so the team can find faults when it is unavailable or wrong.
 
 **What great candidates add:**
-- They separate **help with diagnosis** from **acting on its own**, and allow it to act alone only for actions that are easy to check and can harm little.
+- They separate **help with diagnosis** from **acting on its own**. They allow it to act alone only for actions that are easy to check and can harm little.
 - They suggest a real test (replay past incidents) and a measure (time to correct diagnosis, rate of wrong leads).
 - They say that AI makes telemetry quality **more** important, not less: an agent reasoning over broken traces will be confidently wrong.
 - They are careful about product features and say what they would check.
@@ -2024,13 +2035,13 @@ Safety rules:
 
 **Answer:** It is a problem of the system, and the postmortem should treat it that way. Why was the suggestion convincing: did it link evidence, or only state things? Did the engineer have the time and tools to check it?
 
-Did the incident commander's process include "check the idea before you act"? Actions might be: require evidence links in every suggestion, add the incident to the agent's test set, and train responders to treat what the agent says as an idea to test.
+Did the incident commander's process include "check the idea before you act"? Actions might be: require evidence links in every suggestion, and add the incident to the agent's test set. Also train responders to treat what the agent says as an idea to test.
 
 It is the same principle as Mandar's config change: the question is what made the wrong action seem reasonable at the time.
 
 **Interviewer follow-up:** *Would you let it auto-remediate anything?*
 
-**Answer:** Yes, for a short list of actions that are low-risk, can be undone and are already automated in runbooks: restarting one stuck pod, adding replicas to a queue consumer within limits, saving a memory dump.
+**Answer:** Yes, for a short list of actions that are low-risk, can be undone and are already automated in runbooks. Examples: restarting one stuck pod, adding replicas to a queue consumer within limits, saving a memory dump.
 
 Each with a rate limit, an audit log and an off switch. Not rollbacks of shared services, not failovers, not changes to alert rules.
 
@@ -2080,7 +2091,7 @@ What makes this work:
 - **It is agreed in calm times.** Nobody argues about the policy during an incident; they apply it.
 - **It's per service or journey,** so `payout-worker` burning its budget doesn't freeze `merchant-api`.
 - **Attribution matters** (Q45): budget burned by a card-network outage triggers acquirer work, not a freeze on PulsePay's own teams.
-- **It gives Vidya speed** while there is budget, which is most of the time, and gives Chandrakant a **firm, measured signal** to slow down instead of a feeling.
+- **It gives Vidya speed** while there is budget, which is most of the time. It gives Chandrakant a **firm, measured signal** to slow down instead of a feeling.
 
 **The deeper argument: safety makes speed possible.** Show the before and after with PulsePay's own numbers (illustrative). Config changes moved to gradual rollout with automatic rollback based on burn rate (PM-2026-001, actions A4 and A6).
 
@@ -2109,7 +2120,7 @@ That is the pattern the DORA research has reported across thousands of organisat
 **What great candidates add:**
 - They present the error budget as **permission to take risk**, not only as a brake.
 - They talk about money: what a minute of checkout downtime costs merchants, and what a late feature costs.
-- They know the DORA metrics (how often you release, time from change to release, share of changes that fail, time to restore) and use them as the shared score.
+- They know the DORA metrics and use them as the shared score. These are how often you release, time from change to release, share of changes that fail, and time to restore.
 - They make sure the policy has a way to make exceptions, so people do not go around it informally.
 
 **Red flags:**
@@ -2119,7 +2130,8 @@ That is the pattern the DORA research has reported across thousands of organisat
 
 **Interviewer follow-up:** *The checkout budget is used up, and Vidya has a launch next week for a large merchant that a contract requires. What happens?*
 
-**Answer:** That is exactly what the exception path is for. Sharad decides, with the data: how far over budget you are, what is causing the burn, and how risky the launch change is. Often the answer is "release it behind a feature flag for that merchant only, with a canary and a clear rollback plan, while the team keeps working on the reliability fixes".
+**Answer:** That is exactly what the exception path is for. Sharad decides, with the data: how far over budget you are, what is causing the burn, and how risky the launch change is.
+Often the answer is "release it behind a feature flag for that merchant only, with a canary and a clear rollback plan. Meanwhile, the team keeps working on the reliability fixes".
 
 The policy keeps the decision visible and owned, instead of an informal "just this once" that becomes normal.
 

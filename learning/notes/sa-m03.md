@@ -1305,7 +1305,7 @@ Do the maths (the subnet size is illustrative):
 - Each extra storage sub-resource (dfs, queue, file) is another PE.
 - Storage accounts are limited to **250 per region per subscription** by default (1,000 if you ask). So 2,000 separate accounts need several subscriptions anyway.
 
-How to prove it: count PEs per VNet with Resource Graph, check the subnet's free IPs, and find the failed `privateEndpoints/write` from the sign-up pipeline in the Activity Log.
+How to prove it: count PEs per VNet with Resource Graph. Check the subnet's free IPs. Then find the failed `privateEndpoints/write` from the sign-up pipeline in the Activity Log.
 
 **2. Production architectural fix**
 
@@ -1325,7 +1325,7 @@ How to prove it: count PEs per VNet with Resource Graph, check the subnet's free
    - Keep each stamp well below the limits, for example 400 separate tenants (800 PEs) per stamp.
    - That also keeps each subscription under the storage account limit.
    - Do not peer the stamps with each other. Then the limit of 4,000 across peered VNets never applies.
-4. **Plan address space for whole stamps, not single subnets.** Reserve a block of stamp size (for example a /20 per stamp) from the platform IPAM (IP address planning tool). Then a new stamp is just a pipeline run, with no IP changes.
+4. **Plan address space for whole stamps, not single subnets.** Reserve a block of stamp size from the platform IPAM (IP address planning tool), for example a /20 per stamp. Then a new stamp is just a pipeline run, with no IP changes.
 5. **Add the safety rule.** Run the Resource Graph query below daily. Alert at 70% of the limit of 1,000 per VNet, and at 80% of the subnet's IPs.
 
 ```kusto
@@ -1523,7 +1523,7 @@ The new wide rule (say `core.windows.net.`, illustrative) points to on-premises.
 
 DNS does not count hops. So each server waits for the next one until a forwarder times out. Windows conditional forwarders wait 5 s by default, and clients retry at 1, 2 and 4 s. That explains the 3–5 s delay, with SERVFAILs (lookup failed) when the 8 s recursion timeout ends.
 
-How to prove it: on-premises DNS debug or analytical logs show the same name arriving from the outbound endpoint's subnet and leaving to the inbound endpoint IP, again and again. In Azure, DNS security policy query logs on the hub VNet show the same pattern.
+How to prove it: look in on-premises DNS debug or analytical logs. The same name arrives from the outbound endpoint's subnet and leaves to the inbound endpoint IP, again and again. In Azure, DNS security policy query logs on the hub VNet show the same pattern.
 
 ```mermaid
 sequenceDiagram
@@ -1924,7 +1924,7 @@ The ExpressRoute FAQ says advertising 0/0 is a way to use forced tunnelling (sen
    - Use next hop *Internet* only where the subnet has its own way out. New VNets have private subnets by default.
    - Never put a 0/0 UDR on the `GatewaySubnet`. Learn says it is not supported.
    - `AzureFirewallSubnet` must have its own `0.0.0.0/0 → Internet` UDR. The firewall FAQ requires this when the subnet learns a default route through BGP.
-3. **Make it permanent (hub-spoke).** Spoke route tables set **Propagate gateway routes = off**, a 0/0 UDR to the firewall, and routes for the large on-premises ranges to the firewall too. Spokes never see BGP routes. The firewall subnet still learns on-premises routes.
+3. **Make it permanent (hub-spoke).** In spoke route tables, set **Propagate gateway routes = off**. Add a 0/0 UDR to the firewall. Also send routes for the large on-premises ranges to the firewall. Spokes never see BGP routes. The firewall subnet still learns on-premises routes.
 4. **Make it permanent (Virtual WAN).**
    - Some spoke connections must go to the internet directly from Azure. Set *Propagate default route* to false on them. Then they never learn a 0/0 that the hub learned over ExpressRoute.
    - Use route-maps (rules that change or drop routes, GA since April 2025) on incoming routes of the ExpressRoute connection to drop `0.0.0.0/0`. First check the current limits of route-maps.
@@ -2233,7 +2233,7 @@ It compares sources only for an identical prefix. Learn even gives the trick to 
 
 So 40% on the VPN means some prefixes are **more specific on the VPN side**. This happens in three common ways:
 
-1. **The on-premises firewall at the end of the VPN advertises its own connected subnets.** For example, it advertises the warehouse's `10.20.8.0/22`, while the CE (edge) routers advertise only `10.20.0.0/16` over ExpressRoute.
+1. **The on-premises firewall at the end of the VPN advertises its own connected subnets.** For example, it advertises the warehouse's `10.20.8.0/22`. The CE (edge) routers advertise only `10.20.0.0/16` over ExpressRoute.
 2. **The local network gateway's *Address space* still holds prefixes** from before BGP was turned on. (This Azure object describes your on-premises side.) The VPN FAQ says these become **static routes on the gateway**, as well as BGP routes. A `/24` there beats a `/16` from ExpressRoute.
 3. **On-premises has no rule to break a tie for traffic to Azure.** By default the firewall's local preference is 100 for both paths. So the choice between CE and firewall falls to weaker BGP rules. Learn's own example sets local preference 150 on ExpressRoute routes for exactly this reason.
 
@@ -2472,7 +2472,7 @@ How to prove it:
 
 1. **Build the second tunnel.** Add a tunnel on the firewall to the gateway's second public IP, with the same pre-shared key (shared password) and IPsec/IKE policy. On the Azure side, both tunnels belong to the same connection. So Azure needs no change.
 2. **Run BGP over both tunnels.** Connect to both of the gateway's BGP addresses and advertise the same on-premises prefixes on each. When one tunnel fails, its routes are removed and traffic moves to the other. Use ECMP (sharing across equal paths) on the firewall if it supports it. Without BGP, failover depends on the vendor's tunnel checks and static-route settings. That is slower and harder to prove.
-3. **Use two devices if the firewall is a single box.** Learn's most reliable option is two on-premises devices: two local network gateways, two connections, separate BGP addresses, and four tunnels with every device linked to every instance.
+3. **Use two devices if the firewall is a single box.** Learn's most reliable option is two on-premises devices. It uses two local network gateways, two connections and separate BGP addresses. It has four tunnels, with every device linked to every instance.
 4. **Also set a maintenance window.**
    - Create a maintenance configuration with the **Network gateways** scope, in the gateway's region.
    - The window must be at least 5 hours long and repeat daily. It can take up to 24 hours to take effect.
@@ -3164,7 +3164,7 @@ It can break in three ways, and the deployment error tells you which one:
 
 1. **`RequestDisallowedByPolicy`.** A `deny` policy blocks the change to the subnet, from your template or from the service's own update.
 2. **A SKU or delegation error when you attach NAT.** Until May 2026, Learn listed PostgreSQL flexible server among the delegated subnets that StandardV2 could not attach to. The current page no longer lists it. So check whether your region and API version still refuse it.
-3. **An internal server error on the subnet update.** Learn has a known issue: adding a StandardV2 NAT gateway and turning on a service endpoint in the same operation can fail. A `deployIfNotExists` fix from policy, running at the same time as the service's own endpoint change, fits that pattern.
+3. **An internal server error on the subnet update.** Learn has a known issue. Adding a StandardV2 NAT gateway and turning on a service endpoint in the same operation can fail. A `deployIfNotExists` fix from policy may run at the same time as the service's own endpoint change. That fits this pattern.
 
 Confirm with the Activity Log. Look for subnet writes by the policy's managed identity around the time of the failure.
 
@@ -3181,7 +3181,7 @@ Confirm with the Activity Log. Look for subnet writes by the policy's managed id
    - Test it outside production first, because Learn no longer says either way whether this mix works.
 5. **If you need an exemption while you rewrite the policy**, make it narrow. Use category `Mitigated` (Learn: the goal is met another way). Cover only the NAT definition's reference ID, at the smallest level the platform allows, with an `expiresOn` date.
 
-The NAT rule below audits or blocks a subnet with no NAT gateway only in two cases: it has no delegation, or it has only delegations on a "needs NAT" list. Shape only: check the current aliases. Also add a second rule for subnets written inside a VNet resource.
+The NAT rule below audits or blocks a subnet with no NAT gateway in only two cases. Either it has no delegation, or it has only delegations on a "needs NAT" list. Shape only: check the current aliases. Also add a second rule for subnets written inside a VNet resource.
 
 ```json
 "if": { "allOf": [
@@ -3406,7 +3406,7 @@ flowchart LR
 **2. Production architectural fix**
 
 1. **Make every path use one frontend.**
-   - The UDRs on spokes, the GatewaySubnet and hub subnets must all use the same frontend IP of one internal load balancer, with one HA-ports rule (frontend and backend port 0, protocol All).
+   - The UDRs on spokes, the GatewaySubnet and hub subnets must all use the same frontend IP of one internal load balancer. It has one HA-ports rule (frontend and backend port 0, protocol All).
    - Remove routes that point straight to an NVA. Create route tables with AVNM, so they cannot drift.
 2. **Fix the NIC design.** Move to one internal load balancer, with single-NIC NVAs or one IP configuration per NIC. The vendor may insist on two load balancers. Then set **SNAT on the NVA** for one direction, so replies come back to the same NVA. Learn says SNAT is required when two load balancers are in the path.
 3. **North-south traffic** (in from and out to the internet).
@@ -3703,7 +3703,7 @@ $fw.Allocate($vnet, $pip, $mgmt); Set-AzFirewall -AzureFirewall $fw   # outage e
 
 The argument sounds like it is about features. It is really about two other things. First, **who handles high availability (HA), scaling and patching**. Second, **whether 4,000 on-premises rules should exist in Azure at all**.
 
-- **The rules may not be as valuable as they seem.** Rules written for data-centre zones, network interfaces and IP plans do not match spoke VNets and service tags. Many will be hidden behind other rules or unused. Get 90 days of hit counts from the on-premises manager before anyone calls them valuable.
+- **The rules may not be as valuable as they seem.** Rules written for data-centre zones, network interfaces and IP plans do not match spoke VNets and service tags. Many will be hidden behind other rules or unused. Before anyone calls them valuable, get 90 days of hit counts from the on-premises manager.
 - **Estimate the size of the translation.**
   - Learn limits network rules to **20,000 unique source-destination combinations** per firewall.
   - The count is protocols × sources × destinations × ⌈ports ÷ 14⌉. (⌈ ⌉ means round up.)

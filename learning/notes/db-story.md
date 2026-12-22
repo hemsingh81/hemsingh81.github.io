@@ -161,7 +161,7 @@ Prakash asks five questions. Nobody can answer any of them with confidence.
 4. **How big is "big"?** ShopScale grew from 10,000 rows to tens of millions in six weeks. Nobody decided that. What breaks next?
 5. **Who gets the alerts?** Rukmini's on-call team got 14 database alerts in the last month. Eleven came between midnight and 05:00.
 
-Prakash ends the review with a sentence you will hear for ten months: "I want checkout under 300 milliseconds at p99, on the busiest day of the year, and I don't want any more 3 a.m. calls."
+Prakash ends the review with a sentence you will hear for ten months. "I want checkout under 300 milliseconds at p99, on the busiest day of the year, and I don't want any more 3 a.m. calls."
 
 This is how people will remember the week:
 
@@ -585,13 +585,13 @@ Several Azure migration tools were retired in 2026. Check the current docs befor
 
 This section shows which database topics other tracks already cover, so you can go deeper here.
 
-This track has one rule above all others: **explain the engine deeply, and link to the theory and patterns where they already are.** When a chapter touches something another track already teaches, it does three things:
+This track has one rule above all others: **explain the engine deeply, and link to the theory and patterns where they already are.** Sometimes a chapter touches something another track already teaches. Then it does three things:
 
 1. It gives a summary of one or two sentences.
 2. It does not teach the theory again.
 3. It adds a box that links to the exact section, like this:
 
-> 🔗 **Deep dive:** CAP explained correctly, and why PACELC is the trade-off you pay on every request, is in [System Design Ch 7 · PACELC: the trade-off you pay every single day](#sd-consistency/h-pacelc-the-trade-off-you-pay-every-single-day).
+> 🔗 **Deep dive:** For CAP explained correctly, see [System Design Ch 7 · PACELC: the trade-off you pay every single day](#sd-consistency/h-pacelc-the-trade-off-you-pay-every-single-day). It also shows why PACELC is the trade-off you pay on every request.
 
 These tracks connect to these parts of this one:
 

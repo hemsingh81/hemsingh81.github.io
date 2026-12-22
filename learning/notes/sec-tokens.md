@@ -120,7 +120,7 @@ Usha says it clearly in the Thursday stand-up:
 
 > "The auditor will ask us to show that we remove access quickly when someone leaves. Today our honest answer is 'within 30 days. If the token leaks, also within 30 days'. That is an exception, not a control."
 
-Brijesh Talwar, the CEO, asks the only question that matters to him: "Does this stop the enterprise deals?" Mukund answers: "Not if we can show that it is fixed, and we test the fix before the observation window starts. We have six weeks."
+Brijesh Talwar, the CEO, asks the only question that matters to him: "Does this stop the enterprise deals?" Mukund answers: "Not if we can show that it is fixed. We must test the fix before the observation window starts. We have six weeks."
 
 ### Friday: what you write on the whiteboard
 
@@ -269,7 +269,7 @@ To see how sessions work across many stateless servers, see [session tokens acro
 **Edge cases and exceptions:**
 
 - **Cookies have size limits.** Browsers limit a cookie to about 4 KB. If you put tokens in cookies "to make them stateless", it breaks for users with many claims. Keep a session ID in the cookie and the tokens on the server.
-- **Several instances with sessions in memory.** Without a shared store or sticky routing (same user, same server), a user signs in on instance 1 and is unknown on instance 2. Use a shared store.
+- **Several instances with sessions in memory.** Without a shared store or sticky routing (same user, same server), there is a problem. A user signs in on instance 1 and is unknown on instance 2. Use a shared store.
 
 ### JWT anatomy: header, payload, signature
 
@@ -441,7 +441,8 @@ With one leak from any of these, a person can write a token for any user, any ro
 
 > **Boundary check:** asymmetric signing stops **verifiers from creating fake tokens**. It does not help if someone tricks the issuer into creating a token for the wrong user, or if the private key leaks. It also does not make tokens secret: anyone can read an RS256 token, just like an HS256 one.
 
-> **Auditor's view:** A QSA who checks PCI DSS requirement 8 (identify users and authenticate access) will ask who can create a login credential for a privileged (high-power) user. "All 20 of our microservices, and anyone who has ever read their config" fails that question immediately.
+> **Auditor's view:** A QSA checks PCI DSS requirement 8 (identify users and authenticate access). The QSA will ask who can create a login credential for a privileged (high-power) user.
+> "All 20 of our microservices, and anyone who has ever read their config" fails that question immediately.
 
 ### When the token chooses the lock: `alg: none` and key confusion
 
@@ -453,13 +454,13 @@ This fact has caused JWT bugs for ten years. The header that says *how to check*
 
 A simple library sees `HS256`, takes "the key" it was given (the public key) and runs HMAC. The signature matches. The attacker never needed a secret, because the public key is public.
 
-**Attack 3: keys given in the header.** The header parameters `jku` (JWK Set URL), `x5u` (certificate URL) and `jwk` (a key inside the header) let a token say "check me with *this* key". If the validator follows them, the attacker hosts their own key and signs with it.
+**Attack 3: keys given in the header.** The header parameters are `jku` (JWK Set URL), `x5u` (certificate URL) and `jwk` (a key inside the header). They let a token say "check me with *this* key". If the validator follows them, the attacker hosts their own key and signs with it.
 
 **Attack 4: `kid` injection.** `kid` is only a string. If your code uses it to build a file path or a SQL query to find the key, then `../../dev/null` or a quote character becomes an attack. Use `kid` only to look up a key in a set that *you* loaded.
 
 **Attack 5: weak HMAC secrets.** An attacker can try to guess the HS256 secret offline from a token. With one token, they can try billions of possible secrets per second. A secret like `vaultpay-secret-2021` is found in minutes.
 
-**Attack 6: broken signature maths.** In 2022, a bug in some Java versions' ECDSA verification (CVE-2022-21449, called "psychic signatures") accepted a signature of all zeros as valid for *any* message. Patch your runtime, and use well-maintained libraries, not crypto code written by hand.
+**Attack 6: broken signature maths.** In 2022, some Java versions had a bug in ECDSA verification (CVE-2022-21449, called "psychic signatures"). It accepted a signature of all zeros as valid for *any* message. Patch your runtime. Use well-maintained libraries, not crypto code written by hand.
 
 ```mermaid
 sequenceDiagram
@@ -493,7 +494,8 @@ RFC 8725, *JSON Web Token Best Current Practices*, lists these attacks and defen
 
 **The everyday analogy:** in an exam, the student writes the examiner's name on the front, and the school sends the paper to that person. The student writes their friend's name, or "nobody". A cleverer examiner is not the fix. The fix is that the school chooses who marks.
 
-> **Boundary check:** fixing the algorithms and keys stops **fake** tokens. It does not stop a **real** token being used in the wrong place: a valid Graph token, a valid token from another tenant, or a valid token stolen from a log. For those you need the `aud`, `iss` and `tid` checks and short lifetimes.
+> **Boundary check:** fixing the algorithms and keys stops **fake** tokens. It does not stop a **real** token being used in the wrong place.
+> Examples are a valid Graph token, a valid token from another tenant, or a valid token stolen from a log. For those you need the `aud`, `iss` and `tid` checks and short lifetimes.
 
 **Edge cases and exceptions:**
 
@@ -810,7 +812,7 @@ It can take up to 15 minutes for an event to arrive, but IP-based location rules
 
 Check the current docs before you promise it to an auditor.
 
-**Layer 4: your own deny list (block list).** For very high-risk actions, keep a small deny list by `oid` (the user was revoked at time T, so reject tokens with `iat` before T) or by `jti`.
+**Layer 4: your own deny list (block list).** For very high-risk actions, keep a small deny list by `oid` or by `jti`. By `oid`: the user was revoked at time T, so reject tokens with `iat` before T.
 
 It is one check per request. So keep it very small, in memory, and updated by events, not by asking again and again.
 
@@ -856,7 +858,9 @@ Look at the path `Revoked --> Expired`. That is the real risk window. An API wit
 >
 > <details><summary>Answer</summary>
 >
-> Every client refreshes about 12 to 18 times more often. This greatly increases load on the token endpoint, and users notice every short Entra problem. It also does not protect the riskiest actions better than step-up does. Lifetimes that you configure also have their own limits and rules in Entra, so check the current docs. A better plan: keep the default lifetime, revoke sessions at once in the leaver runbook, require recent authentication for payouts and approvals, and keep a tiny deny list for the few admin APIs. Then write the worst case that remains into the control description.
+> Every client refreshes about 12 to 18 times more often. This greatly increases load on the token endpoint. Users notice every short Entra problem. It also does not protect the riskiest actions better than step-up does.
+> Lifetimes that you configure also have their own limits and rules in Entra, so check the current docs.
+> A better plan: keep the default lifetime and revoke sessions at once in the leaver runbook. Require recent authentication for payouts and approvals. Keep a tiny deny list for the few admin APIs. Then write the worst case that remains into the control description.
 >
 > </details>
 
@@ -946,7 +950,7 @@ Support for standard RFC 9449 DPoP access tokens for your own APIs is a differen
 
 > **Watch out!** DPoP protects against **stolen tokens being used again**. It does not protect against an attacker who runs code *inside* your client, such as XSS in the SPA. That code can ask the client to sign proofs for it. With DPoP, a stolen token works only "while the attacker is on the page". DPoP does not replace XSS defences or the BFF.
 
-**A worked example: the support ticket, used again with DPoP.** Back to week 1: an engineer pastes a full `Authorization` header into a ticket, and a stranger tries it from a home IP address. With a DPoP-bound token, the stranger has the token but not the private key on the engineer's laptop.
+**A worked example: the support ticket, used again with DPoP.** Back to week 1. An engineer pastes a full `Authorization` header into a ticket. A stranger tries it from a home IP address. With a DPoP-bound token, the stranger has the token but not the private key on the engineer's laptop.
 
 They cannot make a proof whose key thumbprint matches `cnf.jkt`. So the first request returns 401 `invalid_dpop_proof`. The same pasted bearer token works until `exp`.
 
@@ -1002,7 +1006,7 @@ Here you learn where each approach fits, and which mistakes make a token unsafe.
 
 ### Hard boundaries and security traps
 
-**Token replay (using a token again).** A bearer token works for anyone who holds it, wherever it ends up: a log line, a ticket, a browser extension or a proxy's debug output. Defences:
+**Token replay (using a token again).** A bearer token works for anyone who holds it, wherever it ends up. This could be a log line, a ticket, a browser extension or a proxy's debug output. Defences:
 
 - Never log `Authorization` headers. Remove them in Application Insights and APIM diagnostics.
 - Keep lifetimes short.
@@ -1010,7 +1014,7 @@ Here you learn where each approach fits, and which mistakes make a token unsafe.
 
 **XSS vs CSRF.** These two risks point in opposite directions. Teams often fix one and open the other.
 
-- Tokens in `localStorage` are **safe from CSRF** (the browser never attaches them automatically) but **fully open to XSS**: any script on the page can read them and send them away.
+- Tokens in `localStorage` are **safe from CSRF**, because the browser never attaches them automatically. But they are **fully open to XSS**. Any script on the page can read them and send them away.
 - Tokens in `HttpOnly` cookies are **hidden from XSS** (script cannot read them) but **open to CSRF** (the browser attaches them to requests from other sites). So you need `SameSite` and an anti-forgery check.
 
 Cookies win, because CSRF has simple and reliable defences, and token theft through XSS does not. [Chapter 2](#sec-oauth-flows) builds this.
@@ -1156,7 +1160,8 @@ flowchart LR
     PAY --> MON
 ```
 
-> 🔗 **Deep dive:** [The JWT problem, fixed at the root](#dp-gateway-bff/h-the-jwt-problem-fixed-at-the-root) and [the Gatekeeper pattern](#dp-ops-security/h-pattern-gatekeeper) explain why the gateway check is a first filter and not the only one. To see how SwiftBite's services each validate tokens, read [tokens in every service](#services-gateways/h-tokens-in-every-service) and [senior interview Q39](#services-interview-senior/h-q39-how-should-jwt-validation-work-across-many-services).
+> 🔗 **Deep dive:** why is the gateway check only a first filter? See [The JWT problem, fixed at the root](#dp-gateway-bff/h-the-jwt-problem-fixed-at-the-root) and [the Gatekeeper pattern](#dp-ops-security/h-pattern-gatekeeper).
+> To see how SwiftBite's services each validate tokens, read [tokens in every service](#services-gateways/h-tokens-in-every-service). Also read [senior interview Q39](#services-interview-senior/h-q39-how-should-jwt-validation-work-across-many-services).
 
 ### 1. The app registration: v2 tokens, scopes and app roles
 
@@ -1581,7 +1586,9 @@ If an API validates on its own and does not support CAE, the access token keeps 
 An ID token's audience is the client app. Its purpose is to tell the client who signed in. It is not limited to the API and carries no delegated permissions. An API that accepts ID tokens accepts a token created for *any* app that the user signed in to. That breaks least privilege and allows token substitution. APIs accept access tokens whose `aud` is the API.
 
 **Q5. What does DPoP protect against, and what doesn't it protect against?**
-DPoP ties an access token, and optionally a refresh token, to a key pair that the client holds. Each request carries a proof signed with the private key and tied to the HTTP method, URL and token hash. A stolen token alone is useless, so it cannot be reused from logs, proxies and leaks. It does not protect against an attacker who runs code inside the client, such as XSS, because that code can make the client sign proofs. Check your identity provider's support before you design around it. More is in [Interview bank tier 2](#sec-interview-tier2).
+DPoP ties an access token, and optionally a refresh token, to a key pair that the client holds. Each request carries a proof signed with the private key. The proof is tied to the HTTP method, URL and token hash.
+A stolen token alone is useless, so it cannot be reused from logs, proxies and leaks. It does not protect against an attacker who runs code inside the client, such as XSS. That code can make the client sign proofs.
+Check your identity provider's support before you design around it. More is in [Interview bank tier 2](#sec-interview-tier2).
 
 ## Check your understanding
 

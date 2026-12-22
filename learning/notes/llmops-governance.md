@@ -21,7 +21,7 @@ After reading this page, you'll be able to:
 
 This section shows that governance is mostly technical work, and names the frameworks involved.
 
-Governance (rules and proof for how you run AI) sounds like paperwork. For an LLM platform it is mostly technical work. When a regulator (government rule checker), an auditor (independent checker) or a bank's risk team asks a question, they really ask if your system can **show what it did**:
+Governance (rules and proof for how you run AI) sounds like paperwork. For an LLM platform it is mostly technical work. A regulator (government rule checker), an auditor (independent checker) or a bank's risk team may ask a question. What they really ask is if your system can **show what it did**:
 
 - *Which* model, prompt and documents produced this answer, on this date, for this customer?
 - *Who* approved that configuration, and what evidence did they look at?
@@ -34,14 +34,14 @@ This chapter turns the frameworks into engineering:
 
 1. **NIST AI RMF 1.0** (a US risk framework) gives you four actions: **Govern, Map, Measure, Manage**. **NIST AI 600-1**, the Generative AI Profile, lists the risks special to generative AI.
 2. **ISO/IEC 42001:2023** defines an **AI management system (AIMS)**: the certifiable way an organisation runs its AI. Europe adopted it unchanged as **EN ISO/IEC 42001:2026**.
-3. The **EU AI Act** (Regulation (EU) 2024/1689), changed by the **Digital Omnibus** (Regulation (EU) 2026/1744), sets legal duties by **role** (provider or deployer) and **risk class**, with dates you must plan for.
+3. The **EU AI Act** (Regulation (EU) 2024/1689) was changed by the **Digital Omnibus** (Regulation (EU) 2026/1744). It sets legal duties by **role** (provider or deployer) and **risk class**, with dates you must plan for.
 4. **Model risk tiers** (levels) decide which controls each AI system gets. A tool that summarises internal meetings does not need as much as an agent that changes credit limits.
-5. Five engineering abilities create the proof: a pipeline that finds and removes **PII** (personal data), **data lineage for each answer** (where it came from), **immutable audit logs** (records that cannot be changed), **model and system cards**, and **Microsoft Purview DSPM for AI** to find sensitive data in AI conversations.
+5. Five engineering abilities create the proof. One is a pipeline that finds and removes **PII** (personal data). Another is **data lineage for each answer** (where it came from). Also **immutable audit logs** (records that cannot be changed) and **model and system cards**. Also **Microsoft Purview DSPM for AI** to find sensitive data in AI conversations.
 6. An automatic **evidence pack** (bundle of proof) for each release joins it all, linked to each framework's clauses.
 
 > **Watch out!** **This chapter isn't legal advice.** It explains how engineers build systems that create the proof that legal and compliance teams need. Only qualified lawyers can decide whether a system is "high-risk" under the EU AI Act, whether you are a provider or a deployer, and which duties apply. They must use the current official text. Dates and articles here are as of December 2026. Check EUR-Lex (the official EU law website) before you rely on them.
 
-> 🔗 **Deep dive:** the *why* of data and AI governance (ownership, intake of new projects, risk levels as a way of working, the model register and human oversight patterns) is in Enterprise Architecture's [Data and AI governance](#ea-data-ai). This chapter does not repeat it. It covers the engineering below it: the pipelines, logs and documents that let an auditor check that way of working on an LLM platform.
+> 🔗 **Deep dive:** Enterprise Architecture's [Data and AI governance](#ea-data-ai) covers the *why* of data and AI governance. This means ownership, intake of new projects, risk levels as a way of working, the model register and human oversight patterns. This chapter does not repeat it. It covers the engineering below it. These are the pipelines, logs and documents that let an auditor check that way of working on an LLM platform.
 
 ## Words you need
 
@@ -77,7 +77,7 @@ FinPulse is about to grow into the EU. **Shantanu Gokarn**, the CEO, has worked 
 
 FinPulse's enterprise partner bank is the regulated bank behind its cards. On Monday morning it sends a questionnaire to **Prashant Dhamdhere**, FinPulse's head of compliance and AI governance, before renewing the contract. This year there is a new AI section, written with the EU growth in mind.
 
-It has 140 questions under headings like the list of topics in this chapter: AI management system, EU AI Act class and role, list of models, risk assessment, data governance and lineage, logging and record-keeping, human oversight, personal data, openness with end users, incident management and change control.
+It has 140 questions under headings like the list of topics in this chapter. These are AI management system, EU AI Act class and role, list of models and risk assessment. Also data governance and lineage, logging and record-keeping, human oversight and personal data. Also openness with end users, incident management and change control.
 
 Question 1 asks whether FinPulse is certified to **ISO/IEC 42001**. Question 2 asks for FinPulse's own class for each system under the EU AI Act.
 
@@ -96,7 +96,7 @@ pie title The bank's 140 questions, what FinPulse could evidence in week 1
 
 Question 87 is a practical test, and the bank says clearly that it will run it before renewal:
 
-> *"For a conversation we name, on a date we name, show which model version, which prompt version and which source documents produced each answer, which safety controls were active, and who approved that configuration for production."*
+> *"We name a conversation and a date. For that, show which model version, which prompt version and which source documents produced each answer. Also show which safety controls were active, and who approved that configuration for production."*
 
 You try it on a real conversation from month 3. This is what you find:
 
@@ -113,8 +113,8 @@ For a conversation from month 7 it is better, because traces, a prompt registry 
 
 During the week, five other gaps appear. None is anyone's fault. Each is a decision that nobody was asked to make.
 
-1. **No model risk tiers.** Pulse Assist (answers questions), Pulse Agent (files disputes and, in one flow, *raises card limits*) and an internal meeting summariser all had the same light review. The bank asks how controls differ by risk. They do not.
-2. **The limit-raising tool.** In month 6, a product experiment let Pulse Agent approve small credit limit increases for customers who asked, using a scoring rule and the customer's transaction history. Prashant reads Annex III of the EU AI Act and is shocked: judging whether real people can get credit is listed there. The experiment still runs for US customers.
+1. **No model risk tiers.** Pulse Assist answers questions. Pulse Agent files disputes and, in one flow, *raises card limits*. There is also an internal meeting summariser. All had the same light review. The bank asks how controls differ by risk. They do not.
+2. **The limit-raising tool.** In month 6, there was a product experiment. It let Pulse Agent approve small credit limit increases for customers who asked. It used a scoring rule and the customer's transaction history. Prashant reads Annex III of the EU AI Act and is shocked. Judging whether real people can get credit is listed there. The experiment still runs for US customers.
 3. **Personal data where it should not be.** The card numbers in traces from [Chapter 7](#llmops-telemetry) were fixed in month 5. But a scan of old evaluation exports and annotators' spreadsheets finds 212 real card numbers and 1,900 email addresses, copied from production before redaction existed.
 4. **No AI notice.** The US app says "Pulse Assist" but never says it is an AI. In the EU, Article 50's duty to tell people they are talking to an AI system has applied since 2 August 2026.
 5. **No safe audit record for agent actions.** Pulse Agent's refunds and limit changes are in the bank's main money records. But the *reasoning record* (what the agent saw, which tool it used, why) is in Application Insights, kept for 90 days, with nothing to stop changes.
@@ -123,15 +123,15 @@ During the week, five other gaps appear. None is anyone's fault. Each is a decis
 
 Shantanu asks the question you expected: "Do we need ISO 42001 certification before the renewal and the EU launch?"
 
-You give the honest answer. No law requires it. The bank wants **proof of an AI management system**, and certification (an official certificate after an audit) is the cheapest way to give the same proof to the next ten banks.
+You give the honest answer. No law requires it. The bank wants **proof of an AI management system**. Certification (an official certificate after an audit) is the cheapest way to give the same proof to the next ten banks.
 
 Certification takes many months, because an auditor must see the system *working*, not only written down. What you can do in 90 days is build the system, create the proof, and give the bank a believable plan for certification.
 
-Then **Rohini Tambe** asks the finance question: "How much compliance headcount does this need?" Your answer surprises her: less than she thinks, *if* the proof is created automatically by the engineering work. A compliance analyst who rebuilds lineage by hand from five systems needs days per question.
+Then **Rohini Tambe** asks the finance question: "How much compliance headcount does this need?" Your answer surprises her: less than she thinks, *if* the engineering work creates the proof automatically. A compliance analyst who rebuilds lineage by hand from five systems needs days per question.
 
 A lineage record written when the answer is made takes milliseconds, and the 140th question costs the same as the first.
 
-Prashant puts the plan in one sentence for the board: *"We'll treat governance as a product feature of the AI platform: every answer traceable, every change approved against evidence, every record tamper-evident, and every system tiered by risk."*
+Prashant puts the plan in one sentence for the board: *"We'll treat governance as a product feature of the AI platform. Every answer is traceable and every change is approved against evidence. Every record is tamper-evident and every system is tiered by risk."*
 
 > **Aha!** Auditors rarely ask "do you have a policy?". They ask "show me". For an audit, a control you cannot prove is a control you do not have. That is why this chapter is about pipelines, not written policies.
 
@@ -144,7 +144,7 @@ This section explains each framework in engineering terms, then the abilities th
 
 ### Governance as a flight recorder
 
-**In plain English:** governance for an AI platform means being able to show, afterwards, exactly what the system did, why, and who allowed it, without asking anyone to remember.
+**In plain English:** governance for an AI platform means being able to show, afterwards, exactly what the system did. You can also show why, and who allowed it, without asking anyone to remember.
 
 A plane carries a flight data recorder. On a normal day nobody reads it. It records automatically, the crew cannot change it, and after an incident, investigators can rebuild exactly what happened, second by second.
 
@@ -183,7 +183,7 @@ An illustrative month-11 answer to "can I dispute a charge from ten weeks ago?" 
 
 ### NIST AI RMF and NIST AI 600-1, in engineering terms
 
-**In plain English:** NIST's framework is a voluntary checklist of four jobs every AI risk programme must do: set the rules, understand the situation, test, and act on what you find. The Generative AI Profile adds the risks special to models like the ones behind Pulse Assist.
+**In plain English:** NIST's framework is a voluntary checklist of four jobs every AI risk programme must do. They are: set the rules, understand the situation, test, and act on what you find. The Generative AI Profile adds the risks special to models like the ones behind Pulse Assist.
 
 **The everyday analogy:** a restaurant's food safety plan. Someone owns it and sets the rules (Govern). You list every dish and what could go wrong (Map). You check fridge temperatures and cooking times (Measure). You throw away, fix or recall food when a reading is wrong (Manage). Where the analogy breaks: food dangers are well known. Generative AI risks, such as confabulation (confident made-up answers), are still being named, which is why the Profile exists.
 
@@ -226,7 +226,7 @@ flowchart LR
 | **Measure** | Golden sets, evaluators, judge calibration, red teaming, drift detection | Chapters 2 to 5, 7 and 8 |
 | **Manage** | Guardrails, CI/CD gates, rollback, incident response, cost controls | Chapters 6, 8 and 9 |
 
-**NIST AI 600-1**, the Generative AI Profile (published 26 July 2024), applies the RMF to generative AI. It names risks that only generative models have, or that they make worse. These include confabulation, data privacy, information security, harmful bias (unfairness), human-AI configuration (how people and AI work together), information integrity (trustworthy information), intellectual property, and value chain and component integration (risks from suppliers and parts).
+**NIST AI 600-1**, the Generative AI Profile (published 26 July 2024), applies the RMF to generative AI. It names risks that only generative models have, or that they make worse. These include confabulation, data privacy, information security and harmful bias (unfairness). Also human-AI configuration (how people and AI work together) and information integrity (trustworthy information). Also intellectual property, and value chain and component integration (risks from suppliers and parts).
 
 Check the publication for the full list and suggested actions. FinPulse uses it as a checklist for each system card: every risk gets either a control and a metric, or a written reason why it does not apply.
 
@@ -276,7 +276,7 @@ It follows the usual Plan-Do-Check-Act cycle of ISO management standards (clause
 
 It is still the first edition, with no changes. Europe adopted it unchanged as **EN ISO/IEC 42001:2026**, in force at national level from 30 September 2026. The content is the same. The EN version matters because European customers and buying teams now quote the EN number.
 
-The analogy: ISO 42001 does not check the car. It checks the **garage**: does it have a process for servicing cars, trained mechanics, records of every service, a way to recall bad parts, and a manager who reviews it all regularly?
+The analogy: ISO 42001 does not check the car. It checks the **garage**. Does it have a process for servicing cars, trained mechanics and records of every service? Does it have a way to recall bad parts, and a manager who reviews it all regularly?
 
 A certification auditor looks at a sample of records to see that the garage really works the way its manual says.
 
@@ -405,7 +405,7 @@ For FinPulse's EU launch, this was the working view that lawyers later confirmed
 
 **Edge cases and exceptions:**
 
-- **A partner using your system under its brand.** If a large partner offers Pulse Assist inside its own app under its own brand, the partner may become a provider for that use. Agree documents, logging and incident duties in the contract before launch, not after.
+- **A partner using your system under its brand.** A large partner may offer Pulse Assist inside its own app under its own brand. Then the partner may become a provider for that use. Agree documents, logging and incident duties in the contract before launch, not after.
 - **Internal use is still use.** The internal meeting summariser makes FinPulse a deployer of someone else's system. The duties are light, but not zero. Ask lawyers which deployer duties apply after the Omnibus.
 
 #### Risk classes, and where a fintech assistant lands
@@ -443,13 +443,13 @@ FinPulse makes an engineering choice that makes the legal question smaller: **th
 
 The agent can only *open a request* for a human credit officer. The high-risk date for Annex III systems is 2 December 2027, but FinPulse already treats anything about credit as its highest internal level today.
 
-> **Watch out!** Engineers must not classify their own systems and stop there. Your job is to make sure every possible case is **flagged** with the facts lawyers need: purpose, users, decisions made, data used, how independent it is and what human oversight it has. The system card below carries those facts.
+> **Watch out!** Engineers must not classify their own systems and stop there. Your job is to make sure every possible case is **flagged** with the facts lawyers need. These are purpose, users, decisions made and data used. Also how independent it is and what human oversight it has. The system card below carries those facts.
 
 > **Mini-challenge:** in month 9, the product team suggests "Spend Coach". It finds customers likely to miss their next card payment and sends them tips. Marketing also wants to use the same score to decide who gets a pre-approved offer to raise their limit. How do you flag it?
 >
 > <details><summary>Answer</summary>
 >
-> Split it before anyone builds it. The tip alone decides nothing about credit. It looks like a Tier 1 or 2 system with Article 50 duties if it talks to customers. Using the same score to choose people for credit limit offers is close to judging creditworthiness, the Annex III line. So flag it to lawyers as a possible high-risk use and treat it as Tier 3 internally. The engineering step is the same as for Pulse Agent: keep the credit decision in the separate credit process, and record the facts lawyers need on the system card.
+> Split it before anyone builds it. The tip alone decides nothing about credit. It looks like a Tier 1 or 2 system with Article 50 duties if it talks to customers. The same score could choose people for credit limit offers. That is close to judging creditworthiness, the Annex III line. So flag it to lawyers as a possible high-risk use and treat it as Tier 3 internally. The engineering step is the same as for Pulse Agent. Keep the credit decision in the separate credit process, and record the facts lawyers need on the system card.
 >
 > </details>
 
@@ -470,7 +470,7 @@ For Pulse Assist's EU launch, FinPulse turns Article 50(1) into product requirem
 
 #### GPAI obligations: whose job they are
 
-GPAI duties have applied since 2 August 2025. They include documents for companies that build on the model, a copyright policy, a public summary of training data, and extra duties for models with systemic (very wide) risk.
+GPAI duties have applied since 2 August 2025. They include documents for companies that build on the model, a copyright policy and a public summary of training data. Models with systemic (very wide) risk have extra duties.
 
 They apply to **GPAI model providers**. FinPulse builds on those models (a downstream provider), so its practical work is:
 
@@ -517,7 +517,7 @@ quadrantChart
   Credit officer copilot: [0.25, 0.75]
 ```
 
-*Moving the limit decision from "AI acts alone" to "credit officer copilot" (AI helps the officer) moved it from top right to top left: same impact, much less independence, a different tier.*
+*The limit decision moved from "AI acts alone" to "credit officer copilot" (AI helps the officer). This moved it from top right to top left: same impact, much less independence, a different tier.*
 
 #### Two releases, two tiers
 
@@ -549,7 +549,7 @@ Same pipeline, same platform. The tier decides which steps are switched on.
 
 Personal data in an LLM platform leaks into places nobody designed for it: traces, logs, test datasets, labelling spreadsheets, semantic caches and prompt notebooks. The model often *needs* some personal data to answer ("your card ending 4417 was declined because…"). Telemetry almost never does.
 
-The rule: **find it at the entry point, remove as much as possible before saving, and keep the token list in a vault.** FinPulse runs this as a pipeline, with a fast fixed-rule step and a slower machine learning (ML) step:
+The rule: **find it at the entry point, remove as much as possible before saving, and keep the token list in a vault.** FinPulse runs this as a pipeline. It has a fast fixed-rule step and a slower machine learning (ML) step:
 
 ```mermaid
 sequenceDiagram
@@ -580,9 +580,9 @@ Layer by layer:
 
 1. **Fixed rules first.** Code finds card numbers (with a Luhn check, a maths test that cuts false matches), IBANs (international account numbers) and internal account formats. It is fast, free, easy to explain and never misses a correctly written card number. PCI DSS (the card industry security standard) treats full card numbers (PANs) in logs as a serious problem, so this step is required.
 2. **ML second.** **Azure AI Language PII detection** finds names, email addresses, phone numbers, addresses and many other types. It returns a redacted copy of the text, the type of each item and a confidence score. Check the current docs for supported types, languages and size limits. FinPulse keeps only the types it cares about and sets a confidence limit for each, using a labelled sample.
-3. **Replace with tokens (pseudonymise), don't just delete, where you need to link records.** A token like `CARD_7` lets an engineer see "the same card appears in three conversations" without seeing the number. The token list is kept in a separate, tightly controlled store.
+3. **Replace with tokens (pseudonymise), don't just delete, where you need to link records.** Take a token like `CARD_7`. It lets an engineer see "the same card appears in three conversations" without seeing the number. The token list is kept in a separate, tightly controlled store.
 4. **Redact before sending, not after.** Span attributes are filled from the redacted copy. Prompt and answer *content* is not recorded in traces by default at all. The GenAI semantic conventions make content recording optional, and FinPulse keeps it off in production, except during a short, approved debug period.
-5. **A safety net when loading.** A Log Analytics **data collection rule (DCR) transformation** runs KQL before data is stored and masks anything that still looks like a card number. It is the safety net, not the plan.
+5. **A safety net when loading.** A Log Analytics **data collection rule (DCR) transformation** runs KQL before data is stored. It masks anything that still looks like a card number. It is the safety net, not the plan.
 6. **Scan what is already stored.** The scan that found 212 card numbers in old evaluation exports now runs every week over test datasets, labelling exports and Blob containers. Every hit opens an incident.
 
 The Azure AI Playbook introduces redaction with Azure AI Language for one app in [Guard 3: redact private data](#azure-production/h-guard-3-redact-private-data-with-azure-ai-language). The difference here is size: the same rules for every system on the platform, measured, and proven to an auditor.
@@ -592,7 +592,7 @@ The Azure AI Playbook introduces redaction with Azure AI Language for one app in
 **Edge cases and exceptions:**
 
 - **Numbers split over messages.** "My card is 4111 1111" then "1111 1111" gets past a scanner that checks one message at a time. Scan the last few turns together as well as each message.
-- **Tokens in the answer.** If the model replies "your card CARD_7 is frozen", the app must change the token to "ending 1111" before showing it, and never log the changed version.
+- **Tokens in the answer.** The model may reply "your card CARD_7 is frozen". The app must change the token to "ending 1111" before showing it, and never log the changed version.
 - **Too much redaction hurts answers.** Removing "Platinum" as a person's name, or a shop named after a person, changes the question. Set limits for each type on the labelled set, as in the metrics below.
 
 ### Data lineage: the family tree of every answer
@@ -676,7 +676,7 @@ sequenceDiagram
 
 - **Cached answers.** An answer from the semantic cache was not created now. Its lineage record must point to the original answer's lineage plus the cache hit. If not, you will "prove" a release that never made it.
 - **Conversations with many turns.** Answer 3 may use chunks retrieved for answer 1. Record references for the whole conversation, not only the current turn.
-- **Documents removed for legal reasons.** If a document version must be removed, keep its hash and details with a tombstone (a "removed" marker), so the chain still says "existed, now withdrawn".
+- **Documents removed for legal reasons.** If a document version must be removed, keep its hash and details with a tombstone (a "removed" marker). Then the chain still says "existed, now withdrawn".
 
 ### Immutable audit logs
 
@@ -686,7 +686,7 @@ sequenceDiagram
 
 An audit log is evidence only if you can prove nobody changed it. That needs two things: **immutability** (the storage refuses changes) and **tamper evidence** (any change, even by someone who gets around the storage, can be detected).
 
-The Finance Domain track explains both in detail, with the Azure services that provide them: [WORM audit logs: the tape nobody can rewind](#fin-compliance/h-worm-audit-logs-the-tape-nobody-can-rewind), [hash chains](#fin-compliance/h-worm-audit-logs-the-tape-nobody-can-rewind), and [Azure confidential ledger and Azure SQL ledger](#fin-compliance/h-worm-audit-logs-the-tape-nobody-can-rewind). WORM means write once, read many.
+The Finance Domain track explains both in detail, with the Azure services that provide them. See [WORM audit logs: the tape nobody can rewind](#fin-compliance/h-worm-audit-logs-the-tape-nobody-can-rewind) and [hash chains](#fin-compliance/h-worm-audit-logs-the-tape-nobody-can-rewind). See also [Azure confidential ledger and Azure SQL ledger](#fin-compliance/h-worm-audit-logs-the-tape-nobody-can-rewind). WORM means write once, read many.
 
 What is special for an AI platform is **what** to put in the log. Not every token: that is the trace's job, and it would be expensive and full of personal data. FinPulse's audit log holds **decisions and changes**:
 
@@ -736,7 +736,7 @@ Even if the person recalculates the whole stream to hide it, the end of the stre
 **Edge cases and exceptions:**
 
 - **Anchor delay.** Changes made in the minutes before the next anchor can be hidden by recalculating the part not yet anchored. Keep the delay short (the 10-minute target) and alert on gaps.
-- **Chains that split.** Two writers adding to one stream at the same time both link to the same previous hash. Make writes to each stream happen one at a time, as the C# writer does with a lock and a serialisable transaction (one at a time in the database).
+- **Chains that split.** Two writers may add to one stream at the same time. Then both link to the same previous hash. Make writes to each stream happen one at a time. The C# writer does this with a lock and a serialisable transaction (one at a time in the database).
 - **Times that change when saved.** If the database keeps less time detail than you hashed, every row fails the check. Hash exactly what you store.
 
 ### Model cards and system cards
@@ -745,7 +745,7 @@ Even if the person recalculates the whole stream to hide it, the end of the stre
 
 **The everyday analogy:** the label on a sack of flour lists that ingredient's allergens. A restaurant's allergen menu lists what is in each **dish**, including the shared fryer. Customers need the menu, not the flour label. Where the analogy breaks: a dish's recipe rarely changes each week. A system card is out of date as soon as a new prompt version ships, which is why FinPulse creates it again for every release.
 
-A **model card** (Mitchell et al., "Model Cards for Model Reporting", arXiv 1810.03993) describes a *model*: what it is for, how it was tested, on which groups of people, and its known limits. FinPulse does not train base models, so for those it files the provider's documents and Microsoft's transparency notes.
+A **model card** describes a *model*: what it is for and how it was tested. It also covers which groups of people it was tested on, and its known limits. The source is Mitchell et al., "Model Cards for Model Reporting", arXiv 1810.03993. FinPulse does not train base models. So for those it files the provider's documents and Microsoft's transparency notes.
 
 It writes its own model cards only for things it builds or tunes: the intent classifier, the judge prompts from [Chapter 4](#llmops-llm-judge) and any fine-tune.
 
@@ -792,7 +792,7 @@ Which custom apps and Foundry agents DSPM for AI can watch, and how, changed dur
 
 ### The evidence pack
 
-**In plain English:** for every release, the pipeline collects the proof that it was safe to ship, seals it so it cannot change, and refuses to deploy without it.
+**In plain English:** for every release, the pipeline collects the proof that it was safe to ship. It seals the proof so it cannot change, and refuses to deploy without it.
 
 **The everyday analogy:** a car's service book, stamped at each service with the date, the distance driven and what was checked. A buyer does not just believe the seller; they read the stamps. Where the analogy breaks: a service stamp can be faked, but a sealed pack is checked against a hash anchored outside FinPulse's control.
 
@@ -829,9 +829,9 @@ This is what is inside, and which framework each item serves:
 | Open risks and accepted exceptions | Manage | Risk treatment, nonconformity | Risk management system |
 | Manifest of hashes for every item | Govern | Documented information | Record-keeping |
 
-In month 11, the partner bank asks question 87. You open the lineage record for the conversation they name, follow it to the release, open the sealed evidence pack, check its hash against the confidential ledger anchor, and show the approvals. It takes 14 minutes.
+In month 11, the partner bank asks question 87. You open the lineage record for the conversation they name and follow it to the release. You open the sealed evidence pack and check its hash against the confidential ledger anchor. Then you show the approvals. It takes 14 minutes.
 
-As an illustration, the 14 minutes were: 2 minutes to find the lineage record, 5 to find the document versions for the five chunks, 3 to open the release and approvals, and 4 to open the sealed pack and check its hash against the anchor in front of the reviewer.
+As an illustration, the 14 minutes were as follows. It took 2 minutes to find the lineage record and 5 to find the document versions for the five chunks. It took 3 to open the release and approvals. It took 4 to open the sealed pack and check its hash against the anchor in front of the reviewer.
 
 > **Boundary check:** an evidence pack proves the release passed its gates **on that day**. It does not prove it still does. Packs answer "why was this allowed?". Online evaluation and monitoring answer "is it still fine?". Auditors ask both.
 
@@ -851,13 +851,13 @@ Here you learn when these controls fit, when they are too much and what they can
 - **Immutable audit logs: for anything that acts** (agents that move money, change limits or send messages) and for every release approval.
 - **The PII pipeline: everywhere telemetry, test data or caches might hold personal data,** which is everywhere.
 - **An AIMS that follows ISO/IEC 42001: when customers, partners or regulators ask for proof,** or when several teams run AI systems. Get certified when the market asks for it.
-- **The full EU AI Act analysis: whenever you put an AI system on the EU market or its output is used in the EU,** even if your company is not there.
+- **The full EU AI Act analysis: whenever you put an AI system on the EU market or its output is used in the EU.** This applies even if your company is not there.
 
 ### When NOT to use it
 
 - **Don't apply Tier 3 controls to everything.** If an internal summariser needs a committee, teams will go around the platform. If governance is slower than paying with a credit card, people bypass it.
 - **Don't log every token in unchangeable storage.** It is expensive, it makes personal data impossible to delete, and auditors do not want it. Log decisions, changes and references.
-- **Don't run an expensive judge on every live request, while the user waits, to create "evidence".** Sampled online evaluation plus complete lineage is better proof at much lower cost.
+- **Don't run an expensive judge on every live request, while the user waits, to create "evidence".** Use sampled online evaluation plus complete lineage. That is better proof at much lower cost.
 - **Don't treat a framework as a project.** "Implementing NIST" for a year gives you documents. Linking existing controls to it in a week, then closing the gaps, gives you proof.
 - **Don't let certification replace legal analysis.** ISO/IEC 42001 certification shows you run an AI management system. It does not show you follow the EU AI Act, and it does not classify your systems.
 
@@ -910,7 +910,7 @@ Gate: **≥ 95%** for Tier 2 and 3 systems before a customer audit. Any item old
 
 `lineage completeness = sampled answers fully resolved to release and document versions ÷ sampled answers`
 
-Each week, a job takes 200 random answers across tenants and tries to trace each one fully: release, model version, prompt version, guardrail settings, and every retrieved chunk to a document version with a matching content hash.
+Each week, a job takes 200 random answers across tenants and tries to trace each one fully. This means release, model version, prompt version and guardrail settings. It also traces every retrieved chunk to a document version with a matching content hash.
 
 - Month 8: 0 of 200 fully resolved: **0%** (documents never resolved).
 - Month 10: 197 of 200: **98.5%**. The three failures were documents loaded without hashes by an old connector, now fixed.
@@ -927,7 +927,7 @@ Target: under one hour for any answer from the last seven years (FinPulse's stor
 
 A scan of stored data measures it every week. The target for card numbers is **zero**, and any finding is an incident. For other personal data, FinPulse tracks the trend and finds where each case came from.
 
-To set the detector limits, **Lata**'s annotators label a **PII test set**: 2,000 messages in each launch language, either synthetic (made up) or real and redacted, with every item of personal data marked. For each type:
+To set the detector limits, **Lata**'s annotators label a **PII test set**. It has 2,000 messages in each launch language, either synthetic (made up) or real and redacted. Every item of personal data is marked. For each type:
 
 `PII recall = entities detected ÷ entities labelled`
 
@@ -1402,7 +1402,7 @@ These short stories show what went wrong elsewhere. Each one ends with a lesson 
 
 > **War story:** *The approval that was really a rubber stamp* (saying yes without checking). Pulse Agent needed a person to approve refunds above $500. The audit log made oversight measurable. In month 10 it showed approvers accepting 99.7% of the agent's suggestions, with a middle review time of four seconds. That is not oversight. FinPulse redesigned the approval screen to show the proof the agent used and the one thing it was least sure about. It limited each approver's queue, and added a few wrong suggestions on purpose each week. Acceptance fell to 96%, review time rose to 40 seconds, and two real errors were caught in the first month.
 
-> **War story:** *The policy that couldn't be deleted.* While building the evidence container, an engineer put a seven-year locked immutability policy on a test container with 3 TB of synthetic load test data. It could not be shortened or removed, and the storage account could not be deleted. The cost was small but permanent. The lesson was cheap compared with what could have happened: locking is now a separate pipeline step that needs a compliance approver, and test environments cannot lock at all.
+> **War story:** *The policy that couldn't be deleted.* An engineer was building the evidence container. They put a seven-year locked immutability policy on a test container with 3 TB of synthetic load test data. It could not be shortened or removed, and the storage account could not be deleted. The cost was small but permanent. The lesson was cheap compared with what could have happened. Locking is now a separate pipeline step that needs a compliance approver, and test environments cannot lock at all.
 
 > **War story:** *The deployment name that lied.* Question 87 failed in month 8 partly because `pulse-large` had silently pointed to two different model versions. In month 12, almost the same thing happened when an automatic upgrade setting moved a deployment to a newer version. This time the lineage record saved the response's real `model` value. The weekly sample flagged answers whose model version did not match the release's fixed version, and the change was caught in a day. FinPulse now turns off automatic version upgrades on Tier 1 to 3 deployments and upgrades only through a release with an evidence pack.
 
@@ -1412,7 +1412,7 @@ Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. A bank asks you to prove which model, prompt and documents produced a specific answer six months ago. What do you need to have built?**
 
-One lineage record per answer, written when the answer is made and never sampled. It holds the response ID, release ID, the real model version from the response, prompt registry version, guardrail config hash, index snapshot, and each retrieved chunk linked to a document version identified by its content.
+There is one lineage record per answer. It is written when the answer is made and never sampled. It holds the response ID, release ID and the real model version from the response. It holds the prompt registry version, guardrail config hash and index snapshot. It links each retrieved chunk to a document version identified by its content.
 
 The release links to a sealed evidence pack with approvals. Keep it in an append-only, tamper-evident store, for as long as your duties require. Deployment names and live index IDs alone fail this test, because they change.
 
@@ -1422,7 +1422,7 @@ Usually not by itself, as a working engineering view that lawyers must confirm. 
 
 An assistant that answers fee and rule questions still has Article 50 openness duties, which have applied since 2 August 2026. An agent that raises credit limits may be a high-risk candidate, with duties from 2 December 2027 under the Omnibus.
 
-I would flag it with all the facts, and design it to act less on its own, for example by having it open a request for a human credit officer.
+I would flag it with all the facts, and design it to act less on its own. For example, have it open a request for a human credit officer.
 
 <details><summary>Interviewer follow-up: you're a US company. Why does this apply to you at all?</summary>
 
@@ -1508,7 +1508,7 @@ Redesign the review: show the proof and the agent's least certain point, limit q
 ## Key takeaways
 
 1. **Governance is a flight recorder:** configuration history, answer lineage, action audit and evidence, written automatically when things happen.
-2. **One set of controls, three mappings.** NIST AI RMF and AI 600-1 for the risk words, ISO/IEC 42001 (EN ISO/IEC 42001:2026 in Europe) for the management system, the EU AI Act for legal duties.
+2. **One set of controls, three mappings.** Use NIST AI RMF and AI 600-1 for the risk words. Use ISO/IEC 42001 (EN ISO/IEC 42001:2026 in Europe) for the management system. Use the EU AI Act for legal duties.
 3. **Know the dates and the roles.** Article 50 applies now. Annex III high-risk applies from 2 December 2027 and Annex I from 2 August 2028 under the Omnibus. GPAI duties belong to model providers. Classification is for lawyers.
 4. **Set tiers by harm and independence,** and let the AI act less on its own where the law draws a line, such as credit decisions about people.
 5. **Keep personal data out of telemetry, test data and unchangeable stores,** with several layers of detection and measured recall.

@@ -512,7 +512,7 @@ stateDiagram-v2
 **Edge cases and exceptions:**
 
 - **Bad rows are retried for ever.** Nothing in that query stops a row that always fails. Add `AND Attempts < 10` to the claim, and a status for rows that reach the limit. That is your own dead-letter queue.
-- **The "lock" can end in the middle of a send.** If the email provider takes seven minutes, the row appears again after five, and a second worker sends it again. The fix is the same as with a broker: extend the hidden time while you work, and record sends so that repeats are safe.
+- **The "lock" can end in the middle of a send.** Say the email provider takes seven minutes. The row appears again after five, and a second worker sends it again. The fix is the same as with a broker. Extend the hidden time while you work, and record sends so that repeats are safe.
 
 > **Try this yourself:** Look at your current system. Is there a background job that polls a table every few seconds? Count how often it polls and finds nothing. If that is millions of empty polls a day, a broker would probably help. If it is a few thousand, keep the table and be happy.
 
@@ -520,7 +520,7 @@ stateDiagram-v2
 
 The three products build the same shapes in different ways. This section compares them and states QuickCart's choice.
 
-The crisis needs one thing: **take the email (and analytics) out of checkout, safely, so that a slow provider can only cause a delay.** All three brokers can do that. They just do it in different ways, and Azure offers three more services.
+The crisis needs one thing. **Take the email (and analytics) out of checkout safely, so that a slow provider can only cause a delay.** All three brokers can do that. They just do it in different ways, and Azure offers three more services.
 
 ### How each one models the three shapes
 
@@ -1122,9 +1122,9 @@ In the Azure portal, open the namespace, then **Topics → order-placed → Subs
 
 These short incidents show what happens when this chapter's ideas are missed, and what they teach.
 
-> **Production war story:** *The queue that became a storage place.* A team could not decide what to do with "maybe later" messages, so they left them in a queue. In eighteen months it grew to **40 million** messages. On RabbitMQ, that meant memory pressure, and writing to disk. Finally the memory alarm **blocked every publisher in the cluster**, even services with no link to that queue. **Lesson:** a queue holds *work in progress*. It is not storage. If you need to keep messages, use a log ([Chapter 5](#messaging-kafka)) or a database. Put a length limit on every queue, so a failure stays small and is easy to see.
+> **Production war story:** *The queue that became a storage place.* A team could not decide what to do with "maybe later" messages, so they left them in a queue. In eighteen months it grew to **40 million** messages. On RabbitMQ, that meant memory pressure, and writing to disk. Finally the memory alarm **blocked every publisher in the cluster**. This included services with no link to that queue. **Lesson:** a queue holds *work in progress*. It is not storage. If you need to keep messages, use a log ([Chapter 5](#messaging-kafka)) or a database. Put a length limit on every queue, so a failure stays small and is easy to see.
 
-> **Production war story:** *The broker for thirty messages a minute.* A small internal admin process had one producer and one consumer, both in the same service and database. It got its own broker "for scalability". The team spent more time on broker upgrades, passwords and DLQ alerts than on the feature itself. In one afternoon they replaced it with a table and a `READPAST` query. **Lesson:** always ask question zero. A broker you do not need is only extra work and cost.
+> **Production war story:** *The broker for thirty messages a minute.* A small internal admin process had one producer and one consumer. Both were in the same service and database. It got its own broker "for scalability". The team spent more time on broker upgrades, passwords and DLQ alerts than on the feature itself. In one afternoon they replaced it with a table and a `READPAST` query. **Lesson:** always ask question zero. A broker you do not need is only extra work and cost.
 
 > **Production war story:** *Twenty-seven calls for one tap.* A mobile app retried three times. The API gateway retried three times. The order service retried its payment provider three times. A two-minute slowdown at the provider became **27×** the traffic, and the provider limited the whole company's requests for forty minutes. **Lesson:** retry in one layer only, with exponential backoff (each wait much longer) and a budget. Even better, put work that can wait onto a queue, where "retry" just means "the message waits a bit longer".
 

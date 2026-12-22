@@ -27,7 +27,7 @@ Each design choice you make either works well with the hash or works badly with 
 
 The whole chapter rests on two ideas.
 
-1. **You pay in Request Units (RUs), not in servers.** A Request Unit is one combined measure of the CPU, memory and IO (disk reads and writes) that an operation needs. A point read (fetch one item directly) of a 1 KB item by `id` and partition key costs about **1 RU**. This is Microsoft's documented baseline. Queries cost more. Writes cost more again. A query that must visit every partition costs even more. You buy **RU/s** (Request Units per second) as provisioned (manual), autoscale or serverless capacity. The bill follows the RUs that your requests use.
+1. **You pay in Request Units (RUs), not in servers.** A Request Unit is one combined measure of the CPU, memory and IO (disk reads and writes) that an operation needs. A point read fetches one item directly. A point read of a 1 KB item by `id` and partition key costs about **1 RU**. This is Microsoft's documented baseline. Queries cost more. Writes cost more again. A query that must visit every partition costs even more. You buy **RU/s** (Request Units per second) as provisioned (manual), autoscale or serverless capacity. The bill follows the RUs that your requests use.
 2. **The partition key decides everything.** The partition key is the property Cosmos DB uses to decide where an item goes. Cosmos DB hashes it to place each item in a **logical partition** (all items with one key value). Logical partitions are packed into **physical partitions** (the real servers). Each physical partition can serve at most **10,000 RU/s** and hold **50 GB**. One logical partition can hold at most **20 GB** and, in practice, use **10,000 RU/s**. If one key value gets most of the traffic, Cosmos DB throttles it (rejects extra requests) at 10,000 RU/s. It does not matter how much you bought for the container.
 
 To fix this, you change the design. Buying more capacity does not fix it:
@@ -557,7 +557,7 @@ quadrantChart
 "Even spread" hides two more problems:
 
 - **Time-based keys** such as `/orderDate` or `/hour` seem to have many values over a year. But *today's* value gets every write. So the hot partition just moves with time. If you need time in the key, combine it with something else.
-- **Values that only grow.** Some logical partitions only get bigger, such as a user's full activity log or all of a merchant's orders. In time, they reach 20 GB for your biggest customers. Ask: "what will the biggest value of this key hold in three years?" If you cannot answer "well under 20 GB", the key needs a bucket (a numbered sub-group) or a hierarchy (levels).
+- **Values that only grow.** Some logical partitions only get bigger. Examples are a user's full activity log or all of a merchant's orders. In time, they reach 20 GB for your biggest customers. Ask: "what will the biggest value of this key hold in three years?" You may not be able to answer "well under 20 GB". Then the key needs a bucket (a numbered sub-group) or a hierarchy (levels).
 
 > **Try this yourself:** take the partition key column from one day of production (live system) writes, from logs or from the source system. Run a `GROUP BY key ORDER BY COUNT(*) DESC`. If the top value has more than a few per cent of the writes, your key will be hot under load. The same is true if the top 10 have more than a third. Do this before you create the container.
 
@@ -577,7 +577,7 @@ quadrantChart
 
 A shopping centre does not grow every month. Your container does, so the same question costs more as your business grows.
 
-ShopScale's busiest request was `SELECT * FROM c WHERE c.userId = @userId AND c.status = 'open'`. It failed test 3: with `/merchantId` as the key, it could not name a partition. **The cost of cross-partition queries grows with the container, not with the result.** As `carts` grows from 6 to 50 partitions, the same one-cart query gets slower and more expensive.
+ShopScale's busiest request was `SELECT * FROM c WHERE c.userId = @userId AND c.status = 'open'`. It failed test 3. With `/merchantId` as the key, it could not name a partition. **The cost of cross-partition queries grows with the container, not with the result.** As `carts` grows from 6 to 50 partitions, the same one-cart query gets slower and more expensive.
 
 Fan-out is allowed. But it has a price. This is what happens when the SDK runs a cross-partition query:
 
@@ -772,7 +772,7 @@ For years, the only answer to "we chose the wrong partition key" was "create a n
 Inside, changing the key is still a **data copy**. Cosmos DB copies the items into a new container with the new key. Then you move your application to the new container. Microsoft's tools run the copy for you. They cannot do these things:
 
 - **Change your code.** Every point read, query and `TransactionalBatch` that names the old key must name the new one. Everything that writes must set the new key property on every item.
-- **Make the switch-over free.** You need a plan for writes that arrive during the copy, a moment to move readers and writers, and a way back. Check the current docs for three things: how the feature handles writes during the copy, how long it takes for your size, and how many RUs the copy uses.
+- **Make the switch-over free.** You need a plan for writes that arrive during the copy. You need a moment to move readers and writers, and a way back. Check the current docs for three things. These are how the feature handles writes during the copy, how long it takes for your size, and how many RUs the copy uses.
 - **Fix a bad way of reading data.** With a new key but the same client-side joins, a page still needs forty requests.
 
 A key change follows the same steps with or without the managed feature. First add the new, then remove the old (called expand and contract). You will see the same steps for schema changes in [Chapter 9](#db-schema-migrations):
@@ -1048,7 +1048,7 @@ Use something else, or put Cosmos DB next to something else, when:
 - **You need one ACID transaction across different partition keys.** Cosmos DB transactions stop at the logical partition. Moving money between two accounts with different keys needs a saga (a chain of steps with undo actions) or a different database.
 - **Your busiest requests cannot name a key.** If the main query is "find items matching these five optional filters", every request goes to all partitions. Use a search index, or change how you read the data.
 - **One key value is naturally huge and naturally busy**, and you cannot split it into buckets or add a level. A single global counter is the classic example.
-- **Data is small and traffic is low.** A few GB with little traffic is often simpler and cheaper in Azure SQL or PostgreSQL, unless you need copies around the world.
+- **Data is small and traffic is low.** A few GB with little traffic is often simpler and cheaper in Azure SQL or PostgreSQL. The exception is when you need copies around the world.
 
 ### Hard boundaries and costs
 
@@ -1070,7 +1070,7 @@ You must design around these limits and costs:
 
 These are the bad practices that cost ShopScale the most, and their fixes:
 
-1. **One container per entity.** Fix: one container for each group of related requests, with a `type` discriminator (a field that says what kind of item it is) (Chapter 8).
+1. **One container per entity.** Fix: use one container for each group of related requests (Chapter 8). Add a `type` discriminator (a field that says what kind of item it is).
 2. **Partition key by ownership** (`/merchantId`) **instead of by access** (`/userId`). Fix: apply the three tests to the busiest requests.
 3. **Lookups by `id` without the key.** Fix: point reads with the key. Use `ReadManyItemsAsync` for groups.
 4. **Raising RU/s to fix 429s.** Fix: look at the use of each partition first. If one range is at 100% and the others are quiet, more RU/s mostly buys capacity that stays unused.

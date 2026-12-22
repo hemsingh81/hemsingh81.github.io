@@ -931,7 +931,9 @@ Replay must have a speed limit and a lower priority than live approvals. This is
 
 <details><summary>Answer</summary>
 
-By default, choose PostgreSQL with `ANY 2` quorum replication across regions, and switching scripts that understand quorum, if the team knows PostgreSQL well. It reaches RPO 0 with a familiar tool. Choose a specially built engine when you also need batching, built-in holds and very predictable save times at high write rates, and you are willing to own a new system.
+By default, choose PostgreSQL with `ANY 2` quorum replication across regions, and switching scripts that understand quorum, if the team knows PostgreSQL well. It reaches RPO 0 with a familiar tool.
+
+Choose a specially built engine when you also need batching, built-in holds and very predictable save times at high write rates. You must also be willing to own a new system.
 
 </details>
 

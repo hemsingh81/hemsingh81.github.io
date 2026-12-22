@@ -19,7 +19,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is part 2 of the interview questions for the Azure Services Field Guide: **Q17–Q38**. Tier 1 asked "do you know this service and how to set it up?" Tier 2 asks a harder question: **can you choose between services, and explain your choice when something breaks?**
+This is part 2 of the interview questions for the Azure Services Field Guide: **Q17–Q38**. Tier 1 asked "do you know this service and how to set it up?" Tier 2 asks a harder question. **Can you choose between services, and explain your choice when something breaks?**
 
 Every answer follows HorizonCloud, the UK and EU company building Horizon Shop, Horizon Learn and Horizon Insights. By now the platform is live and busy. The questions come from moments when the first choice was no longer good enough.
 
@@ -450,10 +450,10 @@ az monitor metrics list --resource "$NAT_GW_ID" --metric "SNATConnectionCount" \
 
 1. That lunchtime, they scaled out from six to twelve instances. This gave more ports set in advance, as a short-term fix.
 2. The next morning, they released the `IHttpClientFactory` fix. The SNAT detector fell to almost zero: about 300 ports in use, not 36,000.
-3. That week, after the partner had added the prefix to its allow list, they added the StandardV2 NAT Gateway with its /31 prefix (2 addresses) and turned on route all.
+3. That week, the partner added the prefix to its allow list. Then they added the StandardV2 NAT Gateway with its /31 prefix (2 addresses) and turned on route all.
 4. Then they added the alerts.
 
-> 🔗 **Deep dive:** [Chapter 2 · Core networking, load balancing and hybrid connectivity](#azs-networking) has the NAT Gateway section. For the end of default outbound access and the design of outgoing traffic in a hub, see [Azure: egress, NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access).
+> 🔗 **Deep dive:** [Chapter 2 · Core networking, load balancing and hybrid connectivity](#azs-networking) has the NAT Gateway section. This link covers the end of default outbound access and the design of outgoing traffic in a hub. See [Azure: egress, NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access).
 
 **What great candidates add:**
 - **If the partner offers Private Link**, use it. Traffic to a Private Endpoint in your VNet does not use SNAT at all.
@@ -1099,7 +1099,7 @@ flowchart TB
 **What great candidates add:**
 - Choose the size from **measured** numbers: memory used, operations per second, connected clients, and server load at peak, plus spare room.
 - Plan a way back (rollback): keep the old cache running, read-only, until the new one has been stable through a busy peak.
-- Use this chance to fix old design problems: key names, TTLs (how long items live), eviction policy (what to remove when full) and protection against a stampede (many requests hitting the database at once).
+- Use this chance to fix old design problems. These include key names, TTLs (how long items live) and eviction policy (what to remove when full). Also fix protection against a stampede (many requests hitting the database at once).
 
 **Red flags:**
 - "It is the same Redis, only change the connection string."
@@ -1176,7 +1176,7 @@ flowchart LR
 
 **Interviewer follow-up:** *When is Event Grid's MQTT broker the right answer?*
 
-**Answer:** When many devices or clients send and receive over MQTT, such as warehouse scanners or IoT sensors, and you want a managed server that can pass messages on to Azure services. It needs the Standard tier (namespaces).
+**Answer:** Use it when many devices or clients send and receive over MQTT, such as warehouse scanners or IoT sensors. Also, you want a managed server that can pass messages on to Azure services. It needs the Standard tier (namespaces).
 
 **Interviewer follow-up:** *A reader of Event Hubs is one day behind. What happens to the data?*
 
@@ -1190,7 +1190,7 @@ Set an alert on consumer lag, and turn on Capture (automatic copy to storage) if
 
 > **The idea:** An API gateway tier decides your features, scale and network options. The newer tiers work differently from the classic ones.
 
-**Short answer:** APIM (API Management, a gateway in front of your APIs) has **classic tiers** (Consumption, Developer, Basic, Standard, Premium) and **v2 tiers** (Basic v2, Standard v2, Premium v2). All are GA. **Premium v2** became GA in **November 2025** and is in 35 regions as of November 2026. v2 tiers deploy faster and scale faster.
+**Short answer:** APIM (API Management, a gateway in front of your APIs) has two groups of tiers. **Classic tiers** are Consumption, Developer, Basic, Standard and Premium. **v2 tiers** are Basic v2, Standard v2 and Premium v2. All are GA. **Premium v2** became GA in **November 2025** and is in 35 regions as of November 2026. v2 tiers deploy faster and scale faster.
 
 **Basic v2 and Standard v2 scale to 10 units, and Premium v2 to 30.** Usually the need for network isolation and several regions decides the tier:
 
@@ -1270,7 +1270,7 @@ flowchart LR
 
 **Full answer:**
 
-**HorizonCloud's month-7 story.** Adding a new supplier meant these steps: receive a form, create a record in the ERP (the company's main business system), send an agreement to sign online (like DocuSign), wait days for the signature, create the supplier in the finance system, and email the buyer.
+**HorizonCloud's month-7 story.** Adding a new supplier meant many steps. Receive a form, and create a record in the ERP (the company's main business system). Send an agreement to sign online (like DocuSign) and wait days for the signature. Create the supplier in the finance system, and email the buyer.
 
 Mangesh wrote it as a Function with loops that kept checking, and its own retry code. It lost its progress every time it was deployed again. The same flow in Logic Apps Standard was mostly connectors, with one Function for the special risk score step.
 
@@ -1524,7 +1524,7 @@ It should plan its catalog and lineage (where data comes from) on the OneLake ca
 
 **Full answer:**
 
-**HorizonCloud's month-6 story.** Since month 4, Manasi had been setting up Purview Unified Catalog for Horizon Insights, with governance domains, data products and data quality rules across the lakehouse and Azure SQL. In month 6, on 12 November 2026, the retirement was announced ([Chapter 6](#azs-security)).
+**HorizonCloud's month-6 story.** Since month 4, Manasi had been setting up Purview Unified Catalog for Horizon Insights. It had governance domains, data products and data quality rules across the lakehouse and Azure SQL. In month 6, on 12 November 2026, the retirement was announced ([Chapter 6](#azs-security)).
 
 The work was not wasted. The word list (glossary), the owners and the data classification decisions move across. But the tool changed.
 
@@ -1574,7 +1574,7 @@ timeline
 
 **Short answer:** **Workbooks** are built into Azure Monitor. They are interactive reports over metrics, logs and Azure Resource Graph (a search over your Azure resources). They are saved as Azure resources, with no extra service to run.
 
-They are best for reports and runbooks (step-by-step guides) that are **mainly about Azure**. **Azure Managed Grafana** is a managed copy of Grafana (a popular dashboard tool) for dashboards that use **many data sources**: Azure Monitor, managed Prometheus, Log Analytics, other clouds and more.
+They are best for reports and runbooks (step-by-step guides) that are **mainly about Azure**. **Azure Managed Grafana** is a managed copy of Grafana (a popular dashboard tool). Use it for dashboards with **many data sources**: Azure Monitor, managed Prometheus, Log Analytics, other clouds and more.
 
 It has Grafana's alerts and many add-ons. Grafana 12 is available for new and upgraded instances. Use the **Standard** tier.
 
@@ -1770,7 +1770,7 @@ It can also write an answer with citations. It suits questions with several part
 
 **Short answer:** Choose **Container Apps** when you want to run containers without running Kubernetes yourself. You get HTTP and event-driven apps, jobs, scale to zero, revisions, Dapr and serverless GPUs, with no cluster upgrades to manage.
 
-Choose **AKS** (Azure Kubernetes Service) when you need the **Kubernetes API**. For example: custom operators and CRDs (your own Kubernetes extensions), DaemonSets (one copy on every node), a choice of service mesh, fine control of the machines (nodes), or a platform team that will run it. AKS has also changed:
+Choose **AKS** (Azure Kubernetes Service) when you need the **Kubernetes API**. For example: custom operators and CRDs (your own Kubernetes extensions) or DaemonSets (one copy on every node). Other reasons are a choice of service mesh, fine control of the machines (nodes), or a platform team that will run it. AKS has also changed:
 
 - **AKS Automatic** (GA September 2025) gives a cluster that is managed more for you;
 - support for **ingress-nginx** has ended (the AKS managed NGINX got patches only until 30 November 2026), so use **Gateway API**;
@@ -1874,7 +1874,7 @@ Change your Ingress resources and NGINX annotations into Gateway and HTTPRoute r
 - [Tier 3](#azs-interview-tier3): real production situations that use many services.
 - Start of the track: [the HorizonCloud story and Azure service map](#azs-story) and [the master chooser](#azs-chooser).
 - Chapters: [compute](#azs-compute), [networking](#azs-networking), [storage](#azs-storage), [databases](#azs-databases), [integration](#azs-integration), [security](#azs-security), [observability and DevOps](#azs-observability-devops), [AI and data](#azs-ai-data).
-- Related tracks: [Azure: global and regional load balancing](#az-load-balancing), [Azure: private endpoints and DNS](#az-private-endpoints-dns), [Azure: hub-and-spoke](#az-hub-spoke), [Messaging: choosing a broker](#messaging-choosing), [Databases: cloud migrations](#db-cloud-migrations), [Security: Entra ID and External ID](#sec-entra-authz), [AKS vs Azure Container Apps](#k8s-aks-vs-aca), [Data Engineering: ADF and orchestration](#de-adf-orchestration), [Azure AI Playbook: models](#azure-models).
+- Related tracks: [Azure: global and regional load balancing](#az-load-balancing), [Azure: private endpoints and DNS](#az-private-endpoints-dns) and [Azure: hub-and-spoke](#az-hub-spoke). Also [Messaging: choosing a broker](#messaging-choosing), [Databases: cloud migrations](#db-cloud-migrations) and [Security: Entra ID and External ID](#sec-entra-authz). Also [AKS vs Azure Container Apps](#k8s-aks-vs-aca), [Data Engineering: ADF and orchestration](#de-adf-orchestration) and [Azure AI Playbook: models](#azure-models).
 
 ## Summary
 

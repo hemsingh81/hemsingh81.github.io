@@ -23,7 +23,7 @@ Here's the whole chapter in brief. A **replica** is a copy of the database used 
 > [!TIP]
 > Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
-Six weeks after its first oversell (selling more than it had), Haat prepares well for a cricketer's drop of 2,000 pairs. The team makes each page ask the database fewer questions. They add an index (a lookup list that makes searches fast), a bigger database, a read replica (a copy of the database used only for reading), four app servers and a CDN (servers around the world that keep copies of files).
+Six weeks after its first oversell (selling more than it had), Haat prepares well for a cricketer's drop of 2,000 pairs. The team makes each page ask the database fewer questions. They add an index (a lookup list that makes searches fast) and a bigger database. They add a read replica (a copy of the database used only for reading). They also add four app servers and a CDN (servers around the world that keep copies of files).
 
 At noon on drop day, 42,000 people arrive. Two things break at the same time.
 

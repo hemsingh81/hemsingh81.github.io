@@ -26,7 +26,7 @@ This section sums up the four ideas behind good Cosmos DB models.
 The chapter rests on four ideas:
 
 1. **Model for access patterns (how data is asked for), not entities (kinds of thing).** List the requests first. Then shape items so the busiest requests are a point read or one single-partition query. **Embed** (store inside) data that is read together, has a size limit and belongs to the parent. **Reference** (point to) data that grows without limit, is shared, or changes at its own times. Use a **`type` discriminator** (a field saying what kind of item it is). Then put several item types in one container, if they share a partition key and are read together.
-2. **Use the change feed to build read models.** Every write to a container appears in its change feed (a list of changes), in order for each partition key value. A small program turns that stream into **materialised views**: copies of the same data, with a new shape and key for another kind of request. The default **latest version** mode gives you the current state of changed items. The **all versions and deletes** mode (GA 2026-06-02) gives you every create, replace and delete, with the previous copy of the item. But it needs **continuous backup**, and it keeps changes only for the backup period.
+2. **Use the change feed to build read models.** Every write to a container appears in its change feed (a list of changes), in order for each partition key value. A small program turns that stream into **materialised views**. These are copies of the same data, with a new shape and key for another kind of request. The default **latest version** mode gives you the current state of changed items. The **all versions and deletes** mode (GA 2026-06-02) gives you every create, replace and delete, with the previous copy of the item. But it needs **continuous backup**, and it keeps changes only for the backup period.
 3. **Indexing is a cost on writes that you choose.** By default, Cosmos DB indexes every property of every item. That is easy and expensive. Leave out what you never filter or sort on. Add **composite indexes** (indexes on several properties) for your `ORDER BY` and filter-plus-sort queries.
 4. **Consistency is a choice of levels, not on or off.** Consistency means how up to date a read is. Cosmos DB has five levels: **Strong, Bounded staleness, Session (the default), Consistent prefix and Eventual**. Stronger levels cost more read RUs and more delay, and limit multi-region setups. **Session** lets each client see its own writes. This works only if the **session token** goes with the user between services and regions.
 
@@ -1001,7 +1001,7 @@ These modelling methods are worth the effort when:
 - **Change feed materialised views**: you have two or more kinds of request on the same data that need different partition keys. Shopper and merchant, user and device type, product and category.
 - **All versions and deletes**: other systems need every state in between, or real deletes (price history, audit, exact copies, removal from a search index). You must also be able to run continuous backup.
 - **Opt-in indexing with composites**: containers with many writes and large or uneven items, and a known, stable set of queries.
-- **Session consistency with token passing**: data where each user must see their own writes, in a stateless app (no user data kept on the server) with many instances or regions.
+- **Session consistency with token passing**: use it for data where each user must see their own writes. It suits a stateless app (no user data kept on the server) with many instances or regions.
 
 ### When NOT to use it
 
@@ -1607,7 +1607,7 @@ These short stories show what went wrong elsewhere. Each one ends with a lesson 
 
 > **War story:** *The projector that ate its own tail.* The projector's own writes came back to it as new input. A team built a change feed projector that wrote summary items into the same container it was reading. They forgot to filter by type. Every summary write appeared in the feed and caused another summary write, again and again. RU use on the container reached its autoscale maximum within minutes, and shopper requests started to get 429s. **Lesson:** when a projector writes into the container it reads, filter its input by type (or write to another container). Set alerts on the projector's write rate as well as its lag.
 
-> **War story:** *The index that vanished during the deploy.* In one release, a team replaced their indexing policy and also shipped a query that needed a new composite index. The index rebuild took 40 minutes. During that time, the query failed or returned partial results, and merchants saw empty order lists. **Lesson:** add indexes in one release and wait for the rebuild to reach 100%. Then release the code that uses them. Remove indexes only after the code that used them is gone.
+> **War story:** *The index that vanished during the deploy.* In one release, a team replaced their indexing policy. They also shipped a query that needed a new composite index. The index rebuild took 40 minutes. During that time, the query failed or returned partial results, and merchants saw empty order lists. **Lesson:** add indexes in one release and wait for the rebuild to reach 100%. Then release the code that uses them. Remove indexes only after the code that used them is gone.
 
 > **War story:** *Strong by accident.* Early on, a company set Strong consistency on a single-region account "because it's free with one region". Months later, they added a second region for disaster recovery and did not check the setting again. Every write now waited for the other region. Overnight, p99 write delay rose by the time of a trip between regions. For a week, nobody linked this to the new region. **Lesson:** consistency level and region layout are one decision. Put both in the same decision record, and read it again whenever you add a region.
 
@@ -1617,7 +1617,7 @@ Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. When do you embed and when do you reference in Cosmos DB?**
 
-Embed when the child data is read with the parent nearly every time, is limited, belongs to the parent and changes with it: cart lines, product variants, an order's lines. Reference when it grows without limit, is shared, changes at its own times or is read in pages: reviews, products used by carts, stock.
+Embed the child data when it is read with the parent nearly every time and is limited. It should also belong to the parent and change with it. Examples are cart lines, product variants and an order's lines. Reference it when it grows without limit, is shared, changes at its own times or is read in pages. Examples are reviews, products used by carts, and stock.
 
 The common middle way is to reference and copy the few fields you show, then keep the copies fresh with the change feed. I would always give a number for the maximum length of an embedded list. More in [Tier 1](#db-interview-tier1).
 

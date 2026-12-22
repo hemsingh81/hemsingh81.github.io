@@ -54,7 +54,7 @@ Some rules come with it:
 - **Output caching** stores whole responses at the endpoint, with locking on by default. By default it does not cache authenticated requests. So a public tracking widget needs a policy chosen on purpose.
 - **Under both of these is Azure Managed Redis,** because Azure Cache for Redis is being retired.
 
-ParcelPath's rule after this chapter: **every outgoing dependency has a written client contract.** It records the lifetime, timeouts, which operations may retry, who owns retries, the cache policy, and what users see when the dependency is down.
+ParcelPath's rule after this chapter: **every outgoing dependency has a written client contract.** It records the lifetime, timeouts, which operations may retry and who owns retries. It also records the cache policy, and what users see when the dependency is down.
 
 ## Words you need
 
@@ -325,7 +325,7 @@ The 15 December numbers, roughly (illustrative):
 - **`TIME_WAIT` falls on whoever closes first.** If the server closes (for example with `Connection: close`), the dead sockets pile up on the server, not on your side.
 - **The sign to look for is low CPU plus `SocketException`.** If CPU is high, look for a different problem first.
 
-> 🔗 **Deep dive:** how SNAT works, why NAT Gateway helps and how its idle timeout can cause trouble are in [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access). Two real production cases are worth reading: [Q465. HttpClient per call exhausts sockets on AKS](#sa-m10/h-q465-httpclient-per-call-exhausts-sockets-on-aks) and [Q987. SNAT exhaustion despite IHttpClientFactory](#sa-m20/h-q987-snat-exhaustion-despite-ihttpclientfactory).
+> 🔗 **Deep dive:** [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access) explains how SNAT works. It also explains why NAT Gateway helps and how its idle timeout can cause trouble. Two real production cases are worth reading. They are [Q465. HttpClient per call exhausts sockets on AKS](#sa-m10/h-q465-httpclient-per-call-exhausts-sockets-on-aks) and [Q987. SNAT exhaustion despite IHttpClientFactory](#sa-m20/h-q987-snat-exhaustion-despite-ihttpclientfactory).
 
 > **Watch out!** Pooling fixes constant opening and closing, not the number of requests at once. Say a carrier slows from 400 ms to 8 s and you keep sending 1,500 requests a second. Little's law says you then need about 12,000 connections in use. No pool fixes that. A timeout, a limit on requests at once and a cache do. By default, `SocketsHttpHandler.MaxConnectionsPerServer` has no limit, so the pool will open as many connections as your traffic asks for.
 
@@ -373,7 +373,7 @@ flowchart TD
 The static client is your own car: always there, but you must arrange its service yourself (`PooledConnectionLifetime`). Where this comparison fails: pool cars cost money per trip. Factory clients are almost free. Only the handler underneath is shared and replaced.
 
 1. **`IHttpClientFactory` with typed clients.** This is the default for ASP.NET Core services. The factory stores **handlers**, not clients. Each `CreateClient` or typed-client request gives you a new, cheap `HttpClient` around a pooled handler. Handlers are replaced after `HandlerLifetime`, which is **two minutes** by default, so DNS changes are noticed. You also get DI, logging, named settings and a place to plug in resilience.
-2. **A static or singleton client on `SocketsHttpHandler` with `PooledConnectionLifetime`.** Learn recommends this when you do not need the factory's settings: libraries, console tools, or a busy path where you want full control. You add resilience by wrapping the handler in a `ResilienceHandler` yourself.
+2. **A static or singleton client on `SocketsHttpHandler` with `PooledConnectionLifetime`.** Learn recommends this when you do not need the factory's settings. Examples are libraries, console tools, or a busy path where you want full control. You add resilience by wrapping the handler in a `ResilienceHandler` yourself.
 3. **Both together.** Use `UseSocketsHttpHandler` to set `PooledConnectionLifetime` on a client the factory manages. Set `HandlerLifetime` to `Timeout.InfiniteTimeSpan` so the factory stops replacing handlers. This is the safe choice when a typed client ends up in a singleton.
 
 > **Watch out!** Learn says to avoid `IHttpClientFactory` if your client relies on **cookies**. Pooled handlers share their `CookieContainer`. So cookies can leak between unrelated callers, and all cookies are lost when the handler is replaced. ParcelPath's one integration that uses cookies, a scraper for an old retailer website, keeps its own long-lived client.
@@ -563,7 +563,7 @@ ParcelPath's rules:
 
 - **Two formats.** `Retry-After` can be a number of seconds or an HTTP date. The date form needs both clocks to agree. A few seconds of difference changes the wait.
 - **Very large values.** A `Retry-After: 3600` from a carrier in maintenance should not hold a request for an hour. The total timeout limits it, and the fallback takes over.
-- **Your own 429s must be truthful.** If ParcelPath's limiter says "come back in 1 second" but stays full for 30, well-built retailer integrations will hit you again on schedule.
+- **Your own 429s must be truthful.** Say ParcelPath's limiter says "come back in 1 second" but stays full for 30. Then well-built retailer integrations will hit you again on schedule.
 
 > 🔗 **Deep dive:** the Databases track explains 429s from Cosmos DB in [Q38. How should a client handle 429s, and what does retry-after tell it?](#db-interview-tier2/h-q38-how-should-a-client-handle-429s-and-what-does-retry-after-tell-it). The RAG track's 09:00 storm against Azure OpenAI is the same problem in a different place: [429s, Retry-After and backoff with jitter](#rag-multimodal-latency/h-429s-retry-after-and-backoff-with-jitter).
 
@@ -600,7 +600,7 @@ With a 10% budget, during a full outage:
 >
 > <details><summary>Answer</summary>
 >
-> API Management makes up to 3 attempts, `booking-api` 1 and the gateway 2: 3 x 1 x 2 = 6 per slot read. (The mobile app now retries only when the connection fails, so it does not multiply the 5xx case.) Remove the gateway policy, or make it retry only on connection failures that never reached `booking-api`. The amplification audit (counting how much retries multiply) in Template 2 exists to catch exactly this pull request.
+> API Management makes up to 3 attempts, `booking-api` 1 and the gateway 2. That is 3 x 1 x 2 = 6 per slot read. (The mobile app now retries only when the connection fails, so it does not multiply the 5xx case.) Remove the gateway policy. Or make it retry only on connection failures that never reached `booking-api`. The amplification audit (counting how much retries multiply) in Template 2 exists to catch exactly this pull request.
 >
 > </details>
 
@@ -629,7 +629,7 @@ The hard case is a **timeout on a call that is not safe to repeat**. A timeout d
 
 1. **Idempotency key.** Create a key once for each booking intention (ParcelPath uses its own `bookingRequestId`). Send it on every attempt, and let the carrier return the first result for a repeat. This is only safe if the carrier's docs say it respects the key. Carrier A does. Carrier B does not.
 2. **Check before you retry.** For Carrier B, after a timeout, `booking-api` searches by ParcelPath's client reference. If a booking exists, it uses it. If not, it books again.
-3. **Do not retry during the request.** Record the intention with an outbox (saved message to send later), return "booking pending" to the retailer, and let a background worker settle it.
+3. **Do not retry during the request.** Record the intention with an outbox (saved message to send later). Return "booking pending" to the retailer, and let a background worker settle it.
 
 > **Aha!** The standard handler's `DisableForUnsafeHttpMethods()` is a safety net, not a design. The design is a table like the one above, owned by the team, with each `POST` marked "keyed", "check then retry" or "never retry".
 
@@ -802,7 +802,7 @@ Harshad approved it on one condition: a test that proves two retailers never get
 **Edge cases and exceptions:**
 
 - **Headers are cached with the body.** A header for one request, such as a correlation ID, is sent again to every caller who gets the cached copy. Add such headers in middleware after the cache, or not at all.
-- **Anything that sets a cookie turns caching off.** An authentication method that refreshes a cookie on the way out quietly gives a 0% hit rate, just like the API key trap.
+- **Anything that sets a cookie turns caching off.** An authentication method may refresh a cookie on the way out. This quietly gives a 0% hit rate, just like the API key trap.
 - **Random query values.** Tracking links with random marketing parameters make a new cache key for every click. Vary only by the query keys you use, as the policy does with `lang`.
 
 > 🔗 **Deep dive:** output caching, Front Door and API Management caching as layers: [ASP.NET Core output caching](#sd-caching/h-asp-net-core-output-caching), [Front Door caching for media and public pages](#sd-caching/h-front-door-caching-for-media-and-public-pages) and [Q483. Random query parameters bust the output cache](#sa-m10/h-q483-random-query-parameters-bust-the-output-cache).
@@ -964,7 +964,7 @@ A worked example for peak. 9 million lookups an hour is 2,500 a second (illustra
 
 Each replica adds a few as keys expire. That is well inside the contracts. Without the cache, 2,500 a second would have broken Carrier A's contract on a normal evening.
 
-> **Mini-challenge:** check the timeout steps for the booking client in section 1: 8-second attempts, the default 3 retries with a 2-second exponential base delay, and a 20-second total. If Carrier A is so slow that every attempt times out, how many booking attempts really happen?
+> **Mini-challenge:** check the timeout steps for the booking client in section 1. There are 8-second attempts, the default 3 retries with a 2-second exponential base delay, and a 20-second total. Carrier A is so slow that every attempt times out. How many booking attempts really happen?
 >
 > <details><summary>Answer</summary>
 >
@@ -1105,7 +1105,7 @@ public sealed class CarrierAReadClient(HttpClient http)
 }
 ```
 
-> **Try this yourself:** register a typed client against a local endpoint that waits 0 to 3 seconds at random and returns 429 with `Retry-After: 5` one time in ten. Start with the standard defaults. Then set the total timeout to 4 seconds and watch the 429s turn into fast failures, not 5-second waits. Then set `SamplingDuration` to 2 seconds and see start-up fail the check.
+> **Try this yourself:** register a typed client against a local endpoint that waits 0 to 3 seconds at random. It returns 429 with `Retry-After: 5` one time in ten. Start with the standard defaults. Then set the total timeout to 4 seconds. Watch the 429s turn into fast failures, not 5-second waits. Then set `SamplingDuration` to 2 seconds and see start-up fail the check.
 
 ### 2. The static-client variant, for libraries and Functions helpers
 
@@ -1264,7 +1264,7 @@ builder.Services
     });
 ```
 
-*Shape only — check the current docs: the hedging options type exposes hedging, per-endpoint and total-timeout settings, but property paths such as `o.Endpoint.Timeout` and the `Configure` call vary between versions.*
+*Shape only — check the current docs. The hedging options type exposes hedging, per-endpoint and total-timeout settings. But property paths such as `o.Endpoint.Timeout` and the `Configure` call vary between versions.*
 
 This client is **only ever used for `GET`s.** The read and booking clients are separate types exactly so that nobody can hedge a booking by mistake.
 
@@ -1413,14 +1413,14 @@ The test Harshad asked for runs with the integration tests. It calls the endpoin
 
 **Yatin Shirodkar** wanted a test to fail if any claim above stopped being true. There are two layers:
 
-1. **Integration tests with a fake carrier.** A `WebApplicationFactory` test host replaces Carrier A's base address with a local stub (fake server) that can be made slow, full of 429s or unreliable. The tests check that:
+1. **Integration tests with a fake carrier.** A `WebApplicationFactory` test host replaces Carrier A's base address with a local stub (fake server). The stub can be made slow, full of 429s or unreliable. The tests check that:
   - one slot read causes at most 2 carrier calls, and one booking at most 1 `POST` per idempotency key;
   - a 429 with `Retry-After: 20` gives a cached response within 5 seconds;
   - a booking that times out never sends a second `POST` without the same `Idempotency-Key`;
   - 500 lookups for one key at the same time cause one carrier call per test host.
 
   The test setup is described in [Ch 10 · Testing and quality gates for .NET services](#net-testing).
-2. **A load test with added delay, before the emergency change shipped.** On Wednesday 16 December, Tushar's team ran a load test in staging at 1.2 times that evening's peak (illustrative). The carrier stub was set to 8 seconds, and then to 100% 429s:
+2. **A load test with added delay, before the emergency change shipped.** On Wednesday 16 December, Tushar's team ran a load test in staging. It ran at 1.2 times that evening's peak (illustrative). The carrier stub was set to 8 seconds, and then to 100% 429s:
   - `carrier-gateway`'s calls in progress stayed under its limiter;
   - `booking-api`'s connection count stayed flat;
   - slot reads answered in under 300 ms on cache hits. During the 429 phase, cold misses took about 4.2 s, served from the cached fallback.
@@ -1459,7 +1459,7 @@ builder.Services.AddOpenTelemetry()
         .AddMeter("Microsoft.Extensions.Caching.Hybrid"));   // shape only: check the meter name
 ```
 
-> 🔗 **Deep dive:** connecting OpenTelemetry to Azure Monitor, sampling and getting the dependency records right is in the Observability and SRE track's [Chapter 2 · OpenTelemetry end to end](#sre-otel).
+> 🔗 **Deep dive:** see the Observability and SRE track's [Chapter 2 · OpenTelemetry end to end](#sre-otel). It covers connecting OpenTelemetry to Azure Monitor, sampling and getting the dependency records right.
 
 ### Production checklist
 

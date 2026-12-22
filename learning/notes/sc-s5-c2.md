@@ -346,7 +346,7 @@ So nothing removed it as a duplicate, and that was correct.
 > - But you pay on **every write**. Each of the 465 money journals a second waits for a network round trip plus the replica's replay. The payslip conflicts also stay. Now they stop the *primary's* commits, because the primary is waiting for replay.
 > - If that replica stops or dies, commits on the primary wait. The docs say clearly they "may never be completed" until it returns or the settings change. The ledger would then depend on the health of a reporting server.
 > - The bug is a routing bug: a money decision read the wrong copy. Fix the routing. Do not try to remove all delay between servers.
-> - *When the other choice is better:* when you really need every replica to give current data on every read, and you can accept the extra delay and have dedicated replicas that run nothing heavy. Chapter 5 pays that price on purpose, for a different reason.
+> - *When the other choice is better:* when you really need every replica to give current data on every read. You must also accept the extra delay and have dedicated replicas that run nothing heavy. Chapter 5 pays that price on purpose, for a different reason.
 
 ### Step 4 · Correlation
 
@@ -513,7 +513,7 @@ Now an overdraft is not just a bug in someone's Python. It breaks a database rul
 
 **2. Hold, then post or void (cancel).** This is the two-phase pattern [the Finance Domain track explains as pending, held and available balances](#fin-ledger/h-pending-held-and-available-balances). TigerBeetle's pending transfers have the same shape: they set an amount aside and later post or void it. They can also have a time limit, after which the amount comes back.
 
-**2. Hold, then post or void.** This is the two-phase pattern [the Finance Domain track explains as pending, held and available balances](#fin-ledger/h-pending-held-and-available-balances), and the same shape as TigerBeetle's pending transfers, which reserve an amount and are later posted or voided, with an optional timeout after which the amount returns.
+**2. Hold, then post or void.** This is the two-phase pattern [the Finance Domain track explains as pending, held and available balances](#fin-ledger/h-pending-held-and-available-balances). It has the same shape as TigerBeetle's pending transfers. Those reserve an amount and are later posted or voided. They have an optional timeout after which the amount returns.
 
 ```sql
 CREATE TABLE hold (
@@ -568,7 +568,7 @@ The rest of a hold's life:
 - After `post_hold()`, the money stays in `H-PAYOUT-CLEARING` until the rail confirms. If the rail clearly fails, a reversal gives the money back to the customer. If the result is unknown, ask the rail for the status. Never send again.
 
 - `void_hold()` releases the held amount if the rider cancels or a fraud check declines before sending.
-- An expiry job, using `FOR UPDATE SKIP LOCKED` so several workers can share it, marks holds `expired` after 15 minutes if no worker ever posted them, and gives the money back to `available`.
+- An expiry job marks holds `expired` after 15 minutes if no worker ever posted them. It gives the money back to `available`. It uses `FOR UPDATE SKIP LOCKED` so several workers can share it.
 - After `post_hold()`, the money sits in `H-PAYOUT-CLEARING` until the rail confirms. A definite rail failure posts a reversal back to the customer; an unknown outcome triggers a status inquiry, never a resend.
 
 ```mermaid
@@ -592,7 +592,7 @@ stateDiagram-v2
 > - **Locks and networks.** The payout itself is slow and uses an outside system. With a hold, no row is ever locked while calling the rail. `hold()` and `post_hold()` each take only a few milliseconds.
 > - **Honest balances.** Statements and the balance screen can show "₹15,000 on hold" instead of acting as if nothing happened.
 > - **Cost:** a new table, an expiry job, and three states to test. Expiring holds are a new kind of failure to watch.
-> - *When the other choice is better:* for an instant transfer inside Kosh, like P2P (person to person) between two wallets, a direct locked debit is simpler and better. There is nothing to wait for, so there is nothing to hold.
+> - *When the other choice is better:* for an instant transfer inside Kosh, like P2P (person to person) between two wallets. There, a direct locked debit is simpler and better. There is nothing to wait for, so there is nothing to hold.
 
 **3. Three types of read.** Every read in the code is now labelled with what it is for:
 
@@ -732,7 +732,7 @@ The team asks about caches, fraud rules and why to keep replicas.
 
 The 2,900 polls a second are better served by `replica-app` with an LSN check. It is at most a second old and knows when it is behind.
 
-*When the other choice is better:* screens that are read a lot and decide nothing, at a much bigger size (a home-screen balance widget checked every few seconds by millions), with a clear "as of" time and no code allowed to decide from it.
+*When the other choice is better:* screens that are read a lot and decide nothing, at a much bigger size. An example is a home-screen balance widget checked every few seconds by millions. It needs a clear "as of" time and no code allowed to decide from it.
 
 ### Q2. Why not just add a fraud rule that blocks two withdrawals within 30 seconds?
 
@@ -744,7 +744,7 @@ The 2,900 polls a second are better served by `replica-app` with an LSN check. I
 - Replica lag does not stop at 30 seconds. On a worse day it could be 60.
 - The real bug stays: a debit decided on old data with no lower limit behind it.
 
-First enforce the rule in the database. Then keep velocity rules (limits on how often or how fast) for real fraud patterns, such as many accounts paying one new receiver ([the Finance Domain track covers velocity checks](#fin-compliance/h-fraud-velocity-checks-and-risk-scores)).
+First enforce the rule in the database. Then keep velocity rules (limits on how often or how fast) for real fraud patterns, such as many accounts paying one new receiver. For more, see [the Finance Domain track covers velocity checks](#fin-compliance/h-fraud-velocity-checks-and-risk-scores).
 
 *When the other choice is better:* as a short-term brake while the real fix is being released. It also suits truly risky cases (new device plus new receiver plus large amount), where blocking an honest customer for a minute is a fair price.
 

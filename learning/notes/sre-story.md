@@ -225,7 +225,7 @@ That is the job, and you will not do it alone. Sayali will build it with you.
 
 ### Friday: what you write on the whiteboard
 
-On Friday afternoon, you bring everyone who matters into one room: Sharad, Vidya, Chandrakant, Sayali, Mandar, Anjali, Ninad Sapre (he owns AKS and the platform tools), Aparna Deo from FinOps (cloud cost control) and Ashwini.
+On Friday afternoon, you bring everyone who matters into one room. They are Sharad, Vidya, Chandrakant, Sayali, Mandar, Anjali and Ninad Sapre (he owns AKS and the platform tools). Also Aparna Deo from FinOps (cloud cost control) and Ashwini.
 
 You draw PulsePay as you understand it after your first week. The drawing fills the whole whiteboard. Then you write four lines under it.
 
@@ -298,7 +298,7 @@ PulsePay's numbers, all illustrative:
 
 ### Why observability needs one home on this site
 
-Before this track, observability on this site was spread over many places: correlation IDs in the Services track, consumer lag in the Messaging track, probes in the Kubernetes track, model traces in the LLMOps track. Each one is right for its own topic. But each one explains sampling or SLOs a little differently.
+Before this track, observability on this site was spread over many places. Correlation IDs are in the Services track and consumer lag in the Messaging track. Probes are in the Kubernetes track and model traces in the LLMOps track. Each one is right for its own topic. But each one explains sampling or SLOs a little differently.
 
 PulsePay's monitoring data looked the same: three tracing libraries, five log formats and two ideas of what "available" means.
 
@@ -660,7 +660,7 @@ This track has one rule above all others: **explain reliability once, here, and 
 2. It does not rebuild the other track's code.
 3. It adds a callout linking to the exact section, like this:
 
-> 🔗 **Deep dive:** How a Service Bus message carries its trace context in a .NET service is in [Services Ch 4 · Step 4: propagate context through Service Bus](#services-observability/h-step-4-propagate-context-through-service-bus).
+> 🔗 **Deep dive:** how does a Service Bus message carry its trace context in a .NET service? See [Services Ch 4 · Step 4: propagate context through Service Bus](#services-observability/h-step-4-propagate-context-through-service-bus).
 
 These are the tracks that feed into parts of this one:
 

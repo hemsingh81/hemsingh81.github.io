@@ -29,7 +29,7 @@ This chapter gives you:
 
 > **Related tracks:** [Azure Services Field Guide: Which Azure service should I pick? The master lookup](#azs-chooser).
 
-- one **selection matrix** (comparison table) for every pattern in this track and the rest of Microsoft's catalogue: problem → pattern → complexity cost → consistency model → hard boundary → Azure service;
+- one **selection matrix** (comparison table) for every pattern in this track and the rest of Microsoft's catalogue. It goes: problem → pattern → complexity cost → consistency model → hard boundary → Azure service;
 - five **worked combinations** from NexusCommerce;
 - the **pattern pairs** that help or fight each other;
 - **34 anti-patterns** (common mistakes), each with its sign, cause and fix;
@@ -123,7 +123,7 @@ timeline
 
 You write one rule on the whiteboard:
 
-> **Every pattern pays rent** (it must be worth its cost). A proposal names the problem in numbers, the pattern, its complexity cost, the consistency model that users will see, the hard boundary where it stops working, and the Azure service plus who runs it.
+> **Every pattern pays rent** (it must be worth its cost). A proposal names the problem in numbers, the pattern and its complexity cost. It names the consistency model that users will see, and the hard boundary where it stops working. It also names the Azure service and who runs it.
 
 Those six items became the six columns of the matrix below. By lunchtime, the ARB had a list of what to keep, what to remove and what never to do again.
 
@@ -206,7 +206,7 @@ Most of NexusCommerce's pattern cost was here. Read the "Consistency model" colu
 | Queries by a field that is not the partition key ask every partition | **Index table** · [Ch 5](#dp-sharding-index-static) | Medium | Eventual when updated in the background | One more copy to keep in step. More writes. | A second Cosmos DB container fed by the change feed |
 | App servers serve images and PDFs | **Static content hosting** · [Ch 5](#dp-sharding-index-static) | Low | Eventual (cache lifetime) | Private files, or files per buyer, need a valet key or sign-in, not a public URL | Blob Storage static website + Azure Front Door |
 
-> 🔗 **Deep dive:** How the outbox works is already explained in detail in [Messaging · Ch 3 · The dual-write trap and the outbox — The insight: make it one write](#messaging-outbox/h-the-insight-make-it-one-write). Choosing a shard key is in [System Design · Ch 4 · Replication, partitioning and sharding — Choosing a shard key](#sd-replication-sharding/h-choosing-a-shard-key). This chapter only places them in the matrix.
+> 🔗 **Deep dive:** To learn how the outbox works in detail, see [Messaging · Ch 3 · The dual-write trap and the outbox — The insight: make it one write](#messaging-outbox/h-the-insight-make-it-one-write). For choosing a shard key, see [System Design · Ch 4 · Replication, partitioning and sharding — Choosing a shard key](#sd-replication-sharding/h-choosing-a-shard-key). This chapter only places them in the matrix.
 
 ### Integration, decomposition and the edge
 
@@ -223,7 +223,7 @@ Most of NexusCommerce's pattern cost was here. Read the "Consistency model" colu
 | An old client needs modern connections (TLS, retries, routing) that it cannot do itself | **Ambassador** (a helper that makes calls for it) · [Ch 8](#dp-sidecar-ambassador) | Low–Medium | n/a | A shared ambassador becomes a single point of failure | A sidecar container on Container Apps or AKS |
 | Forty tiny containers do nothing and cost money | **Compute resource consolidation** (packing them together) · [Ch 8](#dp-sidecar-ambassador) | Low | n/a | Shared fate and noisy neighbours. You lose the bulkhead you had. | Container Apps environments; App Service plans |
 
-> 🔗 **Deep dive:** Gateway and BFF basics are already explained in detail in [Services · Ch 7 · Gateways, APIs and discovery — What a gateway must not do](#services-gateways/h-what-a-gateway-must-not-do). Strangler basics are in [Services · Ch 2 · Breaking the monolith — Step 4: the Strangler Fig pattern](#services-breaking-monolith/h-step-4-the-strangler-fig-pattern).
+> 🔗 **Deep dive:** To learn gateway and BFF basics in detail, see [Services · Ch 7 · Gateways, APIs and discovery — What a gateway must not do](#services-gateways/h-what-a-gateway-must-not-do). For strangler basics, see [Services · Ch 2 · Breaking the monolith — Step 4: the Strangler Fig pattern](#services-breaking-monolith/h-step-4-the-strangler-fig-pattern).
 
 ### Resilience
 
@@ -234,7 +234,7 @@ Most of NexusCommerce's pattern cost was here. Read the "Consistency model" colu
 | A dependency is failing or slow, and calls keep piling up | **Circuit breaker** · [Ch 9](#dp-resilience) | Medium | n/a | Without a fallback it only fails faster. Tune it for each dependency. | Polly v8 circuit breaker; Dapr resiliency policies |
 | One slow dependency uses every thread and connection | **Bulkhead** (separate limits) · [Ch 9](#dp-resilience) | Medium | n/a | Too many small parts waste capacity | Polly concurrency limiter; separate Container Apps or consumer pools |
 
-> 🔗 **Deep dive:** Retry basics, and why retries cause outages, are already explained in detail in [System Design · Ch 8 · Rate limiting and fault tolerance — Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets).
+> 🔗 **Deep dive:** To learn retry basics in detail, and why retries cause outages, see [System Design · Ch 8 · Rate limiting and fault tolerance — Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets).
 
 ### Cloud-native scale
 
@@ -247,7 +247,7 @@ Most of NexusCommerce's pattern cost was here. Read the "Consistency model" colu
 | You need units you can add, separate tenants and a small blast radius | **Deployment stamps** · [Ch 11](#dp-geode-stamps) | High: you now run many copies | Strong inside a stamp. Eventual across stamps. | Too many stamps. Shared global services remove the separation. | Bicep templates; Azure Front Door; per-stamp Container Apps, Cosmos DB and Service Bus |
 | A region outage must not stop writes | **Multi-region active-active** · [Ch 11](#dp-geode-stamps) | Very high | Eventual or with conflicts resolved. Cosmos DB's Strong level is not available with multi-region writes. | Conflicts on money and stock. Cost doubles or more. | Cosmos DB multi-region writes; Azure Front Door |
 
-> 🔗 **Deep dive:** Multi-region data shapes and conflict handling are already explained in detail in [System Design · Ch 11 · Multi-region and disaster recovery — Conflicts: when two regions disagree](#sd-multi-region/h-conflicts-when-two-regions-disagree).
+> 🔗 **Deep dive:** To learn about multi-region data shapes and conflict handling in detail, see [System Design · Ch 11 · Multi-region and disaster recovery — Conflicts: when two regions disagree](#sd-multi-region/h-conflicts-when-two-regions-disagree).
 
 ### Operations and security
 
@@ -278,7 +278,11 @@ This track does not give these patterns their own chapters. They are either cove
 | Two messaging systems must exchange messages | **Messaging Bridge** | Medium | At-least-once across the bridge | Brokers behave differently. Duplicates and lost headers. | Azure Functions or Logic Apps between brokers |
 | Your own calls must stay under the other side's limit | **Rate Limiting** (client side) | Low–Medium | n/a | Many instances need one shared budget, not one limiter each | Polly rate limiter; a token bucket in Azure Managed Redis |
 
-> 🔗 **Deep dive:** Cache-aside and how it fails are already explained in detail in [System Design · Ch 6 · Distributed caching — 6. Failure mode 1: the cache stampede (thundering herd)](#sd-caching/h-6-failure-mode-1-the-cache-stampede-thundering-herd). Load levelling and sessions are in [Messaging · Ch 1 · Why messaging? — Load levelling: the queue as a shock absorber](#messaging-why/h-load-levelling-the-queue-as-a-shock-absorber) and [Messaging · Ch 4 · Azure Service Bus — 6. Sessions: ordered sagas with built-in state](#messaging-service-bus/h-6-sessions-ordered-sagas-with-built-in-state). Token buckets are in [System Design · Ch 8 · Rate limiting and fault tolerance — Algorithm 1: Token bucket](#sd-resilience/h-algorithm-1-token-bucket). Leader election with fencing is in [System Design · Ch 9 · IDs, locks, consensus and clocks — Leader election with a Blob lease, plus an epoch for fencing](#sd-coordination/h-leader-election-with-a-blob-lease-plus-an-epoch-for-fencing).
+> 🔗 **Deep dive:** For cache-aside and how it fails, see [System Design · Ch 6 · Distributed caching — 6. Failure mode 1: the cache stampede (thundering herd)](#sd-caching/h-6-failure-mode-1-the-cache-stampede-thundering-herd).
+>
+> For load levelling and sessions, see [Messaging · Ch 1 · Why messaging? — Load levelling: the queue as a shock absorber](#messaging-why/h-load-levelling-the-queue-as-a-shock-absorber) and [Messaging · Ch 4 · Azure Service Bus — 6. Sessions: ordered sagas with built-in state](#messaging-service-bus/h-6-sessions-ordered-sagas-with-built-in-state).
+>
+> For token buckets, see [System Design · Ch 8 · Rate limiting and fault tolerance — Algorithm 1: Token bucket](#sd-resilience/h-algorithm-1-token-bucket). For leader election with fencing, see [System Design · Ch 9 · IDs, locks, consensus and clocks — Leader election with a Blob lease, plus an epoch for fencing](#sd-coordination/h-leader-election-with-a-blob-lease-plus-an-epoch-for-fencing).
 
 > **Watch out!** Microsoft's catalogue lists **Throttling** and **Rate Limiting** as two separate patterns, and people mix them up. Throttling is the *server* protecting itself from callers. Rate limiting is the *client* keeping its own calls under someone else's limit. NexusCommerce needs both: APIM throttles buyers, and the ShipWise client limits its own rate.
 
@@ -316,7 +320,7 @@ The hard boundary is the moment of checkout. The price a buyer *pays* must be ca
 
 These worked examples show several patterns used together in NexusCommerce.
 
-Real systems never use only one pattern. They use a few, and each guards a different **seam**. A seam is a place where you can change behaviour without editing everything around it: the network edge, a code interface, a data model, a message, a point in time.
+Real systems never use only one pattern. They use a few, and each guards a different **seam**. A seam is a place where you can change behaviour without editing everything around it. Examples are the network edge, a code interface, a data model, a message and a point in time.
 
 The skill is to give each pattern **one job at one seam**, and then check where the jobs meet. Here are five combinations that the ARB approved, with the reasons for each.
 
@@ -406,7 +410,7 @@ sequenceDiagram
 
 > **Boundary check:** if the saga never needs what is inside the document, keep the document out of the saga completely. Attach it to the order record in the background, and let only the supplier message step read it.
 
-> 🔗 **Deep dive:** The claim check on Service Bus is already explained in detail in [Messaging · Ch 4 · Azure Service Bus — 9. Big payloads: the claim check](#messaging-service-bus/h-9-big-payloads-the-claim-check). Uploading straight to blob storage with a user delegation SAS is in [System Design · Ch 10 · Blobs, search and data pipelines — Issuing a user delegation SAS in C#](#sd-data-pipelines/h-issuing-a-user-delegation-sas-in-c).
+> 🔗 **Deep dive:** To learn about the claim check on Service Bus, see [Messaging · Ch 4 · Azure Service Bus — 9. Big payloads: the claim check](#messaging-service-bus/h-9-big-payloads-the-claim-check). For uploading straight to blob storage with a user delegation SAS, see [System Design · Ch 10 · Blobs, search and data pipelines — Issuing a user delegation SAS in C#](#sd-data-pipelines/h-issuing-a-user-delegation-sas-in-c).
 
 ### Composition 2: Strangler fig + Anti-corruption layer + Branch by abstraction
 
@@ -472,7 +476,7 @@ Each switch has a success test that Himani signed. The difference between the tw
 
 > **Watch out!** Branch by abstraction with no date to remove the flag is just two code paths for ever. Teams skip the last bar on the chart, "Delete LedgerPro adapter and flag". Put it in the plan on day one.
 
-> 🔗 **Deep dive:** Understanding and recording legacy behaviour before you change it is already explained in detail in [Agentic SDLC · Ch 13 · Agents on legacy codebases — Step 2: characterisation tests before any change](#agentic-legacy/h-step-2-characterisation-tests-before-any-change).
+> 🔗 **Deep dive:** Understand and record legacy behaviour before you change it. For a detailed guide, see [Agentic SDLC · Ch 13 · Agents on legacy codebases — Step 2: characterisation tests before any change](#agentic-legacy/h-step-2-characterisation-tests-before-any-change).
 
 ### Composition 3: CQRS + Index table + Materialized view + Cache-aside
 
@@ -531,7 +535,7 @@ The review also produced three more decisions:
 
 ### Composition 4: Gatekeeper + Gateway offloading + BFF + Federated identity
 
-**The problem.** A large retailer's security team checked the edge before signing. They found services that could be reached directly, JWTs checked in three different ways, two expired certificates, and buyer staff sharing NexusCommerce passwords because they could not use their company sign-in.
+**The problem.** A large retailer's security team checked the edge before signing. They found services that could be reached directly, and JWTs checked in three different ways. They found two expired certificates. They also found buyer staff sharing NexusCommerce passwords, because they could not use their company sign-in.
 
 **The combination.** Each layer does one thing, and no lower layer assumes that the upper one did its job.
 
@@ -576,7 +580,7 @@ Second, there must be **one combiner per client**. The buyer app combines in its
 
 Third, it must be impossible to go around the gatekeeper. The Container Apps environment is internal. Origins sit behind Private Link, and APIM checks Front Door's `X-Azure-FDID` header.
 
-> **Boundary check:** the gateway answers "is this a valid NexusCommerce token, and is this tenant under its limit?" Only the Orders service can answer "may this person at Trisha's chain approve an order above their branch limit?". That needs business data.
+> **Boundary check:** the gateway answers "is this a valid NexusCommerce token, and is this tenant under its limit?" Here is another question: "may this person at Trisha's chain approve an order above their branch limit?". Only the Orders service can answer it. That needs business data.
 
 > 🔗 **Deep dive:** Zero trust principles are already explained in detail in [Services · Ch 10 · Security, secrets and governance — Zero trust in three principles](#services-security/h-zero-trust-in-three-principles).
 
@@ -618,7 +622,7 @@ The rule that holds this together is **static stability**: a stamp keeps serving
 
 The global layer manages things (releases, routing, publishing). Requests do not pass through it.
 
-> 🔗 **Deep dive:** Data residency across geographies is already explained in detail in [System Design · Ch 11 · Multi-region and disaster recovery — Data residency and sovereignty](#sd-multi-region/h-data-residency-and-sovereignty).
+> 🔗 **Deep dive:** To learn about data residency across geographies in detail, see [System Design · Ch 11 · Multi-region and disaster recovery — Data residency and sovereignty](#sd-multi-region/h-data-residency-and-sovereignty).
 
 ### The composition rules
 
@@ -706,7 +710,7 @@ The fix was a rule, not a library: **one retry layer per hop (step), owned by th
 | All copies together | No limit | Retry budget: retries may add at most 10% to ShipWise traffic over a rolling minute |
 | **Worst case per booking** | **90 calls** | **15 calls**, and far fewer while the breaker is open |
 
-> 🔗 **Deep dive:** How retries multiply is already explained in detail in [Messaging · Ch 8 · Poison messages, DLQs and sagas — Retry budgets: the multiplication nobody does](#messaging-failures/h-retry-budgets-the-multiplication-nobody-does).
+> 🔗 **Deep dive:** To learn how retries multiply, see [Messaging · Ch 8 · Poison messages, DLQs and sagas — Retry budgets: the multiplication nobody does](#messaging-failures/h-retry-budgets-the-multiplication-nobody-does).
 
 ### Deep look 2: CQRS and read-your-own-writes
 
@@ -732,7 +736,7 @@ The ARB's rule: a global service may be in a stamp's request path only if the st
 - a pricing engine deployed *in* every stamp, with contract data copied in;
 - an App Configuration copy per geography, with a last known good snapshot loaded at start-up.
 
-> 🔗 **Deep dive:** Failure domains (areas that fail together) and the DR ladder are already explained in detail in [System Design · Ch 11 · Multi-region and disaster recovery — Failure domains: what exactly are you protecting against?](#sd-multi-region/h-failure-domains-what-exactly-are-you-protecting-against).
+> 🔗 **Deep dive:** Failure domains are areas that fail together. To learn about them and the DR ladder, see [System Design · Ch 11 · Multi-region and disaster recovery — Failure domains: what exactly are you protecting against?](#sd-multi-region/h-failure-domains-what-exactly-are-you-protecting-against).
 
 ## The anti-pattern guide
 
@@ -834,7 +838,7 @@ They are grouped in the same way as the matrix.
 **14. A saga without pivot thinking**
 - **Symptom:** the saga tries to "compensate" a PayRail payment capture after pallets have shipped.
 - **Cause:** treating every step as if it can be undone.
-- **Fix:** put the steps in order: steps that can be undone first, then the **pivot** (the point of no return), then steps that are only retried until they work.
+- **Fix:** put the steps in order. First come steps that can be undone. Then comes the **pivot** (the point of no return). Last come steps that are only retried until they work.
 - **Read:** [Chapter 3](#dp-saga).
 
 **15. A saga treated as an ACID transaction**
@@ -983,7 +987,7 @@ This keeps checkout working and never creates an invoice without a legal tax amo
 
 These are the questions a review board asks about a design.
 
-The ARB does not review everything. It reviews **one-way doors**: decisions that are expensive to undo, such as a new data store, a partition key, a workflow across teams, a new region or a new platform part. **Two-way doors** (easy to undo) stay with the teams.
+The ARB does not review everything. It reviews **one-way doors**. These are decisions that are expensive to undo. Examples are a new data store, a partition key, a workflow across teams, a new region or a new platform part. **Two-way doors** (easy to undo) stay with the teams.
 
 ```mermaid
 flowchart LR
@@ -1139,7 +1143,7 @@ Himani's cloud spending fell 17%, while order volume kept growing.
 
 These stories show choices that went wrong.
 
-> **Production war story:** *The release train of seven services.* For release 4.12, seven services had to be released together: Credit, CreditHold, CreditLimitHistory, Orders, Pricing, Invoicing and the buyer BFF. All seven shared `Common.Domain.Money`.
+> **Production war story:** *The release train of seven services.* For release 4.12, seven services had to be released together. They were: Credit, CreditHold, CreditLimitHistory, Orders, Pricing, Invoicing and the buyer BFF. All seven shared `Common.Domain.Money`.
 >
 > Darshan's team studied one year of commits to see which services change together. The three credit services changed together in 91% of pull requests.
 >
@@ -1149,7 +1153,7 @@ These stories show choices that went wrong.
 >
 > The replicas failed their readiness checks. So the stamps could not add capacity exactly when they needed it. Nothing was "down", but three stamps ran out of capacity.
 >
-> The fix used deep look 3: a copy of the store per geography, a last known good snapshot built into each release, and a start-up that treats optional settings as optional.
+> The fix used deep look 3. It kept a copy of the store per geography. Each release had a last known good snapshot built in. At start-up, optional settings are treated as optional.
 
 > **Production war story:** *Merging back is a known move.* NexusCommerce is not the first to undo a split.
 >
@@ -1164,13 +1168,13 @@ These stories show choices that went wrong.
 Practise these interview questions aloud.
 
 **Q: How do you decide between two patterns that both solve the problem?**
-A: Compare them using the matrix columns, with your real numbers: complexity cost, the consistency users will see, and how close you are to each pattern's hard boundary. Choose the cheaper one that stays inside its boundary for the next 18 months. Write down what would make you switch. More in [Q41 of the principal bank](#dp-interview-principal/h-q41-how-do-you-compose-patterns-for-a-whole-platform-like-nexuscommerce-and-in-what-order).
+A: Compare them using the matrix columns, with your real numbers. Look at complexity cost and the consistency users will see. Look at how close you are to each pattern's hard boundary. Choose the cheaper one that stays inside its boundary for the next 18 months. Write down what would make you switch. More in [Q41 of the principal bank](#dp-interview-principal/h-q41-how-do-you-compose-patterns-for-a-whole-platform-like-nexuscommerce-and-in-what-order).
 
 **Q: Name a pattern pair that fights, and how you'd stop it.**
 A: Retries and sagas. Infrastructure retries run saga steps again, so a step that is not safe to repeat runs twice. Give each step an idempotency key, let the orchestrator own retries for its activities, and keep one retry layer per hop. More in [Q49](#dp-interview-principal/h-q49-design-the-resilience-pipeline-for-checkout-s-call-to-shipwise-with-a-retry-budget-across-every-layer).
 
 **Q: How do you spot a distributed monolith from data, not opinion?**
-A: Use these signs: which services change together in commits, how many releases need lockstep deployment, how deep the chains of waiting calls are, and shared tables or business packages. More in [Q56](#dp-interview-principal/h-q56-how-do-you-detect-a-distributed-monolith-and-how-do-you-undo-one-without-a-rewrite).
+A: Use these signs. Which services change together in commits? How many releases need lockstep deployment? How deep are the chains of waiting calls? Are there shared tables or business packages? More in [Q56](#dp-interview-principal/h-q56-how-do-you-detect-a-distributed-monolith-and-how-do-you-undo-one-without-a-rewrite).
 
 **Q: What does an architecture review board actually review?**
 A: Only one-way doors: new data stores, partition keys, workflows across teams, regions and platform parts. Everything else stays with the teams, protected by fitness functions. Practise the full round in [Q58](#dp-interview-principal/h-q58-you-chair-the-architecture-review-board-run-the-review-of-a-proposal-that-uses-every-fashionable-pattern-at-once). Warm up with the [senior bank](#dp-interview-senior) and the [junior and mid-level bank](#dp-interview-junior).

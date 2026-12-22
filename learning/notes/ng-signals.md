@@ -159,7 +159,7 @@ Naina Oberoi, the CTO, asks her two usual questions. "What does it cost to fix? 
 
 1. **Zone.js cannot tell what changed, only that *something* might have changed.** It changes every `addEventListener` so that it can watch them, including the chart library's `mousemove` listener. After every event it tells Angular to run change detection.
 2. **Every component used the check-always setting.** This was the default before v22, and v22 calls it `ChangeDetectionStrategy.Eager`. So every check went through all 300 widgets.
-3. **Templates called getters that calculate from the start every time.** Angular cannot know that `lateCount` depends only on `orders`, `zone` and the clock, so it calls the getter every time. Also, the data was changed by **mutation** (changed in place), so nothing showed Angular that it had changed.
+3. **Templates called getters that calculate from the start every time.** Angular cannot know that `lateCount` depends only on `orders`, `zone` and the clock. So it calls the getter every time. Also, the code changed the data by **mutation** (changed in place). So nothing showed Angular that it had changed.
 
 "So Angular checks everything again every time someone moves," Naina says.
 
@@ -535,7 +535,7 @@ No. In the last run, the formula took the `false` path and never read `zone`. So
 
 **The everyday example:** a smart doorbell that sends you a message when someone presses it. The press is the signal, and the message is the effect. You would not use the doorbell to decide what to cook for dinner. In the same way, do not use an effect to calculate a value.
 
-Computeds produce values. But sometimes a change must cause a **side effect** in a world that does not understand signals: saving to `localStorage`, writing a log line, drawing on a canvas, or calling a widget from another company. That is an **effect**.
+Computeds produce values. But sometimes a change must cause a **side effect** in a world that does not understand signals. Examples are saving to `localStorage`, writing a log line, drawing on a canvas, or calling a widget from another company. That is an **effect**.
 
 ```ts
 import { effect } from '@angular/core';
@@ -633,7 +633,7 @@ The fix is almost always one line:
 readonly total = computed(() => this.items().reduce((sum, l) => sum + l.priceMinor * l.qty, 0));
 ```
 
-A simple test: **if the effect's only job is to call `.set()` on another signal, it should be a `computed`.** If the user must also be able to change that value, it should be a `linkedSignal`. Good uses of `effect` all send something *out* of the signal world:
+A simple test: **if the effect's only job is to call `.set()` on another signal, it should be a `computed`.** The user may also need to change that value. Then it should be a `linkedSignal`. Good uses of `effect` all send something *out* of the signal world:
 
 - saving to `localStorage`;
 - logging and analytics;
@@ -731,7 +731,7 @@ NL  options:  standard, locker
 
 **Special cases:**
 
-- **A source that builds the same content again resets the short form.** If `options` produces a new array with the same options, the short form resets the shopper's choice. The `{ source, computation }` form keeps it, by finding it with its `id`.
+- **A source that builds the same content again resets the short form.** Say `options` produces a new array with the same options. The short form then resets the shopper's choice. The `{ source, computation }` form keeps it, because it finds the choice by its `id`.
 
 > **Small test:** The country is `DE` and the shopper picks Express. They change to `NL` (no Express), then straight back to `DE`. Which option is selected now?
 
@@ -901,7 +901,7 @@ flowchart TB
   q4 -->|"server data that arrives later"| res["resource or httpResource"]
 ```
 
-> **Small test:** choose the tool for each item on Gopal's dashboard: (a) the list of carriers, loaded once for each shift; (b) whether Late only is ticked; (c) how many rows are visible; (d) barcode scans, ignoring repeats within half a second; (e) the tab title.
+> **Small test:** choose the tool for each item on Gopal's dashboard. The items are: (a) the list of carriers, loaded once for each shift; (b) whether Late only is ticked; (c) how many rows are visible; (d) barcode scans, ignoring repeats within half a second; (e) the tab title.
 
 <details><summary>Answer</summary>
 
@@ -1507,7 +1507,7 @@ This incident shows why effects that copy values are risky.
 
 > **Production war story:** *The effect that kept starting itself.* A month after the rebuild, Yash added an "edit order note" panel. One effect copied the selected order into a `draft` signal. A second effect copied `draft` back into the store "to keep the list the same". Each write started the other effect. At 14:20 on a Tuesday, Gopal's dashboard used a whole CPU core at 100% and froze. The fix removed both effects. The draft became a `linkedSignal` over `selectedOrder`, and saving became a clear `save()` command. New review rule: **an effect that writes a signal must explain why it cannot be a `computed` or `linkedSignal`.**
 
-> **Production war story:** *The counter that stopped at 37.* For an hour one morning, the "late" counter on carrier lane 4 stayed at 37, although the lane was clearly getting empty. A helper did `lane.orders.push(order)` on an array held inside a signal. The reference was the same, so there was no notification, and the saved value stayed 37. The quick fix was a spread (`...`) to copy the array. The lasting fix was to type all signal state as `readonly`, so the compiler rejects `push`.
+> **Production war story:** *The counter that stopped at 37.* One morning, the "late" counter on carrier lane 4 stayed at 37 for an hour. But the lane was clearly getting empty. A helper did `lane.orders.push(order)` on an array held inside a signal. The reference was the same, so there was no notification. The saved value stayed 37. The quick fix was a spread (`...`) to copy the array. The lasting fix was to type all signal state as `readonly`, so the compiler rejects `push`.
 
 ## Interview corner
 
@@ -1523,7 +1523,7 @@ The default equality test is `Object.is`. The same array reference means "no cha
 A write only *marks* consumers as possibly dirty. Values are *pulled* when read. Each computed first checks whether the versions of its producers really changed. Calculation happens on read, in dependency order. So a diamond is calculated once, with inputs that agree, and nobody sees a half-updated state.
 
 **Q: When would you use `linkedSignal` instead of `computed` plus an effect?**
-Use it when state is calculated by default, the user can change it, and it must reset when its source changes. Examples: the shipping option after a country change, or the selected row after a filter change. `linkedSignal` does this in one declaration and can read the previous value. The effect version is old for a short time and can cause loops.
+Use it when the state has a calculated default, the user can change it, and it must reset when its source changes. Examples: the shipping option after a country change, or the selected row after a filter change. `linkedSignal` does this in one declaration and can read the previous value. The effect version is old for a short time and can cause loops.
 
 **Q: A dashboard with 300 widgets is slow under Zone.js. Explain your fix step by step.**
 Measure first: a performance trace and INP from real users. Then:

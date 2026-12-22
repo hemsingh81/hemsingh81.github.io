@@ -420,7 +420,7 @@ Two `QtyStepper` elements in different places have separate state. If the same c
 
 **What great candidates add:**
 - The rule of **minimal state**: store the fewest values you can, and calculate the rest.
-- A third and fourth kind: **server state** (a cached copy of backend data, see [Chapter 8](#react-server-state)) and **URL state** (filters that should survive a refresh, see [Chapter 9](#react-routing)).
+- A third and fourth kind are **server state** and **URL state**. Server state is a cached copy of backend data (see [Chapter 8](#react-server-state)). URL state is filters that should survive a refresh (see [Chapter 9](#react-routing)).
 - State is also treated as immutable (never changed in place): you replace it, you do not edit it.
 
 **Red flags:**
@@ -798,7 +798,7 @@ export function CommentRow({ id, text, liked, onOpenThread, onToggleLike }: Comm
 - **Event pooling was removed.** In React 16 and earlier, the event object was reused. So reading `e.target` inside a `setTimeout` failed unless you called `e.persist()`. Now `e.persist()` does nothing.
 - `onScroll` no longer bubbles (moves up to parents), and `onFocus`/`onBlur` use the native `focusin`/`focusout` events inside.
 
-**Events follow the React tree, not the DOM tree.** A click inside a portal (for example, a pop-up window drawn into `document.body`) still moves up to the React parent that rendered the portal. This surprises people. See Q16.
+**Events follow the React tree, not the DOM tree.** Take a portal, for example a pop-up window drawn into `document.body`. A click inside it still moves up to the React parent that rendered the portal. This surprises people. See Q16.
 
 **What great candidates add:**
 - Work caused by a user action belongs in the event handler, not in an effect that watches state ([Chapter 5](#react-effects)).
@@ -989,7 +989,7 @@ useEffect(() => {
 
 So `useDropTimer()` can call `useState` and `useEffect` without any registration ([Chapter 6](#react-custom-hooks)). The rule is the price of this simplicity.
 
-**Enforcement.** `eslint-plugin-react-hooks` v6 has the classic rules and the compiler-based rules in its `recommended` preset (flat config: `reactHooks.configs.flat.recommended`). The Rules of Hooks are part of the wider **Rules of React**: render must be pure, props and state are never changed in place, and you never call components directly.
+**Enforcement.** `eslint-plugin-react-hooks` v6 has the classic rules and the compiler-based rules in its `recommended` preset (flat config: `reactHooks.configs.flat.recommended`). The Rules of Hooks are part of the wider **Rules of React**. Render must be pure. Never change props and state in place. Never call components directly.
 
 React Compiler 1.0 depends on these rules to make your code faster safely.
 
@@ -1679,7 +1679,7 @@ If the failure came from a TanStack Query in Suspense mode, also reset the query
 - `use()` reads a promise or a context, and you may call it inside a condition.
 - `<Context value>` works as a provider.
 
-Also: page title and meta tags are moved to the page head, ref callbacks can return a cleanup, and some things are removed (`propTypes` and `defaultProps` checks on function components, string refs, legacy context, `ReactDOM.render`). The latest release is 19.3.1 (October 2026).
+Also, page title and meta tags are moved to the page head. Ref callbacks can return a cleanup. Some things are removed. These are `propTypes` and `defaultProps` checks on function components, string refs, legacy context and `ReactDOM.render`. The latest release is 19.3.1 (October 2026).
 
 **Full answer:**
 

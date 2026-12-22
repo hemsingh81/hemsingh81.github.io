@@ -104,7 +104,7 @@ quadrantChart
 
 **Short answer:** Use **App Service** for a standard web app or API (.NET, Node.js, Python, Java, PHP or a container). Then Microsoft runs the OS (operating system), patching (software updates), scaling, TLS (encryption in transit) and deployment slots (extra copies of the app for releases).
 
-Use a **virtual machine** (a computer you manage in the cloud) only when App Service cannot give you what you need. For example: control of the OS, unusual software or drivers, a licensed product that you must install, or an old app you move as it is and cannot change yet. For App Service in production, use:
+Use a **virtual machine** (a computer you manage in the cloud) only when App Service cannot give you what you need. For example: control of the OS, unusual software or drivers, or a licensed product that you must install. Another is an old app that you move as it is and cannot change yet. For App Service in production, use:
 
 - a Premium tier (Premium v4 is GA, generally available);
 - at least two instances (running copies), spread across zones (separate datacentres);
@@ -225,7 +225,7 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
 - Opening RDP or SSH (remote login) to the internet, with a strong password as the only protection.
 - Running one App Service instance in production "because the SLA (promised uptime) covers it".
 
-**Interviewer follow-up:** *Mangesh asks: "Why can't I keep the VM's public IP, and add an NSG rule that allows RDP only from my home IP?" What do you say?*
+**Interviewer follow-up:** *Mangesh asks a question. "Why can't I keep the VM's public IP, and add an NSG rule that allows RDP only from my home IP?" What do you say?*
 
 **Answer:** It is better than open to everyone. But home IPs change. Then someone makes the rule wider "for a short time" and never makes it narrow again.
 
@@ -237,7 +237,7 @@ Add just-in-time access too. Then even a Bastion session needs an approved reque
 
 **Answer:** Use ASE v3 when a regulator or security policy requires machines used only by you, inside your own network. Also use it when the app needs more instances than a shared (multi-tenant) plan allows.
 
-Use a VM when the app needs something App Service does not support. For example: a COM component (old Windows library), a kernel driver, a GPU library with no container image, or a vendor product that installs only on a full OS.
+Use a VM when the app needs something App Service does not support. For example: a COM component (old Windows library), a kernel driver or a GPU library with no container image. Another is a vendor product that installs only on a full OS.
 
 ---
 
@@ -475,7 +475,7 @@ resource worker 'Microsoft.App/containerApps@2025-01-01' = {   // shape only: ch
 > 🔗 **Deep dive:** [Chapter 1 · Choosing and configuring Azure compute](#azs-compute) covers ACA settings. To learn what is inside, and when to move up to AKS, read [AKS vs Azure Container Apps](#k8s-aks-vs-aca/h-what-an-aca-environment-is-made-of). Tier 2 [Q38](#azs-interview-tier2) asks you to compare them directly.
 
 **What great candidates add:**
-- ACA **jobs** (started by hand, on a schedule or by an event) are better than an app that always runs for batch work such as the nightly report.
+- For batch work such as the nightly report, use ACA **jobs** (started by hand, on a schedule or by an event). They are better than an app that always runs.
 - With scale to zero, the first request after a quiet time waits for a replica. That is fine for a background worker, but not for checkout.
 - ACA does not give you `kubectl`, CRDs or DaemonSets (deeper Kubernetes features). If you need them, look at AKS.
 
@@ -604,7 +604,7 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
 }
 ```
 
-> 🔗 **Deep dive:** [Chapter 2 · Core networking, load balancing and hybrid connectivity](#azs-networking). For CIDR planning (planning IP ranges) and NSGs in a hub-and-spoke design (one central network joined to many others), read [Azure: NSGs and ASGs](#az-hub-spoke/h-nsgs-and-asgs-segmentation-inside-the-spoke) and [CIDR planning and IPAM](#az-hub-spoke/h-cidr-planning-and-ipam-the-decision-you-can-t-undo).
+> 🔗 **Deep dive:** [Chapter 2 · Core networking, load balancing and hybrid connectivity](#azs-networking). For CIDR planning (planning IP ranges) and NSGs in a hub-and-spoke design, read two pages. (Hub-and-spoke is one central network joined to many others.) They are [Azure: NSGs and ASGs](#az-hub-spoke/h-nsgs-and-asgs-segmentation-inside-the-spoke) and [CIDR planning and IPAM](#az-hub-spoke/h-cidr-planning-and-ipam-the-decision-you-can-t-undo).
 
 **What great candidates add:**
 - An NSG filters only by IP and port. It cannot filter by URL or FQDN (full server name). Azure Firewall does that job (Tier 2, Q21).
@@ -639,7 +639,7 @@ Rules based on IPs slowly become wrong. Someone adds a VM in a new range. Then i
 Traffic stays on the Microsoft network. Then you can **turn off public network access** on the resource. Three things must be correct:
 
 - the **endpoint**: the right sub-resource (the part of the service), such as `blob` or `sqlServer`;
-- **DNS** (the system that turns names into IPs): a `privatelink.*` private DNS zone, linked to every VNet that looks up the name, and filled by a DNS zone group;
+- **DNS** (the system that turns names into IPs): use a `privatelink.*` private DNS zone. Link it to every VNet that looks up the name. A DNS zone group fills it;
 - the **resource's own firewall**: public access off, but only after private name lookup works everywhere.
 
 **Full answer:**
@@ -730,7 +730,7 @@ resource zoneGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024
 }
 ```
 
-> 🔗 **Deep dive:** [Chapter 2 · Core networking, load balancing and hybrid connectivity](#azs-networking). For the DNS problem, the CNAME (name alias) chain and lookup through the hub, see [Azure: the privatelink CNAME chain](#az-private-endpoints-dns/h-the-privatelink-cname-chain) and [disabling public network access the right way round](#az-private-endpoints-dns/h-disabling-public-network-access-the-right-way-round). Tier 2 [Q19](#azs-interview-tier2) explains hybrid DNS (cloud plus on-premises) in more detail.
+> 🔗 **Deep dive:** [Chapter 2 · Core networking, load balancing and hybrid connectivity](#azs-networking). This covers the DNS problem, the CNAME (name alias) chain and lookup through the hub. See [Azure: the privatelink CNAME chain](#az-private-endpoints-dns/h-the-privatelink-cname-chain) and [disabling public network access the right way round](#az-private-endpoints-dns/h-disabling-public-network-access-the-right-way-round). Tier 2 [Q19](#azs-interview-tier2) explains hybrid DNS (cloud plus on-premises) in more detail.
 
 **What great candidates add:**
 - A **service endpoint** is a different thing. The service keeps its public IP, but the service firewall can trust a subnet. It is simpler and free. But it gives no private IP and does not work from on-premises. It also does not stop data going to the storage account of *another* customer.
@@ -1563,7 +1563,7 @@ Use app settings for the few values needed at startup, such as the App Configura
 
 Each rule has an **effect** (what it does). There are 11: `addToNetworkGroup`, `append`, `audit`, `auditIfNotExists`, `deny`, `denyAction`, `deployIfNotExists`, `disabled`, `manual`, `modify` and `mutate`. `deny` blocks deployments that break the rule, and `audit` reports them.
 
-`deployIfNotExists` and `modify` fix them, using a managed identity and **remediation tasks** (repair jobs). HorizonCloud assigns initiatives at management group level: allowed regions (UK South and West Europe), no public network access on data services, diagnostic settings everywhere, local login off, and Private DNS zone groups for Private Endpoints.
+`deployIfNotExists` and `modify` fix them, using a managed identity and **remediation tasks** (repair jobs). HorizonCloud assigns initiatives at management group level. These are allowed regions (UK South and West Europe) and no public network access on data services. They also include diagnostic settings everywhere, local login off, and Private DNS zone groups for Private Endpoints.
 
 **Full answer:**
 
@@ -1808,7 +1808,7 @@ Choose the tier by the ratio you need (more memory or more compute). Leave spare
 - [Tier 3](#azs-interview-tier3): real production situations that use many services.
 - Start of the track: [the HorizonCloud story and Azure service map](#azs-story) and [the master chooser](#azs-chooser).
 - Chapters: [compute](#azs-compute), [networking](#azs-networking), [storage](#azs-storage), [databases](#azs-databases), [integration](#azs-integration), [security](#azs-security), [observability and DevOps](#azs-observability-devops), [AI and data](#azs-ai-data).
-- Related tracks: [Services: where do services live?](#services-compute), [Azure: hub-and-spoke](#az-hub-spoke), [Azure: private endpoints and DNS](#az-private-endpoints-dns), [Security: managed identities and Key Vault](#sec-managed-identity), [Messaging: Service Bus](#messaging-service-bus), [Databases: Cosmos DB partitioning](#db-cosmos-partitioning), [AKS vs Azure Container Apps](#k8s-aks-vs-aca).
+- Related tracks: [Services: where do services live?](#services-compute), [Azure: hub-and-spoke](#az-hub-spoke) and [Azure: private endpoints and DNS](#az-private-endpoints-dns). Also [Security: managed identities and Key Vault](#sec-managed-identity) and [Messaging: Service Bus](#messaging-service-bus). Also [Databases: Cosmos DB partitioning](#db-cosmos-partitioning) and [AKS vs Azure Container Apps](#k8s-aks-vs-aca).
 
 ## Summary
 

@@ -28,7 +28,7 @@ Start with **three questions**, in this order:
    - Documents read by key, at very large scale and in several regions, point to **Azure Cosmos DB**.
    - Values you need in under a millisecond, and can build again, point to a **cache** (a fast temporary store).
 2. **Which database does the team already know, or does the application require?** SQL Server code and tools point to the **Azure SQL** family. Open-source code points to **PostgreSQL** (or MySQL where an application requires it).
-3. **How much of the server do you need to control?** The less you need, the more you should choose fully managed **platform as a service (PaaS)**, where Azure runs the server for you.
+3. **How much of the server do you need to control?** The less you need, the more you should choose fully managed **platform as a service (PaaS)**. With PaaS, Azure runs the server for you.
 
 The services, and when each one is the default:
 
@@ -351,7 +351,7 @@ Microsoft more and more presents Hyperscale as a general default for new databas
 - **Serverless that never sleeps.** A health check or monitoring query that connects every minute keeps a serverless database awake forever. Point health checks at the app, not the database. Or accept that it is really provisioned.
 - **The first connection after auto-pause waits** while the database wakes up. A connection timeout set for a running database will fail on that first call. Give dev clients a longer timeout and a retry.
 - **Failover groups need the listener.** An app that connects to the server name, not the listener, keeps talking to the old primary after a failover. Every connection string uses the listener from day one.
-- **Redirect needs node ports.** With the `Redirect` policy, clients connect directly to the database node on a range of ports (11000 to 11999 when this was written; check the current docs). A firewall or NSG (network rule list) that allows only 1433 breaks it, and it looks like a timeout.
+- **Redirect needs node ports.** With the `Redirect` policy, clients connect directly to the database node on a range of ports. The range was 11000 to 11999 when this was written; check the current docs. A firewall or NSG (network rule list) that allows only 1433 breaks it, and it looks like a timeout.
 - **Entra-only authentication breaks forgotten SQL logins.** An old reporting job or vendor tool that uses a SQL login fails as soon as you turn it on. First list all logins and when each was last used.
 
 #### Reference architecture
@@ -482,7 +482,7 @@ The DTU model did not cause the problem. It hid it. Mangesh's S3 choice was sens
 >
 > </details>
 
-> 🔗 **Deep dive:** for DTU or vCore as an interview answer, see [Q16 on Azure SQL purchasing models](#db-interview-tier1/h-q16-dtu-vs-vcore-how-do-you-choose-an-azure-sql-database-purchasing-model). See also [Optimized locking: TID locking and lock after qualification](#db-concurrency/h-optimized-locking-tid-locking-and-lock-after-qualification), [Query Store: the flight recorder](#db-execution-plans/h-query-store-the-flight-recorder) for plan correction, and [Terraform: zone-redundant storage and a SQL failover group](#az-bcdr/h-terraform-zone-redundant-storage-and-a-sql-failover-group) for failover groups as code.
+> 🔗 **Deep dive:** for DTU or vCore as an interview answer, see [Q16 on Azure SQL purchasing models](#db-interview-tier1/h-q16-dtu-vs-vcore-how-do-you-choose-an-azure-sql-database-purchasing-model). See also [Optimized locking: TID locking and lock after qualification](#db-concurrency/h-optimized-locking-tid-locking-and-lock-after-qualification). For plan correction, see [Query Store: the flight recorder](#db-execution-plans/h-query-store-the-flight-recorder). For failover groups as code, see [Terraform: zone-redundant storage and a SQL failover group](#az-bcdr/h-terraform-zone-redundant-storage-and-a-sql-failover-group).
 
 ### Azure SQL Managed Instance
 
@@ -683,7 +683,7 @@ Next-gen General Purpose's faster storage helps. But the real fix is simple. Rep
 
 **In plain English:** this is SQL Server as you have always run it, on a machine that you patch and look after. The only difference is that you rent the machine from Azure.
 
-SQL Server on Azure VMs is what it sounds like: a Windows or Linux VM with SQL Server installed, from a Marketplace image (a ready-made template) or your own install files. You own the operating system, SQL Server and everything on it.
+SQL Server on Azure VMs is what it sounds like. It is a Windows or Linux VM with SQL Server installed. It comes from a Marketplace image (a ready-made template) or your own install files. You own the operating system, SQL Server and everything on it.
 
 Azure provides the VM and the disks. Through the **SQL IaaS Agent extension** (a small add-on), it also helps with:
 
@@ -730,7 +730,7 @@ Do not use it when:
 
 **Compare the similar services.** With SQL Server on VMs instead of Managed Instance, you do more work and get more control. HorizonCloud's rule: a VM must have a **named reason** in the architecture decision record (a short written decision). The reason is checked again every year.
 
-**Worked example: the month-end failover practice.** In month 6, Rasika runs a practice failure on the finance server at the most awkward sensible time: 14:00 on the last working day of the month.
+**Worked example: the month-end failover practice.** In month 6, Rasika runs a practice failure on the finance server. She picks the most awkward sensible time: 14:00 on the last working day of the month.
 
 1. She stops VM1 to act as if zone 1 is lost.
 2. The availability group switches to VM2 in zone 2 within seconds. Commits are copied to both at the same time, so no saved row is lost.
@@ -851,13 +851,13 @@ The team moves tempdb to the VM's local temporary SSD, with a startup script tha
 >
 > Probably not. SSRS on the machine was half the reason. With SSIS gone, the only need left is making reports. Power BI paginated reports can do that directly against the named replica.
 >
-> The yearly review should ask three things: can the reports move, what do the licences cost compared with running and patching the VM, and who owns the move?
+> The yearly review should ask three things. Can the reports move? What do the licences cost compared with running and patching the VM? Who owns the move?
 >
 > If the answer is "not this year", rewrite the reason as "SSRS until the paginated-reports migration in Q3", with a date. Do not leave it as it was.
 >
 > </details>
 
-> 🔗 **Deep dive:** for how to move a large SQL Server database into Azure with almost no downtime, see [Q50 on moving the order warehouse to Hyperscale](#db-interview-tier3/h-q50-move-the-on-premises-sql-server-order-warehouse-6-tb-plus-a-400-gb-staging-database-to-azure-sql-hyperscale-with-near-zero-downtime-and-an-instant-rollback) and [Ch 10 · Cross-engine and cloud migrations](#db-cloud-migrations). For VM sizes and disk limits, see [Chapter 1](#azs-compute) and [Chapter 3](#azs-storage).
+> 🔗 **Deep dive:** for how to move a large SQL Server database into Azure with almost no downtime, see two pages. They are [Q50 on moving the order warehouse to Hyperscale](#db-interview-tier3/h-q50-move-the-on-premises-sql-server-order-warehouse-6-tb-plus-a-400-gb-staging-database-to-azure-sql-hyperscale-with-near-zero-downtime-and-an-instant-rollback) and [Ch 10 · Cross-engine and cloud migrations](#db-cloud-migrations). For VM sizes and disk limits, see [Chapter 1](#azs-compute) and [Chapter 3](#azs-storage).
 
 ## Relational: the open-source family
 
@@ -1090,7 +1090,7 @@ Username=id-horizon-learn-api-prod-weu;SSL Mode=Require;Max Pool Size=10;
 
 The fix was to write the schema name in each query (or set the path in each transaction). Nobody should have had to learn this in month 2. Now it is in the Learn team's PostgreSQL checklist, next to "connect to 6432, not 5432".
 
-**Interview check.** *Your PostgreSQL server runs out of connections when the app scales out. What do you change?* In one line: put a pooler in front (flexible server's built-in PgBouncer on port 6432, in transaction mode) and make each copy's app pool smaller. First check that the app does not depend on session state.
+**Interview check.** *Your PostgreSQL server runs out of connections when the app scales out. What do you change?* In one line: put a pooler in front and make each copy's app pool smaller. The pooler is flexible server's built-in PgBouncer on port 6432, in transaction mode. First check that the app does not depend on session state.
 
 > **Mini-challenge:** A UK learner finishes lesson 7. The UK South copy of the Learn API writes the progress to the West Europe primary. Then it reads the progress from the UK South read replica at once, and shows "lesson 6 complete". What happened, and what are two fixes?
 >
@@ -1488,7 +1488,7 @@ They moved to the hierarchical key `/tenantId` then `/learnerId`. This spread th
 >
 > </details>
 
-> 🔗 **Deep dive:** for partition design, RU calculations and hot partitions, see [Ch 7 · Cosmos DB partitioning and RU economics](#db-cosmos-partitioning), especially [Hierarchical partition keys](#db-cosmos-partitioning/h-hierarchical-partition-keys) and [Throughput modes: manual, autoscale and serverless](#db-cosmos-partitioning/h-throughput-modes-manual-autoscale-and-serverless). For consistency and the change feed, see [Consistency levels in depth](#db-cosmos-modeling/h-consistency-levels-in-depth) and [The change feed: a container's own event log](#db-cosmos-modeling/h-the-change-feed-a-container-s-own-event-log). For the hot partition interview answer, see [Q32](#db-interview-tier2/h-q32-total-ru-usage-is-low-but-you-re-getting-429s-how-do-you-find-and-fix-a-hot-partition). For writes in several regions, see [Q55](#db-interview-tier3/h-q55-shopscale-opens-in-europe-and-the-us-design-the-multi-region-write-strategy-for-carts-catalogue-orders-and-the-ledger).
+> 🔗 **Deep dive:** for partition design, RU calculations and hot partitions, see [Ch 7 · Cosmos DB partitioning and RU economics](#db-cosmos-partitioning). Read especially [Hierarchical partition keys](#db-cosmos-partitioning/h-hierarchical-partition-keys) and [Throughput modes: manual, autoscale and serverless](#db-cosmos-partitioning/h-throughput-modes-manual-autoscale-and-serverless). For consistency and the change feed, see [Consistency levels in depth](#db-cosmos-modeling/h-consistency-levels-in-depth) and [The change feed: a container's own event log](#db-cosmos-modeling/h-the-change-feed-a-container-s-own-event-log). For the hot partition interview answer, see [Q32](#db-interview-tier2/h-q32-total-ru-usage-is-low-but-you-re-getting-429s-how-do-you-find-and-fix-a-hot-partition). For writes in several regions, see [Q55](#db-interview-tier3/h-q55-shopscale-opens-in-europe-and-the-us-design-the-multi-region-write-strategy-for-carts-catalogue-orders-and-the-ledger).
 
 ## Caching
 
@@ -1502,7 +1502,7 @@ This section covers Azure Managed Redis, a very fast memory that your app copies
 
 **Azure Managed Redis** is Microsoft's current managed Redis service, built on Redis Enterprise software. It keeps data in memory (or, on one tier, in memory plus NVMe flash disk). It answers simple requests in well under a millisecond.
 
-Applications use it as a **cache** in front of slower databases. They also use it as a fast shared store for **sessions**, **request-limit counters**, **leaderboards**, **distributed locks** (one lock shared by many servers) and, with the search module, **vector** and **semantic caches**.
+Applications use it as a **cache** in front of slower databases. They also use it as a fast shared store for several things. These are **sessions**, **request-limit counters**, **leaderboards** and **distributed locks** (one lock shared by many servers). With the search module, they also use it for **vector** and **semantic caches**.
 
 **The everyday analogy:** sticky notes on your screen. The filing cabinet (your database) holds the truth. But you keep the ten numbers you need every minute on sticky notes in front of you. If a note falls off, you look it up again. Nothing breaks; it is just slower for a moment.
 
@@ -1694,7 +1694,7 @@ The host name format and the extension method show the shape only. Check the cur
 
 #### Field notes
 
-**War story.** The first plan to move the session cache was: "export an RDB file from the old Premium cache, import it into Azure Managed Redis, and switch at midnight". It worked in test.
+**War story.** There was a first plan to move the session cache. It was: "export an RDB file from the old Premium cache, import it into Azure Managed Redis, and switch at midnight". It worked in test.
 
 In production, the switch took too long, because the old connection strings were in five places:
 
@@ -1723,7 +1723,7 @@ Every learner was signed out once, which the team had agreed to accept. The heal
 >
 > </details>
 
-> 🔗 **Deep dive:** for cache-aside, clearing the cache and the risk of showing wrong data, see [Caching: the cheapest speed-up, and the easiest way to show wrong data](#services-data/h-caching-the-cheapest-speed-up-and-the-easiest-way-to-show-wrong-data) and [Code: caching with Azure Managed Redis](#services-data/h-code-caching-with-azure-managed-redis). For Redis where consistency really matters, see [Azure Managed Redis for buying power, with care for consistency](#fin-risk-settlement/h-5-azure-managed-redis-for-buying-power-with-care-for-consistency). For the cost side of semantic caching, see [Semantic caching: answering the same question once](#llmops-finops/h-semantic-caching-answering-the-same-question-once). For its risks in RAG (answering from your documents), see [Semantic caching: reusing answers, carefully](#rag-multimodal-latency/h-semantic-caching-reusing-answers-carefully). APIM's AI gateway is set up in [Chapter 5](#azs-integration).
+> 🔗 **Deep dive:** for cache-aside, clearing the cache and the risk of showing wrong data, see [Caching: the cheapest speed-up, and the easiest way to show wrong data](#services-data/h-caching-the-cheapest-speed-up-and-the-easiest-way-to-show-wrong-data). Also see [Code: caching with Azure Managed Redis](#services-data/h-code-caching-with-azure-managed-redis). For Redis where consistency really matters, see [Azure Managed Redis for buying power, with care for consistency](#fin-risk-settlement/h-5-azure-managed-redis-for-buying-power-with-care-for-consistency). For the cost side of semantic caching, see [Semantic caching: answering the same question once](#llmops-finops/h-semantic-caching-answering-the-same-question-once). For its risks in RAG (answering from your documents), see [Semantic caching: reusing answers, carefully](#rag-multimodal-latency/h-semantic-caching-reusing-answers-carefully). APIM's AI gateway is set up in [Chapter 5](#azs-integration).
 
 ## Decision matrix for this chapter
 

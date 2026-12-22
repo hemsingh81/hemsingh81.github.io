@@ -173,7 +173,7 @@ Think of it as a walled city. Everyone inside is a citizen with a passport from 
 
 Three facts matter for architecture:
 
-1. **The tenant is the security boundary for identity.** These all apply per tenant: Conditional Access, authentication methods, consent policy, Privileged Identity Management (PIM, temporary admin rights), sign-in logs and directory roles.
+1. **The tenant is the security boundary for identity.** All these apply per tenant. They are Conditional Access, authentication methods, consent policy and Privileged Identity Management (PIM, temporary admin rights). Sign-in logs and directory roles are also per tenant.
 2. **Azure subscriptions trust exactly one tenant.** Your Azure RBAC role assignments are for principals (users or apps) in that tenant. [Billing, tenant and identity](#az-hierarchy-alz/h-billing-tenant-and-identity), in the Azure Infrastructure track, covers how tenants, billing and management groups relate.
 3. **Members see more than guests.** By default, member users can read a lot of the directory. Guests can read less. Customer accounts should be neither in your workforce tenant.
 
@@ -609,7 +609,7 @@ Think of an airport security lane. It looks at the passenger, ticket, bag and th
 A policy has three parts:
 
 - **Assignments (the "if")**: which users or workload identities, which target resources (apps), and which **conditions**. Conditions include user risk, sign-in risk, device platform, location, client app type, and filters on devices or apps.
-- **Grant controls (the "then")**: block, or require one or more of these: MFA, an **authentication strength**, a compliant or hybrid-joined device, an approved client app, a password change, or terms of use.
+- **Grant controls (the "then")**: block, or require one or more of these. MFA, an **authentication strength**, or a compliant or hybrid-joined device. An approved client app, a password change, or terms of use.
 - **Session controls**: sign-in frequency, persistent browser session, app-enforced restrictions, and token protection where supported (check the current docs for which clients support token protection).
 
 ```mermaid
@@ -1014,7 +1014,9 @@ The gateway also cannot apply ABAC conditions such as amount or region, because 
 
 </details>
 
-> 🔗 **Deep dive:** for the gateway side (what APIM should and should not do, and how tokens reach each service), see the Services track: [Who are you, and what may you do? Security across services](#services-gateways/h-who-are-you-and-what-may-you-do-security-across-services) and [Tokens in every service](#services-gateways/h-tokens-in-every-service). The pattern itself is in Design Patterns: [Pattern: Gatekeeper](#dp-ops-security/h-pattern-gatekeeper) and [Pattern: Federated Identity](#dp-ops-security/h-pattern-federated-identity).
+> 🔗 **Deep dive:** for the gateway side, see the Services track. It covers what APIM should and should not do, and how tokens reach each service.
+> Read [Who are you, and what may you do? Security across services](#services-gateways/h-who-are-you-and-what-may-you-do-security-across-services) and [Tokens in every service](#services-gateways/h-tokens-in-every-service).
+> The pattern itself is in Design Patterns: [Pattern: Gatekeeper](#dp-ops-security/h-pattern-gatekeeper) and [Pattern: Federated Identity](#dp-ops-security/h-pattern-federated-identity).
 
 > 🔗 **Frontend implementation:** the SPA must *never* be the place that decides access. It only hides buttons. For the Angular side, see [HTTP, interceptors and security](#ng-http/h-the-production-code). There, interceptors attach tokens, and route guards help the user experience but give no security. For the React admin tools' BFF and token handling, see [Frontend security](#react-security/h-the-production-code).
 

@@ -161,7 +161,7 @@ This means quick, rough maths.
 
 **In plain English:** the numbers decide which layer does the work. Here they show that the data is tiny and the crowd is huge.
 
-**The everyday analogy:** a football stadium plans its entry gates for the crowd that arrives in the last ten minutes before the match, not for the number of season tickets.
+**The everyday analogy:** a football stadium plans its entry gates for the crowd that arrives in the last ten minutes before the match. It does not plan them for the number of season tickets.
 
 ### The herd without any protection
 
@@ -1147,7 +1147,7 @@ While the difference lasts, it costs one wasted trip to SQL per user. It can nev
 **3. "A user's payment succeeds 11 minutes after the reservation, after it expired. What happens?"**
 In this design, the slot cannot be released while the payment status is unknown. So the expiry worker would have asked the provider first.
 
-If the provider truly reports that the payment completed after release (a bug at the provider), reconciliation finds a captured payment with no Sold slot and **refunds it automatically**. If there is still a free slot (someone else's reservation expired), the business could offer it to this user instead of a refund.
+The provider may truly report that the payment completed after release (a bug at the provider). Then reconciliation finds a captured payment with no Sold slot and **refunds it automatically**. There may still be a free slot (someone else's reservation expired). Then the business could offer it to this user instead of a refund.
 
 **4. "How do you stop one person running 200 accounts?"**
 Make each account expensive: checked phone, saved payment method, account age or purchase history. Allow one entry per phone and per payment method (stored hashed, that is, scrambled). Take a device fingerprint at join.
@@ -1163,7 +1163,7 @@ That is a product decision, not an engineering one. But engineering can offer op
 The lottery does not reward speed, so people can join and go back to sleep.
 
 **6. "What is the single most important load test?"**
-The **edge path under a fake rush**: millions of `state.json` reads a second from many places, through Front Door with production rules, plus the burst of joins in the last minute. Tests on the origin alone are needed but not enough. The edge is what saves you.
+The **edge path under a fake rush**. This means millions of `state.json` reads a second from many places, through Front Door with production rules, plus the burst of joins in the last minute. Tests on the origin alone are needed but not enough. The edge is what saves you.
 
 **7. "How would this change if each user could buy up to three pairs?"**
 Claim up to three rows in one statement (`TOP (@qty)`) inside the same transaction. Change the rule from "one row per user" to "at most three rows per user". Enforce it in one of two ways:

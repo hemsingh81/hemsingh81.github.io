@@ -24,8 +24,9 @@ OAuth 2.0 lets one piece of software get a **limited key** to an API, which can 
 Each "flow" is just a different way to hand over that key. Each way suits a different type of client (app).
 
 - **Authorization Code with PKCE** is the default for anything that a person signs in to: SPAs, mobile apps, desktop apps and server-rendered web apps. PKCE stops anyone else from using a stolen authorisation code.
-- **Implicit is dead** and **ROPC is forbidden.** RFC 9700, the OAuth 2.0 Security Best Current Practice (January 2025), says the implicit grant SHOULD NOT be used and the resource owner password credentials grant MUST NOT be used.
-- **Browsers are the hardest client.** RFC 10017 (BCP 212, August 2026), *OAuth 2.0 for Browser-Based Applications*, ranks the designs: a **Backend for Frontend (BFF)** first, a token-mediating backend second, a browser-only client last. A BFF keeps every token on the server and gives the browser only an `HttpOnly` cookie.
+- **Implicit is dead** and **ROPC is forbidden.** See RFC 9700, the OAuth 2.0 Security Best Current Practice (January 2025). It says the implicit grant SHOULD NOT be used. The resource owner password credentials grant MUST NOT be used.
+- **Browsers are the hardest client.** RFC 10017 (BCP 212, August 2026), *OAuth 2.0 for Browser-Based Applications*, ranks the designs. A **Backend for Frontend (BFF)** is first, a token-mediating backend second, a browser-only client last.
+  A BFF keeps every token on the server. It gives the browser only an `HttpOnly` cookie.
 - **Machines use client credentials.** On Azure, the best credential is no secret at all: a **managed identity**, or a **federated identity credential** that trusts one.
 - **APIs that call other APIs for a user use On-Behalf-Of (OBO)**: swap the incoming token for a new, more limited one for the next API. Never pass on the user's token.
 - **Devices without a keyboard use the device code flow.** You restrict it strictly, because attackers like to use it for phishing.
@@ -238,12 +239,13 @@ flowchart TD
 
 One box can play two roles. When the invoices API calls the ledger for her, it is a resource server for the BFF and a client of the ledger. Give roles to each request, not to each box.
 
-> **Boundary check:** OAuth answers "may this app call this API for this user?" It does not answer "may this user see invoice 10442?" That is your API's own authorisation code, and the worst bugs are there ([Chapter 7](#sec-owasp-web-api)). OAuth also does not tell you who the user is. OpenID Connect does that, later in this section.
+> **Boundary check:** OAuth answers "may this app call this API for this user?" It does not answer "may this user see invoice 10442?" That is your API's own authorisation code, and the worst bugs are there ([Chapter 7](#sec-owasp-web-api)).
+> OAuth also does not tell you who the user is. OpenID Connect does that, later in this section.
 
 **Edge cases and exceptions:**
 
 - **A "confidential" client sent to a device is public.** A client secret built into a mobile app or an Electron app can be taken out in minutes. Register it as a public client and use PKCE.
-- **A server can still be a public client.** A CLI on a shared jump box (a server used to reach other servers) has no safe place for a secret either. "Can keep a secret" depends on where the code runs, not on its programming language.
+- **A server can still be a public client.** Think of a CLI on a shared jump box (a server used to reach other servers). It has no safe place for a secret either. "Can keep a secret" depends on where the code runs, not on its programming language.
 
 > **Mini-challenge:** Classify each of VaultPay's clients as public or confidential: the `vpctl` support CLI, the nightly export job, the merchant BFF and the iOS app.
 
@@ -365,7 +367,8 @@ With PKCE, the code is useless without the verifier, which never left the client
 
 In Entra ID, register exact URIs and check them regularly, as [Chapter 3](#sec-entra-authz) shows.
 
-**A real-life example: the stolen code that was useless.** In the second week of the pen test, the tester puts a harmless "analytics" browser extension on a test laptop. It records every URL that the browser visits, including the callback `https://app.vaultpay.example/auth/callback?code=0.AVYA...&state=Zq3nX8...`. This is what each party can do with what it has:
+**A real-life example: the stolen code that was useless.** It is the second week of the pen test. The tester puts a harmless "analytics" browser extension on a test laptop. It records every URL that the browser visits.
+This includes the callback `https://app.vaultpay.example/auth/callback?code=0.AVYA...&state=Zq3nX8...`. This is what each party can do with what it has:
 
 | Who | Holds | Calls the token endpoint with | Result |
 |---|---|---|---|
@@ -381,7 +384,7 @@ The verifier is 32 random bytes, so an attacker would have to guess 256 bits. Th
 **Edge cases and exceptions:**
 
 - **`code_challenge_method=plain`.** It sends the verifier itself as the challenge, so anyone who sees the front channel sees the secret. Always use `S256`.
-- **Two tabs signing in at the same time.** If the verifier is stored under one fixed key, the second tab overwrites the first, and the first tab's redemption fails. Store the verifier by `state`. MSAL does this for you.
+- **Two tabs signing in at the same time.** Say the verifier is stored under one fixed key. The second tab overwrites the first, and the first tab's redemption fails. Store the verifier by `state`. MSAL does this for you.
 - **A slow user, or another browser.** The code expires, or the callback opens in a browser profile that does not have the verifier. If redemption returns `invalid_grant`, "start again". Never "retry the same code".
 
 > **Mini-challenge:** A developer writes the SPA's own PKCE helper and stores the verifier in `localStorage` under the key `pkce_verifier`, "so it survives the redirect". Name two things that are wrong with that.
@@ -801,7 +804,7 @@ Yes, the BFF puts the risk in one place, so you defend it like a store of creden
 - It asks only for the scopes that each route needs, so a hack gives only narrow tokens.
 - Access tokens are short-lived, and revoking the session stops refresh.
 
-A server that you patch, monitor and deploy through a pipeline is a much smaller target, and easier to defend, than tens of thousands of browsers running other companies' scripts. The point is to put the risk where you can defend it.
+You patch, monitor and deploy a server through a pipeline. It is a much smaller target, and easier to defend, than tens of thousands of browsers running other companies' scripts. The point is to put the risk where you can defend it.
 
 </details>
 
@@ -859,7 +862,7 @@ Entra ID gives a new refresh token every time you use one. How strictly it detec
 - **Save the newest token safely, in one step (atomically).** In a shared cache, two BFF instances can race, and the older token may be written last.
 - **Never log refresh tokens**, and never send them anywhere except to the token endpoint.
 
-**A real-life example: two BFF instances, one session.** At 10:05 two requests from the café owner's tab arrive at two BFF instances, A and B, at the same moment. Both see an expired access token, and both hold refresh token RT5.
+**A real-life example: two BFF instances, one session.** At 10:05 two requests from the café owner's tab arrive at the same moment. They reach two BFF instances, A and B. Both see an expired access token, and both hold refresh token RT5.
 
 | Without coordination | With a lock for each session |
 |---|---|
@@ -1013,11 +1016,13 @@ The rules for OBO:
 
 - **Narrow at every step.** The downstream scope should be the minimum that the middle API needs, not "everything the user has".
 - **OBO works only for delegated tokens.** You cannot use OBO with an app-only token. For a job with no user, use client credentials.
-- **Consent must exist** for the middle API's delegated permission to the downstream API. If not, Entra ID returns `interaction_required` or `invalid_grant`, and the middle API must send the challenge back to the client so that the user, or an admin, can consent. For chains of your own apps, give admin consent early. Or list the client in the middle API's `knownClientApplications`, so that one consent covers both.
+- **Consent must exist** for the middle API's delegated permission to the downstream API. If not, Entra ID returns `interaction_required` or `invalid_grant`. The middle API must then send the challenge back to the client, so the user or an admin can consent.
+  For chains of your own apps, give admin consent early. Or list the client in the middle API's `knownClientApplications`, so that one consent covers both.
 - **Save (cache) OBO tokens per user and per scope**, with the incoming token as the key, so you do not call Entra ID on every request. `Microsoft.Identity.Web` does this.
 - **Watch the length of the chain.** Every step adds delay and a new way to fail. Two OBO steps is common. Four suggests that the services are split in the wrong places.
 
-> **Auditor's view:** "Show me that you can trace a payout approval to a person." If tokens are passed through, the ledger log says "user X" but cannot prove which service sent it. With OBO, the token at every step names the user (`oid`) and the direct caller (`azp`), and each log records both. A SOC 2 auditor samples this chain of evidence.
+> **Auditor's view:** "Show me that you can trace a payout approval to a person." Say tokens are passed through. The ledger log says "user X" but cannot prove which service sent it.
+> With OBO, the token at every step names the user (`oid`) and the direct caller (`azp`). Each log records both. A SOC 2 auditor samples this chain of evidence.
 
 **A real-life example: the two tokens side by side.**
 
@@ -1096,7 +1101,7 @@ VaultPay allows device code for exactly one app, the `vpctl` support CLI, only f
 
 <details><summary>Answer</summary>
 
-No. When the CLI runs where there is a browser, the better flow is Authorization Code with PKCE and a loopback redirect to `http://localhost` on a random port, as RFC 8252 describes. Then the sign-in and the tokens stay on the same device.
+No. Sometimes the CLI runs where there is a browser. Then the better flow is Authorization Code with PKCE and a loopback redirect to `http://localhost` on a random port. RFC 8252 describes this. The sign-in and the tokens then stay on the same device.
 
 Device code should be the backup for SSH sessions on the jump box, where there is no browser. Then you can narrow the Conditional Access exception to that use.
 
@@ -1444,7 +1449,8 @@ export async function getOpsSummary(instance: IPublicClientApplication) {
 }
 ```
 
-> 🔗 **Frontend implementation:** [Frontend security](#react-security/h-trade-offs-and-anti-patterns) and [its production code](#react-security/h-the-production-code) show where tokens are kept in React, the trade-off table, and a BFF session flow in Next.js route handlers.
+> 🔗 **Frontend implementation:** see [Frontend security](#react-security/h-trade-offs-and-anti-patterns) and [its production code](#react-security/h-the-production-code).
+> They show where tokens are kept in React, the trade-off table, and a BFF session flow in Next.js route handlers.
 
 ### 3. The ASP.NET Core BFF: cookie, OIDC and a YARP token handler
 
@@ -1674,7 +1680,7 @@ The ledger may need consent or a stronger sign-in (a Conditional Access claims c
 
 `Microsoft.Identity.Web` has helpers to build that response. Check the current docs for their names in 4.x.
 
-On the ledger side, the ledger API's validation now checks two things that it could not check before: `aud` is the ledger, and `azp` is one of the apps allowed to call it for a user.
+On the ledger side, the ledger API's validation now checks two new things. It could not check them before. `aud` is the ledger, and `azp` is one of the apps allowed to call it for a user.
 
 ```csharp
 o.AddPolicy("Ledger.Read.ViaInvoices", p => p.RequireAssertion(ctx =>
@@ -1862,7 +1868,7 @@ Authorization Code with PKCE and a loopback redirect, because a browser is avail
 
 - **Authorization Code with PKCE is the default** for every sign-in by a person: SPAs, mobile, desktop and server-rendered apps.
 - **Implicit SHOULD NOT and ROPC MUST NOT be used** (RFC 9700). Remove them from every app registration, and do not keep MFA exclusions for them.
-- **For browsers, the BFF is the first choice** (RFC 10017): tokens on the server, an `HttpOnly`, `Secure`, `SameSite`, `__Host-` cookie in the browser, and a check of the CSRF header.
+- **For browsers, the BFF is the first choice** (RFC 10017). Keep tokens on the server. Put an `HttpOnly`, `Secure`, `SameSite`, `__Host-` cookie in the browser. Check the CSRF header.
 - **To fix "signed out on F5", move tokens to a BFF.** Do not move them back to `localStorage`. Browser-only renewal works, but has trade-offs with iframes and redirects.
 - **Rotate refresh tokens and refresh single-flight**, or rotation signs your users out.
 - **Never pass on a user's token.** Use OBO to get a narrower token for each downstream API, and check `aud` and `azp` at every step.

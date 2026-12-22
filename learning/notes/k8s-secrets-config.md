@@ -147,7 +147,7 @@ During a month 3 incident, someone ran `kubectl edit configmap checkout-config -
 - **Two days later, it took effect** without anyone noticing, when a different deploy restarted the pods.
 - **It never reached Git.** Staging still had 3000. In month 5, a load test in staging passed and the release went to production. Then checkout's p99 latency (the slowest 1 in 100 requests) doubled under real traffic. Production waited 8 seconds for the slow payment provider, but staging stopped waiting after 3.
 
-Indira compared staging and production. She found **14 ConfigMap keys that were different with no written reason**, two feature switches that were on only in production, and one ConfigMap that existed only in production.
+Indira compared staging and production. She found **14 ConfigMap keys that were different with no written reason**. She found two feature switches that were on only in production, and one ConfigMap that existed only in production.
 
 > **Aha!** Config drift and secret leaks have the same cause: **people typed values into the cluster by hand.** The fix for both is the same. Values come from exactly one place (Git for configuration, Key Vault for secrets), and a controller puts them in the cluster.
 
@@ -200,7 +200,7 @@ flowchart LR
 
 *The best arrow on this diagram is the last one: a pod that needs no secret to reach Service Bus or Storage.*
 
-**In plain English:** a setting reaches your app in one of these ways: an environment variable, a file, a live call to a service, or built into the image. The way you choose decides when the app sees a change and who else can see the value.
+**In plain English:** a setting reaches your app in one of these ways. It can be an environment variable, a file, a live call to a service, or built into the image. The way you choose decides when the app sees a change and who else can see the value.
 
 The comparison has a limit. A welcome letter is private. Environment variables are not. Anyone who can run commands in the container can see them in `/proc/<pid>/environ`. They also appear in crash dumps and in debug pages that print configuration. For secrets, files on a tmpfs mount (a folder held in memory) are safer.
 
@@ -427,7 +427,7 @@ Teams often expect too much from KMS because of this. It protects against **some
 
 Those are problems of RBAC, admission policy (rules that check objects before they are saved) and identity. [Chapter 8](#k8s-security) deals with them. KMS is worth turning on for regulated workloads, and auditors often expect it. But it is the last layer, not the first.
 
-> **Interview tip:** you may get the question "are Kubernetes Secrets secure?". Answer in layers. "Base64 is encoding, not encryption. In storage, it depends on etcd encryption. On AKS you can add KMS with a Key Vault key. In transit, the API uses TLS. In use, anyone with get or list, or who can create a pod in the namespace, can read it. So I keep real secrets in Key Vault, remove most of them with Workload Identity, and limit RBAC strictly." That is the answer of someone who has run a cluster.
+> **Interview tip:** you may get the question "are Kubernetes Secrets secure?". Answer in layers. "Base64 is encoding, not encryption. In storage, it depends on etcd encryption. On AKS you can add KMS with a Key Vault key. In transit, the API uses TLS. In use, some people can read it. This means anyone with get or list, or who can create a pod in the namespace. So I keep real secrets in Key Vault. I remove most of them with Workload Identity, and limit RBAC strictly." That is the answer of someone who has run a cluster.
 
 **In plain English:** with KMS on, Secrets are encrypted before they are written to the cluster's database. The keys used are themselves locked by a key in your Key Vault. A copy of the database is useless without that vault key.
 
@@ -460,7 +460,7 @@ The parts are:
 
 - **The driver** runs as a DaemonSet (one copy on every node). The kubelet calls it when a pod starts with a CSI volume of driver `secrets-store.csi.k8s.io`.
 - **The provider** also runs as a DaemonSet. The driver calls it through a local gRPC socket.
-- **A SecretProviderClass** (a custom object in one namespace) says **what to get**: the vault name, the tenant, which identity to use, and a list of objects (secrets, keys or certificates, with optional versions and new names).
+- **A SecretProviderClass** (a custom object in one namespace) says **what to get**. It holds the vault name, the tenant and which identity to use. It also holds a list of objects (secrets, keys or certificates, with optional versions and new names).
 - **The pod** declares a CSI volume that names the SecretProviderClass and mounts it.
 
 Think of it like this. The SecretProviderClass is a **shopping list**. The provider is the **delivery person** who goes to the vault.
@@ -612,7 +612,7 @@ CloudCart's rule: mount as files by default. Copy to a Secret only for TLS certi
 >
 > <details><summary>Answer</summary>
 >
-> No pod mounts the volume now, so the driver deletes the copied Secret. The Gateway listener loses its certificate, and partner TLS fails. Label such pods as important, give them a PDB (a rule that keeps pods running), or move the certificate to a tool whose Secrets don't depend on a mount.
+> No pod mounts the volume now, so the driver deletes the copied Secret. The Gateway listener loses its certificate, and partner TLS fails. Label such pods as important and give them a PDB (a rule that keeps pods running). Or move the certificate to a tool whose Secrets don't depend on a mount.
 >
 > </details>
 
@@ -620,7 +620,7 @@ CloudCart's rule: mount as files by default. Copy to a Secret only for TLS certi
 
 There are three ways to make a running app use a new value. The best comes first:
 
-1. **The app reads the file again.** Read the secret from the file when you need it, or keep it for a short time (short TTL), or use your framework's file-based configuration with reload. In .NET, `AddKeyPerFile("/mnt/secrets", optional: false, reloadOnChange: true)` loads each file as a configuration key. Use it with `DOTNET_USE_POLLING_FILE_WATCHER=true` because of the symlink change. The app keeps running and gets the new value within one check period.
+1. **The app reads the file again.** Read the secret from the file when you need it, or keep it for a short time (short TTL). Or use your framework's file-based configuration with reload. In .NET, `AddKeyPerFile("/mnt/secrets", optional: false, reloadOnChange: true)` loads each file as a configuration key. Use it with `DOTNET_USE_POLLING_FILE_WATCHER=true` because of the symlink change. The app keeps running and gets the new value within one check period.
 2. **Something restarts the pods.** A controller such as **Reloader** watches ConfigMaps and Secrets. Based on an annotation, it does a rolling restart of the Deployments that use them. It works with copied Secrets (it watches Kubernetes objects, not CSI files). Each rotation costs a rollout.
 3. **The app calls Key Vault directly** with Workload Identity and the Key Vault SDK, and keeps the value for a few minutes. There is no CSI, no files and no copy. This is the cleanest for your own apps, but needs the most code.
 
@@ -662,7 +662,7 @@ stateDiagram-v2
 
 **Edge cases and exceptions:**
 
-- **`IOptions<T>` versus `IOptionsMonitor<T>` in .NET.** `IOptions<T>` is calculated once. Only the monitor (or `IOptionsSnapshot<T>` for each request) sees reloads, and only if a change token (a change signal) is connected to the options, as in the `Program.cs` below.
+- **`IOptions<T>` versus `IOptionsMonitor<T>` in .NET.** `IOptions<T>` is calculated once. Only the monitor (or `IOptionsSnapshot<T>` for each request) sees reloads. And it sees them only if a change token (a change signal) is connected to the options, as in the `Program.cs` below.
 - **Reloader costs a rollout for every rotation.** For a Deployment with 40 pods and a 45 second shutdown wait, that is several minutes of restarts each time. Once a month is fine. Every hour is painful.
 
 ### Azure App Configuration and the Kubernetes provider
@@ -798,7 +798,7 @@ These are CloudCart's checks, and the reason for each:
 
 - **"Who can read Secrets?"** Run `kubectl auth can-i get secrets -n checkout --as <user>` for each role. Also make a regular report of every binding in production namespaces that gives `get`, `list` or `watch` on `secrets`, or `create` on `pods`.
 - **"Did anyone read one?"** AKS control plane **audit logs** show every `get` and `list` on secrets, with the user or service account. Send them to Log Analytics through diagnostic settings. Alert when a person reads Secrets in production.
-- **"Is any secret in the wrong place?"** A weekly job lists every Secret in the cluster and compares it with an allowed list: CSI-copied Secrets, cert-manager TLS Secrets, Helm release Secrets and service account tokens. Someone investigates anything else.
+- **"Is any secret in the wrong place?"** A weekly job lists every Secret in the cluster and compares it with an allowed list. The list has CSI-copied Secrets, cert-manager TLS Secrets, Helm release Secrets and service account tokens. Someone investigates anything else.
 - **"Are environment variables leaking values?"** A policy refuses pod specs with plain `env` values whose names end in `KEY`, `PASSWORD`, `TOKEN` or `SECRET`.
 - **"Are tokens mounted when they shouldn't be?"** Set `automountServiceAccountToken: false` by default. The pod's API token is also a secret on disk.
 

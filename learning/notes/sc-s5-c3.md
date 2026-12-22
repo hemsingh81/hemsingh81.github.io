@@ -362,7 +362,7 @@ The biggest database Kosh has ever paid for is mostly doing nothing.
 > - Look at the resources: CPU 23%, IO (disk work) 9%. Nothing is full. You would buy more of something you are not using.
 > - The limit is the lock-hold time on one row. A faster server might cut 3.2 ms to about 2.8 ms (faster WAL write, faster processor core). One row then goes from 312 to 357 transactions a second. Demand is 1,600. ρ (load compared with capacity) falls from 5.1 to 4.5. The queue still grows without limit.
 > - Bigger servers also take longer to switch over in a failure, and cost more while doing nothing at 23%.
-> - Contention is a queue, not a shortage. You fix a queue by removing the need to wait (do not lock what nobody reads), by opening more counters (split a row that must be checked), or by making fewer, bigger trips (batch).
+> - Contention is a queue, not a shortage. You fix a queue by removing the need to wait (do not lock what nobody reads). Or you open more counters (split a row that must be checked), or make fewer, bigger trips (batch).
 > - *When the other choice is better:* when a resource really is full: CPU at 90%, disk at its limit, memory overloaded. Then a bigger server is the fastest and safest fix, and Kosh used it happily in month 5.
 
 ### Step 6 · The code diff
@@ -532,7 +532,7 @@ So a posting with a lower id can be committed *after* one with a higher id. If t
 
 So the `:watermark` (the point the rollup counts up to) is the highest id that was visible 10 seconds earlier. `statement_timeout` and `idle_in_transaction_session_timeout` limit ledger transactions to a few seconds. So by then every lower id has been committed or cancelled.
 
-**2. The one house account that controls decisions is split.** Next quarter, instant payouts move to a float (money paid in advance) at a second partner bank, called `H-PARTNER-PREFUND` in the ledger. Its balance *does* control decisions: a payout cannot be sent if the float cannot cover it. So it cannot be append-only. Instead it is split:
+**2. The one house account that controls decisions is split.** Next quarter, instant payouts move to a float (money paid in advance) at a second partner bank. It is called `H-PARTNER-PREFUND` in the ledger. Its balance *does* control decisions: a payout cannot be sent if the float cannot cover it. So it cannot be append-only. Instead it is split:
 
 - 16 sub-accounts, `H-PARTNER-PREFUND-00` to `-15`, each with its own floor.
 - A payout picks a sub-account using a hash (a number made from its payout id).
@@ -547,7 +547,7 @@ So the `:watermark` (the point the rollup counts up to) is the highest id that w
 > - Append-only removes the lock completely. A payout then locks only the customer's own row. That grows with the number of customers, not with the number of payouts.
 > - Cost: the fee balance is "the last rollup plus the newer rows", not one stored number. Finance must accept a number that is 10 seconds old on the dashboard. Closing the day needs a snapshot (fixed view) procedure.
 > - Sub-accounts also need a rebalancer. Some can run out while others have money, and reports must add up 32 rows.
-> - *When the other choice is better:* when the balance **controls a decision**, like the partner float, a merchant's settlement money, or the funding account of a card programme. Then you need a checked balance, and sub-accounts are the right way to make it wider.
+> - *When the other choice is better:* when the balance **controls a decision**. Examples are the partner float, a merchant's settlement money, or the funding account of a card programme. Then you need a checked balance, and sub-accounts are the right way to make it wider.
 
 **3. Employer batch journals.** A salary file becomes journals of up to 1,000 credits, each with one debit on the employer:
 
@@ -704,7 +704,7 @@ These questions cover batch runs, pooling and splitting services.
 
 The price is that session settings and locks do not stay with you. PgBouncer lists what it never supports in this mode: `SET`, `LISTEN`, SQL-level prepared statements, `WITH HOLD` cursors and session-level advisory locks. The fix is to find the few users of these (here, one statement job) and move them to versions that last one transaction.
 
-*When the other choice is better:* session mode is right for long-running admin tools, database migration tools and anything that really needs session settings, usually through a separate small pool.
+*When the other choice is better:* session mode is right for long-running admin tools, database migration tools and anything that really needs session settings. These usually go through a separate small pool.
 
 ### Q3. Why split into services now, and not keep a modular monolith?
 
@@ -716,9 +716,9 @@ The price is that session settings and locks do not stay with you. PgBouncer lis
 - **Failure isolation:** today a report query, a login rush or a payroll file could all fight for one pool. Separate services get separate pools and separate limits.
 - **A single writer:** only one service may write ledger tables. So rules like "lock only maintained accounts" or "1-second lock timeout" cannot be skipped by code in another module.
 
-The costs are real: network calls (a few milliseconds each), API versions, tracing requests across services, and half-failures between `payments-svc` and `ledger-svc` that a function call never had (Chapter 4 deals with those).
+The costs are real: network calls (a few milliseconds each), API versions and tracing requests across services. There are also half-failures between `payments-svc` and `ledger-svc` that a function call never had (Chapter 4 deals with those).
 
-*When the other choice is better:* while one team owns everything and the boundary is still changing, a modular monolith (one app with strict internal parts) gives most of the benefit without the network.
+*When the other choice is better:* while one team owns everything and the boundary is still changing. Then a modular monolith (one app with strict internal parts) gives most of the benefit without the network.
 
 ### Q4. Why keep fraud scoring synchronous if it adds up to 30 ms to every payout?
 
@@ -730,7 +730,7 @@ The costs are real: network calls (a few milliseconds each), API versions, traci
 - The rules are cheap: Redis velocity counters (payouts per account per hour, new receiver plus large amount, many accounts paying one destination).
 - If `fraud-svc` is slow or down, payouts use simple rules with lower amount limits. They do not "allow everything".
 
-*When the other choice is better:* scoring later is right for patterns that need hours or days of data, such as mule networks (accounts used to move stolen money) spread over many accounts. It is also right for actions that can still be undone, where marking them later is cheaper than slowing every payment.
+*When the other choice is better:* scoring later is right for patterns that need hours or days of data. An example is mule networks (accounts used to move stolen money) spread over many accounts. It is also right for actions that can still be undone, where marking them later is cheaper than slowing every payment.
 
 ## 7 · The cliffhanger
 
@@ -845,7 +845,7 @@ Where the comparison fails: you can see a crowded station, and people complain l
 These are the limits of the new design to remember.
 
 - **Append-only house accounts need a closing procedure.** The balance is the rollup plus the newer rows. Month-end closing must work it out inside one snapshot. Otherwise a posting committed during closing may be counted in one report and not in another.
-- **The rollup watermark depends on short transactions.** If a transaction could stay open for minutes, a posting with a lower id could be committed after the watermark passed it. Keep `idle_in_transaction_session_timeout` and `statement_timeout` short on ledger roles.
+- **The rollup watermark depends on short transactions.** Suppose a transaction could stay open for minutes. Then a posting with a lower id could be committed after the watermark passed it. Keep `idle_in_transaction_session_timeout` and `statement_timeout` short on ledger roles.
 - **Batch journals lock 1,000 employee rows for about 45 ms.** An employee's own payout can wait that long during the salary run. Lock order prevents deadlocks. It does not prevent waiting.
 - **Sub-accounts do not empty evenly.** With 16 float sub-accounts and uneven payouts, one can reach its floor while others have plenty. Test the move-to-next step and the rebalancer at 2× peak. Otherwise payouts fail while the bank has money.
 - **`lock_timeout` turns waits into errors.** Apps must retry with the same idempotency key, waiting longer each time and by a random amount. Otherwise a hot row becomes a flood of retries.
@@ -855,7 +855,7 @@ These are the limits of the new design to remember.
 
 Here's how to explain hot rows and pooling in an interview.
 
-Hot rows appear in almost every design question about ledgers, stock or counters: "a flash sale on one product", "one merchant gets most of the payments", "a celebrity's like counter". The interviewer wants to see you find the row before you buy hardware.
+Hot rows appear in almost every design question about ledgers, stock or counters. Examples are "a flash sale on one product", "one merchant gets most of the payments" and "a celebrity's like counter". The interviewer wants to see you find the row before you buy hardware.
 
 **Things to say:**
 
@@ -987,7 +987,7 @@ A session-level lock can be taken on one connection and released on another, so 
 
 </details>
 
-7. **With a lock hold of 3.2 ms, how many sub-accounts does a decision balance need to serve 4,000 checked debits a second at a utilisation of 0.5 or less?**
+7. **Take a lock hold of 3.2 ms.** How many sub-accounts does a decision balance need to serve 4,000 checked debits a second at a utilisation of 0.5 or less?
 
 <details><summary>Answer</summary>
 

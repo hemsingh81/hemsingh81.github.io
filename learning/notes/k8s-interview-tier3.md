@@ -21,7 +21,7 @@ After reading this page, you'll be able to:
 
 [Tier 1](#k8s-interview-tier1) checked that you know what a pod, a probe and a request are. [Tier 2](#k8s-interview-tier2) checked that you can set up Azure CNI, Gateway API, Workload Identity, KEDA and Flux. Tier 3 checks whether **people can trust you with a production platform on its worst day**.
 
-For example: pods die and nobody knows why, an upgrade is stuck at 2 a.m., a whole region goes down, or the CTO asks whether the company should use Kubernetes at all.
+For example: pods die and nobody knows why, or an upgrade is stuck at 2 a.m. Or a whole region goes down. Or the CTO asks whether the company should use Kubernetes at all.
 
 These 18 questions (Q39 to Q56) are for a final interview round for a principal platform engineer, a staff SRE (site reliability engineer) or a Kubernetes architect. Most are investigation or scenario questions. The interviewer wants to see you reason in three steps:
 
@@ -45,7 +45,7 @@ The questions are in five parts:
 
 A senior engineer can fix the pod. A principal fixes **the whole type of failure**, and can explain it at three levels: the kernel, the on-call engineer and the CTO. Sarita Paranjape, CloudCart's platform lead, says this when she interviews:
 
-> **Sarita:** "Anyone can say 'add a preStop hook'. I want to know if you can tell me *why* it works, what number goes in it, what breaks if you get the number wrong, and how you'd stop the next team from forgetting it."
+> **Sarita:** "Anyone can say 'add a preStop hook'. I want to know if you can tell me *why* it works and what number goes in it. What breaks if you get the number wrong? And how would you stop the next team from forgetting it?"
 
 | Lens | Senior answer | Principal answer |
 |---|---|---|
@@ -207,7 +207,7 @@ Also add a guardrail. A policy rule in the GitOps pipeline fails a pull request 
 
 **Answer:** Only when a restart really fixes a certain failure, such as a deadlock or a stuck event loop, and the probe can find it cheaply. Many services are better without one. If the process crashes, the container exits and restarts anyway.
 
-A bad liveness probe is worse than none, because it turns short dependency problems into restarts. My default for CloudCart's .NET services is a liveness probe on a very simple endpoint inside the process, with a generous threshold, plus a startup probe so slow starts do not fail it.
+A bad liveness probe is worse than none, because it turns short dependency problems into restarts. My default for CloudCart's .NET services is a liveness probe on a very simple endpoint inside the process. It has a generous threshold. I also add a startup probe so slow starts do not fail it.
 
 **Interviewer follow-up:** *Only one pod of `checkout-api` is crash-looping, with exit 1 and no useful log. What next?*
 
@@ -274,7 +274,7 @@ Why the dashboard was wrong:
 - **Which number.** The kernel enforces total cgroup memory, including some page cache (file data held in memory). Dashboards usually show `container_memory_working_set_bytes`, which leaves out inactive file cache. RSS alone is even lower. Use working set as your main signal, but know that it is not the exact number the kernel compares with `memory.max`.
 - **Averages.** An average over three replicas hides the one that died.
 
-Why .NET did not save it: the .NET runtime knows it is in a container. By default it sets the hard limit of the GC heap (managed memory) to a percentage of the container's memory limit (75 per cent, unless you set `GCHeapHardLimit` or `GCHeapHardLimitPercent`).
+Why .NET did not save it: the .NET runtime knows it is in a container. By default it sets the hard limit of the GC heap (managed memory) to a percentage of the container's memory limit. That is 75 per cent, unless you set `GCHeapHardLimit` or `GCHeapHardLimitPercent`.
 
 That limit covers only the managed heap. With a 512 MiB container limit, 75 per cent left too little room for native memory, thread stacks and the runtime itself. A reload that doubled the cache for a moment did not fit in either part.
 
@@ -336,7 +336,7 @@ flowchart LR
 - They check whether the node itself was low on resources. An eviction looks similar when you are in a hurry, but needs a different fix.
 
 **Red flags:**
-- "Just double the limit." If you do not know whether it is a leak or a short jump, you have only delayed the next kill and raised the bill.
+- "Just double the limit." You may not know whether it is a leak or a short jump. Then you have only delayed the next kill and raised the bill.
 - Removing the memory limit. Then one leak can take down the node and every pod on it (Q41).
 - Confusing `OOMKilled` with `Evicted`.
 
@@ -367,7 +367,7 @@ StatefulSet pods are different: they wait until the node is confirmed gone. Comm
 - the network path to the API server breaks;
 - the VM itself fails.
 
-In the first 15 minutes: find how many nodes are affected, cordon, let workloads move (or force it for stateless pods), check node conditions and kubelet logs, then let AKS repair or reimage the node. At CloudCart, a debug Deployment with no memory limits pushed nodes into a node-level out-of-memory that killed containerd.
+In the first 15 minutes: find how many nodes are affected, cordon, and let workloads move (or force it for stateless pods). Check node conditions and kubelet logs, then let AKS repair or reimage the node. At CloudCart, a debug Deployment with no memory limits pushed nodes into a node-level out-of-memory. This killed containerd.
 
 **Full answer:**
 
@@ -457,7 +457,7 @@ flowchart TB
 Fixes, in order:
 
 1. **Now:** cordon, delete the stateless pods on the dead node so they start elsewhere at once, and let AKS node auto-repair act (or reimage the VM). Do not force delete StatefulSet pods unless you have confirmed the node is really down. If not, two pods might write to one volume.
-2. **This week:** a LimitRange in every namespace through the namespace template, so nothing runs as `BestEffort`; a policy that rejects pods without memory requests and limits in production namespaces.
+2. **This week:** add a LimitRange in every namespace through the namespace template, so nothing runs as `BestEffort`. Add a policy that rejects pods without memory requests and limits in production namespaces.
 3. **This month:** check the node's reserved memory and eviction limits for the VM sizes that NAP chooses. Add alerts on `MemoryPressure` and on node `memory.available` going down over time.
 
 **What great candidates add:**
@@ -472,9 +472,9 @@ Fixes, in order:
 
 **Interviewer follow-up:** *All 40 nodes in the `apps` pool go NotReady at once. What changes in your thinking?*
 
-**Answer:** It is almost certainly not 40 separate node failures. It is something shared: a network change (NSG, UDR, firewall policy, private DNS for a private cluster's API address), an expired credential, a bad node image rollout, or an Azure platform event.
+**Answer:** It is almost certainly not 40 separate node failures. It is something shared. It could be a network change (NSG, UDR, firewall policy, private DNS for a private cluster's API address). It could be an expired credential, a bad node image rollout, or an Azure platform event.
 
-I would check the activity log for recent network changes, test the path from one node to the API server, check Azure Service Health for the region, and see whether system pool nodes are affected too.
+I would check the activity log for recent network changes. I would test the path from one node to the API server. I would check Azure Service Health for the region, and see whether system pool nodes are affected too.
 
 I would not reimage anything until I knew. Reimaging 40 nodes into the same broken network fixes nothing.
 
@@ -499,7 +499,7 @@ For code you really cannot trust or predict, use a separate node pool, or a sand
 
 **Short answer:** Time spent before the connection starts is **DNS** (name lookup). In Kubernetes, each pod's `/etc/resolv.conf` has `ndots:5` by default. So a name with fewer than five dots is first tried with every **search domain**.
 
-`api.partner.example.com` becomes up to five lookups, each for both A and AAAA records, and most of them are sure to fail. Add a busy CoreDNS, queries passed on to Azure DNS, and sometimes a lost UDP packet because of a conntrack race (the resolver then waits 5 seconds), and p99 becomes very high.
+`api.partner.example.com` becomes up to five lookups, each for both A and AAAA records, and most of them are sure to fail. Then add a busy CoreDNS and queries passed on to Azure DNS. Sometimes a UDP packet is also lost because of a conntrack race (the resolver then waits 5 seconds). Then p99 becomes very high.
 
 The fix:
 
@@ -682,7 +682,7 @@ The burst lasts as long as the gap before everyone knows, about one to a few sec
 
 It happens "every single time" because it is not random: the race exists at every pod stop.
 
-> **Interview tip:** the status code is evidence. NGINX and Application Gateway return **502** when the app refuses or resets a connection. Envoy (Istio, the app routing Gateway API and AGC's traffic layer) usually returns **503** with response flags such as `UC` (connection to the app ended) or `UF` (connection to the app failed). If the candidate's story does not match the status code, ask which proxy they have.
+> **Interview tip:** the status code is evidence. NGINX and Application Gateway return **502** when the app refuses or resets a connection. Envoy is used by Istio, the app routing Gateway API and AGC's traffic layer. It usually returns **503** with response flags such as `UC` (connection to the app ended) or `UF` (connection to the app failed). The candidate's story may not match the status code. Then ask which proxy they have.
 
 **The fix: make the pod live longer than its routing.** The rule: after deletion starts, the pod must keep serving normally until every router has stopped sending it traffic. Then it finishes current work, and then it exits.
 
@@ -775,7 +775,7 @@ spec:
 Notes on the YAML:
 
 - **`preStop.sleep`** is a built-in sleep action that runs before SIGTERM. It arrived in Kubernetes 1.29 and has been on by default for several releases; check its status for your version. On older clusters, people used `exec: { command: ["sleep", "10"] }`. This **fails on chiseled and distroless images** (very small images) because there is no `sleep` program. The failure is easy to miss: the hook fails, the kubelet logs a `FailedPreStopHook` event, SIGTERM is sent at once, and the 502s return.
-- **The number 10** is not magic. Measure how long it takes in your cluster from `deletionTimestamp` until the ingress removes the pod (you can see it in the controller's logs), during a busy rollout, and add some extra. Too short: the 502s return. Too long: rollouts and node drains get slower.
+- **The number 10** is not magic. Measure how long it takes in your cluster from `deletionTimestamp` until the ingress removes the pod. You can see it in the controller's logs. Measure it during a busy rollout, and add some extra. Too short: the 502s return. Too long: rollouts and node drains get slower.
 - **The grace period** starts when stopping starts and includes the preStop time. If `terminationGracePeriodSeconds` is 30 and preStop sleeps 30, the app gets SIGTERM and SIGKILL almost together.
 - **`maxUnavailable: 0`** means capacity never drops during the rollout. So the remaining pods are not overloaded while old ones finish.
 
@@ -792,7 +792,7 @@ builder.WebHost.ConfigureKestrel(k =>
 });
 ```
 
-For Node.js, you must handle the signal. A Node process with no SIGTERM handler exits at once on SIGTERM. If it runs behind a shell script as PID 1 (the first process), it may never get the signal, and is killed with SIGKILL when the grace period ends.
+For Node.js, you must handle the signal. A Node process with no SIGTERM handler exits at once on SIGTERM. It may run behind a shell script as PID 1 (the first process). Then it may never get the signal, and is killed with SIGKILL when the grace period ends.
 
 Run `node` directly as the start command (exec form). On SIGTERM, call `server.close()` and wait for current requests. Set `server.keepAliveTimeout` higher than the proxy's idle timeout.
 
@@ -1064,7 +1064,7 @@ Do not add a PDB. Put it on a pool that is upgraded in a window the business acc
 
 **Answer:** Usually long grace periods and slow starts, multiplied by the number of nodes. If each node waits for pods with 300-second grace periods and slow-starting replacements, plus a soak, a 40-node pool takes hours.
 
-Fixes: raise surge (with enough quota and IPs), shorten grace periods that do not need to be long, start apps faster (smaller images, readiness that shows the real state), and upgrade pools in separate windows.
+Fixes: raise surge (with enough quota and IPs) and shorten grace periods that do not need to be long. Start apps faster (smaller images, readiness that shows the real state). Upgrade pools in separate windows.
 
 ---
 
@@ -1072,7 +1072,7 @@ Fixes: raise surge (with enough quota and IPs), shorten grace periods that do no
 
 > **The idea:** Some changes are hard to undo on a running cluster. A second cluster gives you a safe way back.
 
-**Short answer:** Blue-green means you build a second (green) cluster next to the current (blue) one and then move traffic. Use it when the change is **risky, cannot be undone in place, or touches the cluster's base**: a network plugin or dataplane change you are not sure of, a big version jump after falling behind, a new node OS or identity model, a region move, or a cluster whose manual changes you no longer trust.
+**Short answer:** Blue-green means you build a second (green) cluster next to the current (blue) one and then move traffic. Use it when the change is **risky, cannot be undone in place, or touches the cluster's base**. Examples are a network plugin or dataplane change you are not sure of, or a big version jump after falling behind. Others are a new node OS or identity model, or a region move. Another is a cluster whose manual changes you no longer trust.
 
 The steps:
 
@@ -1314,7 +1314,7 @@ flowchart TB
 
 How to choose between the shapes:
 
-- **Active-active** halves the damage of a failure and tests the second region every day. But the data must accept writes in several regions or slightly old reads. It costs about double the steady compute, and you must think carefully about write conflicts (see [Data in many regions: the speed of light is a law, not a guideline](#sd-multi-region/h-data-in-many-regions-the-speed-of-light-is-a-law-not-a-guideline)).
+- **Active-active** halves the damage of a failure and tests the second region every day. But the data must accept writes in several regions or slightly old reads. It costs about double the steady compute, and you must think carefully about write conflicts. See [Data in many regions: the speed of light is a law, not a guideline](#sd-multi-region/h-data-in-many-regions-the-speed-of-light-is-a-law-not-a-guideline).
 - **Active-passive (warm)** keeps a smaller second cluster running, with workloads deployed but scaled down. NAP and KEDA can scale it up in minutes. It is cheaper, but you only know it works if you practise it.
 - **Cold (rebuild from Git)** is the cheapest and slowest. Fine for internal tools, not for checkout.
 
@@ -1323,7 +1323,7 @@ Choose the region with care. UK South's paired region is UK West, which has ofte
 EU data residency rules for EU customers may mean you need an EU region for some data anyway.
 
 **What great candidates add:**
-- They name the **hidden dependencies on one region**: the registry (copy `crcloudcart` to other regions), Key Vault, private DNS zones, the Entra workload identities (global, but federated credentials point at one cluster's issuer), and the CI runners. See [The hidden regional dependencies](#az-bcdr/h-the-hidden-regional-dependencies).
+- They name the **hidden dependencies on one region**. These are the registry (copy `crcloudcart` to other regions), Key Vault, private DNS zones and the CI runners. They also include the Entra workload identities (global, but federated credentials point at one cluster's issuer). See [The hidden regional dependencies](#az-bcdr/h-the-hidden-regional-dependencies).
 - They insist on **game days** (practice failovers). A failover that has never run is a hope, not a plan.
 - For single-writer data, they make failover a **decision with an owner**, not an automatic switch. This avoids split brain (two places both thinking they are in charge).
 
@@ -1344,7 +1344,7 @@ Front Door moves stateless traffic automatically. A person decides for the datab
 
 **Interviewer follow-up:** *How do you keep the warm cluster from drifting?*
 
-**Answer:** Use the same repository, the same Flux Kustomizations with a small change for the region, the same Fleet update run (Q49), and a weekly test order sent directly through the second region's Gateway. Differences show up as a failed test or a Flux error, long before a real failover.
+**Answer:** Use the same repository and the same Flux Kustomizations with a small change for the region. Use the same Fleet update run (Q49). Also send a weekly test order directly through the second region's Gateway. Differences show up as a failed test or a Flux error, long before a real failover.
 
 ---
 
@@ -1352,7 +1352,7 @@ Front Door moves stateless traffic automatically. A person decides for the datab
 
 > **The idea:** With one cluster you make a change once. With many, the order and consistency of changes become a job of their own.
 
-**Short answer:** Fleet Manager is worth it when **coordinating changes across clusters** becomes real work: upgrades in a safe order, the same basic resources on every cluster, and one view of versions.
+**Short answer:** Fleet Manager is worth it when **coordinating changes across clusters** becomes real work. This means upgrades in a safe order, the same basic resources on every cluster, and one view of versions.
 
 - Its **update runs** (GA) apply Kubernetes and node image upgrades across member clusters in **stages and groups**, with waits between them. Reusable **update strategies** drive them.
 - Its **resource placement** (GA with v1 APIs since 2026-07-28) copies Kubernetes resources from a hub cluster to chosen members.
@@ -1577,11 +1577,11 @@ Run databases on Kubernetes only with an operator you trust, a team that knows t
 
 **Interviewer follow-up:** *Why not use an operator that replicates the index across regions?*
 
-**Answer:** It is possible. But it adds delay between regions to indexing, puts operator upgrades on a critical path, and creates a much harder failure (two regions disagreeing), for data we can rebuild. The rebuild-plus-snapshot design is simpler and meets the RPO.
+**Answer:** It is possible. But it adds delay between regions to indexing and puts operator upgrades on a critical path. It also creates a much harder failure (two regions disagreeing), for data we can rebuild. The rebuild-plus-snapshot design is simpler and meets the RPO.
 
 **Interviewer follow-up:** *What would make you move search off AKS entirely?*
 
-**Answer:** If a managed search service meets the needs for features and result quality, the team would lose a StatefulSet, disks, snapshots and engine upgrades, and pay a monthly bill instead. I would run a short trial to compare result quality and cost.
+**Answer:** A managed search service may meet the needs for features and result quality. Then the team would lose a StatefulSet, disks, snapshots and engine upgrades, and pay a monthly bill instead. I would run a short trial to compare result quality and cost.
 
 The decision rule is the same as in [Chapter 11](#k8s-aks-vs-aca): AKS only on a hard requirement.
 
@@ -1701,9 +1701,9 @@ pie title Illustrative increase of about £37,000, by cause
 
 What happened at CloudCart in month 11:
 
-- **KEDA stuck at max.** A badly formed promotion message type could not be processed. `order-worker` gave it back, and it returned to the queue. KEDA saw a queue that never got smaller and kept 500 replicas. NAP kept the nodes. Fix: a maximum delivery count and dead-lettering (moving failed messages aside) on the `orders` queue, an alert on "at max replicas for more than 30 minutes", and a lower `maxReplicaCount` outside sale times.
+- **KEDA stuck at max.** A badly formed promotion message type could not be processed. `order-worker` gave it back, and it returned to the queue. KEDA saw a queue that never got smaller and kept 500 replicas. NAP kept the nodes. Fix: set a maximum delivery count and dead-lettering (moving failed messages aside) on the `orders` queue. Add an alert on "at max replicas for more than 30 minutes". Set a lower `maxReplicaCount` outside sale times.
 - **Requests too high.** Twelve services asked for 2 vCPU "to be safe" while using 0.3. NAP did exactly what it was told and bought capacity for the requests. Fix: VPA recommendations reviewed weekly and applied through Git.
-- **Logs.** A debug log level left on in `catalog-api` sent tens of GB a day to the expensive (analytics tier) log tables. Fix: log levels in config with an end date, data collection rules that filter noisy namespaces, and cheaper table plans for detailed logs where queries allow (check the current Log Analytics table plans).
+- **Logs.** A debug log level was left on in `catalog-api`. It sent tens of GB a day to the expensive (analytics tier) log tables. Fix: keep log levels in config with an end date. Use data collection rules that filter noisy namespaces. Use cheaper table plans for detailed logs where queries allow (check the current Log Analytics table plans).
 - **GPU minimum.** The data team's GPU pool had a minimum of 1 node, idle most of the month. Fix: minimum 0, and a talk about ACA serverless GPU for model requests that come in bursts ([Chapter 11](#k8s-aks-vs-aca)).
 - **Forgotten items.** PersistentVolumes with `Retain` stayed after their StatefulSets were gone. Fix: a weekly report of unused items and owner tags.
 
@@ -1719,7 +1719,7 @@ kubectl get scaledobject -A -o custom-columns=NS:.metadata.namespace,NAME:.metad
 kubectl get pv | grep Released
 ```
 
-To see it early next time: AKS cost analysis (an add-on that splits cluster cost by namespace and workload; check its current status) or OpenCost, budgets and unusual-spend alerts for each subscription, and a monthly cost report to each team. The wider practice is in [Budgets, anomaly alerts and tagging: making cost visible](#az-cost/h-budgets-anomaly-alerts-and-tagging-making-cost-visible).
+To see it early next time, use AKS cost analysis or OpenCost. (AKS cost analysis is an add-on that splits cluster cost by namespace and workload; check its current status.) Add budgets and unusual-spend alerts for each subscription, and a monthly cost report to each team. The wider practice is in [Budgets, anomaly alerts and tagging: making cost visible](#az-cost/h-budgets-anomaly-alerts-and-tagging-making-cost-visible).
 
 **What great candidates add:**
 - They know autoscalers buy capacity for **requests, not real use**. So requests are what controls cost.
@@ -1824,7 +1824,7 @@ That is the limit. When a tenant needs more separation, give it a node pool with
 **Short answer:** Do not standardise the **compute**. Standardise the **foundations** and the **rules**.
 
 - Use ACA by default for stateless services, workers and jobs whose teams do not need Kubernetes.
-- Use AKS where there is a written hard requirement (the Kubernetes API, CRDs and operators, DaemonSets, privileged or host access, block storage per replica, Windows, pod-level network policy, deep GPU control), or where a large steady load makes packed nodes cheaper.
+- Use AKS where there is a written hard requirement. Examples are the Kubernetes API, CRDs and operators, DaemonSets, and privileged or host access. Others are block storage per replica, Windows, pod-level network policy and deep GPU control. Also use it where a large steady load makes packed nodes cheaper.
 - Share the VNet design, registry, identity model, Key Vault, monitoring backend and Git across both.
 - Measure the result with time to first deploy, cost per workload, incidents per platform and the platform team's load.
 
@@ -1860,7 +1860,7 @@ flowchart TB
 | Services on AKS without a recorded hard requirement | Zero |
 
 **What great candidates add:**
-- They say what would change the answer: a required multi-cloud strategy, a much smaller company with no platform team (ACA only), or a setup where almost everything has hard requirements (AKS only).
+- They say what would change the answer. It could be a required multi-cloud strategy. It could be a much smaller company with no platform team (ACA only). Or it could be a setup where almost everything has hard requirements (AKS only).
 - They name the **real risk**: two sets of foundations, not two compute platforms.
 - They link to the company-wide answer in the Services track, [Q51](#services-interview-principal/h-q51-for-the-whole-organisation-would-you-standardise-on-azure-container-apps-or-aks), and agree with it.
 
@@ -1961,10 +1961,10 @@ Points that score:
 - **Data decides the regions.** EU customer data lives in the EU region. The UK clusters do not need to read it live. Each region has its own clusters and ACA environments, built from the same Git with small changes per region (overlays).
 - **Two standard paths, one team.** A new squad picks a template, not a platform philosophy. Moving either way is cheap because the base is shared.
 - **AI workloads follow the same rules.** Model requests that come in bursts start on ACA serverless GPU. Custom training with special drivers and scheduling goes to an AKS GPU pool. Model endpoints are services like any other, with identities, quotas and telemetry. AI agent workloads on AKS follow the same identity and network rules.
-- **Upgrades are a regular pipeline, not a special event.** Fleet update runs in stages, node images weekly, minor versions on a regular schedule with a staging soak, and blue-green only for risky base changes.
-- **Security is the same everywhere.** Workload identity everywhere, signed images, Defender for Containers on AKS (check current pricing), Azure Policy on both platforms, default-deny networking on AKS and one environment per trust zone on ACA.
+- **Upgrades are a regular pipeline, not a special event.** Fleet update runs go in stages. Node images update weekly, and minor versions follow a regular schedule with a staging soak. Blue-green is only for risky base changes.
+- **Security is the same everywhere.** Use workload identity everywhere and signed images. Use Defender for Containers on AKS (check current pricing) and Azure Policy on both platforms. Use default-deny networking on AKS and one environment per trust zone on ACA.
 - **Costs have owners.** Cost reports per namespace and per ACA app, the cost model run again every quarter for the largest workloads, commitments only after right-sizing.
-- **People.** A platform team of about eight for this size (an illustrative estimate), on-call shared with SRE, and Kubernetes training only for the teams whose workloads need it.
+- **People.** A platform team of about eight for this size (an illustrative estimate) and on-call shared with SRE. Kubernetes training only for the teams whose workloads need it.
 
 **What great candidates add:**
 - They say what they would **not** build yet: a service mesh across all services, multi-cloud, or one cluster per team.

@@ -887,7 +887,7 @@ First page loads: 40,000 x 2.4 MB in about 2 minutes      ->  96 GB, about 6.4 G
 
 Prabhu has read it too. He is already putting on his headphones.
 
-> **Prabhu:** "Janaki. Cancel your other plans. We need a CDN (servers near users that deliver files), a cache, read replicas (copies for reading), and someone to tell me why the product page runs forty-one queries."
+> **Prabhu:** "Janaki. Cancel your other plans. We need a CDN (servers near users that deliver files) and a cache. We need read replicas (copies for reading). And I need someone to tell me why the product page runs forty-one queries."
 >
 > **Janaki** *(from across the room, not looking up)*: "It's forty-**three** on mobile."
 

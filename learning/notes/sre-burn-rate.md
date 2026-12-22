@@ -40,7 +40,8 @@ You will build the alerts in four ways at PulsePay:
 - **Grafana alerting** in Azure Managed Grafana;
 - **Bicep**, to keep the rules in source control.
 
-> 🔗 **Deep dive:** the basics of RED, USE (two lists of what to measure) and "page on symptoms" are in the Services track: [Step 8: metrics and alerts that wake the right person](#services-observability/h-step-8-metrics-and-alerts-that-wake-the-right-person). The messaging view of paging is in [Page or ticket?](#messaging-operations/h-page-or-ticket). This chapter goes deeper: the maths, the window design, the code and the weekly routine.
+> 🔗 **Deep dive:** the Services track has the basics of RED, USE (two lists of what to measure) and "page on symptoms". See [Step 8: metrics and alerts that wake the right person](#services-observability/h-step-8-metrics-and-alerts-that-wake-the-right-person).
+> The messaging view of paging is in [Page or ticket?](#messaging-operations/h-page-or-ticket). This chapter goes deeper: the maths, the window design, the code and the weekly routine.
 
 ## Words you need
 
@@ -167,7 +168,7 @@ Ninad's notes on the check:
 
 - **Nothing had an owner.** People created rules while debugging and never deleted them. The oldest one pointed to a service that was closed in year one.
 - **Nothing had a runbook.** Two rules linked to a wiki page that no longer existed.
-- **Everything had the same severity.** "Sev 3" went to the same channel as "Sev 1", because both action groups used the same Slack webhook (the address that posts messages).
+- **Everything had the same severity.** "Sev 3" went to the same channel as "Sev 1". This was because both action groups used the same Slack webhook (the address that posts messages).
 - **Most alerts were causes.** CPU, memory, restarts and queue depth help you when you look for a problem. Alone, they do not say if anyone is hurt. Autoscaling ([covered in the Kubernetes track](#k8s-autoscaling)) already handled most CPU peaks, but the alerts fired anyway.
 - **One alert per copy.** A rule set "per pod" on a deployment with 12 copies made 12 alerts for one problem.
 
@@ -183,7 +184,7 @@ The review finds three things:
 
 **Vidya Panse**, Head of Product, asks: "Will fixing this slow releases down?" No, the opposite. Good SLO alerts tell you quickly when a release hurts users. This safety net lets you release more often.
 
-**Chandrakant Mahale**, Head of Operations, asks: "Will we miss things if you delete 390 alerts?" You already miss things: a three-day leak and a 46-minute wait for a page. The new system will page less and miss less.
+**Chandrakant Mahale**, Head of Operations, asks: "Will we miss things if you delete 390 alerts?" You already miss things. There was a three-day leak and a 46-minute wait for a page. The new system will page less and miss less.
 
 **Sharad Gharpure**, the CTO, gives you six weeks and one target: "Every page means a human must act now. Prove it."
 
@@ -512,7 +513,7 @@ gantt
 
 *The page fires when the slower long window agrees with the short one. It stops as soon as the fast short window drops, about five minutes after the fix.*
 
-Google's simple rule is to make the short window **one twelfth** of the long one: 1 hour with 5 minutes, 6 hours with 30 minutes, 3 days with 6 hours. That is long enough to smooth out single requests, and short enough to reset quickly.
+Google's simple rule is to make the short window **one twelfth** of the long one. So 1 hour goes with 5 minutes, 6 hours with 30 minutes, 3 days with 6 hours. That is long enough to smooth out single requests, and short enough to reset quickly.
 
 **In plain English:** one window asks "has enough gone wrong to matter?". The other asks "is it still going wrong right now?". Page only when both say yes.
 
@@ -809,7 +810,8 @@ flowchart LR
 
 *The one strict rule: an alert that fires twice with no action needed is fixed or deleted that week. No exceptions for "it might be useful one day".*
 
-The number Sayali shows on the wall is **pages per on-call week**. The target is fewer than ten and the hope is fewer than five (PulsePay's own numbers). The Google SRE book says the same in general terms: on-call can only last when there are few incidents per shift, so each one gets a proper investigation and follow-up.
+The number Sayali shows on the wall is **pages per on-call week**. The target is fewer than ten and the hope is fewer than five (PulsePay's own numbers).
+The Google SRE book says the same in general terms. On-call can only last when there are few incidents per shift. Then each one gets a proper investigation and follow-up.
 
 The second number is **percentage of pages that needed action**, with a target of over 90%.
 
@@ -831,7 +833,7 @@ Here you learn where burn-rate alerting works well and where it doesn't. It also
 
 ### When to use it
 
-- **Every user-facing service with an SLO and steady traffic.** At PulsePay this means `checkout-api` (availability and latency), `payments-svc` through the checkout SLO, and `payout-worker` through the payouts completion SLO.
+- **Every user-facing service with an SLO and steady traffic.** At PulsePay this means `checkout-api` (availability and latency). It also means `payments-svc` through the checkout SLO, and `payout-worker` through the payouts completion SLO.
 - **SLIs based on events, not only HTTP.** "Payout completed within 15 minutes" is a good event or a bad event, so it uses budget like any request. The same works for data freshness SLOs (the Data Engineering track's [data contracts and quality](#de-quality-governance) chapter covers freshness SLIs). It also works for quality SLOs on AI model features ([telemetry and drift](#llmops-telemetry) in the LLMOps track).
 - **Whenever Product and Operations argue about release risk.** A burn-rate page linked to the budget gives both sides the same signal within an hour.
 
@@ -1741,7 +1743,8 @@ Managed Prometheus rule groups. The metrics are not sampled and arrive quickly. 
 
 ## Sources
 
-- Google: *The Site Reliability Workbook*, chapter 5, [Alerting on SLOs](https://sre.google/workbook/alerting-on-slos/) (including Table 5-8 and the low-traffic discussion), and *Site Reliability Engineering*, chapters on [monitoring distributed systems](https://sre.google/sre-book/monitoring-distributed-systems/) and [being on-call](https://sre.google/sre-book/being-on-call/)
+- Google: *The Site Reliability Workbook*, chapter 5, [Alerting on SLOs](https://sre.google/workbook/alerting-on-slos/) (including Table 5-8 and the low-traffic discussion).
+  Also *Site Reliability Engineering*, chapters on [monitoring distributed systems](https://sre.google/sre-book/monitoring-distributed-systems/) and [being on-call](https://sre.google/sre-book/being-on-call/)
 - Microsoft Learn: [Log search alerts overview](https://learn.microsoft.com/azure/azure-monitor/alerts/alerts-types#log-alerts) and [Create or edit a log search alert rule](https://learn.microsoft.com/azure/azure-monitor/alerts/alerts-create-log-alert-rule)
 - Microsoft Learn: [Action groups](https://learn.microsoft.com/azure/azure-monitor/alerts/action-groups) and [Alert processing rules](https://learn.microsoft.com/azure/azure-monitor/alerts/alerts-processing-rules)
 - Microsoft Learn: [Azure Monitor managed service for Prometheus](https://learn.microsoft.com/azure/azure-monitor/metrics/prometheus-metrics-overview), including its rule groups

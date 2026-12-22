@@ -44,7 +44,7 @@ Key facts to remember:
 - The evaluation SDK (code library) is `azure-ai-evaluation` (1.18.3 is the latest confirmed release). Cloud evaluations run through the Foundry SDK, `azure-ai-projects`, using `builtin.*` evaluator IDs.
 - Foundry's RAG evaluators (scoring tools) are **Retrieval**, **Document Retrieval**, **Groundedness**, **Groundedness Pro (preview)**, **Relevance** and **Response Completeness (preview)**.
 - The RAGAS names are **Faithfulness**, **Response Relevancy** (formerly "answer relevancy"), **Context Precision** and **Context Recall**.
-- FinPulse's gates (pass rules): **Groundedness ≥ 4.0** out of 5 (mean), **at least 90% of cases scoring 4 or above**, **Relevance ≥ 4.0**, plus retrieval gates you'll set in this chapter.
+- FinPulse's gates (pass rules) are these. **Groundedness ≥ 4.0** out of 5 (mean), with **at least 90% of cases scoring 4 or above**. Also **Relevance ≥ 4.0**, plus retrieval gates that you'll set in this chapter.
 
 > 🔗 **Deep dive:** this chapter tests RAG. It doesn't teach you to build it. For the build, start with [the DocuMind AI story](#rag-story) in the RAG and LLM Applications track. Then read the chapters on [chunking](#rag-chunking), [hybrid search and reranking](#rag-hybrid-rerank), [memory and security trimming](#rag-memory-security) and [latency](#rag-multimodal-latency). If you're new to RAG on Azure, start with [Giving AI your data (RAG)](#azure-rag-search) in the Azure AI Playbook. Its [Step 12: measuring retrieval](#azure-rag-search/h-step-12-measuring-retrieval-or-you-re-just-guessing) is the beginner version of this chapter.
 
@@ -78,7 +78,7 @@ Your phone buzzes on the train to work. It's the team channel. The preview reads
 
 **Sunil Phatak** forwards a screenshot to the #pulse-assist channel. He writes one line: "This is the fourth one since Friday."
 
-The screenshot shows a FinPulse customer asking Pulse Assist, "If I miss my Platinum card payment this month, will I be charged a late fee?" Pulse Assist answers in a calm, friendly and confident way:
+In the screenshot, a FinPulse customer asks Pulse Assist, "If I miss my Platinum card payment this month, will I be charged a late fee?" Pulse Assist answers in a calm, friendly and confident way:
 
 > "No. As a Platinum cardholder, your first late payment in any 12-month period is automatically waived. After that, a late fee of up to $40 applies. [Source: Platinum fee schedule, section 4]"
 
@@ -316,11 +316,11 @@ But the root cause is that a replaced document got into the prompt at all. Remov
 
 Three details make this tree work in real life.
 
-**First, someone must label the right document.** You can't ask "is the right document in the top 50?" unless someone has said which documents are right for this question. Those labels are the **qrels** (short for "query relevance judgements", a term from the TREC evaluation campaigns, which are public search tests).
+**First, someone must label the right document.** You can't ask "is the right document in the top 50?" yet. First, someone must say which documents are right for this question. Those labels are the **qrels** (short for "query relevance judgements"). The term comes from the TREC evaluation campaigns, which are public search tests.
 
 Building them is the costly part of RAG testing. A later section covers it.
 
-**Second, the trace must record IDs at every step.** The first search list, the reranker's list and the final list of chunks in the prompt are three different lists. If you log only the last one, you can't tell Case A from Case C.
+**Second, the trace must record IDs at every step.** There are three different lists. They are the first search list, the reranker's list and the final list of chunks in the prompt. If you log only the last one, you can't tell Case A from Case C.
 
 FinPulse now records one span (one timed step in a trace) for each step, with the document IDs, versions and ranks. It does not record the text. The text can contain customer data, and Chapter 7 explains the risk when it gets into logs.
 
@@ -576,15 +576,15 @@ Here you learn when these checks help, when to skip them and what they cannot pr
 - **The RAG triad without reference answers** on a sample of live traffic, through Foundry continuous evaluation. It's the only way to watch the thousands of questions nobody labelled. It catches unsupported and off-topic answers early.
 - **Reference-based checks** (RAGAS Context Recall, Foundry Response Completeness (preview), a correctness rubric) on the golden set, for every release. Only these checks catch "grounded in the wrong document".
 - **Step traces with document IDs** for every production answer. Without them, you can't follow the decision tree.
-- **Separate reports for high-risk topics.** At FinPulse, fees, disputes, card limits and anything with a dollar figure get their own slice (group of cases) and their own gate.
+- **Separate reports for high-risk topics.** At FinPulse, these are fees, disputes, card limits and anything with a dollar figure. Each gets its own slice (group of cases) and its own gate.
 
 ### When NOT to use it
 
 - **Don't run an LLM-judge triad on every live request while the user waits.** A judge call can add a second or more of delay. It doubles your token bill on that path. And it can be wrong. If you need a check at run time, use a fast guardrail (safety check), such as Content Safety or a simple citation check in code. Keep the judge triad for samples, run in the background. [Chapter 8](#llmops-guardrails) covers run-time guardrails.
 - **Don't report one mixed "RAG score".** If you average search and answer writing into one number, you hide what you need to choose a fix. Report each part, then the end-to-end result.
 - **Don't measure Recall@K at chunk level while your chunking keeps changing.** If qrels use chunk IDs and you re-chunk, every label points to nothing. Recall drops to zero overnight. Use stable document and section IDs in qrels (more on this below).
-- **Don't use BLEU or ROUGE to judge RAG answers.** Foundry includes them (with F1 Score, GLEU, METEOR and Similarity) for text similarity tasks such as translation or fixed summaries. A policy answer can be worded in a hundred correct ways. Word matching scores a good rewording low. It scores a confident copy of the wrong document high.
-- **Don't chase NDCG@10 beyond what the generator can use.** If only the top 5 chunks go to the model, a gain at ranks 6–10 changes nothing for the customer. Measure at the K that really reaches the prompt.
+- **Don't use BLEU or ROUGE to judge RAG answers.** Foundry includes them (with F1 Score, GLEU, METEOR and Similarity). They are for text similarity tasks such as translation or fixed summaries. A policy answer can be worded in a hundred correct ways. Word matching scores a good rewording low. It scores a confident copy of the wrong document high.
+- **Don't chase NDCG@10 beyond what the generator can use.** Say only the top 5 chunks go to the model. Then a gain at ranks 6–10 changes nothing for the customer. Measure at the K that really reaches the prompt.
 
 > **Mini-challenge:** Kedar proposes to run Groundedness on every Pulse Assist answer while the user waits, and hide answers that score below 4. Name two problems.
 
@@ -727,7 +727,8 @@ You build it in three steps.
 
 `gain(rel) = 2^rel − 1` so grade 3 → 7, grade 2 → 3, grade 1 → 1, grade 0 → 0.
 
-**Step 2: discount.** Divide each gain by `log2(rank + 1)`, so lower places count for less: rank 1 → 1.000, rank 2 → 1.585, rank 3 → 2.000, rank 4 → 2.322, rank 5 → 2.585.
+**Step 2: discount.** Divide each gain by `log2(rank + 1)`, so lower places count for less:
+rank 1 → 1.000, rank 2 → 1.585, rank 3 → 2.000, rank 4 → 2.322, rank 5 → 2.585.
 
 `DCG@K = Σ (from i = 1 to K) (2^rel_i − 1) / log2(i + 1)`
 
@@ -1010,7 +1011,7 @@ Three rules make you able to trust these gates.
 
 **Gate each slice.** The fees and limits slice has about 90 cases. A release that raises the overall mean but makes fees worse has failed.
 
-**Know your noise (chance changes).** With 550 cases, the 95% confidence interval on a 90% pass rate is about `1.96 × √(0.9 × 0.1 / 550) ≈ ±2.5` percentage points. On the 90-case fee slice it is about ±6 points.
+**Know your noise (chance changes).** Take 550 cases and a 90% pass rate. The 95% confidence interval is about `1.96 × √(0.9 × 0.1 / 550) ≈ ±2.5` percentage points. On the 90-case fee slice, it is about ±6 points.
 
 So a fall from 91% to 89% overall is within the noise. A fall from 95% to 82% on fees is not. [Chapter 6](#llmops-cicd-gates) makes this a proper statistical gate. Until then:
 
@@ -1191,7 +1192,7 @@ The code makes two choices on purpose:
 
 This is the developer loop. A quick set of 50 cases from `pulse-golden-v3` runs from a laptop, using a judge deployment in the resource of the `finpulse-prod` Foundry project. Results are logged to the project.
 
-Each line of the JSONL file (one JSON record per line) holds the query, the context really sent to the model, the response, the reference answer, and the qrels and found IDs for Document Retrieval.
+Each line of the JSONL file (one JSON record per line) holds these things. They are the query, the context really sent to the model, the response and the reference answer. It also holds the qrels and found IDs for Document Retrieval.
 
 ```python
 # eval_local.py   (azure-ai-evaluation 1.18.x; parameter names: shape only, check the current docs)
@@ -1529,7 +1530,7 @@ These short stories show what went wrong elsewhere. Each one ends with a lesson 
 
 > **War story:** *Groundedness 4.8, customers furious.* A team released a policy assistant. Its Groundedness mean was 4.8 and rising. Complaints still rose. The traces showed that search often returned the right document's **table of contents**, not the section itself. The model correctly answered "This is covered in section 7 of the policy." Grounded, on topic and completely useless. Context Recall against reference answers was 0.41. **Lesson:** all three triad links can look healthy while the answer helps nobody. Keep a reference-based metric in the gate, and read 20 real answers every week.
 
-> **War story:** *The reranker that improved every number but one.* A new cross-encoder reranker (a model that reads query and document together) raised NDCG@10 from 0.71 to 0.83, and the team celebrated. Answer quality didn't change. The context builder sent only the top 4 chunks to the model. NDCG@4 had gone only from 0.68 to 0.69. All the gain was at ranks 5 to 10, which the model never saw. **Lesson:** measure search at the K that reaches the prompt. Report the reranker's gain at that K before you pay for it.
+> **War story:** *The reranker that improved every number but one.* A team added a new cross-encoder reranker (a model that reads query and document together). It raised NDCG@10 from 0.71 to 0.83, and the team celebrated. Answer quality didn't change. The context builder sent only the top 4 chunks to the model. NDCG@4 had gone only from 0.68 to 0.69. All the gain was at ranks 5 to 10, which the model never saw. **Lesson:** measure search at the K that reaches the prompt. Report the reranker's gain at that K before you pay for it.
 
 > **War story:** *The judge that knew the answer.* A test team used a strong model as the Groundedness judge. They saw that unsupported answers about general banking facts scored well. The judge knew those facts from its own training. It silently counted them as supported, even when the found context didn't contain them. For a fintech whose fees differ from "general knowledge", that is dangerous. **Lesson:** the judge prompt must say "judge only against the provided context, not your own knowledge". The calibration set must include claims that are true but unsupported. Chapter 4 covers judge prompt design.
 

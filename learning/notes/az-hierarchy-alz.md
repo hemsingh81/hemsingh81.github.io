@@ -130,7 +130,7 @@ To have **different rules for different things**, you need **different places to
 
 **The everyday analogy:** imagine one light switch for a whole house. If you switch it off, the kitchen goes dark during dinner. If you leave it on, nobody upstairs can sleep. A better switch does not fix this. One switch per room does.
 
-**A worked example: what Akhil's policy would have done on Tuesday.** This is the same built-in "deny anonymous blob access" policy, assigned on `AetherCorp-Prod`, applied to what exists today:
+**A worked example: what Akhil's policy would have done on Tuesday.** This is the same built-in "deny anonymous blob access" policy. It is assigned on `AetherCorp-Prod` and applied to what exists today:
 
 | Resource | What happens | Outcome |
 |---|---|---|
@@ -785,7 +785,7 @@ All numbers below come from the docs when this page was written. **Check the cur
 - **Resource moves** between resource groups or subscriptions work for many types, not all. Some must move together, for example some network resources that depend on each other. Check the table of move support per type first.
 - **Budgets only alert. They do not stop spending.** Only credit-based subscriptions have a hard spending limit. If you really must shut things down, use action groups to start automation.
 
-> **Mini-challenge:** Sunanda asks for a hard cap: "Sandbox subscriptions must never spend more than their budget." You set a budget at 100% that triggers an action group, which runs automation to stop everything. Why will she still sometimes see spend above the budget?
+> **Mini-challenge:** Sunanda asks for a hard cap: "Sandbox subscriptions must never spend more than their budget." You set a budget at 100% that triggers an action group. That group runs automation to stop everything. Why will she still sometimes see spend above the budget?
 
 <details><summary>Answer</summary>
 
@@ -808,7 +808,7 @@ A pillar is one of the main quality areas of the Well-Architected Framework.
 | Flat tree, archetypes based on policy need | **Operational Excellence** | Company reorganisations do not force policy changes. |
 | Its own Security MG and subscription | **Security** | SIEM access is separate from operations access. |
 
-> 🔗 **Workload deep dive:** For the application team's view of "thirty teams each want their own subscriptions", see two parts of the Services track: the [principal interview answer on governing subscriptions](#services-interview-principal/h-q54-thirty-teams-each-want-their-own-azure-subscriptions-how-do-you-govern-that-without-slowing-them-down) and [least privilege and blast radius](#services-security/h-least-privilege-and-blast-radius).
+> 🔗 **Workload deep dive:** "Thirty teams each want their own subscriptions." For the application team's view of this, see two parts of the Services track. They are the [principal interview answer on governing subscriptions](#services-interview-principal/h-q54-thirty-teams-each-want-their-own-azure-subscriptions-how-do-you-govern-that-without-slowing-them-down) and [least privilege and blast radius](#services-security/h-least-privilege-and-blast-radius).
 
 ## AZ-305 decision matrix
 

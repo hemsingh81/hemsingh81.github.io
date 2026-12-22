@@ -334,7 +334,7 @@ Stored XSS is the most dangerous, because one attack hits everyone who views the
 
 ### What JSX escaping protects, and what it doesn't
 
-**In plain English:** React writes your values into the page as words to show, never as instructions to follow, unless you use an escape hatch (a way around the safety).
+**In plain English:** React writes your values into the page as words to show, never as instructions to follow. The exception is when you use an escape hatch (a way around the safety).
 
 **The everyday analogy:** a person in court types exactly what a witness says. If the witness shouts "remove that from the record!", it is typed, not obeyed. `dangerouslySetInnerHTML` gives the witness the keyboard. Where the analogy is not true: a URL is not only words to show. The browser *acts* on an `href` when someone clicks it.
 
@@ -797,9 +797,9 @@ Four rules:
    - **Authenticate** the caller (who are you?).
    - **Authorise this action on this object** (may you do it?). This stops IDOR (insecure direct object reference): "user 17 edits creator 42's bio because they changed the ID".
 
-3. **Do not leak data through props.** Everything you pass from a Server Component to a Client Component goes into the page payload, and you can see it in DevTools. If you pass the whole `creator` row because the component "only uses the name", you send the email, payout account and internal flags to every viewer. Build a **DTO** (data transfer object: a small object with only the needed fields) in a **data access layer**, as the Next.js docs advise.
+3. **Do not leak data through props.** Everything you pass from a Server Component to a Client Component goes into the page payload. You can see it in DevTools. Say you pass the whole `creator` row because the component "only uses the name". Then you send the email, payout account and internal flags to every viewer. Build a **DTO** (data transfer object: a small object with only the needed fields) in a **data access layer**, as the Next.js docs advise.
 
-4. **Taint as a seat belt.** React has **experimental** taint APIs (they mark data as not to be sent): `experimental_taintObjectReference` (this object must never go to the client) and `experimental_taintUniqueValue` (this exact value, such as a token, must never go). Next.js turns them on with `experimental.taint`. They are experimental and only catch *direct* passing. So treat them as a seat belt, not as brakes.
+4. **Taint as a seat belt.** React has **experimental** taint APIs (they mark data as not to be sent). `experimental_taintObjectReference` means this object must never go to the client. `experimental_taintUniqueValue` means this exact value, such as a token, must never go. Next.js turns them on with `experimental.taint`. They are experimental and only catch *direct* passing. So treat them as a seat belt, not as brakes.
 
 > **Watch out!** Next.js encrypts the variables that a Server Action captures before it sends them to the client. This protects against accidental leaks. It is not a permission check. Check permissions inside the action every time.
 
@@ -1921,14 +1921,16 @@ jobs:
 - [ ] Modules that use secrets or data start with `import "server-only"`. Client Components get DTOs only.
 - [ ] CI uses `npm ci`, `npm audit signatures`, an audit check, the RSC minimum version check, dependency review and an SBOM for each build.
 - [ ] Install scripts are off by default, with a clear allow-list. A Web Platform team member reviews new dependencies.
-- [ ] A written plan for warnings exists: list affected apps → patch → release → temporary WAF rule → check → review meeting, with named owners (Parth, Dhruv, Nikhil, Gauri).
+- [ ] A written plan for warnings exists, with named owners (Parth, Dhruv, Nikhil, Gauri). The steps are: list affected apps → patch → release → temporary WAF rule → check → review meeting.
 - [ ] Every app shows its live framework and React versions at a version endpoint, so checking takes seconds.
 
 ## War stories
 
 These stories show attacks that happen outside your own code as well as inside it. Each one ends with a lesson.
 
-> **Production war story: the worm that made friends.** One of the most famous XSS incidents happened on a large social network in the mid-2000s. A user found a way to put a script into his profile, although the site had filters. The filters blocked obvious things like `<script>` but missed unusual ways of writing it. Anyone who viewed the profile ran the script. It added the author as a friend and copied the attack into the *viewer's* profile. It spread to over a million profiles in about a day, and the site had to go offline to clean up. The lessons are the same as in PulseStream's Act 1: blocklist filters fail, stored XSS on profiles spreads like a worm, and the fix is an allow-list sanitiser plus several layers of defence.
+> **Production war story: the worm that made friends.** One of the most famous XSS incidents happened on a large social network in the mid-2000s. The site had filters, but a user found a way to put a script into his profile. The filters blocked obvious things like `<script>` but missed unusual ways of writing it. Anyone who viewed the profile ran the script. It added the author as a friend and copied the attack into the *viewer's* profile. It spread to over a million profiles in about a day. The site had to go offline to clean up.
+>
+> The lessons are the same as in PulseStream's Act 1. Blocklist filters fail, and stored XSS on profiles spreads like a worm. The fix is an allow-list sanitiser plus several layers of defence.
 
 > **Production war story: the CDN that changed owners.** In 2024, the domain of a popular polyfill service (code that adds missing browser features) changed owners. The code it served began to send some visitors to harmful pages, on the many sites that loaded it with a simple script tag.
 >
@@ -1944,7 +1946,7 @@ These stories show attacks that happen outside your own code as well as inside i
 These questions are common for senior roles. Explain the threat first, then your defence.
 
 **Q: React escapes JSX, so how can a React app have XSS?**
-A: Escaping covers text and attribute values. XSS comes through things React does not treat as text: `dangerouslySetInnerHTML`, URLs in `href` and `src` (`javascript:` or `data:`), spreading untrusted objects as props, direct DOM access through refs, and hand-written script tags in server HTML. More on this in [Tier 2](#react-interview-tier2).
+A: Escaping covers text and attribute values. XSS comes through things React does not treat as text. Examples are `dangerouslySetInnerHTML`, and URLs in `href` and `src` (`javascript:` or `data:`). Others are spreading untrusted objects as props, direct DOM access through refs, and hand-written script tags in server HTML. More on this in [Tier 2](#react-interview-tier2).
 
 **Q: Where should a React app keep access tokens?**
 A: Ideally nowhere in the browser. A BFF keeps tokens on the server and gives the browser an `HttpOnly`, `Secure`, `SameSite` session cookie. Then XSS cannot steal a long-lived login. If you must use a pure SPA, keep tokens in memory or `sessionStorage`, make them short-lived and accept the risk. Then mention CSRF, because cookies bring it back. Practise the follow-up questions in [Tier 3](#react-interview-tier3).

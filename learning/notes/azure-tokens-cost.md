@@ -32,7 +32,7 @@ This page shows you how to:
 - choose the right **deployment type**;
 - use the **levers** (ways to save) that make the bill small and predictable.
 
-> **Related tracks:** [LLMOps and AI Evaluation: Ch 9 · AI FinOps, latency engineering and semantic caching](#llmops-finops); [RAG and LLM Applications: Ch 11 · Multimodal RAG, latency engineering and production resilience](#rag-multimodal-latency).
+> **Related tracks:** Read [LLMOps and AI Evaluation: Ch 9 · AI FinOps, latency engineering and semantic caching](#llmops-finops). Also read [RAG and LLM Applications: Ch 11 · Multimodal RAG, latency engineering and production resilience](#rag-multimodal-latency).
 
 ## Words you need
 
@@ -59,7 +59,7 @@ This story shows a bill that was three times bigger than expected, with no new u
 
 It is the first working day of the month, 08:40. Nandini opens an email from Cost Management. Its subject is "Forecast: 312% of budget".
 
-She forwards it to the team with one line: "Before I take this to the managers, tell me what we bought." It is the AirPure team's first month in production. The pilot cost almost nothing.
+She forwards it to the team with one line. It says: "Before I take this to the managers, tell me what we bought." It is the AirPure team's first month in production. The pilot cost almost nothing.
 
 Then the invoice arrived, three times bigger than the estimate. Nobody changed the model. Nobody added users. What happened?
 
@@ -325,7 +325,7 @@ Prices change. They differ by region and deployment type, and new models arrive 
 **Edge cases and exceptions:**
 
 - **Not every model has a price for cached input.** If `P_cin` is not listed, set it equal to `P_in` in your sheet, not zero.
-- **The same model has different prices by deployment type and region.** Keep one row of variables for each deployment you really use, with the date you copied them.
+- **The same model has different prices by deployment type and region.** Keep one row of variables for each deployment you really use. Add the date you copied them.
 
 ## Part 4: The universal cost formula
 

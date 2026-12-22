@@ -23,7 +23,9 @@ Releasing code should be **boring**. In this chapter, a Friday release breaks pa
 
 Then a rollback takes seconds, not half an hour.
 
-> **Related tracks:** [Kubernetes and AKS: Ch 3 · Pods, deployments and pod lifecycle mastery](#k8s-pod-lifecycle); [Kubernetes and AKS: Ch 10 · GitOps continuous delivery with Flux and Argo CD](#k8s-gitops); [LLMOps and AI Evaluation: Ch 6 · Continuous evaluation in CI/CD, versioning and safe rollouts](#llmops-cicd-gates).
+> **Related tracks:** [Kubernetes and AKS: Ch 3 · Pods, deployments and pod lifecycle mastery](#k8s-pod-lifecycle);
+> [Kubernetes and AKS: Ch 10 · GitOps continuous delivery with Flux and Argo CD](#k8s-gitops);
+> [LLMOps and AI Evaluation: Ch 6 · Continuous evaluation in CI/CD, versioning and safe rollouts](#llmops-cicd-gates).
 
 ## Words you need
 

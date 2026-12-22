@@ -192,7 +192,7 @@ Where the comparison fails: at a fire, everyone can see the fire. On a call, mos
 
 ### Severity: how big a response?
 
-Severity answers one question: **how much of the company do we wake up?** It is based on the harm to customers and the business, never on how interesting the bug is. PulsePay's matrix (in full in [Template 1](#sre-incident-command/h-template-1-the-pulsepay-severity-matrix)) has four levels:
+Severity answers one question: **how much of the company do we wake up?** It is based on the harm to customers and the business, never on how interesting the bug is. PulsePay's matrix has four levels (in full in [Template 1](#sre-incident-command/h-template-1-the-pulsepay-severity-matrix)):
 
 - **SEV1**: wide harm to customers, or money at risk. All four roles, leaders informed, status page updated within 10 minutes.
 - **SEV2**: serious but partial harm (one card scheme, one region, one large merchant), or a fast-burn SLO page. IC and Tech Lead, with the Comms Lead ready.
@@ -297,7 +297,7 @@ This is Ashwini's role, with a trained deputy from the merchant success team.
 
 **Scribe.** Writes a record with times of observations, decisions, actions and owners in the incident document. The timeline is used in the postmortem, but its first job is during the incident: a person who joins late reads the notes instead of interrupting.
 
-At PulsePay, the on-call engineer who opened the incident often becomes the Scribe after giving the IC role to someone on the IC schedule, because they already know the first ten minutes.
+At PulsePay, the on-call engineer who opened the incident often gives the IC role to someone on the IC schedule. The engineer then becomes the Scribe, because they already know the first ten minutes.
 
 **Subject-matter experts** (specialists, such as Ninad for AKS or someone from the fraud team) join when the Tech Lead asks, and leave when they are done. **Leaders** do not join the call by default. They join the leaders' channel, where the Communications Lead posts updates every 15 minutes during a SEV1.
 
@@ -402,7 +402,7 @@ In the replay, nobody needs to be cleverer. The replay only needs the proof to a
 
 **Edge cases and exceptions:**
 
-- **The page is real but harmless.** A broken synthetic (automatic) test pages and checkout is fine: declare SEV4, close it in five minutes, and make a ticket for the owner of the alert rule.
+- **The page is real but harmless.** A broken synthetic (automatic) test pages, and checkout is fine. Declare SEV4, close it in five minutes, and make a ticket for the owner of the alert rule.
 - **The harm started before the page.** Write down both times (17:48 and 17:52). The gap is a measure of detection for [Chapter 5](#sre-burn-rate/h-detection-time-from-first-principles).
 - **A merchant reports it first,** as in week 1. The script starts from the report.
 
@@ -445,12 +445,12 @@ mindmap
 
 These are the important rules, each with an example from payday:
 
-- **Say it before you touch production.** "I'm about to roll back `checkout-api` to the previous release, objections in 30 seconds." If someone had said this on payday, another person would have asked "why?", and nobody had proof.
+- **Say it before you touch production.** "I'm about to roll back `checkout-api` to the previous release, objections in 30 seconds." Imagine someone had said this on payday. Another person would have asked "why?", and nobody had proof.
 - **Facts first, then the request.** "Scheme B auth p99 is 9 seconds on acquirer 1 and normal on acquirer 2. I'd like approval to fail over." Not "I think it might be the acquirer, what do people think?"
 - **Report back.** Every action given to someone gets a "done" or "blocked" reply, and the Scribe writes it down.
 - **No ETAs on request.** The IC gives the time of the next *update*, not the time of the fix, until a mitigation is in progress. Vidya's ETA questions every five minutes now go to the leaders' channel, where the Comms Lead answers on schedule.
 - **Leave when you are done.** A call with 22 people has 18 who should be somewhere else. The IC thanks people and releases them clearly.
-- **Words without blame, during the incident.** "What did the system let us do?" not "who did this?" The postmortem cannot be blameless if the war room was not.
+- **Words without blame, during the incident.** Ask "What did the system let us do?" not "who did this?" The postmortem cannot be blameless if the war room was not.
 
 > **Watch out!** The most senior person on the call attracts everyone's attention. If the CTO joins, everyone starts reporting to the CTO and the IC loses control. Sharad himself proposed PulsePay's rule. Leaders join the leaders' channel. If they join the call, they say who they are and "I'm listening, the IC is in charge."
 
@@ -566,10 +566,11 @@ PulsePay's rules:
 - **Acknowledgement timers** escalate automatically: after 5 minutes to the secondary (backup on-call), and after 5 more to the SRE lead.
 - **Escalate early, not as a last step.** Asking for help at minute 10 is a strength. Every responder may escalate without permission.
 - **Functional escalation follows proof.** The ownership lookup query from [Chapter 7](#sre-kql)'s library tells the IC which team's on-call to page.
-- **Suppliers need a contract and a phone number.** Escalation to the acquirer went badly on payday, because the priority phone line was in a document that nobody could find. Now each acquirer's priority contact and the response times in the contract are pinned in the incident channel template. For Azure, the support case severity depends on your support plan; know your plan before you need it.
+- **Suppliers need a contract and a phone number.** Escalation to the acquirer went badly on payday. The priority phone line was in a document that nobody could find.
+  Now the incident channel template pins each acquirer's priority contact and the response times in the contract. For Azure, the support case severity depends on your support plan. Know your plan before you need it.
 - **Escalation is not blame.** Paging the Head of Operations means "this needs more authority", not "someone failed".
 
-**In plain English:** escalation is how an incident gets more help: more authority for big decisions, and more experts for problems that the people in the room cannot solve. Timers make it automatic; proof makes it reach the right people.
+**In plain English:** escalation is how an incident gets more help. It gets more authority for big decisions, and more experts for problems that the people in the room cannot solve. Timers make it automatic. Proof makes it reach the right people.
 
 **The everyday comparison:** a hospital at night: nurse, then junior doctor, then more senior doctor, then specialist, each called if the one before does not answer. Where the comparison fails: in a hospital, going up brings knowledge and authority together. In an incident they are separate: the CTO has authority but not the acquirer's logs.
 
@@ -719,9 +720,10 @@ PulsePay is only in the UK and EU. Its engineering offices are one hour apart, s
 
 If PulsePay opens an office far enough away to own services by day, the design will change. Until then, pretending would be worse than an honest schedule with one location.
 
-PulsePay is UK and EU only. Its engineering sites are an hour apart, so follow-the-sun isn't available. Its answer is to make nights rare (the alert budget), make night pages short (runbooks and automation), share the load widely (a rota of seven, with a secondary), and compensate fairly.
+PulsePay is UK and EU only. Its engineering sites are an hour apart, so follow-the-sun isn't available.
+Its answer is to make nights rare (the alert budget) and night pages short (runbooks and automation). It shares the load widely (a rota of seven, with a secondary) and compensates fairly.
 
-If PulsePay opens an engineering site far enough away to own services by day, the rota design changes; until then, pretending otherwise would be worse than the honest single-site rota.
+PulsePay may open an engineering site far enough away to own services by day. Then the rota design changes. Until then, pretending otherwise would be worse than the honest single-site rota.
 
 **4. Pay and recovery (general).** Being on call is work, even when no alert arrives. Common fair patterns are:
 
@@ -731,7 +733,9 @@ If PulsePay opens an engineering site far enough away to own services by day, th
 
 The details depend on your work contracts and on local law about working time and rest. Agree them with HR and check local rules; do not copy another company's plan. PulsePay writes its policy in the on-call handbook, so nobody has to ask.
 
-> **War story:** *The hero schedule.* At an earlier company of one PulsePay engineer, one senior engineer was "unofficially always on call", because only she understood the settlement batch job. She answered every page for two years, then left with two weeks' notice. The first settlement incident after she left lasted nine hours. **Lesson:** a schedule that depends on one person is not a schedule. Put the expert on call with others, write the runbooks, and treat "only X can fix this" as a top risk.
+> **War story:** *The hero schedule.* One PulsePay engineer had worked at an earlier company. There, one senior engineer was "unofficially always on call", because only she understood the settlement batch job.
+> She answered every page for two years, then left with two weeks' notice. The first settlement incident after she left lasted nine hours.
+> **Lesson:** a schedule that depends on one person is not a schedule. Put the expert on call with others, write the runbooks, and treat "only X can fix this" as a top risk.
 
 Where the comparison fails: you can see a bridge fail. People fail quietly, with slower acknowledgements and typing mistakes like the one at 18:50. So PulsePay watches the survey score and the time to acknowledge, not only the number of pages.
 
@@ -1480,7 +1484,8 @@ Switching back (failback) is the same call with the other acquirer. The IC appro
 
 **Edge cases and exceptions:**
 
-- **The rate limit blocks a fast failback.** If acquirer 2 starts to fail at 19:10, the Function will not switch back until 19:28, 30 minutes after the 18:58 change. This is the cost of stopping back-and-forth switching. PulsePay's emergency path: the IC and Tech Lead together run the step-2 script. It writes the same audit record and is reviewed in the postmortem.
+- **The rate limit blocks a fast failback.** Say acquirer 2 starts to fail at 19:10. The Function will not switch back until 19:28, 30 minutes after the 18:58 change. This is the cost of stopping back-and-forth switching.
+  PulsePay's emergency path: the IC and Tech Lead together run the step-2 script. It writes the same audit record and is reviewed in the postmortem.
 - **Someone edits the key by hand during the switch.** The ETag (version tag) check turns the write into a 409 error. So the Function never silently overwrites a person's change. The IC reads the value again and approves again.
 - **`payments-svc` does not pick up the change.** The Function only writes the setting. The Tech Lead checks the effect in telemetry, not in the Function's reply.
 
@@ -1491,7 +1496,7 @@ The Logic App connects the alert to the IC. This is the outline (shape only: con
 1. **Trigger:** HTTP request from the action group, with the common alert schema.
 2. **Parse** `data.alertContext` to get the failing `Scheme` and `Acquirer` dimensions; choose the other acquirer as the target.
 3. **Find the open incident** for the last hour from the incident tool's API. If there is none, post to the on-call channel and stop (no automation without an incident and an IC).
-4. **Post an approval card** in the incident channel. It has the link to the runbook's proof, the suggested change ("route scheme B to acquirer 2"), and Approve or Reject buttons that only the IC group can use.
+4. **Post an approval card** in the incident channel. It has the link to the runbook's proof and the suggested change ("route scheme B to acquirer 2"). It has Approve or Reject buttons that only the IC group can use.
 5. **Wait** for an answer, for up to 15 minutes. If none comes, do nothing.
 6. **On Approve:** call the Function with the Logic App's managed identity, passing scheme, target, incident ID and approver's name.
 7. **Post the Function's reply** to the channel, where the Scribe's timeline picks it up.
@@ -1516,7 +1521,8 @@ alertsmanagementresources
 | order by Pages desc
 ```
 
-Pages are the alerts sent to a receiver that pages a person. At PulsePay, these are Azure alert severities Sev0 and Sev1. The night split (UTC 21:00 to 06:00 is about UK 22:00 to 07:00 in summer) is calculated in the workspace version of the query, where all date functions are available.
+Pages are the alerts sent to a receiver that pages a person. At PulsePay, these are Azure alert severities Sev0 and Sev1.
+The night split is UTC 21:00 to 06:00, which is about UK 22:00 to 07:00 in summer. It is calculated in the workspace version of the query, where all date functions are available.
 
 > **Boundary check:** an alert that stays active for three hours counts as one page here, even if repeated messages woke Anjali three times. When the numbers seem low, count the messages in the paging tool too.
 
@@ -1652,7 +1658,7 @@ Automation that the IC approves, for now. It changes customer traffic, could mov
 
 ## Key takeaways
 
-1. **An incident needs a team structure.** One IC who does not debug, a Tech Lead who owns changes, a Comms Lead who owns every message, and a Scribe who owns the record.
+1. **An incident needs a team structure.** You need one IC who does not debug and a Tech Lead who owns changes. You also need a Comms Lead who owns every message and a Scribe who owns the record.
 2. **Severity is about harm and money.** A person decides it, using a published matrix. Declare early, declare high.
 3. **The first 15 minutes are a script:** acknowledge, declare, assign roles, post the first status update, run the forensics funnel, decide.
 4. **The clock drives communication.** First public post within 10 minutes of a SEV1, then every 30 minutes; executives every 15, through the exec channel, not the bridge.

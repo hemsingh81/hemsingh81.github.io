@@ -279,7 +279,7 @@ Then keep the table as an outbox, and let a relay send to a real broker.
 
 > **The idea:** The question is who starts the transfer. Either the broker sends messages, or the consumer asks for them.
 
-**Short answer:** With **push**, the broker sends messages to the consumer as they arrive (RabbitMQ, Event Grid webhooks; the Service Bus processor also looks like this to your code). With **pull**, the consumer asks when it is ready (Kafka, Event Hubs, Storage Queues).
+**Short answer:** With **push**, the broker sends messages to the consumer as they arrive. Examples are RabbitMQ and Event Grid webhooks. The Service Bus processor also looks like this to your code. With **pull**, the consumer asks when it is ready (Kafka, Event Hubs, Storage Queues).
 
 Push needs flow control (a limit on how much is sent). Pull needs rules to check that the consumer is still alive.
 
@@ -304,7 +304,7 @@ The Service Bus SDK is between the two. Inside, it uses AMQP links with credit (
 - Believes Kafka pushes messages to consumers.
 
 **Follow-up:** "Why did QuickCart's Service Bus Standard bill jump when the queues were nearly empty?"
-**Answer:** On Standard, you pay for every receive call, even when it returns nothing. Dozens of idle receivers that ask again and again in short loops can create millions of operations a month on an empty queue (one of the repo's incidents, A5). Use the processor's long polling, use fewer idle receivers, or use Premium, where you pay for capacity and not for operations.
+**Answer:** On Standard, you pay for every receive call, even when it returns nothing. Dozens of idle receivers may ask again and again in short loops. On an empty queue, this can create millions of operations a month (one of the repo's incidents, A5). Use the processor's long polling and fewer idle receivers. Or use Premium, where you pay for capacity and not for operations.
 
 ---
 
@@ -410,7 +410,7 @@ You will repeat this formula all through this question bank:
 - "Duplicates mean the broker has a bug."
 
 **Follow-up:** "Where would you deliberately choose at-most-once?"
-**Answer:** For large amounts of data where losing a message costs less than removing duplicates, and the next message replaces the last one. Examples are rider GPS signals every few seconds, metrics, and live "people viewing this product" counters. Kafka `acks=0` or Service Bus `ReceiveAndDelete` are fine there. Never use them for orders, payments or stock.
+**Answer:** Choose it for large amounts of data, where losing a message costs less than removing duplicates. Also, the next message must replace the last one. Examples are rider GPS signals every few seconds, metrics, and live "people viewing this product" counters. Kafka `acks=0` or Service Bus `ReceiveAndDelete` are fine there. Never use them for orders, payments or stock.
 
 **Follow-up:** "Name ways a duplicate can happen even with a perfect broker."
 **Answer:**
@@ -486,7 +486,7 @@ var receiver = client.CreateReceiver("invoices", new ServiceBusReceiverOptions
 **Answer:** The lock (five minutes at most) expires unless you renew it. Another worker receives the same message and starts making the same invoice. Then a third worker does the same. This is the lock-expiry storm in [Chapter 4](#messaging-service-bus). Fix it in this order:
 1. Set `MaxAutoLockRenewalDuration` on the processor to a realistic worst case (say 15 minutes).
 2. Keep `PrefetchCount = 0`.
-3. Better still, move long work out of the handler. Split it into steps, use a claim check (store the large data and send only its address), or give it to an orchestrator (a workflow manager) such as Durable Functions.
+3. Better still, move long work out of the handler. You can split it into steps, or use a claim check (store the large data and send only its address). Or you can give it to an orchestrator (a workflow manager) such as Durable Functions.
 
 **Follow-up:** "What does Abandon do to the delivery count, and why does it matter?"
 **Answer:** It adds 1 to the count and makes the message available **at once**, with no delay. A handler that abandons on every failure can use all 10 attempts in a few seconds. Then it dead-letters a message that only needed the database to come back in 30 seconds. For a later retry, schedule a new copy with `ScheduleMessageAsync` and complete the original.
@@ -604,10 +604,10 @@ await channel.BasicPublishAsync("warehouse", "pick.eu.standard",
 - Thinks "durable" means a message can never be lost.
 
 **Follow-up:** "The queue is durable and the message persistent. Can you still lose it on publish?"
-**Answer:** Yes, in two common ways. Without **publisher confirms**, the connection can drop before the broker has written the message, and your code never knows. And if no binding (routing rule) matches the routing key, RabbitMQ drops the message with no error, unless you set `mandatory` (the message comes back to you) or set up an alternate exchange (the repo's incident R5).
+**Answer:** Yes, in two common ways. First, without **publisher confirms**, the connection can drop before the broker writes the message. Your code never knows. Second, no binding (routing rule) may match the routing key. Then RabbitMQ drops the message with no error. To stop that, set `mandatory` (the message comes back to you) or set up an alternate exchange (the repo's incident R5).
 
 **Follow-up:** "Durable on a single node. What if that node's disk dies?"
-**Answer:** Then durability did not help, because there was only one copy. You need replication: quorum queues on three or more servers, Kafka with a replication factor of 3, or a managed service with zone redundancy such as Service Bus Premium.
+**Answer:** Then durability did not help, because there was only one copy. You need replication. Use quorum queues on three or more servers, or Kafka with a replication factor of 3. Or use a managed service with zone redundancy, such as Service Bus Premium.
 
 ---
 
@@ -681,7 +681,7 @@ catch (OrderValidationException ex)
 > **Production war story:** The DLQ of one QuickCart subscription filled for **three weeks** and nobody knew. Every message in it was a customer whose loyalty points never arrived. There was no alert, because nobody watched the number of DLQ messages, and the main queue looked healthy (the repo's incident A7). The fix was one alert rule and one named owner.
 
 **What great candidates add:**
-- A DLQ needs a **process**, not only a place: an alert when the count is above zero, a named owner, a triage runbook (written steps for sorting the messages), and a safe replay tool.
+- A DLQ needs a **process**, not only a place. You need an alert when the count is above zero, and a named owner. You need a triage runbook (written steps for sorting the messages) and a safe replay tool.
 - Clear reason codes that software can read make sorting possible.
 
 **Red flags:**
@@ -699,7 +699,7 @@ catch (OrderValidationException ex)
 [Part 2, Q33](#messaging-interview-production) explains more.
 
 **Follow-up:** "Why should DLQ depth greater than zero page someone?"
-**Answer:** Because each message there is a business result that did not happen: an order that did not ship, or a refund that was not paid. The DLQ also hides these failures from all your other measurements. So nothing else will tell you.
+**Answer:** Each message there is a business result that did not happen. An order did not ship, or a refund was not paid. The DLQ also hides these failures from all your other measurements. So nothing else will tell you.
 
 ---
 
@@ -1014,7 +1014,7 @@ Where the ID travels on each broker:
 - Uses the correlation ID to remove duplicates.
 
 **Follow-up:** "Your outbox relay publishes the message an hour after the order was saved. Does the trace still connect?"
-**Answer:** Only if you saved the `traceparent` and correlation ID in the outbox row when the order was saved, and set them on the message when you publish. If not, the relay starts a new trace of its own. Then the chain breaks exactly where you want to see the delay.
+**Answer:** Only if you do two things. Save the `traceparent` and correlation ID in the outbox row when the order is saved. Then set them on the message when you publish. If not, the relay starts a new trace of its own. Then the chain breaks exactly where you want to see the delay.
 
 **Follow-up:** "Correlation ID or MessageId for deduplication?"
 **Answer:** `MessageId`, one for each thing you want to send. All messages in the process share the correlation ID. If you remove duplicates by it, you throw away real messages, such as the `ShipmentRequested` that follows `PaymentCaptured` for the same order.
@@ -1076,7 +1076,7 @@ flowchart TB
 **Answer:** It has no confirmation for each message, no delay and no DLQ. So one failing payment blocks its whole partition. It has no sessions or transactions. And replay, the strength of a stream, becomes a danger: moving back could start payments again. Commands need a queue, which means Service Bus.
 
 **Follow-up:** "When is a Storage Queue genuinely better than Service Bus?"
-**Answer:** When the work is simple and each item is separate, you do not need ordering, topics or transactions, and cost or backlog size matters most. Examples are making thumbnails, bulk email jobs and simple Functions pipelines. It is also useful when clients can only use HTTP.
+**Answer:** When the work is simple and each item is separate. You do not need ordering, topics or transactions, and cost or backlog size matters most. Examples are making thumbnails, bulk email jobs and simple Functions pipelines. It is also useful when clients can only use HTTP.
 
 **Follow-up:** "Event Grid can't reach your webhook for an hour. Are the events lost?"
 **Answer:** Not at once. Event Grid retries with growing waits (exponential backoff), by default for up to a day (check the current retry policy). But when the retries end, events are dropped unless you set up **dead-lettering** to a storage container. Set it up, and alert on it.

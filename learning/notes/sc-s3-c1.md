@@ -423,7 +423,7 @@ Little's law: busy threads **L = λ × W**. That is the number of requests per s
 > - **The problem stays.** A full scan grows with the table. The big server would only be enough for a few weeks. With an index, cost grows with what one user follows.
 > - **It is not instant.** Resizing a managed database usually means a failover. That is minutes of errors in the middle of the contest.
 > - **It does not fix the threads.** 19.9 of 20 are busy even with a healthy database.
-> - **When a bigger server is the right choice:** when you cannot change the query (another company's app), when you need a fix in hours but the real one needs days, or when the query plans are already good. Buying time is fine. Just know it is not a fix.
+> - **When a bigger server is the right choice:** when you cannot change the query (another company's app). Also when you need a fix in hours but the real one needs days, or when the query plans are already good. Buying time is fine. Just know it is not a fix.
 
 ### Step 6 · During the index build: the lock queue
 

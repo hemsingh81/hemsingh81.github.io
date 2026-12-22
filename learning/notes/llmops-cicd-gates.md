@@ -37,9 +37,9 @@ This chapter makes that bundle a **release item** and puts a gate (a pass rule) 
 1. **A prompt and config registry (a version store).** Every bundle gets a version number and can never change after that. `pulse-assist@3.4.1` means exactly one thing, for ever. Environments point at versions through **aliases** (names such as `prod` and `canary`). Behaviour changes only when an alias moves.
 2. **Model version pinning and a deprecation calendar.** Each deployment is fixed to one model version, with auto-upgrade off. Every model in use has a retirement date on a calendar, with time to move before it. The o-series retired on **2026-11-19**. An unplanned date looks like that.
 3. **An evaluation gate in CI/CD (automated build and release).** Every change to the bundle runs the golden set (fixed test cases) in GitHub Actions or Azure Pipelines. It must pass:
-   - **fixed thresholds**: Groundedness mean ≥ 4.0, at least 90% of cases scoring 4 or above, Relevance ≥ 4.0, a safety defect rate of 0%, and ASR (attack success rate) < 2% in the nightly red-team run
+   - **fixed thresholds**: Groundedness mean ≥ 4.0, at least 90% of cases scoring 4 or above, and Relevance ≥ 4.0. Also a safety defect rate of 0%, and ASR (attack success rate) < 2% in the nightly red-team run
    - a **statistical comparison with the production baseline**, with repeated runs to calm unstable judges
-4. **A budget for testing itself.** Test sizes by level, path filters, saved baseline results and extra repeats only when needed keep CI testing at a few thousand dollars a month, not a surprise five-figure bill.
+4. **A budget for testing itself.** Use test sizes by level, path filters and saved baseline results. Add extra repeats only when needed. This keeps CI testing at a few thousand dollars a month, not a surprise five-figure bill.
 5. **Safe rollouts for what CI can't prove.** Shadow mode compares without affecting customers. A/B tests measure business results. Canary releases try new models on a few users first. Each has guard metrics (safety numbers) and an automatic rollback that moves an alias back in seconds.
 
 > 🔗 **Deep dive:** this chapter assumes you already know the release methods: rolling, blue-green, canary, A/B, dark launches and feature flags. [Zero-downtime deployments](#services-deployments) teaches them from the start, especially [Canary releases and traffic splitting](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting), [A/B testing is not a canary](#services-deployments/h-a-b-testing-is-not-a-canary) and [Dark launches and shadow traffic](#services-deployments/h-dark-launches-and-shadow-traffic). Here you only see what is *different* when you release a prompt or a model.
@@ -113,7 +113,7 @@ pie title The 300 broken answers out of 1,000 replayed, month 4
 Then come the questions, and none has an answer:
 
 - **Which change caused which failure?** The model upgrade and the prompt edit came two days apart, and both affect notice lines. The team can't separate them without running each change alone. And the deployment no longer serves the old model version.
-- **What exactly was live on Tuesday at 14:00?** The prompt is in three places: the app's text constant, a copy someone pasted into the Foundry playground "for testing", and a notebook Lata used for the month-2 evaluation. All are a little different. Traces record the deployment name but not the prompt version, because the prompt has no version.
+- **What exactly was live on Tuesday at 14:00?** The prompt is in three places. One is the app's text constant. One is a copy someone pasted into the Foundry playground "for testing". The third is a notebook Lata used for the month-2 evaluation. All are a little different. Traces record the deployment name but not the prompt version, because the prompt has no version.
 - **How do we roll back?** Undoing Kedar's commit is easy. Rolling back the model isn't: the deployment now serves the new version, and nobody wrote down the old one.
 
 ```mermaid
@@ -144,7 +144,7 @@ At the blameless review (causes, not blame), **Vasudha Pendse** writes three fin
 2. **No pinning.** The model can change under you, on someone else's schedule.
 3. **No gate.** A behaviour change can reach production with no testing at all.
 
-Then she adds a fourth, smaller and just as important: **one change at a time.** Two behaviour changes in one week, with no way to tell their effects apart, turned a one-hour fix into a four-day investigation.
+Then she adds a fourth, smaller and just as important: **one change at a time.** Two behaviour changes came in one week, with no way to tell their effects apart. That turned a one-hour fix into a four-day investigation.
 
 ## How it works under the hood
 
@@ -157,7 +157,7 @@ This section follows a change from registry to gate to rollout. You'll see how t
 
 **In plain English:** an LLM app's behaviour depends on things that don't look like code: a paragraph of prompt text and a model version. Treat them with the same care as code: versions, reviews, tests and a way back.
 
-**The everyday analogy:** think of a **restaurant chain**. Head office doesn't let one branch cook change the famous curry because a customer said it was too spicy. Recipes are printed cards with an edition number. Ingredients are named by supplier and quality, so if the supplier changes the tomatoes, someone notices. A new recipe is tried in one kitchen, tasted by a group and only then sent to every branch. If the new edition goes wrong, every branch can return to the old card tomorrow morning, because the old card still exists and the old tomatoes are still on order.
+**The everyday analogy:** think of a **restaurant chain**. A customer says the famous curry is too spicy. Head office doesn't let one branch cook change it because of that. Recipes are printed cards with an edition number. Ingredients are named by supplier and quality, so if the supplier changes the tomatoes, someone notices. A new recipe is tried in one kitchen and tasted by a group. Only then is it sent to every branch. If the new edition goes wrong, every branch can return to the old card tomorrow morning. This works because the old card still exists and the old tomatoes are still on order.
 
 That is the whole chapter in one comparison:
 
@@ -232,7 +232,7 @@ Two things are deliberately **outside** the bundle, but the bundle **points to**
 | Judge moves to a new deployment | No, but recorded | It changes scores, not answers; set a new baseline |
 | Citation parser `2.3.0` to `2.4.0` | Yes: output contract | A parser change can break the display with no model change |
 
-> **Boundary check:** a bundle draws a line, and anything outside the line changes without a version. Check the line again whenever the design gets a new part that shapes behaviour, such as a reranker, a new guardrail or a tool server run by another team.
+> **Boundary check:** a bundle draws a line, and anything outside the line changes without a version. Check the line again whenever the design gets a new part that shapes behaviour. Examples are a reranker, a new guardrail or a tool server run by another team.
 
 **Edge cases and exceptions:**
 
@@ -353,7 +353,7 @@ You could use a ready-made prompt registry instead (several open-source MLOps to
 
 Four look-ups instead of four days.
 
-> **Boundary check:** the registry only knows what it was told. If an app loads a version without using the alias (a fixed path in code, or a debug override left on), the history is wrong and nobody can tell. Make the alias the only way the app finds a version, and tag every span with the version it really loaded.
+> **Boundary check:** the registry only knows what it was told. An app may load a version without using the alias (a fixed path in code, or a debug override left on). Then the history is wrong and nobody can tell. Make the alias the only way the app finds a version. Tag every span with the version it really loaded.
 
 ### The artefact lifecycle
 
@@ -443,7 +443,7 @@ Now use rule 2. Suppose a team promotes a new bundle on 2027-02-01, and its roll
 >
 > <details><summary>Answer</summary>
 >
-> At least MINOR: a model change is expected to change behaviour, whatever the prompt says. If the new model's output contract differs (citation format, JSON shape, tool calls only through the Responses API), it is MAJOR, because code that uses the output must change. The gate runs the full `pulse-golden-v3` set with repeats and the baseline comparison, the agent test set if Pulse Agent shares the bundle, and contract tests on the output parser. Then come shadow and a staged canary. And someone checks that the GPT-5.6 rollback target won't retire during the rollback window.
+> At least MINOR: a model change is expected to change behaviour, whatever the prompt says. The new model's output contract may differ (citation format, JSON shape, tool calls only through the Responses API). Then it is MAJOR, because code that uses the output must change. The gate runs the full `pulse-golden-v3` set with repeats and the baseline comparison. It runs the agent test set if Pulse Agent shares the bundle, and contract tests on the output parser. Then come shadow and a staged canary. And someone checks that the GPT-5.6 rollback target won't retire during the rollback window.
 >
 > </details>
 
@@ -549,7 +549,7 @@ Run the same version on the same 600 cases twice, and some cases score different
 - **The judge.** It is a model too, and an unclear answer can get 3 once and 4 the next time.
 - **The provider.** Load and server changes can change outputs slightly, even with fixed settings.
 
-**The everyday analogy:** handle flaky (unstable) results like an unsteady bathroom scale: **measure how much it moves, weigh more than once when it matters, and don't react to changes smaller than the scale's own noise.**
+**The everyday analogy:** handle flaky (unstable) results like an unsteady bathroom scale. **Measure how much it moves and weigh more than once when it matters. Don't react to changes smaller than the scale's own noise.**
 
 1. **Measure the noise with an A/A test.** Run the *production* version against itself twice and count the cases whose pass or fail changes. That **flip rate** is your noise floor. Any margin in your gate must be bigger than it, or the gate fails at random.
 2. **Repeat only where needed.** Running every case three times triples the cost, and most cases are clear. FinPulse runs every case once. Then it runs twice more only the cases that scored 3 or 4 on Groundedness (near the pass line), or whose pass or fail differs from the baseline. For each case it takes the **median** (middle value) of the scores and the **majority** of the pass or fail results.
@@ -563,7 +563,7 @@ Where the analogy breaks: a bathroom scale is equally unsteady for everyone. Jud
 **Edge cases and exceptions:**
 
 - **The noise floor changes.** A new judge deployment or a new test set version changes the flip rate. Run the A/A test again after either change, before you trust the old margin.
-- **Repeats that aren't separate.** If repeats use a cache (prompt caching, or a semantic cache on the way), they are not separate runs, and the "median of three" is one answer three times. Turn off response caches for test runs.
+- **Repeats that aren't separate.** Repeats may use a cache (prompt caching, or a semantic cache on the way). Then they are not separate runs, and the "median of three" is one answer three times. Turn off response caches for test runs.
 
 > **Watch out!** The most common way teams "fix" a flaky AI gate is to make it only advice: `continue-on-error: true`, or a warning instead of a failure. Within a month, nobody reads it. If the gate is noisy, fix the noise with repeats and margins. Don't turn it off.
 
@@ -648,7 +648,7 @@ Evaluators measure answer quality. They don't measure whether customers solve th
 
 The services track explains why [A/B testing is not a canary](#services-deployments/h-a-b-testing-is-not-a-canary). The rules that are special to LLMs:
 
-- **Assign by customer, not by request.** A customer who gets the short version on one message and the long one on the next is confused, and their results mix both versions.
+- **Assign by customer, not by request.** A customer may get the short version on one message and the long one on the next. That customer is confused, and their results mix both versions.
 - **Gate first, then test.** Both versions must already have passed the CI gate. A/B testing is for choosing between two *safe* versions, never for finding out whether a version is safe.
 - **Guard metrics run all the time.** Safety defects stay at 0 and online Groundedness at or above 4.0 in *both* groups. A breach stops the test, whatever the business metric says.
 - **Plan the size before you start.** Business numbers are noisy, and small gains need large samples. The sample-size formula is in the metrics section. FinPulse's resolution-rate test needs about 3,700 chats per group.
@@ -721,7 +721,7 @@ sequenceDiagram
 
 **The everyday analogy:** a theatre has a backup actor who is dressed and ready every night. If the main actor is ill, the show continues within minutes. A backup actor who went home at the break is not a plan.
 
-On Thursday of month 4, "roll back" stopped because nobody could say what to go back *to*. With a registry, rollback is one action: **point the alias at the previous version.** The app servers refresh within 60 seconds, and every new chat uses the old bundle.
+On Thursday of month 4, "roll back" stopped because nobody could say what to go back *to*. With a registry, rollback is one action: **point the alias at the previous version.** The app servers refresh within 60 seconds. Every new chat uses the old bundle.
 
 That only works if the previous version can still run. FinPulse's rules for being ready to roll back:
 
@@ -765,14 +765,14 @@ Gates and rollouts have limits. Here you learn when to use them and what they ca
 ### When to use it
 
 - **Every LLM application that customers use.** The registry, pinning and CI gate are the minimum. They cost little compared with one week like month 4.
-- **Any regulated or contract-based output.** For fee notices, credit decisions and anything a regulator might ask about, the registry must answer "what was live when, and what results approved it?".
+- **Any regulated or contract-based output.** Examples are fee notices, credit decisions and anything a regulator might ask about. For these, the registry must answer "what was live when, and what results approved it?".
 - **Model migrations.** Retirement dates force them; the gate, shadow and canary make them normal work.
 - **Teams where non-engineers change prompts.** Customer success, compliance and product owners will want to change wording. A registry with a gate lets them do it safely.
 
 ### When NOT to use it
 
 - **Don't run an expensive judge on every live request while the user waits** as a "gate". Gates belong in CI and in sampled, background online testing. The live path gets cheap code guards and content filters.
-- **Don't canary a PATCH that passed an equivalence check.** If the bundle is non-inferior within a small margin on the full set, a staged canary adds days and little evidence. Release it, and watch the online metrics.
+- **Don't canary a PATCH that passed an equivalence check.** The bundle may be non-inferior within a small margin on the full set. Then a staged canary adds days and little evidence. Release it, and watch the online metrics.
 - **Don't A/B test safety.** If you need an experiment to learn whether a version is safe, it isn't ready for customers.
 - **Don't version-lock throwaway prototypes.** A hackathon notebook doesn't need a registry. As soon as a real customer sees its output, it does.
 - **Don't shadow write actions.** Shadow agents always run tools in dry-run mode.
@@ -912,7 +912,7 @@ Cost per case-run
 Cost per suite run = case-runs x cost per case-run
 ```
 
-**Worked, with illustrative prices** of $2.00 per million input tokens and $8.00 per million output tokens for both the app model and the judge (real prices differ by model and deployment type; check the current price list):
+**Worked, with illustrative prices** of $2.00 per million input tokens and $8.00 per million output tokens. These apply to both the app model and the judge. Real prices differ by model and deployment type; check the current price list:
 
 - Application: 6,000 input and 400 output tokens per case-run is $0.0120 + $0.0032.
 - Two judge evaluators (Groundedness and Relevance), each 2,500 input and 150 output tokens, is $0.0100 + $0.0024.
@@ -1142,7 +1142,7 @@ if __name__ == "__main__":
 
 ### 3. Python: the gate
 
-The gate reads the results for each case and each repeat, for the candidate and the baseline. It applies the fixed thresholds, runs the paired non-inferiority test and the paired bootstrap, writes a Markdown summary and a JUnit (test report) file, and exits with an error if it fails.
+The gate reads the results for each case and each repeat, for the candidate and the baseline. It applies the fixed thresholds and runs the paired non-inferiority test and the paired bootstrap. It writes a Markdown summary and a JUnit (test report) file. It exits with an error if it fails.
 
 It uses only Python's standard library, so CI needs no statistics packages.
 
@@ -1739,7 +1739,7 @@ The online quality scores (Groundedness on sampled traffic) come from Foundry's 
 - [ ] A **deprecation calendar** lists every model version and preview API in use, with moves starting at least 90 days before retirement.
 - [ ] Every pull request that changes AI settings runs the **smoke gate**; every merge runs the **full gate**; the production alias is tested **every night**.
 - [ ] Gates check the fixed thresholds **and** a paired non-inferiority comparison with the production baseline.
-- [ ] An **A/A test** measures the noise floor; margins are above it; repeats happen only where needed; there is no "run again until green" and no `continue-on-error`.
+- [ ] An **A/A test** measures the noise floor. Margins are above it, and repeats happen only where needed. There is no "run again until green" and no `continue-on-error`.
 - [ ] CI testing goes through `apim-finpulse` with a **daily token quota**; the monthly test cost is known and reviewed.
 - [ ] Shadow runs on a sample, with **dry-run tools**, and its outputs are treated as production data.
 - [ ] A/B tests split by customer, have their size planned first and compare only versions that passed the gate.
@@ -1846,7 +1846,7 @@ It fails: the target can't run. Check the target's retirement date before promot
 2. **Versions never change; aliases move.** `pulse-assist@3.4.1` never changes. Environments point at versions through recorded aliases, and rollback is an alias move.
 3. **SemVer is a claim that the gate tests.** Any model change is at least MINOR, and a PATCH must prove that behaviour didn't change.
 4. **Pin models, and keep the calendar.** Pinning without retirement dates is a hidden risk that will hit later; the o-series retired on 2026-11-19.
-5. **Gate on thresholds and on the baseline.** Groundedness ≥ 4.0, a pass rate of at least 90%, Relevance ≥ 4.0, safety defects at 0% and ASR < 2%, plus paired non-inferiority against production.
+5. **Gate on thresholds and on the baseline.** Use Groundedness ≥ 4.0, a pass rate of at least 90%, Relevance ≥ 4.0, safety defects at 0% and ASR < 2%. Add paired non-inferiority against production.
 6. **Beat the noise, don't hide it.** A/A tests, margins above the noise floor and extra repeats; never gates that only advise.
 7. **Testing has a budget.** Tiers, path filters, saved baselines and a gateway quota keep it at about $4,000 a month instead of $13,000.
 8. **Shadow, A/B and canary answer different questions.** Shadow compares safely, A/B measures business results, and canary proves a new model on real traffic with automatic rollback.

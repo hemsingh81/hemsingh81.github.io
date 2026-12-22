@@ -21,7 +21,7 @@ After reading this page, you'll be able to:
 
 A trading platform looks like one button: **Buy**. Behind it are at least five systems, each with one job. Most launch-week disasters happen when two of them quietly do each other's work.
 
-- The **order management system (OMS)** is the official record of *what the customer asked for*: the order, its state, its fills (done trades), the positions it creates and the checks it passed. It is like a restaurant's order book at the front desk.
+- The **order management system (OMS)** is the official record of *what the customer asked for*. It holds the order, its state and its fills (done trades). It also holds the positions it creates and the checks it passed. It is like a restaurant's order book at the front desk.
 - The **execution management system (EMS)** decides *how to get it done*: cutting a big order into small ones, choosing timing, watching the market. It is the kitchen.
 - The **smart order router (SOR)** chooses *where* each small order goes: which exchange, which broker, or ApexWealth's own internal matching engine. It is the runner who knows which supplier has stock today.
 - **Brokers** are members of exchanges. ApexWealth is not a member, so it reaches US and Indian exchanges through brokers. **Venues** are where buyers and sellers really meet: exchanges such as Nasdaq, NYSE and NSE, and internal matching engines.
@@ -68,7 +68,7 @@ This section follows a launch week that went wrong. Old prices, a replayed morni
 
 ### Year 3, month 1: launch week
 
-In year 3, ApexWealth & Trade launches trading: US shares in the app, with fractional shares ("buy $50 of NorthPeak"); Indian shares through a broker partner; and FIX connections for institutional (professional) clients. The first of these is ApexWealth's own **Apex Balanced Growth Fund**.
+In year 3, ApexWealth & Trade launches trading. It offers US shares in the app, with fractional shares ("buy $50 of NorthPeak"). It offers Indian shares through a broker partner, and FIX connections for institutional (professional) clients. The first of these is ApexWealth's own **Apex Balanced Growth Fund**.
 
 **Hrishikesh Apte**, head of trading technology, has prepared for eleven months. Load tests passed at five times the expected volume. Every broker's certification script (a test: "send this order, expect this reply") passed. On Monday, **Vishwanath Kamat** buys the first share himself.
 
@@ -159,7 +159,7 @@ The handler looked at **OrdStatus** and recorded the whole quantity when it beca
 
 ### The incident review
 
-At 21:00 Hrishikesh opens the review. **Damodar Pai**, the Chief Risk Officer, asks: "How many customers hold positions we can't see, and what would this have cost on a volatile day?" **Sudha Kelkar**, head of compliance, asks if the 112 NPKIND customers were treated fairly and what must be reported.
+At 21:00 Hrishikesh opens the review. **Damodar Pai**, the Chief Risk Officer, asks: "How many customers hold positions we can't see? What would this have cost on a volatile day?" **Sudha Kelkar**, head of compliance, has a question too. She asks if the 112 NPKIND customers were treated fairly and what must be reported.
 
 **Padmini Chitnis** has the cost: **$27,300** to undo the duplicate institutional buying, and **$41,880** to repay the 112 NPKIND customers the gap between shown and filled prices. (All amounts are illustrative.)
 
@@ -267,7 +267,7 @@ Where this comparison fails: in a restaurant, a burnt dish is just cooked again.
 | **Broker** | Exchange membership, clearing, risk | "Can this firm send this order to this exchange?" | Their own OMS | ApexWealth's operations |
 | **Venue** | Matching buyers and sellers | "Who trades with whom, at what price?" | The order book | Everyone, through market data |
 
-One rule would have stopped the 11:30 disaster: **the OMS owns parent orders, the EMS owns child orders, and neither ever writes the other's state.** The EMS reports progress to the OMS as fills, each with its own ID.
+One rule would have stopped the 11:30 disaster. **The OMS owns parent orders, the EMS owns child orders, and neither ever writes the other's state.** The EMS reports progress to the OMS as fills, each with its own ID.
 
 The OMS works out the parent's state from its own rules. A rejected child is the EMS's problem, to retry or escalate. It is never the parent's status.
 
@@ -1172,7 +1172,7 @@ stateDiagram-v2
 Two design choices make this state machine safe:
 
 - **The part of the state driven by fills is calculated, not stored.** New, PartiallyFilled and Filled come from comparing CumQty with OrderQty. Only the waiting and final states are set by events. A bug cannot leave an order "Filled" with 300 of 1,000 shares done.
-- **Allowed moves are a table, checked on every event.** An event not allowed in the current state (a second ExecType 0, a Replaced with no waiting replace) goes to a review queue. It does not silently change anything.
+- **Allowed moves are a table, checked on every event.** An event may not be allowed in the current state (a second ExecType 0, a Replaced with no waiting replace). Such an event goes to a review queue. It does not silently change anything.
 
 > **Boundary check:** the state machine is ApexWealth's view of the order, built from messages that can arrive late, twice or out of order. It is not the venue's truth. When the two differ, the venue wins, and the drop copy is how you find out.
 
@@ -1670,7 +1670,7 @@ flowchart LR
 
 > **Boundary check:** this design is about correctness, not speed. Nothing sits in the same building as an exchange (colocated), and it does not need to. ApexWealth wins by recording fills exactly once and showing prices honestly. A firm competing on microseconds would build a very different, mostly non-cloud, platform.
 
-Everything signs in with managed identity, with password-style (local) sign-in turned off on Service Bus, Event Hubs, SQL and Storage, as set up in [Chapter 4 of the Security and Identity track](#sec-managed-identity). Microsoft does not publish a standard design for trading platforms; this design is ApexWealth's own.
+Everything signs in with managed identity. Password-style (local) sign-in is turned off on Service Bus, Event Hubs, SQL and Storage. This is set up in [Chapter 4 of the Security and Identity track](#sec-managed-identity). Microsoft does not publish a standard design for trading platforms; this design is ApexWealth's own.
 
 ### Production checklist
 
@@ -1691,9 +1691,9 @@ Everything signs in with managed identity, with password-style (local) sign-in t
 
 These stories show how trading systems get out of control. Notice how little time it can take.
 
-> **War story:** *Forty-five minutes.* On 1 August 2012, in the first 45 minutes after the market opened, Knight Capital's order router sent more than 4 million orders to the market while trying to fill 212 customer orders. It traded more than 397 million shares and lost more than $460 million. In October 2013 the SEC brought its first Market Access Rule case about it, with a $12 million fine. **Lesson:** a router that does not compare what it sent with what it was asked to do will keep going. Parent-child quantity checks, and a kill switch someone can actually reach, are required. (Source: SEC press release 2013-222.)
+> **War story:** *Forty-five minutes.* On 1 August 2012, Knight Capital's order router was trying to fill 212 customer orders. In the first 45 minutes after the market opened, it sent more than 4 million orders to the market. It traded more than 397 million shares and lost more than $460 million. In October 2013 the SEC brought its first Market Access Rule case about it, with a $12 million fine. **Lesson:** a router that does not compare what it sent with what it was asked to do will keep going. You must have parent-child quantity checks, and a kill switch someone can actually reach. (Source: SEC press release 2013-222.)
 
-> **War story:** *The Monday morning reset.* A firm and its broker both reset sequence numbers to 1 every Sunday night. Then the broker moved to weekly sessions and forgot to tell anyone. On Monday the firm logged on with 1, the broker expected 18,002, and the broker's engine sent a ResendRequest the firm could not answer, because it had already cleared its store. The session kept trying to log on, again and again, through the market open. **Lesson:** session timetables and reset policy are part of the contract with each partner. With 23/5 now live, check every one of them again.
+> **War story:** *The Monday morning reset.* A firm and its broker both reset sequence numbers to 1 every Sunday night. Then the broker moved to weekly sessions and forgot to tell anyone. On Monday the firm logged on with 1, but the broker expected 18,002. The broker's engine sent a ResendRequest. The firm could not answer it, because it had already cleared its store. The session kept trying to log on, again and again, through the market open. **Lesson:** session timetables and reset policy are part of the contract with each partner. With 23/5 now live, check every one of them again.
 
 ## Interview corner
 
@@ -1725,7 +1725,7 @@ A final cancel after partial fills has OrdStatus 4 with CumQty above zero. Recor
 - Measure the delay from exchange to receipt.
 - Include the session calendar in the check.
 
-Then decide for each user of prices what each status allows: no market orders unless fresh, no internal matching, no stop triggers, and a clear "delayed" label in the app. [Tier 3 of the interview bank](#fin-interview-tier3) takes this into the earnings-gap scenario.
+Then decide for each user of prices what each status allows. For example: no market orders unless fresh, no internal matching, no stop triggers, and a clear "delayed" label in the app. [Tier 3 of the interview bank](#fin-interview-tier3) takes this into the earnings-gap scenario.
 
 ## Check your understanding
 

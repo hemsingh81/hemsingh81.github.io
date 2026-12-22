@@ -764,7 +764,7 @@ spec:
 
 > **Watch out!** The older fix, `exec: { command: ["sleep", "10"] }`, needs a `sleep` program and usually a shell. Chiselled images have neither. So the hook fails and the timing problem returns. Use the built-in `sleep` action if your cluster version supports it. Check the current docs for its status on your version.
 
-> **Interview tip:** This race is the subject of the hardest question in [Tier 3](#k8s-interview-tier3): a burst of `502` errors during every rolling deployment, even though readiness probes pass. A strong answer:
+> **Interview tip:** This race is the subject of the hardest question in [Tier 3](#k8s-interview-tier3). The question is about a burst of `502` errors during every rolling deployment, even though readiness probes pass. A strong answer:
 > - names both paths that run at the same time;
 > - explains why readiness doesn't help (the pod is already stopping);
 > - gives all three parts of the fix.
@@ -819,7 +819,7 @@ Two related choices:
 | **Network policy engine** | Cilium | Comes with the packet layer (dataplane); Azure NPM on Linux retires 2028-09-30 |
 | **ACNS** (paid add-on) | Turned on in month 7 | Rules for outgoing traffic by domain name (FQDN, Cilium only), L7 (HTTP level) policy and network monitoring, to fix the pen-test findings |
 
-> 🔗 **Deep dive:** How to size the VNet and subnets that hold a cluster is in [Azure Infrastructure Ch 3 · CIDR planning and IPAM: the decision you can't undo](#az-hub-spoke/h-cidr-planning-and-ipam-the-decision-you-can-t-undo). The default max-pods value for each CNI changes between releases. Check the current docs before you decide how many nodes you need.
+> 🔗 **Deep dive:** You need to size the VNet and subnets that hold a cluster. See [Azure Infrastructure Ch 3 · CIDR planning and IPAM: the decision you can't undo](#az-hub-spoke/h-cidr-planning-and-ipam-the-decision-you-can-t-undo). The default max-pods value for each CNI changes between releases. Check the current docs before you decide how many nodes you need.
 
 ## Ingress and Gateway chooser
 
@@ -878,7 +878,7 @@ Each Gateway API resource in one sentence:
 >
 > See [Chapter 5](#k8s-ingress-gateway).
 
-> 🔗 **Deep dive:** Application Gateway v2, health probes and TLS from end to end are taught for all of Azure in [Azure Infrastructure Ch 5 · TLS from end to end](#az-load-balancing/h-tls-from-end-to-end).
+> 🔗 **Deep dive:** [Azure Infrastructure Ch 5 · TLS from end to end](#az-load-balancing/h-tls-from-end-to-end) teaches this for all of Azure. It covers Application Gateway v2, health probes and TLS from end to end.
 
 ## Autoscaler comparison
 

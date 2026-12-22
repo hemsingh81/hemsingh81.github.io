@@ -56,7 +56,7 @@ Three problems arrive at once: a wrong search result, a crashing tab and a doubl
 
 It is Monday, 09:12, one week later. Hema's reconciliation spreadsheet (the sheet that checks money records match) arrives in the engineering channel with one red row. **QC-20417** was refunded twice: €498 paid out for a €249 pair of headphones.
 
-By 09:30, the incident channel has more: a search ticket about headboards, and a photo of Gopal's warehouse PC showing "Aw, Snap!" (Chrome's crash page) for the third time this month. Naina reads all three and asks for one post-mortem, not three.
+By 09:30, the incident channel has more. There is a search ticket about headboards. There is also a photo of Gopal's warehouse PC. It shows "Aw, Snap!" (Chrome's crash page) for the third time this month. Naina reads all three and asks for one post-mortem, not three.
 
 One week in year 2. Three problems, three teams, one root cause.
 
@@ -249,7 +249,7 @@ To turn a cold observable into a hot, shared one, use a **multicasting** operato
 
 **Special cases:**
 
-- **`shareReplay` on an HTTP call is a cache that never expires.** The call finishes, so every later subscriber gets the saved answer for as long as the observable exists, even with `refCount: true`. That is fine for data that rarely changes, and wrong for stock levels.
+- **`shareReplay` on an HTTP call is a cache that never expires.** The call finishes. So every later subscriber gets the saved answer for as long as the observable exists, even with `refCount: true`. That is fine for data that rarely changes. It is wrong for stock levels.
 - **Errors are not saved.** If the shared source fails, the next subscriber starts it again. Usually you want this. But with a failing endpoint, it can send one request for each subscriber.
 
 ### The four flattening operators
@@ -399,7 +399,7 @@ switchMap save 3         333333           (c)
 
 If each `PATCH` changes different fields, the price change may simply disappear. With `POST`, you may get a duplicate *or* a missing record. Even a `PUT` with the full document is not safe: a "cancelled" request can still be processed **after** the newer one.
 
-> **Key idea:** The rule is short: **use `switchMap` for reads, never for writes.** For writes, use `concatMap` (order matters), `exhaustMap` (ignore repeats) or `mergeMap` (separate jobs in parallel).
+> **Key idea:** The rule is short: **use `switchMap` for reads, never for writes.** For writes, use `concatMap` when order matters. Use `exhaustMap` to ignore repeats. Use `mergeMap` for separate jobs in parallel.
 
 > **Limits:** "never for writes" includes writes hidden inside reads. A `GET` that marks a notification as read, or reserves stock for ten minutes, changes something on the server. Cancelling it causes the same problem. Decide by what the server does, not by the HTTP method name.
 
@@ -727,7 +727,7 @@ readonly refunds = rxResource({
 
 Cross between the two **on purpose**: use `toObservable` when a signal needs a time-based operator, and `toSignal` when the result of a stream becomes state. Code that goes signal, observable, signal, observable works against itself.
 
-> **Small test:** put each of these four in one group (signal, resource, RxJS or command): the cart count in the header; the live order feed; the **Refund** button; the product details for the name in the URL.
+> **Small test:** put each of these four in one group (signal, resource, RxJS or command). The four are: the cart count in the header; the live order feed; the **Refund** button; the product details for the name in the URL.
 
 <details><summary>Answer</summary>
 
@@ -1342,7 +1342,7 @@ export class ProductAutosave {
 
 This incident shows how one sharing setting can keep a connection open after nobody needs it.
 
-> **Production war story:** *The socket that lived longer than Admin.* After the leak fix, Chetan saw that the live feed servers held about twice as many connections as there were Admin users. Someone had added `shareReplay(1)` to the feed "so new widgets get the last message". The short form keeps `refCount` off. So the socket stayed open after every widget unsubscribed, even after the user had left Admin for the Storefront preview. Changing to `share()` (the feed sends a fresh snapshot anyway) halved the number of connections in one night.
+> **Production war story:** *The socket that lived longer than Admin.* After the leak fix, Chetan saw a problem with the live feed servers. They held about twice as many connections as there were Admin users. Someone had added `shareReplay(1)` to the feed "so new widgets get the last message". The short form keeps `refCount` off. So the socket stayed open after every widget unsubscribed. It stayed open even after the user had left Admin for the Storefront preview. The fix was to change to `share()` (the feed sends a fresh snapshot anyway). This halved the number of connections in one night.
 
 > **Production war story:** *`takeUntil` in the wrong place.* An older Admin screen had `takeUntil(this.destroy$)` *before* a `switchMap` to a polling `interval` (asking again every few seconds). Destroying the component ended the outer stream. But the inner interval, created after the `takeUntil`, kept asking the stock API every 5 seconds for the rest of the session. A lint rule (automatic code check) now enforces "`takeUntil` and `takeUntilDestroyed` go last".
 
@@ -1360,10 +1360,10 @@ Cancelling only stops the *browser* from listening. The server may never have re
 The `catchError` is on the outer stream, so one error ends the whole stream. Move `catchError` (and `retry`) inside the inner observable. Turn the failure into an error *state* that the template can show. See [Tier 1](#ng-interview-tier1).
 
 **Q: How do you find and fix a memory leak in an Angular app?**
-Watch heap size and DOM nodes in the Performance monitor while you repeat an action. Compare two heap snapshots. Filter for detached nodes and leaked component classes, and read the retainer chain. The usual cause is a subscription that never finishes. Fix it with `takeUntilDestroyed` (last in the pipe), `toSignal` or the `async` pipe. Practise it in [Live coding, debugging and frontend system design](#ng-interview-practical).
+Repeat an action and watch heap size and DOM nodes in the Performance monitor. Compare two heap snapshots. Filter for detached nodes and leaked component classes, and read the retainer chain. The usual cause is a subscription that never finishes. Fix it with `takeUntilDestroyed` (last in the pipe), `toSignal` or the `async` pipe. Practise it in [Live coding, debugging and frontend system design](#ng-interview-practical).
 
 **Q: When would you use `httpResource` instead of `HttpClient` with RxJS?**
-Use it for reads that depend on signal state (a product by its URL name, results for a search). Old loads are cancelled, and you get status signals and interceptors with no extra code. Keep `HttpClient` with RxJS for writes, for combining steps (polling, `forkJoin`, your own retries) and for work driven by events. The architecture side is in [Tier 3](#ng-interview-tier3).
+Use it for reads that depend on signal state (a product by its URL name, results for a search). It cancels old loads. You get status signals and interceptors with no extra code. Keep `HttpClient` with RxJS for writes. Keep it for combining steps (polling, `forkJoin`, your own retries) and for work driven by events. The architecture side is in [Tier 3](#ng-interview-tier3).
 
 ## Check your understanding
 

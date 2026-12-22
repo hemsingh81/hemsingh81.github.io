@@ -433,7 +433,9 @@ The pause was under three seconds, but the harm lasted almost eight.
 
 Nirmala's paragraph was sent to all 2,140 customers who complained, and to the regulator:
 
-> *At 10:31 on Monday, a pause in our matching system delayed CHAKRAEV orders by up to eight seconds, and many customers' screens showed a price that had stopped updating. Every order was matched against our live order book in the order we received it. Every limit order filled at its limit price or better; we have checked every trade. Market orders, which accept any available price, filled at the prices available when they reached the book, which were higher than the frozen screens showed. We are changing market orders so that they cannot fill more than 5% away from the last trade.*
+> *At 10:31 on Monday, a pause in our matching system delayed CHAKRAEV orders by up to eight seconds. Many customers' screens showed a price that had stopped updating. Every order was matched against our live order book in the order we received it. Every limit order filled at its limit price or better; we have checked every trade.*
+
+> *Market orders accept any available price. They filled at the prices available when they reached the book, which were higher than the frozen screens showed. We are changing market orders so that they cannot fill more than 5% away from the last trade.*
 
 Shankar read it twice. "On the trading floor, a market order in a fast market was a gift to the other side. We knew that. Our customers don't."
 
@@ -516,7 +518,7 @@ Ring slots are used again and never freed. So the garbage collector has no work 
 
 LMAX's paper measured a three-step pipeline at an average of 52 ns per step, against 32,757 ns for Java's `ArrayBlockingQueue`. Tvara's own numbers are below.
 
-The journal record grows from 64 to **128 bytes** (two CPU cache lines). It adds four fields needed this season: **term** (which leader wrote this), **config epoch** (which version of settings), the **gateway receive time** (for measuring delay, never for ordering), and the **risk reservation ID**.
+The journal record grows from 64 to **128 bytes** (two CPU cache lines). It adds four fields needed this season. These are **term** (which leader wrote this), **config epoch** (which version of settings), the **gateway receive time** (for measuring delay, never for ordering), and the **risk reservation ID**.
 
 **3. Garbage-free matching.**
 
@@ -821,7 +823,7 @@ These are the limits of the new design to remember.
 - **Busy-spinning uses a whole CPU core per shard.** It is the right choice for the matcher and wasteful anywhere else. Virtual or shared servers make it worse.
 - **One busy stock still shares a thread.** Shard-3 has CHAKRAEV and 49 others. The new code made each message cheap. It did not change where stocks are placed.
 - **Collars can leave orders unfilled.** In a truly fast market, a 5% collar means some customers get only part of their order, or nothing. That is intended, but the app must explain it.
-- **Risk in memory is only as good as its replay.** If a bug makes replay differ from the live state, buying power could change after a restart without anyone noticing. The nightly replay check must cover risk as well as matching.
+- **Risk in memory is only as good as its replay.** A bug could make replay differ from the live state. Then buying power could change after a restart without anyone noticing. The nightly replay check must cover risk as well as matching.
 - **ZGC needs spare memory.** With too little, it must pause the threads that create objects until it catches up. This looks very like a normal pause.
 - **Many reconnects after a freeze.** Frozen screens make customers close and reopen apps. Chapter 2's jittered reconnects matter even more after an engine pause.
 
@@ -972,7 +974,7 @@ The buy can't fill above ₹432.60, and the sell can't fill below ₹391.40. Any
 
 </details>
 
-8. **Quick calculation: in Match v2, how much was allocated per inbound message at the peak, and how much is that per message in Match v3 at the same 38,000 messages a second?**
+8. **Quick calculation: in Match v2, how much was allocated per inbound message at the peak?** And how much is that per message in Match v3 at the same 38,000 messages a second?
 
 <details><summary>Answer</summary>
 
@@ -987,7 +989,7 @@ Match v2: 1.4 GB/s ÷ 38,000 = **about 37 KB** per message. Match v3: 6 MB/s ÷ 
 - **Latency is a distribution.** (Delay has a range of values.) A 2 ms median hid a 6.1 s p99. Measure p99.9 and the maximum, and make every release pass them.
 - **No shared row on the order path.** One account's orders on one lock have a hard limit of 1 ÷ lock time, on any hardware.
 - **Data in memory is safe when it is sequenced and journaled.** Risk partitions replay to the paisa, just like the engine.
-- **The book is never stale, but screens can be.** Prove it by replay, show how old every price is, and give market orders a collar so "not a paisa worse" means something.
+- **The book is never stale, but screens can be.** Prove it by replay and show how old every price is. Give market orders a collar so "not a paisa worse" means something.
 
 ## What next?
 

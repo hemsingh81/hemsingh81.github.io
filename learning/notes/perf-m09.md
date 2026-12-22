@@ -714,7 +714,7 @@ flowchart LR
 
 **Edge cases and exceptions:**
 
-- **Pool sizes hide in configuration.** A service with a pool of 400 connections and 10 pods uses as much as one with a pool of 100 and 40 pods. Budget connections, not pods. Read pool settings from the deployed configuration.
+- **Pool sizes hide in configuration.** A service with 10 pods and a pool of 400 connections uses as much as one with 40 pods and a pool of 100. Budget connections, not pods. Read pool settings from the deployed configuration.
 - **Retries multiply load.** At 7 s p99, clients time out and try again, which doubles the load. Limit retries, and add growing, random waits between them (backoff with jitter). Otherwise the budget is used twice.
 
 #### Follow-up question and quick answer
@@ -937,7 +937,7 @@ Illustrative numbers: 400,000 profile lookups a second.
 
 - At a 99% hit ratio, 4,000 reach the database each second.
 - At 96%, **16,000** reach it. That is four times the database load, from a fall of only three points. The ratio is mostly made of popular profiles.
-- If the bots mostly ask for names that do not exist, almost all the extra 12,000 a second can never hit, because nothing is cached for "not found".
+- The bots may mostly ask for names that do not exist. Then almost all the extra 12,000 a second can never hit, because nothing is cached for "not found".
 
 So real users can have a good hit ratio while the database is loaded with misses the cache was never designed to stop. This is called cache penetration.
 
@@ -1044,7 +1044,7 @@ So with this rule, delay goes down as load goes up. It is worst at night and bes
 
 **2. Production architectural fix**
 
-1. **Now: make the timer shorter at night, or let urgent payments skip it.** A 5 ms limit (illustrative), or a bypass for instant and cross-border payments, stops the timeouts today.
+1. **Now: make the timer shorter at night, or let urgent payments skip it.** Use a 5 ms limit (illustrative), or a bypass for instant and cross-border payments. Either one stops the timeouts today.
 2. **Replace the timer with self-clocking batching** (also called smart or opportunistic batching). The writer never waits for a batch to fill:
    - If no commit is running, commit whatever is waiting **now**, even one payment.
    - While a commit is running, new payments queue. When it finishes, the next commit takes everything waiting, up to 200.
@@ -1182,7 +1182,7 @@ Move it outside the managed heap, or into a local sidecar cache (a helper contai
 
 ### Q419. Post-deploy cache warming evicts the hot set
 
-> **Scenario.** A social app releases its feed service several times a day. After each release, a warming job loads the top one million timelines into a shared Redis cache that is already almost full and removes the least recently used keys. For the next 20 minutes, the hit ratio falls from 94% to 61% and feed p99 doubles. The team wants to warm two million timelines instead. Why does warming hurt instead of help, and what would you change?
+> **Scenario.** A social app releases its feed service several times a day. After each release, a warming job loads the top one million timelines into a shared Redis cache. The cache is already almost full and removes the least recently used keys. For the next 20 minutes, the hit ratio falls from 94% to 61% and feed p99 doubles. The team wants to warm two million timelines instead. Why does warming hurt instead of help, and what would you change?
 
 > **The idea:** Loading data into a cache that is already full pushes other data out. Warming helps only if something was emptied.
 
@@ -1276,7 +1276,7 @@ flowchart LR
 
 ### Q420. Local copies of customer data flood 120 services
 
-> **Scenario.** A banking group told its 120 services to keep local copies of customer data instead of calling the customer master system, saving 40 ms on many journeys. Then the bank regrouped 20 million customers in one weekend batch. The change stream flooded every subscriber. Local databases took nine hours to apply updates, Monday morning payment p99 tripled, and some services read half-updated data. The architects say local copies are always faster. What was the hidden cost, and how should the rule control copied data?
+> **Scenario.** A banking group told its 120 services to keep local copies of customer data instead of calling the customer master system. This saved 40 ms on many journeys. Then the bank regrouped 20 million customers in one weekend batch. The change stream flooded every subscriber. Local databases took nine hours to apply updates, Monday morning payment p99 tripled, and some services read half-updated data. The architects say local copies are always faster. What was the hidden cost, and how should the rule control copied data?
 
 > **The idea:** A local copy makes reading fast but adds writes for every change. A bulk change is multiplied by the number of copies.
 
@@ -1286,7 +1286,7 @@ flowchart LR
 
 **The everyday analogy:** 120 branch offices each keep a printed staff list, so nobody has to phone head office. Then head office reorganises every department in one weekend and faxes all the changed pages to every branch at once. The fax machines jam. Staff spend Monday filing pages instead of serving customers. Two branches give a caller different answers about the same person.
 
-Where the analogy fails: a database can swap a whole list in one step in seconds, if you send it a new full version instead of 20 million separate pages.
+Where the analogy fails: a database can swap a whole list in one step in seconds. You must send it a new full version instead of 20 million separate pages.
 
 #### Architectural answer
 
@@ -1296,7 +1296,7 @@ Where the analogy fails: a database can swap a whole list in one step in seconds
 
 - **Write amplification** (one change causing many writes). 20 million changes × 120 subscribers (systems that receive copies) = **2.4 billion** apply operations. Each one updates indexes and writes logs, in databases sized for normal traffic.
 - **Apply rate.** 20,000,000 rows in nine hours (32,400 s) is about **617 updates a second for each subscriber**, without a break. Every subscriber did this at the same time. So the busy period ran into Monday.
-- **Competing for resources.** The copy work used the same database as each service's live traffic: log speed, locks on popular customer rows and the memory cache of data pages. So payment p99 tripled, while no single service looked broken.
+- **Competing for resources.** The copy work used the same database as each service's live traffic. They shared log speed, locks on popular customer rows and the memory cache of data pages. So payment p99 tripled, while no single service looked broken.
 - **No shared point of consistency.** Each subscriber moved through the changes at its own speed. A payment passing through three services could see a customer in segment A in one and segment B in another. Nothing in the design said what "the segments as of version N" means.
 
 The 40 ms saving was real. The company rule just never counted the cost of writing.
@@ -1430,7 +1430,7 @@ Judge prefetching by one number: **precision** (prefetched pages that were opene
 | Edge drops prefetches when busy | Peak p99 for everyone | Prefetching is off just when traffic is highest |
 | Separate checkout area | The path that earns money | You pay for separate capacity |
 
-**Where this stops working:** if prefetched pages are fully cached at the edge and the origin is not involved, heavy prefetching is almost free and you can relax the limits. If precision stays below about 30%, no limit makes it worth it. Turn it off.
+**Where this stops working:** prefetched pages may be fully cached at the edge, with the origin not involved. Then heavy prefetching is almost free and you can relax the limits. If precision stays below about 30%, no limit makes it worth it. Turn it off.
 
 **Edge cases and exceptions:**
 
@@ -1621,7 +1621,7 @@ Before the release you should see one line. After it, a fast error line appears 
 2. **Set the timeout from real data, not hope.** Measure how long the address service really takes. Set the timeout near its p99.9, with a fallback (a plan B). Do not pick a round number below its p99.
 3. **Count good events out of valid events.** The checkout SLI (the measure of service quality) is a share of valid checkout attempts. It counts those that **succeed and** finish in time (for example 1 s, illustrative). An error is a bad event, however fast it is. One number now covers both speed and correctness.
 4. **Always split latency by result.** ASP.NET Core's `http.server.request.duration` histogram has `error.type` and `http.response.status_code` attributes. So dashboards can show success time and error time as separate lines. Never chart one mixed percentile for a path that earns money.
-5. **Show business numbers next to technical ones.** Put orders per minute against forecast, and the share of baskets that become orders, on the same dashboard as the latency SLI. A faster latency together with fewer orders is a warning that should alert someone.
+5. **Show business numbers next to technical ones.** Use the same dashboard as the latency SLI. Put orders per minute against forecast there, and the share of baskets that become orders. A faster latency together with fewer orders is a warning that should alert someone.
 6. **Block releases on all three.** A canary (a small first release) must not raise the error rate. It must not lower orders per minute beyond normal variation. It must not make success-only p99 worse. A release that improves mixed p99 while errors go up fails the check.
 
 **3. Key trade-offs**
@@ -1730,7 +1730,7 @@ sequenceDiagram
 | SLO measured at the caller | Matches what the customer feels | The fraud team is judged partly on the caller's behaviour |
 | Network upgrade | Nothing here | Money spent to save part of 2 ms |
 
-**Where this stops working:** the breakdown may show that most of the gap is in a sidecar proxy (a helper next to the app) or a queue on the node. Application spans cannot see it. You then need proxy metrics or very low-level (eBPF) timing for that hop.
+**Where this stops working:** the breakdown may show that most of the gap is in a sidecar proxy (a helper next to the app). Or it may be in a queue on the node. Application spans cannot see it. You then need proxy metrics or very low-level (eBPF) timing for that hop.
 
 **Edge cases and exceptions:**
 
@@ -1927,7 +1927,7 @@ This makes the case even stronger. Now look at the percentiles users feel:
 
 - **p75 and p90 are in the miss group**, because hits are only the fastest 70%. The p75 user had a cache miss.
 - The codec saves 20% of 0.4 s on a hit: **0.08 s**. Nobody notices this.
-- On a miss, most of the 4.5 to 6.4 s is fetching the first segment (the first few seconds of video) from the origin through the CDN's miss path. That means network round trips, slow origin storage and queues. A smaller file only shortens the transfer part. So the real saving on misses is well below 20%.
+- On a miss, most of the 4.5 to 6.4 s is fetching the first segment (the first few seconds of video). It comes from the origin through the CDN's miss path. That means network round trips, slow origin storage and queues. A smaller file only shortens the transfer part. So the real saving on misses is well below 20%.
 
 **How to prove it:**
 
@@ -2063,13 +2063,13 @@ Say you want 99.9% of *journeys* under the limit, with 40 independent calls. The
 
 > **Follow-up:** The CFO (finance chief) asks whether 4% slow journeys costs any money. What do you show?
 >
-> **Quick answer:** Compare journey speed with results, for slow and normal journeys: how many are given up, how many are tried again, and how many lead to complaint calls. If slow journeys are given up or end in a call more often, multiply by the cost per call and by lost payments. Then 4% becomes a money figure. The CFO can compare it with the cost of a backend-for-frontend.
+> **Quick answer:** Compare journey speed with results, for slow and normal journeys. Look at how many are given up, how many are tried again, and how many lead to complaint calls. Slow journeys may be given up or end in a call more often. If so, multiply by the cost per call and by lost payments. Then 4% becomes a money figure. The CFO can compare it with the cost of a backend-for-frontend.
 
 > 🔗 **Go deeper:** [Composite and dependency SLOs](#sre-slos/h-composite-and-dependency-slos) · [Q186. Latency SLOs versus regulatory impact tolerances](#perf-m04/h-q186-latency-slos-versus-regulatory-impact-tolerances)
 
 ### Q429. Synthetic probes in data centres certify a slow site
 
-> **Scenario.** A retail group's web agency gets a bonus when pages load in under 1 second, measured by synthetic probes (robot tests) every five minutes from cloud data centres on fast links with warm caches. The probes show 0.7 s everywhere. Real users in Latin America on mid-range phones see a p75 of 3.8 s. The agency says it has met the contract. What do the probes measure and miss, and how would you rewrite the speed terms?
+> **Scenario.** A retail group's web agency gets a bonus when pages load in under 1 second. This is measured by synthetic probes (robot tests) every five minutes. They run from cloud data centres on fast links with warm caches. The probes show 0.7 s everywhere. Real users in Latin America on mid-range phones see a p75 of 3.8 s. The agency says it has met the contract. What do the probes measure and miss, and how would you rewrite the speed terms?
 
 > **The idea:** A robot test on a fast network shows only the best case. Judge users' speed with data from real users.
 
@@ -2116,7 +2116,7 @@ Rewrite the performance section of the contract.
 1. **Pay based on real-user data.**
    - The main measure is the p75 from real users, for each market and device type.
    - Measure Largest Contentful Paint (time until the main content shows). Also measure Interaction to Next Paint (delay after a tap) and Cumulative Layout Shift (how much the page jumps).
-   - Web.dev's "good" limits are LCP within 2.5 s, INP of 200 ms or less and CLS of 0.1 or less, at the 75th percentile, split by mobile and desktop.
+   - Web.dev's "good" limits are LCP within 2.5 s, INP of 200 ms or less and CLS of 0.1 or less. They apply at the 75th percentile, split by mobile and desktop.
    - A 1-second "page load" for everyone is not a useful target.
 2. **Weight by business. Never average the whole world.** Each market's result counts by its share of revenue or traffic. Then a great North American number cannot hide a poor Latin American one.
 3. **Measure everyone, including people who leave.** The retailer's RUM must count visits that end before LCP (see Q426). The retailer owns and calculates the data, not the agency.
@@ -2275,7 +2275,7 @@ The fix:
 
 ### Q431. Spot nodes for checkout are evicted at peak
 
-> **Scenario.** A marketplace moved its checkout workers to spot capacity (cheap servers that can be taken back) on AKS, cutting their compute cost by about two-thirds. For three quiet months nothing went wrong. On the first big sale day, 40% of spot nodes were taken back within an hour, checkout p99 rose to 6 s, and failed orders cost more than a year of savings. The FinOps lead calls it bad luck. Was it, and which workloads belong on spot capacity?
+> **Scenario.** A marketplace moved its checkout workers to spot capacity (cheap servers that can be taken back) on AKS. This cut their compute cost by about two-thirds. For three quiet months nothing went wrong. On the first big sale day, 40% of spot nodes were taken back within an hour. Checkout p99 rose to 6 s, and failed orders cost more than a year of savings. The FinOps lead calls it bad luck. Was it, and which workloads belong on spot capacity?
 
 > **The idea:** Cheap spare capacity can be taken back when demand is high. That may be just when you need it.
 
@@ -2320,7 +2320,7 @@ Why losing 40% of nodes gave a 6-second p99, not a small slowdown:
 1. **Now: take checkout off spot.** Add a normal-priority node pool, and remove the spot toleration from the checkout deployment. AKS spot pools have the taint `kubernetes.azure.com/scalesetpriority=spot:NoSchedule`. Pods without the toleration (permission) cannot run there.
 2. **Size the normal baseline for peak plus the loss of one zone.** Buy it with reservations or a savings plan (a discount for committing in advance). This gets back part of the saving without the eviction risk.
 3. **If any spot stays on the checkout path, use it only as extra, never as the base.** The rule: normal capacity alone must handle peak demand at the target p99. Spot only adds spare room that you can lose in 30 seconds.
-4. **Use spot where interruption is cheap.** The test: can this work lose 100% of its spot nodes in 30 seconds, at the worst moment of the year, without a customer noticing?
+4. **Use spot where interruption is cheap.** Here is the test. Can this work lose 100% of its spot nodes in 30 seconds, at the worst moment of the year, without a customer noticing?
    - These pass: image conversion, preparing recommendations in advance, rebuilding the search index, CI build machines and load generators.
    - These fail: checkout, payment and reserving stock.
    - With node auto-provisioning (NAP, AKS creating nodes for you), give such work a `NodePool` that allows both types. Learn says NAP prefers spot when both are allowed, so it falls back to on-demand.
@@ -2564,7 +2564,7 @@ Also, a team with no platform skills may find that running the cluster costs as 
 
 ### Q434. Elastic pool savings assume peaks never coincide
 
-> **Scenario.** A bank merged 40 Azure SQL databases into one elastic pool and cut their cost 45%, because each database's average use was low. At month-end close, 30 of them peaked at the same time, the pool reached its limit, and settlement p99 rose from 200 ms to 2.4 s, putting a regulatory deadline at risk. The FinOps team points to the saving on the other 29 days. What assumption failed, and how should the bank decide which databases share a pool?
+> **Scenario.** A bank merged 40 Azure SQL databases into one elastic pool and cut their cost 45%, because each database's average use was low. At month-end close, 30 of them peaked at the same time and the pool reached its limit. Settlement p99 rose from 200 ms to 2.4 s, putting a regulatory deadline at risk. The FinOps team points to the saving on the other 29 days. What assumption failed, and how should the bank decide which databases share a pool?
 
 > **The idea:** A shared pool saves money if peaks happen at different times. Size it for the days when they happen together.
 
@@ -2645,7 +2645,7 @@ Above 100%, work waits in a queue inside the pool. So p99 does not rise gently. 
 
 ### Q435. A cheaper region adds 1.8 seconds to chatty checkout
 
-> **Scenario.** A retail group plans to move all brands to a region where compute costs 30% less but is 90 ms of round trip farther from most customers and from its payment provider. A trial shows checkout makes 20 calls one after another across that distance, so p99 rises 1.8 seconds and sales conversion falls 3%. The CFO says the VMs are the same and the saving is certain. How do you build the real business case, and what would need to change for the move to pay?
+> **Scenario.** A retail group plans to move all brands to a region where compute costs 30% less. That region is 90 ms of round trip farther from most customers and from its payment provider. A trial shows checkout makes 20 calls one after another across that distance. So p99 rises 1.8 seconds and sales conversion falls 3%. The CFO says the VMs are the same and the saving is certain. How do you build the real business case, and what would need to change for the move to pay?
 
 > **The idea:** Distance costs time on every call made one after another. That can lose more sales than cheaper servers save.
 
@@ -2720,7 +2720,7 @@ Check your own numbers. For most shops, compute is a much smaller share of reven
 
 ### Q436. Cost per request falls while cost per user rises
 
-> **Scenario.** A social media group's FinOps dashboard celebrates a 30% fall in cost per API request after a client update. The update split one feed call into four smaller calls, so requests per user tripled, cost per daily active user rose 20%, and mobile feed load time rose 400 ms. Every team's own measures improved. Why did the headline unit cost mislead, and which unit measures should the group use to judge cost and speed together?
+> **Scenario.** A social media group's FinOps dashboard celebrates a 30% fall in cost per API request after a client update. The update split one feed call into four smaller calls. So requests per user tripled, cost per daily active user rose 20%, and mobile feed load time rose 400 ms. Every team's own measures improved. Why did the headline unit cost mislead? Which unit measures should the group use to judge cost and speed together?
 
 > **The idea:** A cost per request can fall just because there are more requests. Measure cost per user or per completed journey.
 
@@ -2839,9 +2839,9 @@ The work was still useful. A shorter batch period means less risk of running int
 
 **2. Production architectural fix**
 
-1. **Aim at the peak period, not at total CPU.** Rank each idea by "MSUs removed from the peak four hours × price per MSU", not by total CPU seconds saved.
-2. **Move daytime batch and reports out of 10:00 to 14:00.** Statement runs, management reports and clean-up jobs that run at midday are the cheapest win: same work, different time.
-3. **Serve read-only questions somewhere else.** Balance, transaction history and statement lookups can come from a read copy in the cloud, fed by change data capture (a stream of database changes). Count the cost of the capture process, which runs on the mainframe. Make sure delay does not send reads back to the mainframe at peak.
+1. **Aim at the peak period, not at total CPU.** Rank each idea by "MSUs removed from the peak four hours × price per MSU". Do not rank by total CPU seconds saved.
+2. **Move daytime batch and reports out of 10:00 to 14:00.** Statement runs, management reports and clean-up jobs that run at midday are the cheapest win. It is the same work at a different time.
+3. **Serve read-only questions somewhere else.** Balance, transaction history and statement lookups can come from a read copy in the cloud. Change data capture (a stream of database changes) feeds it. Count the cost of the capture process, which runs on the mainframe. Make sure delay does not send reads back to the mainframe at peak.
 4. **Make each online transaction cheaper.** Remove long chains of cloud-to-mainframe calls (several calls for one customer action). Cache data that rarely changes off the mainframe. Tune the heaviest transactions.
 5. **Check for special processors.** Some kinds of work can run on specialty processors that do not count towards these software charges (check your contract and the supplier's documents).
 6. **Be careful with capping.** Defined capacity (soft capping) limits the R4HA by slowing work when the four-hour average goes over the limit. It limits the bill but slows online banking at peak. Use it only with a tested minimum service level.
@@ -2867,7 +2867,7 @@ MSU (illustrative)
 | Soft capping | Limits the bill directly | Slower online banking at peak |
 | Consumption-based contract | Batch savings count | Different risks. Must be negotiated |
 
-**Where this stops working:** once you cut the peak period to the level of other periods, a new peak appears somewhere else (month-end, payday, or the night batch itself). Then you must work on that period. Under consumption-based pricing, the whole ranking changes to total MSUs.
+**Where this stops working:** you may cut the peak period to the level of other periods. Then a new peak appears somewhere else (month-end, payday, or the night batch itself). Then you must work on that period. Under consumption-based pricing, the whole ranking changes to total MSUs.
 
 **Edge cases and exceptions:**
 
@@ -2893,7 +2893,7 @@ MSU (illustrative)
 
 **In plain English:** an automatic cost control was told to stop adding servers once spending went over the forecast. On the busiest shopping day of the year, spending went up because customers were buying. The control stopped adding servers, and checkout was very slow for three hours. It saved a little money and lost many sales.
 
-**The everyday analogy:** a supermarket manager tells the till supervisor: "If wages go over 110% of the weekly forecast, close tills." On Christmas Eve the shop fills up and extra staff are called in. By mid-morning wages pass 110%. The supervisor closes half the tills while the queues reach the car park.
+**The everyday analogy:** a supermarket manager gives the till supervisor a rule. "If wages go over 110% of the weekly forecast, close tills." On Christmas Eve the shop fills up and extra staff are called in. By mid-morning wages pass 110%. The supervisor closes half the tills while the queues reach the car park.
 
 Where the analogy fails: a supervisor would look up and see the queue. The automation only saw a spending number, and that number was hours old.
 
@@ -2958,13 +2958,13 @@ Also, a real runaway on the money path (a flood of retries that keeps adding ser
 
 > **Follow-up:** FinOps asks: without a cost limit, what stops a bug from scaling checkout to 10,000 pods?
 >
-> **Quick answer:** An engineering limit from the capacity plan (maximum replicas and node pool limits), an alert when pods per order look unusual, and an on-call owner who can step in. This stops runaway scaling without limiting real demand.
+> **Quick answer:** Set an engineering limit from the capacity plan (maximum replicas and node pool limits). Add an alert when pods per order look unusual, and an on-call owner who can step in. This stops runaway scaling without limiting real demand.
 
 > 🔗 **Go deeper:** [Budgets, forecasts and anomaly alerts](#ea-finops/h-budgets-forecasts-and-anomaly-alerts) · [Q161. Peak compute that regions could not supply](#perf-m04/h-q161-peak-compute-that-regions-could-not-supply)
 
 > **Mini-challenge:** *(Enterprise Architect)* A bank's mainframe software bill follows the monthly peak of the rolling four-hour average (R4HA). The peak is 10:00 to 14:00 at 1,000 MSU. The next busiest four hours, 15:00 to 19:00, average 900 MSU (illustrative). The board can pay for one plan.
 > - Plan A moves the night batch, 40% of all mainframe CPU, to Azure.
-> - Plan B answers 60% of daytime balance questions, worth 250 MSU in the peak period, from a read copy in the cloud fed by change data capture.
+> - Plan B answers 60% of daytime balance questions from a read copy in the cloud, fed by change data capture. This is worth 250 MSU in the peak period.
 >
 > Which do you fund, and what saving do you promise?
 
@@ -3093,7 +3093,7 @@ COMMIT;
 
 ### Q440. Asynchronous stock decrement oversells a flash sale
 
-> **Scenario.** To make checkout faster, a marketplace moved its stock reduction to a queue processed after the order is confirmed. Checkout p99 fell from 600 ms to 90 ms. In the next flash sale, the queue fell 40 seconds behind, and 3% of orders were for stock that no longer existed, each needing a refund and an apology. The team wants to keep the speed and add more queue consumers. Why will that not fix it, and where would you put the check?
+> **Scenario.** To make checkout faster, a marketplace moved its stock reduction to a queue. The queue is processed after the order is confirmed. Checkout p99 fell from 600 ms to 90 ms. In the next flash sale, the queue fell 40 seconds behind. 3% of orders were for stock that no longer existed, each needing a refund and an apology. The team wants to keep the speed and add more queue consumers. Why will that not fix it, and where would you put the check?
 
 > **The idea:** If stock is reduced after the order is confirmed, overselling can only be found later. Check before you promise.
 
@@ -3322,7 +3322,7 @@ Limit changes are rare compared with payment approvals. So even 80 ms on a limit
 | Wait for both regions before saving | Strongest order | Delay on every change. Availability suffers if the regions cannot talk |
 | Business merge rule | No delay | Only works where the business rule is completely clear |
 
-**Where this stops working:** one home per card fails if limit changes must work from both sides while the regions cannot talk (for example, a freeze that a regulator requires at once). Then both regions accept writes.
+**Where this stops working:** limit changes may need to work from both sides while the regions cannot talk. An example is a freeze that a regulator requires at once. Then one home per card fails, and both regions accept writes.
 
 The safe merge rule ("freeze and reduction win") keeps things correct. So it must be written clearly and tested.
 
@@ -3643,7 +3643,7 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Today: hold, do not reject.** When a consumer gets a cancellation for an order it has not seen, it puts it in a short "waiting for the order" store. It tries again when the order arrives, or after a time limit. Stuck refunds clear without rolling back the change.
+1. **Today: hold, do not reject.** A consumer may get a cancellation for an order it has not seen. It then puts it in a short "waiting for the order" store. It tries again when the order arrives, or after a time limit. Stuck refunds clear without rolling back the change.
 2. **Use the order as the key.** Producers set the partition key to `orderId`. All events for one order go to one partition, in order. With millions of orders, the hash spreads them evenly over all 32 partitions, so you **keep the eight times throughput**.
 3. **Switch over carefully, because changing the key mapping breaks order for events in progress.**
    - Learn warns that when you change the partition count, the mapping from key to partition changes. The same is true when you start adding keys to an existing stream.
@@ -3684,7 +3684,7 @@ flowchart LR
 > 🔗 **Go deeper:** [Q261. Per-card ordering caps fraud stream parallelism](#perf-m06/h-q261-per-card-ordering-caps-fraud-stream-parallelism) · [Ordering and the exactly-once myth](#services-messaging/h-ordering-and-the-exactly-once-myth) · [Idempotent consumers: the inbox](#services-resilience/h-idempotent-consumers-the-inbox)
 
 > **Mini-challenge:** *(Solution Architect)* A marketplace sells 10,000 games consoles in a flash sale, with about 3,000 order attempts a second at the start (illustrative).
-> - Design A reduces a Redis counter with an atomic (all-or-nothing) `DECR`, confirms the order if the result is zero or more, and updates the database from a queue.
+> - Design A reduces a Redis counter with an atomic (all-or-nothing) `DECR`. It confirms the order if the result is zero or more, and updates the database from a queue.
 > - Design B runs a conditional `UPDATE` on one Azure SQL stock row, and holds its lock for about 2 ms (illustrative).
 >
 > Which would you release, and what would you change first?
@@ -3717,7 +3717,7 @@ Release B with buckets:
 
 ### Q447. One million likes a second that need not be writes
 
-> **Scenario.** An interviewer says a social network expects one million likes a second during a global sports final, and asks how you would scale the database to take one million writes a second. Like counts shown to users may be a few seconds old, and each user only needs to see their own like at once. What hidden assumption is in the question, and how would you design the path so the database sees only a small part of those writes?
+> **Scenario.** An interviewer says a social network expects one million likes a second during a global sports final. They ask how you would scale the database to take one million writes a second. Like counts shown to users may be a few seconds old. Each user only needs to see their own like at once. What hidden assumption is in the question? How would you design the path so the database sees only a small part of those writes?
 
 > **The idea:** Recording an action and writing to the database don't have to be the same step. Collect likes first, then write totals.
 
@@ -3773,7 +3773,7 @@ There is also a hot-key trap (one key that gets too much traffic). One viral cli
    - Every second it sends one `(postId, delta)` for each post it saw.
    - A second, smaller stage, keyed by `postId`, adds these part-totals and writes **one counter increase per post per time window**.
    - A viral post costs one write per window, however many likes it gets.
-4. **Save the like records in batches.** A separate consumer writes them, safe to repeat by `eventId`, into the store that later answers "who liked this" and "did I like this".
+4. **Save the like records in batches.** A separate consumer writes them into the store that later answers "who liked this" and "did I like this". The writes are safe to repeat, by `eventId`.
 5. **Serve counts from a cache.** Reads use the cached counter, updated every window. The fact that "a few seconds old" is acceptable makes all of this possible.
 6. **Guardrail.** Load-test at the expected traffic of the final, with the real uneven spread (one post with 30%). Alert on the counting job's delay in seconds, which is now how old the number users see is.
 
@@ -3786,7 +3786,7 @@ There is also a hot-key trap (one key that gets too much traffic). One viral cli
 | App shows the like at once, plus cache | Your own like appears instantly | Rarely, a like disappears if saving fails after the screen showed it |
 | Bulk writes of like records | Cheap, safe history | Records can be searched a few seconds later |
 
-**Where this stops working:** the product may start to sell something based on likes, such as "the 1,000,000th like wins a prize", or pay creators per like with audits. Then the count is money. You need exact counts without duplicates, checked against the like records, not estimates for each time window.
+**Where this stops working:** the product may start to sell something based on likes. An example is "the 1,000,000th like wins a prize". Or it may pay creators per like with audits. Then the count is money. You need exact counts without duplicates, checked against the like records, not estimates for each time window.
 
 **Edge cases and exceptions:**
 
@@ -3804,7 +3804,7 @@ There is also a hot-key trap (one key that gets too much traffic). One viral cli
 
 ### Q448. Zero data loss and 5 ms writes across 900 kilometres
 
-> **Scenario.** A bank's requirement says every payment write must be stored in two data centres 900 km apart before it is confirmed, with write p99 of 5 ms. A supplier says its replication product can do it. Using the speed of light in fibre, show why the requirement as written cannot be met. Which of the two numbers would you negotiate, and how would you do it without weakening the bank's recovery promise?
+> **Scenario.** A bank has a requirement for every payment write. It must be stored in two data centres 900 km apart before it is confirmed, with write p99 of 5 ms. A supplier says its replication product can do it. Using the speed of light in fibre, show why the requirement as written cannot be met. Which of the two numbers would you negotiate? How would you do it without weakening the bank's recovery promise?
 
 > **The idea:** Distance sets a lowest delay that no product can beat. Change the distance or the promise.
 
@@ -3850,8 +3850,8 @@ So a write that waits for a site 900 km away cannot have a p99 of 5 ms. It canno
    - **Do work at the same time.** Run fraud scoring, limit checks and notification preparation while the commit is being copied, not after.
    - **Commit once per payment.** Put all of a payment's writes in one transaction, so you pay the round trip once, not for every row.
    - **Use group commit for throughput** (commit many together). The delay does not fall, but throughput stays high. By Little's law, 5,000 payments a second (illustrative) at 15 ms is only 75 in progress.
-3. **Add a nearby copy for fast local failover.** Learn says Azure availability zones are usually within 100 km and aim for a round trip between zones under about 2 ms. Storage copied between zones before confirming, in the main region, gives fast failover when one site fails. The 900 km copy covers a disaster for the whole region.
-4. **If X really is 5 ms, state the trade openly.** The option is then: a second site within about 300 km of fibre that is updated before confirming, plus a third site at 900 km updated in the background.
+3. **Add a nearby copy for fast local failover.** Learn says Azure availability zones are usually within 100 km. They aim for a round trip between zones under about 2 ms. In the main region, copy storage between zones before confirming. This gives fast failover when one site fails. The 900 km copy covers a disaster for the whole region.
+4. **If X really is 5 ms, state the trade openly.** The option is then a second site within about 300 km of fibre, updated before confirming. Add a third site at 900 km, updated in the background.
    - This keeps RPO 0 when one site fails.
    - Data can be lost when both nearby sites fail together.
    - This is a **weaker promise**. Only the bank's risk committee can accept it, in writing.
@@ -3975,7 +3975,7 @@ Run a fair test in four steps:
 
 ### Q450. Pilot proves the cloud is slower than the mainframe
 
-> **Scenario.** A bank's CIO tells the board that the cloud is slower than the mainframe: a trial balance check took 2 ms in CICS and 60 ms on Azure. The cloud version passes an API gateway, three microservices and ExpressRoute back to the mainframe for the balance itself, while the CICS transaction runs in memory next to its data. What did the trial really measure, and how would you set up a fair comparison for the board?
+> **Scenario.** A bank's CIO tells the board that the cloud is slower than the mainframe. A trial balance check took 2 ms in CICS and 60 ms on Azure. The cloud version passes an API gateway, three microservices and ExpressRoute back to the mainframe for the balance itself. The CICS transaction runs in memory next to its data. What did the trial really measure, and how would you set up a fair comparison for the board?
 
 > **The idea:** Two timings can start and end at different points. Compare the same journey, with data in the same place.
 
@@ -4030,10 +4030,10 @@ sequenceDiagram
 
 **Give the board a fair comparison** on four points, all measured between the same start and end:
 
-1. **Same start and end, same journey.** Measure from the edge of the customer channel to the response, for both today's mainframe path and the cloud path, at p50, p99 and peak load. Then compare each with the **customer's time budget**. A balance screen that answers within, say, 300 ms (illustrative) is fine whether it takes 40 or 60.
-2. **Data in the same place.** A fair cloud design keeps a read copy of balances in Azure, fed from the mainframe by change data capture, and answers balance questions from it in a few milliseconds. Writes stay on the mainframe. Test that design, not the round trip.
+1. **Same start and end, same journey.** Measure from the edge of the customer channel to the response. Do this for both today's mainframe path and the cloud path, at p50, p99 and peak load. Then compare each with the **customer's time budget**. Say a balance screen should answer within 300 ms (illustrative). Then it is fine whether it takes 40 or 60.
+2. **Data in the same place.** A fair cloud design keeps a read copy of balances in Azure. Change data capture feeds it from the mainframe. It answers balance questions in a few milliseconds. Writes stay on the mainframe. Test that design, not the round trip.
 3. **Cost per transaction.** Each balance question answered in the cloud uses no mainframe CPU. Show the board cost per million questions on each path, including the mainframe capacity set free.
-4. **Change and resilience.** How long a change takes, scaling for salary-day peaks, recovery time and how much fails when something breaks are all part of "performance" for a board.
+4. **Change and resilience.** To a board, "performance" covers more than speed. It includes how long a change takes, scaling for salary-day peaks, recovery time and how much fails when something breaks.
 
 **Make the test path faster anyway:**
 
@@ -4072,7 +4072,7 @@ sequenceDiagram
 
 ### Q451. Running checkout at the edge to save 80 ms
 
-> **Scenario.** A retail group's innovation team suggests moving checkout logic to edge compute in 100 CDN locations, claiming it will save 80 ms of round trip for every shopper. But checkout must hold stock and authorise payment against a stock store and ledger that are in one region. Before the steering group approves the money, which assumption should you question, how would you estimate the real effect on delay? Which parts of shopping would really gain from the edge?
+> **Scenario.** A retail group's innovation team suggests moving checkout logic to edge compute in 100 CDN locations. It claims this will save 80 ms of round trip for every shopper. But checkout must hold stock and authorise payment. The stock store and ledger it needs are in one region. Before the steering group approves the money, which assumption should you question? How would you estimate the real effect on delay? Which parts of shopping would really gain from the edge?
 
 > **The idea:** Running code close to the user doesn't move the data. If the data stays far away, the trip remains.
 
@@ -4130,7 +4130,7 @@ The plan misses two more things:
 **Company-wide actions:**
 
 - The steering group approves the edge budget against estimated savings for each step of the journey, using real user data.
-- Success is measured by checkout p75 and p99 by country, conversion rate (share of visitors who buy) by market, and the share of traffic kept off the origin.
+- Measure success by checkout p75 and p99 by country, and conversion rate (share of visitors who buy) by market. Also measure the share of traffic kept off the origin.
 - The platform team owns the edge runtime. Product teams use it through a reviewed pattern.
 
 **3. Key trade-offs**
@@ -4177,7 +4177,7 @@ Where the analogy fails: in software, faster code also needs fewer servers. So t
 
 **The trap:** you apply a speed test for calculation to a request that is mostly waiting.
 
-**Amdahl's law:** if a fraction `p` of the time is made `s` times faster, the new time is `(1 − p) + p ÷ s` of the old time.
+**Amdahl's law:** say a fraction `p` of the time is made `s` times faster. Then the new time is `(1 − p) + p ÷ s` of the old time.
 
 - With `p` = 0.15 and `s` = 10: 0.85 + 0.015 = **0.865**. The request takes 86.5% of its old time. That is a gain of **1.16 times**, or 13.5% less delay.
 - Even a language that is infinitely fast gives 0.85. The most you can gain is **1.18 times**.
@@ -4210,7 +4210,7 @@ Spend the same effort on the waiting, starting with the biggest expected gain:
 2. **Get more cache hits and prepare results in advance.** Build most users' feeds in advance when posts are written (fan-out on write). Build them at read time only for accounts with very many followers. Cache candidate lists and features for a short time.
 3. **Control the slowest of many calls.** With 20 candidate calls in parallel, the request waits for the slowest. For the slowest sources, use hedged requests (send a second copy and use the first answer). Use timeouts that return partial results, and a time budget for each source.
 4. **Fetch less.** Ask storage only for the fields that ranking needs. Fetch candidate lists in pages.
-5. **Rewrite only the busy calculation part, if the profile supports it.** If ranking is most of the 15% and most of the servers' CPU, rewrite only that part, with the same interface. That needs a few engineers for a few quarters (illustrative), not 30 for two years.
+5. **Rewrite only the busy calculation part, if the profile supports it.** Ranking may be most of the 15% and most of the servers' CPU. Then rewrite only that part, with the same interface. That needs a few engineers for a few quarters (illustrative), not 30 for two years.
 
 **Company-wide actions:**
 
@@ -4233,7 +4233,7 @@ At `p` = 0.6, a tenfold faster core gives 0.4 + 0.06 = 0.46, more than twice as 
 
 **Edge cases and exceptions:**
 
-- **Slowest requests against the average.** Using Amdahl on the average time can make the gain for slow requests look too small, if the slow ones use the most CPU (users who follow very many accounts). Do the sum on the profile of the p99 request itself.
+- **Slowest requests against the average.** The slow requests may use the most CPU (users who follow very many accounts). Then using Amdahl on the average time can make their gain look too small. Do the sum on the profile of the p99 request itself.
 - **The rewrite stops the product.** Two years with no new features has its own cost. Include it in the business case.
 - **Running in parallel adds load.** It sends the same work to the databases behind faster, and raises their peak. Check they have spare room before you release.
 
@@ -4247,7 +4247,7 @@ At `p` = 0.6, a tenfold faster core gives 0.4 + 0.06 = 0.46, more than twice as 
 
 ### Q453. Triple headroom everywhere after a peak-day outage
 
-> **Scenario.** After a two-hour outage on a peak day, a large group's board orders every most important service in banking, retail and media to run with three times its forecast peak capacity, adding a large share to the cloud bill. The review found that the outage began with a retry storm (too many retries) against one shared configuration service that already had too much capacity. What hidden assumption is the board making, and how would you redirect the money to things that would have stopped the outage?
+> **Scenario.** A large group had a two-hour outage on a peak day. Its board then ordered three times forecast peak capacity for every most important service in banking, retail and media. This adds a large share to the cloud bill. The review found that the outage began with a retry storm (too many retries). It hit one shared configuration service that already had too much capacity. What hidden assumption is the board making? How would you redirect the money to things that would have stopped the outage?
 
 > **The idea:** More capacity can't stop a loop where retries create more load. Find the cause of the outage first.
 
@@ -4298,7 +4298,7 @@ flowchart LR
 3. **Protect shared services.** Make the settings service reject extra load (load shedding): a limit for each caller, a `429` reply with `Retry-After`, and priority for critical callers. Circuit breakers (which stop calls to a failing service for a while) in callers stop them from hitting it again and again.
 4. **Prove it by causing faults on purpose (chaos testing).** Every three months, hold practice days that add delay and errors to shared services (with Chaos Studio or similar). Measure the **retry amplification ratio** (calls to the shared service divided by user requests) and how far the failure spreads.
 
-**Choose spare capacity sensibly; do not remove it.** Set each service's capacity from a model: forecast peak, plus room for losing one zone, plus a margin (illustrative: 25 to 40%), with autoscaling for bursts.
+**Choose spare capacity sensibly; do not remove it.** Set each service's capacity from a model. Use forecast peak, plus room for losing one zone, plus a margin (illustrative: 25 to 40%). Add autoscaling for bursts.
 
 **Company-wide actions:**
 

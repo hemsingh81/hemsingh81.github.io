@@ -21,11 +21,11 @@ After reading this page, you'll be able to:
 
 Tier 1 checked that you know what each Azure service is for. Tier 2 checked that you can choose between two services and explain what you gain and lose. Tier 3 checks something bigger.
 
-**Can you join eight services into one system that survives its worst day?** Can you also say what it costs, what it cannot do and how you would move to it without an outage?
+**Can you join eight services into one system that survives its worst day?** Can you also say what it costs and what it cannot do? And can you say how you would move to it without an outage?
 
 These 18 questions (Q39 to Q56) are the ones asked in a final interview round. The roles are principal Azure architect, cloud solutions lead or staff platform engineer. Each question is a real situation.
 
-No single answer is right, but some answers are clearly better. The difference is rarely how well you know the products. It is **judgement**: which service you did not choose, which limit you checked first, which retirement date you planned for, and how you would know that the design was failing.
+No single answer is right, but some answers are clearly better. The difference is rarely how well you know the products. It is **judgement**. Which service did you not choose? Which limit did you check first? Which retirement date did you plan for? How would you know that the design was failing?
 
 Every answer uses **HorizonCloud**, the UK and EU company from this track. It runs three products: **Horizon Shop** (online shop), **Horizon Learn** (video learning) and **Horizon Insights** (data analysis plus an AI assistant). Production runs in UK South (`-prod-uks`) and West Europe (`-prod-weu`). Every £ figure is illustrative (an example only).
 
@@ -98,7 +98,7 @@ Each question below has a **Short answer** and a **Full answer** with HorizonClo
 - **Container Apps** (or AKS, if you already run it) scales the stateless layer (servers that keep no data) by the number of requests at the same time.
 - **Service Bus Premium** turns the sudden burst of checkouts into a steady queue for payment and order handling.
 
-Split the data layer by how it is used: **Cosmos DB** for shopping carts (many writes, looked up by key), and **Azure SQL Hyperscale** for orders and stock (transactions), with named replicas for reads. Then scale up in advance, load test at 25×, and protect the busiest path with a queue, rate limits and a "graceful degradation" switch (turn off extras to keep the main function).
+Split the data layer by how it is used. Use **Cosmos DB** for shopping carts (many writes, looked up by key). Use **Azure SQL Hyperscale** for orders and stock (transactions), with named replicas for reads. Then scale up in advance and load test at 25×. Protect the busiest path with a queue, rate limits and a "graceful degradation" switch (turn off extras to keep the main function).
 
 **Full answer:**
 
@@ -364,7 +364,7 @@ az graph query -q "resources
 
 **Answer:** Public network access was turned off, so the design is working. The fix is not to open it again. Developers reach data through the VPN or Bastion into the network, or use a development subscription with looser rules.
 
-If they need to see blobs in the portal, use the portal's private access route or a jump host (a safe VM inside the network), not a firewall exception.
+If they need to see blobs in the portal, use the portal's private access route or a jump host. A jump host is a safe VM inside the network. Do not use a firewall exception.
 
 **Interviewer follow-up:** *How do you prove to the auditor that nothing is public?*
 
@@ -605,7 +605,7 @@ resource st 'Microsoft.Storage/storageAccounts@2024-01-01' = {
 - They remember that **user-delegation SAS** (signed with a key that Entra issues) still lets browsers upload straight to Blob Storage without an account key.
 
 **Red flags:**
-- "We put all the secrets in Key Vault, so we are done." The vault holds them, but they still exist, can still leak through logs and still need rotation.
+- "We put all the secrets in Key Vault, so we are done." The vault holds them, but they still exist. They can still leak through logs and still need rotation.
 - One managed identity shared by every app. If it is stolen, the whole company setup is affected (blast radius).
 - Turning off shared key access on a Friday, on a storage account where a service still uses keys.
 
@@ -982,7 +982,7 @@ Both cost more later. I would offer to buy the commitments early (they are safe 
 - **refactor** (rewrite) later;
 - **retire** what nobody uses.
 
-Build the **landing zone** (the standard Azure setup) before wave 1. Move in waves (groups) of systems that depend on each other, low risk first: simple web apps, then databases with online migration, then batch jobs, then the hard rest.
+Build the **landing zone** (the standard Azure setup) before wave 1. Move in waves (groups) of systems that depend on each other, low risk first. Start with simple web apps, then databases with online migration, then batch jobs, then the hard rest.
 
 Each wave has a practice run, a switch time, a way back and a week of extra support (hypercare). Because of the deadline, be practical: use managed services where the change is small, move the rest as VMs, and improve them after leaving.
 
@@ -1030,7 +1030,7 @@ Remember that **new subnets have no default outbound access** since 2026-03-31. 
 
 **Wave 2, databases.** Online migration with the Azure Database Migration Service (or log replay into Managed Instance) means downtime only during the switch. The next-gen General Purpose tier of Managed Instance uses Elastic SAN storage.
 
-Practise twice. On the night: stop writes, wait for the copy to catch up, change the connection strings, and keep the old database read-only for a week as the way back.
+Practise twice. On the night, stop writes and wait for the copy to catch up. Then change the connection strings. Keep the old database read-only for a week as the way back.
 
 ```mermaid
 flowchart TB
@@ -1198,7 +1198,7 @@ The permission filter still applies to each query. I would start with plain hybr
 
 Choose **Azure Databricks** if the centre of the work is heavy Spark engineering (large data processing), ML at large scale or data across several clouds. Using "both" is valid only with **one copy of the data** and one owner of the catalog, not two platforms side by side.
 
-That is HorizonCloud's real answer ([Chapter 8](#azs-ai-data)): **Fabric for the BI (reports) of Horizon Insights** and **Databricks for the recommendations team of Horizon Learn**, joined by **metadata mirroring** (sharing table descriptions, not copying data).
+That is HorizonCloud's real answer ([Chapter 8](#azs-ai-data)). Use **Fabric for the BI (reports) of Horizon Insights** and **Databricks for the recommendations team of Horizon Learn**. They are joined by **metadata mirroring** (sharing table descriptions, not copying data).
 
 **Full answer:**
 
@@ -1310,7 +1310,7 @@ timeline
   2028-09-30 : Basic, Standard and Premium retire
 ```
 
-**Step 1, make a list with a purpose.** For each cache, Rasika's team records the tier, size, clustering, persistence (saving to disk), geo-replication, modules used (RediSearch, RedisJSON) and client libraries. The most important question is: **can the data be built again?**
+**Step 1, make a list with a purpose.** For each cache, Rasika's team records the tier, size, clustering and persistence (saving to disk). They also record geo-replication, modules used (RediSearch, RedisJSON) and client libraries. The most important question is: **can the data be built again?**
 
 | Cache | Holds | Rebuildable? | Migration approach |
 |---|---|---|---|
@@ -1673,7 +1673,7 @@ Data collection rule transformations remove health check noise before the data i
 **What great candidates add:**
 - They define **"done" for a new service** as a checklist in the platform template. So the baseline is there by default, and is not something found later in a review.
 - They mention **Azure SRE Agent** (GA since March 2026) to help sort problems using these signals. They add that it only helps if the telemetry is good first.
-- They also check the health of the baseline: the percentage of services with SLOs, false alerts per team per week, and the time from an alert until someone accepts it.
+- They also check the health of the baseline. This means the percentage of services with SLOs and false alerts per team per week. It also means the time from an alert until someone accepts it.
 
 **Red flags:**
 - "Every team picks its own tools." You get thirty services, thirty dashboards and no trace from start to end.
@@ -2085,7 +2085,7 @@ module paySub 'br/public:avm/ptn/lz/sub-vending:0.4.0' = {
 **Current tools.** The classic ALZ-Bicep repository is deprecated and is archived on 2027-02-16. The AVM-based accelerators are the defaults for both Bicep and Terraform. If HorizonCloud uses Terraform, note that AzureRM 5.x (GA July 2026) no longer registers resource providers automatically. So the vending module must register them.
 
 **What great candidates add:**
-- They treat the landing zone as a **product with a promise (SLA)**: a new subscription in one day, with a written request form and a named platform owner (Rasika).
+- They treat the landing zone as a **product with a promise (SLA)**. It gives a new subscription in one day, with a written request form and a named platform owner (Rasika).
 - They plan **day 2** (running it after setup): policy exemptions with end dates, a monthly compliance review, and the observability baseline from Q52 applied automatically.
 - They keep **dev** in the same hierarchy with lighter policies, so developers do not need the sandbox for everything. But test data that looks like card data is banned there.
 

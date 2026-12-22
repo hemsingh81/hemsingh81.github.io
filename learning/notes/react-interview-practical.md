@@ -26,7 +26,7 @@ The other parts of the React interview bank test what you *know*. This one tests
 
 Each one gives a short answer first, then more depth, then the follow-ups that interviewers really ask.
 
-> **Aha!** In a live round, nobody expects perfect code. They expect you to **say out loud** your good decisions, in this order: the state shape first, then the normal path, then races (answers arriving in the wrong order), errors and accessibility.
+> **Aha!** In a live round, nobody expects perfect code. They expect you to **say out loud** your good decisions, in this order. The state shape comes first. Then the normal path. Then races (answers arriving in the wrong order), errors and accessibility.
 
 ## How frontend interview loops run
 
@@ -59,7 +59,7 @@ flowchart LR
 
 - **Ask about the environment first.** "Can I use TanStack Query, or should I write the fetch myself?" Both answers are fine. Not asking is not.
 - **Write the types before the JSX.** A discriminated union for state shows the interviewer that you thought about impossible states before they ask.
-- **Say what you are skipping.** "I will write the styles directly for now and come back to keyboard support." Skipping on purpose shows that you set priorities, not that you do not know.
+- **Say what you are skipping.** "I will write the styles directly for now and come back to keyboard support." Skipping on purpose shows that you set priorities. It does not show that you do not know.
 
 **Red flags that interviewers listen for:**
 
@@ -169,7 +169,7 @@ export function CreatorSearch() {
 **What great candidates add:**
 - **Two layers of safety:** cancelling saves network data, and the search label makes sure the result is correct.
 - **Store nothing that you can calculate.** "Loading" and "too short" are calculated during render.
-- **The production version** is a few lines of TanStack Query: `queryKey: ["creators", "search", query]`, `queryFn: ({ signal }) => search(query, signal)`, `enabled: query.length >= 2` and `placeholderData: keepPreviousData`. The cache key *is* the fix for the race ([Chapter 8](#react-server-state)).
+- **The production version** is a few lines of TanStack Query. Use `queryKey: ["creators", "search", query]`, `queryFn: ({ signal }) => search(query, signal)`, `enabled: query.length >= 2` and `placeholderData: keepPreviousData`. The cache key *is* the fix for the race ([Chapter 8](#react-server-state)).
 
 **Follow-up:** *Why not use `useDeferredValue` instead of a debounce?*
 
@@ -371,7 +371,7 @@ flowchart TB
 
 **Hint:** The browser can lay out about 30 visible rows cheaply. What happens to the other 9,970?
 
-**Short answer:** Virtualise: draw only the rows on screen (and a few around them), inside a spacer as tall as the full list, and place each visible row by its exact position. TanStack Virtual does the maths.
+**Short answer:** Virtualise. Draw only the rows on screen (and a few around them), inside a spacer as tall as the full list. Place each visible row by its exact position. TanStack Virtual does the maths.
 
 **Solution:**
 
@@ -578,7 +578,7 @@ On the server, a like means "this user is in the set of likers", not "add one to
 
 **The task:** *"Build the 'Report comment' pop-up window. People who use a keyboard or a screen reader must be able to use it fully."*
 
-**Hint:** List what must happen when it opens (focus moves in, the page behind is inactive, Escape works) and when it closes (focus returns to the button that opened it).
+**Hint:** List what must happen when it opens. Focus moves in, the page behind is inactive, and Escape works. Then list what happens when it closes. Focus returns to the button that opened it.
 
 **Short answer:** Draw it into `document.body` with a portal, and use `role="dialog"`, `aria-modal="true"` and `aria-labelledby`. On open:
 
@@ -1172,7 +1172,7 @@ export function Checkout({ checkoutId, lines, holdExpiresAt }: CheckoutProps) {
 
 These six cases start with a symptom, as real bugs do. Follow the same steps each time, from symptom to a guard that stops it coming back.
 
-Use the same method every time, and say it out loud: **symptom → guess → evidence → root cause → fix → guard** (a test or a lint rule, so it cannot come back).
+Use the same method every time, and say it out loud. The method is **symptom → guess → evidence → root cause → fix → guard**. The guard is a test or a lint rule, so the bug cannot come back.
 
 ### Scenario 1 · The effect that never stops
 
@@ -1462,7 +1462,7 @@ type ChatEvent =
 
 The store keeps a ring buffer (a fixed-size list that drops the oldest) of 300 messages. Each update publishes a new array that never changes, as the snapshot. The text in the message box stays local state.
 
-**4 · Interfaces.** Get a short-lived ticket with the session cookie, and send it in the first message of the socket, not in the URL, so it never appears in logs. Events carry a `seq` (sequence number).
+**4 · Interfaces.** Get a short-lived ticket with the session cookie. Send it in the first message of the socket, not in the URL, so it never appears in logs. Events carry a `seq` (sequence number).
 
 Sending is a `POST` with a `clientMessageId`, so a retry never posts twice. After reconnecting, continue after the last `seq`, or jump to live.
 
@@ -1472,7 +1472,7 @@ Sending is a `POST` with a `clientMessageId`, so a retry never posts twice. Afte
 
 **7 · Security.** Text only, never `dangerouslySetInnerHTML`. Links must be on an `https:` allowlist, with `rel="ugc noopener noreferrer"`. Slow mode in the browser is only for the user's comfort; the server enforces the limits.
 
-**8 · Observability.** Send these to Application Insights as custom events (a sample of them): messages drawn per second, time for each update, long tasks, INP of the message box, reconnects and socket errors.
+**8 · Observability.** Send these to Application Insights as custom events (a sample of them). Send messages drawn per second, time for each update and long tasks. Also send INP of the message box, reconnects and socket errors.
 
 **Follow-up:** *Why not call `setMessages` for every socket event?*
 
@@ -1480,7 +1480,7 @@ Sending is a `POST` with a `clientMessageId`, so a retry never posts twice. Afte
 
 **Follow-up:** *Savita loses signal for 30 seconds. What does she see, and what happens on reconnect?*
 
-**Answer:** A "Reconnecting…" message over a chat that she can still read, with her waiting messages marked "Not sent, tap to retry". Reconnect with exponential backoff (wait longer each time) **and jitter** (a random extra wait), so two million browsers do not return in the same second ([System Design, Chapter 8](#sd-resilience)).
+**Answer:** She sees a "Reconnecting…" message over a chat that she can still read. Her waiting messages are marked "Not sent, tap to retry". Reconnect with exponential backoff (wait longer each time) **and jitter** (a random extra wait). Then two million browsers do not return in the same second ([System Design, Chapter 8](#sd-resilience)).
 
 Then continue from the last `seq`, or skip to live.
 
@@ -1562,7 +1562,7 @@ Then fix the cause with Tanvi: an endpoint with totals calculated in advance.
 
 ### Round 3 · A news feed with infinite scroll
 
-**The task:** *"Design PulseStream's home feed on the web: video and image posts mixed, endless scrolling, likes and comments, fast on mid-range phones."* (How the backend sends and ranks posts is in [the news feed case study](#sd-case-news-feed).)
+**The task:** *"Design PulseStream's home feed on the web. It has video and image posts mixed, endless scrolling, likes and comments. It must be fast on mid-range phones."* (How the backend sends and ranks posts is in [the news feed case study](#sd-case-news-feed).)
 
 **Short answer:**
 
@@ -1572,7 +1572,7 @@ Then fix the cause with Tanvi: an endpoint with totals calculated in advance.
 - Let one viewport observer decide which single video plays automatically.
 - Show a small "new posts" button instead of adding content above the reader.
 
-**1 · Requirements.** Pages of 20 posts, one muted video playing automatically at a time when half visible, optimistic likes, a "12 new posts" button, scroll position restored on Back, and LCP under 2.5 seconds on 4G. No automatic video for users with data saver or reduced motion.
+**1 · Requirements.** Show pages of 20 posts. Play one muted video automatically at a time, when half visible. Use optimistic likes and a "12 new posts" button. Restore the scroll position on Back. Keep LCP under 2.5 seconds on 4G. No automatic video for users with data saver or reduced motion.
 
 **2 · Architecture.**
 

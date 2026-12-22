@@ -732,7 +732,7 @@ Everything else (accounts, orders, admin, the cooperative portal) changes togeth
 
 The cost is a replication slot that keeps old log files if the reader stops. That is why there is an alert at 20 GB.
 
-*When the other choice wins:* for a very small index that is cheap to rebuild every few minutes, a direct write or a full rebuild on a timer is simpler.
+*When the other choice wins:* for a very small index that is cheap to rebuild every few minutes, a simpler way is enough. Use a direct write or a full rebuild on a timer.
 
 ## 7 · The cliffhanger
 
@@ -890,7 +890,7 @@ This chapter is the centre of most flash-sale interviews. You will be asked what
 - "There are three failures: a cache stampede, running out of connections and a busy row. Each has its own fix. Waiting for locks can use up connections, so I fix the row and also set a connection budget."
 - "Never delete busy cache keys to refresh them. Put a version in the key and prepare it early. Serve the old copy while one request rebuilds, and refresh early."
 - "Pods × workers × threads must fit the database. I put a transaction-mode pooler in front, and CI checks the budget against the autoscaler's maximum."
-- "A very popular SKU gets a cheap gate to say 'no', split buckets to say 'yes', and a waiting room so people arrive no faster than the buckets can take."
+- "A very popular SKU gets a cheap gate to say 'no', split buckets to say 'yes', and a waiting room. The room makes people arrive no faster than the buckets can take."
 - "The database rule stays. Everything I add protects it. Nothing replaces it."
 
 | Red flag | Strong answer |

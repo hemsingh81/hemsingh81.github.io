@@ -130,7 +130,7 @@ Three problems, three different tools:
 
 **CQRS** (Command Query Responsibility Segregation) means using **one model to change data** and **a different model to read it**. Greg Young named it around 2010. He built on an older rule by Bertrand Meyer, called *command–query separation*: a method should either change state or return data, never both. CQRS uses that rule for whole models.
 
-> 🔗 **Deep dive:** The basic idea, with a full Azure example (Azure SQL write side, outbox, Service Bus projection, Cosmos DB read side), is in [Services · Ch 3 · Who owns the data? — CQRS, explained simply](#services-data/h-cqrs-explained-simply) and [Services · Ch 3 · Who owns the data? — Code: CQRS on Azure, end to end](#services-data/h-code-cqrs-on-azure-end-to-end). This section is about the **levels** of CQRS, its limits and the consistency methods that the basic version skips.
+> 🔗 **Deep dive:** For the basic idea, see [Services · Ch 3 · Who owns the data? — CQRS, explained simply](#services-data/h-cqrs-explained-simply). For a full Azure example, see [Services · Ch 3 · Who owns the data? — Code: CQRS on Azure, end to end](#services-data/h-code-cqrs-on-azure-end-to-end). It has an Azure SQL write side, outbox, Service Bus projection and Cosmos DB read side. This section is about the **levels** of CQRS and its limits. It also covers the consistency methods that the basic version skips.
 
 **An everyday example: the airport.**
 
@@ -287,7 +287,7 @@ public sealed class SupplierExportQuery(OrdersReadDbContext db)
 
 > **Aha!** Cosmos DB **session consistency** promises read-your-writes for writes made *to Cosmos DB* in the same session. It does nothing for **projection lag**. There, the write went to Azure SQL, and the projector has not copied it yet. These are two different delays, and they need different fixes.
 
-> 🔗 **Deep dive:** Session tokens and read-your-writes routing for replication lag are in [System Design · Ch 7 · CAP, PACELC and consistency models — Session tokens across stateless servers](#sd-consistency/h-session-tokens-across-stateless-servers) and [System Design · Ch 4 · Replication, partitioning and sharding — C#: read-your-writes routing](#sd-replication-sharding/h-c-read-your-writes-routing).
+> 🔗 **Deep dive:** For session tokens and read-your-writes routing for replication lag, see [System Design · Ch 7 · CAP, PACELC and consistency models — Session tokens across stateless servers](#sd-consistency/h-session-tokens-across-stateless-servers). Also see [System Design · Ch 4 · Replication, partitioning and sharding — C#: read-your-writes routing](#sd-replication-sharding/h-c-read-your-writes-routing).
 
 Here is the version-aware read, step by step in time:
 
@@ -353,7 +353,7 @@ If there is an error, you can work out the whole table again from the season's r
 3. **Listen to the changes** that affect the answer: orders confirmed, lines cancelled, returns.
 4. **Update the view so that repeats are safe**, so a repeated event changes nothing. Also handle events out of order, so a late event cannot replace a newer one.
 5. **Track the projector's position** (a checkpoint) and **its lag**.
-6. **Keep a way to rebuild**: a source of truth to calculate from, and a way to build a new view next to the old one before you move readers.
+6. **Keep a way to rebuild.** Have a source of truth to calculate from. Have a way to build a new view next to the old one before you move readers.
 
 Here is the supplier dashboard on Azure, end to end:
 
@@ -394,7 +394,7 @@ stateDiagram-v2
   Deleted --> [*]
 ```
 
-> 🔗 **Deep dive:** The general options for reports that do not hurt the live database (readable replicas, Hyperscale named replicas, Fabric mirroring) are compared in [Services · Ch 3 · Who owns the data? — Reporting and analytics without hurting checkout](#services-data/h-reporting-and-analytics-without-hurting-checkout). Use a materialized view when the query is **known before and runs all the time**. Use analytics tools when it is not.
+> 🔗 **Deep dive:** Some reports must not hurt the live database. [Services · Ch 3 · Who owns the data? — Reporting and analytics without hurting checkout](#services-data/h-reporting-and-analytics-without-hurting-checkout) compares the general options. These are readable replicas, Hyperscale named replicas and Fabric mirroring. Use a materialized view when the query is **known before and runs all the time**. Use analytics tools when it is not.
 
 ### Pattern boundaries
 
@@ -425,7 +425,7 @@ stateDiagram-v2
 | **Format changes need a rebuild** | Adding "returns per day" to old days means calculating them again |
 | **Correct counting** | Adding to counters is fast but easy to break. A repeated event can count twice |
 
-- A view must have a **source to rebuild from**. Service Bus does not keep delivered messages. So a view fed only by Service Bus needs one of these to rebuild: the write database (query the old data), or a saved event log (Event Hubs capture, or an event store).
+- A view must have a **source to rebuild from**. Service Bus does not keep delivered messages. So a view fed only by Service Bus needs one of these to rebuild. It can be the write database (query the old data). Or it can be a saved event log (Event Hubs capture, or an event store).
 - The more views read one event stream, the more carefully you must manage the **event format**.
 
 > **Boundary check:** A materialized view is a cache with a rebuild plan. If you cannot rebuild it, it is not a view. It is a second source of truth that slowly goes wrong.
@@ -619,7 +619,7 @@ With event sourcing, you store every change as an event. The current state is wo
 
 **Event sourcing** stores **every change to a thing as an event that never changes**, in order. This list is the source of truth. The current state is not stored. It is **worked out** by replaying the events. Martin Fowler's short article on it is still the clearest short definition.
 
-> 🔗 **Deep dive:** The basic idea (bank statement and balance) and the "when is it worth it" table are in [Services · Ch 3 · Who owns the data? — Event sourcing: storing the story, not just the ending](#services-data/h-event-sourcing-storing-the-story-not-just-the-ending). This section shows the parts you need to run it: streams, concurrency, snapshots, versions, projections, erasing and rebuilds.
+> 🔗 **Deep dive:** For the basic idea (bank statement and balance) and the "when is it worth it" table, see [Services · Ch 3 · Who owns the data? — Event sourcing: storing the story, not just the ending](#services-data/h-event-sourcing-storing-the-story-not-just-the-ending). This section shows the parts you need to run it. These are streams, concurrency, snapshots, versions, projections, erasing and rebuilds.
 
 **An everyday example: a chess score sheet.** Players write down every move: e4, e5, Nf3. The board in front of them is just the result of playing those moves. From the sheet you can rebuild the board at move 23, study why a game was lost, or make new statistics nobody thought of during the game.
 
@@ -1152,7 +1152,7 @@ Three rules keep format changes manageable:
 2. **If you only add something, use an upcaster. If the meaning changes, make a new event type.** If "limit changed" starts to mean something different, call it `CreditLimitReset`, not `CreditLimitChanged` v4.
 3. **The type name is a contract.** Map stored type names to CLR (.NET) types yourself (`EventTypeMap`), so renaming a C# class cannot break replay.
 
-> 🔗 **Deep dive:** Ways to version messages in general (new fields, new types, version headers) are in [Messaging · Ch 10 · Schemas, testing and migration — Versioning strategies](#messaging-schemas/h-versioning-strategies). Event-store events are the hardest case, because they are never removed.
+> 🔗 **Deep dive:** For general ways to version messages (new fields, new types, version headers), see [Messaging · Ch 10 · Schemas, testing and migration — Versioning strategies](#messaging-schemas/h-versioning-strategies). Event-store events are the hardest case, because they are never removed.
 
 **6. Projections from the change feed.** Each read model gets its own function and its own lease prefix. So a broken audit projection cannot stop the summary. Events are only added, never changed. This fits the change feed's default "latest version" mode perfectly, because there are no in-between versions to miss.
 
@@ -1199,7 +1199,7 @@ public sealed class CreditSummaryProjector(CosmosClient cosmos, EventSerializer 
 
 Himani's audit projection is a second function (lease prefix `audit-v1-`). It writes one row per `CreditLimitChanged` into an Azure SQL table that finance already reads from Power BI. A third function (lease prefix `publish-v1-`) turns chosen domain events into **integration events** and sends them to the `credit-events` topic. So the change feed is the outbox.
 
-> 🔗 **Deep dive:** Using the Cosmos DB change feed to send the outbox is explained in [Messaging · Ch 3 · The dual-write trap and the outbox — 6. Variant A: Cosmos DB, where the change feed is the relay](#messaging-outbox/h-6-variant-a-cosmos-db-where-the-change-feed-is-the-relay). Why an event store needs no separate outbox is in [Messaging · Ch 3 · The dual-write trap and the outbox — When you do not need an outbox](#messaging-outbox/h-when-you-do-not-need-an-outbox).
+> 🔗 **Deep dive:** To use the Cosmos DB change feed to send the outbox, see [Messaging · Ch 3 · The dual-write trap and the outbox — 6. Variant A: Cosmos DB, where the change feed is the relay](#messaging-outbox/h-6-variant-a-cosmos-db-where-the-change-feed-is-the-relay). To learn why an event store needs no separate outbox, see [Messaging · Ch 3 · The dual-write trap and the outbox — When you do not need an outbox](#messaging-outbox/h-when-you-do-not-need-an-outbox).
 
 > **Watch out!** Watch the projection lag of each projector. The Cosmos DB SDK has a **change feed estimator** that tells you how many changes a processor has not read yet. Alert on it, and on the age of the newest event each view has applied.
 
@@ -1279,7 +1279,7 @@ Console.WriteLine($"Replayed {applied} events into {target.Id}{(dryRun ? " (dry 
 
 Check the current SDK for the exact change feed mode names (older versions called `LatestVersion` `Incremental`).
 
-> 🔗 **Deep dive:** Replay as "moving the bookmark" in a log is in [Messaging · Ch 5 · Kafka and Azure Event Hubs — Replay — moving the bookmark](#messaging-kafka/h-replay-moving-the-bookmark). The incident where a replay with no speed limit caused a second outage is in [Messaging · Ch 8 · Poison messages, DLQs and sagas — The replay that caused a second outage](#messaging-failures/h-the-replay-that-caused-a-second-outage).
+> 🔗 **Deep dive:** For replay as "moving the bookmark" in a log, see [Messaging · Ch 5 · Kafka and Azure Event Hubs — Replay — moving the bookmark](#messaging-kafka/h-replay-moving-the-bookmark). One replay had no speed limit and caused a second outage. See [Messaging · Ch 8 · Poison messages, DLQs and sagas — The replay that caused a second outage](#messaging-failures/h-the-replay-that-caused-a-second-outage).
 
 **9. Erasing from a log that never changes: crypto-shredding.** Some NexusCommerce buyers are sole traders (one-person businesses). The credit file of a one-person hardware shop is personal data. You cannot simply delete their events from the middle of a stream. The pattern is **crypto-shredding** (destroy the key, so the data cannot be read):
 
@@ -1363,9 +1363,9 @@ People use "event-driven" to mean many different things. Martin Fowler's 2017 ar
 | **Event notification** | "This happened" plus an ID | Calls back for details if it needs them | Small signals. Data that is large, sensitive or often changes shape |
 | **Event-carried state transfer** | The data the readers need | Keeps its own copy. No call back | Facts that many readers need, even when the sender is down |
 
-> 🔗 **Deep dive:** Both styles, with a SwiftBite example of each, are in [Services · Ch 6 · Messaging and events — Messaging patterns you'll use every week](#services-messaging/h-messaging-patterns-you-ll-use-every-week). The follow-up on thin and fat events is in [Services · Senior Q32](#services-interview-senior/h-q32-how-do-you-version-events-without-breaking-consumers). How to design events that stay compatible is in [Services · Ch 6 · Messaging and events — Designing events that age well](#services-messaging/h-designing-events-that-age-well).
+> 🔗 **Deep dive:** For both styles, with a SwiftBite example of each, see [Services · Ch 6 · Messaging and events — Messaging patterns you'll use every week](#services-messaging/h-messaging-patterns-you-ll-use-every-week). For the follow-up on thin and fat events, see [Services · Senior Q32](#services-interview-senior/h-q32-how-do-you-version-events-without-breaking-consumers). To design events that stay compatible, see [Services · Ch 6 · Messaging and events — Designing events that age well](#services-messaging/h-designing-events-that-age-well).
 
-The important limit for this chapter: **the domain events in an event store are neither of these.** They are private, very detailed and shaped by the inside of one aggregate. NexusCommerce sends **translated integration events** instead:
+There is an important limit for this chapter: **the domain events in an event store are neither of these.** They are private, very detailed and shaped by the inside of one aggregate. NexusCommerce sends **translated integration events** instead:
 
 ```mermaid
 flowchart LR
@@ -1431,7 +1431,7 @@ flowchart TB
 | **Domain events + anti-corruption layer** ([Chapter 6](#dp-strangler-acl)) | The integration publisher is a small translation layer. It is the same idea as the ACL in front of LedgerPro, but facing outwards |
 | **Read models + caching** | A materialized view often means you need no cache. If you add one, the view is its source |
 
-> **Aha!** NexusCommerce wrote this decision on the wall after this chapter: **CQRS is the default for screens with many reads, a materialized view is the default way to build it, and event sourcing is an exception that needs a named question that only history can answer.**
+> **Aha!** NexusCommerce wrote this decision on the wall after this chapter. **CQRS is the default for screens with many reads, and a materialized view is the default way to build it. Event sourcing is an exception that needs a named question that only history can answer.**
 
 ## Production guardrails
 

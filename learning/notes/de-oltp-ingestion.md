@@ -37,7 +37,7 @@ This chapter is about copying changes out of these systems safely and completely
 
 Key facts to remember:
 
-- Fabric mirroring is **GA** for Azure SQL Database, Azure SQL Managed Instance, SQL Server, Azure Database for PostgreSQL and more (as of 2026-11-19); **Azure Database for MySQL is still preview.**
+- Fabric mirroring is **GA** for Azure SQL Database, Azure SQL Managed Instance, SQL Server, Azure Database for PostgreSQL and more (as of 2026-11-19). **Azure Database for MySQL is still preview.**
 - **Debezium 3.7.1.Final** (2026-11-06) is current, tested against PostgreSQL 14 to 18 with `pgoutput` and SQL Server 2017 to 2022.
 - The **Event Hubs Kafka endpoint** (Standard tier and above, port 9093) is **at-least-once** (a message may arrive twice). Use Entra ID OAuth sign-in rather than SAS keys.
 - In Fabric Data Factory, the SHIR becomes the **on-premises data gateway**, and ADF's managed VNet maps most closely to the **VNet data gateway**.
@@ -209,7 +209,7 @@ On Friday you show one table to Bharat, Umesh and **Vrushali Dandekar**:
 | ERP (on-premises SQL Server 2019) | None | Behind a firewall | **ADF Copy with a self-hosted IR**; **CDC** on the ERP for change capture |
 | SaaS feeds | Files on SFTP | Fine | Keep; land in bronze as in Chapter 1 |
 
-There is also one rule, which Umesh asks you to write at the top: **no extract reads from a primary OLTP database without the DBA's approval, a named owner and a written cost.**
+There is also one rule. Umesh asks you to write it at the top. **No extract reads from a primary OLTP database without the DBA's approval, a named owner and a written cost.**
 
 ```mermaid
 pie title Month 1 target, 500 source tables by ingestion pattern
@@ -334,7 +334,7 @@ Now suppose the batch had started at 10:30 and committed at 10:55. Its rows with
 
 This example has a limit. The teacher can look round the room. A watermark query cannot; it sees only the time marks.
 
-A watermark answers "which rows have a newer mark than my marker?" That is not the same as "what changed?" They differ in three ways, and Wednesday found all three.
+A watermark answers "which rows have a newer mark than my marker?" That is not the same as "what changed?" They differ in three ways. Wednesday found all three.
 
 ```mermaid
 flowchart TB
@@ -355,7 +355,7 @@ flowchart TB
 - compare full lists of keys from time to time (the Aha! above);
 - use log-based capture, which records deletes as events.
 
-**2. Updates that skip the column.** Any code that updates a row without setting `ModifiedAt` is invisible: a bulk fix, a manual correction by a DBA, or a stored procedure written before the column existed.
+**2. Updates that skip the column.** Any code that updates a row without setting `ModifiedAt` is invisible. Examples are a bulk fix, a manual correction by a DBA, or a stored procedure written before the column existed.
 
 A trigger can force it to be set, but costs something on every write. The database itself keeps SQL Server's `rowversion`, so it cannot be skipped. That makes it a much better watermark than a time that the application sets.
 
@@ -365,7 +365,7 @@ A long transaction can save rows with times that are already behind your marker.
 
 This makes the problem smaller but cannot remove it, because a transaction can always be longer than your window. Even `rowversion` has this problem: it is set when the row is written, not when it is committed.
 
-> **Watch out!** A watermark from the copy server's clock ("rows changed since I last ran at 11:00") is worse than one from the data's own highest value ("rows after the highest `ModifiedAt` I loaded"). Clocks on different servers are not the same. Time zones and summer time changes have lost many hours of data. Always set the next watermark from the data, or from a database value such as a change tracking version or a log sequence number.
+> **Watch out!** One kind of watermark uses the copy server's clock: "rows changed since I last ran at 11:00". Another uses the data's own highest value: "rows after the highest `ModifiedAt` I loaded". The clock kind is worse. Clocks on different servers are not the same. Time zones and summer time changes have lost many hours of data. Always set the next watermark from the data. Or use a database value such as a change tracking version or a log sequence number.
 
 The deeper point: a watermark asks the **table** what changed. Only the database's **log** really knows what changed, in commit order, including deletes. Everything else in this chapter reads the log, or something made from it.
 
@@ -459,7 +459,7 @@ Nothing, without any error. The delete part must apply only `WHEN MATCHED`. Then
 
 ### SQL Server CDC: reading the transaction log
 
-**In plain English:** CDC keeps a full diary of every change to a table, with the values before and after, in the exact order in which the changes were committed. You read the diary instead of the table.
+**In plain English:** CDC keeps a full diary of every change to a table. It holds the values before and after, in the exact order in which the changes were committed. You read the diary instead of the table.
 
 **Change Data Capture (CDC)** works differently. It does not write a visitors' book during each transaction. Instead, it is like a clerk who reads the **transaction log** later and copies every change into a journal.
 
@@ -606,7 +606,7 @@ Three parts make it work. A picture helps:
 - a **publication** is a list of the fish you want;
 - a **replication slot** is a **net** fixed in the river. It holds everything after a certain point until you collect it.
 
-1. **`wal_level = logical`.** The server must write enough information into the WAL for decoding. On Azure Database for PostgreSQL flexible server it is a server setting, and changing it needs a restart (check the current docs for the exact setting and any Azure-specific switches).
+1. **`wal_level = logical`.** The server must write enough information into the WAL for decoding. On Azure Database for PostgreSQL flexible server it is a server setting. Changing it needs a restart (check the current docs for the exact setting and any Azure-specific switches).
 2. **A publication** lists which tables to send (and, since PostgreSQL 15, which rows and columns): `CREATE PUBLICATION omni_loyalty_pub FOR TABLE loyalty.members, loyalty.points_ledger;`.
 3. **A replication slot** is a named, saved position in the WAL, with an output plugin that formats the changes. `pgoutput` is built into PostgreSQL (version 10 and later), so you install nothing extra. Debezium supports it, and managed services usually need `plugin.name=pgoutput` set explicitly. The slot remembers the last position that its reader **confirmed**. PostgreSQL **keeps every WAL file after that position** until the reader confirms more.
 
@@ -646,7 +646,7 @@ Problems that surprise teams:
 
 Here is the danger that Umesh fears most. A replication slot **guarantees** that WAL is kept until its reader confirms it. That makes it reliable. It also makes it dangerous: **if the reader stops, the WAL keeps growing.**
 
-The reader can stop for simple reasons: Kafka Connect scaled to zero to save money, an expired password, a crashed connector, or a deleted deployment whose slot nobody removed. The slot keeps every WAL file after its `restart_lsn` (restart position).
+The reader can stop for simple reasons. Kafka Connect may be scaled to zero to save money. A password may expire or a connector may crash. Or someone removes a deployment but not its slot. The slot keeps every WAL file after its `restart_lsn` (restart position).
 
 On a busy server that can be tens of gigabytes an hour. When the disk is full, the database stops accepting writes. A slot also stops the clean-up of old rows in the **system catalog** (the database's own tables), through its `catalog_xmin`. So the catalog grows too.
 
@@ -816,7 +816,7 @@ Mirroring also has costs and limits:
 - **It still reads the source.** Mirroring uses a change mechanism on the source (for PostgreSQL, logical replication and a slot). So the DBA still needs to know, and you still need to watch the slot.
 - **Each source has limits**: number of tables, data types, tables without primary keys, features that cannot be used together. Read the source's limitations page before you promise anything.
 - **It is a current copy, not history.** For SCD2 or audit you still need CDC, or Change Data Feed on mirrored tables through extended mirroring.
-- **It goes into OneLake.** A Databricks lakehouse reads it through OneLake (Unity Catalog can use OneLake as an external location, in Public Preview at the time of writing).
+- **It goes into OneLake.** A Databricks lakehouse reads it through OneLake. Unity Catalog can use OneLake as an external location (in Public Preview at the time of writing).
 
 At OmniRetail, Vrushali plans a trial in month 3. She will mirror `sql-omni-orders` into a Fabric workspace. Then she compares freshness, effect on the source and cost with the Change Tracking pipeline. If mirroring is better for orders, Change Tracking stops for those tables. Chapter 6 ([de-warehouse-showdown](#de-warehouse-showdown)) covers the bigger Databricks vs Fabric decision.
 
@@ -872,7 +872,7 @@ Think of a delivery company. ADF is the dispatcher: it decides which parcels go 
 
 ### Self-hosted IR for the ERP behind the firewall
 
-**An everyday example:** a secure building does not let delivery drivers in. So a worker inside phones head office every few minutes: "any jobs for me?" When there is one, they collect the boxes from the store room and drive them to the depot themselves. Nobody outside ever needs a key to the front door.
+**An everyday example:** a secure building does not let delivery drivers in. So a worker inside phones head office every few minutes: "any jobs for me?" When there is one, they collect the boxes from the store room. They drive them to the depot themselves. Nobody outside ever needs a key to the front door.
 
 The ERP server accepts no incoming connections from the internet, and it never will. A **self-hosted integration runtime (SHIR)** solves this by turning the connection round. It is a Windows service that you install on a machine **inside** the distribution centre's network.
 
@@ -906,7 +906,7 @@ You register the SHIR with an **authentication key** from ADF, and it keeps an o
 
 What matters in production:
 
-- **High availability (no single point of failure).** Install the SHIR on at least **two machines (nodes)** registered as one logical IR (up to four nodes; check the current docs). If one is being updated or fails, the other does the work. A SHIR on one desktop under someone's desk is the most common cause of "the ERP load did not run".
+- **High availability (no single point of failure).** Install the SHIR on at least **two machines (nodes)** registered as one logical IR. You can have up to four nodes (check the current docs). If one is being updated or fails, the other does the work. A SHIR on one desktop under someone's desk is the most common cause of "the ERP load did not run".
 - **Size.** The SHIR reads, compresses and converts to Parquet, which uses a lot of CPU and memory. Watch CPU, memory and the length of the waiting queue.
 - **Network path to Azure.** By default the SHIR writes to storage over the public internet (encrypted). The distribution centre may have ExpressRoute or a site-to-site VPN into the hub network. Then point the SHIR at the storage account's **private endpoint**, so data never leaves the private network. That needs your own DNS to find the private endpoint (see [On-premises to Azure: conditional forwarders](#az-private-endpoints-dns/h-on-premises-to-azure-conditional-forwarders)).
 - **Passwords.** A managed identity cannot sign in to a SQL Server on your own premises. So the ERP login is a real password. Store it in Key Vault. Give the data factory's managed identity `Key Vault Secrets User` on that vault only, and refer to it from the linked service.
@@ -1141,13 +1141,13 @@ No method fits every table. This section shows when to use each one, when not to
 - **Do not use watermarks on tables with deletes or bulk updates**, unless you also compare keys from time to time.
 - **Do not turn CDC on for every table "just in case".** Each one adds log reading, change table storage and monitoring work for an owner.
 - **Do not create a replication slot without a limit, an alert and an owner.** A forgotten slot will one day fill the database's disk.
-- **Do not stream changes that nobody reads in real time.** If the reader is a nightly gold job, reading Change Tracking every hour is simpler than Debezium plus Event Hubs plus Kafka Connect.
+- **Do not stream changes that nobody reads in real time.** The reader may be a nightly gold job. Then reading Change Tracking every hour is simpler than Debezium plus Event Hubs plus Kafka Connect.
 - **Do not run a SHIR on one machine** for anything important to the business.
 - **Do not copy from the primary** when a replica exists, and never without the DBA knowing.
 
 ### Hard boundaries and costs
 
-- **Old changes are deleted for CT and CDC.** If the reader is further behind than retention (2 days by default for CT, 3 days for the CDC clean-up job), the only recovery is a full copy. Set retention for your longest likely failure.
+- **Old changes are deleted for CT and CDC.** Retention is 2 days by default for CT, and 3 days for the CDC clean-up job. If the reader is further behind than that, the only recovery is a full copy. Set retention for your longest likely failure.
 - **CDC holds the log.** A stopped capture job stops the log being cleared. On Azure SQL Database this can reach the log size limit and stop writes.
 - **Replication slots keep WAL.** Without `max_slot_wal_keep_size`, an unused slot can fill the disk. With it, a slow reader can lose the slot and need a new full copy.
 - **First copies are heavy.** Every log-based method starts with a full read of each table. Plan the time, read from a replica if the tool allows, and limit the speed.
@@ -1826,7 +1826,7 @@ The password for the on-premises SQL login is in Key Vault, read through the fac
 
 **Q5. When would you choose Fabric mirroring over building CDC pipelines?**
 
-I choose it when the target is Fabric, the source is on the GA list (Azure SQL Database, SQL MI, SQL Server, Azure Database for PostgreSQL, Cosmos DB, Oracle, Snowflake and others), and a copy of the current state is enough.
+I choose it when the target is Fabric and a copy of the current state is enough. The source must also be on the GA list. It includes Azure SQL Database, SQL MI, SQL Server, Azure Database for PostgreSQL, Cosmos DB, Oracle, Snowflake and others.
 
 Mirroring removes the pipeline. Changes arrive as often as every 15 seconds and are merged into Delta in OneLake. On F2 and above, the copying compute does not use capacity.
 
@@ -1887,7 +1887,7 @@ A self-hosted integration runtime on at least two servers inside the network (in
 4. **Old changes are deleted.** Set retention for your longest failure, and check the minimum valid version or LSN on every run.
 5. **Every replication slot needs a limit, an alert, a heartbeat and an owner.** A forgotten slot can stop the database.
 6. **At-least-once in, effectively-once out.** Apply changes by key and source sequence, ignoring copies and older events.
-7. **Choose the runtime by the network.** SHIR (or the Fabric gateway) for your own servers, managed VNet IR with private endpoints for Azure services, managed identity wherever Entra works.
+7. **Choose the runtime by the network.** Use SHIR (or the Fabric gateway) for your own servers. Use managed VNet IR with private endpoints for Azure services. Use managed identity wherever Entra works.
 8. **Mirroring is the normal no-pipeline choice on Fabric** for current-state copies of supported sources. It does not replace CDC when you need history.
 
 ## Next steps

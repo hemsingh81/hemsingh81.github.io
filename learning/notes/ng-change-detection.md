@@ -21,7 +21,8 @@ After reading this page, you'll be able to:
 
 The whole chapter is about one question. Has anything on screen changed?
 
-Change detection is Angular asking one question: "has anything shown on screen changed since last time?" Where the answer is yes, it updates the DOM (the page in the browser).
+Change detection is Angular asking one question: "has anything shown on screen changed since last time?" Where the answer is yes, it updates the DOM.
+(The DOM is the page in the browser.)
 
 For years, Zone.js (a library that watches async work) made Angular ask that question. It asked after every timer, click and HTTP response, and it checked the whole app. Angular 22 changes three defaults:
 - Components are **OnPush** unless they say something else.
@@ -691,7 +692,7 @@ Recent Angular versions can also add an Angular track to this panel. You turn it
 
 > **Try this yourself:** Record ten idle seconds of your busiest page in the Angular DevTools profiler. In a healthy zoneless app, an idle page shows almost no bars. Every bar is something waking Angular up, so find out what.
 
-**A worked example: ten idle seconds on `/deals`.** Before the fix, the Angular profiler recorded about 710 bars in ten seconds without any touch, each as tall as the whole tree. After the fix, it recorded 10: one for each clock tick, each very thin.
+**A worked example: ten idle seconds on `/deals`.** Before the fix, the Angular profiler recorded about 710 bars in ten seconds without any touch. Each was as tall as the whole tree. After the fix, it recorded 10: one for each clock tick, each very thin.
 
 The Performance panel agreed: long tasks on the Main track went from a solid wall to none.
 

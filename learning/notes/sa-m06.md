@@ -368,7 +368,7 @@ There are two failures, and the second is worse.
 
 **The consumer retries a permanent error.** A badly formed amendment fails the same way every time. Yet it got `MaxDeliveryCount` deliveries (default 10), and each one waited out a lock or a retry delay. 10 × about 4 minutes is roughly 40 minutes (illustrative). Because the session is ordered, nothing behind it moved.
 
-**The team treats dead-lettering as solving the problem. In fact it leaves a gap.** Learn says it clearly. When the delivery count is exceeded, the message moves to the DLQ (dead-letter queue) "and the receiver continues receiving subsequent messages from the session." The broker did its job.
+**The team treats dead-lettering as solving the problem. In fact it leaves a gap.** Learn says it clearly. When the delivery count is exceeded, the message moves to the DLQ (dead-letter queue). Learn then says "and the receiver continues receiving subsequent messages from the session." The broker did its job.
 
 The consumer did not know which amendment should come next. So it applied amendment n+1 to data that was missing n.
 
@@ -2879,7 +2879,7 @@ A fraud control built on a preview feature needs a decision about the risk.
 
 **1. Root cause / core challenge**
 
-A replication factor of 3 (three copies) protects against losing a **broker** (Kafka server), not losing a **zone** (a data centre area), unless Kafka knows where the brokers are. That information is `broker.rack`, which is empty by default.
+A replication factor of 3 (three copies) protects against losing a **broker** (Kafka server). It does not protect against losing a **zone** (a data centre area), unless Kafka knows where the brokers are. That information is `broker.rack`, which is empty by default.
 
 Without it, Kafka spreads replicas (copies) across brokers and ignores zones. With nine brokers, many partitions have two or three copies in one zone.
 
@@ -3149,7 +3149,7 @@ To find out how far it went:
    - Remove the sidecar image, and change the secrets of anything it could reach.
    - Block all incoming traffic by default in the Kafka namespace. Then allow only approved client namespaces on the listener ports.
    - Confirm that the policy engine really enforces this. A change to the network layer can silently ignore policies ([Q78](#sa-m02/h-q78-calico-policies-silently-ignored-after-cilium-switch)).
-2. **Add an encrypted listener with identity checks next to the old one.** Use TLS with **mTLS** client certificates (both sides prove identity), or **SASL SCRAM-SHA-512** (password sign-in) over TLS. Put it on a new port. Move clients over and watch the connection count for each listener. Delete the plaintext listener when its count is zero. Clients move without an outage.
+2. **Add an encrypted listener with identity checks next to the old one.** Use TLS with **mTLS** client certificates (both sides prove identity). Or use **SASL SCRAM-SHA-512** (password sign-in) over TLS. Put it on a new port. Move clients over and watch the connection count for each listener. Delete the plaintext listener when its count is zero. Clients move without an outage.
 3. **Turn on authorisation, and deny by default.**
    - On KRaft, set `authorizer.class.name=org.apache.kafka.metadata.authorizer.StandardAuthorizer`.
    - Keep `allow.everyone.if.no.acl.found=false`, the default that the Kafka documentation recommends for production.

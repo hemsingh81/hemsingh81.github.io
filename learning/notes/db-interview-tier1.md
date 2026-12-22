@@ -19,7 +19,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is part 1 of the Databases in Depth interview bank: **Q1–Q16**. It asks what every database interview starts with: **do you know what the engine (the database software) really does with your query?** Not the syntax (how you write it). The pages (blocks of storage), the trees, the locks and the log.
+This is part 1 of the Databases in Depth interview bank: **Q1–Q16**. It asks what every database interview starts with: **do you know what the engine (the database software) really does with your query?** It is not about the syntax (how you write it). It is about the pages (blocks of storage), the trees, the locks and the log.
 
 The questions cover:
 
@@ -218,7 +218,7 @@ Do not use heaps for tables that are updated in place (forwarded records) or rea
 
 **Short answer:** The **clustered index** is the table itself, stored as a B+ tree sorted by the clustering key. There can be only one. A **non-clustered index** is a separate B+ tree.
 
-It holds its key columns, any `INCLUDE` columns (extra stored columns) and a **row locator** that points to the row: the clustering key, or the RID on a heap. Sometimes a query needs a column that is not in the non-clustered index.
+It holds its key columns and any `INCLUDE` columns (extra stored columns). It also holds a **row locator** that points to the row. This is the clustering key, or the RID on a heap. Sometimes a query needs a column that is not in the non-clustered index.
 
 Then SQL Server goes to the clustered index for each matching row. This is a **key lookup** (or **RID lookup** on a heap). A few lookups are fine. Hundreds of thousands make a classic slow query.
 
@@ -625,7 +625,7 @@ The choice depends on estimated row counts, indexes, sort order and memory.
 Examples from daily life:
 
 - **Nested loops** is a receptionist who looks up each visitor on a short list in the staff directory. Fast for five visitors, silly for five million.
-- **Hash join** is sorting one pile of letters into boxes by surname (the build), then checking the right box for each letter in the second pile (the probe).
+- **Hash join** is like sorting one pile of letters into boxes by surname (the build). Then you check the right box for each letter in the second pile (the probe).
 - **Merge join** is two people with alphabetical lists, reading down together and calling out matches.
 
 ```mermaid
@@ -814,7 +814,7 @@ Think of a bank transfer at a counter. Atomicity: money leaves one account *and*
 | **I** | Locks, or row versions with RCSI and snapshot | MVCC snapshots; serializable via SSI | Single item writes are atomic; the account's **consistency level** controls reads across copies |
 | **D** | Log saved to disk before commit returns | WAL saved to disk before commit returns (with `synchronous_commit` on) | Write confirmed by a majority of copies in the region |
 
-**ShopScale's ledger** (account book). Kamala's payment capture does two inserts and an update in `ledger.entries` and `ledger.balances`: take money from the customer's wallet, add it to what the merchant is owed, and mark the payment captured.
+**ShopScale's ledger** (account book). Kamala's payment capture does two inserts and an update in `ledger.entries` and `ledger.balances`. It takes money from the customer's wallet and adds it to what the merchant is owed. Then it marks the payment captured.
 - Without atomicity, a crash in between loses money.
 - Without isolation, a balance report could see money leave but not arrive, and report $1,240 missing.
 
@@ -1141,7 +1141,7 @@ These questions cover design choices and Cosmos DB basics.
 
 **Short answer:** **Normalise** to store each fact only once. You avoid update mistakes, rows stay small, and keys keep data correct. Third normal form (3NF, a standard level of this) is the default for transaction systems like ShopScale's orders and ledger.
 
-**Denormalise** (copy data on purpose) when a read is very busy and its joins are the bottleneck, or when the database has no joins (Cosmos DB). The cost: one fact now lives in several places, so you must keep the copies the same, using triggers, indexed views, app code, or events and the change feed.
+**Denormalise** (copy data on purpose) when a read is very busy and its joins are the bottleneck. Do it also when the database has no joins (Cosmos DB). The cost is that one fact now lives in several places. So you must keep the copies the same, using triggers, indexed views, app code, or events and the change feed.
 
 Normalise first. Denormalise only with evidence, one access pattern (way of reading) at a time.
 
@@ -1288,7 +1288,7 @@ flowchart LR
 
 **Interviewer follow-up:** *Finance wants ad hoc reports over the catalogue data in Cosmos DB. What do you suggest?*
 
-**Answer:** Do not run reports on the live containers. Queries across partitions use up RUs and compete with the shop. Send the data to a store made for analysis: change feed into a relational or lakehouse (large analysis) store, or a mirroring or analytics connection if your account supports it (check the current docs for options). Finance gets SQL, and the shop keeps its RUs.
+**Answer:** Do not run reports on the live containers. Queries across partitions use up RUs and compete with the shop. Send the data to a store made for analysis. You can use the change feed into a relational or lakehouse (large analysis) store. Or use a mirroring or analytics connection if your account supports it (check the current docs for options). Finance gets SQL, and the shop keeps its RUs.
 
 **Interviewer follow-up:** *Could ShopScale have used PostgreSQL with `jsonb` for the catalogue instead of Cosmos DB?*
 
@@ -1588,7 +1588,7 @@ A bigger size buys time. Fixing the top three queries often gives more.
 
 ## Where to go next
 
-- [Tier 2](#db-interview-tier2): parameter sniffing, PSP and OPPO, Query Store, implicit conversions, the covering-index write trade-off, RCSI, optimized locking, lock escalation, PostgreSQL MVCC and vacuum, HOT, GIN and BRIN, PgBouncer, partitioning, and Cosmos DB partition keys and RU tuning.
+- [Tier 2](#db-interview-tier2) covers parameter sniffing, PSP and OPPO, Query Store, and implicit conversions. It covers the covering-index write trade-off, RCSI, optimized locking and lock escalation. It covers PostgreSQL MVCC and vacuum, HOT, GIN and BRIN, PgBouncer and partitioning. It also covers Cosmos DB partition keys and RU tuning.
 - [Tier 3](#db-interview-tier3): billion-row scale, deadlock forensics and zero-downtime migrations.
 - [The ShopScale story](#db-story) and the [cheat sheet](#db-cheatsheet).
 - Chapters: [storage internals](#db-storage-internals), [indexing](#db-indexing), [execution plans](#db-execution-plans), [concurrency](#db-concurrency), [PostgreSQL MVCC](#db-postgres-mvcc), [PostgreSQL scale](#db-postgres-scale), [Cosmos DB partitioning](#db-cosmos-partitioning), [Cosmos DB modelling](#db-cosmos-modeling), [schema migrations](#db-schema-migrations), [cloud migrations](#db-cloud-migrations).

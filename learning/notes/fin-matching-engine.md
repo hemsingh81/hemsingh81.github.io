@@ -170,9 +170,9 @@ timeline
 
 ### The review
 
-**Damodar Pai** explains the risk: "If we can't replay a day, we can't prove to a regulator or a customer that we were fair on that day." **Sudha** confirms that ApexWealth will review all 38 lost fills.
+**Damodar Pai** explains the risk: "If we can't replay a day, we can't prove our fairness. We can't show a regulator or a customer that we were fair on that day." **Sudha** confirms that ApexWealth will review all 38 lost fills.
 
-It will pay the customer where the customer was harmed. **Vishwanath Kamat** asks the one question that matters to him: "Can we be fast *and* fair?" Hrishikesh says the engineer who wrote v1 built what the request asked for: parallel and fast.
+It will pay the customer where the customer was harmed. **Vishwanath Kamat** asks the one question that matters to him: "Can we be fast *and* fair?" Hrishikesh explains what the engineer who wrote v1 built. It was exactly what the request asked for: parallel and fast.
 
 Nobody, including Hrishikesh, had written "deterministic (same input, same result) and replayable" in that request.
 
@@ -890,7 +890,7 @@ stateDiagram-v2
 
 **Edge cases and exceptions:**
 
-- **A stop fires and is then rejected.** A fired stop goes back through `Sequenced`, so it can fail validation, for example if the symbol is halted at that moment. The customer must hear "triggered, then rejected". They must not hear nothing.
+- **A stop fires and is then rejected.** A fired stop goes back through `Sequenced`. So it can fail validation, for example if the symbol is halted at that moment. The customer must hear "triggered, then rejected". They must not hear nothing.
 - **A cancel arrives at the same time as a fill.** A cancel sequenced after the fill that completes the order finds nothing to cancel. The OMS reports "too late to cancel". It never shows a cancelled order that also filled.
 
 *These are the engine's states. The OMS maps them to the FIX order states of [Chapter 7](#fin-trading-anatomy). For example, Resting after a fill is PartiallyFilled, and Killed and RemainderCancelled are Canceled.*
@@ -1484,7 +1484,7 @@ This is what it uses. Sizes, features and advice change, so check the current do
 - **Dedicated VMs, not shared or auto-scaled computers.** Use VM sizes with local NVMe for the journal and with accelerated networking (a faster network path). If you must have hardware used by only one customer, use Azure Dedicated Host.
 - **A proximity placement group** for the gateways, the main engine and the hot standby, so the network trips between them stay short. The cost: it keeps VMs physically close, usually inside one datacentre. So you lose some of the safety of spreading across availability zones (separate sites in one region).
 - **A warm DR (disaster recovery) copy in another zone or region.** It is rebuilt from journal files sent every second to immutable Blob Storage. It takes longer to take over and may lose the last second. That is why the hot standby exists. [RPO and RTO: two numbers that design everything](#az-bcdr/h-rpo-and-rto-two-numbers-that-design-everything) explains the general BCDR (business continuity and disaster recovery) choices.
-- **Pinned threads.** The matcher thread is fixed to one processor core, and the operating system puts nothing else on it (general shape only; check your OS and runtime options).
+- **Pinned threads.** The matcher thread is fixed to one processor core. The operating system puts nothing else on it. This is the general shape only, so check your OS and runtime options.
 - **Everything else stays cloud-native** (normal cloud services). The OMS, EMS, market data sharing and post-trade run on AKS, Service Bus and Event Hubs, as in [Chapter 7](#fin-trading-anatomy). Only the engine is special.
 
 ```mermaid
@@ -1635,7 +1635,7 @@ Dedicated VMs. The engine needs steady delay, not a race. Colocation pays for sp
 2. **Order types answer "what price?". Time in force answers "how long?".** Work through market, limit, stop, IOC and FOK on a real book before you code them.
 3. **Spread and depth cost more than fees.** Measure slippage against the arrival mid.
 4. **One sequencer, one journal, one thread per book.** This makes an engine fair, recoverable and replayable.
-5. **Delay comes from waiting and garbage.** Create memory in advance, use structs and index numbers, keep logging and I/O away from the hot path, and prove "no new memory" in a test.
+5. **Delay comes from waiting and garbage.** Create memory in advance. Use structs and index numbers. Keep logging and I/O away from the hot path. Prove "no new memory" in a test.
 6. **Be honest about the cloud.** Dedicated VMs in a proximity placement group give you consistency, not colocation.
 
 ## Next steps
@@ -1645,7 +1645,7 @@ Dedicated VMs. The engine needs steady delay, not a race. Colocation pays for sp
 
 ## Sources
 
-- Martin Thompson, Dave Farley, Michael Barker, Patricia Gee and Andrew Stewart, *Disruptor: High performance alternative to bounded queues for exchanging data between concurrent threads* (LMAX, 2011), and the [LMAX Disruptor project](https://lmax-exchange.github.io/disruptor/)
+- Martin Thompson, Dave Farley, Michael Barker, Patricia Gee and Andrew Stewart, *Disruptor: High performance alternative to bounded queues for exchanging data between concurrent threads* (LMAX, 2011). See also the [LMAX Disruptor project](https://lmax-exchange.github.io/disruptor/)
 - Martin Fowler, [The LMAX Architecture](https://martinfowler.com/articles/lmax.html)
 - Disruptor-net: [GitHub repository](https://github.com/disruptor-net/Disruptor-net) and [NuGet package](https://www.nuget.org/packages/Disruptor)
 - SEC: [Regulation NMS tick size and access fee amendments, fact sheet](https://sec.gov/files/34-101070-fact-sheet.pdf) and [compliance date extension, 2026](https://public-inspection.federalregister.gov/2026-11997.pdf)

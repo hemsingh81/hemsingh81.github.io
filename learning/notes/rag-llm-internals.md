@@ -28,7 +28,7 @@ A large language model (LLM) reads a list of **token IDs** (numbers that stand f
 If you build applications on these models, five things decide if your system works in production (real use):
 
 1. **Tokens, not letters or words.** The model never sees letters. It sees pieces made by **byte-pair encoding (BPE)**, a method that joins common letter pairs. So it counts letters wrongly and struggles with long sums. Every limit, price and delay is also measured in tokens.
-2. **Attention over a context window.** (The context window is all the text the model can handle at once.) Every output token looks back at every token in the prompt. This is called **self-attention**. Long prompts cost more and take longer before the first word appears. The model also does not read them evenly: it uses information in the **middle** less reliably than at the start or end.
+2. **Attention over a context window.** (The context window is all the text the model can handle at once.) Every output token looks back at every token in the prompt. This is called **self-attention**. Long prompts cost more and take longer before the first word appears. The model also does not read them evenly. It uses information in the **middle** less reliably than at the start or end.
 3. **The KV cache.** The model saves its working results for every prompt token, so it does not calculate them again while it writes. This is why the first token of a long prompt is slow and later tokens come at a steady speed. It is also why **prompt caching** (reusing the saved work) can cut cost and delay when prompts start the same way.
 4. **Sampling.** The model gives probabilities. A **sampler** picks the actual text from them. Settings such as temperature, top-p and penalties change the choice. Even with a fixed seed (a fixed starting number for random choices), you may not get the same output.
 5. **Streaming.** Tokens arrive one at a time over **server-sent events (SSE)**. Something between the model and the browser may hold the data back (buffer it), such as a proxy, compression or a gateway rule. Then the user waits a long time again.
@@ -39,7 +39,7 @@ Key facts, as of December 2026:
 - Use the **v1 API** (`/openai/v1/`, plain `OpenAI()` client) and the **Responses API**. `reasoning_effort` (how much the model thinks) takes `none` to `max`, depending on the model. You pay for reasoning tokens as output.
 - **Prompt caching** needs the first 1,024 tokens to be identical and reports `cached_tokens`. GPT-5.6+ adds breakpoints, a TTL (how long it is kept) and `cache_write_tokens`.
 
-> 🔗 **Deep dive:** are words like "token", "context window" or "temperature" new to you? Then first read [Chapter 1 · How AI actually thinks](#azure-how-ai-thinks) in the Azure AI Playbook, and [Calling the model: requests and responses](#azure-api-calls) for the parts of a request and response. The Playbook is for beginners. This track goes deeper.
+> 🔗 **Deep dive:** are words like "token", "context window" or "temperature" new to you? Then first read [Chapter 1 · How AI actually thinks](#azure-how-ai-thinks) in the Azure AI Playbook. Also read [Calling the model: requests and responses](#azure-api-calls) for the parts of a request and response. The Playbook is for beginners. This track goes deeper.
 
 ## Words you need
 
@@ -65,7 +65,7 @@ This story shows five failures in one demo. Keep them in mind, because the chapt
 
 ### Week 1, Thursday 14:00: the demo
 
-Meeting room two, 13:58. Nilesh's laptop shows a chat box, a blinking cursor and the logo of the possible customer. Across the table sit their finance lead, with a printed invoice face down, and their legal lead, with a copy of the master services agreement (the main contract) full of yellow markers.
+Meeting room two, 13:58. Nilesh's laptop shows a chat box, a blinking cursor and the logo of the possible customer. Across the table sit their finance lead and their legal lead. The finance lead has a printed invoice face down. The legal lead has a copy of the master services agreement (the main contract), full of yellow markers.
 
 Jayashree says quietly, "Twenty minutes. Keep it boring." It will not be boring.
 
@@ -106,7 +106,7 @@ Counting 23 rows was even harder. The table had become one long line of text, an
 
 ### 14:12: the answer in the middle
 
-The legal lead asks: "What's the notice period for terminating the master services agreement for convenience?" (This means: how much warning must you give to end the contract without a special reason?) Nilesh's code gets the top 40 chunks, about 9,000 tokens, and puts them all into the prompt, most similar first.
+The legal lead asks: "What's the notice period for terminating the master services agreement for convenience?" (This means: how much warning must you give to end the contract without a special reason?) Nilesh's code gets the top 40 chunks, about 9,000 tokens. It puts them all into the prompt, most similar first.
 
 The chunk with the answer is the **19th** of 40. It says: "either party may terminate for convenience on ninety (90) days' written notice".
 
@@ -118,7 +118,7 @@ Jayashree tries to save the moment and asks the same question again. This time t
 
 ### 14:20: the missing clause
 
-The legal lead tries another way: "Summarise the termination section of the MSA." (MSA means master services agreement.) Nilesh's prototype has a safety step: if the prompt is too long, it cuts it to fit a token limit.
+The legal lead tries another way: "Summarise the termination section of the MSA." (MSA means master services agreement.) Nilesh's prototype has a safety step. If the prompt is too long, it cuts it to fit a token limit.
 
 It cuts from the end. The termination section of the MSA is near the end, and the cut falls in the middle of a clause. The summary leaves out clause 14.4 (ending the contract when a company cannot pay its debts). Nothing in the answer says that text was cut.
 
@@ -128,7 +128,7 @@ Last, the customer asks for a longer answer: "Draft a one-page summary of the pa
 
 At 62 seconds, the whole answer appears at once. At that moment the customer's legal lead says she has another meeting. Nilesh had turned on streaming in the code.
 
-But a reverse proxy (a server in front of the app) on the demo VM held the response back, and its idle timeout (longest quiet time) was close to stopping the connection.
+But a reverse proxy (a server in front of the app) on the demo VM held the response back. Its idle timeout (longest quiet time) was close to stopping the connection.
 
 ### What the room took away
 
@@ -151,7 +151,9 @@ timeline
 
 *Each failure comes from one part of how models work: tokenisation, position for attention, cutting text, sampling, and sending the data.*
 
-Your Monday note starts with a sentence that sets the tone for this whole track: **"Nilesh built exactly what the tutorials teach. Every one of these failures comes from how the model works, and every one has a known engineering fix."** The rest of this chapter is that note, in more detail.
+Your Monday note starts with a sentence that sets the tone for this whole track: **"Nilesh built exactly what the tutorials teach. Every one of these failures comes from how the model works, and every one has a known engineering fix."**
+
+The rest of this chapter is that note, in more detail.
 
 | Problem in the demo | Cause | Where the fix is |
 |---|---|---|
@@ -393,7 +395,7 @@ When search gets only the needed text, the 140 output tokens are a fifth of the 
 - **Tokens you did not write.** Tool definitions and JSON schemas are sent on every call. An agent with many tools can use thousands of input tokens before it reads the question. Send only the tools that one type of request needs ([Where the tokens went](#rag-tool-calling/h-where-the-tokens-went)).
 - **Retries are charged twice.** A request that timed out on your side may still have finished, and been charged, on the provider's side. Log request IDs and compare your usage with the bill.
 
-> **Mini-challenge:** another company's model has input and output prices that are both 30% lower. But on DocuMind's golden set (checked test questions), it needs the top 10 chunks (about 6,000 input tokens) to be as accurate as the current model with the top 5 (3,600 tokens). Use the illustrative prices above, with no cache. Is it cheaper per question?
+> **Mini-challenge:** another company's model has input and output prices that are both 30% lower. You test it on DocuMind's golden set (checked test questions). It needs the top 10 chunks (about 6,000 input tokens) to be as accurate as the current model. The current model needs only the top 5 (3,600 tokens). Use the illustrative prices above, with no cache. Is it cheaper per question?
 
 <details><summary>Answer</summary>
 
@@ -475,7 +477,9 @@ A second contract gives -0.02 for the same token, about 0.98. It passes straight
 
 <details><summary>Answer</summary>
 
-Each embedding model has its own space. Comparing an old-model question with new-model documents is like comparing positions on two different maps. Save the model name on the index, make the query service read it, and switch both together, for example by changing an alias (a second name that points to an index) ([Chapter 6](#rag-embeddings-indexes)).
+Each embedding model has its own space. Do not compare an old-model question with new-model documents. It is like comparing positions on two different maps.
+
+Save the model name on the index, and make the query service read it. Switch both together, for example by changing an alias (a second name that points to an index) ([Chapter 6](#rag-embeddings-indexes)).
 
 </details>
 
@@ -607,7 +611,7 @@ Teams often forget three things about the window:
 Writing an answer has two phases:
 
 - **Prefill.** The model processes the whole prompt at once, many parts in parallel. For every prompt token, at every layer, it calculates keys and values and stores them. This needs a lot of computing and grows with prompt length. It is most of your **time to first token**.
-- **Decode.** The model writes one token at a time. Each new token calculates its own Q, K and V, looks at **all the stored keys and values**, produces logits, picks a token, and adds its own K and V to the store. This phase depends on memory speed, because each step reads the whole cache.
+- **Decode.** The model writes one token at a time. Each new token calculates its own Q, K and V and looks at **all the stored keys and values**. It then produces logits, picks a token, and adds its own K and V to the store. This phase depends on memory speed, because each step reads the whole cache.
 
 That store is the **KV cache**. Without it, every new output token would calculate the keys and values for the whole prompt again.
 
@@ -636,7 +640,7 @@ sequenceDiagram
 
 #### How big is the KV cache?
 
-Azure does not publish the insides of its hosted models. So take an **imagined open model with 70 billion parameters** (learned values): 80 layers, 8 key-value heads (using grouped-query attention, which shares heads), 128 numbers per head, 2 bytes per number.
+Azure does not publish the insides of its hosted models. So take an **imagined open model with 70 billion parameters** (learned values). It has 80 layers and 8 key-value heads (using grouped-query attention, which shares heads). It has 128 numbers per head and 2 bytes per number.
 
 Memory per token is:
 
@@ -682,7 +686,7 @@ The new `fit_chunks` step gets the same 8,000 tokens. It keeps whole chunks, bes
 
 - **Reasoning uses the output budget.** At high effort, a `max_output_tokens` of 1,200 can be used up by hidden reasoning. You get `status: "incomplete"` and no text. Set the output space according to the effort level, and log `reasoning_tokens` to tune it.
 - **Chat history grows every turn.** Turn 20 sends turns 1 to 19 again, so cost and TTFT rise through the chat. Keep only recent turns or summarise the history ([Short-term memory: window, summary and budget](#rag-memory-security/h-short-term-memory-window-summary-and-budget)).
-- **Data formatting can break caching.** A JSON library that changes the order of keys, or a tool list built from a collection with no fixed order, changes the start of the prompt on every call. Always write data in the same order.
+- **Data formatting can break caching.** A JSON library might change the order of keys. A tool list might be built from a collection with no fixed order. Both change the start of the prompt on every call. Always write data in the same order.
 
 > **Mini-challenge:** two requests are sent one after the other on a GPT-5.5 deployment. What will `cached_tokens` be for the second one? (a) The prompts have exactly the same first 1,000 tokens, then differ. (b) They have exactly the same first 1,300 tokens, then differ.
 
@@ -698,7 +702,7 @@ On GPT-5.6 and later, explicit breakpoints let you choose where the cached part 
 
 **In plain English:** models do not read long prompts evenly. They use what is at the start and end of the context more reliably than what is in the middle. So *where* you put a fact affects whether the model uses it.
 
-**An example from daily life:** a juror (a member of a court jury) at a three-day trial remembers the first and last speeches well, but remembers little of the witness on Tuesday afternoon. The comparison is not exact.
+**An example from daily life:** a juror (a member of a court jury) is at a three-day trial. The juror remembers the first and last speeches well. But they remember little of the witness on Tuesday afternoon. The comparison is not exact.
 
 The juror forgets over time. The model has every token in front of it at once, with nothing lost. It is not forgetting.
 
@@ -706,7 +710,7 @@ It is how its attention gets spread, and experts still argue about the cause.
 
 #### The research
 
-In 2023, Nelson F. Liu, Kevin Lin, John Hewitt, Ashwin Paranjape, Michele Bevilacqua, Fabio Petroni and Percy Liang published **"Lost in the Middle: How Language Models Use Long Contexts"** (arXiv **2307.03172**, later in TACL 2024).
+In 2023, seven researchers published **"Lost in the Middle: How Language Models Use Long Contexts"** (arXiv **2307.03172**, later in TACL 2024). They were Nelson F. Liu, Kevin Lin, John Hewitt, Ashwin Paranjape, Michele Bevilacqua, Fabio Petroni and Percy Liang.
 
 They gave models a question and a set of documents. Exactly one document had the answer. They moved that document to every position in the context.
 
@@ -732,7 +736,7 @@ quadrantChart
 
 *Read the five points from left to right: high at the start, lower in the middle, partly higher again at the end. Exact numbers depend on the model, the task and the context length. Run the test on your own data.*
 
-Why does it happen? It is something observed in trained models, and the causes are still discussed: the training data, how position works over long distances, and attention that prefers the first and latest tokens. For engineers, the effect matters more than the cause.
+Why does it happen? It is something observed in trained models, and the causes are still discussed. One cause may be the training data. Another may be how position works over long distances. Another may be attention that prefers the first and latest tokens. For engineers, the effect matters more than the cause.
 
 #### What it means for DocuMind
 
@@ -783,7 +787,7 @@ It hides one unusual sentence (the "needle") at different depths in a long fille
 
 NIAH is the easiest possible long-context task: one clear fact that is not related to the text around it. Real contracts are the opposite: many similar clauses, answers that join several facts, and wrong answers that look right.
 
-**RULER** ("RULER: What's the Real Context Size of Your Long-Context Language Models?", Cheng-Ping Hsieh and colleagues at NVIDIA, arXiv **2404.06654**) adds harder made-up tasks: several needles and keys, following values through several steps, collecting items, and questions with misleading text added.
+**RULER** ("RULER: What's the Real Context Size of Your Long-Context Language Models?") is by Cheng-Ping Hsieh and colleagues at NVIDIA (arXiv **2404.06654**). It adds harder made-up tasks. These include several needles and keys, and following values through several steps. They also include collecting items, and questions with misleading text added.
 
 Many models that advertise long windows lost much accuracy well before that length, even when they passed NIAH. See the paper for exact results.
 
@@ -911,7 +915,7 @@ On Azure in December 2026, GPT-5.x and GPT-6.x are reasoning models, and you can
 | `xhigh` | GPT-6, GPT-5.6, GPT-5.5, GPT-5.4 and `gpt-5.1-codex-max` | Hard analysis where waiting does not matter |
 | `max` | GPT-6 and GPT-5.6, **Responses API only** | Batch analysis done offline; rare and expensive |
 
-The newest models also have other settings: `verbosity` (length of the answer: `low`, `medium`, `high`), `reasoning.mode` (`standard` or `pro`, on GPT-6 and GPT-5.6 through Responses) and `reasoning.context` (`auto`, `current_turn` or `all_turns`; `all_turns` is the default on GPT-5.6 and GPT-6).
+The newest models also have other settings. `verbosity` sets the length of the answer (`low`, `medium`, `high`). `reasoning.mode` is `standard` or `pro`, on GPT-6 and GPT-5.6 through Responses. `reasoning.context` is `auto`, `current_turn` or `all_turns`. `all_turns` is the default on GPT-5.6 and GPT-6.
 
 #### Tools on Chat Completions
 
@@ -1207,13 +1211,13 @@ Use what you learned in this chapter whenever you design or debug anything that 
 | Prompt cache misses | Cost and TTFT higher than expected | `cached_tokens` near 0 | Unchanging content first, exactly the same every time |
 | SSE buffering, or errors inside a 200 stream | Long wait, or half an answer | Browser TTFT much higher than API TTFT; no completion event | Turn off buffering on the route; heartbeats; handle `error` events |
 
-> **Watch out!** The most dangerous failures in this table give no sign: your own cutting of text, a reasoning model that used its whole budget on thinking, and a stream that ended with an error event. Each one returns HTTP 200. Watch the **content** of responses (status, finish reasons, output length, `cached_tokens`), not only HTTP codes.
+> **Watch out!** The most dangerous failures in this table give no sign. Your own code cuts text. A reasoning model uses its whole budget on thinking. A stream ends with an error event. Each one returns HTTP 200. Watch the **content** of responses (status, finish reasons, output length, `cached_tokens`), not only HTTP codes.
 
-> **Mini-challenge:** Satish asks for one promise: "the same question gets the same answer, word for word." Temperature 0, a fixed seed, or structured outputs: which one gives it?
+> **Mini-challenge:** Satish asks for one promise: "the same question gets the same answer, word for word." Which one gives it: temperature 0, a fixed seed, or structured outputs?
 
 <details><summary>Answer</summary>
 
-None of them. Temperature 0 and seeds are best effort. Structured outputs fix the format, not the words. Only a stored answer gives identical text: a cache with the cleaned question, tenant and access rights as its key, cleared when the sources change ([Semantic caching: reusing answers, carefully](#rag-multimodal-latency/h-semantic-caching-reusing-answers-carefully)).
+None of them. Temperature 0 and seeds are best effort. Structured outputs fix the format, not the words. Only a stored answer gives identical text. Use a cache with the cleaned question, tenant and access rights as its key. Clear it when the sources change ([Semantic caching: reusing answers, carefully](#rag-multimodal-latency/h-semantic-caching-reusing-answers-carefully)).
 
 </details>
 
@@ -1264,7 +1268,7 @@ This needs two things: nothing personal or time-based before the document, and q
 
 Here is the code for the fixes. It signs in without passwords and records what each call used.
 
-All code below uses the **v1 API** with the plain `OpenAI` client, **managed identity** (Azure login without passwords: `DefaultAzureCredential` in development, `ManagedIdentityCredential` in production), and **general deployment names** in settings. `chat-primary` points to a GPT-6.x or GPT-5.6 deployment, and `chat-fast` to a smaller model of the GPT-5.4 type.
+All code below uses the **v1 API** with the plain `OpenAI` client. It uses **managed identity** (Azure login without passwords): `DefaultAzureCredential` in development, `ManagedIdentityCredential` in production. It also uses **general deployment names** in settings. `chat-primary` points to a GPT-6.x or GPT-5.6 deployment. `chat-fast` points to a smaller model of the GPT-5.4 type.
 
 Method and type names show the **shape only — check the current SDK docs**, because the SDKs change quickly.
 

@@ -27,7 +27,7 @@ Put applications, teams and spend on top of both, and you get **heatmaps** (colo
 
 So you can answer a CEO's question, such as "why do we have two payment services?", in his words and not yours.
 
-Last, **Conway's law** says your systems copy the way your teams talk to each other. So if you want one payments platform, you need a team structure that will build one. **Team Topologies** gives the words for this: four team types, three ways for teams to work together, and a hard limit called cognitive load (how much a team can hold in its head).
+Last, **Conway's law** says your systems copy the way your teams talk to each other. So if you want one payments platform, you need a team structure that will build one. **Team Topologies** gives the words for this. It has four team types and three ways for teams to work together. It also has a hard limit called cognitive load (how much a team can hold in its head).
 
 ## Words you need
 
@@ -456,7 +456,7 @@ Ask a question about any capability that has two arrows coming into it. Not ever
 
 But every duplicate should be *chosen on purpose* and recorded in an ADR (architecture decision record). A board member should not be the one who finds it.
 
-> 🔗 **Deep dive:** When services share capabilities in such a tangled way, you may have a distributed monolith (services that must change together) and not true microservices. How to spot one, and when to join services again, is covered in [Services · Ch 2 · The distributed monolith: the worst of both worlds](#services-breaking-monolith/h-the-distributed-monolith-the-worst-of-both-worlds) and [Services · Principal interview · Q41 · diagnosing a distributed monolith](#services-interview-principal/h-q41-how-do-you-diagnose-a-distributed-monolith-and-when-would-you-merge-microservices-back-together).
+> 🔗 **Deep dive:** Services may share capabilities in a very tangled way. Then you may have a distributed monolith (services that must change together) and not true microservices. To learn how to spot one, and when to join services again, see [Services · Ch 2 · The distributed monolith: the worst of both worlds](#services-breaking-monolith/h-the-distributed-monolith-the-worst-of-both-worlds) and [Services · Principal interview · Q41 · diagnosing a distributed monolith](#services-interview-principal/h-q41-how-do-you-diagnose-a-distributed-monolith-and-when-would-you-merge-microservices-back-together).
 
 **Worked example: following one duplicate to its cost.** Take *Tokenise card*. The table shows two applications. Follow the trail from there:
 
@@ -569,20 +569,22 @@ The figures are in £K a month and illustrative. Two things are clear. *Get paid
 
 And £60K still has no tags, which is the target for month 2. [Chapter 6](#ea-finops) turns this into proper unit economics (cost per unit of business), such as cost per policy and cost per payment.
 
-> 🔗 **Deep dive:** Cost per unit of business, such as cost per order, is worked through in [Services · Principal interview · Q56 · cost per order and the FinOps operating model](#services-interview-principal/h-q56-what-s-swiftbite-s-cost-per-order-and-how-would-you-set-up-a-finops-operating-model).
+> 🔗 **Deep dive:** For a worked guide to cost per unit of business, such as cost per order, see [Services · Principal interview · Q56 · cost per order and the FinOps operating model](#services-interview-principal/h-q56-what-s-swiftbite-s-cost-per-order-and-how-would-you-set-up-a-finops-operating-model).
 
 ### Capability-based planning and investment decisions
 
 **In plain English:** do not ask teams "what projects do you want?". Ask "which abilities does the strategy need to be better, and how far are we from that?" Then pay to close those gaps.
 
-**The everyday analogy:** a family's house budget. The family wants a new kitchen, a garden office and a home cinema. The surveyor (building checker) says the roof leaks. Capability-based planning means you fix the roof first, because the goal ("a dry house we can sell in two years") depends on it, even though nobody asked for a roof. Where the comparison fails: a house has one person who holds the budget. A company has several VPs, each with a kitchen they want, so the gaps must be agreed openly.
+**The everyday analogy:** a family's house budget. The family wants a new kitchen, a garden office and a home cinema. The surveyor (building checker) says the roof leaks. Capability-based planning means you fix the roof first. The goal ("a dry house we can sell in two years") depends on it, even though nobody asked for a roof.
+
+Where the comparison fails: a house has one person who holds the budget. A company has several VPs, each with a kitchen they want. So the gaps must be agreed openly.
 
 **Capability-based planning** means you decide where to invest by asking which capabilities must improve to meet the strategy. You do not start by asking which projects teams want to do. TOGAF describes it, and most mature portfolio teams use some form of it.
 
 The idea is simple:
 
-1. **Start from strategy.** NexaCorp's board strategy for the next two years has three goals: double the merchants in the EU, cut claims handling time in half, and grow gross margin (profit after direct costs) by lowering the cost to serve.
-2. **Ask which capabilities each goal depends on.** Doubling EU merchants depends on *Merchant onboarding*, *Business verification and sanctions* and *Payment methods* (open banking matters more in some EU markets).
+1. **Start from strategy.** NexaCorp's board strategy for the next two years has three goals. Double the merchants in the EU, and cut claims handling time in half. Grow gross margin (profit after direct costs) by lowering the cost to serve.
+2. **Ask which capabilities each goal depends on.** Doubling EU merchants depends on *Merchant onboarding* and *Business verification and sanctions*. It also depends on *Payment methods* (open banking matters more in some EU markets).
 3. **Compare the maturity (how good) you need with the maturity you have.** The gap is what you need to invest.
 4. **Pay for the gaps, not the projects.** Teams suggest projects *against* a capability gap.
 
@@ -608,7 +610,7 @@ Look at the row for **Payment methods**. With two payment services, adding open 
 
 Two things decided the order. *Payment processing* serves two goals and unblocks *Payment methods*. And *Customer communications* is small enough to do at the same time. A dependency, not a vote, set the order of the top three.
 
-> **Boundary check:** maturity scores of 1 to 5 are rough judgements made by teams. They are good for finding gaps and very bad for exact comparison: a "2" in Claims and a "2" in Payments are not the same distance from a "4". Use them to start the conversation, then cost the options properly.
+> **Boundary check:** maturity scores of 1 to 5 are rough judgements made by teams. They are good for finding gaps and very bad for exact comparison. A "2" in Claims and a "2" in Payments are not the same distance from a "4". Use them to start the conversation, then cost the options properly.
 
 Here is how a capability-based investment decision now moves through quarterly planning.
 
@@ -707,7 +709,7 @@ The **inverse Conway manoeuvre** turns this around. Thoughtworks made the phrase
 
 Do you want one payments platform? Create one team that owns it, with a clear interface for the teams that use it. If you leave the two teams as they are, the two services will grow back, however many consolidation projects you run.
 
-> 🔗 **Deep dive:** Conway's law applied to service boundaries, with a worked example, is in [Services · Ch 2 · Conway's Law: your architecture will copy your org chart](#services-breaking-monolith/h-conway-s-law-your-architecture-will-copy-your-org-chart). How a team actually finds the natural dividing lines in a business area is in [Services · Ch 2 · Event storming: how SwiftBite found its seams](#services-breaking-monolith/h-event-storming-how-swiftbite-found-its-seams).
+> 🔗 **Deep dive:** For Conway's law applied to service boundaries, with a worked example, see [Services · Ch 2 · Conway's Law: your architecture will copy your org chart](#services-breaking-monolith/h-conway-s-law-your-architecture-will-copy-your-org-chart). To learn how a team actually finds the natural dividing lines in a business area, see [Services · Ch 2 · Event storming: how SwiftBite found its seams](#services-breaking-monolith/h-event-storming-how-swiftbite-found-its-seams).
 
 > **Ivory tower alert:** The inverse Conway manoeuvre is a powerful idea, and enterprise architects love it a little too much. You do not own the org chart. Sushant and the VPs do. Your job is to show them the link between team design and system design, with evidence, and to recommend. If you redraw teams on an architecture slide without the people who lead them, you will lose every supporter you have.
 
@@ -842,7 +844,9 @@ This picture has a few choices made on purpose:
 
 The full map of all 22 teams is in the templates section.
 
-> 🔗 **Deep dive:** What a platform team owns, and how golden paths (the recommended easy way) keep cognitive load low, is in [Services · Principal interview · Q50 · platform team and golden paths](#services-interview-principal/h-q50-how-would-you-set-up-a-platform-team-and-golden-paths-for-40-engineers). The boundaries between Payments core and its users are bounded contexts with a context map. See [Design Patterns · Ch 2 · Pattern: Bounded contexts and context mapping](#dp-modular-monolith-ddd/h-pattern-bounded-contexts-and-context-mapping). For who may read whose data, see [Services · Ch 3 · Data ownership: the API is the only door](#services-data/h-data-ownership-the-api-is-the-only-door).
+> 🔗 **Deep dive:** A platform team owns things, and golden paths (the recommended easy way) keep cognitive load low. To learn more, see [Services · Principal interview · Q50 · platform team and golden paths](#services-interview-principal/h-q50-how-would-you-set-up-a-platform-team-and-golden-paths-for-40-engineers).
+>
+> The boundaries between Payments core and its users are bounded contexts with a context map. See [Design Patterns · Ch 2 · Pattern: Bounded contexts and context mapping](#dp-modular-monolith-ddd/h-pattern-bounded-contexts-and-context-mapping). For who may read whose data, see [Services · Ch 3 · Data ownership: the API is the only door](#services-data/h-data-ownership-the-api-is-the-only-door).
 
 #### How the technical side carries this through
 
@@ -850,7 +854,7 @@ At the enterprise level, the decision is: *one capability, one owning team, one 
 
 - An RFC and ADRs in [Chapter 3](#ea-adr-rfc) decide which codebase becomes the base. NexaCorp ends up joining everything onto `commerce-payments`, with Azure SQL as the system of record (the true copy of the data). The systems that call `payhub` move across.
 - While users move across, the surviving payment service and the one being retired sit behind an **anti-corruption layer** (a translator). So neither model leaks into the other.
-- `payhub`'s premium collection moves in slices with a **strangler fig** (replace the old system bit by bit): new policies first, then renewals, then the back book (older existing policies).
+- `payhub`'s premium collection moves in slices with a **strangler fig** (replace the old system bit by bit). New policies go first, then renewals, then the back book (older existing policies).
 - Payments core publishes events such as `PaymentCaptured` and `PaymentRefunded` with versioned schemas (data shapes) that other teams depend on.
 
 > 🔗 **Deep dive:** The migration patterns are in [Design Patterns · Ch 6 · Pattern: Strangler Fig](#dp-strangler-acl/h-pattern-strangler-fig) and [Design Patterns · Ch 6 · Pattern: Anti-Corruption Layer](#dp-strangler-acl/h-pattern-anti-corruption-layer). Managing event schemas across many teams is in [Messaging · Principal interview · Q45 · governing schema evolution across forty teams](#messaging-interview-principal/h-q45-forty-teams-publish-events-how-do-you-govern-schema-evolution-so-nobody-breaks-anybody-at-2-am).
@@ -1198,7 +1202,7 @@ The last few links are what make it useful: **capability, application and team a
 
 ### SAP LeanIX and Ardoq: EA repositories for capabilities
 
-Special EA tools such as **SAP LeanIX** and **Ardoq** are built to hold exactly this metamodel: capabilities, applications, data objects, teams and their links, with lifecycle data and heatmap-style reports. In general, both let you:
+Special EA tools such as **SAP LeanIX** and **Ardoq** are built to hold exactly this metamodel. It covers capabilities, applications, data objects, teams and their links, with lifecycle data and heatmap-style reports. In general, both let you:
 
 - model a capability map with several levels and link applications to it;
 - record application lifecycle, ownership and technical health, and produce heatmaps;
@@ -1314,7 +1318,7 @@ Capabilities explain *what* you invest in. **Azure Boards** is where the investm
 - **Iteration paths by quarter**, matching the capability-based planning cycle.
 - **Delivery Plans** to show the payments consolidation across the four teams involved.
 
-If your teams work in GitHub, the same idea works with **GitHub Projects**: a custom single-select field for value stream and a text field for capability ID, with saved views for each value stream. NexaCorp uses Azure Boards for the portfolio and GitHub for code and ADRs. Work item references in pull requests link the two.
+If your teams work in GitHub, the same idea works with **GitHub Projects**. Use a custom single-select field for value stream and a text field for capability ID. Save views for each value stream. NexaCorp uses Azure Boards for the portfolio and GitHub for code and ADRs. Work item references in pull requests link the two.
 
 > **Try this Monday:** Add a `capability` field to your epic template and fill it in for this quarter's epics. In one hour you will see which capabilities get the most investment, and whether that matches the strategy. It usually does not.
 
@@ -1329,7 +1333,11 @@ Read about a capability map that was really an org chart.
 
 > **War story: the heatmap that started a war.** In month 2, you send round a technical health heatmap with *Claims assessment* coloured red. The VP who owns it hears about it from a colleague before he hears it from you. He arrives in Sushant's office very angry. The score was fair, but the method had never been agreed and he had never seen it. **Lesson:** heatmaps are political. Agree the scoring method with every capability owner first. Show each owner their own colours privately before anyone else sees them. Present red as "where we should invest", not "who failed".
 
-> **War story: the inverse Conway manoeuvre that skipped the people.** At another company you once worked with, an architecture team redrew 12 teams around a beautiful new set of bounded contexts in a slide deck. Leadership approved it in one meeting. Six engineers left in the next quarter. Two of them were among only three people who understood the settlement engine. On paper the new team boundaries were right. But nobody had thought about the cognitive load of the moved engineers, and nobody had asked them. **Lesson:** the inverse Conway manoeuvre is a *change management* task (helping people through change), not a drawing task. NexaCorp's Payments core is made of volunteers, with a two-quarter collaboration period, and Mohit and Nitin present the plan together.
+> **War story: the inverse Conway manoeuvre that skipped the people.** You once worked with another company. There, an architecture team redrew 12 teams around a beautiful new set of bounded contexts in a slide deck. Leadership approved it in one meeting.
+>
+> Six engineers left in the next quarter. Two of them were among only three people who understood the settlement engine. On paper the new team boundaries were right. But nobody had thought about the cognitive load of the moved engineers, and nobody had asked them.
+>
+> **Lesson:** the inverse Conway manoeuvre is a *change management* task (helping people through change), not a drawing task. NexaCorp's Payments core is made of volunteers, with a two-quarter collaboration period. Mohit and Nitin present the plan together.
 
 ## Interview corner
 
@@ -1442,5 +1450,5 @@ The tagging policy. Without `capability` and `cost-centre` tags, a third of reso
 - Nicole Forsgren, Jez Humble and Gene Kim, *Accelerate* (IT Revolution, 2018), and dora.dev.
 - Thoughtworks Technology Radar, thoughtworks.com/radar, including the inverse Conway manoeuvre.
 - FinOps Foundation, finops.org, and the FOCUS specification.
-- Microsoft Learn: Azure Policy tag definitions and effects; Azure Resource Graph; Azure Cost Management cost allocation and tag inheritance; Microsoft FinOps toolkit and FinOps hubs; Azure Boards area paths and Delivery Plans; Cloud Adoption Framework guidance on tagging and landing zones.
+- Microsoft Learn: Azure Policy tag definitions and effects; Azure Resource Graph. Azure Cost Management cost allocation and tag inheritance; Microsoft FinOps toolkit and FinOps hubs. Azure Boards area paths and Delivery Plans; Cloud Adoption Framework guidance on tagging and landing zones.
 - SAP LeanIX and Ardoq product documentation (check current features).

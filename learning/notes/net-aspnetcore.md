@@ -67,7 +67,7 @@ This story shows a real symptom: a tracking page with another retailer's logo. I
 
 ### Tuesday 1 December: the cache that never cached
 
-You arrive at ParcelPath on Tuesday 1 December 2026. Peak week (the busiest week) is two weeks away. **Shirish Kamble**, the CTO who hired you, gives you one line: "Get us through peak week without making the news." By lunchtime `tracking-api` has stopped responding at a load close to peak. You spend the afternoon on that incident ([Ch 2](#net-async-memory)).
+You arrive at ParcelPath on Tuesday 1 December 2026. Peak week (the busiest week) is two weeks away. **Shirish Kamble** is the CTO who hired you. He gives you one line: "Get us through peak week without making the news." By lunchtime `tracking-api` has stopped responding at a load close to peak. You spend the afternoon on that incident ([Ch 2](#net-async-memory)).
 
 There is a quieter service you have not looked at yet. `retailer-config-api` holds each retailer's **rules**: display name, logo, colours, support contact, returns address and notification settings. Retailers' tracking pages call it to get their own branding. `tracking-api` calls it to label every response. It belongs to the retailer-integrations squad, in **Devika Menon**'s product area.
 
@@ -141,7 +141,8 @@ This chapter is about why the bug existed and how to stop the next one.
 
 ### What the review found
 
-On Thursday morning you run the review of the leak. **Prachi Naik** is in her first year and still shaken from Tuesday. She asks the question you want everyone to ask: "How did it pass every test for two months?" It is the right question, and it has an exact answer.
+On Thursday morning you run the review of the leak. **Prachi Naik** is in her first year and still shaken from Tuesday. She asks the question you want everyone to ask: "How did it pass every test for two months?"
+It is the right question, and it has an exact answer.
 
 ```mermaid
 flowchart TB
@@ -800,7 +801,7 @@ By default, the document endpoint needs no authorisation. ParcelPath maps it in 
 
 **Edge cases and exceptions:**
 
-- **Build-time generation runs your start-up code.** A `Program.cs` that reads a Key Vault secret or opens a database at start-up will fail the build on an agent without access. Keep network calls out of start-up, or skip them while the document is generated.
+- **Build-time generation runs your start-up code.** A `Program.cs` may read a Key Vault secret or open a database at start-up. Then the build fails on an agent without access. Keep network calls out of start-up, or skip them while the document is generated.
 - **Lambdas lose their XML comments.** Handlers written as lambdas appear in the document without summaries. That is one reason implementation section 4 uses static methods.
 
 > **Boundary check:** the generated document describes what the code declares, not what it does. If a handler returns a status code it never declared, the document will not show it. `TypedResults` unions keep the two matching.
@@ -939,7 +940,7 @@ Paste this into the pull request template for any change to a `Program.cs` or a 
 
 ### Template 4: the two-retailer isolation test
 
-This test would have caught the incident, whatever its cause. It runs in Yatin's integration tests against a real SQL Server in a container. ([Ch 10](#net-testing) covers Testcontainers and `WebApplicationFactory`.) What matters is the shape of the traffic: two retailers, many requests at once, starting with an empty cache, repeated on new hosts.
+This test would have caught the incident, whatever its cause. It runs in Yatin's integration tests against a real SQL Server in a container. ([Ch 10](#net-testing) covers Testcontainers and `WebApplicationFactory`.) What matters is the shape of the traffic. There are two retailers and many requests at once. They start with an empty cache, and repeat on new hosts.
 
 ```csharp
 public sealed class RetailerIsolationTests
@@ -1176,7 +1177,7 @@ public sealed class ParcelDbContext(DbContextOptions<ParcelDbContext> options, R
 }
 ```
 
-*Shape only — check [Ch 4](#net-efcore) for named query filters in EF Core 10, and for database row-level security (the database also blocks other rows) as a second layer of defence.*
+*Shape only — check [Ch 4](#net-efcore) for named query filters in EF Core 10. Also check database row-level security there (the database also blocks other rows), as a second layer of defence.*
 
 ### 3. The cache, rebuilt
 

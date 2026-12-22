@@ -943,7 +943,7 @@ This section compares the new template features with the older ones. The tables 
 | Slots | `ng-content` with `select` | `children` and element props | Named slots | Snippets |
 | Recipe slots | `ngTemplateOutlet` with a context | Render props | Scoped slots | Snippets with parameters |
 
-(Check each framework's docs for current syntax.) The ideas are the same everywhere: **stable keys for lists**, **one owner for each value**, **data down and events up**, and **slots for layout**. If you learn them in one framework, you know them in all four.
+(Check each framework's docs for current syntax.) The ideas are the same everywhere. Use **stable keys for lists** and **one owner for each value**. Send **data down and events up**, and use **slots for layout**. If you learn them in one framework, you know them in all four.
 
 > **How to choose:**
 >
@@ -1040,7 +1040,7 @@ export class QuantityStepper {
 >+</button>
 ```
 
-That `box.value` line in `commit()` is the same lesson as Manoj's kettles, one level down: if a shopper types 500 and the cap is 5, the model goes from 5 to 5, which isn't a change, so Angular won't rewrite the input. The component corrects its own element.
+That `box.value` line in `commit()` is the same lesson as Manoj's kettles, one level down. Say a shopper types 500 and the cap is 5. The model goes from 5 to 5, which isn't a change. So Angular won't rewrite the input. The component corrects its own element.
 
 **`src/app/ui/card.ts`**
 
@@ -1340,7 +1340,7 @@ export class FilterPanel {
 }
 ```
 
-The select handlers look up the raw string in a known list instead of casting it, so a tampered `<option>` value can never put an invalid `SortOrder` into the filters.
+The select handlers do not cast the raw string. They look it up in a known list. So a tampered `<option>` value can never put an invalid `SortOrder` into the filters.
 
 **`src/app/catalog/category-page.ts`**
 
@@ -1578,7 +1578,7 @@ With `strictTemplates`, `order` is an `OrderSummary` and `i` is a `number`. If y
 
 This section shows a small change that looked safe and broke the screen.
 
-> **Production war story:** *The quantity that moved.* (QuickCart, month 4.) A well-meant code change made a cart list use `track $index` "because the ids were strings and it looked simpler".
+> **Production war story:** *The quantity that moved.* (QuickCart, month 4.) Someone made a well-meant code change to a cart list. It now used `track $index` "because the ids were strings and it looked simpler".
 >
 > - A shopper set quantity 4 on the third line, then removed the first line.
 > - Every row moved up one place, but each row's stepper component stayed where it was.
@@ -1596,7 +1596,7 @@ This section shows a small change that looked safe and broke the screen.
 These questions check the ideas you just learned. Answer each one in your own words first.
 
 **Q: Why does `@for` require `track`, and what should you track by?**
-So Angular can match old rows to new items by identity and reuse their DOM and component state, instead of destroying and creating them again. Track by a stable, unique id from the data. Object identity fails when data is fetched or rebuilt again. `$index` fails when the list changes order, adds items or filters, because state stays with positions. More in [Tier 1](#ng-interview-tier1).
+So Angular can match old rows to new items by identity. It can then reuse their DOM and component state, and does not destroy and create them again. Track by a stable, unique id from the data. Object identity fails when you fetch or rebuild data again. `$index` fails when the list changes order, adds items or filters, because state stays with positions. More in [Tier 1](#ng-interview-tier1).
 
 **Q: When do you use `input()`, `output()` and `model()`?**
 Use `input()` for data that the parent owns and the child shows (read-only signals that work with `computed()`). Use `output()` for events that the parent should react to. Use `model()` for real two-way state, where the child may change the value and the parent accepts it, such as a stepper with its own limits. If the parent may reject a change, use a controlled input plus output.
@@ -1608,7 +1608,7 @@ Use `input()` for data that the parent owns and the child shows (read-only signa
 The passed content is declared in the parent's template. So the parent creates it, wherever or whether the child shows it. To create it only when needed, pass an `ng-template` and draw it with `ngTemplateOutlet`, or use `@defer`. [Tier 2](#ng-interview-tier2) has more questions about speed.
 
 **Q: Design a reusable table where consumers control cell rendering, with full type safety.**
-A generic (works with any type) `DataTable<T>` owns the loop, keys, header, empty state and accessibility. Users pass an `ng-template` row recipe. The table finds it with `contentChild` and draws it with `ngTemplateOutlet` and a context of `{ $implicit: row, index, first, last }`. A small directive has a static `ngTemplateContextGuard` and an input that lets the compiler work out `T`. This makes `let-row` strongly typed. This is a popular live-coding task in [the practical bank](#ng-interview-practical).
+A generic (works with any type) `DataTable<T>` owns the loop, keys, header, empty state and accessibility. Users pass an `ng-template` row recipe. The table finds it with `contentChild`. It draws it with `ngTemplateOutlet` and a context of `{ $implicit: row, index, first, last }`. A small directive has a static `ngTemplateContextGuard` and an input that lets the compiler work out `T`. This makes `let-row` strongly typed. This is a popular live-coding task in [the practical bank](#ng-interview-practical).
 
 ## Key takeaways
 

@@ -651,7 +651,7 @@ Stronger consistency costs more time and availability. These tables show when ea
 
 > **Aha!** See that the "Only 12 left!" banner is weak, but checkout is strong. **Showing** data and **deciding** with data can use different consistency for the same data. Show the cheap, slightly old number. At the moment of purchase, protect the rule with a strongly consistent conditional write.
 
-> **Mini-challenge:** Pick a level for each new feature: (a) gift-card balances, (b) the "typing…" sign in DMs, (c) whether **you** follow a creator, on your own screen, (d) a creator's weekly earnings chart.
+> **Mini-challenge:** Pick a level for each new feature. (a) Gift-card balances. (b) The "typing…" sign in DMs. (c) Whether **you** follow a creator, on your own screen. (d) A creator's weekly earnings chart.
 
 <details><summary>Answer</summary>
 
@@ -845,14 +845,14 @@ app.MapGet("/me/profile", async (ProfileStore store, HttpContext http, Cancellat
 
 **Edge cases and exceptions:**
 
-- **The replica is behind.** If the nearest replica is behind the token, Cosmos DB says the session is not available there yet (a 404 with a specific substatus code; check the docs). The SDK then tries another place. Expect a little extra delay, not an error.
+- **The replica is behind.** The nearest replica may be behind the token. Then Cosmos DB says the session is not available there yet (a 404 with a specific substatus code; check the docs). The SDK then tries another place. Expect a little extra delay, not an error.
 - **A missing or damaged header.** Do not try to read or change the token. If it is missing, do a normal Session read and accept that the data might be old.
 
 > **Mini-challenge:** Kunal changes his photo on his phone. Then he opens PulseStream on his laptop and sees the old one. Suggest two fixes.
 
 <details><summary>Answer</summary>
 
-First fix: store the latest session token for each **user** on the server (say in Redis for a minute), so the next read from any device can use it. Second fix: for a short time after a write, read that user's own profile from the write region.
+First fix: store the latest session token for each **user** on the server (say in Redis for a minute). Then the next read from any device can use it. Second fix: for a short time after a write, read that user's own profile from the write region.
 
 Both turn a promise for "my device" into a promise for "me".
 
@@ -1037,7 +1037,7 @@ await tx.CommitAsync(ct);
 ### Production guardrails
 
 - [ ] Every type of data in the data catalogue (list of data) has a **written consistency level** and a one-line reason.
-- [ ] Every check-then-act rule (stock, balance, uniqueness) is protected by a **conditional write** in **one write location**: a SQL statement, an ETag match, or a unique constraint.
+- [ ] Every check-then-act rule (stock, balance, uniqueness) is protected by a **conditional write** in **one write location**. This can be a SQL statement, an ETag match, or a unique constraint.
 - [ ] No such rule lives in an **active-active** or **multi-write** store.
 - [ ] Session tokens are passed between API replicas on paths that need read-your-writes.
 - [ ] Consistency settings for one request are **only weaker** than the account default, and someone reviews them.
@@ -1146,7 +1146,7 @@ A: It depends on the consistency level you set. Strong behaves like PC/EC. Sessi
 A: Serializable is a guarantee about transaction isolation: transactions appear to run one at a time, in some order. Linearizable is a consistency guarantee about one object: each operation appears to happen at one moment, in real-time order, as if there is one copy. Strict serializability means both.
 
 **Q: Does R + W > N give you strong consistency?**
-A: It guarantees that the read group and the write group overlap, so reads usually see the latest write. But it is not linearizable without extra methods, because of sloppy quorums, writes at the same time and partly failed writes.
+A: It guarantees that the read group and the write group overlap, so reads usually see the latest write. But it is not linearizable without extra methods. This is because of sloppy quorums, writes at the same time and partly failed writes.
 
 **Q: A user updates their profile and immediately sees the old one. What consistency guarantee is missing and how do you fix it?**
 A: Read-your-writes is missing. Use session consistency and pass the session token between servers. Or send the user's reads to the leader for a short time after a write.
@@ -1175,7 +1175,7 @@ It was AP. Both regions kept lowering their own copies during the 89-second part
 
 <details><summary>Answer</summary>
 
-No. It guarantees an overlap. But partial writes, writes at the same time, choosing a winner by clock time and sloppy quorums can still return old values, or values that change back and forth.
+No. It guarantees an overlap. But some things can still return old values, or values that change back and forth. These are partial writes, writes at the same time, choosing a winner by clock time and sloppy quorums.
 
 </details>
 

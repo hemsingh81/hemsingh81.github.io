@@ -273,7 +273,7 @@ This matches what Chetan saw. The disk alert fired long before anyone looked at 
 
 **Edge cases and exceptions:**
 
-- **Quorum queues (RabbitMQ's copied, safer queue type) now have a safety limit.** Recent RabbitMQ versions give them a default delivery limit (20 in RabbitMQ 4.x; check your version). Classic queues still have none. The old NorthStar queue was classic.
+- **Quorum queues now have a safety limit.** These are RabbitMQ's copied, safer queue type. Recent RabbitMQ versions give them a default delivery limit (20 in RabbitMQ 4.x; check your version). Classic queues still have none. The old NorthStar queue was classic.
 - **More consumers do not help.** With five workers, the poison message moves between them. You now have five CPUs at 100% and still zero work done.
 
 ### Retry strategies, from naive to grown-up
@@ -306,7 +306,7 @@ Here `base = 200 ms` and `cap = 10 s`. Attempt 1 waits up to 400 ms. Attempt 4 w
 | PayGate's first minute back | Three spikes at 200, 400 and 800 ms. Each one overloads it again | A slow rise it can handle |
 | Usual result | PayGate fails again: a second outage | Backlog cleared in seconds |
 
-> **Boundary check:** while you back off inside the process, you still hold something: a Service Bus lock, a Kafka partition or a RabbitMQ prefetch slot (a place for one unfinished message). Keep all in-process waits to seconds. For anything longer, use a delayed retry. Then the message waits in the broker and your consumer holds nothing.
+> **Boundary check:** while you back off inside the process, you still hold something. It can be a Service Bus lock, a Kafka partition or a RabbitMQ prefetch slot (a place for one unfinished message). Keep all in-process waits to seconds. For anything longer, use a delayed retry. Then the message waits in the broker and your consumer holds nothing.
 
 **Edge cases and exceptions:**
 
@@ -396,7 +396,7 @@ The cost: requests that the budget refuses go to tier 2 and succeed a minute lat
 **Edge cases and exceptions:**
 
 - **The broker also retries.** `MaxDeliveryCount` 5 around an HTTP client with 3 retries is 20 calls per message. Count the broker in your multiplication.
-- **The Azure SDKs retry too.** If you wrap an SDK call in your own Polly (a .NET retry library) retry, you added a layer without writing a loop.
+- **The Azure SDKs retry too.** You may wrap an SDK call in your own Polly retry (Polly is a .NET retry library). Then you added a layer without writing a loop.
 
 ### Circuit breakers for consumers: pause, don't burn
 
@@ -540,7 +540,10 @@ flowchart TB
 - **A very busy key gets parked.** Say the blocked key is a best-selling product. Parking it freezes your most important data. Set alerts on blocked keys by business value, not only by count.
 - **Keys blocked for ever.** If nobody removes a block, that key's records wait with no end. Give every block an owner and an alert on its age.
 
-> **Mini-challenge:** choose a way for each Kafka topic: (a) `clickstream.v1`, page-view events for analytics; (b) `stock.v1`, stock changes per product; (c) `ledger.v1`, accounting entries that go to finance.
+> **Mini-challenge:** choose a way for each Kafka topic:
+> (a) `clickstream.v1`, page-view events for analytics;
+> (b) `stock.v1`, stock changes per product;
+> (c) `ledger.v1`, accounting entries that go to finance.
 >
 > <details><summary>Answer</summary>
 >

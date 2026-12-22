@@ -142,7 +142,7 @@ Three patterns stand out:
 2. **Each team does operations its own way.** Patching, backup and monitoring depend on which team built the VM and what they remembered.
 3. **Governance stops at the Azure border.** Everything from chapters 1 and 2 (policy, RBAC, tags, Defender) reaches only resources that ARM knows about.
 
-You write the goal on the whiteboard in one sentence: **"Every server and cluster that AetherCorp runs, in Azure or in Leeds, gets monitoring, patching, backup and security posture from the platform by default, and we can prove it with one query."**
+You write the goal on the whiteboard in one sentence: **"Every server and cluster that AetherCorp runs, in Azure or in Leeds, gets monitoring, patching, backup and security posture from the platform by default. And we can prove it with one query."**
 
 ## How Azure does it under the hood
 
@@ -240,7 +240,7 @@ Madhuri adds the Azure Monitor endpoints to the proxy's bypass list (addresses i
 Azure Monitor's modern pipeline has three parts:
 
 1. **Azure Monitor Agent (AMA)**, a VM extension on Azure VMs and Arc-enabled servers. It replaced the older Log Analytics agent (often called MMA or OMS), which was retired in 2024. Check the current docs for the exact date and for any migration tools that remain.
-2. **Data collection rules (DCRs)**, ARM resources that say *what* to collect (which Windows event logs, syslog facilities, performance counters and text files), *how* to change it, and *where* to send it.
+2. **Data collection rules (DCRs)** are ARM resources. They say *what* to collect (which Windows event logs, syslog facilities, performance counters and text files). They say *how* to change it, and *where* to send it.
 3. **DCR associations**, which link a DCR to a machine (or to many machines, through policy). One machine can have several DCRs, and one DCR can serve thousands of machines.
 
 Some cases also need a **data collection endpoint (DCE)**, for example custom text logs or private-link ingestion. Check the current docs, because Microsoft has been changing more cases to work without a separate DCE.
@@ -330,7 +330,7 @@ The fourteen old workspaces become three. Within two months, after DCR transform
 
 This is what the merge gave during an incident.
 
-- **Before:** to trace a failed warehouse order, you queried the app team's workspace for the API error, the platform's workspace for the firewall block, and a third one for the VM's event log. Then you matched the times by hand.
+- **Before:** to trace a failed warehouse order, you queried three places. These were the app team's workspace for the API error, the platform's workspace for the firewall block, and a third one for the VM's event log. Then you matched the times by hand.
 - **After:** it is one KQL query over one workspace, with a `join` on time and host. An on-call engineer can run it at 03:00.
 
 > **Boundary check:** resource-context access works only for rows that carry the resource ID of the Azure or Arc resource that sent them. It does not cover logs that an app sends directly, or custom tables without that ID. For those you need table-level RBAC or a different design. Also, you cannot change a workspace's region later. You decide residency only once.
@@ -416,7 +416,7 @@ The ALZ accelerators include many of these policies, ready to assign. One is the
 
 **In plain English:** Update Manager checks every machine for missing updates and installs them on a schedule that you set. It works for Azure VMs and for Leeds servers.
 
-**The everyday analogy:** a town's rubbish collection calendar, organised by street. You do not list every house. You say "Elm Street, second Tuesday", and a house built on Elm Street next year is collected automatically. A dynamic scope is the street; the tag is the address. The analogy is not exact in one way: a rubbish lorry never knocks down two houses at once, but a careless scope can restart both halves of a cluster together.
+**The everyday analogy:** a town's rubbish collection calendar, organised by street. You do not list every house. You say "Elm Street, second Tuesday". A house built on Elm Street next year is then collected automatically. A dynamic scope is the street; the tag is the address. The analogy is not exact in one way. A rubbish lorry never knocks down two houses at once. But a careless scope can restart both halves of a cluster together.
 
 Azure Update Manager is the Azure service for patching Windows and Linux machines in Azure **and** on Arc-enabled servers. It replaced Azure Automation Update Management. It has a few control-plane parts:
 
@@ -507,7 +507,7 @@ Azure Backup has two vault types:
 
 Check the current docs for the support list, because workloads move between vault types over time.
 
-A **backup policy** is stored inside a vault. It sets how often (daily, or hourly with the Enhanced policy for VMs), how long to keep copies (daily, weekly, monthly, yearly), and how long to keep snapshots for fast restore.
+A **backup policy** is stored inside a vault. It sets how often to back up (daily, or hourly with the Enhanced policy for VMs). It sets how long to keep copies (daily, weekly, monthly, yearly). It also sets how long to keep snapshots for fast restore.
 
 **Policies belong to vaults.** So central control means a few well-designed vaults with a few well-named policies, not one vault per team.
 
@@ -515,7 +515,7 @@ Then there are **four locks** that stop an attacker, or a tired person, from del
 
 1. **Soft delete.** Deleted backup data is kept for a period (14 days by default; you can change it) before it is really gone. You can make it "always on", so nobody can turn it off.
 2. **Immutable vault.** It blocks actions that would weaken protection, such as keeping data for a shorter time or deleting recovery points before they expire. Once **locked**, immutability cannot be turned off.
-3. **Multi-user authorisation (MUA).** Dangerous actions (turning off soft delete, keeping data for less time, stopping protection) need approval through a **Resource Guard** in another subscription, owned by another team. Even a vault Owner cannot do them alone.
+3. **Multi-user authorisation (MUA).** Some actions are dangerous: turning off soft delete, keeping data for less time, stopping protection. These need approval through a **Resource Guard** in another subscription, owned by another team. Even a vault Owner cannot do them alone.
 4. **Cross-region restore.** On a GRS vault, you can restore in the paired region whenever you need to, not only when Microsoft declares a regional disaster. Use it together with the region ideas in [chapter 7](#az-bcdr).
 
 > 🔗 **Workload deep dive:** [System Design Ch 11 · DR drills and game days](#sd-multi-region/h-dr-drills-and-game-days) explains how to make restore tests and failovers a regular practice.
@@ -662,7 +662,7 @@ Three servers fail the endpoint check: they are in a part of the network that th
 - **Extensions you did not plan.** Anyone with the right Azure role can push an extension, such as a custom script, to every Arc server. That is in effect running any code on them from far away. Limit those roles. On sensitive servers, use the agent's local list of allowed extensions (check the current `azcmagent config` options).
 - **Long disconnections.** A machine that stays disconnected longer than the documented period becomes "Expired" and must be connected again. Alert on disconnected status after hours, not weeks.
 
-> **Mini-challenge:** Akhil asks, "If a Leeds administrator stops the Arc agent, can they hide a non-compliant server from the auditor?" What is the honest answer, and what do you put in place?
+> **Mini-challenge:** Akhil asks, "If a Leeds administrator stops the Arc agent, can they hide a non-compliant server from the auditor?" What is the honest answer? What do you put in place?
 
 <details><summary>Answer</summary>
 
@@ -718,7 +718,7 @@ The decision: Plan 1 for the build pool and Plan 2 everywhere else. It is writte
 - **New subscriptions start with nothing.** If plans were set by hand, a subscription created later has none. So the platform sets them by policy at management-group scope.
 - **Leeds machines need the agent connected.** Arc servers are covered only while connected. A disconnected server quietly loses both detection and patching.
 
-> 🔗 **Workload deep dive:** the service half of the same story (managed identities, Key Vault and taking data stores off the internet) is in [Services Ch 10 · Step 9: guardrails at scale with governance](#services-security/h-step-9-guardrails-at-scale-with-governance).
+> 🔗 **Workload deep dive:** for the service half of the same story (managed identities, Key Vault and taking data stores off the internet), see one page. It is [Services Ch 10 · Step 9: guardrails at scale with governance](#services-security/h-step-9-guardrails-at-scale-with-governance).
 
 ### Putting it together: the baseline as a concept map
 
@@ -764,12 +764,12 @@ Build a platform operations baseline when any of these is true:
 
 - **More than a few teams run VMs or clusters.** With two teams, a shared wiki page is enough. With ten, you get four patching methods and fourteen workspaces.
 - **You face an audit or a customer security questionnaire** (ISO 27001, SOC 2, PCI DSS, a supplier-security review). It asks for *proof* of patching, backup and configuration baselines for every system.
-- **A contract sets an RPO or RTO.** If a customer contract says 35 days of keeping and a 4-hour restore, then "teams set up their own backup" will break the contract sooner or later.
+- **A contract sets an RPO or RTO.** Say a customer contract requires 35 days of keeping and a 4-hour restore. Then "teams set up their own backup" will break the contract sooner or later.
 - **You run anything outside Azure** that must follow the same controls. For AetherCorp, that is Leeds. Others have other clouds or edge sites. This is the reason to use Arc.
 
 ### When NOT to use it (or not yet)
 
-- **Do not Arc-enable servers that you will move next month.** If a server is in the second migration wave and becomes an Azure VM in four weeks, joining it to Arc first is wasted work. Exception: you need Arc to buy Windows Server 2012 ESUs (extended security updates), or to see it in an inventory for the migration.
+- **Do not Arc-enable servers that you will move next month.** A server may be in the second migration wave and become an Azure VM in four weeks. Then joining it to Arc first is wasted work. There is an exception. You need Arc to buy Windows Server 2012 ESUs (extended security updates), or to see it in an inventory for the migration.
 - **Do not create workspaces per team "for independence".** Teams get independence from resource-context access and their own DCRs. Separate stores break queries across teams during an incident.
 - **Do not force Defender plans that protect nothing.** Defender for App Service in a subscription with no App Service plans costs nothing. But Defender for Servers Plan 2 on 400 short-lived build agents might cost more than it is worth. Use exclusions on purpose and write them down.
 - **Do not centralise application alerts.**
@@ -830,13 +830,13 @@ quadrantChart
 
 ### The operations RACI: who owns what
 
-**In plain English:** a RACI is a table that says, for each job, who does it, who answers for it, who is asked first and who is told after. It removes the gap where everyone thinks someone else has the job.
+**In plain English:** a RACI is a table. For each job, it says who does it, who answers for it, who is asked first and who is told after. It removes the gap where everyone thinks someone else has the job.
 
 **The everyday analogy:** planning a wedding. Many people help with the cake, but exactly one person answers for it arriving on the day. If nobody is that person, the cake arrives on the wrong day, and everyone is sure they told someone.
 
 The deepest cause of the month-8 week was not a missing feature. "Operations" belonged to everyone, so it belonged to no one. The fix is a **RACI** that Jitendra signs and that is kept next to the landing-zone code.
 
-The rule is the same split as in the rest of the landing zone: **the platform team owns the standard route and the protections; app teams own what they build on it.**
+The rule is the same split as in the rest of the landing zone. **The platform team owns the standard route and the protections; app teams own what they build on it.**
 
 - **R**esponsible: does the work.
 - **A**ccountable: owns the result and approves it. Exactly one for each row.
@@ -930,7 +930,7 @@ Now you set up the baseline from code and policy, so new resources get it automa
 
 Everything in this chapter is a control-plane resource, so everything is code. Ishwar's rule from [chapter 6](#az-iac) applies: **no operations setting is made in the portal**. The baseline is in the platform repository.
 
-It is deployed as a deployment stack at the Platform and Landing Zones management groups, with deny settings, so that nobody can quietly delete a DCR or a Resource Guard.
+It is deployed as a deployment stack at the Platform and Landing Zones management groups. It has deny settings, so that nobody can quietly delete a DCR or a Resource Guard.
 
 All property names and API versions below show the **shape only. Check the current API version** and the current provider docs before you copy them.
 
@@ -1318,7 +1318,7 @@ The CLI section runs `az policy remediation create` by hand. That works once but
 
 - [ ] **Three workspaces by purpose**, not by team: regional operations workspaces and one security workspace. A new workspace needs an ADR.
 - [ ] **Resource-context access** is on for every workspace. No team gets Reader on a whole workspace by default.
-- [ ] **AMA and the platform DCR** are installed by DINE policy at the Landing Zones and Platform management groups, with remediation tasks run after every assignment change.
+- [ ] **AMA and the platform DCR** are installed by DINE policy at the Landing Zones and Platform management groups. Remediation tasks run after every assignment change.
 - [ ] **DCR transforms** drop events known to be noise. Table plans are set per table in IaC and reviewed twice a year.
 - [ ] **Platform alerts** (Service Health, Resource Health, firewall, gateways, failed vault jobs) come from the baseline alerts initiative and go to Payal's on-call. App alerts go to app teams.
 - [ ] **Periodic assessment** is forced on every Azure VM and Arc-enabled server.
@@ -1442,7 +1442,7 @@ Arc manages servers where they are; it moves nothing. Moving them is Azure Catal
 
 ## Key takeaways
 
-- **The landing zone is not finished until operations is a product.** Monitoring, patching, backup and posture must be on by default, given by the platform, and provable with a query.
+- **The landing zone is not finished until operations is a product.** Monitoring, patching, backup and posture must be on by default. The platform must give them, and you must be able to prove it with a query.
 - **As few workspaces as residency and security separation allow.** Use resource-context access to keep teams apart, and DCR transforms to control cost.
 - **AMA plus DCRs, installed by policy, is the monitoring baseline.** The old agent and Automation Update Management are retired.
 - **Azure Update Manager with dynamic scopes** turns patching into a matter of tags. Keep redundant nodes in different waves.

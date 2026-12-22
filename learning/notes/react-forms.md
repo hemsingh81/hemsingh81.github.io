@@ -50,7 +50,7 @@ It puts **ASP.NET Core ProblemDetails** (standard error answers) on the right fi
 
 This section shows a very long form that must work before an important deadline. It gives the chapter a real problem to solve.
 
-**Year 2, late autumn.** Anushka Rathore is preparing the **Festive Capsule**, her biggest Drop yet: 4 sizes in 3 colours (12 variants, or versions), three price levels, a waitlist and a schedule. PulseBoard's form for creating a Drop has grown to **40 fields**.
+**Year 2, late autumn.** Anushka Rathore is preparing the **Festive Capsule**, her biggest Drop yet. It has 4 sizes in 3 colours (12 variants, or versions), three price levels, a waitlist and a schedule. PulseBoard's form for creating a Drop has grown to **40 fields**.
 
 On Monday, Aarav Ghosh puts a note above the PulseBoard desks: *"Festive Capsule. Thursday, 19:30 IST. Do not be late."* By Friday, every word of it is tested, and the time most of all.
 
@@ -131,7 +131,7 @@ Controlled inputs suit screens that react to **every key press**: character coun
 
 ### 2. What "controlled everything" costs
 
-**In plain English:** when the state of the whole form is at the top, every key press makes React render the whole form, even the 39 fields you did not touch.
+**In plain English:** say the state of the whole form is at the top. Then every key press makes React render the whole form, even the 39 fields you did not touch.
 
 **The everyday analogy:** a restaurant that prints the whole menu again every time one price changes. Each print is quick. Printing 40 pages for every edit is not.
 
@@ -370,7 +370,7 @@ Keep network checks **out of the Zod schema**. A resolver runs the whole schema 
 
 **Refinements** add rules across fields: `.refine(fn, { error, path })`, or `.superRefine` for several problems (still supported; `.check()` is Zod 4's newer low-level API). Set the `path` to the field the user must fix.
 
-> **Watch out!** By default, a rule on a whole object only runs **after the object's own fields are correct**, because Zod checks types before it calls your function. So PulseBoard's "minimum price for this currency" rule appears only after everything else passes. That is surprising in a multi-step form. Zod 4's `when` option can run a rule earlier; check the docs.
+> **Watch out!** By default, a rule on a whole object only runs **after the object's own fields are correct**. This is because Zod checks types before it calls your function. So PulseBoard's "minimum price for this currency" rule appears only after everything else passes. That is surprising in a multi-step form. Zod 4's `when` option can run a rule earlier; check the docs.
 
 **Type conversion traps (coercion).** HTML inputs give text, and the converters have traps:
 
@@ -383,7 +383,7 @@ Keep network checks **out of the Zod schema**. A resolver runs the whole schema 
 
 In Zod 4, `z.coerce.number()` also has the input type `unknown`, which makes form typing awkward. Convert at the input and keep the schema strict.
 
-**Error messages and languages (i18n).** Every check takes a message, as text or as `{ error: "..." }` (Zod 4's single error setting; `message` still works but is deprecated). For the global launch ([Chapter 13](#react-a11y-design-system)), you can load a built-in Zod language with `z.config(...)` (check the docs for the list).
+**Error messages and languages (i18n).** Every check takes a message, as text or as `{ error: "..." }`. This is Zod 4's single error setting; `message` still works but is deprecated. For the global launch ([Chapter 13](#react-a11y-design-system)), you can load a built-in Zod language with `z.config(...)` (check the docs for the list).
 
 Or make messages **translation keys** (`"drop.title.tooShort"`) and translate them on screen. PulseStream uses keys, so all product text is in one translation system.
 
@@ -458,7 +458,7 @@ The error summary says "There are 2 problems with this Drop" and takes focus. Ea
 
 **Edge cases and exceptions:**
 
-- **Errors on a step you are not on.** In the step-by-step form (section 14), an error on `title` while the user is on the schedule step must change steps before it moves focus. If not, the summary link points at nothing.
+- **Errors on a step you are not on.** In the step-by-step form (section 14), there may be an error on `title` while the user is on the schedule step. Change steps before you move focus. If not, the summary link points at nothing.
 
 ### 12. Accessible forms
 
@@ -1357,7 +1357,7 @@ It subscribes the whole form component to every change. Use `useWatch` in the sm
 Use one schema shared by all TypeScript code, and a shared test example file for other servers. Keep rules that need "now" or the database on the server. Put server errors back on fields from ProblemDetails. More in [Tier 3](#react-interview-tier3).
 
 **Q: Build an accessible multi-step form with variants and server validation.**
-One `useForm`, `trigger` for each step, `useFieldArray` keyed by `field.id`, the step in the URL, an error summary that takes focus, and ProblemDetails mapping. Practise it in [Live coding and frontend system design](#react-interview-practical).
+Use one `useForm`, with `trigger` for each step. Use `useFieldArray` keyed by `field.id`, and keep the step in the URL. Add an error summary that takes focus, and ProblemDetails mapping. Practise it in [Live coding and frontend system design](#react-interview-practical).
 
 ## Check your understanding
 

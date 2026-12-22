@@ -384,8 +384,8 @@ The coordination store worked correctly. It never had two leaders. The **allocat
 > **Wait, why this?** *"The lease expired at 20:47:08. Why didn't that stop the old leader?"* — Ajay
 >
 > **Reasoning and trade-offs:** A lease is a promise about time, made to the coordinator. The coordinator knew at 20:47:08 that it had ended. The old leader would learn this only at its next check. It checked once per cycle.
-> - **Guesses about time fail.** A long loop, a GC pause (the program stops to clean memory) or a slow network can make a process run past its lease without noticing. Kleppmann's essay on distributed locking says exactly this, using a pause instead of a long loop.
-> - **Checking more often helps but does not solve it.** Even with a check before every grant, there is a gap between "I checked" and "my write arrived".
+> - **Guesses about time fail.** A process can run past its lease without noticing. The cause may be a long loop, a GC pause (the program stops to clean memory) or a slow network. Kleppmann's essay on distributed locking says exactly this, using a pause instead of a long loop.
+> - **Checking more often helps but does not solve it.** You may check before every grant. There is still a gap between "I checked" and "my write arrived".
 > - **A fencing token solves it.** The coordinator gives a number that goes up with each new lease, 42 then 43. Every write carries it. The **storage** refuses any write with a number lower than one it has already seen. So the check moves from the writer, who can be wrong about time, to the data store, which cannot.
 > - **When a lease alone is enough:** when doing the work twice does no harm and only wastes effort. An example is C3's cache rebuild lock. Two rebuilders waste a query. Two allocators sell shoes that do not exist.
 

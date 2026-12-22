@@ -413,7 +413,7 @@ Tejas built a trial version of the videos screen in TanStack Router in two days.
 
 **The everyday analogy:** a recipe card holds the instructions to make the dish again, not the dish. Server data is the dish. It stays in the cache.
 
-The rule: **if two people who open the same link should see the same thing, it belongs in the URL.** So the *applied* dashboard filters from the Redux store in [Chapter 7](#react-context-state) also move into the URL. The draft and undo history stay in the store.
+Here is the rule: **if two people who open the same link should see the same thing, it belongs in the URL.** So the *applied* dashboard filters also move into the URL. They come from the Redux store in [Chapter 7](#react-context-state). The draft and undo history stay in the store.
 
 | Belongs in the URL | Doesn't |
 |---|---|
@@ -425,7 +425,7 @@ The rule: **if two people who open the same link should see the same thing, it b
 
 > **Watch out!** URLs are saved in history, server and CDN logs, analytics and the `Referer` header. Never put personal data or secrets in a query string.
 
-**1. Write the URL in one standard way.** One view gives one URL: leave out default values, keep the same key order, sort lists of values, and use short readable keys. `?format=drop,live&range=90d` is easy to share. JSON in a URL is hard to read.
+**1. Write the URL in one standard way.** One view gives one URL. Leave out default values, keep the same key order, sort lists of values, and use short readable keys. `?format=drop,live&range=90d` is easy to share. JSON in a URL is hard to read.
 
 **2. Check values when they come in.** A URL is **user input**: links edited by hand, old bookmarks, search engine robots. Check it with a schema and **use a default instead of crashing**. Zod's `.catch()` turns `?page=banana` into page 1.
 
@@ -502,7 +502,7 @@ The rules PulseBoard adopted:
 - **Check in the loader (or `beforeLoad`), never in an effect.** Nothing is drawn until the check passes.
 - **The server is the real security check.** Route guards are for the user experience: they decide what to *show*. Anyone can call your API from DevTools, so the API checks the token and role on **every** request. Sid's API did. That is why Mumbai was a cached data problem, not a data breach.
 - **Sign-out clears everything:** `queryClient.clear()`, then a **full page load** to `/login`. That removes every cache, store and saved value in memory. On shared devices, it is the only sign-out you can trust.
-- **Check `?next=`.** A login page that redirects anywhere is an **open redirect**: a link to your real site that sends the user to a fake copy after sign-in. Allow only paths on your own site, and check again on the server ([Chapter 15](#react-security)).
+- **Check `?next=`.** A login page that redirects anywhere is an **open redirect**. This is a link to your real site that sends the user to a fake copy after sign-in. Allow only paths on your own site, and check again on the server ([Chapter 15](#react-security)).
 - **403 or 404?** Sometimes just knowing that something exists is sensitive (another creator's unreleased Drop). Then answer 404.
 
 > **Boundary check:** a loader check runs on each page change. If a session ends while a page is open, nothing notices until the next page change or API call. So handle a 401 from any query in one global place: clear data and go to sign-in.
@@ -675,7 +675,7 @@ This section says when each routing tool helps and when it does not. It ends wit
 > - If a route needs permission, decide in the loader, enforce it in the API and clear everything on sign-out.
 > - Then pick the router whose type safety fits your team.
 
-> **Mini-challenge:** Aarav asks for two features: "compare two videos side by side", which creators share with their managers, and "select up to 200 rows for a bulk price change" (change many prices at once). Where does each selection live?
+> **Mini-challenge:** Aarav asks for two features. One is "compare two videos side by side", which creators share with their managers. The other is "select up to 200 rows for a bulk price change" (change many prices at once). Where does each selection live?
 
 <details><summary>Answer</summary>
 

@@ -79,13 +79,13 @@ A deadline arrives, the old runbook no longer works and the first rehearsal find
 
 ### Month 9, Monday: the letter from the colocation provider
 
-At 08:50 on Monday of month 9, Prakash Bhandari posts a PDF in the database channel: "Read page two, please." Page two is a table with one row in bold. It shows the last day of month 10.
+It is 08:50 on Monday of month 9. Prakash Bhandari posts a PDF in the database channel: "Read page two, please." Page two is a table with one row in bold. It shows the last day of month 10.
 
 After that, the provider will cut power to ShopScale's cage (its locked server area). Gangadhar opens the server list beside it. Two SQL Server machines, bought before the company had a logo, hold every order ShopScale has ever taken.
 
 One of them pays the merchants every hour. Kamala counts days on the wall calendar. "Eight weeks," she says. "And payouts cannot miss a single hour of them."
 
-ShopScale's oldest database is still where the company started: a two-node SQL Server failover cluster (two servers, one takes over if the other fails) in a rented colocation datacentre. It holds the **order warehouse**: every order since day one, plus reporting tables that finance, merchant support and the fraud team query all day.
+ShopScale's oldest database is still where the company started. It is a two-node SQL Server failover cluster in a rented colocation datacentre. A failover cluster means two servers, and one takes over if the other fails. It holds the **order warehouse**, with every order since day one. It also holds reporting tables that finance, merchant support and the fraud team query all day.
 
 It also holds a smaller database for the **payouts** service, which works out what ShopScale owes each merchant and pays them every hour.
 
@@ -165,7 +165,7 @@ You set three rules for both migrations, and Prakash approves them:
 
 Rukmini Oak adds a fourth: every cutover is practised from start to end at least twice, with production-sized data and the real runbook, and timed.
 
-> **Mini-challenge:** someone in finance suggests a shortcut for the warehouse: "Restore Friday's full backup into Hyperscale over the weekend, then apply the log backups taken since." Which rule does this break? Is there a target where it would work?
+> **Mini-challenge:** someone in finance suggests a shortcut for the warehouse. "Restore Friday's full backup into Hyperscale over the weekend, then apply the log backups taken since." Which rule does this break? Is there a target where it would work?
 >
 > <details><summary>Answer</summary>
 >
@@ -292,7 +292,7 @@ The assessment answers four questions. Tools help, but the questions are the sam
 
 Azure SQL Managed Instance supports most of these, which is its main benefit. For SQL Server to PostgreSQL, almost all code inside the database is a blocker until you translate it.
 
-**Who connects?** The database's own records are better than any wiki. ShopScale recorded logins for 30 days (an Extended Events session with host and application name). It found eight callers that nobody had listed: two finance spreadsheets with live connections, a fraud notebook, a vendor's matching job and four scheduled reports on a forgotten VM (virtual machine).
+**Who connects?** The database's own records are better than any wiki. ShopScale recorded logins for 30 days, with an Extended Events session with host and application name. It found eight callers that nobody had listed. They included two finance spreadsheets with live connections and a fraud notebook. There was also a vendor's matching job and four scheduled reports on a forgotten VM (virtual machine).
 
 Each needs a new connection string, a private network path and an Entra identity (Microsoft sign-in) on the target.
 
@@ -365,7 +365,7 @@ ShopScale chose **Hyperscale** and did the rewriting first:
 - The 12 Agent jobs moved to scheduled Azure Functions and elastic jobs (check the current docs for elastic job features).
 - The four CLR and linked-server dependencies were rewritten in the app or replaced with CDC feeds.
 
-Gangadhar's note in the decision record is worth copying: "If we had two months instead of eight weeks, or ten times as many Agent jobs, we would choose Managed Instance with the MI link and modernise later. The MI link's built-in failback is a real advantage for rollback." Also remember that leaving Hyperscale is limited.
+Gangadhar's note in the decision record is worth copying. "If we had two months instead of eight weeks, or ten times as many Agent jobs, we would choose Managed Instance with the MI link and modernise later." The MI link's built-in failback is a real advantage for rollback. Also remember that leaving Hyperscale is limited.
 
 You can move back only to General Purpose, and only for a limited time after moving in (check the current docs for the time and conditions). After that, you must export or copy into a new database.
 
@@ -954,7 +954,7 @@ Here you learn when this method fits, when a simpler move is enough and the hard
 - **Same-engine replication** (MI link, log replay, transactional replication) when you stay on SQL Server. It is well tested, keeps order, and needs no type mapping.
 - **CDC pipelines** when the engine changes, or when the target cannot be fed any other way.
 - **Reverse replication** whenever a failed cutover costs more than running a second pipeline for two weeks. For anything holding money, that is always.
-- **Cross-engine moves** when there is a lasting reason: one engine for one business area (payouts next to the ledger), licence cost, or a feature only the target has. Not because an engine is fashionable.
+- **Cross-engine moves** need a lasting reason. Examples are one engine for one business area (payouts next to the ledger), licence cost, or a feature only the target has. Do not move because an engine is fashionable.
 
 ### When NOT to use it
 
@@ -976,7 +976,7 @@ Here you learn when this method fits, when a simpler move is enough and the hard
 
 > **How to choose:** start from the write freeze the business accepts and the rollback it needs.
 > - Hours of freeze and "restore is fine": backup and restore.
-> - Minutes of freeze, same engine: the platform's replication (MI link for Managed Instance, transactional replication into Azure SQL Database), plus a CDC way back where the platform has none.
+> - Minutes of freeze, same engine: use the platform's replication. That is MI link for Managed Instance, or transactional replication into Azure SQL Database. Add a CDC way back where the platform has none.
 > - Minutes of freeze, different engine: CDC both ways, characterisation tests for every procedure, and dual reads long enough to include a busy business period.
 
 > **Mini-challenge:** three more databases are in the cage. (a) An 80 GB internal HR database that may be offline for four hours on a Sunday. (b) A 2 TB archive of merchant statements, added to once a month. (c) A 900 GB SQL Server fraud database with 40 Agent jobs and CLR, a 10-minute freeze and a need for rollback. Which method for each?

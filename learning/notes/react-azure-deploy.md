@@ -672,7 +672,7 @@ Wednesday's 15:10 problem cannot happen, because no build knows about any enviro
 
 **Everyday example:** a day visitor badge, printed for one named visitor and one floor. This is better than a copy of the master key in someone's drawer. The example is not perfect. The badge is only as limited as the rule you write. If you trust "any branch", every branch gets a badge.
 
-The old way to let a pipeline deploy to Azure was to store a **service principal secret** (the password of an app account) or a publish profile in GitHub. Secrets leak, expire at bad times, and get copied to places that nobody remembers.
+In the old way, a pipeline deployed to Azure with a stored secret. This was a **service principal secret** (the password of an app account) or a publish profile in GitHub. Secrets leak and expire at bad times. They also get copied to places that nobody remembers.
 
 The modern way is **OpenID Connect (OIDC) federation**, where Azure trusts sign-in tokens from GitHub:
 1. In Entra ID, you create an app registration (or a user-assigned managed identity) with a **federated credential**. It trusts tokens from GitHub for *this repository* and *this environment*.
@@ -1953,11 +1953,13 @@ customMetrics
 
 These stories show how one setting or rule can cause real harm. Each one led to a safeguard.
 
-> **Production war story: the cache that showed strangers your account.** Ten years ago, during a busy holiday sale, a large online games store changed its cache settings to handle a flood of traffic. For a short time, pages that should never be cached, such as account pages, were cached. Other people received them and saw users' details. This happens again every few years somewhere: a CDN rule is made wider under pressure, and personal HTML becomes shared HTML. PulseStream's rule: Front Door caches **only** paths with hashed filenames. Next.js marks dynamic pages `private, no-store`. Gauri's Bicep cannot be merged with a cached `/*` route unless a second person reviews it.
+> **Production war story: the cache that showed strangers your account.** Ten years ago, during a busy holiday sale, a large online games store changed its cache settings. It needed to handle a flood of traffic. For a short time, pages that should never be cached, such as account pages, were cached. Other people received them and saw users' details. This happens again every few years somewhere. A CDN rule is made wider under pressure, and personal HTML becomes shared HTML. PulseStream's rule: Front Door caches **only** paths with hashed filenames. Next.js marks dynamic pages `private, no-store`. Gauri's Bicep cannot be merged with a cached `/*` route unless a second person reviews it.
 
 > **Production war story: the swap that took staging with it.** In year 4, the creator sign-up site ran on App Service. Its staging slot had `PULSE_API_BASE_URL` set to the staging API, and nobody had ticked "deployment slot setting". The swap moved the code *and* that setting into production. For 9 minutes, new creators signed up into the staging database. The rollback was a swap back and took seconds. Cleaning up 212 half-made creator accounts took two days. Since then, Dhruv's Bicep marks every environment setting as sticky. The basic test also checks that `/api/health` shows the expected environment before the swap counts as done.
 
-> **Production war story: the WAF that saw SQL everywhere.** On the first morning with the managed WAF rules in **Prevention** mode, checkout failed more often for a small group of viewers. All of them had typed a gift message with an apostrophe followed by a word like "or" ("it's or nothing!"). The SQL-injection rule (which looks for database attacks) thought it was an attack. The well-known lesson: run managed rules in **Detection** mode first. Read the logs for a week. Add small exceptions (here, the gift-message field on the checkout route). Only then switch to Prevention. Gauri now releases every WAF change in the same steps as code.
+> **Production war story: the WAF that saw SQL everywhere.** It was the first morning with the managed WAF rules in **Prevention** mode. Checkout failed more often for a small group of viewers. All of them had typed a gift message with an apostrophe followed by a word like "or" ("it's or nothing!"). The SQL-injection rule (which looks for database attacks) thought it was an attack.
+>
+> The well-known lesson: run managed rules in **Detection** mode first. Read the logs for a week. Add small exceptions (here, the gift-message field on the checkout route). Only then switch to Prevention. Gauri now releases every WAF change in the same steps as code.
 
 ## Interview corner
 
@@ -1979,7 +1981,7 @@ More in [Tier 2](#react-interview-tier2).
 A: Their values are copied into the JavaScript at build time. So they are public, and you must never put secrets in them. They also tie a build to one environment, so you do not ship what you tested. Use runtime config: `config.json` at deploy time for SPAs, and reading environment variables on the server for Next.js. See [Tier 1](#react-interview-tier1).
 
 **Q: Where would you host a Next.js App Router app on Azure, and why?**
-A: App Service (Linux, Node) or Container Apps with `output: "standalone"`, behind Front Door Standard or Premium. Hybrid Next.js on Static Web Apps is in preview, has a 250 MB size limit and misses some features. Container Apps adds revisions and traffic splitting for canaries. App Service adds slots. Also talk about caching with many instances, the Server Actions encryption key and health checks. Practise this in [Tier 3](#react-interview-tier3).
+A: App Service (Linux, Node) or Container Apps with `output: "standalone"`, behind Front Door Standard or Premium. Hybrid Next.js on Static Web Apps is in preview. It has a 250 MB size limit and misses some features. Container Apps adds revisions and traffic splitting for canaries. App Service adds slots. Also talk about caching with many instances, the Server Actions encryption key and health checks. Practise this in [Tier 3](#react-interview-tier3).
 
 **Q: Design the CI/CD pipeline for a React dashboard on Azure.**
 A:

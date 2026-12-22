@@ -44,10 +44,11 @@ Key facts to remember:
 - **Parent-child retrieval** (search small, answer big) is the most reliable fix when "the answer was split across chunks". You match a small exact child and give the model its parent.
 - Anthropic's **Contextual Retrieval** article (September 2024) added 50–100 tokens of generated context to the start of each chunk. It reported **35%** fewer top-20 search failures from contextual embeddings alone. It was **49%** with contextual BM25 (keyword search) added, and **67%** with reranking (a second, better sorting) on top.
 - **Late chunking** (Jina AI, arXiv 2409.04701) embeds the whole document first and then averages the token vectors for each chunk. So each chunk's vector "knows" its surroundings. It needs an embedding model that returns vectors for each token. The Azure OpenAI embeddings API does not.
-- **Start dates and versions are inputs to search, not just report columns.** Without them, two versions of a policy compete for the same question, and the model mixes them.
+- **Start dates and versions are inputs to search, not just report columns.** Without them, two versions of a policy compete for the same question. The model then mixes them.
 - In Azure AI Search, filters on a vector query can run **before** the vector search (pre-filter) or **after** it (post-filter). Tenant and access filters belong inside the query, as pre-filters, every time.
 
-> 🔗 **Deep dive:** if chunking, overlap and metadata are new to you, start with [Step 2: chunking, how to cut the cake](#azure-rag-search/h-step-2-chunking-how-to-cut-the-cake) and [Step 3: metadata, the labels on the shelf](#azure-rag-search/h-step-3-metadata-the-labels-on-the-shelf) in the Azure AI Playbook. The indexing patterns in this chapter are listed in [Part 2: Build a smarter shelf (indexing patterns)](#azure-rag-patterns/h-part-2-build-a-smarter-shelf-indexing-patterns). This chapter gives the engineering details behind them.
+> 🔗 **Deep dive:** are chunking, overlap and metadata new to you? Then start with [Step 2: chunking, how to cut the cake](#azure-rag-search/h-step-2-chunking-how-to-cut-the-cake) and [Step 3: metadata, the labels on the shelf](#azure-rag-search/h-step-3-metadata-the-labels-on-the-shelf) in the Azure AI Playbook.
+> The indexing patterns in this chapter are listed in [Part 2: Build a smarter shelf (indexing patterns)](#azure-rag-patterns/h-part-2-build-a-smarter-shelf-indexing-patterns). This chapter gives the engineering details behind them.
 
 ## Words you need
 
@@ -86,7 +87,8 @@ On Wednesday morning, the head lawyer of Halden Freight, one of those customers,
 
 The assistant answers in under three seconds:
 
-> "Yes. Under clause 12.1 of the Master Services Agreement, each party's total liability in any contract year is capped at the fees paid by the Customer in the twelve months before the claim. [MSA v3, clause 12.1, page 14]"
+> "Yes. Under clause 12.1 of the Master Services Agreement, each party's total liability in any contract year is capped.
+> The cap is the fees paid by the Customer in the twelve months before the claim. [MSA v3, clause 12.1, page 14]"
 
 The citation is real. The clause is real. The text is quoted correctly. And the answer is wrong.
 
@@ -211,7 +213,7 @@ A chunk does two jobs, and they pull in opposite directions.
 
 A small chunk is a sharp search key but weak evidence. A large chunk is strong evidence but a blurry search key. Every method here handles this conflict in a different way. The best ones stop expecting one piece to do both jobs.
 
-> **Aha!** "What chunk size should we use?" hides two questions: "what unit should we *match* on?" and "what unit should we *give the model*?" When you separate them, most chunking problems get easier.
+> **Aha!** "What chunk size should we use?" hides two questions. What unit should we *match* on? What unit should we *give the model*? When you separate them, most chunking problems get easier.
 
 **In plain English:** a chunk is a piece of a document that search can find and the model can read. Small pieces help search find the right spot. Big pieces help the model understand. One piece cannot do both, so good designs use two.
 
@@ -318,7 +320,7 @@ Look at what happened:
 - Chunk 2 mixes the end of 12.2, all of 12.3 and the start of section 13. Its vector is an average of "exclusions", "exceptions" and "termination".
 - Chunk 3 has lost its "###" mark. So later code that reads headings to build a section path now gets it wrong.
 
-**What overlap does and does not do.** Overlap helps when the answer is a sentence or two that crosses an edge: with enough overlap, one chunk holds it all. It does not help with a far-away link ("except as provided in 12.3", three paragraphs later).
+**What overlap does and does not do.** Overlap helps when the answer is a sentence or two that crosses an edge. With enough overlap, one chunk holds it all. It does not help with a far-away link ("except as provided in 12.3", three paragraphs later).
 
 It costs storage and embedding tokens: 15% overlap means about 15% more chunks to embed, store and search. It also gives near-duplicate results, so two of your top five can be the same sentence twice.
 
@@ -575,7 +577,7 @@ Each chunk vector comes from tokens that have looked at the whole document. So "
 
 An example: early chunking is asking ten people to each summarise one page of a contract they have never seen. Late chunking is one person reading the whole contract and then summarising each page. The page edges are the same, but the summaries are much better.
 
-The method is from **"Late Chunking: Contextual Chunk Embeddings Using Long-Context Embedding Models"** by Michael Günther, Isabelle Mohr, Daniel James Williams, Bo Wang and Han Xiao of Jina AI (arXiv 2409.04701, September 2024). They report better search than simple chunking on several tests, with bigger gains on longer documents.
+The method is from **"Late Chunking: Contextual Chunk Embeddings Using Long-Context Embedding Models"**. Its authors are Michael Günther, Isabelle Mohr, Daniel James Williams, Bo Wang and Han Xiao of Jina AI (arXiv 2409.04701, September 2024). They report better search than simple chunking on several tests, with bigger gains on longer documents.
 
 ```plaintext
 early chunking:  [12.1 text] -> embed -> v1     [12.3 text] -> embed -> v3
@@ -598,7 +600,7 @@ The example is not perfect. The one person who read the whole contract still for
 
 ### Strategy 7: contextual retrieval
 
-**The idea.** Before embedding a chunk, ask a language model to write a short note that says where the chunk sits in its document. Add the note to the start of the chunk. Embed (and BM25-index) the joined text. It is like a sticky note on each card: "this card is from the Halden Freight MSA, clause 12 on liability; it lists the exceptions to the cap in 12.1".
+**The idea.** Before embedding a chunk, ask a language model to write a short note. The note says where the chunk sits in its document. Add the note to the start of the chunk. Embed (and BM25-index) the joined text. It is like a sticky note on each card. It says "this card is from the Halden Freight MSA, clause 12 on liability; it lists the exceptions to the cap in 12.1".
 
 Anthropic published the method as **"Contextual Retrieval"** (blog post, 19 September 2024). It measured the top-20 search failure rate (1 minus recall@20), starting from 5.7%:
 
@@ -871,7 +873,7 @@ Some design rules that save trouble later:
 - **Copy onto every chunk (denormalise).** Azure AI Search cannot join records. If `tenantId` or `aclGroupIds` is only on a "document" record, you cannot filter chunks by it inside a vector query. Copying onto 40 million chunks seems wasteful. It is the price of a filter that runs inside the index. When access lists change, you update every chunk of that document, so plan the loading job for that from the start.
 - **Make IDs predictable.** Random IDs for each chunk mean every reload creates duplicates that you must find and delete. Predictable IDs make loading safe to repeat.
 - **Extract metadata when loading; do not guess it at question time.** A policy's version and start date come from its control table, file properties, the upload API or a person. DocuMind's upload API now requires `effectiveFrom` for policies and contracts. For bulk imports, a small extraction model suggests it from the cover page. A person confirms anything below a confidence limit.
-- **Keep the number of fields sensible.** At the time of writing, AI Search allows up to 1,000 simple fields per index on most services (fewer on some older Basic services). Every filterable field costs index space. Do not add a field unless you can name a query that uses it.
+- **Keep the number of fields sensible.** At the time of writing, AI Search allows up to 1,000 simple fields per index on most services. Some older Basic services allow fewer. Every filterable field costs index space. Do not add a field unless you can name a query that uses it.
 - **Do not put personal data in metadata unless you need it.** Metadata is returned with results and written to logs. Under GDPR, every field is data you must be able to find and erase.
 
 **A real example.** The child chunk for clause 12.3 of the Halden Freight MSA, as stored (some fields only; values illustrative):
@@ -897,7 +899,7 @@ Remove any one row and one of this chapter's failures comes back.
 - **Group overage.** A user in too many groups gets a token without the group list. Look up groups on the server; do not trust only the token (see the deep link above).
 - **Mixed-language documents.** A two-language contract has one `language` per chunk, not per document. Detect it per chunk, or the BM25 field and analyzer are wrong for half the text.
 
-> **Mini-challenge:** an auditor asks, "What did the Information Security Policy say about incident reporting on 15 March last year?" Which fields does the query filter on, and which field must it **not** use?
+> **Mini-challenge:** an auditor asks a question. "What did the Information Security Policy say about incident reporting on 15 March last year?" Which fields does the query filter on, and which field must it **not** use?
 
 <details><summary>Answer</summary>
 
@@ -905,7 +907,8 @@ Filter on `tenantId`, the access field, `docId` (or `docType` plus a title match
 
 </details>
 
-> **Watch out!** Group IDs on chunks are a copy from one moment. If someone is removed from an Entra group, the chunks do not change, but the user's token does. So filtering by the user's *current* groups at question time still works. But if a *document's* permissions change, the chunks are old until indexed again. Native document-level access control in AI Search (GA in REST API `2026-10-01` for ADLS Gen2, Blob, SharePoint and push ACLs) works the same way: access lists are copies taken at indexing time, refreshed on a schedule. Chapter 10 covers this delay. Also watch for Entra group overage in tokens; see [Group overage and token bloat](#sec-entra-authz/h-group-overage-and-token-bloat).
+> **Watch out!** Group IDs on chunks are a copy from one moment. Someone may be removed from an Entra group. The chunks then do not change, but the user's token does. So filtering by the user's *current* groups at question time still works. But if a *document's* permissions change, the chunks are old until indexed again.
+> Native document-level access control in AI Search works the same way. It is GA in REST API `2026-10-01` for ADLS Gen2, Blob, SharePoint and push ACLs. Access lists are copies taken at indexing time, refreshed on a schedule. Chapter 10 covers this delay. Also watch for Entra group overage in tokens; see [Group overage and token bloat](#sec-entra-authz/h-group-overage-and-token-bloat).
 
 ### Versions and effective dates: the policy that changed in June
 

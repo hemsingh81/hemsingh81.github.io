@@ -429,7 +429,7 @@ flowchart TB
 | **Enterprise** | 300 to 2,000+ engineers | Capability maps linked to spending, a FinOps practice, roadmaps for all projects together, an EA repository (tool that stores the models) | One central board that decides everything |
 | **Federated enterprise** (many divisions) | Several business units or regions | Central safety rules and principles; architects in each division decide inside them | Central architects designing each division's systems |
 
-> **Ivory tower alert:** The amount of rules should depend on **blast radius (how much can be harmed) and reversibility (how easy to undo)**, not on job level or habit. If one team can undo a decision within one sprint (short work cycle), it never needs a board.
+> **Ivory tower alert:** What should decide the amount of rules? It is **blast radius (how much can be harmed) and reversibility (how easy to undo)**, not job level or habit. Some decisions one team can undo within one sprint (short work cycle). Those never need a board.
 
 ### ADR, RFC or neither
 
@@ -488,7 +488,7 @@ flowchart TB
 | Who owns it on day 400? | Open source without an owner is software that nobody patches |
 | Does it touch regulated data? | PCI scope, GDPR processor terms (rules for a company that handles your data) and audit rights change the answer |
 
-> 🔗 **Deep dive:** For a messaging platform, the same choice with engineering detail is in [Messaging · Ch 7 — Question zero: do you need a broker at all?](#messaging-choosing/h-question-zero-do-you-need-a-broker-at-all)
+> 🔗 **Deep dive:** For a messaging platform, you can read about the same choice with engineering detail. See [Messaging · Ch 7 — Question zero: do you need a broker at all?](#messaging-choosing/h-question-zero-do-you-need-a-broker-at-all)
 
 ### Which FinOps lever first
 
@@ -787,7 +787,7 @@ gantt
 - Michael Nygard, "Documenting Architecture Decisions" (2011); adr.github.io, including MADR.
 - Thoughtworks, *Technology Radar* (thoughtworks.com/radar).
 - FinOps Foundation: the FinOps Framework, including the 2025 revision with Scopes, and the FOCUS specification (finops.org, focus.finops.org).
-- Microsoft Learn: Cloud Adoption Framework and Azure landing zones; Azure Well-Architected Framework; Azure Policy (definitions, effects, initiatives, exemptions); Microsoft Cost Management (budgets, cost allocation, FOCUS exports); the FinOps toolkit and FinOps hubs; Azure Reservations, Azure savings plans for compute and Azure Hybrid Benefit; Azure Advisor; Microsoft Defender for Cloud regulatory compliance; Microsoft Purview (learn.microsoft.com).
+- Microsoft Learn: Cloud Adoption Framework and Azure landing zones; Azure Well-Architected Framework. Azure Policy (definitions, effects, initiatives, exemptions). Microsoft Cost Management (budgets, cost allocation, FOCUS exports); the FinOps toolkit and FinOps hubs. Azure Reservations, Azure savings plans for compute and Azure Hybrid Benefit; Azure Advisor. Microsoft Defender for Cloud regulatory compliance; Microsoft Purview (learn.microsoft.com).
 - DORA, research and reports (dora.dev).
 - Nicole Forsgren, Jez Humble and Gene Kim, *Accelerate* (IT Revolution, 2018).
 - Martin Fowler, "TechnicalDebtQuadrant" (martinfowler.com/bliki, 2009).
@@ -798,4 +798,4 @@ gantt
 - David Rock, "SCARF: a brain-based model for collaborating with and influencing others", *NeuroLeadership Journal* (2008).
 - Aubrey Mendelow's power–interest stakeholder grid (1991), as commonly used in stakeholder analysis.
 - Amazon's narrative-memo practice, as described publicly by its leaders.
-- PCI Security Standards Council, PCI DSS v4.0.1; AICPA Trust Services Criteria (SOC 2); ISO/IEC 27001:2022; ISO/IEC 42001:2023; NIST AI Risk Management Framework 1.0; Regulation (EU) 2024/1689 (the EU AI Act). Check the current legal status of AI Act dates.
+- PCI Security Standards Council, PCI DSS v4.0.1; AICPA Trust Services Criteria (SOC 2). ISO/IEC 27001:2022; ISO/IEC 42001:2023; NIST AI Risk Management Framework 1.0. Regulation (EU) 2024/1689 (the EU AI Act). Check the current legal status of AI Act dates.

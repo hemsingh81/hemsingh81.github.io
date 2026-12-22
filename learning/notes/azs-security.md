@@ -28,7 +28,7 @@ This chapter covers seven services. They answer four questions about your Azure 
    - **Azure Policy** applies the rules before a bad resource is created.
    - **Microsoft Purview** labels, protects and audits sensitive data. Its **data governance** half (Unified Catalog and Data Map) is **retiring**. Microsoft announced this on **12 November 2026**. End of support is **12 November 2027**. Data governance moves to the **Fabric OneLake catalog**. Purview's information protection, DLP (data loss prevention) and compliance solutions stay.
 
-Each service has the same six parts: what it is, when to use it, a production checklist, a reference design, setup with `az` CLI and Bicep, and field notes.
+Each service has the same six parts. They are: what it is, when to use it, and a production checklist. Then come a reference design, setup with `az` CLI and Bicep, and field notes.
 
 This chapter is wide, not deep. The protocol details are in the Security and Identity track. Governance as code is in the Azure Infrastructure track. Every section links to them.
 
@@ -102,7 +102,7 @@ Then the buyer's security team sends a list of 140 questions. Here are a few:
 - *How do you stop unsafe resources from being deployed?*
 - *How do you classify and protect personal data, including data used with AI tools?*
 
-Kaustubh Dhavale, the CTO, forwards it to you with one line: "Tell me which services we use for each of these, how we set them up, and by when."
+Kaustubh Dhavale, the CTO, forwards it to you with one line. It says: "Tell me which services we use for each of these, how we set them up, and by when."
 
 Sanika Barve, the security engineer, spends two days checking what exists today. Her findings are normal for a six-month-old start-up. This is what happens when people move fast before there are standards.
 
@@ -184,7 +184,7 @@ Entra ID Governance adds access reviews and joiner and leaver workflows. Check t
 **Special cases:**
 
 - **New policies forget the break-glass accounts.** A policy made from an "all users" template includes them unless you exclude them. Put both accounts in one exclusion group. Every policy must use that group. Send an alert when a policy does not exclude it.
-- **Report-only mode is not always invisible.** (Report-only means the policy logs results but blocks nothing.) If it checks device compliance, users on some platforms may still be asked to pick a device certificate. Warn the pilot group before you start.
+- **Report-only mode is not always invisible.** (Report-only means the policy logs results but blocks nothing.) The policy may check device compliance. Then users on some platforms may still be asked to pick a device certificate. Warn the pilot group before you start.
 - **"All users" does not include workloads.** Service principals and managed identities are not users. So user policies never apply to them. Conditional Access for workload identities is a separate feature with its own licence.
 - **PIM activation is not instant everywhere.** A newly activated role can take a few minutes to work. Write this delay in the incident runbook (the step-by-step guide). Then nobody activates twice and thinks PIM is broken.
 
@@ -360,7 +360,7 @@ You will also see these two failures:
 - **The policy that locked everyone out.** Someone creates "Require compliant device: all users, all apps" and turns it straight *On*. They forget that admins sign in from unmanaged laptops during an incident. Always use report-only first. Always exclude the break-glass accounts.
 - **The consent phish** (a trick to get permission). User consent was left open. So a user gives a harmful multi-tenant app `Mail.Read` (permission to read their email). Lock down consent before you need to.
 
-> **Interview tip:** *"What's the difference between an app registration and an enterprise application?"* In one line: the app registration is the app's main definition in its home tenant. The enterprise application (the service principal) is the local copy of that app in each tenant that uses it. The local copy holds assignments, consent and sign-in policy.
+> **Interview tip:** *"What's the difference between an app registration and an enterprise application?"* In one line: the app registration is the app's main definition in its home tenant. The enterprise application (the service principal) is the local copy of that app. There is one in each tenant that uses it. The local copy holds assignments, consent and sign-in policy.
 
 > **Mini-challenge:** It is 02:10, during an incident. The platform on-call engineer's laptop stops working. She borrows a colleague's personal laptop to open the Azure portal. The admin Conditional Access policy requires a compliant device. What happens, and what is the right way out?
 >
@@ -1111,7 +1111,7 @@ resource vault 'Microsoft.KeyVault/vaults@2026-02-01' = {
 >
 > HorizonCloud split the shared vault into one vault per app and moved them to RBAC. It updated every template to 2026-02-01. It also added a deny policy, so nobody can create a new access-policy vault.
 
-> **Interview tip:** *"What happens on 27 February 2027 to a pipeline whose Bicep still deploys `Microsoft.KeyVault/vaults@2023-07-01`?"* In one line: its control-plane calls fail, because every API version before 2026-02-01 retires that day. Apps that read secrets through the data plane keep working. So update the API version and set `enableRbacAuthorization` explicitly.
+> **Interview tip:** *"What happens on 27 February 2027 to a pipeline whose Bicep still deploys `Microsoft.KeyVault/vaults@2023-07-01`?"* In one line: its control-plane calls fail. This is because every API version before 2026-02-01 retires that day. Apps that read secrets through the data plane keep working. So update the API version and set `enableRbacAuthorization` explicitly.
 
 > **Mini-challenge:** Learn's media Storage account uses a customer-managed key in `kv-horizon-learn-prod-uks`. On a Saturday, a contractor's clean-up script deletes the vault. Purge protection is on. What do learners see, and how do you recover?
 >
@@ -1169,13 +1169,13 @@ Use it:
 
 - **everywhere for posture.** Foundational CSPM is free. It is the fastest way to answer "what's our current posture score?" on the questionnaire.
 - with **Defender CSPM on production subscriptions**, when you need to see attack paths, not just a flat list of 400 findings. For example: "this VM with a critical weakness faces the internet *and* has a managed identity that can reach the customer database";
-- with **workload plans where the asset is valuable or exposed**: VMs and AKS nodes, Storage accounts that accept uploads from the internet, production databases, Key Vault, public APIs and AI endpoints.
+- with **workload plans where the asset is valuable or exposed**. Examples are VMs and AKS nodes, and Storage accounts that accept uploads from the internet. Others are production databases, Key Vault, public APIs and AI endpoints.
 
 Do not use it as:
 
 - **A SIEM** (a system that collects and analyses security events). Defender raises alerts. **Microsoft Sentinel** connects them with identity, network and app logs. It runs searches for threats and can respond automatically. Send Defender's alerts to Sentinel. Do not expect Defender to be your security operations centre.
 - **An enforcement tool** (one that forces rules). Defender *recommends*. **Azure Policy** *enforces*. Defender's benchmark is itself delivered as a Policy initiative (a group of policies). But making a recommendation "deny" is a Policy decision.
-- **A reason to turn everything on in dev.** If you turn on Defender for Servers Plan 2 on 60 short-lived dev VMs, you get a large bill you could easily avoid.
+- **A reason to turn everything on in dev.** Say you turn on Defender for Servers Plan 2 on 60 short-lived dev VMs. You get a large bill that you could easily avoid.
 
 If you already use another company's CNAPP (cloud protection platform), decide on purpose. Keep Foundational CSPM, because it is free and works with Azure tools. Do not pay twice for the same workload protection.
 
@@ -1406,7 +1406,7 @@ Do you use blueprint locks to protect a hub network (the shared central network)
 
 Use Azure Policy for:
 
-- **guardrails on resource settings**: allowed regions (UK South and West Europe, to keep HorizonCloud's data where it must be), no public network access on data services, TLS 1.2 at least, Key Vault RBAC only, shared key access off on Storage;
+- **guardrails on resource settings**. Allow only UK South and West Europe regions, to keep HorizonCloud's data where it must be. Block public network access on data services. Require TLS 1.2 at least. Use Key Vault RBAC only, and keep shared key access off on Storage;
 - **deploying basic settings automatically**: diagnostic settings to Log Analytics, Defender plans, and the Defender for Containers sensor, through `deployIfNotExists`;
 - **tagging** (labels on resources): require or copy `costCentre` and `product` tags with `modify`, so Jeevan's cost reports split cleanly;
 - **compliance proof**: a dashboard that shows the auditor which resources meet which control, over time.
@@ -1614,7 +1614,7 @@ az policy state trigger-scan --resource-group rg-horizon-shop-prod-uks
 >
 > </details>
 
-> 🔗 **Deep dive:** The full topic is in [Azure Policy, RBAC and deployment stacks](#az-governance-policy). See especially [All eleven effects](#az-governance-policy/h-all-eleven-effects), [The order Azure evaluates effects in](#az-governance-policy/h-the-order-azure-evaluates-effects-in), [deployIfNotExists and modify: remediation with a managed identity](#az-governance-policy/h-deployifnotexists-and-modify-remediation-with-a-managed-identity), [Blueprints: what is retiring and when](#az-governance-policy/h-blueprints-what-is-retiring-and-when) and [Deployment stacks: lifecycle plus deny settings](#az-governance-policy/h-deployment-stacks-lifecycle-plus-deny-settings). The policy-as-code pipeline is in [The policy-as-code pipeline](#az-governance-policy/h-the-policy-as-code-pipeline).
+> 🔗 **Deep dive:** The full topic is in [Azure Policy, RBAC and deployment stacks](#az-governance-policy). See these sections in particular. [All eleven effects](#az-governance-policy/h-all-eleven-effects). [The order Azure evaluates effects in](#az-governance-policy/h-the-order-azure-evaluates-effects-in). [deployIfNotExists and modify: remediation with a managed identity](#az-governance-policy/h-deployifnotexists-and-modify-remediation-with-a-managed-identity). [Blueprints: what is retiring and when](#az-governance-policy/h-blueprints-what-is-retiring-and-when). [Deployment stacks: lifecycle plus deny settings](#az-governance-policy/h-deployment-stacks-lifecycle-plus-deny-settings). For the policy-as-code pipeline, see [The policy-as-code pipeline](#az-governance-policy/h-the-policy-as-code-pipeline).
 
 ---
 ### Microsoft Purview
@@ -1657,7 +1657,7 @@ A newer, combined **DSPM** experience is in preview. It renames the older ones t
 
 Use Purview's data security and compliance solutions when:
 
-- you hold **personal data** (shoppers' addresses, learners' names and progress, employee records) in Microsoft 365, Fabric or other covered places, and you must show the insurer that it is labelled and protected;
+- you hold **personal data** in Microsoft 365, Fabric or other covered places. Examples are shoppers' addresses, learners' names and progress, and employee records. You must also show the insurer that this data is labelled and protected;
 - you need **DLP**, for example to stop a spreadsheet of learner records being emailed outside the company or pasted into an AI tool you have not approved;
 - staff use **Microsoft 365 Copilot or other AI apps**, and you need DSPM for AI to see which sensitive data goes into prompts and answers;
 - an investigation or legal request needs **audit** records of who opened or shared what.
@@ -1665,7 +1665,7 @@ Use Purview's data security and compliance solutions when:
 Do not use Purview for:
 
 - **A new data catalogue.** Do not start Unified Catalog or Data Map in December 2026. Use the **OneLake catalog** for Fabric, and **Unity Catalog** for Azure Databricks.
-- **Application permissions.** A sensitivity label on a file does not replace RBAC on a Storage container, or row-level security (rules on who sees which rows) in a database. Labels protect documents and emails. Your app must still check who may see which row.
+- **Application permissions.** A sensitivity label on a file does not replace RBAC on a Storage container. It also does not replace row-level security (rules on who sees which rows) in a database. Labels protect documents and emails. Your app must still check who may see which row.
 - **Custom apps you have not checked.** Which custom apps and Foundry-based agents DSPM for AI can watch has changed during 2025 and 2026. So check the current docs before you rely on it for the Horizon Insights assistant. Keep your own redaction (hiding sensitive text) and logging as the main protection there.
 
 **Compared with related tools:** Defender for Cloud protects **resources** (is the Storage account exposed?). Purview protects **the data inside them** (is this file a learner export, and is it leaving?). Azure Policy enforces **resource settings**. Entra decides **who** gets in.

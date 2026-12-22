@@ -233,7 +233,7 @@ Behind this are React DOM's streaming server APIs: `renderToPipeableStream` for 
 >
 > Metadata (`<title>`, Open Graph tags used for previews) must be in the `<head>`. Recent Next.js versions can stream metadata to browsers but make known bots wait for it. Check `htmlLimitedBots` in the Next.js docs for your version. Test with the real preview tools.
 
-**A real-life worked example: three sections, three speeds.** Say the cached header takes 40 ms, recent Drops take 300 ms and the clip grid takes 900 ms (illustrative, except the 900 ms above).
+**A real-life worked example: three sections, three speeds.** Say the cached header takes 40 ms. Recent Drops take 300 ms and the clip grid takes 900 ms (illustrative, except the 900 ms above).
 
 - Old SSR sends nothing for about 900 ms.
 - Streaming sends the frame and header after about 40 ms, the Drops at about 300 ms and the clips at about 900 ms.
@@ -405,7 +405,7 @@ export async function setFollow(input: unknown) {
 
 - `"use server"` at the top of a file makes **every export** a **Server Function**. You can also put it at the top of an `async` function body, for a function written inside a Server Component.
 - The bundler (the build tool) puts a **reference** in the client in place of the function. Calling it sends a POST request with the arguments. The server runs it and sends back the result. In Next.js, the same response can also carry a new RSC payload for the page. So the UI and data update in **one trip**.
-- **Names:** React calls them **Server Functions**. When one is given to a form's `action` prop, or called inside a transition (an update React can do with low priority), it is used as a **Server Action**. Next.js docs say "Server Actions". It is the same thing.
+- **Names:** React calls them **Server Functions**. You can give one to a form's `action` prop, or call it inside a transition (an update React can do with low priority). Then it is used as a **Server Action**. Next.js docs say "Server Actions". It is the same thing.
 
 **A real-life worked example: Kunal taps Follow.**
 
@@ -444,7 +444,7 @@ Next.js adds extra protection (check its data security guide for your version):
 
 None of this is authorisation (checking permission). That is your job.
 
-> **Production war story:** **React2Shell, December 2025 (real event).** On 3 December 2025, **CVE-2025-55182** (a public security flaw number) was published with a CVSS score of **10.0** (the most serious). It let attackers with no login run their own code on the server, through **Server Function endpoints**.
+> **Production war story:** **React2Shell, December 2025 (real event).** On 3 December 2025, **CVE-2025-55182** (a public security flaw number) was published. It had a CVSS score of **10.0** (the most serious). It let attackers with no login run their own code on the server, through **Server Function endpoints**.
 >
 > - It affected React's RSC packages (`react-server-dom-webpack`, `-parcel` and `-turbopack`) in 19.0, 19.1.0–19.1.1 and 19.2.0.
 > - It also affected frameworks that include them, such as Next.js 15 and 16.
@@ -599,14 +599,16 @@ In simple terms, Next.js places them inside each other like this, for each part 
 
 So an error in the page is caught *inside* the layout. The navigation bar stays, and only the page area shows the error.
 
-**A real-life worked example: the clips API returns 500 (server error).** The creator page has a Suspense boundary for each section, but only one error boundary, for the whole route (`error.tsx`). So when `getClips` throws, the whole page, with header and Drops, becomes "We couldn't load this creator". Now wrap `ClipGrid` in its own error boundary. Then only the clips area shows "Clips are taking a break". The name, bio and Follow button stay. Put error boundaries where the page can still be useful after a failure.
+**A real-life worked example: the clips API returns 500 (server error).** The creator page has a Suspense boundary for each section. But it has only one error boundary, for the whole route (`error.tsx`). So when `getClips` throws, the whole page, with header and Drops, becomes "We couldn't load this creator".
+
+Now wrap `ClipGrid` in its own error boundary. Then only the clips area shows "Clips are taking a break". The name, bio and Follow button stay. Put error boundaries where the page can still be useful after a failure.
 
 > **Boundary check:** error boundaries catch errors during rendering. They do not catch errors in event handlers, in `setTimeout` callbacks or inside a Server Action. For those, return a result, as `setFollow` does.
 
 **Edge cases and exceptions:**
 
 - **`error.tsx` does not catch errors from the layout in its own folder.** An error in `layout.tsx` goes to the parent folder's boundary. An error in the root layout goes to `global-error.tsx`.
-- **`reset()` renders again only on the client.** If the failure came from server data, refresh the route too (check the Next.js error handling docs for the current method).
+- **`reset()` renders again only on the client.** The failure may have come from server data. Then refresh the route too (check the Next.js error handling docs for the current method).
 
 ### 8. Next.js 16 App Router essentials
 
@@ -768,7 +770,7 @@ quadrantChart
 | **TanStack Start** | Full-stack React on TanStack Router with server functions (check its current stability notes) | Route components | Teams that already use TanStack Router a lot |
 | **Vite SPA** | Everything renders in the browser | Everything | Dashboards behind a login, like PulseBoard |
 
-**A real-life worked example: the morning React2Shell was announced.** PulseStream Web and the onboarding microsite (a small separate site) needed urgent patches, new deploys and a temporary WAF rule. PulseBoard is static files on Static Web Apps with no Server Components. It needed nothing ([Chapter 15](#react-security)). If you do not run a server, you do not need to patch it at 09:05.
+**A real-life worked example: the morning React2Shell was announced.** PulseStream Web and the onboarding microsite (a small separate site) needed work fast. They needed urgent patches, new deploys and a temporary WAF rule. PulseBoard is static files on Static Web Apps with no Server Components. It needed nothing ([Chapter 15](#react-security)). If you do not run a server, you do not need to patch it at 09:05.
 
 > **Boundary check:** "SPA" does not mean you may never render on a server. PulseBoard's public sign-up page could be a fixed HTML page. You decide for each route, not for the whole company.
 
@@ -1987,7 +1989,7 @@ flowchart LR
 - [ ] **Every slow section has its own Suspense boundary**, and every route has `loading.tsx` and `error.tsx`.
 - [ ] **Metadata comes from the same cached data function as the page.** Test link previews with the real preview tools before launch.
 - [ ] **`proxy.ts` is never the only permission check.**
-- [ ] **Webhooks that refresh the cache are signed** (HMAC, a secret-key signature, compared in constant time) and include a time, to stop replays (the same message sent again).
+- [ ] **Webhooks that refresh the cache are signed** (HMAC, a secret-key signature, compared in constant time). They include a time, to stop replays (the same message sent again).
 - [ ] **React and Next.js are on the latest patch**: at least the fixed React versions (19.0.4, 19.1.5, 19.2.4 or later lines). Also have dependency alerts, an SBOM, and a written "patch within 24 hours" plan for critical warnings ([Chapter 15](#react-security)).
 - [ ] **Hydration warnings fail the CI** (automatic build checks) in end-to-end tests ([Chapter 14](#react-testing)).
 - [ ] **The Next.js server is deployed with `output: "standalone"`** on App Service or Container Apps behind Front Door ([Chapter 16](#react-azure-deploy)).

@@ -452,7 +452,7 @@ Use the same eight steps every time. Write down each assumption. The interviewer
 1. **Users.** Start from daily active users (DAU) or monthly active users (MAU). If you only have MAU, a popular app often has a DAU/MAU ratio of \~20–50%. Say which you choose.
 2. **Actions per user per day.** How many times does each user do the thing you are designing (open the feed, upload, send a message)?
 3. **Requests per day → average QPS.** Requests/day ÷ 10⁵ ≈ average requests per second.
-4. **Peak QPS.** Multiply the average by a **peak factor**: \~2–3× for normal daily peaks, \~10× or more for events (a Drop, a cricket or football final, New Year's Eve). Size the system for the peak, not the average.
+4. **Peak QPS.** Multiply the average by a **peak factor**: \~2–3× for normal daily peaks. Use \~10× or more for events (a Drop, a cricket or football final, New Year's Eve). Size the system for the peak, not the average.
 5. **Read/write split.** Most consumer apps mostly read (often 10:1 to 100:1). Writes and reads scale in different ways, so estimate both.
 6. **Storage.** Size per item × new items per day × days you keep them × (1 + extra space for indexes and metadata) × number of copies (if you pay for copies yourself).
 7. **Bandwidth.** Ingress (data in) = write QPS × request size. Egress (data out) = read QPS × response size. For network links, change bytes/s to bits/s (×8).
@@ -689,7 +689,7 @@ flowchart TB
 ```
 
 **What the numbers tell you:**
-- **99.8% of requests will be told "sold out" or "you are in the queue".** The design's main job is to say "no" cheaply and fairly, near the user, *before* the request reaches a database.
+- **99.8% of requests will be told "sold out" or "you are in the queue".** The design's main job is to say "no" cheaply and fairly, near the user. It must do this *before* the request reaches a database.
 - There are only **10,000 units** of stock. One fast, safe counter is enough (for example, a Redis `DECR`). So storage is not the hard part. The hard part is **controlling who gets in**: a waiting room, rate limits and a queue before checkout ([Ch 8](#sd-resilience), [Case 2](#sd-case-flash-sale)).
 - The payment service (500/s) is the **real bottleneck**. Everything before it should feed it at a steady 500/s, not send it 1.5 million/s.
 
@@ -730,7 +730,7 @@ Example:
 
 ### Event Hubs: throughput and partitions
 
-In the Standard tier, you buy **throughput units**. The documents have long said that each allows about 1 MB/s or 1,000 events/s coming in, and about 2 MB/s going out (check current numbers; Premium and Dedicated tiers use different units). **Partitions** decide how many readers can work at the same time.
+In the Standard tier, you buy **throughput units**. The documents have long said that each allows about 1 MB/s or 1,000 events/s coming in. Each also allows about 2 MB/s going out (check current numbers; Premium and Dedicated tiers use different units). **Partitions** decide how many readers can work at the same time.
 
 **Method:**
 1. Peak MB/s and events/s coming in → throughput units needed (take the higher of the two).

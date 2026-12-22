@@ -39,7 +39,7 @@ The questions cover:
 - **prompts and outputs**: system prompts and roles, few-shot (examples in the prompt), structured outputs, grounding (answering only from sources) and "I don't know", streaming;
 - **retrieval and failure basics**: vector index basics and the common causes of hallucination (invented facts).
 
-> **Aha!** A Tier 1 answer that only defines the word scores little. "A token is a piece of a word" is a definition. An engineer says more: "A token is a piece of a word. So `ERR-9042B` might be five tokens. So the model can't spell it back reliably, and we search for it with BM25 (keyword search), not vectors." Every strong answer on this page ends with **what it means for the system you build**.
+> **Aha!** A Tier 1 answer that only defines the word scores little. "A token is a piece of a word" is a definition. An engineer says more: "A token is a piece of a word. So `ERR-9042B` might be five tokens. So the model can't spell it back reliably. So we search for it with BM25 (keyword search), not vectors." Every strong answer on this page ends with **what it means for the system you build**.
 
 ## How to use this tier
 
@@ -211,7 +211,7 @@ Put fixed content first and changing content last. Watch `cached_tokens` in the 
 
 Carrying digits needs exact step-by-step memory, which the model doesn't keep reliably. Counting items in a long list means tracking the position over many tokens. Reasoning models do much better, but they are still not a calculator, and they are slower and cost more.
 
-**The fix is to never let the model do the maths.** Take out the numbers as structured data (fields), calculate in code, and let the model explain the result.
+**The fix is to never let the model do the maths.** Take out the numbers as structured data (fields). Calculate in code. Then let the model explain the result.
 
 **Full answer:**
 
@@ -255,7 +255,7 @@ def check_invoice(items: list[dict], printed_total: str) -> dict:
     }
 ```
 
-The model then gets the result from the tool and writes "Invoice 4471 has 23 lines totalling £48,371.50, which matches the printed total." The numbers in that sentence came from code.
+The model then gets the result from the tool. It writes "Invoice 4471 has 23 lines totalling £48,371.50, which matches the printed total." The numbers in that sentence came from code.
 
 > **Watch out!** "Use a reasoning model" is only part of a fix, not a design. Reasoning models get sums right much more often. But "much more often" isn't good enough for a contract value. They also cost more and take longer on every question, even the easy ones.
 
@@ -270,7 +270,7 @@ The model then gets the result from the tool and writes "Invoice 4471 has 23 lin
 - "GPT-6 can do maths now, so it's fine."
 - Forgetting that the PDF reading may be wrong before the model ever sees it.
 
-**Interviewer follow-up:** *Sushma wants the contract bot to answer "What's the total liability cap across all 40 supplier contracts?" (A liability cap is the most a company must pay.) How do you design it?*
+**Interviewer follow-up:** *Sushma wants the contract bot to answer this: "What's the total liability cap across all 40 supplier contracts?" (A liability cap is the most a company must pay.) How do you design it?*
 
 **Answer:** This adds up facts from many documents, so finding 5 chunks will never be enough.
 
@@ -1172,7 +1172,7 @@ So set `parallel_tool_calls: false` on those requests and accept some extra dela
 
 **Full answer:**
 
-**DocuMind's month-2 crisis:** in a test customer's review, the bot answered "Is our liability to the supplier capped?" and quoted "clause 14.2 (Limitation of Liability)" of the Harbourline MSA. The agreement has thirteen clauses. There is no clause 14.2.
+**DocuMind's month-2 crisis:** this happened in a test customer's review. The question was "Is our liability to the supplier capped?" The bot answered and quoted "clause 14.2 (Limitation of Liability)" of the Harbourline MSA. The agreement has thirteen clauses. There is no clause 14.2.
 
 The real cap is in clause 11.4, with an exception for data-protection breaches. Mrunal saw it in seconds. The model had made up a believable clause number in a believable format. Nothing in the pipeline checked it.
 

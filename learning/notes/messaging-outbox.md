@@ -432,7 +432,7 @@ The relay can find new outbox rows in two ways.
 - **The event *is* the record.** In event sourcing, you add events to a store and work out the current state from them. There is only one write, so there is no dual write.
 - **The data store is the stream.** If later services need the Cosmos DB document itself, the change feed of the orders container publishes it for you. You do not need a separate outbox document.
 - **Losing a message is acceptable.** Telemetry (usage data), cache hints, "user viewed product" events.
-- **The broker is the only write.** An API that only puts a command on a queue, and writes nothing to its own database, has nothing to keep in step.
+- **The broker is the only write.** Take an API that only puts a command on a queue. It writes nothing to its own database. Then it has nothing to keep in step.
 
 > **Mini-challenge:** Outbox or not? (a) Cart writes baskets to Cosmos DB, and Recommendations wants basket changes. (b) Search logs "search performed" for analytics. (c) Inventory reduces stock in Azure SQL and must tell the warehouse to reserve it.
 >
@@ -774,7 +774,7 @@ But 35 minutes of throttling at 600 a minute leaves about 21,000 unsent rows. Th
 
 **Edge cases and exceptions:**
 
-- **A batch slower than the lease.** If a slow Service Bus makes a 100-row batch take 40 seconds, the 30-second lease ends in the middle of the batch. A second copy then starts on the same rows. Keep the longest batch time well under the lease, or renew inside the loop.
+- **A batch slower than the lease.** Say a slow Service Bus makes a 100-row batch take 40 seconds. Then the 30-second lease ends in the middle of the batch. A second copy then starts on the same rows. Keep the longest batch time well under the lease, or renew inside the loop.
 - **One poison row stops everything.** "Stop the batch" stops **all** publishing, not only one order's. This is fine at first. At large scale, stop per aggregate instead.
 
 > **Mini-challenge:** Copy A holds the relay lease. Its machine (node) freezes and pauses it for 45 seconds, in the middle of a batch. What happens to rows 9001 to 9100, and is anything lost?
@@ -878,7 +878,7 @@ await processor.StartAsync();
 **Edge cases and exceptions:**
 
 - **Latest-version mode merges updates.** By default the change feed shows the **latest** version of each document. If an order changes three times between reads, it appears once. Outbox documents that are only inserted are safe. If you use the order document itself as "the event", you silently miss the steps in between.
-- **One error resends the whole batch.** If message three of fifty fails, the handler throws an error and all fifty come back, so the first two are sent again. Stable `MessageId`s make that harmless.
+- **One error resends the whole batch.** Say message three of fifty fails. The handler throws an error and all fifty come back. So the first two are sent again. Stable `MessageId`s make that harmless.
 
 ### 7. Variant B: Debezium, Azure SQL CDC and Event Hubs
 
@@ -1082,7 +1082,7 @@ These short incidents show what happens when this chapter's ideas are missed, an
 
 > **Production war story: `acks=all` that guaranteed nothing (incident K3).** A Kafka cluster lost a broker, and about 4,000 acknowledged order events disappeared. Producers had logged success for every one. `acks=all` was set, but `min.insync.replicas` was 1. So "all" meant "one", and that one died. The data was recovered only because an **outbox table existed**: the team replayed the affected time period from it. **Lesson:** `acks=all` needs `min.insync.replicas=2`, and the outbox is also your source for disaster recovery.
 
-> **Production war story: the region failover that lost messages in progress (incident A8).** A Service Bus Geo-Disaster Recovery drill switched to the paired region, and about 3,000 messages in progress disappeared. Geo-DR copies **metadata only** (settings and names), not messages. The team had thought otherwise. Again the outbox saved them: unsent and recently sent rows were published again to the new primary. **Lesson:** know what your disaster recovery copies (Service Bus Premium **Geo-Replication** copies data too; Geo-DR does not). Keep processed outbox rows long enough to send again.
+> **Production war story: the region failover that lost messages in progress (incident A8).** A Service Bus Geo-Disaster Recovery drill switched to the paired region. About 3,000 messages in progress disappeared. Geo-DR copies **metadata only** (settings and names), not messages. The team had thought otherwise. Again the outbox saved them: unsent and recently sent rows were published again to the new primary. **Lesson:** know what your disaster recovery copies. Service Bus Premium **Geo-Replication** copies data too; Geo-DR does not. Keep processed outbox rows long enough to send again.
 
 > **Production war story: "outbox-only" mode.** On a later Black Friday, QuickCart's EU Kafka cluster lost quorum (not enough servers to agree). The checkout API had a "fast path" that published directly and waited when the broker was healthy, and it started failing requests. The runbook had one command that turned off the fast path, so every order went only to the outbox. **Checkout worked again in four minutes.** Orders collected safely and were sent when Kafka returned. **Lesson:** design so that a broker outage stops the *spreading* of news, never the *accepting* of orders.
 

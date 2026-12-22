@@ -139,7 +139,7 @@ The total stayed flat because two changes cancelled each other:
 
 Two weeks before the card number was found, FinPulse launched the **Pulse Travel Card**. It has no foreign transaction fees, plus travel insurance and airport lounge access. Marketing worked well.
 
-Within days, about a fifth of Pulse Assist's questions were about travel: "Am I covered if my flight's cancelled?", "Do I pay a fee in euros?", "How do I get into the lounge in Frankfurt?"
+Within days, about a fifth of Pulse Assist's questions were about travel. "Am I covered if my flight's cancelled?" "Do I pay a fee in euros?" "How do I get into the lounge in Frankfurt?"
 
 The travel card's policy documents were approved and stored in SharePoint. But they were not in the search index, because nobody had updated the source list of the loading job. Retrieval returned the closest documents it had: the standard card's fee list and a general insurance FAQ.
 
@@ -610,8 +610,8 @@ Kedar turned on exactly this switch in month 3. The month-5 design treats conten
 
 1. **Off by default, everywhere, and enforced.** Production has content recording off. A policy check fails the deployment if the setting is on. This is a real check, not just an agreement.
 2. **Redact inside the program, before sending.** If not, the raw data has already crossed a network and been held in memory.
-3. **Several layers of protection.** A second step in the Collector, and a **data collection rule (DCR) transformation** (a rule that changes data on arrival) on the workspace as the last layer.
-4. **A separate path for real content.** A "content vault" (a locked store) for a small sample, with consent, short storage time, and access only when needed through PIM (temporary approved access).
+3. **Several layers of protection.** Add a second step in the Collector. As the last layer, add a **data collection rule (DCR) transformation** on the workspace. This is a rule that changes data on arrival.
+4. **A separate path for real content.** Use a "content vault" (a locked store) for a small sample. It needs consent and a short storage time. People get access only when needed, through PIM (temporary approved access).
 
 #### What to record instead of content
 
@@ -691,12 +691,12 @@ Retrieved chunks can contain customer data (statements, uploaded documents, earl
 
 #### Retention and table plans
 
-Application Insights data is stored in Log Analytics tables. Each table has a **plan**: Analytics (the default, full KQL and alerts), Basic (30 days of interactive storage, billed on data loaded plus queries) and **Auxiliary / Lake** (the portal's current label; the REST value is `Auxiliary`). Two facts matter for LLM telemetry:
+Application Insights data is stored in Log Analytics tables. Each table has a **plan**. Analytics is the default, with full KQL and alerts. Basic has 30 days of interactive storage, and you pay for data loaded plus queries. The third is **Auxiliary / Lake** (the portal's current label; the REST value is `Auxiliary`). Two facts matter for LLM telemetry:
 
 - **If you move a table to Auxiliary / Lake, its alerts stop.** Do not move a table that your quality or personal data alerts query.
 - **You can change a table's plan only once a week.** Decide with care.
 
-FinPulse keeps spans and metrics in Analytics for 30 days, the content vault at 14 days, and aggregated daily quality and drift summaries for two years for audit (which [Chapter 10](#llmops-governance) needs).
+FinPulse keeps spans and metrics in Analytics for 30 days, and the content vault for 14 days. It keeps daily quality and drift summaries (aggregated) for two years for audit. [Chapter 10](#llmops-governance) needs these.
 
 > **Boundary check:** the retention period (how long data is kept) limits data in the workspace only, not copies elsewhere. In the month-5 incident, a forgotten export to a storage account kept spans long after the workspace would have deleted them. Every export, data collection rule and diagnostic setting is part of retention. List them all, and give each one an owner.
 
@@ -776,7 +776,7 @@ Probably not. 1.0 + 0.25 is 1.25 s, so the reranker explains almost all of the r
 
 **Token burn rate** is how many tokens are used in a set time, usually per minute. Split it by things you can act on: tenant, feature, prompt version and model. Multiply by price and you have **cost burn rate**, in dollars per minute.
 
-This matters for monitoring, not only for finance. Burn rate is often the *first* sign of a behaviour bug: a retry loop, an agent stuck on one tool, context that doubled, or a tenant copying data automatically.
+This matters for monitoring, not only for finance. Burn rate is often the *first* sign of a behaviour bug. Examples are a retry loop, an agent stuck on one tool, context that doubled, or a tenant copying data automatically.
 
 The month-7 $120K weekend in [Chapter 9](#llmops-finops) happened because no burn-rate alert existed. This chapter builds the measurement. Chapter 9 builds the budgets and limits.
 
@@ -1083,7 +1083,7 @@ Keep it 14 days, give access only when needed through PIM, and set an end date w
 - **Implicit signals depend on culture and screen design.** Moving the regenerate button changes the regenerate rate. Mark screen releases on feedback dashboards.
 - **Telemetry has its own rules for location and storage time.** Region, table plans, exports and readers are all part of data protection. Prashant's "who can read this?" is the right first question.
 
-> **Interview tip:** interviewers want to hear that you separate **the request path** (guardrails: fast, can block) from **everything outside it** (evaluation, drift and feedback analysis: slow, sampled, done later). If you mix them, the system is either too expensive or unsafe.
+> **Interview tip:** interviewers want to hear that you separate two things. **The request path** has guardrails: they are fast and can block. **Everything else** is evaluation, drift and feedback analysis: slow, sampled and done later. If you mix them, the system is either too expensive or unsafe.
 
 ## Metrics, datasets and thresholds
 
@@ -1133,7 +1133,7 @@ Token burn rate:
 - Output: 600 × 310 = 186,000 tokens per minute.
 - Total: **1,926,000 tokens per minute**.
 
-Cost burn rate, using **illustrative** prices of $2.00 per million input tokens and $8.00 per million output tokens (not real list prices; check current pricing, and see [Tokens and cost engineering](#azure-tokens-cost) for how to read the price list):
+The cost burn rate here uses **illustrative** prices. These are $2.00 per million input tokens and $8.00 per million output tokens. They are not real list prices; check current pricing. To learn how to read the price list, see [Tokens and cost engineering](#azure-tokens-cost).
 
 - Input: 1.74 × $2.00 = $3.48 per minute.
 - Output: 0.186 × $8.00 = $1.49 per minute.
@@ -1141,7 +1141,7 @@ Cost burn rate, using **illustrative** prices of $2.00 per million input tokens 
 
 FinPulse's alert compares with past values, not a fixed number, because fixed numbers become out of date as traffic grows:
 
-- **Page** when a tenant's or feature's burn rate is more than **3 times its same-hour baseline** (the median of the same hour on the previous four same weekdays) for 15 minutes.
+- **Page** when a tenant's or feature's burn rate is more than **3 times its same-hour baseline** for 15 minutes. The baseline is the median of the same hour on the previous four same weekdays.
 - **Ticket** when the daily total is more than 1.5 times the trailing seven-day median.
 
 These two rules would have turned the month-7 $120K weekend into an alert on Saturday morning. Budgets and hard limits are Chapter 9's job.
@@ -1160,7 +1160,7 @@ The standard error (the usual size of random error) of a proportion p from n sep
 | 400 | 0.90 | 0.015 | ± 2.9 points |
 | 1,600 | 0.90 | 0.0075 | ± 1.5 points |
 
-With 400 baseline turns scored a day, a drop from 92% to 88% is only just visible in one day. (The other groups add about 1,000 targeted turns, which are weighted separately.) FinPulse alerts when the pass rate is below the gate for **two daily windows in a row** of at least 400 samples, or on a seven-day average.
+FinPulse scores 400 baseline turns a day. With that number, a drop from 92% to 88% is only just visible in one day. (The other groups add about 1,000 targeted turns, which are weighted separately.) FinPulse alerts when the pass rate is below the gate for **two daily windows in a row**, each with at least 400 samples. It also alerts on a seven-day average.
 
 This is about 0.2% of normal traffic, so judge costs stay low. Four times more samples halve the margin.
 
@@ -1178,7 +1178,8 @@ The table shows the trade. The choice is how fast you need to know.
 
 FinPulse combines the implicit signals into one, for each group and day:
 
-**Frustration rate** = (conversations with at least one of: thumbs-down, regenerate, rephrase within 60 seconds, abandonment after the answer, escalation within 24 hours) ÷ (all conversations in the segment).
+**Frustration rate** = bad conversations ÷ all conversations in the segment.
+A conversation is bad if it has at least one of: thumbs-down, regenerate, rephrase within 60 seconds, abandonment after the answer, or escalation within 24 hours.
 
 It counts conversations, not events. So one angry user who clicks regenerate five times does not look like five failures.
 
@@ -1189,7 +1190,7 @@ Worked example for the travel segment in month 5, week 3:
 - Frustration rate: 2,184 ÷ 8,400 = **26%**.
 - Baseline across all segments over the previous month: **11%**.
 
-If a group is more than **twice the baseline** and has at least 1,000 conversations, FinPulse raises its online evaluation sample rate to 20% and opens a ticket for the group's owner. It is a signal to check, not a verdict.
+A group may be more than **twice the baseline** and have at least 1,000 conversations. Then FinPulse raises its online evaluation sample rate to 20%. It also opens a ticket for the group's owner. It is a signal to check, not a verdict.
 
 > **Boundary check:** the travel group's 26% includes customers who did not like correct answers, and customers who were only slow to type the next question. The rate rises with real problems, but its exact value means little. Compare each group with its own history.
 
@@ -1576,7 +1577,7 @@ public static class Luhn
 }
 ```
 
-This is the streamed call, with the OpenAI .NET SDK against the v1 endpoint and a bearer-token policy (shape only: the constructor for the authentication policy and the pragma for experimental APIs differ between SDK versions):
+This is the streamed call. It uses the OpenAI .NET SDK against the v1 endpoint, with a bearer-token policy. It shows the shape only. The constructor for the authentication policy and the pragma for experimental APIs differ between SDK versions:
 
 ```csharp
 using System.ClientModel.Primitives;
@@ -1831,7 +1832,7 @@ turns
 | order by day desc, frustrationRate desc
 ```
 
-**PII canary (an early warning test): any long run of digits in GenAI span properties in the last hour** (a rough detector that should always return zero; any row opens a security incident):
+**PII canary (an early warning test): any long run of digits in GenAI span properties in the last hour.** This is a rough detector that should always return zero. Any row opens a security incident:
 
 ```kusto
 union dependencies, traces, exceptions
@@ -2048,7 +2049,7 @@ The grep (text search) is a simple tool, and that is fine: it is the cheap first
 - [ ] TTFT and TPOT are recorded per call, as span attributes and histograms, and alerted at p95 per deployment and prompt version.
 - [ ] `llm-emit-token-metric` runs on every model API in APIM with tenant, feature and prompt version dimensions; burn-rate alerts compare to same-hour baselines.
 - [ ] Tail sampling keeps all errored, guardrail-flagged and slow traces.
-- [ ] Online evaluation runs asynchronously on a stratified sample, with weights, a pinned and calibrated judge on a different model family, and the same thresholds as the CI gate.
+- [ ] Online evaluation runs asynchronously on a stratified sample, with weights. It uses a pinned and calibrated judge on a different model family. It uses the same thresholds as the CI gate.
 - [ ] Implicit feedback events carry conversation and turn trace IDs; frustration rate is charted per topic cluster.
 - [ ] Low-scoring production turns are labelled with a cause and the best are promoted into the golden set every week.
 - [ ] Drift job computes centroid distance, retrieval-score PSI and topic-mix PSI daily, with minimum window sizes, fixed bin edges and re-baselining on embedding changes.
@@ -2058,7 +2059,7 @@ The grep (text search) is a simple tool, and that is fine: it is the cheap first
 
 These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
 
-> **War story:** *The trace that cost more than the model.* A team turned on a tracing option that recorded every streamed piece as a span event, "so we can see the stream". Each answer made about 300 events. Within a month, the bill for storing the assistant's telemetry was higher than its model bill. Nobody had queried the extra events even once. TPOT, the only number they wanted from the stream, needs three times. **Lesson:** measure the stream with numbers on the span, not by recording the stream.
+> **War story:** *The trace that cost more than the model.* A team turned on a tracing option "so we can see the stream". It recorded every streamed piece as a span event. Each answer made about 300 events. Within a month, storing the assistant's telemetry cost more than the model bill. Nobody had queried the extra events even once. TPOT, the only number they wanted from the stream, needs three times. **Lesson:** measure the stream with numbers on the span, not by recording the stream.
 
 > **War story:** *The drift alarm that rang every Monday.* A bank's drift job compared each day's topic mix with the day before. Every Monday morning, PSI passed 0.25 and woke someone. Sunday traffic is small and different: more lost-card and travel questions, fewer business questions. After six weeks the on-call team silenced the alert. It stayed silent when a real change arrived. **Lesson:** compare like with like (same weekday, or a baseline of several weeks). Set a minimum sample size. Set the limit from your own stable weeks before you wake anyone.
 

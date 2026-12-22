@@ -332,7 +332,7 @@ flowchart TB
 | Exact retry-after time | More CPU per request (delete old entries and count) |
 | Works for any window length | Expensive at high limits (10,000 per hour means 10,000 entries per caller) |
 
-**PulseStream uses it for:** important actions with a low limit, where the count must be exact: "5 password tries per 15 minutes", "3 Drop checkout tries per minute per account".
+**PulseStream uses it for:** important actions with a low limit, where the count must be exact. Examples are "5 password tries per 15 minutes" and "3 Drop checkout tries per minute per account".
 
 **Edge cases and exceptions:**
 
@@ -1461,7 +1461,7 @@ A: A caller can send the full limit at the end of one window, and again at the s
 A: Keep the shared count in Redis, using an atomic Lua script with the Redis server's clock. You can also lease tokens to each server to cut Redis traffic. Decide before what happens when Redis is down: fail open to local limits.
 
 **Q: What is a retry storm and how do you prevent one?**
-A: Retries that multiply the load on a dependency that is already struggling, often across several layers. To prevent it: retry at one layer only, use exponential backoff with full jitter, set a retry budget, use idempotency keys, and add a circuit breaker.
+A: A retry storm is retries that multiply the load on a dependency that is already struggling, often across several layers. To prevent it, retry at one layer only and use exponential backoff with full jitter. Also set a retry budget, use idempotency keys, and add a circuit breaker.
 
 **Q: What's the difference between a circuit breaker and a bulkhead?**
 A: A breaker stops calling a dependency that is failing. A bulkhead limits how much of your resources any one dependency can use. You need both: the breaker reacts to failure, and the bulkhead holds slowness inside one area.
@@ -1512,7 +1512,7 @@ Its own container app. A bigger pool does not help if the shared resource is thr
 
 ## Key takeaways
 
-- **Five algorithms:** token bucket (APIs with bursts), leaky bucket (smooth flow to a weak service), fixed window (long limits), sliding window log (exact, low limits), sliding window counter (accurate and cheap).
+- **Five algorithms:** token bucket (APIs with bursts), leaky bucket (smooth flow to a weak service), fixed window (long limits). Also sliding window log (exact, low limits) and sliding window counter (accurate and cheap).
 - **Shared limits** need atomic Redis Lua scripts that use the server's clock, plus a plan for when Redis is down.
 - **Limit in layers:** edge for floods, gateway for contracts, service for real cost, and the calling side for partners' limits.
 - **Every call gets a timeout** based on p99, and deadlines are passed to the next services.

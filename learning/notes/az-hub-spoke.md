@@ -549,7 +549,7 @@ If a network rule matches, the application rules are not checked for that flow. 
 
 **Edge cases and exceptions:**
 
-- **A broad network rule turns off your FQDN rules.** "Allow spokes to any on 443" as a network rule means the application rules that limit sites are never reached. Keep web traffic going out in application rules only.
+- **A broad network rule turns off your FQDN rules.** Say a network rule is "Allow spokes to any on 443". Then the application rules that limit sites are never reached. Keep web traffic going out in application rules only.
 - **No SNAT for private destinations on network rules.** By default, the firewall does not change the source address for network-rule traffic to private ranges. So Leeds sees the spoke's real source IP. (Application-rule traffic is always translated.) This helps logging. It is also why Leeds needs return routes for every spoke block.
 - **TLS inspection needs a certificate authority that your clients trust.** Premium decrypts with an intermediate CA (certificate authority) that you provide from Key Vault. Apps that only accept one fixed certificate (certificate pinning), and some update services, break under inspection. Exclude them on purpose.
 
@@ -741,7 +741,7 @@ The analogy is not perfect. The private road is not armoured. ExpressRoute traff
 - **Private peering** extends your private addresses to VNets. This is what connects Leeds to the hub.
 - **Microsoft peering** reaches Microsoft's public endpoints, such as Microsoft 365 and Azure PaaS public IPs, over the circuit. It needs public IP ranges that you own, and **route filters** to choose which services you receive. Most teams no longer need it for Azure PaaS once they use private endpoints ([Chapter 4](#az-private-endpoints-dns)).
 - An **ExpressRoute gateway** in the hub's `GatewaySubnet` connects the circuit to the VNet. The gateway SKU limits speed and the number of routes.
-- **FastPath** sends data straight to VMs and skips the gateway, so the gateway no longer limits speed. FastPath is GA in all public regions on supported gateway SKUs. **FastPath for private endpoints and Private Link is limited GA and only on ExpressRoute Direct.** Check the current docs for gateway SKU needs, and whether FastPath works on Metro circuits, which is not confirmed.
+- **FastPath** sends data straight to VMs and skips the gateway, so the gateway no longer limits speed. FastPath is GA in all public regions on supported gateway SKUs. **FastPath for private endpoints and Private Link is limited GA and only on ExpressRoute Direct.** Check the current docs for gateway SKU needs. Also check whether FastPath works on Metro circuits, which is not confirmed.
 - **Global Reach** links two ExpressRoute circuits through Microsoft's network. Then two on-premises sites can reach each other through Microsoft without a separate WAN (wide area network). Global Reach is GA.
 - **ExpressRoute Metro** went GA in October 2024. A Metro circuit ends at **two edge sites inside one city area**. So one circuit survives the loss of one site. More locations were added through 2025. Check the current docs for metros near you.
 - **ExpressRoute Direct** gives you ports straight on Microsoft's edge at high speeds, for very large needs or MACsec encryption.
@@ -1538,7 +1538,7 @@ These stories show network mistakes. Check the real routes and address ranges, n
 >
 > **Lesson:** inspection comes from the effective routes, not from the diagram. Add a policy that audits spoke-to-spoke peerings, and include an effective-route check in your compliance evidence.
 
-> **War story:** *The Monday that renumbering didn't fix.* A shop company found that its new Azure region used the same `/16` as the datacentre of a company it had just bought. It tried to "fix" the overlap with an appliance doing NAT between the two.
+> **War story:** *The Monday that renumbering didn't fix.* A shop company had just bought another company. It found that its new Azure region used the same `/16` as that company's datacentre. It tried to "fix" the overlap with an appliance doing NAT between the two.
 >
 > It worked for web traffic. It broke everything that carried IPs inside the data: Active Directory replication, some licence servers and an FTP-based EDI feed. Months later they renumbered anyway.
 >

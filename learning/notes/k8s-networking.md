@@ -661,7 +661,7 @@ The price is how addresses are given out. When a node joins, Azure adds **`maxPo
 
 **The IP maths for flat Azure CNI:**
 
-> **Addresses needed = (maximum nodes + surge nodes) × (maxPods + 1) + other things in the subnet** (internal load balancer IPs, private endpoints), and every subnet loses **5** addresses to Azure.
+> **Addresses needed = (maximum nodes + surge nodes) × (maxPods + 1) + other things in the subnet**. Other things are internal load balancer IPs and private endpoints. Every subnet also loses **5** addresses to Azure.
 
 Here is CloudCart's real need: up to **40 nodes** across all pools at peak, plus **4 surge nodes** for upgrades:
 
@@ -1549,7 +1549,7 @@ The node's Service rules catch the traffic, so calls to the partner time out wit
 
 ## Key takeaways
 
-1. **The network model is four promises, and the CNI keeps them.** On AKS, the CNI mode decides where pod addresses come from, and that decides how many IPs you use.
+1. **The network model is four promises, and the CNI keeps them.** On AKS, the CNI mode decides where pod addresses come from. That decides how many IPs you use.
 2. **Flat Azure CNI costs (nodes + surge) × (maxPods + 1) addresses.** A /24 holds eight nodes with the default. That is why CloudCart's pods were `Pending`.
 3. **Azure CNI Overlay is the default answer**: VNet addresses for nodes only, a pod CIDR you can reuse, and the place to move kubenet before **2028-03-31**.
 4. **Cilium replaces kube-proxy and Azure NPM** with eBPF. **ACNS** adds paid FQDN filtering, L7 policy and a view of traffic flows.

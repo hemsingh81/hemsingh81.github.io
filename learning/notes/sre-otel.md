@@ -169,12 +169,12 @@ pie title Week 3 trace and log ingestion by kind, illustrative
 
 The findings were clear:
 
-1. **100% sampling kept the boring data and lost the interesting data.** Healthy spans that all look alike filled the cap, so the error traces from 03:06 were never stored.
+1. **100% sampling kept the boring data and lost the interesting data.** Healthy spans that all look alike filled the cap. So the error traces from 03:06 were never stored.
 2. **Kubernetes probes created spans.** Every readiness and liveness probe (health check) on every pod was a traced HTTP request.
 3. **No shared way to pass context.** Three SDKs, two header formats and one hand-written client.
 4. **Two back ends.** Even a perfect trace would have been split between Application Insights and Jaeger.
 5. **Double instrumentation.** Some .NET services had both the classic SDK's HTTP tracking and an early OpenTelemetry trial, so each outgoing call produced two spans.
-6. **No place to make decisions.** Each SDK sent data straight to its back end, so there was no central place to remove data, sample or choose where it goes.
+6. **No place to make decisions.** Each SDK sent data straight to its back end. So there was no central place to remove data, sample or choose where it goes.
 
 Sayali summed it up at the review: "We don't have a sampling problem or a propagation problem. We have no pipeline." **Vidya Panse** asked if fixing it would stop releases. It would not. The plan was one service at a time, using the normal deploy process.
 
@@ -480,7 +480,8 @@ What you need to know about them:
 - **Span names have few possible values.** The HTTP conventions name a server span `{method} {route}`, such as `POST /v1/checkouts/{id}`, never the raw URL. The cardinality rule from Chapter 1 applies to span names too, because back ends group by them.
 - **Back ends translate them.** The Azure Monitor exporters turn the conventions into Application Insights columns: `http.response.status_code` becomes `ResultCode`, `service.name` becomes `AppRoleName`, and so on. Custom attributes go into the `Properties` bag.
 
-PulsePay adds a short **attribute register** (a list) in the platform repository. For every custom attribute (`pulsepay.merchant.id`, `pulsepay.merchant.tier`, `acquirer.route`, `card.bin_range`), it records the type, whether it is allowed on metrics (only those with limited values), and whether it is personal data (none are allowed to be).
+PulsePay adds a short **attribute register** (a list) in the platform repository. It covers every custom attribute (`pulsepay.merchant.id`, `pulsepay.merchant.tier`, `acquirer.route`, `card.bin_range`).
+For each, it records the type, whether it is allowed on metrics (only those with limited values), and whether it is personal data (none are allowed to be).
 
 **In plain English:** semantic conventions are a shared dictionary of attribute names. Every service says "status code" the same way, and every dashboard can read every service.
 
@@ -609,7 +610,8 @@ flowchart TB
 
 **On Azure Container Apps** there are no DaemonSets and no access to the servers. You have three options:
 
-1. **The environment's managed OpenTelemetry agent.** Container Apps can run an OpenTelemetry agent for you for the whole environment, and send traces, metrics and logs to Application Insights or an OTLP address. It is the least work, but you do not control its pipeline. So tail sampling and custom cleaning must happen somewhere else. Check the current docs for its status and supported signals.
+1. **The environment's managed OpenTelemetry agent.** Container Apps can run an OpenTelemetry agent for you for the whole environment. It sends traces, metrics and logs to Application Insights or an OTLP address.
+   It is the least work, but you do not control its pipeline. So tail sampling and custom cleaning must happen somewhere else. Check the current docs for its status and supported signals.
 2. **A sidecar Collector** in each container app. You have full control, but pay for one Collector per copy of the app.
 3. **Send straight to a gateway** over the VNet (private network). PulsePay does this: `merchant-api` and `notification-worker` send OTLP over HTTP (port 4318, which is simpler than gRPC in Container Apps networking) to the AKS gateway's internal load balancer.
 
@@ -814,7 +816,7 @@ pie title Kept traces per day by policy, illustrative
 >
 > Spans:
 >
-> - (1,720,000 × 25 + 382,800 × 18) × 1.2 KB ≈ (43.0 M + 6.9 M) × 1.2 KB ≈ **60 GB a day**, about 2.3 times today's 26.5 GB.
+> - (1,720,000 × 25 + 382,800 × 18) × 1.2 KB ≈ (43.0 M + 6.9 M) × 1.2 KB ≈ **60 GB a day**. That is about 2.3 times today's 26.5 GB.
 >
 > It is good to know this before the SLO meeting, not after the bill.
 >
@@ -847,7 +849,8 @@ This is the step teams forget. After tail sampling, the number of `AppRequests` 
 PulsePay fixes it in two ways:
 
 1. **SDK metrics.** The HTTP server and client instrumentation sends duration histograms with the semantic-convention names. They are never sampled. Every RED panel and SLO uses them.
-2. **The spanmetrics connector in tier 1.** It creates call counts and duration histograms for each service, span name and status from **every** span before sampling, with exemplars (sample trace IDs) pointing to traces. It helps services whose SDK metrics are weak. It also means the exemplar on a slow bucket usually points to a trace that tier 2 kept, because slow traces are always kept.
+2. **The spanmetrics connector in tier 1.** It creates call counts and duration histograms for each service, span name and status. It uses **every** span before sampling, with exemplars (sample trace IDs) pointing to traces.
+   It helps services whose SDK metrics are weak. It also means the exemplar on a slow bucket usually points to a trace that tier 2 kept, because slow traces are always kept.
 
 When you sample in the SDK instead, the Azure Monitor exporters record the sample rate, so Application Insights can scale the counts back up (the `ItemCount` column). Tail sampling in your own Collector does not do that for you.
 
@@ -926,9 +929,9 @@ Here you learn when to use OpenTelemetry features and when they hurt. It also li
 ### When to use it
 
 - **OpenTelemetry for every new service**, through a supported distro or the plain SDK, sending OTLP.
-- **A Collector** as soon as you have more than a few services, more than one back end, or any need to clean, sample or route in one place.
+- **A Collector** as soon as you have more than a few services or more than one back end. Also use it for any need to clean, sample or route in one place.
 - **Tail sampling** when errors and slow requests are rare and matter most, which is nearly always true for APIs that users see. Add the load-balancing exporter when you run more than one sampler.
-- **Head sampling** for very large amounts of low-value traffic (internal health checks, bulk batch jobs), or as a first cut before tail sampling when the amount is extreme.
+- **Head sampling** for very large amounts of low-value traffic (internal health checks, bulk batch jobs). Or use it as a first cut before tail sampling when the amount is extreme.
 - **W3C Trace Context** as the only format for passing context. Accept B3 or Jaeger formats only while you are moving over.
 - **Baggage** for a few non-personal values with limited options that every step needs, such as a test-traffic flag.
 
@@ -939,7 +942,7 @@ Here you learn when to use OpenTelemetry features and when they hurt. It also li
 - **Baggage for personal data, secrets or permission decisions.** It goes to every step and every other company, unencrypted.
 - **Two SDKs in one process**, including a distro plus the Application Insights SDK 3.x.
 - **The Collector as the only control for personal data.** Remove it at the source first.
-- **A gateway for a system of three services.** If you have one back end and no need to clean or sample, an SDK that sends directly is fine. Add the Collector when you need rules.
+- **A gateway for a system of three services.** You may have one back end and no need to clean or sample. Then an SDK that sends directly is fine. Add the Collector when you need rules.
 - **Hard daily caps to control the cost of live monitoring.** They switch observability off at the worst moment. Use sampling, DCR filtering ([Chapter 6](#sre-azure-monitor)) and alerts on unusual ingestion.
 
 ### Hard boundaries and costs
@@ -954,7 +957,9 @@ Here you learn when to use OpenTelemetry features and when they hurt. It also li
 - **The Microsoft OpenTelemetry Distro's GA status is not confirmed**, and the details of direct OTLP ingestion (addresses, tables, login) are new. Check the current docs before you depend on either in production.
 - **OTel Profiles is Alpha** (Chapter 1). Do not build Collector pipelines for it in production yet.
 
-> **How to choose:** instrument with OpenTelemetry through one supported distro per service. Pass context with W3C only, keep baggage to a short non-personal approved list, and send OTLP to a Collector on the same server. Put the rules in a central gateway: clean data, calculate span metrics, then tail-sample behind a load-balancing level (all errors, all requests slower than the SLO, a small share of the rest). Alert and report from metrics, never from counts of sampled traces.
+> **How to choose:** instrument with OpenTelemetry through one supported distro per service. Pass context with W3C only. Keep baggage to a short non-personal approved list, and send OTLP to a Collector on the same server.
+> Put the rules in a central gateway. Clean data, calculate span metrics, then tail-sample behind a load-balancing level (all errors, all requests slower than the SLO, a small share of the rest).
+> Alert and report from metrics, never from counts of sampled traces.
 
 ## Templates, formulas and queries
 
@@ -1038,7 +1043,7 @@ service:
       exporters: [otlp/gateway]
 ```
 
-**Role 2: gateway tier 1** (a Deployment that keeps no data, scaled on CPU). It calculates span metrics from every span, sends spans to the samplers by trace ID, cleans logs and sends them on, and offers metrics for managed Prometheus to read.
+**Role 2: gateway tier 1** (a Deployment that keeps no data, scaled on CPU). It calculates span metrics from every span and sends spans to the samplers by trace ID. It cleans logs and sends them on, and offers metrics for managed Prometheus to read.
 
 A second Service of type internal LoadBalancer opens port 4318 to the Container Apps environment over the VNet.
 
@@ -1638,7 +1643,8 @@ Bit 0 of the flags means "sampled", and a parent-based sampler follows it. `trac
 
 **Q3. Head or tail sampling? Design PulsePay's policy.**
 
-Head sampling decides at the start with a probability, so it is cheap but blind; at 1% I would also lose 99% of errors. For a payments API, I would tail-sample in the Collector: keep 100% of traces with an error, 100% over the 800 ms p99 SLO, and 1% of the rest.
+Head sampling decides at the start with a probability, so it is cheap but blind. At 1% I would also lose 99% of errors.
+For a payments API, I would tail-sample in the Collector. Keep 100% of traces with an error, 100% over the 800 ms p99 SLO, and 1% of the rest.
 
 With 40 million traces a day at 0.3% errors and 1.2% slow, that keeps about 994,000 traces, 2.5% of traces and about 3% of spans.
 
@@ -1660,7 +1666,7 @@ On Container Apps there are no DaemonSets. So I would use the environment's mana
 
 Microsoft now guides new .NET, Node.js and Python apps to the Microsoft OpenTelemetry Distro, which can send to Azure Monitor or any OTLP address. I would check its GA status in the current docs before I depend on it for a regulated system.
 
-Existing Azure Monitor Distro users do not need to change, and Java stays on the Azure Monitor Distro's agent. Classic .NET apps with a lot of `TelemetryClient` code can move to the Application Insights .NET SDK 3.x, which is built on OpenTelemetry, but never together with a distro.
+Existing Azure Monitor Distro users do not need to change. Java stays on the Azure Monitor Distro's agent. Classic .NET apps with a lot of `TelemetryClient` code can move to the Application Insights .NET SDK 3.x. It is built on OpenTelemetry, but never use it together with a distro.
 
 Whatever the SDK, I would send OTLP to a Collector, so sampling and cleaning are central. I would also look at direct OTLP ingestion into Azure Monitor, which is now GA.
 

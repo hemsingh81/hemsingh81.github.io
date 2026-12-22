@@ -379,7 +379,7 @@ Most of that is wasted:
 
 ### Q364. Five idle timeouts silently drop adviser price streams
 
-> **Scenario.** A wealth manager streams live share prices to 9,000 advisers' desktops. Each stream passes through five timeouts: a branch proxy that closes quiet connections after 60 seconds, two firewall layers set to 5 and 30 minutes, a cloud load balancer, and the app's own 10-minute timeout. The shortest one drops the connection silently, and clients notice only when no price arrives. On a quiet day, 6% of advisers trade on prices more than a minute old. What company standard do you set for timeouts, keepalives (small messages to keep a connection open) and detecting old data?
+> **Scenario.** A wealth manager streams live share prices to 9,000 advisers' desktops. Each stream passes through five timeouts. A branch proxy closes quiet connections after 60 seconds, and two firewall layers are set to 5 and 30 minutes. Then there is a cloud load balancer and the app's own 10-minute timeout. The shortest one drops the connection silently, and clients notice only when no price arrives. On a quiet day, 6% of advisers trade on prices more than a minute old. What company standard do you set for timeouts, keepalives (small messages to keep a connection open) and detecting old data?
 
 > **The idea:** Silence can mean nothing changed or the connection is dead. A regular heartbeat shows which one it is.
 
@@ -934,7 +934,7 @@ The sudden rush has the same cause. Everyone who wants to buy acts within a few 
    - **Split the stock in advance:** 5,000 units in 50 buckets of 100, each with its own key. Then the atomic decrements (safe minus-one operations) spread across Redis shards or Cosmos DB partitions, not one busy counter.
    - **Fast "sold out" path:** when the last bucket is empty, send a sold-out flag to the app and the edge. Every later tap is answered on the phone or from cache.
    - **Reserve, then pay:** a reservation holds a unit for a few minutes. Unpaid units go back to the buckets.
-4. **Guardrail:** for each show, report the success rate for each delay group (target: the same for all), reservation p99, and the share of attempts rejected after sell-out without touching stock.
+4. **Guardrail:** for each show, report the success rate for each delay group (target: the same for all). Also report reservation p99, and the share of attempts rejected after sell-out without touching stock.
 
 **3. Key trade-offs**
 
@@ -992,7 +992,7 @@ A practical switch point is in the hundreds to low thousands of members (illustr
 
 **2. Production architectural fix**
 
-1. **Two delivery methods, chosen for each group.** Groups above the threshold (say 1,000 members, illustrative) use a **group log**: one append per message, partitioned (split into parts) by group ID. To stop groups switching back and forth, switch back only below, say, 500.
+1. **Two delivery methods, chosen for each group.** Groups above the threshold (say 1,000 members, illustrative) use a **group log**. It takes one append per message and is partitioned (split into parts) by group ID. To stop groups switching back and forth, switch back only below, say, 500.
 2. **Order: one number sequence per group.** The server that owns the group's partition gives each message a number that only goes up. Every client sorts by this number. So all members and devices see the same order. You do not need order across different groups.
 3. **Online delivery: send to gateways, not to inboxes.** Publish each message once to the gateway servers that hold members of that group. Each server writes to its own sockets. These are sends from memory to online members only, with no saved write per member.
 4. **Unread counts: a cursor (bookmark) per member.** Store each member's last-read number for each group. Unread = the group's newest number − the cursor. Cap the display ("99+"). The chat list gets the newest numbers of the user's large groups in one combined read from a cache. Updating a cursor is one small write per member per read. The client waits a moment before sending it.
@@ -1040,7 +1040,8 @@ This is a little fan-out on write again, but per user, not per message.
 >
 > **Quick answer:** Above the threshold, stop receipts for each member and show totals ("seen by 12,400"). Count them from cursor updates, using a sample or a background count. Receipts per member would bring back the same fan-out you just removed.
 
-> 🔗 **Go deeper:** [Deep dive 5 · Group chats and large creator channels](#sd-case-chat/h-deep-dive-5-group-chats-and-large-creator-channels) · [Deep dive 1 · Fan-out on write vs fan-out on read vs hybrid](#sd-case-news-feed/h-deep-dive-1-fan-out-on-write-vs-fan-out-on-read-vs-hybrid) · [Q100. One group chat crashes every message worker](#perf-m02/h-q100-one-group-chat-crashes-every-message-worker)
+> 🔗 **Go deeper:** [Deep dive 5 · Group chats and large creator channels](#sd-case-chat/h-deep-dive-5-group-chats-and-large-creator-channels) · [Deep dive 1 · Fan-out on write vs fan-out on read vs hybrid](#sd-case-news-feed/h-deep-dive-1-fan-out-on-write-vs-fan-out-on-read-vs-hybrid)
+> · [Q100. One group chat crashes every message worker](#perf-m02/h-q100-one-group-chat-crashes-every-message-worker)
 
 ### Q372. TURN relays carry a third of video KYC
 
@@ -1163,7 +1164,7 @@ One vendor may charge for concurrent viewers and another for egress. You can com
 
 **2. Production architectural fix**
 
-1. **Write the test plan before you invite vendors.** Each vendor runs the same two shows from the same video source, at the group's realistic peak (last season's biggest show × 1.5, illustrative). Use real devices on real networks in each market. Load-test tools add volume, and real players give the user numbers.
+1. **Write the test plan before you invite vendors.** Each vendor runs the same two shows from the same video source. Use the group's realistic peak (last season's biggest show × 1.5, illustrative). Use real devices on real networks in each market. Load-test tools add volume, and real players give the user numbers.
 2. **Measure with your own data, not the vendor's.** Make the players report start-up, stalls, quality changes and delay. Ask for Common Media Client Data (CTA-5004) support. Then the CDN logs include player state that you can join to your own reports.
 3. **Score each vendor on a weighted score card:**
    - p95 delay at the brand's target setting
@@ -1314,7 +1315,7 @@ The first screen takes 6 seconds because the app waits for many of these calls b
 
 1. **Give every user a change log with sequence numbers.** Something changes for the user: a new message in one of their chats, a read receipt, membership or mute. Then add a small event to that user's log: chat ID, new latest number, change in unread count, and a preview. The app stores the last number it saw.
 2. **Sync is one call:** "give me events after cursor N". Send them in pages (for example 500 events a page, illustrative). The server reads from one partition keyed by user ID. Join the events for each chat. So a chat with 40 new messages gives one summary, not 40 entries.
-3. **Large groups do not copy into every log.** For communities with a shared group log, write only a small note into the user's log: "this chat moved to number S". Write it only when the user's view changes, and not too often. The app reads messages from the group log when the chat is opened.
+3. **Large groups do not copy into every log.** Some communities have a shared group log. For them, write only a small note into the user's log: "this chat moved to number S". Write it only when the user's view changes, and not too often. The app reads messages from the group log when the chat is opened.
 4. **Load in this order:**
    - The top 20 rows of the chat list: names, previews and unread counts, from the summary page.
    - The latest messages of the chat the user taps, or of the chat opened from a notification.
@@ -2059,7 +2060,7 @@ az sql elastic-pool update -g rg-commerce -s sql-eu-07 \
 
 **Edge cases and exceptions:**
 
-- **Min vCores per database looks like a guarantee but limits how many databases fit.** Microsoft Learn's example: a minimum of 2 vCores in a 20-vCore pool allows only 10 databases. With 300 databases, you cannot afford a minimum. Use the maximum instead.
+- **Min vCores per database looks like a guarantee but limits how many databases fit.** Here is Microsoft Learn's example. A minimum of 2 vCores in a 20-vCore pool allows only 10 databases. With 300 databases, you cannot afford a minimum. Use the maximum instead.
 - **`tempdb` is still shared.** A long transaction in one database can fill the shared `tempdb` log and fail queries in others, despite the limit. Alert on `tempdb_log_used_percent` (Microsoft Learn suggests below 50%).
 - **Drops nobody announced.** A celebrity mention gives no calendar warning. The only defence is the limit, plus a traffic spike detector per shop that turns on its waiting room.
 
@@ -2106,7 +2107,7 @@ One important detail: Microsoft Learn says the default policy on Azure Managed R
 1. **Stop imports from filling the cache.** Change the import to **invalidate, not write** (delete the old entry instead of writing a new one). Delete the keys of changed products in batches. Normal cache-aside reads (load into cache only when asked) then refill only what shoppers request. This one change removes most of the 24 GB burst. Use `UNLINK` (background delete) in batches, so the deletes do not themselves overload the shard.
 2. **Limit the import's cache work.** Cap deletions per second per tenant, and run large imports at quiet times. A token bucket (a limit that refills at a fixed rate) in the import worker is enough.
 3. **Choose an eviction policy that resists bulk loads.** The policy is a setting on the instance (Advanced settings in the portal). An `allkeys-lfu` policy removes the least *frequently* used keys. So a page read a thousand times an hour beats a page read once. Check in the current docs which policies your tier offers. Set a TTL on every key anyway.
-4. **Give the largest tenants their own cache, using a shard map.** Put the top 20 or so shops by catalogue size and read volume on their own "large tenant" caches. Keep the many small ones shared. A lookup table maps each tenant to a cache address.
+4. **Give the largest tenants their own cache, using a shard map.** Take the top 20 or so shops by catalogue size and read volume. Put them on their own "large tenant" caches. Keep the many small ones shared. A lookup table maps each tenant to a cache address.
 5. **Add soft per-tenant budgets only if you still need them.** In the app, track roughly how many bytes each tenant uses (add on each write, estimate removal by TTL). Stop caching new entries for a tenant over budget, and read those from the database. This is rough and needs code, so make it the last option.
 6. **Guardrail.** Alert on hit ratio per tenant group and on evicted keys. Make "effect on the cache" part of the import job's acceptance test.
 
@@ -2291,7 +2292,7 @@ Learn also notes that the first key values must be in the `WHERE` clause for eff
 
 ### Q388. Pool or silo for 120 banks on one platform
 
-> **Scenario.** A core-banking SaaS vendor serves 120 banks. Small banks share databases and compute, while large banks get dedicated stamps (their own full copy) at about three times the cost per account. Two regulators now ask for proof that no bank can slow another's payments. The shared level had two noisy-neighbour incidents last year. How do you choose the tenancy model (shared or separate) for each level, size cells so no bank can take over one, and show regulators that separation holds under load?
+> **Scenario.** A core-banking SaaS vendor serves 120 banks. Small banks share databases and compute. Large banks get dedicated stamps (their own full copy) at about three times the cost per account. Two regulators now ask for proof that no bank can slow another's payments. The shared level had two noisy-neighbour incidents last year. How do you choose the tenancy model (shared or separate) for each level? How do you size cells so no bank can take over one, and show regulators that separation holds under load?
 
 > **The idea:** Sharing is safe only if each customer has a hard limit. Prove the separation with tests you repeat.
 
@@ -2338,7 +2339,7 @@ flowchart TB
 
    Check every bank's placement each quarter, using measured peaks.
 2. **Enforce limits per bank at every shared bottleneck.** Rate limits per bank at the API gateway. Fair shares per bank in queues. A database per bank with limited computing power, where the database engine supports it. A connection limit per bank. A missing limit in any layer is where the next incident starts.
-3. **Size cells so no bank can dominate.** The rule that must always hold: all banks' normal peaks, plus the largest bank's quota spike, stay under about 70% of cell capacity. Cells are deployment stamps of a fixed, tested size. When a cell is full, open a new one instead of growing one for ever.
+3. **Size cells so no bank can dominate.** One rule must always hold. All banks' normal peaks, plus the largest bank's quota spike, stay under about 70% of cell capacity. Cells are deployment stamps of a fixed, tested size. When a cell is full, open a new one instead of growing one for ever.
 4. **Keep proving the separation.** In a cell like production, run a **hostile-tenant test** (one bank behaves badly on purpose) every release and every quarter:
    - push one test bank to five times its quota while the others run their recorded peak
    - cause a server or zone failure at the same time
@@ -2880,7 +2881,7 @@ AzureDiagnostics
 
 > **Follow-up:** Security asks why the community app gets exclusions when the banking-like apps do not. What do you answer?
 >
-> **Quick answer:** Because protection is judged by results: output encoding and sandboxed display protect the excluded field, the monthly attack tests prove it, and every other rule still applies. Identical settings for different apps would only mean blocked users on one app and false comfort on the others.
+> **Quick answer:** Because protection is judged by results. Output encoding and sandboxed display protect the excluded field. The monthly attack tests prove it, and every other rule still applies. Identical settings for different apps would only mean blocked users on one app and false comfort on the others.
 
 > 🔗 **Go deeper:** [WAF rule sets: DRS 2.2 and the anomaly score](#az-load-balancing/h-waf-rule-sets-drs-2-2-and-the-anomaly-score) · [Q28. How do you design WAF on Azure, and what goes wrong with it?](#az-interview-tier2/h-q28-how-do-you-design-waf-on-azure-and-what-goes-wrong-with-it)
 
@@ -3082,7 +3083,7 @@ They will go over the initial congestion window (how much can be sent before wai
 
 ### Q397. Five security layers re-inspect every checkout
 
-> **Scenario.** A shop's checkout request passes through five security layers: a CDN firewall, a bot-detection service, token checking at the API gateway, mutual TLS in the service mesh, and a protection agent inside the app. Different teams added each after an incident. Together they use 70 ms of a 200 ms p99 budget, and some check the same thing twice. How do you match each control to its threat and remove repeats without weakening protection? What company time budget do you set for security on the busy path?
+> **Scenario.** A shop's checkout request passes through five security layers. These are a CDN firewall, a bot-detection service and token checking at the API gateway. The other two are mutual TLS in the service mesh, and a protection agent inside the app. Different teams added each after an incident. Together they use 70 ms of a 200 ms p99 budget, and some check the same thing twice. How do you match each control to its threat and remove repeats without weakening protection? What company time budget do you set for security on the busy path?
 
 > **The idea:** Layers added one at a time may check the same thing twice. Match each control to a threat.
 
@@ -3116,7 +3117,7 @@ Two kinds of waste appear:
 - **True duplication:** the WAF and the runtime agent both run injection rules on the same input.
 - **Costly placement:** bot scoring and token introspection (asking the identity server about each token) are remote calls that the request waits for. A saved result or a local signature check would do.
 
-The test that separates duplication from defence in depth (several layers that back each other up): **do the two layers fail independently?** A WAF sees raw HTTP from outside. A runtime agent sees the real SQL the code builds.
+There is one test that separates duplication from defence in depth (several layers that back each other up). **Do the two layers fail independently?** A WAF sees raw HTTP from outside. A runtime agent sees the real SQL the code builds.
 
 They catch different failures, so keeping both is depth. Two layers that check IP addresses against the same list fail together. So one of them is waste.
 
@@ -3184,7 +3185,7 @@ The maths:
 
 - **Delay.** Nine hops (service-to-service steps), nine decisions one after another. Say each decision is independent. A feed request meets at least one 6 ms p99 decision with probability 1 − 0.99⁹, about 8.6%. So the feed's p99 includes at least one slow decision plus eight typical ones. When the policy service is busy, all nine calls are slow together. Then the worst case (9 × 6 = 54 ms) becomes the common case.
 - **Availability.** Nine dependencies in a row on one service. Say it is 99.95% available and calls fail closed (refuse when unsure). Then the feed cannot do better than that. A full outage of the service is a full outage of the product. Last month proved it.
-- **Load.** Most of the 1.8 million decisions a second repeat one question: "may service A call operation B on service C?" The answer changes only when someone edits the policy.
+- **Load.** There are 1.8 million decisions a second. Most repeat one question: "may service A call operation B on service C?" The answer changes only when someone edits the policy.
 
 **How to prove it:** group the decision logs by caller, callee, operation and policy version. You will see that a few thousand different questions make almost all of the 1.8 million calls. Answers almost never change between policy releases.
 
@@ -3218,7 +3219,7 @@ flowchart LR
 | Admin and high-risk actions | None | Check while the request waits |
 
 5. **If in doubt, keep the last known good rules.** Never blindly allow or block everything. Agents keep using the last good signed bundle when delivery fails. OPA can save bundles to disk, so a restarted agent starts from the last one it used. Alert when an agent's bundle is older than its allowed age.
-6. **Ownership.** The platform security team runs the delivery system as a product: signing bundles, rolling them out in stages, a target for how fast changes spread, and a dashboard of each agent's policy age. Product teams own their policies as code, with tests. The security architecture forum owns the standard and the age table.
+6. **Ownership.** The platform security team runs the delivery system as a product. This means signing bundles and rolling them out in stages. It means a target for how fast changes spread, and a dashboard of each agent's policy age. Product teams own their policies as code, with tests. The security architecture forum owns the standard and the age table.
 
 **3. Key trade-offs**
 
@@ -3521,14 +3522,14 @@ Article 19 calculates these over a rolling 90 days (check the current text and y
 
 So the design problem has two parts. You need a risk score fast enough for checkout, and a control loop on the fraud rate that keeps the exemption legal. You can meet the 100 ms budget only if almost nothing is calculated when the shopper clicks pay.
 
-**How to prove it:** make a funnel by amount band and risk band: share exempted, issuer soft-decline rate (refused but may retry with a check), challenge abandonment and 90-day fraud rate, against the set rates.
+**How to prove it:** make a funnel by amount band and risk band. Show the share exempted and the issuer soft-decline rate (refused but may retry with a check). Also show challenge abandonment and 90-day fraud rate, against the set rates.
 
 **2. Production architectural fix**
 
 1. **Score early, finish late.** Most inputs are known before the pay click: account age, device history, address match, basket contents, past disputes. When checkout opens, calculate an early score in the background. At the click, calculate only the changes: final amount, card token and counts of recent activity. Use a feature store (a fast store of prepared inputs) in memory. Aim for 30 ms at p99 for the model, with 100 ms as a hard deadline.
 2. **Fail safe on timeout.** If the score misses the deadline, do not ask for an exemption. Send the payment through the normal 3-D Secure flow (the bank's check step). A slow scorer then costs sales, never fraud.
 3. **Decide with clear bands.** Ask for an exemption only when the score is below a limit **and** the amount band is safe. A safe band has a fraud rate well under its set rate. Keep the limits in versioned settings, not in code.
-4. **Make every decision auditable.** Write a record for each payment: model version, limit version, a fingerprint of the inputs, score, amount band, decision, issuer result and any later chargeback (money taken back by the bank). Store it so records can only be added. Then any decision can be replayed and explained to an auditor or the acquirer.
+4. **Make every decision auditable.** Write a record for each payment. Include model version, limit version, a fingerprint of the inputs, score, amount band and decision. Include the issuer result and any later chargeback (money taken back by the bank). Store it so records can only be added. Then any decision can be replayed and explained to an auditor or the acquirer.
 5. **Run a control loop on the fraud rate.** Each day, calculate the 90-day fraud rate for each band.
    - At 70% of a band's set rate (illustrative), tighten its limit automatically.
    - At 90%, stop exemptions for that band and alert the payments team.
@@ -3578,7 +3579,7 @@ flowchart LR
 
 ### Q403. Nine banking brands share one identity tenant
 
-> **Scenario.** A banking group is moving sign-in for its nine brands onto one customer identity platform. On salary day, 1.2 million customers sign in within an hour, four times the peak of the busiest single brand, and the platform's documented request limits would be passed in the busiest minute. A failure would lock out every brand at once. How do you model peak sign-in demand across brands, plan for throttling and region failure, and decide whether one shared tenant is acceptable at all?
+> **Scenario.** A banking group is moving sign-in for its nine brands onto one customer identity platform. On salary day, 1.2 million customers sign in within an hour. That is four times the peak of the busiest single brand. The platform's documented request limits would be passed in the busiest minute. A failure would lock out every brand at once. How do you model peak sign-in demand across brands and plan for throttling and region failure? Is one shared tenant acceptable at all?
 
 > **The idea:** Brands that share a platform also share its limits and failures. Add up their peaks together.
 
@@ -3692,7 +3693,7 @@ Microsoft Entra ID applies the same idea to its own tokens. Above **200 groups i
 
 **2. Production architectural fix**
 
-1. **Limit each token to one audience.** A token for service C carries only the claims on C's claims contract (the agreed list): user, tenant, a few app roles and the permissions (scopes) it accepts. Give app roles for each application instead of raw groups. In Entra, send roles, or only "groups assigned to the application" (`ApplicationGroup`), which Microsoft Learn recommends for large organisations.
+1. **Limit each token to one audience.** A token for service C carries only the claims on C's claims contract (the agreed list). These are user, tenant, a few app roles and the permissions (scopes) it accepts. Give app roles for each application instead of raw groups. In Entra, send roles, or only "groups assigned to the application" (`ApplicationGroup`). Microsoft Learn recommends this for large organisations.
 2. **Swap tokens at boundaries.** At the edge, and at each trust boundary, swap the caller's token for a small one made for that service. Use OAuth 2.0 Token Exchange (RFC 8693). It also records the original caller in an `act` (actor) claim. Save swapped tokens per user and audience for their lifetime. Then a swap costs one call per session per audience, not per request.
 3. **Reference tokens outside, small JWTs inside.** A reference token is a random ID with no data in it. Clients outside your trusted network hold these. The edge looks each one up once (with a short cache) and turns it into a small signed internal token. Both outside and inside traffic shrink, and only the edge knows the full list of permissions.
 4. **Look up detailed permissions where they are used.** Services that need them fetch them from a permissions service by user, with a short cache. They do not receive them in every token.

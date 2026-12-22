@@ -79,7 +79,7 @@ The Diwali "Mahotsav" sale broke Haat for 14 minutes:
 - New pods used up all the database connections (`max_connections`).
 - One stock row made every diya checkout wait in line.
 
-Nobody was oversold. The fix was PgBouncer (shares database connections), single-flight rebuilds (only one request rebuilds), a Redis gate in front of 16 stock buckets, a waiting room, and four services split from the one big app (monolith).
+Nobody was oversold. The fix was PgBouncer (shares database connections) and single-flight rebuilds (only one request rebuilds). It added a Redis gate in front of 16 stock buckets and a waiting room. It also split four services from the one big app (monolith).
 
 Then, on 8 March 2027, Ajay shared a panel in the team channel. One Redis shard of six was at 91% CPU, serving 151,000 operations a second. One key caused it: `prod:v5:120077`, the Golden Runner, "featured on every page".
 
@@ -585,7 +585,7 @@ The rule is on a card above Bhavani's desk: **retry only in the user's app or br
 
 - **User's app (edge client).** Up to 3 tries. Before each, wait a random time between zero and a limit that doubles each time (exponential). The AWS Architecture blog's "Exponential Backoff and Jitter" compares this "full jitter" method with others; check it for exact results.
 - **Retry budget.** Retry only while retries are under 10% of requests. This is the per-client budget in Google's SRE book.
-- **Calls between services do not retry.** One exception: a safe-to-repeat read may send one **hedged** request (a second copy to another replica) when the first is slower than p95.
+- **Calls between services do not retry.** One exception is a safe-to-repeat read. It may send one **hedged** request (a second copy to another replica) when the first is slower than p95.
 - **Passing the deadline along.** The gateway adds an exact time, `x-deadline-ms`. Every service refuses to start work it cannot finish in time.
 - **Circuit breakers** for each dependency (stop calling a service that is failing), and a local **token bucket** (a small allowance) for retries.
 
@@ -797,7 +797,7 @@ sequenceDiagram
   K-->>C: 200 via BFF and gateway
 ```
 
-**Results.** On Saturday 15 January 2028 the team replayed the Bazaar at **2×** the load: 620,000 gateway RPS, with **300 ms** of extra delay added on shard 7, and the hot key read 360,000 times a second.
+**Results.** On Saturday 15 January 2028 the team replayed the Bazaar at **2×** the load. That was 620,000 gateway RPS, with **300 ms** of extra delay added on shard 7. The hot key was read 360,000 times a second.
 
 - The L1 cache answered **99.3%** of hot-key reads.
 - Retry multiplication at shard 7: **1.08×**.
@@ -1057,7 +1057,7 @@ The lesson: with an L1 cache, database load grows with the number of pods, not w
 
 </details>
 
-> **Mini-challenge:** Clients sent 310,000 organic requests and 290,000 retries a second at 10:33:40. With a 10% per-client retry budget, what is the maximum retry rate, how many retries a second would the budget have refused, and what is the new client-side multiplication?
+> **Mini-challenge:** Clients sent 310,000 organic requests and 290,000 retries a second at 10:33:40. Take a 10% per-client retry budget. What is the maximum retry rate? How many retries a second would the budget have refused? What is the new client-side multiplication?
 
 <details><summary>Answer</summary>
 
@@ -1145,7 +1145,7 @@ The problem is that the layers multiply. So the fix is to change the design, not
 
 </details>
 
-8. **Quick calculation: with 41 bits of milliseconds, 10 bits of logical shard and 12 bits of sequence, how many order IDs a second can one logical shard make, and how many logical shards are there?**
+8. **Quick calculation: take 41 bits of milliseconds, 10 bits of logical shard and 12 bits of sequence.** How many order IDs a second can one logical shard make? How many logical shards are there?
 
 <details><summary>Answer</summary>
 
@@ -1169,7 +1169,7 @@ Haat's peak is 6,500 orders a second in total, so the IDs are nowhere near a lim
 
 ## What next?
 
-- **Next:** [Chapter 5 · Two Leaders, One Warehouse](#sc-s1-c5): four regions, a hundred million users, and a lease (timed right to be the leader) that lasts longer than its leader.
+- **Next:** [Chapter 5 · Two Leaders, One Warehouse](#sc-s1-c5). It has four regions, a hundred million users, and a lease (timed right to be the leader) that lasts longer than its leader.
 - **Deep dive:**
   - [How bad is a retry storm?](#sd-resilience/h-how-bad-is-a-retry-storm)
   - [Saga orchestration](#dp-saga/h-pattern-orchestration)

@@ -491,7 +491,9 @@ flowchart TB
 
 These services work well together. A common pattern: **Event Grid** sees that a file was uploaded and puts the event into a **Service Bus** queue. A consumer then processes it with retries, a DLQ and back-pressure.
 
-> **Mini-challenge:** pick a service for each: (a) every tap in the app, for the data team, about 20,000 events a second (illustrative); (b) `PaymentCaptured`, which Payments, Ordering and the ledger all care about; (c) "a Key Vault secret expires in 30 days"; (d) a nightly "rebuild search index" job.
+> **Mini-challenge:** pick a service for each:
+> (a) every tap in the app, for the data team, about 20,000 events a second (illustrative); (b) `PaymentCaptured`, which Payments, Ordering and the ledger all care about;
+> (c) "a Key Vault secret expires in 30 days"; (d) a nightly "rebuild search index" job.
 >
 > <details><summary>Answer</summary>
 >
@@ -603,7 +605,7 @@ Event Grid is a **push** service for reacting to things that happened. You do no
 - **Event handlers:** Azure Functions, webhooks, Service Bus queues/topics, Event Hubs, Storage Queues.
 - **CloudEvents:** Event Grid supports the CNCF **CloudEvents 1.0** format. It is a shared envelope that does not belong to one company (`id`, `source`, `type`, `subject`, `time`, `data`). Use it for new designs.
 - **Retries and dead-lettering:** failed pushes are tried again with longer waits. Events that cannot be delivered can go to a storage container.
-- **Namespace topics:** the newer Event Grid namespace model adds **pull delivery** (consumers take events at their own speed) and an **MQTT broker** for devices, such as rider phones or sensors in delivery bags.
+- **Namespace topics:** this is the newer Event Grid namespace model. It adds **pull delivery** (consumers take events at their own speed). It also adds an **MQTT broker** for devices, such as rider phones or sensors in delivery bags.
 
 SwiftBite's first use of Event Grid fits it well. A restaurant uploads a menu photo to Blob Storage. A **system topic** sends an event, and a Function creates small preview images (thumbnails).
 

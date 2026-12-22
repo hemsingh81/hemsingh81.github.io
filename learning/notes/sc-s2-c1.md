@@ -633,7 +633,7 @@ Raghunath frowns at `interval '2 hours'`. "That is a guess about how long a job 
 > - **All or nothing for free.** The job row is saved together with the video row. If one is cancelled, both are. With a separate broker you need an extra pattern for that (the transactional outbox).
 > - **Many workers and delay.** `SKIP LOCKED` stops two workers taking the same job. Checking for jobs every 2 seconds does not matter for a 20-minute job.
 > - **Where it breaks.** Constant checking puts load on the main database, and a busy job table grows with dead rows. It hurts past a few hundred jobs taken per second, or with very long locks. You cannot send one message to many readers or replay old messages. The sweeper is a home-made "dead-letter queue" (a place for failed jobs).
-> - *When the other option is better:* when several services need each message, when you need to keep and replay messages, when you want a ready-made failed-job queue, or when you have many hundreds of jobs a second. A managed queue arrives in Chapter 2, when one worker VM becomes six.
+> - *When the other option is better:* when several services need each message, or when you need to keep and replay messages. Also when you want a ready-made failed-job queue, or when you have many hundreds of jobs a second. A managed queue arrives in Chapter 2, when one worker VM becomes six.
 
 **4. `dl.chitra.app` serves progressive MP4 straight from object storage.**
 
@@ -738,7 +738,7 @@ Here the team asks about easier options, such as a bigger server.
 - Three copies per upload still go to one disk.
 - You pay for four times the vCPUs, and the box is idle 23 hours a day.
 
-A separate worker changes what can go wrong. The worst a 4K upload can do is make other uploads wait. A bigger machine is the better choice when the work really belongs together (for example, a database that needs a lot of memory) and you are still far from the limit. Then one bigger box is simpler than two.
+A separate worker changes what can go wrong. The worst a 4K upload can do is make other uploads wait. A bigger machine is the better choice when the work really belongs together and you are still far from the limit. An example is a database that needs a lot of memory. Then one bigger box is simpler than two.
 
 ### Q2. Why didn't we do it properly from day one?
 
@@ -1045,7 +1045,7 @@ Signed links would add CORS, a time limit, a "complete" call and later checking,
 
 The Postgres table, for now. The job is saved together with the video row, and `SKIP LOCKED` lets several workers share the jobs safely. There is no new system for a five-person team to run.
 
-Move to a managed queue when you need many workers on many machines, one message going to many readers, a built-in failed-job queue, or hundreds of jobs a second. Chapter 2 gets there.
+Move to a managed queue when you need many workers on many machines or one message going to many readers. Also move when you need a built-in failed-job queue, or hundreds of jobs a second. Chapter 2 gets there.
 
 </details>
 
@@ -1089,7 +1089,7 @@ At 20 Mbit/s: 32,400 ÷ 20 = 1,620 s, which is 27 minutes. That is why uploads m
 
 ## What next?
 
-- **Next:** [Chapter 2 · The token that ate the cache](#sc-s2-c2): a very popular Onam video, a brand-new CDN, and a cache key that made every viewer miss the cache without anyone noticing.
+- **Next:** [Chapter 2 · The token that ate the cache](#sc-s2-c2). It has a very popular Onam video, a brand-new CDN, and a cache key that made every viewer miss the cache without anyone noticing.
 - **Deep dive:**
   - [Resumable, chunked uploads straight to blob storage](#sd-case-video/h-deep-dive-1-resumable-chunked-uploads-straight-to-blob-storage): the full upload method, with commit and check steps.
   - [Big files belong in blob storage, not in your API](#sd-data-pipelines/h-part-a-big-files-belong-in-blob-storage-not-in-your-api): why big files skip the API, in general.

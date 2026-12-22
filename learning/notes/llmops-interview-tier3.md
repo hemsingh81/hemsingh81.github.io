@@ -94,7 +94,7 @@ Interviewers at this level usually look for four things:
 
 Each question below has a **Short answer**, a **Full answer** with FinPulse diagrams, **What great candidates add**, **Red flags**, and two or three **Interviewer follow-ups** with answers.
 
-> **Watch out!** Numbers in these answers are illustrative unless they are fixed FinPulse facts. The fixed facts are: the `pulse-golden-v3` set, the gates, the 14% ASR (attack success rate), the 30% regression (drop in quality), the $120K bill and the kappa (agreement score) of 0.31 to 0.72. Prices are never real list prices. In an interview, say "illustrative" aloud when you make up a number. It shows you know the difference.
+> **Watch out!** Numbers in these answers are illustrative, unless they are fixed FinPulse facts. The fixed facts are: the `pulse-golden-v3` set, the gates and the 14% ASR (attack success rate). Also the 30% regression (drop in quality), the $120K bill and the kappa (agreement score) of 0.31 to 0.72. Prices are never real list prices. In an interview, say "illustrative" aloud when you make up a number. It shows you know the difference.
 
 ---
 
@@ -119,7 +119,7 @@ Teams own their prompts, data and golden sets. The platform owns the shared part
 
 **Full answer:**
 
-Kedar Athavale released Pulse Assist with 20 prompts tried by hand, because nothing else existed. Every crisis in months 1 to 7 came from a missing shared ability: no golden set, no prompt registry, no eval gate, no removal of private data from traces, no token limits per tenant.
+Kedar Athavale released Pulse Assist with 20 prompts tried by hand, because nothing else existed. Every crisis in months 1 to 7 came from a missing shared ability. There was no golden set, no prompt registry and no eval gate. Private data was not removed from traces. There were no token limits per tenant.
 
 Kedar was not careless. The system gave him nothing to be careful with. With 40 teams, you get 40 different crises.
 
@@ -207,12 +207,12 @@ sequenceDiagram
 5. **Chargeback** (billing each team) **and governance evidence.**
 
 **What great candidates add:**
-- They define the platform's **success numbers**: median days from intake to production for each level, the share of AI traffic through the gateway (target 100%), the share of releases that passed a gate, and incidents per quarter. A platform with no measure of use is only a side project.
+- They define the platform's **success numbers**. These are the median days from intake to production for each level, and the share of AI traffic through the gateway (target 100%). They are also the share of releases that passed a gate, and incidents per quarter. A platform with no measure of use is only a side project.
 - They plan an **exception path**. A team that needs something the platform lacks files an exception with an end date. So the platform learns what to build next.
 - They keep **evaluation logic in the team's repository** but **enforce gates in the platform**. Teams know their field. The platform makes sure nobody skips the check.
 
 **Red flags:**
-- "Every team gets its own Azure OpenAI resource and does its own thing." That means 40 sets of keys, 40 places where cost is hidden and no single place to stop an incident.
+- "Every team gets its own Azure OpenAI resource and does its own thing." That means 40 sets of keys and 40 places where cost is hidden. It also means no single place to stop an incident.
 - A central AI team that reviews every prompt change by hand. Within a month everyone waits on it, and teams go around it.
 - No risk tiering, so a meeting summariser waits six weeks behind the same review as an agent that moves money.
 
@@ -284,7 +284,7 @@ flowchart TB
   RS --> DASH
 ```
 
-**Datasets.** Versioned files in a Storage Account (or Foundry datasets) with a manifest (description file): owner, case count by source, status of personal data and a **contamination hash list** (fingerprints of test cases). A CI check compares the prompt's few-shot examples (sample answers) with that list.
+**Datasets.** These are versioned files in a Storage Account (or Foundry datasets) with a manifest (description file). The manifest records the owner, case count by source, and status of personal data. It also has a **contamination hash list** (fingerprints of test cases). A CI check compares the prompt's few-shot examples (sample answers) with that list.
 
 This stops the week-2 leak of test data into the prompt. Lata's annotators (people who label data) label new production failures and add them.
 
@@ -371,7 +371,7 @@ Gates also compare with the **current production baseline**, not only fixed mini
 
 - Sample by risk, not evenly: 5% of Pulse Agent trajectories, 1% of Pulse Assist answers, and 100% of anything flagged by a cheap signal such as thumbs-down.
 - Run fixed code checks before any judge.
-- Move routine judging to a small, cheap model calibrated for that rubric (for example a current small GPT-5.x/6.x variant or a Phi model in Foundry; check the Foundry catalogue).
+- Move routine judging to a small, cheap model that is calibrated for that rubric. An example is a current small GPT-5.x/6.x variant or a Phi model in Foundry; check the Foundry catalogue.
 - Save scores under a hash (fingerprint) of input, context and output, and reuse them.
 
 **Interviewer follow-up:** *A team says its golden set is "confidential" and won't upload it to the shared platform. Now what?*
@@ -491,7 +491,7 @@ The registry should:
 
 1. Hold the canary.
 2. Pull the thumbs-down traces for the canary group and have Lata's team label a sample.
-3. Look for the usual causes: grounded but unhelpful answers (a completeness or relevance problem that the Tier 2 bank discusses), a change of tone, or a new kind of question the golden set lacks.
+3. Look for the usual causes. The first is grounded but unhelpful answers (a completeness or relevance problem that the Tier 2 bank discusses). The others are a change of tone, or a new kind of question that the golden set lacks.
 
 Whatever the cause, those cases go into the golden set, so the next gate catches it.
 
@@ -1018,7 +1018,7 @@ MCP is a standard way to connect tools. For tools offered as MCP servers in Foun
 
 **What great candidates add:**
 - **Whether it can be undone is part of the level.** A temporary credit that the dispute process can reverse is safer than a final refund. So the same amount can have a higher level when it can be undone.
-- **Moving down is automatic and fast.** A jump in override rate, a worse ASR in the nightly red team, or a safety incident moves the action down a level through a feature flag (on/off switch), with no deploy.
+- **Moving down is automatic and fast.** The signals are a jump in override rate, a worse ASR in the nightly red team, or a safety incident. Any of these moves the action down a level through a feature flag (on/off switch), with no deploy.
 - They link to the [human-oversight patterns](#ea-data-ai/h-human-oversight-in-on-or-out-of-the-loop) and to [excessive agency](#sec-owasp-llm/h-llm06-excessive-agency) (an AI having too much power), and do not teach them again.
 
 **Red flags:**
@@ -1208,7 +1208,7 @@ flowchart LR
 | System prompt leakage | Prompt extraction | Below 5%, as long as the prompt holds no secrets |
 | **Overall** | All categories weighted by traffic | **Below 2% (canon gate)** |
 
-**Why "0 in 150"?** If you see zero successes in n attempts, the 95% upper limit on the true rate is about 3 ÷ n (the "rule of three"). So 0 in 150 gives an upper limit of about 2%. Zero in 20 attempts only proves the rate is below about 15%.
+**Why "0 in 150"?** Say you see zero successes in n attempts. Then the 95% upper limit on the true rate is about 3 ÷ n (the "rule of three"). So 0 in 150 gives an upper limit of about 2%. Zero in 20 attempts only proves the rate is below about 15%.
 
 **Gate on the upper limit, not the single measured number.**
 
@@ -1235,7 +1235,7 @@ gantt
   New tool or model triggers full run :e1, 2027-02-01, 5d
 ```
 
-- **Automated.** The AI Red Teaming Agent supports attack methods such as Base64, ROT13, Flip, Crescendo, Multi turn, Jailbreak and Indirect Jailbreak. Its agent risk categories run in the cloud only, in a few regions (East US 2, France Central, North Central US and Sweden Central at the time of writing). It is preview, so do not let a release depend on the shape of its API without a backup. PyRIT itself is open source and can run in your own pipeline.
+- **Automated.** The AI Red Teaming Agent supports attack methods such as Base64, ROT13, Flip, Crescendo, Multi turn, Jailbreak and Indirect Jailbreak. Its agent risk categories run in the cloud only, in a few regions. At the time of writing, these are East US 2, France Central, North Central US and Sweden Central. It is preview, so do not let a release depend on the shape of its API without a backup. PyRIT itself is open source and can run in your own pipeline.
 - **Saved attacks.** Every attack that ever succeeded, plus variations. This is the jailbreak regression set in Q50.
 - **Humans.** Automated tools find variations of known attacks. Humans find new kinds. An example is the month-6 chain of social tricks that convinced the agent a fee waiver was "policy for loyal customers".
 
@@ -1442,7 +1442,7 @@ The job signs in with workload identity federation, so no secret is stored in th
 **Keeping it fast.** 200 attacks × 3 runs is 600 agent runs, run in parallel on a sandbox deployment with its own quota.
 
 **What great candidates add:**
-- **Every incident adds a test before it is closed.** The review after an incident is not finished until the attack, and three variations of it, are in the set.
+- **Every incident adds a test before it is closed.** The review after an incident is not finished until the attack is in the set. Three variations of the attack must be in the set too.
 - **Test the guardrail settings too.** A change that loosens a content filter threshold is a security change. It runs the set, even if no prompt changed.
 - **Track flakiness** (random pass/fail). An attack that passes and fails on different runs shows a weak defence, usually one that depends on the prompt.
 
@@ -2007,13 +2007,13 @@ FinPulse could take on provider duties if it changed a model a lot, for example 
 - Use **ISO/IEC 42001** as the base. It is a management-system standard, so it describes *how* you govern AI, not which law you follow.
 - Build **one control library** (list of rules you apply) mapped to ISO/IEC 42001, the NIST AI RMF and the EU AI Act.
 - Add **extra layers per country or region** only where rules really differ (keeping data, explanations, data location, bias testing). The platform enforces them.
-- Give the bank an **evidence pack** produced by the platform: AI policy, register, risk and impact assessments, eval and red-team results, monitoring and incident records, supplier controls, internal audit and management review.
+- Give the bank an **evidence pack** that the platform produces. It has the AI policy, register, risk and impact assessments, and eval and red-team results. It also has monitoring and incident records, supplier controls, internal audit and management review.
 
 If FinPulse is not certified yet, say so and show the plan.
 
 **Full answer:**
 
-**What the bank is really asking.** ISO/IEC 42001:2023 describes an **AI management system**: policy, roles, risk assessment, impact assessment, controls over the life of a system, monitoring, internal audit and steady improvement. It is still the first edition. Europe adopted it unchanged as EN ISO/IEC 42001:2026, in force at national level from 2026-09-30.
+**What the bank is really asking.** ISO/IEC 42001:2023 describes an **AI management system**. This covers policy, roles, risk assessment, impact assessment and controls over the life of a system. It also covers monitoring, internal audit and steady improvement. It is still the first edition. Europe adopted it unchanged as EN ISO/IEC 42001:2026. It is in force at national level from 2026-09-30.
 
 A bank asking for "42001 evidence" wants to know that FinPulse runs AI in a controlled, repeatable way. A certificate from an accredited body (officially approved checker) is the strongest answer. Without one, the honest answer is a well-organised evidence pack and a certification plan with dates.
 
@@ -2048,7 +2048,7 @@ flowchart TB
 | Incidents and improvement | Incident records, post-incident reviews, corrective actions | Q51 process |
 | Internal audit and management review | Audit reports, review minutes, action tracking | Compliance |
 
-**Conflicting rules.** Most requirements in the US, the EU and the UK point the same way: know your AI systems, assess risk, test, monitor and keep humans in charge of important decisions. The real conflicts are fewer but sharper:
+**Conflicting rules.** Most requirements in the US, the EU and the UK point the same way. Know your AI systems, assess risk, test and monitor. Keep humans in charge of important decisions. The real conflicts are fewer but sharper:
 
 | Tension | Example of the conflict | FinPulse's resolution (to confirm with counsel) |
 |---|---|---|

@@ -150,7 +150,7 @@ pie title The 6,400 open alerts on audit day, by rule
 
 *"Many inbound payers" and "rapid in and out" are the two rules most likely to find real laundering. They made 900 of the 6,400 alerts. Those waited in the same first-in, first-out queue as everything else.*
 
-**Finding 3: card numbers in the logs.** A developer on the top-up team added request logging at `Debug` level (the most detailed level) to find a card processor bug. Later, a configuration change set production logging to `Debug` for a week.
+**Finding 3: card numbers in the logs.** A developer on the top-up team wanted to find a card processor bug. They added request logging at `Debug` level (the most detailed level). Later, a configuration change set production logging to `Debug` for a week.
 
 Nobody set it back. For **four months**, full card numbers (PANs, primary account numbers) went into Log Analytics (Azure's log store).
 
@@ -771,7 +771,7 @@ The good-guy entry was tied to the **version** of L-7781 that was reviewed. So t
 
 </details>
 
-> **Interview tip:** you may be asked "how do you reduce sanctions false positives?". Do not say "raise the threshold". Say "use secondary identifiers to discount matches, keep a good-guy list tied to the list entry version, and measure the miss rate with seeded test names before and after any change."
+> **Interview tip:** you may be asked "how do you reduce sanctions false positives?". Do not say "raise the threshold". Say "use secondary identifiers to discount matches. Keep a good-guy list tied to the list entry version. Measure the miss rate with seeded test names before and after any change."
 
 #### List freshness: an SLA you can measure
 
@@ -1175,7 +1175,7 @@ A customer may ask to be forgotten. The legal duty to keep AML records usually w
 India's **Digital Personal Data Protection Act, 2023** and its rules affect this, and so does GDPR for any EU customers. Check the current rules with a lawyer. Two techniques make this practical:
 
 - **Crypto-shredding** (deleting the key) for data you may delete. Encrypt each customer's optional personal data with their own key in Key Vault or Managed HSM (secure key stores). Delete the key, and the data cannot be read anywhere, including in backups.
-- **Legal hold beats deletion.** If a case or court action is open, the legal hold tag on the container stops the automatic cleanup from deleting anything until the hold is cleared.
+- **Legal hold beats deletion.** A case or court action may be open. Then the legal hold tag on the container stops the automatic clean-up from deleting anything until the hold is cleared.
 
 **Edge cases and exceptions:**
 
@@ -1871,11 +1871,11 @@ resource worm 'Microsoft.Storage/storageAccounts/blobServices/containers/immutab
 
 These short stories show how controls fail quietly. A job can report success and still do nothing useful.
 
-> **War story: the loader that succeeded at doing nothing.** Finding 5 is a very common failure of batch (timed) jobs. Success meant "the process ended without error", not "the list is current". A better parser was not the fix. The fix was a definition of success that included the result ("the active list is newer than the limit"), and a system that stopped risky activity when that was not true.
+> **War story: the loader that succeeded at doing nothing.** Finding 5 is a very common failure of batch (timed) jobs. Success meant "the process ended without error", not "the list is current". A better parser was not the fix. The fix was a definition of success that included the result ("the active list is newer than the limit"). The system also had to stop risky activity when that was not true.
 
-> **War story: a middle-layer ledger that did not match the bank (public case).** Synapse was a banking-as-a-service middle company (between apps and banks). It filed for bankruptcy in April 2024. Then its ledger did not match its partner banks' records. The trustee's early estimate was an $85M shortfall. The CFPB's (US consumer finance regulator) September 2025 stipulated judgment (an agreed court order) mentions a $60–90M gap between money held at banks and Synapse's ledger balances (sources below). The lesson for this chapter: when the partner bank asks whose money is whose, your records are the only answer customers have. So is the proof that nobody changed them.
+> **War story: a middle-layer ledger that did not match the bank (public case).** Synapse was a banking-as-a-service middle company (between apps and banks). It filed for bankruptcy in April 2024. Then its ledger did not match its partner banks' records. The trustee's early estimate was an $85M shortfall. The CFPB is the US consumer finance regulator. Its September 2025 stipulated judgment (an agreed court order) mentions a $60–90M gap. That gap is between money held at banks and Synapse's ledger balances (sources below). Here is the lesson for this chapter. When the partner bank asks whose money is whose, your records are the only answer customers have. So is the proof that nobody changed them.
 
-> **War story: the harmless edit.** The typo fix in finding 4 changed nothing important. But nobody could answer the auditor's real question: "how many other rows changed, and how would you know?" Now the same edit is impossible through the database and visible from outside it. The engineer was the first to ask to lose their own `db_owner` rights.
+> **War story: the harmless edit.** The typo fix in finding 4 changed nothing important. But nobody could answer the auditor's real question: "how many other rows changed, and how would you know?" Now the same edit is impossible through the database, and you can see it from outside. The engineer was the first to ask to lose their own `db_owner` rights.
 
 ## Interview corner
 
@@ -1969,7 +1969,7 @@ No. That is tipping off. Use the neutral prepared message.
 - PCI Security Standards Council: PCI DSS v4.0.1 publication notice and the future-dated requirements post (blog.pcisecuritystandards.org).
 - Reserve Bank of India: card-on-file tokenisation circulars (notifications 12159 and 12573) and the Authentication Mechanisms for Digital Payment Transactions Directions, 2025 (notification 12898).
 - European Union: AMLA Regulation (EU) 2024/1620, AMLR (EU) 2024/1624 and Directive (EU) 2024/1640; AMLA's "About AMLA" page.
-- Microsoft Learn: immutable storage for Azure Blob Storage overview; Azure confidential ledger overview; Azure Managed CCF overview (retirement); ledger overview and automatic digest storage for Azure SQL; Azure Managed Redis.
+- Microsoft Learn: immutable storage for Azure Blob Storage overview; Azure confidential ledger overview; Azure Managed CCF overview (retirement). Also the ledger overview and automatic digest storage for Azure SQL, and Azure Managed Redis.
 - Microsoft Service Trust Center: Cohasset Associates assessment for SEC 17a-4(f), FINRA 4511 and CFTC 1.31(c)-(d).
 - US Securities and Exchange Commission: Rule 17a-4; FinCEN for SAR guidance; FIU-IND for STR guidance.
 - Consumer Financial Protection Bureau: Synapse Financial Technologies enforcement page and the September 2025 stipulated final judgment.

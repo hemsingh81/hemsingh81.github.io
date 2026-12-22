@@ -28,7 +28,17 @@ This page holds the full answers to Module 16 of the [Solution Architect Intervi
 - Embedding migration, drift, re-indexing and measuring recall (the share of right results found).
 - Choosing and running the engine.
 
-**All 50 answers are here: Q751–Q800.** The next module continues in [Module 17 answers](#sa-m17). The titles are also listed in [Index Part 4](#sa-index-4/h-module-16-vector-databases-hybrid-search-engines-q751-q800). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency), [Module 10 answers](#sa-m10) (.NET web APIs and data access), [Module 11 answers](#sa-m11) (caching and distributed state), [Module 12 answers](#sa-m12) (Azure SQL and SQL Server), [Module 13 answers](#sa-m13) (PostgreSQL at scale), [Module 14 answers](#sa-m14) (NoSQL and globally distributed databases) and [Module 15 answers](#sa-m15) (cloud data warehouses, Snowflake and analytics).
+**All 50 answers are here: Q751–Q800.** The next module continues in [Module 17 answers](#sa-m17). The titles are also listed in [Index Part 4](#sa-index-4/h-module-16-vector-databases-hybrid-search-engines-q751-q800).
+
+Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid).
+
+[Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming).
+
+[Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency).
+
+[Module 10 answers](#sa-m10) (.NET web APIs and data access), [Module 11 answers](#sa-m11) (caching and distributed state), [Module 12 answers](#sa-m12) (Azure SQL and SQL Server).
+
+[Module 13 answers](#sa-m13) (PostgreSQL at scale), [Module 14 answers](#sa-m14) (NoSQL and globally distributed databases) and [Module 15 answers](#sa-m15) (cloud data warehouses, Snowflake and analytics).
 
 We checked product behaviour, defaults, limits, versions and retirement dates in December 2026. We used Microsoft Learn and the pgvector, Qdrant, Pinecone and Cohere documentation. The pages we used are listed under Sources.
 
@@ -195,7 +205,7 @@ Exact search may also score only about 0.84 against the editors' labels. Then no
 
 > **Follow-up:** Editors say the new index "feels worse" on popular queries. But recall on rare queries reached 0.95. What happened?
 >
-> **Quick answer:** You tuned on the long-tail set only. Popular queries may now rank results in a different order, even with the same recall. Keep a popular-query set in the same tests, compare NDCG (a score for ranking order) as well as recall, and require both to pass before you switch the alias.
+> **Quick answer:** You tuned on the long-tail set only. Popular queries may now rank results in a different order, even with the same recall. Keep a popular-query set in the same tests. Compare NDCG (a score for ranking order) as well as recall, and require both to pass before you switch the alias.
 
 > 🔗 **Go deeper:** [HNSW knobs (as named in Azure AI Search)](#azure-semantic-search/h-hnsw-knobs-as-named-in-azure-ai-search) · [The golden-set check: recall@k and MRR](#rag-hybrid-rerank/h-6-the-golden-set-check-recall-k-and-mrr)
 
@@ -447,7 +457,7 @@ Each night, 960,000 rows (8% of 12 million) leave dead tuples (old row versions)
   - Only then does it mark the deleted entries so their space can be used again.
 
   The README says vacuuming "can take a while" for HNSW and suggests reindexing first.
-- **Default autovacuum waits too long.** With a scale factor of 0.2 (check the server's value), the table waits for about 2.4 million dead tuples, roughly three nights of changes. Each run then has millions of entries to repair. So it can still be running when the next load starts.
+- **Default autovacuum waits too long.** With a scale factor of 0.2 (check the server's value), the table waits for about 2.4 million dead tuples. That is roughly three nights of changes. Each run then has millions of entries to repair. So it can still be running when the next load starts.
 - **Both symptoms follow from this.**
   - Until a vacuum finishes, new entries are added at the end. This explains the doubled size.
   - Searches still walk through dead entries. The table check then removes them, so they waste part of the `hnsw.ef_search` candidate list (default 40).
@@ -663,7 +673,7 @@ How to present it to the risk board:
 | Another engine | GA | Depends on the engine | A second platform to run |
 
 - **Preview means preview terms.** Preview features fall under Azure's supplemental preview terms, not the GA promises. So the board should see an exit plan, not a promise.
-- **The request to the board:** "ship on GA, test the preview as a shadow copy, and look again when PQ reaches GA or recall falls below the agreed minimum."
+- **The request to the board:** "ship on GA and test the preview as a shadow copy. Look again when PQ reaches GA or recall falls below the agreed minimum."
 
 #### Follow-up question and quick answer
 
@@ -1343,7 +1353,7 @@ Qdrant's guide adds about 20% spare for page cache, runtime and optimiser work, 
 **2. Production architectural fix**
 
 1. **Stop the crashes.** Limit loading to Qdrant's advised 64–256 points per batch. Set `max_optimization_threads` to 1, so only one rebuild runs per shard.
-2. **Move data out of RAM, on purpose.** Since v1.19, each part has one `memory` setting for where it lives: `pinned` (process memory, never removed), `cached` (memory-mapped, loaded early) or `cold` (memory-mapped, read when needed).
+2. **Move data out of RAM, on purpose.** Since v1.19, each part has one `memory` setting for where it lives. The values are `pinned` (process memory, never removed), `cached` (memory-mapped, loaded early) or `cold` (memory-mapped, read when needed).
    The old flags (`on_disk`, `always_ram`, `on_disk_payload`) are deprecated (old but still present), not removed. They are not converted automatically, so read the live settings first. Then:
    - Set the original vectors to `memory: "cold"` (the old `on_disk: true`).
    - Keep an int8 scalar-quantised copy in RAM (`pinned`, the old `always_ram: true`), so only rescoring reads disk.
@@ -2349,7 +2359,7 @@ sequenceDiagram
 
 > **Follow-up:** A support engineer must search across several tenants. How do you allow this safely?
 >
-> **Quick answer:** Use a separate endpoint that needs a special role, with temporary access given only when needed. The tenant list comes from a server-side permission store, never from the request. Check each ID is a GUID, pass the list to `search.in` with a set separator such as `|`, and log every call with the engineer's identity and the tenants searched.
+> **Quick answer:** Use a separate endpoint that needs a special role, with temporary access given only when needed. The tenant list comes from a server-side permission store, never from the request. Check each ID is a GUID. Pass the list to `search.in` with a set separator such as `|`. Log every call with the engineer's identity and the tenants searched.
 
 > 🔗 **Go deeper:** [Tenant-filtered retrieval in Azure AI Search](#sec-owasp-llm/h-tenant-filtered-retrieval-in-azure-ai-search) · [Security trimming with group IDs, fail closed](#rag-memory-security/h-4-security-trimming-with-group-ids-fail-closed) · [Multi-tenant token validation checklist](#sec-entra-authz/h-template-2-multi-tenant-token-validation-checklist)
 
@@ -2910,7 +2920,7 @@ sequenceDiagram
 
 **3. Key trade-offs**
 
-- **Replaying the log or writing to both live.** Replay keeps loading simple and embeds each change once per model, but the log must be kept longer than the backfill. Writing to both needs no log history, but doubles embedding calls on the live path and ties loading speed to two collections.
+- **Replaying the log or writing to both live.** Replay keeps loading simple and embeds each change once per model. But you must keep the log longer than the backfill. Writing to both needs no log history. But it doubles embedding calls on the live path and ties loading speed to two collections.
 - **Exact counts cost CPU** on 80 million points. Run them per time period, at quiet times, with a payload index on `published_at`.
 - **The rollback period doubles RAM and disk** while it lasts. Make it shorter once relevance is proven.
 
@@ -3199,7 +3209,7 @@ def canary_ok(embed, golden, min_cos=0.999):   # illustrative threshold
 - **Weights inside the image** make images large and downloads to new nodes slow. But start-up never depends on a public hub.
 - **A strict test limit** can raise false alarms when a GPU driver or dtype changes results very slightly. Set it for each type of hardware, and treat a failure as "investigate", not "page someone".
 - **A fingerprint per vector** costs a few bytes. With it, you can find a hidden mix of spaces with one query.
-- **Fixing the digest makes patching your job.** Security fixes (CVEs) in the base image need a planned rebuild with a new fingerprint test, not a silent tag change.
+- **Fixing the digest makes patching your job.** Security fixes (CVEs) in the base image need a planned rebuild with a new fingerprint test. A silent tag change is not enough.
 
 #### Follow-up question and quick answer
 
@@ -3237,7 +3247,7 @@ Two more traps:
 **2. Production architectural fix**
 
 1. **Measure green before you build it.** Load a 1% sample into a test index with the new schema. Read `storageSize` and `vectorIndexSize`, then scale them up (illustrative: green at 260 GB because `Edm.Half` plus int8 make the vectors smaller).
-2. **Size the overlap.** You need blue plus green plus spare room. Check storage (partitions × the per-partition GB for your tier and creation date) and vector quota (for example, 150 GB per S2 partition on services created after May 2024).
+2. **Size the overlap.** You need blue plus green plus spare room. Check storage (partitions × the per-partition GB for your tier and creation date). Also check vector quota (for example, 150 GB per S2 partition on services created after May 2024).
    - Add **partitions** for a while if either total is too small.
    - Add **replicas** if a load test shows that indexing pushes p95 past the limit.
    - You may need a different tier, or the competition may be unacceptable. Then build green on a **second service** and switch in the app's settings, because aliases work only inside one service.
@@ -3321,13 +3331,13 @@ There are two more details:
    - Use a filter to read out the tenant's keys page by page. Then delete those documents from the now-live index by key.
    - Clean every other copy: older rollback indexes, JSON backups, semantic and answer caches, debug sessions and knowledge stores.
    - Give the DPO the facts: what was visible, for how long and to whom. They decide whether this is a personal data breach under Article 33, with its 72-hour time limit.
-2. **Keep an erasure ledger.** This is a table of erasure events that you only add to: a sequence number, the tenant, document keys or hashes, a time and the scope. It holds no document content.
+2. **Keep an erasure ledger.** This is a table of erasure events that you only add to. It holds a sequence number, the tenant, document keys or hashes, a time and the scope. It holds no document content.
 3. **Give every index a watermark** (a progress mark). Each index records the last ledger sequence number it has applied, in a control table.
 4. **Check before serving.** Only the pipeline's identity may change aliases (Search Service Contributor; nobody else has it). Before any alias switch, forward or back, the pipeline:
    - replays ledger entries newer than the index's watermark;
    - waits for the background delete to finish;
    - runs test queries for every erased tenant and requires zero results.
-5. **Apply deletes to the rollback index too.** The dual writer from the blue-green rebuild (see [Q792](#sa-m16/h-q792-blue-green-rebuild-of-a-400-gb-search-index)) applies every delete to the old index, for as long as it is kept. Then the check is a safety net, not the only protection.
+5. **Apply deletes to the rollback index too.** The dual writer from the blue-green rebuild (see [Q792](#sa-m16/h-q792-blue-green-rebuild-of-a-400-gb-search-index)) applies every delete to the old index. It does this for as long as the old index is kept. Then the check is a safety net, not the only protection.
 6. **Keep copies for less time, and write it down.** Keep rollback copies only as long as releases really need them (illustrative: 7 days, not 30). Write that limit into the retention rules and the customer DPA.
 7. **Use crypto-shredding where it fits.** Large tenants can have their own index with their own customer-managed key. Turning the key off makes that whole index unusable. Note the limits:
    - Keys can be cached for up to 60 minutes.
@@ -3646,7 +3656,7 @@ How to prove it:
    - More precise: a deployment contributor (`AdditionalDeploymentContributors`), a plug-in that removes drops of the vector index from the plan.
    - Keep `VerifyDeployment` on. Plan checking warns about losing objects that exist only in the target, such as indexes, when a change would force that.
 3. **Manage the index in a step after the publish.** Run a script that is safe to repeat, as its own pipeline stage. Give it a timeout long enough for an index build. Do not hide it inside the DacPac's post-deploy script. The script creates the index if it is missing, checks that its version is 3, and fails the run if it still is not there.
-4. **Test the behaviour, not the schema.** After deploy, run a test supplier match and check two things: the plan uses the vector index, and latency is within the limit. A green deployment that leaves a 9 s query has failed.
+4. **Test the behaviour, not the schema.** After deploy, run a test supplier match and check two things. The plan uses the vector index, and latency is within the limit. A green deployment that leaves a 9 s query has failed.
 5. **Monitor between deploys.** Alert on a missing `sys.vector_indexes` row. Also alert on `sys.dm_db_vector_indexes` where `last_background_task_succeeded = 0` or `graph_catchup_pending_percent` stays high.
 
 ```sql
@@ -3840,7 +3850,7 @@ flowchart LR
 
 With `jwt_rbac` on (access control using signed tokens), the same key also **signs** JWTs. The docs say anyone who knows it can approve new tokens. So the leak also gives away a key that creates tokens.
 
-**How far it reaches depends on the network.** If the Kubernetes Service is a `LoadBalancer` or is behind public ingress (entry point), anyone on the internet can use the key. If it is `ClusterIP` only (inside the cluster), an attacker first needs a way in, which the files in the fork may help with.
+**How far it reaches depends on the network.** The Kubernetes Service may be a `LoadBalancer` or be behind public ingress (entry point). Then anyone on the internet can use the key. It may instead be `ClusterIP` only (inside the cluster). Then an attacker first needs a way in, which the files in the fork may help with.
 
 TLS (encryption in transit) is off by default. So inside the cluster the key also travels unencrypted.
 
@@ -3867,7 +3877,7 @@ How to find out what happened:
 3. **Investigate and repair.** Vectors are built from other data. If you suspect poisoning, rebuild the affected collections from the source systems and switch with an alias. Treat any snapshot taken while the key was exposed as a data breach for the data protection officer.
 4. **Limit access.**
    - Turn on `jwt_rbac`.
-   - A small token service keeps the admin key in Key Vault, and only that service sees it. It gives each service a short-lived JWT, with `access` set per collection: `r` (read) for the many services that only read, and `rw` (read and write) only for data loading.
+   - A small token service keeps the admin key in Key Vault, and only that service sees it. It gives each service a short-lived JWT, with `access` set per collection. Many services only read, so they get `r` (read). Only data loading gets `rw` (read and write).
    - Add `value_exists` so you can cancel a token without replacing the key.
    - As a temporary step, `read_only_api_key` immediately reduces what most readers can do.
 5. **Separate the network.**

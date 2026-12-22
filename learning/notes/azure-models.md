@@ -28,7 +28,7 @@ This page covers the whole decision:
 - model routers, versions and retirements;
 - **every way to customise** a model, from prompts to fine-tuning and distillation.
 
-> **Related tracks:** [RAG and LLM Applications: Ch 2 · RAG vs long context vs fine-tuning: the architect's decision framework](#rag-vs-long-context); [LLMOps and AI Evaluation: Ch 6 · Continuous evaluation in CI/CD, versioning and safe rollouts](#llmops-cicd-gates).
+> **Related tracks:** Read [RAG and LLM Applications: Ch 2 · RAG vs long context vs fine-tuning: the architect's decision framework](#rag-vs-long-context). Also read [LLMOps and AI Evaluation: Ch 6 · Continuous evaluation in CI/CD, versioning and safe rollouts](#llmops-cicd-gates).
 
 ## Words you need
 
@@ -113,7 +113,7 @@ The showroom example fails in one way. In a showroom, you can drive every car aw
 **Edge cases and exceptions:**
 
 - **Preview models** can change or disappear, and usually have no SLA (service promise). They are fine for tests. Keep them out of production.
-- **A model "in the catalogue" is not always a model "in your region".** AirPure must keep data in the EU, so it must check the data zone column, not the headline.
+- **A model "in the catalogue" is not always a model "in your region".** AirPure must keep data in the EU. So it must check the data zone column, not the headline.
 
 > **Boundary check:** a model card says what a model **can** do in general. It does not say whether your data rules allow it, whether your quota fits it, or whether it is good at your tickets.
 
@@ -153,7 +153,7 @@ Before you choose a **model**, choose the **kind** of model. (There is a short i
 | **Image generation** | Create images | Marketing pictures (not support) | Per image |
 | **Specialised services (Foundry Tools)** | One fixed job: OCR (reading text from images), invoices, translation | Read the scanned invoice ([Chapter 5](#azure-beyond-text)) | Per page / per call |
 
-> **Aha!** A real product rarely uses only **one** model. AirPure ends up with five: a nano model for spam, a chat model for the form, an embedding model for search, a reranker, and a multimodal model for photos. Choosing models is really **choosing a team**.
+> **Aha!** A real product rarely uses only **one** model. AirPure ends up with five. It has a nano model for spam, a chat model for the form and an embedding model for search. It also has a reranker and a multimodal model for photos. Choosing models is really **choosing a team**.
 
 The team example fails in one way: these models share nothing. Your code carries every fact between them. So bugs hide where one step passes work to the next.
 
@@ -165,7 +165,7 @@ The team example fails in one way: these models share nothing. Your code carries
 
 It depends on how much one call costs compared with the other. So do the multiplication. The spam check runs 1,400 times, the reasoning model 30 times.
 
-If a reasoning call costs less than about 47 times a spam check, the spam check is the bigger line on the bill (1,400 ÷ 30 is about 47).
+Say a reasoning call costs less than about 47 times a spam check. Then the spam check is the bigger line on the bill (1,400 ÷ 30 is about 47).
 
 </details>
 
@@ -697,7 +697,7 @@ flowchart TB
   Q5 -->|"no, quality or style"| FT
 ```
 
-> **Mini-challenge:** use the tree for two complaints from Nandini: (a) "the copilot does not know about the AirPure 400 we released last week"; (b) "replies are correct but too formal, and we have 3,000 replies approved by agents".
+> **Mini-challenge:** use the tree for two complaints from Nandini. (a) "The copilot does not know about the AirPure 400 we released last week". (b) "Replies are correct but too formal, and we have 3,000 replies approved by agents".
 
 <details><summary>Answer</summary>
 

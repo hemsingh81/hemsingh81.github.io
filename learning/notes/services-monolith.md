@@ -133,7 +133,7 @@ The example is not perfect. The food truck team can see the smoke. The features 
 
 **Edge cases and exceptions:**
 
-- **A monolith with a helper.** A WebJob (a background program on App Service) may be built from the same codebase, released at the same time and use the same database. It is still part of the monolith. Count the things you deploy and the data they share, not the processes.
+- **A monolith with a helper.** A WebJob (a background program on App Service) may be built from the same codebase. It may be released at the same time and use the same database. It is still part of the monolith. Count the things you deploy and the data they share, not the processes.
 - **The distributed monolith.** These are services that must be released together, or share one database. You pay the network costs and they still fail together. See [The distributed monolith: the worst of both worlds](#services-breaking-monolith/h-the-distributed-monolith-the-worst-of-both-worlds).
 
 ### Monolith is not a dirty word
@@ -265,7 +265,7 @@ The numbers are illustrative, but the pattern is real: **nothing became busier; 
 
 - **The error message sends you the wrong way.** An empty pool gives "Timeout expired... prior to obtaining a connection from the pool." If you raise `Max Pool Size` to 500, then 500 requests can wait on the same lock. Find what is blocking first.
 - **Ending a session undoes its work.** `KILL 87` was instant because the report only read data. A session that has written data for 20 minutes can take as long to undo it. It keeps its locks the whole time.
-- **Lock escalation (many small locks become one big lock).** If one statement takes enough row locks on one table (about 5,000; check the current docs), they can become a lock on the whole table. Then every insert waits.
+- **Lock escalation (many small locks become one big lock).** One statement may take enough row locks on one table (about 5,000; check the current docs). They can then become a lock on the whole table. Then every insert waits.
 
 > **Mini-challenge:** After Fix 1, a Partners developer writes `new TransactionScope()` again, around a monthly statement that only reads. RCSI is on. Can the Friday problem happen again?
 >
@@ -510,7 +510,7 @@ Here are the parts, and why each one is there:
 
 > **Watch out!** See what is **not** in the connection strings (the text that says how to connect): passwords. From the first day, the app uses its **managed identity** to sign in to Azure SQL and Storage. It costs nothing extra, and it closes the most common security hole. [Chapter 10](#services-security) shows why this matters so much.
 
-**In plain English:** the design has a web host and a database that Azure manages, a place for files, a place for the one secret, and monitoring data from the first deploy. Azure runs each part, so four engineers can work on food delivery, not on servers.
+**In plain English:** the design has a web host and a database that Azure manages. It has a place for files, a place for the one secret, and monitoring data from the first deploy. Azure runs each part. So four engineers can work on food delivery, not on servers.
 
 **The everyday example:** a ready-made food stall in a food hall. The owner of the hall looks after electricity and fire alarms. You bring the menu and the chefs. You cannot knock down walls, but you can open on Monday.
 
@@ -781,8 +781,8 @@ public sealed class EarningsSummaryJob(IServiceScopeFactory scopes, ILogger<Earn
 
 **Edge cases and exceptions:**
 
-- **A job that fails can stop the app.** Since .NET 6, an error that nobody catches in a `BackgroundService` stops the whole host by default, and the website with it. That is why the loop catches and logs errors.
-- **Automatic retries and your own transactions.** EF Core's `EnableRetryOnFailure()` refuses a transaction that you start with `BeginTransactionAsync`, unless the whole unit runs inside the execution strategy (EF Core's retry wrapper). Running the order unit again would call PayFlow again. So automatic retries are only on the read-only reports context.
+- **A job that fails can stop the app.** This is true since .NET 6. By default, an error that nobody catches in a `BackgroundService` stops the whole host, and the website with it. That is why the loop catches and logs errors.
+- **Automatic retries and your own transactions.** You may start a transaction with `BeginTransactionAsync`. EF Core's `EnableRetryOnFailure()` refuses it, unless the whole unit runs inside the execution strategy (EF Core's retry wrapper). Running the order unit again would call PayFlow again. So automatic retries are only on the read-only reports context.
 - **A replica that does not exist.** General Purpose, the tier in the Bicep below, has no read scale-out. There, `ApplicationIntent=ReadOnly` goes to the primary without any warning. Fix 3 needs Premium, Business Critical, Hyperscale or a geo-replica. `SELECT DATABASEPROPERTYEX(DB_NAME(), 'Updateability')` returns `READ_ONLY` on a real replica.
 
 > **Mini-challenge:** On the night of a cricket match, SwiftBite scales out to three instances. Restaurants get their "daily earnings" email three times. Why, and what is the smallest fix?
@@ -1032,10 +1032,10 @@ Make modules inside the monolith: one owner module for each table, calls between
 ## Key takeaways
 
 1. **Start with a monolith.** At the start you do not know your boundaries. A monolith lets you learn them cheaply. Fowler's "MonolithFirst" exists for a reason.
-2. **Monolith is a way to deploy, not an excuse for bad design.** Sort code by business feature from the first day, and treat shortcuts between features as a warning sign.
+2. **Monolith is a way to deploy, not an excuse for bad design.** Sort code by business feature from the first day. Treat shortcuts between features as a warning sign.
 3. **Everything shared means everything fails together.** One process, one pool and one database let a small feature stop the whole site. Timeouts, read replicas and background jobs make the blast radius smaller.
 4. **Know your database.** Azure SQL has RCSI on by default, but code can turn that protection off, as Friday's serializable `TransactionScope` did. Always state the isolation level.
-5. **A monolith scales further than you think.** Run more web servers, add read replicas, cache data that is read a lot, use a CDN and move slow work to the background.
+5. **A monolith scales further than you think.** Run more web servers and add read replicas. Cache data that is read a lot, use a CDN and move slow work to the background.
 6. **Build it the Azure way from the first day:** managed identity, not passwords. Bicep, not portal clicks. Application Insights from the first deploy. Two instances with health checks and Always On.
 7. **Decide with proof.** Use the tipping-point scorecard. Fix specific problems while you have 0–2 tipping points; make modules at 3–4; start moving parts out at 5 or more.
 
@@ -1074,7 +1074,7 @@ It is time to break up the monolith. But **how** you break it decides the result
 - Martin Fowler, "MonolithFirst" (martinfowler.com/bliki/MonolithFirst.html).
 - Brian Foote and Joseph Yoder, "Big Ball of Mud" (1997, PLoP conference paper).
 - Sam Newman, *Monolith to Microservices* (O'Reilly).
-- Microsoft Learn: "Azure App Service overview", "Configure an App Service app" (Always On, health check, ARR affinity), "Scale up an app in Azure App Service", "Get started with autoscale in Azure".
+- Microsoft Learn: "Azure App Service overview", "Configure an App Service app" (Always On, health check, ARR affinity) and "Scale up an app in Azure App Service". Also "Get started with autoscale in Azure".
 - Microsoft Learn: "Use read-only replicas to offload read-only query workloads" (Azure SQL read scale-out), "Active geo-replication".
 - Microsoft Learn: "Transaction locking and row versioning guide" (SQL Server and Azure SQL; RCSI behaviour).
 - Microsoft Learn (.NET API docs): `TransactionScope` and `TransactionOptions` (the default isolation level is Serializable).

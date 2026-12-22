@@ -738,7 +738,7 @@ Retail trades are booked to one account when the order is placed. Institutional 
 - **Confirmation:** the broker sends the details of each allocated trade to the manager and the custodian.
 - **Affirmation:** the manager or custodian agrees that the details are right. Then the trade can go into automatic settlement.
 
-The SEC release that moved the US to T+1 also added **Rule 15c6-2**, which requires allocation, confirmation and affirmation on the same day; check the rule text for exactly what a broker must have in place.
+The SEC release that moved the US to T+1 also added **Rule 15c6-2**. It requires allocation, confirmation and affirmation on the same day. Check the rule text for exactly what a broker must have in place.
 
 DTCC (the US central clearing and depository group) measures the share of trades **affirmed by 9 p.m. ET on the trade date**. It was **94.80%** in its April 2026 figures, up from 88.39% in May 2024.
 
@@ -877,7 +877,7 @@ timeline
 
 In rupees: a customer in Pune buys 50 shares of the fictional **Narmada Cement Works (XNRMCW)** at ₹2,340.50 on a Tuesday. The consideration is ₹117,025.00, plus illustrative charges and taxes of ₹142.00 (check the current schedule), and the broker collects the full ₹117,167.00 upfront.
 
-On T+1, Wednesday, funds are paid in and the shares are credited to her depository account; if XNRMCW is on the eligible list and both she and the broker opt in, T+0 settles the same day.
+On T+1, Wednesday, funds are paid in and the shares are credited to her depository account. XNRMCW may be on the eligible list. If both she and the broker opt in, T+0 settles the same day.
 
 US T+1 causes a problem for foreign investors. Someone in India or Europe who buys US shares must have dollars ready on T, often after their own currency market (FX) has closed. Two of ApexWealth's 19 fails were exactly this.
 
@@ -1000,7 +1000,7 @@ It was the order state machine that stops orphan fills from happening. Reconcili
 - **Timing breaks.** A trade is recorded at 19:59 by ApexWealth and appears in the clearing firm's file the next day. This break clears by itself. Sort breaks by type, so that timing noise does not hide the real ones.
 - **Breaks that add up to zero.** +100 shares in one account and −100 in another for the same security is a booking mistake, not a match. Reconcile each account, not only the total.
 
-> 🔗 **Deep dive:** [Step 10: reconciliation, the safety net](#services-resilience/h-step-10-reconciliation-the-safety-net) in the Services track explains reconciliation as the safety net behind idempotency and sagas (long processes made of several steps).
+> 🔗 **Deep dive:** [Step 10: reconciliation, the safety net](#services-resilience/h-step-10-reconciliation-the-safety-net) is in the Services track. It explains reconciliation as the safety net behind idempotency and sagas (long processes made of several steps).
 
 ## Boundaries, compliance and anti-patterns
 
@@ -1019,8 +1019,8 @@ These are the rules that protect money and keep you legal.
 6. **Halt and LULD state is shared.** The risk engine, OMS, router and crossing engine read the same state for each symbol from the same feed.
 7. **Execution ID is the idempotency key for fills, and instruction ID for settlement events.** Duplicates are expected and do no harm.
 8. **Trades are never changed.** Corrections are new records that point to the old one.
-9. **Money is `decimal` at the edges and whole cents (integer minor units) on the hot path.** Prices are whole numbers of ticks (1/10,000 of a dollar for US shares, so prices below one cent fit). Never use `double` ([Chapter 2](#fin-ledger) has the $14,000 reason).
-10. **Every settlement duty has a deadline and an owner.** Allocation by 19:00, affirmation by 21:00 ET on T, funding plan by 22:00, fails sorted by 10:00 on T+1 (ApexWealth's internal targets).
+9. **Money is `decimal` at the edges and whole cents (integer minor units) on the hot path.** Prices are whole numbers of ticks. A tick is 1/10,000 of a dollar for US shares, so prices below one cent fit. Never use `double` ([Chapter 2](#fin-ledger) has the $14,000 reason).
+10. **Every settlement duty has a deadline and an owner.** These are ApexWealth's internal targets. Allocation by 19:00, affirmation by 21:00 ET on T and funding plan by 22:00. Fails sorted by 10:00 on T+1.
 
 ### When to use which architecture
 
@@ -1639,7 +1639,7 @@ public Task<RedisResult> PublishAsync(string accountId, long buyingPowerMinor, l
         values: [ buyingPowerMinor, version ]);
 ```
 
-> 🔗 **Deep dive:** [Azure Managed Redis: fast, and only as consistent as you design it](#sd-consistency/h-azure-managed-redis-fast-and-only-as-consistent-as-you-design-it) explains why a cache is only as correct as your design makes it. The Databases track's [concurrency chapter](#db-concurrency) explains lost updates and optimistic concurrency, which the settlement handler depends on.
+> 🔗 **Deep dive:** [Azure Managed Redis: fast, and only as consistent as you design it](#sd-consistency/h-azure-managed-redis-fast-and-only-as-consistent-as-you-design-it) explains why a cache is only as correct as your design makes it. The Databases track has a [concurrency chapter](#db-concurrency). It explains lost updates and optimistic concurrency, which the settlement handler depends on.
 
 ### 6. The platform on Azure
 

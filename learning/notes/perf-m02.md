@@ -66,7 +66,7 @@ Some root-cause sections end with a **worked example**. It uses the scenario's n
 
 ### Q53. Seven synchronous hops blow an instant-payment deadline
 
-> **Scenario.** A pan-European instant-payments processor runs seven steps, one after another, on every payment: sanctions screening, fraud scoring, limits, ledger posting, the fee engine, customer notification and the scheme gateway. Its internal deadline is 5 seconds. At 1,200 TPS (transactions per second), the chain's p99 is 3.8 s. At month-end, at 3,000 TPS, p99 reaches 6.2 s and 0.8% of payments time out and are rejected. Which steps must stay on the critical path, and which move to after the ledger commit? How do you share the 5-second budget between them?
+> **Scenario.** A pan-European instant-payments processor runs seven steps on every payment, one after another. They are sanctions screening, fraud scoring, limits, ledger posting, the fee engine, customer notification and the scheme gateway. Its internal deadline is 5 seconds. At 1,200 TPS (transactions per second), the chain's p99 is 3.8 s. At month-end, at 3,000 TPS, p99 reaches 6.2 s. Then 0.8% of payments time out and are rejected. Which steps must stay on the critical path, and which move to after the ledger commit? How do you share the 5-second budget between them?
 
 > **The idea:** Each step a user waits for adds its own queue and delay. Keep only the steps that decide the result, and do the rest afterwards.
 
@@ -1451,7 +1451,7 @@ There is also a hidden danger. On the Standard tier, retention is **1 hour** by 
    - Flat latency means an outside delay that you can run in parallel. Rising latency means you must limit calls and offer less.
 5. **Protect the lookup call.** Give it a timeout near its normal p99 (for example 50 ms, illustrative), a cache and a backup value. A lookup that times out becomes a repair event for later. It does not block the partition.
 6. **Alert on time, not on count.** Alert when the oldest waiting event is older than the business promise allows (for example 2 minutes for pick lists). Call an engineer well before the delay reaches half the retention time.
-7. **Pressure on senders only as a last step.** Do this only if the delay threatens retention: keep data longer (Premium allows more), or drop the least valuable event types when sending.
+7. **Pressure on senders only as a last step.** Do this only if the delay threatens retention. Keep data longer (Premium allows more), or drop the least valuable event types when sending.
 
 ```csharp
 // shape only - check the current docs
@@ -2182,7 +2182,7 @@ flowchart LR
 
 ### Q75. Seventy services and four resilience libraries disagree
 
-> **Scenario.** An online shop's 70 services use four different resilience libraries, with timeout and retry values each team chose. A review of last year's severity-1 (most serious) incidents finds that in 60% of them, the caller's timeout was shorter than the called service's own timeout or retry chain. So work went on after the caller gave up. How do you set one company standard for timeout budgets? What belongs in the service mesh and what in the libraries? How do you check it automatically in the build pipeline and in chaos tests (planned failures)?
+> **Scenario.** An online shop's 70 services use four different resilience libraries. Each team chose its own timeout and retry values. The shop reviewed last year's severity-1 (most serious) incidents. In 60% of them, the caller's timeout was shorter than the called service's own timeout or retry chain. So work went on after the caller gave up. How do you set one company standard for timeout budgets? What belongs in the service mesh and what in the libraries? How do you check it automatically in the build pipeline and in chaos tests (planned failures)?
 
 > **The idea:** A caller should not give up before the service it calls has finished trying. That only works with one rule for the whole chain.
 
@@ -2565,7 +2565,7 @@ The idea wins if goodput at 1.5x load improves, and manual changes fall towards 
 
 ### Q79. Mobile send timeouts below server p99 double write load
 
-> **Scenario.** A messaging app's phone clients give up on sending a message after 5 s and retry at once. At evening peaks, the server's p99 for sending is 6 s. So about 30% of sends are retried while the first try is still running. Writes to the message store double at the worst time, and users see the same message twice. How do you match client timeouts to server speed, make sends safe to repeat at low cost, and shorten the server path so retries stop adding to the overload?
+> **Scenario.** A messaging app's phone clients give up on sending a message after 5 s and retry at once. At evening peaks, the server's p99 for sending is 6 s. So about 30% of sends are retried while the first try is still running. Writes to the message store double at the worst time, and users see the same message twice. How do you match client timeouts to server speed? How do you make sends safe to repeat at low cost? How do you shorten the server path so retries stop adding to the overload?
 
 > **The idea:** If the client gives up too soon and retries, the server does the work twice. Match the time limits and make sending safe to repeat.
 
@@ -2673,7 +2673,7 @@ return Accepted(msg.ServerSeq);
 
 ### Q80. Four stacked TTLs delay price changes 41 minutes
 
-> **Scenario.** A global electronics shop caches its catalogue in four layers: Front Door for 20 minutes, an API Management response cache for 10, Azure Managed Redis for 10 and a cache inside the app for 1. A price cut can take up to 41 minutes to reach every shopper. 0.6% of orders now fail at payment because the basket price differs from the price shown. Explain how the TTLs (cache lifetimes) add up. Which layers should hold prices at all, and how do you clear the others?
+> **Scenario.** A global electronics shop caches its catalogue in four layers. They are Front Door for 20 minutes and an API Management response cache for 10. Then Azure Managed Redis for 10 and a cache inside the app for 1. A price cut can take up to 41 minutes to reach every shopper. 0.6% of orders now fail at payment because the basket price differs from the price shown. Explain how the TTLs (cache lifetimes) add up. Which layers should hold prices at all, and how do you clear the others?
 
 > **The idea:** Stacked caches can add their lifetimes together. Data that must be fresh needs fewer layers or a way to remove old copies.
 
@@ -3283,7 +3283,7 @@ flowchart LR
 
 ### Q86. Personalisation drops the edge hit ratio to 31 percent
 
-> **Scenario.** A beauty marketplace adds personal banners and an A/B-test cookie to its product pages. Both now change the cache key. The edge hit ratio falls from 92% to 31%, origin traffic rises six times, and product-page p95 doubles from 600 ms to 1.2 s. Do you vary by a dozen audience groups instead of single users, build the page at the edge, or cache a shared page and add personal parts in the browser? How do you measure the effect on sales?
+> **Scenario.** A beauty marketplace adds personal banners and an A/B-test cookie to its product pages. Both now change the cache key. The edge hit ratio falls from 92% to 31%. Origin traffic rises six times, and product-page p95 doubles from 600 ms to 1.2 s. Do you vary by a dozen audience groups instead of single users? Do you build the page at the edge? Or do you cache a shared page and add personal parts in the browser? How do you measure the effect on sales?
 
 > **The idea:** A cache helps only when many people can share one saved copy. Keep the page shared, and add personal parts separately.
 
@@ -4868,7 +4868,7 @@ spec:
 
 ### Q103. Sixty-four services on the critical path of one post
 
-> **Scenario.** A social network has 1,100 microservices. Tracing shows that creating a post calls 64 of them while the user waits. Each claims 99.95% availability, yet the post journey reaches only about 96.9%. Its p99 is set by whichever service is slowest at that moment. How do you explain to the leaders how these numbers add up, set importance levels and dependency rules for all systems, and pay for the work to shorten the critical path?
+> **Scenario.** A social network has 1,100 microservices. Tracing shows that creating a post calls 64 of them while the user waits. Each claims 99.95% availability, yet the post journey reaches only about 96.9%. The slowest service at that moment sets its p99. How do you explain to the leaders how these numbers add up? How do you set importance levels and dependency rules for all systems? How do you pay for the work to shorten the critical path?
 
 > **The idea:** When one action needs many services, their failures add together. Fewer services on the path gives better availability and speed.
 

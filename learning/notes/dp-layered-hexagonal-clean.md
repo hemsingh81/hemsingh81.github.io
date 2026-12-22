@@ -116,7 +116,7 @@ Lavanya looks worried. "What does that mean for my volume tiers?"
 
 This chapter shows how you got there. It also shows where you chose **not** to do this work. That is just as important.
 
-> 🔗 **Deep dive:** How a tidy monolith slowly becomes a mess, one sensible shortcut at a time, is told in [Services · Ch 1 · The humble monolith — The big ball of mud](#services-monolith/h-the-big-ball-of-mud). Here we look at the structure patterns that stop it.
+> 🔗 **Deep dive:** A tidy monolith slowly becomes a mess, one sensible shortcut at a time. To read how, see [Services · Ch 1 · The humble monolith — The big ball of mud](#services-monolith/h-the-big-ball-of-mud). Here we look at the structure patterns that stop it.
 
 ## Pattern: Layered (N-tier) architecture
 
@@ -143,7 +143,9 @@ People often mix up two words:
 
 In the past, "N-tier" meant layers on separate machines: web servers, application servers, database servers. You can have four layers in one tier. NexusCommerce had this.
 
-> **Aha!** Think of a restaurant. The waiter (presentation) takes the order. The kitchen (business logic) cooks. The food store (data access) keeps the ingredients. The waiter never goes into the food store. This separation is really useful. But look closely at the kitchen. The chef's recipes talk about the shelves in the food store: "Take the third jar from the left on shelf B." If you move things in the store, every recipe breaks. This is the fault in classic layering: **the business layer depends on the data layer.**
+> **Aha!** Think of a restaurant. The waiter (presentation) takes the order. The kitchen (business logic) cooks. The food store (data access) keeps the ingredients. The waiter never goes into the food store. This separation is really useful.
+>
+> But look closely at the kitchen. The chef's recipes talk about the shelves in the food store: "Take the third jar from the left on shelf B." If you move things in the store, every recipe breaks. This is the fault in classic layering: **the business layer depends on the data layer.**
 
 This is how a request moves through the layers, step by step:
 
@@ -210,7 +212,7 @@ public async Task<IActionResult> Checkout(CheckoutDto dto, CancellationToken ct)
 }
 ```
 
-You can see every problem from the crisis in twenty lines: pricing in the database, a rule in the controller, the SDK everywhere, and vendor types in the entity.
+You can see every problem from the crisis in twenty lines. Pricing is in the database, and a rule is in the controller. The SDK is everywhere, and vendor types are in the entity.
 
 > **Watch out!** None of this is "wrong" for a two-month-old start-up. Using layers was not the mistake. The mistake was where pricing lived. Pricing is the **most valuable and most often changed** code in the company. It was at the bottom, inside the database, where it is hardest to change and test.
 
@@ -250,7 +252,7 @@ Layered architecture is the most common structure in the world, for good reasons
 
 > **Boundary check:** Layered architecture stops being worth it when you need to test, reuse or change business rules without the database and frameworks around them.
 
-> 🔗 **Deep dive:** [Services · Ch 1 · The humble monolith — A tidy monolith: folder structure](#services-monolith/h-a-tidy-monolith-folder-structure) explains why you might group code by **feature** instead of by technical layer (so all Ordering code lives together). That is a separate choice. You can have feature folders with layers inside each one.
+> 🔗 **Deep dive:** You might group code by **feature** instead of by technical layer (so all Ordering code lives together). To see why, read [Services · Ch 1 · The humble monolith — A tidy monolith: folder structure](#services-monolith/h-a-tidy-monolith-folder-structure). That is a separate choice. You can have feature folders with layers inside each one.
 
 ### Monolith vs distributed
 
@@ -264,7 +266,7 @@ The **N-tier** style of the 2000s put the same layers on their own servers:
 
 This "physical layering" let each part scale on its own. It also put a security wall between web and data. But it added a network step for every layer you crossed.
 
-The **N-tier** style of the 2000s took the same layers and put each one on its own servers: a web farm, an application server farm behind WCF or REST, and a database cluster. That "physical layering" bought independent scaling and a security boundary between web and data.
+The **N-tier** style of the 2000s took the same layers and put each one on its own servers. There was a web farm, an application server farm behind WCF or REST, and a database cluster. That "physical layering" gave you independent scaling. It also gave a security boundary between web and data.
 
 It also added a network hop for every layer crossing.
 
@@ -527,7 +529,7 @@ Look at what the use case never sees: an HTTP request, a PayRail status value or
 **When NOT to use it:**
 
 - **"A port for everything."** If you wrap `ILogger`, `IConfiguration` or `HttpClient` in your own interfaces "to be pure", you add code and get no protection. They already hide the details.
-- **The habit of one interface per class.** If an interface will only ever have one version, and no test uses a fake of it, it is not a port. It only slows you down.
+- **The habit of one interface per class.** Maybe an interface will only ever have one version, and no test uses a fake of it. Then it is not a port. It only slows you down.
 - **Simple CRUD.** The supplier admin screens from the last section have nothing to protect.
 
 **Hard boundaries and trade-offs:**
@@ -582,7 +584,7 @@ This is why NexusCommerce's `IPaymentGateway` returns three results from the fir
 
 It means "we do not know yet", and the use case must not guess. This third result in the port is what lets it work over a network. Ports designed only for the good case inside one process break on the day they become remote.
 
-> 🔗 **Deep dive:** [Services · Ch 5 · Idempotency, retries and sagas — How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works) explains why a retried payment needs an idempotency key, and how it works from start to finish. The retries, timeouts and circuit breakers around network adapters are in [Chapter 9](#dp-resilience).
+> 🔗 **Deep dive:** Why does a retried payment need an idempotency key, and how does it work from start to finish? See [Services · Ch 5 · Idempotency, retries and sagas — How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works). For retries, timeouts and circuit breakers around network adapters, see [Chapter 9](#dp-resilience).
 
 > **Aha!** A network adapter around a vendor's API is a small **anti-corruption layer**. It changes PayRail's model into yours, so PayRail's ideas never enter your domain. Sometimes the outside model is really messy, like LedgerPro's status "7Z" and three-letter customer codes. Then the adapter grows into a full anti-corruption layer. That is [Chapter 6](#dp-strangler-acl).
 
@@ -736,7 +738,7 @@ internal sealed class PayRailOptions
 
 > **Watch out!** It is safe to retry a payment `POST` only because the idempotency key goes with every attempt. So PayRail treats a retry as the same request. Without the key, a retry after a timeout can charge the buyer twice. The resilience package lets you turn off retries for unsafe HTTP methods (check the docs for the current option name). Do that for any adapter whose remote side does not respect idempotency keys.
 
-> 🔗 **Deep dive:** [Services · Ch 5 · Idempotency, retries and sagas — Step 5: Polly v8 resilience with Microsoft.Extensions.Http.Resilience](#services-resilience/h-step-5-polly-v8-resilience-with-microsoft-extensions-http-resilience) covers the standard resilience handler, Polly v8 pipelines and how to tune them. [Chapter 9](#dp-resilience) covers the limits of these patterns.
+> 🔗 **Deep dive:** To learn about the standard resilience handler, Polly v8 pipelines and how to tune them, see [Services · Ch 5 · Idempotency, retries and sagas — Step 5: Polly v8 resilience with Microsoft.Extensions.Http.Resilience](#services-resilience/h-step-5-polly-v8-resilience-with-microsoft-extensions-http-resilience). [Chapter 9](#dp-resilience) covers the limits of these patterns.
 
 **The Azure pieces for the payment adapter:**
 
@@ -745,7 +747,7 @@ internal sealed class PayRailOptions
 - On **Container Apps**, you can instead point to the secret from the container app's secrets, using a Key Vault URL and the app's identity. Then show it to the app as an environment variable `PayRail__ApiKey`. On **App Service**, use a Key Vault reference in an app setting. In both cases, no secret is stored in source control or pipeline variables.
 - Calls to PayRail leave through the app's outbound IP addresses. PayRail may allow only listed IP addresses. Then put a NAT gateway on the subnet of the Container Apps environment, so the outgoing address stays the same.
 
-> 🔗 **Deep dive:** [Services · Ch 10 · Security, secrets and governance — Step 3: Key Vault for the secrets that still must exist](#services-security/h-step-3-key-vault-for-the-secrets-that-still-must-exist) teaches managed identities and Key Vault properly.
+> 🔗 **Deep dive:** To learn about managed identities and Key Vault properly, see [Services · Ch 10 · Security, secrets and governance — Step 3: Key Vault for the secrets that still must exist](#services-security/h-step-3-key-vault-for-the-secrets-that-still-must-exist).
 
 ## Pattern: Clean architecture
 
@@ -1695,7 +1697,7 @@ public class DependencyRuleTests
 }
 ```
 
-> 🔗 **Deep dive:** [Services · Ch 2 · Breaking the monolith — Step 2: enforce the boundaries with architecture tests](#services-breaking-monolith/h-step-2-enforce-the-boundaries-with-architecture-tests) introduces architecture tests for **module** boundaries (Ordering may only use Catalog's contracts). The tests above protect **layer** boundaries inside one module. [Chapter 2](#dp-modular-monolith-ddd) uses both.
+> 🔗 **Deep dive:** [Services · Ch 2 · Breaking the monolith — Step 2: enforce the boundaries with architecture tests](#services-breaking-monolith/h-step-2-enforce-the-boundaries-with-architecture-tests) introduces architecture tests for **module** boundaries. For example, Ordering may only use Catalog's contracts. The tests above protect **layer** boundaries inside one module. [Chapter 2](#dp-modular-monolith-ddd) uses both.
 
 #### Deploying it: Container Apps or App Service, Azure SQL and Key Vault
 
@@ -1838,7 +1840,9 @@ These short stories show what went wrong in practice. Read them to learn the tra
 
 > **Production war story: the port that leaked.** The first version of `IPaymentGateway` returned `PayRail.Sdk.PaymentIntent` "to save mapping code". It passed review because it was in the right folder. Then PayRail v7 renamed the `PaymentIntent.Status` values. **17 files** in the application layer stopped compiling, almost as bad as the first 40. The team rewrote the port with the three-outcome `PaymentAuthorisation`. The same afternoon, they added the `Only_the_PayRail_adapter_touches_the_PayRail_SDK` architecture test. **Lesson:** a port that shows vendor types is only a longer path to the vendor.
 
-> **Production war story: nine projects for a notes field.** The supplier notes feature in the boundaries section is a pattern seen across the industry: clean architecture templates used for CRUD. The cost is not the first build. It is every change after that, and the time each new developer needs to learn where things go. NexusCommerce now has a short rule in its pull request template: "If this feature has no business rule except input checks, it does not get its own Domain project."
+> **Production war story: nine projects for a notes field.** The supplier notes feature in the boundaries section is a pattern seen across the industry. Teams use clean architecture templates for CRUD.
+>
+> The cost is not the first build. It is every change after that, and the time each new developer needs to learn where things go. NexusCommerce now has a short rule in its pull request template: "If this feature has no business rule except input checks, it does not get its own Domain project."
 
 ## Interview corner
 

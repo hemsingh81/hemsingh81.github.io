@@ -850,9 +850,9 @@ No tool is right for every job. This section says when to use each idea, when no
 
 - **Why:** markup and logic live together with the full power of JavaScript. The comparison gives correct, small DOM writes without writing that logic yourself.
 - **When to use:** any interactive UI.
-- **When NOT to use:** pages that almost never change (plain HTML or a static site generator is simpler), or a canvas or WebGL scene (control it directly through a ref).
+- **When NOT to use:** pages that almost never change (plain HTML or a static site generator is simpler). Also a canvas or WebGL scene (control it directly through a ref).
 - **Pros:** markup is type-checked; elements are cheap plain objects; the simple model is fast enough for most screens.
-- **Cons:** you need a compile step; JSX is not HTML (`className`, `htmlFor`, camelCase events); it does repeated work by default, which you avoid with `memo`, the Compiler and virtualisation.
+- **Cons:** you need a compile step. JSX is not HTML (`className`, `htmlFor`, camelCase events). It does repeated work by default, which you avoid with `memo`, the Compiler and virtualisation.
 
 ### Keys
 
@@ -1066,7 +1066,7 @@ export function commentsReducer(state: CommentsState, event: CommentEvent): Comm
 }
 ```
 
-The reducer is pure, so it is very easy to unit-test every event order that broke launch week: overlapping pages, a snapshot after the panel restarts, a duplicate "added", and a removal that arrives before its "added". [Chapter 3](#react-state) explains reducers fully.
+The reducer is pure, so it is very easy to unit-test every event order that broke launch week. These are overlapping pages, a snapshot after the panel restarts, and a duplicate "added". Also a removal that arrives before its "added". [Chapter 3](#react-state) explains reducers fully.
 
 **`src/features/live-comments/comments-api.ts`**
 
@@ -1337,9 +1337,9 @@ These short stories show the same ideas breaking in real apps. Each one has a sy
 
 > **Production war story: the translated page that crashed.** This is a well-known public pattern. Browser translation and some extensions rewrite text that React still holds. On the next update, React tries to remove an item that has moved. The app crashes with "Failed to execute 'removeChild' on 'Node'". It is the same imperative-vs-declarative problem as launch week, but someone else's code causes it. Teams put bare text next to elements inside a `span`, add error boundaries, and label these errors separately in monitoring.
 
-> **Production war story: the form builder that mixed up answers.** Another common pattern: a survey builder uses the index as the key for questions, with uncontrolled inputs (the DOM holds their text). Delete question 2 of 10. React keeps the inputs by position, so the typed text for questions 3 to 10 now sits under the wrong questions. The fix is the same as Kunal's: create an id **with** each question.
+> **Production war story: the form builder that mixed up answers.** This is another common pattern. A survey builder uses the index as the key for questions, with uncontrolled inputs (the DOM holds their text). Delete question 2 of 10. React keeps the inputs by position. So the typed text for questions 3 to 10 now sits under the wrong questions. The fix is the same as Kunal's: create an id **with** each question.
 
-> **Production war story: the search box that lost focus.** On PulseStream's first creator search page, a code change moved a small `SearchInput` component *inside* the body of `SearchPage` "to keep it close". Every key press then created a new `SearchInput` function. React saw a new type, so it created the input again, and focus was lost after each letter. Tejas moved it to the top level of the file. React compares types by **reference** (is it the very same function).
+> **Production war story: the search box that lost focus.** It was PulseStream's first creator search page. A code change moved a small `SearchInput` component *inside* the body of `SearchPage` "to keep it close". Every key press then created a new `SearchInput` function. React saw a new type, so it created the input again. Focus was lost after each letter. Tejas moved it to the top level of the file. React compares types by **reference** (is it the very same function).
 
 ## Interview corner
 

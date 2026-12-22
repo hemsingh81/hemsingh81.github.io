@@ -263,7 +263,7 @@ Its big strength is that uploads **add** files. Upload release 42, and release 4
 
 ### App Service (Linux, Node) for the SSR storefront
 
-**In plain English:** App Service is a managed place to run one Node process per instance, with health checks and a spare copy (the slot) you can swap in.
+**In plain English:** App Service is a managed place to run one Node process per instance. It has health checks and a spare copy (the slot) that you can swap in.
 
 **App Service** runs your Node server with very little setup:
 
@@ -587,7 +587,7 @@ Security headers tell the browser how strictly to treat your app. Think of them 
 
 Where to set them:
 - **Admin on SWA:** `globalHeaders` in `staticwebapp.config.json`.
-- **Storefront SSR:** in the Node server, which can also generate a per-request CSP **nonce** for Angular (Angular supports nonces through the `ngCspNonce` attribute or the `CSP_NONCE` token; see [Chapter 9](#ng-http) and the Angular security guide).
+- **Storefront SSR:** this is in the Node server. The server can also generate a CSP **nonce** for Angular on each request. Angular supports nonces through the `ngCspNonce` attribute or the `CSP_NONCE` token. See [Chapter 9](#ng-http) and the Angular security guide.
 - **Anything behind Front Door:** a rule set with "modify response header" actions, useful as a consistent safety net across origins.
 
 **A worked example: the storefront's first CSP week.** CSP started in report-only mode (it reports problems but blocks nothing). The first week's reports showed three problems that would have broken the site if CSP had blocked them:
@@ -1997,7 +1997,7 @@ In Front Door routing, the most exact pattern wins, so `/api/*` and `/remotes/*`
 - [ ] Recent releases' hashed files stay available (added uploads or a merged archive) at least as long as your longest-open tab.
 - [ ] Router chunk errors and `@defer` failures show a **reload message** with protection against loops. Unsaved work is never thrown away without telling the user.
 - [ ] Admin uses `@angular/service-worker` with `SwUpdate` prompts and `unrecoverable` handling; `navigationUrls` excludes `/.auth/**` and `/api/**`.
-- [ ] Angular SSR is **not** on Static Web Apps; it runs on App Service (Linux, Node) or Container Apps, with `/healthz`, minimum replicas or Always On, and the allowed-hosts setting configured.
+- [ ] Angular SSR is **not** on Static Web Apps. It runs on App Service (Linux, Node) or Container Apps. It has `/healthz`, minimum replicas or Always On, and the allowed-hosts setting configured.
 - [ ] The team has practised rollback: swap the slot back, move revision traffic back, or deploy a kept artefact again. Each takes under a minute.
 - [ ] Origins accept traffic **only from your Front Door** profile; WAF policy attached; classic Front Door migration planned before 31 March 2027.
 - [ ] The Application Insights SDK loads after first render, in the browser only, with sampling, `buildVersion` on every item, and correlation headers **excluded** for third-party domains.

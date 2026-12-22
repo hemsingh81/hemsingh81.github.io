@@ -301,7 +301,7 @@ CDF is Delta's own change log. Turn it on with `delta.enableChangeDataFeed = tru
 - the updated rows, before and after (pre-image and post-image),
 - the deleted rows.
 
-Each row is tagged with `_change_type`, `_commit_version` and `_commit_timestamp`. A streaming reader saves its position in a checkpoint. In shop terms: the till writes each change slip once, the office writes them in the stock book, and every department reads **the stock book's change list**, not the till.
+Each row is tagged with `_change_type`, `_commit_version` and `_commit_timestamp`. A streaming reader saves its position in a checkpoint. Think of a shop. The till writes each change slip once. The office writes them in the stock book. Every department reads **the stock book's change list**, not the till.
 
 ```mermaid
 sequenceDiagram
@@ -416,7 +416,7 @@ Here is the TrailMax tent through one day of changes after the redesign. The has
 | `10452-warranty-0` | warranty | "Five-year frame warranty..." | (did not exist) | `e19f7c3d` | **embed**, but cache hit |
 | (fields) | price | `price_usd` 189.00 to 159.00 | | | **merge** field, no embedding |
 
-On Monday, CDF delivered **four** updates to product 10452: the price change, a merchandiser's re-save, the description edit, and a move from a care section to a warranty section. The old notebook would have embedded all five chunks again that night, as it did every night.
+On Monday, CDF delivered **four** updates to product 10452. They were the price change, a merchandiser's re-save and the description edit. The fourth was a move from a care section to a warranty section. The old notebook would have embedded all five chunks again that night, as it did every night.
 
 It would still have left `10452-care-0` in the index for ever. The new pipeline does three things:
 
@@ -763,7 +763,7 @@ Most of that is now cluster time for the comparison, not tokens. The $6,100 save
 Watch out for two cost traps:
 
 - **The backfill is not free.** A new model means embedding about 1.6 million unique chunks again, 560 million tokens. That needs a budget line and a schedule.
-- **The comparison can cost more than the embeddings.** Join only the registry rows for the product IDs in the micro-batch (broadcast the keys), with liquid clustering on `(index_name, product_id)`.
+- **The comparison can cost more than the embeddings.** Join only the registry rows for the product IDs in the micro-batch (broadcast the keys). Use liquid clustering on `(index_name, product_id)`.
 
 > **Boundary check:** the 1 : 400 ratio is for a **typical day**. It gets smaller when a lot of text really changes (a range relaunch, a new chunker version). The incremental path is never cheaper than the comparison it must run. Budget for the bad days, not only the average.
 
@@ -1057,7 +1057,7 @@ Build a CDC-driven, hash-gated, reconciled vector pipeline when:
 
 - **A small, slow-moving corpus.** Two thousand pages of HR policy that change twice a month do not need CDC, a registry and a canary. A scheduled full rebuild into a new index, followed by a switch, is simpler and always consistent. Abhay's original notebook was right for the prototype.
 - **Content that lives in files, not tables.** For documents in Blob Storage or SharePoint, AI Search indexers with integrated vectorization already detect changes and deletions. Parsing is covered in [Data ingestion and layout-aware parsing](#rag-ingestion).
-- **When the answer must be exact and current.** No index, however fresh, should be the source for a price, a balance, a stock count at checkout or an order status. Use a tool call to the system of record. The index helps the model **find** the right product; the system of record says **what is true** right now.
+- **When the answer must be exact and current.** No index, however fresh, should be the source for a price or a balance. The same is true for a stock count at checkout or an order status. Use a tool call to the system of record. The index helps the model **find** the right product. The system of record says **what is true** right now.
 - **When retrieval quality is the real problem.** Bad answers from a fresh index need chunking, ranking or evaluation work, not pipelines.
 
 ### Hard boundaries and costs
@@ -1066,7 +1066,7 @@ Build a CDC-driven, hash-gated, reconciled vector pipeline when:
 - **Embedding quota is shared and finite**, per region and subscription. Give backfills their own deployment.
 - **AI Search has no conditional writes.** `merge` and `mergeOrUpload` apply in arrival order. Ordering and "only if newer" must be enforced by your pipeline and registry.
 - **Batches succeed per document.** HTTP 207 is normal. Code that does not read per-key statuses will lose writes silently.
-- **Index limits are tier-dependent.** At the time of writing, for new services in most regions: 4,096 dimensions per vector field, 1,000 documents and 16 MB per batch, and vector storage capped per partition. Check the limits page.
+- **Index limits are tier-dependent.** These are the limits for new services in most regions, at the time of writing. They are 4,096 dimensions per vector field, and 1,000 documents and 16 MB per batch. Vector storage is capped per partition. Check the limits page.
 - **Index freshness is not instant.** After a successful push, new documents become searchable after a short delay, usually seconds, but nothing guarantees it. Do not build a test that queries immediately after a write and expects a hit; poll with a timeout, as the canary does.
 - **pgvector HNSW and churn.** Frequent updates to rows that carry vectors create dead tuples and HNSW maintenance work. Keep volatile columns out of vector tables and watch autovacuum on the vector table.
 - **Hashes only see text.** Hash what you embed; send metadata changes as merges.
@@ -1726,11 +1726,11 @@ It sends the seconds taken to Log Analytics as `vector_freshness_seconds`. The a
 
 These stories show how vector pipelines go wrong after they go live.
 
-> **War story:** *The recall that came back.* Two weeks after the new pipeline went live, the BaseCamp Lite tent came back into chatbot answers for about four minutes. A `products-v2` backfill task had started before the recall tombstone and finished late. It pushed the tent's chunks after the live job had deleted them, and did not check the registry. **Lesson:** every writer to an index, including one-time backfills and repair jobs, uses the same registry version check. No write path is too temporary to need it. A recall canary now runs every minute.
+> **War story:** *The recall that came back.* Two weeks after the new pipeline went live, the BaseCamp Lite tent came back into chatbot answers for about four minutes. A `products-v2` backfill task had started before the recall tombstone and finished late. The live job had deleted the tent's chunks. The backfill then pushed them again, and did not check the registry. **Lesson:** every writer to an index uses the same registry version check. This includes one-time backfills and repair jobs. No write path is too temporary to need it. A recall canary now runs every minute.
 
 > **War story:** *The polite cluster that was too polite.* After the token buckets were added, a Black Friday catalogue load took eleven hours, not the expected three. The job's cluster was changed from 16 cores to 4, and nobody changed `CONCURRENT_TASKS` from 16. So only 4 tasks ran at a time, and each still had only a 1/16 share of the quota. The pipeline used a quarter of what it paid for. **Lesson:** work out the concurrency from the cluster (or set both in one place). Alert on **how much quota you use**, not only on 429s. Using too little of a quota also costs money and freshness.
 
-> **War story:** *The hash that changed every night.* A month after go-live, Swati's daily report showed embedding tokens going up again: 40 million one day, 90 million the next. Every specification chunk for every product was embedded again every day. The specifications came from a JSON column in Azure SQL. The chunker built the text by looping over a dictionary made from a set of attribute names. In Python, the order of strings in a set is not the same in every process. So "Weight: 1.9 kg, Packed size: 46 x 15 cm" became "Packed size: 46 x 15 cm, Weight: 1.9 kg" on another executor. The hash changed, but the meaning did not. **Lesson:** a content hash is only as good as your ability to produce the same text every time. Sort keys, fix number formats, fix the chunker version, and alert when the share of changed hashes per run goes above normal.
+> **War story:** *The hash that changed every night.* A month after go-live, Swati's daily report showed embedding tokens going up again: 40 million one day, 90 million the next. Every specification chunk for every product was embedded again every day. The specifications came from a JSON column in Azure SQL. The chunker built the text by looping over a dictionary made from a set of attribute names. In Python, the order of strings in a set is not the same in every process. So "Weight: 1.9 kg, Packed size: 46 x 15 cm" became "Packed size: 46 x 15 cm, Weight: 1.9 kg" on another executor. The hash changed, but the meaning did not. **Lesson:** a content hash is only as good as your ability to produce the same text every time. Sort keys, fix number formats and fix the chunker version. Alert when the share of changed hashes per run goes above normal.
 
 ## Interview corner
 
@@ -1823,7 +1823,7 @@ Vectors from different models are in different spaces and cannot be compared. So
 
 <details><summary>Answer</summary>
 
-Between the components. The canary's times for each step show which step got slower: CDC into bronze, silver's commit, how often the vector job runs a micro-batch, or the index's own refresh. If all components are green but the canary is late, there is usually a queue or a schedule between them.
+Between the components. The canary's times for each step show which step got slower. It can be CDC into bronze, silver's commit, how often the vector job runs a micro-batch, or the index's own refresh. All components may be green while the canary is late. Then there is usually a queue or a schedule between them.
 
 </details>
 

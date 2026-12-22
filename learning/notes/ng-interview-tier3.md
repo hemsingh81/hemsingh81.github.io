@@ -20,7 +20,7 @@ After reading this page, you'll be able to:
 
 This is the hardest part of the Angular interview bank: **Q41–Q58**. [Tier 1](#ng-interview-tier1) checked that you know the framework. [Tier 2](#ng-interview-tier2) checked that you can use signals, RxJS, forms and performance tools under pressure.
 
-Tier 3 asks a different question: **can a company trust you with all of its frontend?** That means nine teams, two apps, ten locales (language and country settings), a Black Friday peak, and a new Angular major every year that nobody may skip.
+Tier 3 asks a different question: **can a company trust you with all of its frontend?** That means nine teams, two apps and ten locales (language and country settings). It also means a Black Friday peak, and a new Angular major every year that nobody may skip.
 
 Every answer is set in QuickCart's year 4. QuickCart Storefront is public, server-rendered and used mostly on phones. QuickCart Admin is internal, with big tables, big forms and live dashboards.
 
@@ -30,7 +30,7 @@ Behind both is an ASP.NET Core BFF (a backend for the frontend) on Azure. The cu
 
 Start here. It shows how these answers differ from senior ones.
 
-At this level, **knowing how Angular works is only the entry ticket, not the answer**. The real test: can you make a good decision when nine teams disagree, the migration cannot stop feature work, and the CFO wants to know what the business gets?
+At this level, **knowing how Angular works is only the entry ticket, not the answer**. The real test is this. Nine teams disagree, the migration cannot stop feature work, and the CFO wants to know what the business gets. Can you make a good decision?
 
 Naina Oberoi, QuickCart's CTO, said it clearly when she hired her first principal frontend architect: *"A senior developer tells me how the component works. A principal tells me what it costs nine teams to adopt it, how we get there without a freeze, and which number on the dashboard proves it worked."*
 
@@ -60,7 +60,7 @@ flowchart LR
 
 > **Aha!** Steps 5–7 are where principal candidates stand out. Anyone can draw the final design. The real job is to get nine teams there while QuickCart keeps selling, and to prove it with a number.
 
-Every question below has a **Short answer** (what you say in the first 30 seconds), a **Full answer**, **What great candidates add**, **Red flags**, and two or three **follow-ups** that test unusual cases. Answer each follow-up out loud before you read the model answer.
+Every question below has a **Short answer** (what you say in the first 30 seconds) and a **Full answer**. It also has **What great candidates add**, **Red flags**, and two or three **follow-ups** that test unusual cases. Answer each follow-up out loud before you read the model answer.
 
 ---
 
@@ -120,7 +120,7 @@ Compiled third-party code is not changed. So a library component that silently r
 
 **Introducing it with nine teams.** This is a people problem that looks like a technical one:
 
-1. **One page, not forty.** A short RFC (proposal document): what changed, why it matters (INP on Asha's cheap phone, CPU on Gopal's warehouse PC), and what each team must do on day one. The answer: nothing.
+1. **One page, not forty.** Write a short RFC (proposal document). Say what changed and why it matters (INP on Asha's cheap phone, CPU on Gopal's warehouse PC). Say what each team must do on day one. The answer: nothing.
 2. **Day 0: run `ng update` on the whole monorepo** (one shared repository) as its own release. It adds `Eager` everywhere, so behaviour does not change.
 3. **Show the work left.** CI counts `Eager` components for each team on a dashboard. The goal is a falling line, not zero by Friday.
 4. **New code gets the right default for free.** A lint rule flags only a *new* `Eager` without a comment that explains why.
@@ -421,7 +421,7 @@ What happens inside:
 | Server and client data differ | The transfer cache misses (a header with auth, or a different URL on server and client), so the client renders a loading state where the server rendered the product | Make the request identical; check `withHttpTransferCacheOptions` |
 
 **Debugging at scale:**
-1. A custom `ErrorHandler` sends the NG error code (NG0500 for a node mismatch; the angular.dev error reference lists the related codes), route template, build id and browser to Application Insights (Q54).
+1. A custom `ErrorHandler` sends data to Application Insights (Q54). It sends the NG error code, route template, build id and browser. (NG0500 is for a node mismatch; the angular.dev error reference lists the related codes.)
 2. Group by code, route and build. "2% of sessions" usually becomes "one route, one browser family, since Tuesday's build".
 3. Fetch that URL from the origin (your server) directly and through Front Door, and compare the HTML. If it differs, something at the edge rewrites it. If it is the same, the browser renders differently: repeat it with Playwright using the user's `locale` and `timezoneId`.
 4. Stop it coming back: a Playwright check for each page type that fails on any console error with `NG05`.
@@ -539,7 +539,7 @@ Adding the header to the cache key also works, but it splits the cache into many
 
 **Answer:** Yes. A cached nonce (one-time code) is the same for every visitor for 5 minutes. It is then no longer a secret for each response, so it loses its purpose.
 
-For cacheable HTML, use a hash-based CSP (security policy) for the inline scripts (the CLI's `autoCsp` option can create hashes; check its status in your version), or move inline scripts into files. Keep nonces for personal routes that are not cached. See Q52.
+For cacheable HTML, use a hash-based CSP (security policy) for the inline scripts, or move inline scripts into files. The CLI's `autoCsp` option can create hashes; check its status in your version. Keep nonces for personal routes that are not cached. See Q52.
 
 ---
 
@@ -698,7 +698,7 @@ Fix the sharing config. Add a protection: the library registers itself under a g
 - One design system, owned by a small platform team and open to contributions.
 - **Design tokens** (named design values) are the single source of truth. They ship as CSS variables and map onto Angular Material's tokens.
 - Accessible **behaviour** comes from Angular Aria and the CDK, with a thin QuickCart component library on top.
-- Manage accessibility like security: a target standard (WCAG 2.2 AA, which covers the WCAG 2.1 AA level that the EU standard EN 301 549 currently refers to; confirm with legal), automatic checks in CI, manual audits of important user tasks, a champion in every team, and accessibility bugs with fix-time targets.
+- Manage accessibility like security. Set a target standard: WCAG 2.2 AA. It covers the WCAG 2.1 AA level that the EU standard EN 301 549 currently refers to; confirm with legal. Add automatic checks in CI and manual audits of important user tasks. Add a champion in every team, and accessibility bugs with fix-time targets.
 
 **Full answer:**
 
@@ -770,7 +770,7 @@ Repeat it with a screen reader and fix the focus handling. Then add a keyboard-o
 - **Content** (product titles, descriptions) belongs to the catalog, changes daily and arrives from the API already translated.
 - **Formats** (dates, numbers, currency) come from locale data.
 
-For the Storefront, use build-time `@angular/localize`: one optimised bundle per locale, text put in directly with no lookup at runtime, missing translations found at build time, and the locale in the URL for search and caching.
+For the Storefront, use build-time `@angular/localize`. It gives one optimised bundle per locale, with text put in directly and no lookup at runtime. Missing translations are found at build time. The locale is in the URL for search and caching.
 
 For Admin, where staff want to change language without a reload, a runtime library such as Transloco is reasonable. Currency comes from the **market** (country), never from the locale.
 
@@ -926,7 +926,7 @@ If a remote cannot share the instance, the server is the truth, and an event tel
 **Short answer:** Run two loops.
 
 - The **lab loop** stops things from getting worse before merge: CLI bundle budgets, JavaScript budgets per route, and Lighthouse CI on preview environments.
-- The **field loop** shows what real users feel: send LCP, INP and CLS from Google's `web-vitals` library to Application Insights, with route template, device type and build id. Chart the 75th percentile per route against the "good" limits (LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1).
+- The **field loop** shows what real users feel. Send LCP, INP and CLS from Google's `web-vitals` library to Application Insights, with route template, device type and build id. Chart the 75th percentile per route against the "good" limits (LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1).
 
 Every route has an owner team. A broken budget works like an SLO error budget (agreed failure limit): it becomes that team's priority.
 
@@ -1019,7 +1019,7 @@ Fix with entities, CDK virtual scrolling, and a Web Worker (background thread) f
 - Angular's built-in cleaning, with no `bypassSecurityTrust*` in feature code, is the first wall.
 - A strict CSP (nonces or hashes, no `unsafe-inline`) plus Trusted Types (the browser refuses raw text in risky places). Then an XSS (script injection) that gets through still cannot run scripts.
 - A **BFF** keeps sign-in tokens out of the browser. The browser holds only an HttpOnly, Secure, SameSite session cookie, and requests that change data carry an XSRF token (against forged requests).
-- The supply chain (your libraries) is locked: lockfiles, `npm ci`, a private package feed, a delay before new releases are used, install scripts off in CI, and no third-party script tags.
+- The supply chain (your libraries) is locked. Use lockfiles, `npm ci` and a private package feed. Wait before you use new releases. Turn install scripts off in CI, and allow no third-party script tags.
 - CSP violation reports go into monitoring, so you see attacks and mistakes.
 
 **Full answer:**
@@ -1055,7 +1055,7 @@ Content-Security-Policy:
 ```
 
 Angular specifics:
-- **Nonces.** The SSR server creates a new nonce for each response and gives it to Angular (the `ngCspNonce` attribute or the `CSP_NONCE` token), so the styles that Angular adds carry it. Static apps, such as Admin on Static Web Apps, cannot create a nonce for each request. So they use a hash-based CSP set in the `staticwebapp.config.json` headers (the CLI's `autoCsp` option can calculate hashes; check its status). Check the exact Application Insights endpoints for your connection string.
+- **Nonces.** The SSR server creates a new nonce for each response. It gives it to Angular (the `ngCspNonce` attribute or the `CSP_NONCE` token), so the styles that Angular adds carry it. Static apps, such as Admin on Static Web Apps, cannot create a nonce for each request. So they use a hash-based CSP set in the `staticwebapp.config.json` headers. The CLI's `autoCsp` option can calculate hashes; check its status. Check the exact Application Insights endpoints for your connection string.
 - **Trusted Types.** The policy names above come from the angular.dev security guide; `angular#bundler` covers lazy chunk loading. Never allow `angular#unsafe-bypass` unless you still have bypass calls, which you should not.
 - **Rollout.** Send `Content-Security-Policy-Report-Only` for two weeks, fix the problems, then enforce.
 
@@ -1373,7 +1373,7 @@ Use versions in browser storage with readers that accept differences. Use expand
 
 The team rule: new features go in the new code; the old code only gets fixes. Track progress by the share of traffic on new routes, not by tickets closed.
 
-**Full answer:** Spend two weeks checking everything with Jayant: size (say 180 components, 40 routes, 12 NgModules), test health (Karma at 20% coverage, Protractor broken), dead libraries (a UI kit that stopped at Angular 8) and which routes the warehouses really use.
+**Full answer:** Spend two weeks checking everything with Jayant. Check the size (say 180 components, 40 routes, 12 NgModules) and test health (Karma at 20% coverage, Protractor broken). Check for dead libraries (a UI kit that stopped at Angular 8) and which routes the warehouses really use.
 
 | Option | Pros | Cons |
 |---|---|---|
@@ -1433,7 +1433,7 @@ Move the areas that only he understands first. Keep him as a reviewer on migrati
 - the design system, sign-in, telemetry, Nx setup and test patterns already exist;
 - a business app with many forms that lives long suits Angular's "everything included" style and yearly releases.
 
-React would win if the programme were a separate organisation with React skills, needed libraries that exist only for React, or faced a job market that strongly favours it. Record it as an ADR with weighted criteria and a date to look again.
+React would win in some cases. The programme is a separate organisation with React skills. Or it needs libraries that exist only for React. Or the job market strongly favours React. Record the choice as an ADR with weighted criteria and a date to look again.
 
 **Full answer:**
 
@@ -1446,11 +1446,11 @@ React would win if the programme were a separate organisation with React skills,
 | Rendering | Low here | SSR, incremental hydration, per-route modes | Server Components through frameworks such as Next.js |
 | Upgrades | Medium | Yearly major, LTS windows, `ng update` migrations | Library by library |
 
-The portal needs sign-in, so search ranking matters less than easy forms. Hema's cost question has a clear answer. React means building the component library again (only the CSS variable tokens carry over), a second set of tools for Manav's team, and less movement of people between teams.
+The portal needs sign-in, so search ranking matters less than easy forms. Hema's cost question has a clear answer. React means building the component library again (only the CSS variable tokens carry over). It means a second set of tools for Manav's team, and less movement of people between teams.
 
 The benefit is more people to hire from. Recommendation: Angular. Look again if the programme becomes a separate organisation.
 
-**What would change my mind:** the portal has to sit inside partners' React apps (then ship small widgets as Web Components, whatever the main framework is), or hiring data shows that we cannot find Angular staff in a new region.
+**What would change my mind:** the portal has to sit inside partners' React apps. Then ship small widgets as Web Components, whatever the main framework is. Or hiring data shows that we cannot find Angular staff in a new region.
 
 The recommendation and the conditions that would change it, as one decision:
 
@@ -1483,7 +1483,7 @@ Offer the trial, pair them with Riya, and let the ADR decide, not job title or l
 
 **Follow-up:** *Could we use React for the portal and Angular everywhere else, joined by micro-frontends?*
 
-**Answer:** Technically yes, with Web Components or separate routes. But you pay twice: two component libraries (or one Web Component library with its own form and SSR problems), two sets of tools, two kinds of hiring and two sets of on-call knowledge.
+**Answer:** Technically yes, with Web Components or separate routes. But you pay twice. You get two component libraries (or one Web Component library with its own form and SSR problems). You get two sets of tools, two kinds of hiring and two sets of on-call knowledge.
 
 The user experience also slowly differs. Do it only if team boundaries already justify it.
 
@@ -1587,7 +1587,7 @@ Then plan the upgrade so it lands well before the peak freeze. If it cannot land
 
 ## Sources
 
-- angular.dev guides: *Zoneless* (https://angular.dev/guide/zoneless), *Signals* (https://angular.dev/guide/signals), *Hydration* (https://angular.dev/guide/hydration), *Incremental hydration* (https://angular.dev/guide/incremental-hydration), *Server-side and hybrid rendering* (https://angular.dev/guide/ssr), *Internationalization* (https://angular.dev/guide/i18n), *Security* (https://angular.dev/best-practices/security), *Releases and versioning* (https://angular.dev/reference/releases), the *Update guide* (https://angular.dev/update-guide), the *Error reference*, *Angular Aria* and the *CDK* (https://angular.dev).
+- angular.dev guides: *Zoneless* (https://angular.dev/guide/zoneless), *Signals* (https://angular.dev/guide/signals), *Hydration* (https://angular.dev/guide/hydration). *Incremental hydration* (https://angular.dev/guide/incremental-hydration), *Server-side and hybrid rendering* (https://angular.dev/guide/ssr). *Internationalization* (https://angular.dev/guide/i18n), *Security* (https://angular.dev/best-practices/security). *Releases and versioning* (https://angular.dev/reference/releases) and the *Update guide* (https://angular.dev/update-guide). Also the *Error reference*, *Angular Aria* and the *CDK* (https://angular.dev).
 - The Angular blog: https://blog.angular.dev
 - NgRx docs, SignalStore and Store: https://ngrx.io
 - Native Federation docs: the `@angular-architects/native-federation` package (https://www.npmjs.com/package/@angular-architects/native-federation)
@@ -1598,4 +1598,4 @@ Then plan the upgrade so it lands well before the peak freeze. If it cannot land
 - European Commission: the *European Accessibility Act*, and the harmonised standard EN 301 549 (check the current version with your legal team)
 - Playwright docs: retries, sharding, tags and traces (https://playwright.dev); axe-core (https://github.com/dequelabs/axe-core)
 - OWASP Cheat Sheet Series: XSS prevention and CSP (https://cheatsheetseries.owasp.org)
-- Microsoft Learn (https://learn.microsoft.com/azure/): Azure Front Door caching and rules engine; Application Insights JavaScript SDK and source map support; Azure Static Web Apps configuration; App Service deployment slots; Container Apps revisions; Azure App Configuration feature flags; Azure Load Testing.
+- Microsoft Learn (https://learn.microsoft.com/azure/): Azure Front Door caching and rules engine. Application Insights JavaScript SDK and source map support. Azure Static Web Apps configuration; App Service deployment slots; Container Apps revisions. Azure App Configuration feature flags; Azure Load Testing.

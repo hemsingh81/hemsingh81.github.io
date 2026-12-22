@@ -281,7 +281,7 @@ AppRequests
 4. **Make the slow group faster.** A 1.8 s miss is the real problem. You can:
    - build feeds in advance for active users
    - show an old (stale) feed while a new one loads in the background
-   - find why the miss rate rose (a change to TTL, which is how long an entry is kept; a full cache removing entries; or a new feed type)
+   - find why the miss rate rose. It may be a change to TTL (how long an entry is kept), a full cache removing entries, or a new feed type
 
 **3. Key trade-offs**
 
@@ -336,7 +336,7 @@ The window could fail completely and the SLA would still pass. This is called di
 
 **2. Production architectural fix**
 
-1. **Fix this month's busy time first.** You know when it comes, so add capacity before the window. For example, a KEDA Cron scaler (a tool that scales on a timetable) sets the number of replicas (copies) between a `start` and an `end` cron expression (time rule). Also make payroll file upload asynchronous: accept the file, confirm at once, process it in the background and report the status.
+1. **Fix this month's busy time first.** You know when it comes, so add capacity before the window. For example, use a KEDA Cron scaler (a tool that scales on a timetable). It sets the number of replicas (copies) between a `start` and an `end` cron expression (time rule). Also make payroll file upload asynchronous. Accept the file, confirm at once, process it in the background and report the status.
 2. **Base the SLI on short windows.** Propose this for the next contract:
    - **Per client, per hour:** look at each clock hour with at least a minimum number of calls (say 500, illustrative). In that hour, at least 95% of the client's calls must finish under 500 ms.
    - **A budget of bad hours:** only a small number of failing hours are allowed each month, agreed with the client. So one bad hour can be seen and counted.
@@ -577,7 +577,7 @@ Add a 0.6 s base and you get 3 s. A 10-item basket costs 0.4 + 0.6 = 1 s.
 
 ### Q320. Histogram buckets freeze p99 at exactly 1 second
 
-> **Scenario.** A messaging app's chat-history API has reported a p99 of exactly 1,000 ms for six weeks. Its measuring library counts delays in buckets (ranges) with edges at 250, 500, 1,000 and 2,500 ms, and the dashboard shows the top edge of the bucket that holds the percentile. Traces show the real p99 has slowly moved from 520 ms to 980 ms in that time. Why did the dashboard hide this, and how would you choose bucket edges for this service?
+> **Scenario.** A messaging app's chat-history API has reported a p99 of exactly 1,000 ms for six weeks. Its measuring library counts delays in buckets (ranges) with edges at 250, 500, 1,000 and 2,500 ms. The dashboard shows the top edge of the bucket that holds the percentile. Traces show the real p99 has slowly moved from 520 ms to 980 ms in that time. Why did the dashboard hide this, and how would you choose bucket edges for this service?
 
 > **The idea:** A histogram only counts requests in ranges. It can't show detail that falls inside one wide range.
 
@@ -690,7 +690,7 @@ Step by step:
 Here is where the time can hide, in the order I would check:
 
 - **The metric itself.** The load balancer may count open connections, not active requests. Then idle keep-alive connections (kept open for reuse) make L too high. Check the definition first.
-- **Before the app code.** A queue in the ingress proxy (the front door), connections waiting for the web server to accept them, or requests waiting for a free thread. **Thread-pool starvation** means all worker threads are blocked waiting on synchronous I/O, so new requests wait for a free one. It gives exactly this picture: low measured handler time and a huge in-flight count.
+- **Before the app code.** Requests may wait in a queue in the ingress proxy (the front door). Connections may wait for the web server to accept them. Or requests wait for a free thread. **Thread-pool starvation** means all worker threads are blocked waiting on synchronous I/O, so new requests wait for a free one. It gives exactly this picture: low measured handler time and a huge in-flight count.
 - **Before the log timer starts.** Authentication middleware (login checks), reading a large request body from a slow client, or a rate-limiter queue.
 - **Missing requests.** If timeouts and cancelled requests are not logged, the slowest requests are missing from the 250 ms average.
 
@@ -1068,7 +1068,7 @@ flowchart LR
 **3. Key trade-offs**
 
 - **Two pools waste some capacity.** Idle photo workers cannot help when many videos arrive. Let photo workers take short video parts when the photo queue is empty, but never the other way round.
-- **Cutting videos into parts adds work.** Splitting, joining and the extra cost per part add perhaps a few per cent of compute, plus some new ways to fail.
+- **Cutting videos into parts adds work.** You must split and join the parts, and each part has an extra cost. This adds perhaps a few per cent of compute, plus some new ways to fail.
 
 **Where this stops working:** when you do not know the job size before the work starts. For example, a "photo" is really an album of 200 images. Then routing by size guesses wrong. You need to work in small time slices, or estimate the job size from the upload information.
 
@@ -1144,7 +1144,7 @@ You need to measure the critical path (the chain that decides the total) for eac
 **Edge cases and exceptions:**
 
 - **Orders that are meant to wait.** Pre-orders and timed deliveries wait in queues on purpose, and ruin an age measure. Leave them out by type, or give them their own queue.
-- **Re-queued messages restart their clock.** A message moved to a retry queue, or sent again by a team, gets a new entry time, so its step wait looks short. Keep the first acceptance time inside the message. Measure end-to-end from that, never from the last time it entered a queue.
+- **Re-queued messages restart their clock.** A message may be moved to a retry queue, or sent again by a team. It then gets a new entry time, so its step wait looks short. Keep the first acceptance time inside the message. Measure end-to-end from that, never from the last time it entered a queue.
 
 #### Follow-up question and quick answer
 
@@ -1334,7 +1334,7 @@ dependencies
 
 ### Q330. Static reference lookups over the network in fraud scoring
 
-> **Scenario.** A card company's fraud scorer makes about 40 lookups per authorisation against fixed reference data in Azure Managed Redis: card ranges, shop categories and country rules, 300 MB in total, updated once a day. Even grouped, these lookups take 4 ms of a 25 ms scoring budget. Why is a copy inside the process thousands of times faster per lookup, and what must you get right about loading and updating it?
+> **Scenario.** A card company's fraud scorer makes about 40 lookups per authorisation in Azure Managed Redis. The reference data is fixed: card ranges, shop categories and country rules. It is 300 MB in total, updated once a day. Even grouped, these lookups take 4 ms of a 25 ms scoring budget. Why is a copy inside the process thousands of times faster per lookup? What must you get right about loading and updating it?
 
 > **The idea:** Reading from the program's own memory is far faster than a network call. It suits data that rarely changes.
 
@@ -1406,7 +1406,7 @@ The data suits this: 300 MB fits in memory, it changes once a day, and every ins
 
 ### Q331. Sizing view events on the back of an envelope
 
-> **Scenario.** A short-video app wants to record every video view as an event: 3 billion views a day, about 250 bytes each, with an evening peak four times the daily average. Before choosing any product, estimate the average and peak events a second, the bytes written a day and the storage for 90 days with three copies. Which of these numbers would push you towards a certain design, and why?
+> **Scenario.** A short-video app wants to record every video view as an event. There are 3 billion views a day, about 250 bytes each, with an evening peak four times the daily average. Before you choose any product, estimate the average and peak events a second and the bytes written a day. Also estimate the storage for 90 days with three copies. Which of these numbers would push you towards a certain design, and why?
 
 > **The idea:** Rough sums before design show the size of the problem. Events per second, bytes per day and storage point to the design.
 
@@ -1546,7 +1546,7 @@ What does a category grid really need? Name, price, one image link, rating and a
 
 ### Q333. Physics floor for Sydney to London live audio
 
-> **Scenario.** A social audio app runs live rooms where speakers in Sydney and London talk through one mixing server in West Europe, with a target of 150 ms from mouth to ear. The cities are about 17,000 km apart, light in fibre travels about 200 km per millisecond, and real cable routes are longer. What is the lowest possible delay before any processing? Can the target be met, and where would you put the mixing?
+> **Scenario.** A social audio app runs live rooms. Speakers in Sydney and London talk through one mixing server in West Europe, with a target of 150 ms from mouth to ear. The cities are about 17,000 km apart. Light in fibre travels about 200 km per millisecond, and real cable routes are longer. What is the lowest possible delay before any processing? Can the target be met, and where would you put the mixing?
 
 > **The idea:** A signal can't travel faster than light in the cable. Work out that lowest delay before you set a target.
 
@@ -1677,7 +1677,7 @@ It can be worse. If pages that will be needed again soon are removed, the cache 
 
 **2. Production architectural fix**
 
-1. **Today: add memory, if you can resize quickly.** A size with clearly more than 70 GB of cache (say 100 GB, for growth) brings back the old behaviour fastest. On Azure SQL, memory grows with vCores (virtual cores). Hyperscale offers a memory-optimised premium-series option. Check the current sizes.
+1. **Today: add memory, if you can resize quickly.** Choose a size with clearly more than 70 GB of cache (say 100 GB, for growth). This brings back the old behaviour fastest. On Azure SQL, memory grows with vCores (virtual cores). Hyperscale offers a memory-optimised premium-series option. Check the current sizes.
 2. **Find what reads rarely used pages.** Look for new merger jobs, reports or reconciliation (record matching) scans that read whole tables in business hours. Move them to a readable secondary (a copy used for reading) or to quiet hours. Then they stop pushing busy pages out.
 3. **Make the working set smaller.**
    - Page or row compression puts more rows on each page.
@@ -1716,7 +1716,7 @@ It can be worse. If pages that will be needed again soon are removed, the cache 
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
-**In plain English:** designs are approved without anyone writing down how busy the system will be, how big its messages are, or how many network trips each transaction makes. Three big incidents came directly from these gaps. The fix is a short, standard set of numbers. It takes an hour to fill in and minutes to check.
+**In plain English:** designs are approved without written numbers. Nobody records how busy the system will be, how big its messages are, or how many network trips each transaction makes. Three big incidents came directly from these gaps. The fix is a short, standard set of numbers. It takes an hour to fill in and minutes to check.
 
 **The everyday analogy:** a building inspector asks for the weight calculation before approving a balcony: how many people, how heavy, how far it sticks out. The inspector does not redesign the balcony. Three numbers and one multiplication show whether it can hold a party of twenty. Where the analogy fails: the law fixes a balcony's load limit. A system's load grows with the business. So you must check the numbers again after launch, not only at approval.
 
@@ -1984,7 +1984,7 @@ Compare this with the Azure Managed Redis metrics **Cache Misses**, **Expired Ke
 
 ### Q338. Six-hour TTL expires 30 million entries at once
 
-> **Scenario.** A social network's nightly job warms its profile-card cache at 04:00, loading 30 million entries with a six-hour TTL. Every day at about 10:00, the profile database jumps to 100% CPU for several minutes, and profile p99 jumps from 20 ms to 1.5 s, although traffic is steady. What makes the misses happen together, and how would you change the TTL and refresh design so entries expire at different times?
+> **Scenario.** A social network's nightly job warms its profile-card cache at 04:00. It loads 30 million entries with a six-hour TTL. Every day at about 10:00, the profile database jumps to 100% CPU for several minutes. Profile p99 jumps from 20 ms to 1.5 s, although traffic is steady. What makes the misses happen together? How would you change the TTL and refresh design so entries expire at different times?
 
 > **The idea:** Entries saved at the same time with the same lifetime expire together. Add some random time to each.
 
@@ -2013,9 +2013,9 @@ There is a second trap: the **echo**. The misses at 10:00 refill the cache with 
 **2. Production architectural fix**
 
 1. **Stop tomorrow's spike: add jitter to the warm job.** (The warm job fills the cache in advance.) Set each entry's TTL to 6 hours plus or minus a random 20%. Expiry then spreads over 4.8 to 7.2 hours, which is 8,640 seconds. 30,000,000 ÷ 8,640 = about **3,500 expiries a second**. Only the entries that are read cause misses.
-2. **Add jitter on every write, not only in the job.** The cache-aside path (read the cache; on a miss load from the database and write it back) must add jitter too. If not, the echo returns.
+2. **Add jitter on every write, not only in the job.** The cache-aside path must add jitter too. In that path, you read the cache; on a miss you load from the database and write it back. If it adds no jitter, the echo returns.
 3. **Refresh before expiry.** Give each entry a **soft expiry** that comes before its real TTL. A read after the soft expiry gets the cached copy and starts one refresh in the background. Users never wait, and refreshes follow real reads.
-4. **Join repeated misses into one.** Allow only one database load per key at a time (a lock key in Redis, or .NET `HybridCache`, which manages callers inside one instance). Everyone else waits for that one result.
+4. **Join repeated misses into one.** Allow only one database load per key at a time. Use a lock key in Redis, or .NET `HybridCache`, which manages callers inside one instance. Everyone else waits for that one result.
 5. **Delete on change, and make the TTL longer.** A profile changes rarely. Publish a "profile changed" event and delete the key then. The TTL is only a safety net, such as 24 hours with jitter.
 6. **Ask if you need the warm job.** Warm only the most read cards, or remove the job once refresh-before-expiry is working.
 
@@ -2093,7 +2093,7 @@ The real question is **how old a "not found" answer may be**. Say a merchant is 
 
 **2. Production architectural fix**
 
-1. **If you cache "not found", keep it only as long as the risk team accepts.** A "not found" with a 60-second TTL (illustrative) means one lookup a minute for each busy merchant. Get agreement to 60 seconds in writing.
+1. **If you cache "not found", keep it only as long as the risk team accepts.** Take a "not found" with a 60-second TTL (illustrative). It means one lookup a minute for each busy merchant. Get agreement to 60 seconds in writing.
 2. **Make new additions replace "not found".** When the risk team adds a merchant, the same operation writes the positive entry to the cache. It replaces any "not found". Then the TTL only covers rare timing clashes, not normal additions.
 3. **Better: keep the whole list, not single lookups.** A risk list is usually small compared with all merchants. Load it **in full** into memory in every fraud pod, as a set, with a version number. When the set is complete, "not in the set" *is* the answer. There is no miss, no database call and no network call. Keep it fresh with change events. Also reload it in full every few minutes as a safety net.
 4. **Fail safely when the copy is old.** If a pod's copy is older than the agreed time, it asks the database, or reports that it is not ready.
@@ -2126,7 +2126,7 @@ The real question is **how old a "not found" answer may be**. Say a merchant is 
 
 ### Q340. Reading the cache size curve after user growth
 
-> **Scenario.** A social app's 64 GB Redis cache of user profiles had a 94% hit ratio until daily users grew by half. It is now 78%. Replaying a day of real keys against simulated cache sizes gives 88% at 96 GB, 93% at 128 GB and 95% at 256 GB. How do you read this curve, how do you choose the size that pays for itself, and could a different eviction policy (what gets removed first) change the answer?
+> **Scenario.** A social app's 64 GB Redis cache of user profiles had a 94% hit ratio until daily users grew by half. It is now 78%. You replay a day of real keys against simulated cache sizes. This gives 88% at 96 GB, 93% at 128 GB and 95% at 256 GB. How do you read this curve, and how do you choose the size that pays for itself? Could a different eviction policy (what gets removed first) change the answer?
 
 > **The idea:** A bigger cache helps less with each step once the popular data fits. Compare what each extra hit saves with its cost.
 
@@ -2238,7 +2238,7 @@ The database queues requests under this load. So even warm pods slow down, and p
 1. **Today: slow the rollout.** Replace fewer pods at once (`maxSurge` and `maxUnavailable` in the Kubernetes rollout settings). Then fewer cold pods exist at the same time.
 2. **Warm up before "ready".** Load the reference data when the pod starts, before it passes its **readiness probe**. That is the health check that decides if the pod gets traffic. In .NET, use a hosted service (a start-up task) that waits for the load before the server starts. Add a readiness check on the loaded version. A pod then joins warm.
 3. **Load from a snapshot, not the database.** Product and tariff data change rarely and are small. When the data changes, publish a versioned snapshot (full copy) file to Blob Storage (Azure file storage). Each pod reads the whole snapshot when it starts. It gets a complete copy, with no misses and no database load at all. Change events update the copy between snapshots.
-4. **Add a shared cache for data you cannot load in advance.** Put Azure Managed Redis (a shared cache service) behind the in-process cache, for example with .NET `HybridCache` and Redis as the second level. A new pod's local misses then go to Redis, which is already warm, not the database.
+4. **Add a shared cache for data you cannot load in advance.** Put Azure Managed Redis (a shared cache service) behind the in-process cache. For example, use .NET `HybridCache` with Redis as the second level. A new pod's local misses then go to Redis, which is already warm, not the database.
 5. **Guardrail.** The pipeline watches database load during each deployment. It pauses the rollout if load goes above an agreed level.
 
 ```yaml
@@ -2273,7 +2273,7 @@ startupProbe:
 **Edge cases and exceptions:**
 
 - **Adding pods is like a deployment.** When the autoscaler adds 10 pods at peak, they start cold. The same warm-up-before-ready step protects you, and matters even more then.
-- **Forty pods loading from the database at once is a stampede.** If each pod builds the snapshot from the database at start-up, 40 pods run the same heavy query. Build it once, separately.
+- **Forty pods loading from the database at once is a stampede.** Suppose each pod builds the snapshot from the database at start-up. Then 40 pods run the same heavy query. Build it once, separately.
 - **Different snapshot versions.** During a rollout, pods may hold different tariff versions. Record the version, so support can tell which one a customer saw.
 
 #### Follow-up question and quick answer
@@ -2286,7 +2286,7 @@ startupProbe:
 
 ### Q342. Large cached values push Redis p99 to 15 ms
 
-> **Scenario.** A marketplace caches full product pages in Redis as single values of up to 1.5 MB. The hit ratio is 97%, yet cache-read p99 is 15 ms, against 1 ms for small keys, and the cache nodes' network is close to its limit at peak. Why does value size slow every user of those nodes, and how would you change what is cached?
+> **Scenario.** A marketplace caches full product pages in Redis as single values of up to 1.5 MB. The hit ratio is 97%. Yet cache-read p99 is 15 ms, against 1 ms for small keys. The cache nodes' network is close to its limit at peak. Why does value size slow every user of those nodes, and how would you change what is cached?
 
 > **The idea:** A very large value takes longer to send and fills the network. Other reads on the same server have to wait.
 
@@ -2342,7 +2342,7 @@ Microsoft Learn says Azure Managed Redis works best with smaller values. It reco
 - **Partial updates** become easy. A price change rewrites one small key, not a 1.5 MB page.
 - **Edge caching** needs careful cache rules, so personal content is not shared with others.
 
-**Where this stops working:** if the data is large by nature and always read whole, such as images or video parts, put it in Blob Storage behind a CDN, not in Redis.
+**Where this stops working:** some data is large by nature and always read whole, such as images or video parts. Put it in Blob Storage behind a CDN, not in Redis.
 
 **Edge cases and exceptions:**
 
@@ -2359,7 +2359,7 @@ Microsoft Learn says Azure Managed Redis works best with smaller values. It reco
 
 ### Q343. Pre-warming every tier before Black Friday
 
-> **Scenario.** A retail group scales up its web, API and database layers the night before Black Friday. Yet last year the first hour still ran at twice the normal p99, because new capacity started cold: empty CDN caches for new campaign pages, empty Redis copies, cold database memory and runtimes not yet warmed up. Across 25 brands, which layers would you make teams warm in advance, how, and how would you prove each is warm before the sale opens?
+> **Scenario.** A retail group scales up its web, API and database layers the night before Black Friday. Yet last year the first hour still ran at twice the normal p99. This was because new capacity started cold. CDN caches for new campaign pages were empty, and so were Redis copies. Database memory was cold and runtimes were not yet warmed up. Across 25 brands, which layers would you make teams warm in advance, and how? How would you prove each is warm before the sale opens?
 
 > **The idea:** New capacity is often empty and slow. Warm every layer, and check it, before the peak.
 
@@ -2510,7 +2510,7 @@ AzureMetrics
 
 > 🔗 **Go deeper:** [Q521. Cold cache after a zonal loss floods Azure SQL](#sa-m11/h-q521-cold-cache-after-a-zonal-loss-floods-azure-sql) · [Q220. Reconnect storm after failover pins database CPU](#perf-m05/h-q220-reconnect-storm-after-failover-pins-database-cpu) · [8. Failure mode 3: cache avalanche](#sd-caching/h-8-failure-mode-3-cache-avalanche)
 
-> **Mini-challenge:** A banking group's draft cache standard says: "a service whose cache hit ratio is above 90% may size its database for twice its normal miss traffic." Account summary serves 50,000 reads a second with a 98% hit ratio. Its database was load-tested to 4,000 a second. Branch finder serves 20,000 a second with a 60% hit ratio. Its database was tested to 24,000. Which cache is load-bearing (the database cannot cope without it)? What happens on a cold restart (empty cache)? What is wrong with the rule?
+> **Mini-challenge:** A banking group has a draft cache standard. It says: "a service whose cache hit ratio is above 90% may size its database for twice its normal miss traffic." Account summary serves 50,000 reads a second with a 98% hit ratio. Its database was load-tested to 4,000 a second. Branch finder serves 20,000 a second with a 60% hit ratio. Its database was tested to 24,000. Which cache is load-bearing (the database cannot cope without it)? What happens on a cold restart (empty cache)? What is wrong with the rule?
 
 <details><summary>Answer</summary>
 
@@ -2595,7 +2595,7 @@ Likely shared resources in a job that updates row by row:
 1. **Find the best point by testing.** Run 8, 12, 16, 20, 24 and 32 threads on a copy of production data. Choose the number after which the next step adds less than about 5% (illustrative). Here that is about 16 to 24. Fix the number with a semaphore (a counter that limits how many run), so nobody "helps" by adding more.
 2. **Write in batches.** Update 1,000 rows per statement and commit once per batch. Round trips to the database fall from 40 million to 40,000. Log flushes fall by the same factor.
 3. **Give each thread its own range of keys.** Split customers into ranges, so threads use different data pages and do not wait for the same ones.
-4. **Do the sums where the data is.** If the points formula can run as set-based SQL (one statement for many rows), one statement per range replaces millions of row-by-row calls.
+4. **Do the sums where the data is.** The points formula may be able to run as set-based SQL (one statement for many rows). Then one statement per range replaces millions of row-by-row calls.
 5. **Guardrail.** In every nightly run, record rows per second and the biggest database wait. Alert if throughput falls 20% below its normal level.
 
 ```sql
@@ -2615,7 +2615,7 @@ ORDER BY wait_time_ms DESC;
 
 **Edge cases and exceptions:**
 
-- **Lock escalation.** On SQL Server, a statement that takes thousands of row locks may get one lock on the whole table instead (check the current docs for the limit). Then one batch blocks every other thread. Keep batches below that size.
+- **Lock escalation.** On SQL Server, a statement may take thousands of row locks. It may then get one lock on the whole table instead (check the current docs for the limit). Then one batch blocks every other thread. Keep batches below that size.
 - **Uneven customers.** A few customers have huge order histories and take much longer per row. Spread them across ranges, or process them separately.
 - **A quiet test copy makes results look too good.** Test during the real job window, or add background load.
 
@@ -2779,7 +2779,7 @@ spec:
 
 **Edge cases and exceptions:**
 
-- **A tight CPU limit slows the helper threads.** With a limit of exactly 1 vCPU, memory-cleaning threads compete with the event loop and get throttled (slowed by the system). This causes spikes in the slowest requests. Set the request to 1 and the limit a bit higher, or set no limit.
+- **A tight CPU limit slows the helper threads.** Take a limit of exactly 1 vCPU. Memory-cleaning threads then compete with the event loop and get throttled (slowed by the system). This causes spikes in the slowest requests. Set the request to 1 and the limit a bit higher, or set no limit.
 - **Long connections do not move.** Presence often uses WebSockets (connections that stay open). New pods only get new connections, while old pods stay busy. Scale on connection count too, and gently close some connections when you add pods.
 - **Helper threads hide that the pod is full.** Background memory cleaning can push CPU to 28% or 30%. So a fixed "25% means full" alert may miss it. Alert on event-loop utilisation instead.
 
@@ -2793,7 +2793,7 @@ spec:
 
 ### Q348. Direct-debit run bound by its slowest stage
 
-> **Scenario.** A bank processes a nightly direct-debit file of 30 million instructions in four steps: reading at 50,000 a second, checking format at 40,000, account checks at 9,000 and posting at 12,000. The run takes nearly an hour, and the team has just doubled the reading servers. Why did the run time not change, how long should it take after the right fix, and where would you add parallel work next?
+> **Scenario.** A bank processes a nightly direct-debit file of 30 million instructions in four steps. It reads at 50,000 a second, checks format at 40,000, checks accounts at 9,000 and posts at 12,000. The run takes nearly an hour, and the team has just doubled the reading servers. Why did the run time not change? How long should it take after the right fix, and where would you add parallel work next?
 
 > **The idea:** A pipeline moves at the speed of its slowest step. Adding capacity anywhere else changes nothing.
 
@@ -2838,7 +2838,7 @@ flowchart LR
 **2. Production architectural fix**
 
 1. **Run account checks in parallel, about five times more.** 5 × 9,000 = 45,000 a second. Share the instructions between workers by account number. First find out why each check is slow. If it calls core banking (the main account system) once per instruction, **batch** the lookups, such as 500 accounts per call (illustrative). Also cache mandate data (the customer's permission to debit) that does not change during the run.
-2. **Check what the next system can take.** By Little's law (items in progress = rate × time each takes), 45,000 a second at 5 ms each (illustrative) means 225 calls in progress. Make sure core banking allows that many at once before you depend on it.
+2. **Check what the next system can take.** Little's law says items in progress = rate × time each takes. So 45,000 a second at 5 ms each (illustrative) means 225 calls in progress. Make sure core banking allows that many at once before you depend on it.
 3. **Run posting in parallel, about four times more.** 4 × 12,000 = 48,000 a second, again split by account. Watch for **hot accounts** (very busy ones). A large company's collection account receives millions of payments. Add up those credits per creditor (receiver) and write one entry per batch, not one per instruction.
 4. **Put queues with a size limit between stages.** When account checks fall behind, a fast parser should slow down, not fill memory.
 5. **Guardrail.** Publish each stage's throughput in every run. Alert when any stage's queue grows for more than a few minutes. Plan capacity changes for the bottleneck, not for the stage that is easiest to scale.
@@ -2957,7 +2957,7 @@ flowchart LR
 
 ### Q350. Parallel segment search cuts p50 but costs throughput
 
-> **Scenario.** A social network's search service splits each query across 8 threads that search index parts at the same time, cutting p50 from 80 ms to 20 ms. But at the evening peak, the extra coordination means each query uses more CPU in total. The service handles half as many queries per core, and p99 is worse than before. How do you balance parallel work per request against throughput, and should the number of threads change with load?
+> **Scenario.** A social network's search service splits each query across 8 threads that search index parts at the same time. This cuts p50 from 80 ms to 20 ms. But at the evening peak, the extra coordination means each query uses more CPU in total. The service handles half as many queries per core, and p99 is worse than before. How do you balance parallel work per request against throughput? Should the number of threads change with load?
 
 > **The idea:** Splitting one query over threads makes it faster but uses more total work. Under load, that lowers throughput.
 
@@ -3068,7 +3068,7 @@ Spend the money on the critical path, in this order:
 1. **Run the outside calls together (weeks).** Call the bureau and the valuation service at the same time, as soon as both have the data they need.
 2. **Start them earlier (one quarter).** Start the valuation as soon as the address is confirmed. It then runs while the applicant types in income and spending. Where the product allows it, an automated valuation model gives an instant figure for lower-risk loans. An earlier credit search needs the applicant's consent and the right type of search. So compliance approves the wording and timing. Check the bureau contract too.
 3. **Treat vendors (outside suppliers) as part of performance.** Measure each one from the bank's side (rate, errors, p50 to p99). Put percentile latency targets into the contracts.
-4. **Only then fix internal services, and only those on the critical path:** run independent checks in parallel, cache product rules and rate tables, and remove steps that wait for each other.
+4. **Only then fix internal services, and only those on the critical path.** Run independent checks in parallel. Cache product rules and rate tables, and remove steps that wait for each other.
 5. **Change what the user sees.** Show a "decision in principle" (early likely answer) after the credit and affordability checks. Finish the valuation in the background and send a notification.
 
 **What to do at company level:**
@@ -3255,7 +3255,7 @@ flowchart LR
 - **Payment:** the card-holder check (3-D Secure) times out and shoppers give up. Meanwhile checkout already returned 200 (success) for "payment started".
 - **Soft errors:** a 200 response that says "promotion unavailable" counts as success.
 
-**How to prove it:** compare counts for the same minute at every step: basket views, "Pay" clicks from real-user monitoring, edge requests, gateway requests by status, checkout requests and confirmed orders. The step where the count drops is where orders are lost.
+**How to prove it:** compare counts for the same minute at every step. Count basket views, "Pay" clicks from real-user monitoring and edge requests. Count gateway requests by status, checkout requests and confirmed orders. The step where the count drops is where orders are lost.
 
 **2. Production architectural fix**
 
@@ -3293,7 +3293,7 @@ flowchart LR
 
 ### Q354. Infrastructure looks fine at 35 percent CPU
 
-> **Scenario.** A payments API's p99 has risen to 3 s. On the incident call, CPU is at 35% and memory at 50%, and everyone agrees the servers are fine. Using the USE method (Utilisation, Saturation, Errors), which resources would you list for this service beyond CPU and memory, what sign of being full would you check for each, and in what order?
+> **Scenario.** A payments API's p99 has risen to 3 s. On the incident call, CPU is at 35% and memory at 50%, and everyone agrees the servers are fine. Use the USE method (Utilisation, Saturation, Errors). Which resources would you list for this service beyond CPU and memory? What sign of being full would you check for each, and in what order?
 
 > **The idea:** Low CPU and memory don't mean everything is fine. Requests may be waiting for a pool, a lock or a queue.
 
@@ -3371,7 +3371,7 @@ An HSM is a hardware security module (a secure device for keys). **SNAT** (sourc
 
 **Edge cases and exceptions:**
 
-- **The full point moves when you fix it.** Raising the pool from 100 to 300 can move the queue into the database server, where it hurts every service. After each change, watch the next resource along the path.
+- **The full point moves when you fix it.** You may raise the pool from 100 to 300. That can move the queue into the database server, where it hurts every service. After each change, watch the next resource along the path.
 - **Short spikes disappear in averages.** A pool empty for 10 seconds every minute looks "fine" on average. Use maximums, or percentiles over short windows, for saturation signals.
 
 #### Follow-up question and quick answer
@@ -3384,7 +3384,7 @@ An HSM is a hardware security module (a secure device for keys). **SNAT** (sourc
 
 ### Q355. Fast failures pull median latency down
 
-> **Scenario.** During an incident, a social app's comment API showed median delay falling from 180 ms to 60 ms, which the on-call engineer first thought was good news. In fact, 40% of requests were failing in about 3 ms. This is because a spam filter service behind it was refusing connections, and those quick failures were counted in the delay numbers. Why does mixing failures into delay mislead, and how should the service report delay and errors?
+> **Scenario.** During an incident, a social app's comment API showed median delay falling from 180 ms to 60 ms. The on-call engineer first thought this was good news. In fact, 40% of requests were failing in about 3 ms. A spam filter service behind it was refusing connections, and those quick failures were counted in the delay numbers. Why does mixing failures into delay mislead, and how should the service report delay and errors?
 
 > **The idea:** Fast failures make the typical time look better. Measure successful and failed requests separately.
 
@@ -3463,7 +3463,7 @@ requests
 
 ### Q356. Saturation warnings fifteen minutes before the breach
 
-> **Scenario.** A shop's sale-day alerts all watch p99 delay and error rate, so they fire only after shoppers are already hurt. In last year's incident, two numbers started rising 15 minutes before checkout p99 missed its target: the count of waits for a database connection and the age of the oldest message in the order queue. Which signs of fullness would you alert on early, how would you set their limits, and how would you stop them waking people for nothing?
+> **Scenario.** A shop's sale-day alerts all watch p99 delay and error rate, so they fire only after shoppers are already hurt. In last year's incident, two numbers started rising 15 minutes before checkout p99 missed its target. They were the count of waits for a database connection and the age of the oldest message in the order queue. Which signs of fullness would you alert on early? How would you set their limits, and how would you stop them waking people for nothing?
 
 > **The idea:** Work starts waiting before users feel it. Alert on waiting, as well as on delay and errors.
 
@@ -3534,7 +3534,7 @@ Do not use dynamic thresholds (limits learned from history) here. A sale day is 
 
 **Edge cases and exceptions:**
 
-- **One bad message keeps the age high.** A poison message (one that always fails) can stay at the front and push the oldest age up while everything else moves. Move it to the dead-letter queue after a few tries, and alert on dead-letter growth separately.
+- **One bad message keeps the age high.** A poison message (one that always fails) can stay at the front. It pushes the oldest age up while everything else moves. Move it to the dead-letter queue after a few tries, and alert on dead-letter growth separately.
 - **Autoscaling hides the signal, then stops.** Workers scale out and keep the age flat until the maximum replicas or the database limit. Then the age jumps. Alert on "at maximum replicas" as a separate warning.
 
 #### Follow-up question and quick answer
@@ -3618,7 +3618,7 @@ It also removes building work. 600 ÷ 80 = **7.5 services per team**, each with 
 
 **Edge cases and exceptions:**
 
-- **Services that have no requests.** Stream processors and batch jobs need RED defined again as items processed per second, failed items and processing delay, in the same layout.
+- **Services that have no requests.** Stream processors and batch jobs need RED defined again. Use items processed per second, failed items and processing delay, in the same layout.
 - **Shared resources with no owner.** A cache used by 40 services often has no owner, so nobody acts when its USE row is red. Give it an owner before it gets a dashboard.
 
 #### Follow-up question and quick answer
@@ -3631,7 +3631,7 @@ It also removes building work. 600 ÷ 80 = **7.5 services per team**, each with 
 
 ### Q358. Two thousand CPU alerts a week nobody acts on
 
-> **Scenario.** A banking group's monitoring raises about 2,000 threshold alerts a week, mostly CPU and memory on single servers, and on-call engineers act on fewer than one in ten. Meanwhile, two of last quarter's payment slowdowns were first reported by customers. How would you move the group from alerts about causes to alerts about symptoms on customer journeys, and where do alerts about fullness still belong?
+> **Scenario.** A banking group's monitoring raises about 2,000 threshold alerts a week, mostly CPU and memory on single servers. On-call engineers act on fewer than one in ten. Meanwhile, customers were the first to report two of last quarter's payment slowdowns. How would you move the group from alerts about causes to alerts about symptoms on customer journeys? Where do alerts about fullness still belong?
 
 > **The idea:** A high CPU number is only a possible cause. Alert first on what customers can't do.
 
@@ -3671,7 +3671,7 @@ Cause-based alerts fail in both directions. They fire when nothing is wrong (a b
 
 **Where saturation alerts still belong:**
 
-- **Sudden limits with no early symptom (hard cliffs):** disk or log space, certificate expiry, running out of connection pool or outgoing ports, HSM (secure key device) signing capacity, licence limits.
+- **Sudden limits with no early symptom (hard cliffs).** Examples are disk or log space, certificate expiry, and running out of connection pool or outgoing ports. Others are HSM (secure key device) signing capacity and licence limits.
 - **Deadlines:** payment scheme cut-offs and batch windows. Alert on "expected finish is after the cut-off".
 - **Shared platforms:** a platform team's customers are other teams. So saturation of its shared database or broker **is** its symptom.
 - **Capacity planning:** high utilisation for a long time opens a ticket for the weekly capacity review, never a page.
@@ -3752,7 +3752,7 @@ dependencies
 
 4. **Alerts for each dependency:** p99 above three times normal for 5 minutes, or errors above the contract level (illustrative). On Black Friday this would fire within about 5 to 10 minutes and name the tax API.
 5. **Synthetic probes** (automatic test calls) keep checking dependencies that get little traffic.
-6. **Protect the callers:** a timeout based on the dependency's normal p99, a circuit breaker (stops calls for a while when it is failing), and a fallback agreed with the business. For tax, agree it with the finance and tax teams, because estimating tax has legal effects.
+6. **Protect the callers.** Use a timeout based on the dependency's normal p99. Add a circuit breaker (stops calls for a while when it is failing), and a fallback agreed with the business. For tax, agree the fallback with the finance and tax teams, because estimating tax has legal effects.
 
 ```mermaid
 flowchart LR

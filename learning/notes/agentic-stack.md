@@ -218,7 +218,7 @@ You can also set **effort** (how hard the model thinks): `low`, `medium`, `high`
 **Special cases and exceptions:**
 
 - **Bigger is not free.** The 1M-token versions and `max` effort use more tokens per call. On a small, clear task they add nothing. Start with the smallest setting that passes your golden tasks.
-- **Headless can't click "allow".** OAuth (a sign-in through a browser) for remote MCP servers needs a browser, so CI uses a token in a header instead (see below). Plan CI sign-in separately from laptop sign-in.
+- **Headless can't click "allow".** Remote MCP servers use OAuth (a sign-in through a browser), which needs a browser. So CI uses a token in a header instead (see below). Plan CI sign-in separately from laptop sign-in.
 
 **MCP** (the Model Context Protocol) is how Claude Code reaches things outside the repository: GitHub issues, Azure DevOps tasks, Azure resources, internal documents. Some facts that affect your choice:
 - MCP servers use **stdio** (a program on your machine) or **Streamable HTTP** (a remote server). The older HTTP+SSE way is deprecated (old, to be removed).
@@ -259,7 +259,7 @@ So it is a reasonable option for a startup that tries background agents. It is n
 
 This layer decides most of ApexBank's must-have rules. There are three main options.
 
-**In plain English:** this layer answers "whose computers process our prompts, and under whose contract?" The same model can have different answers, and a label on each deployment tells you which.
+**In plain English:** this layer answers one question. "Whose computers process our prompts, and under whose contract?" The same model can have different answers. A label on each deployment tells you which.
 
 **The everyday comparison:** the same chef's recipes cooked in two kitchens. One is the staff canteen in your own building (hosted on Azure). The other is the chef's own restaurant across town (hosted on Anthropic infrastructure).
 
@@ -347,7 +347,7 @@ The rule says "data stays in Azure", so yes, unless someone with authority allow
 
 </details>
 
-> **Watch out!** Claude in Foundry has **no built-in content filtering**. So don't think Azure's defaults protect you. If your rules require content filtering, add it yourself: Azure AI Content Safety, or the APIM `llm-content-safety` policy (check that it supports the Anthropic Messages API on your tier).
+> **Watch out!** Claude in Foundry has **no built-in content filtering**. So don't think Azure's defaults protect you. Your rules may require content filtering. Then add it yourself, with Azure AI Content Safety or the APIM `llm-content-safety` policy. Check that the policy supports the Anthropic Messages API on your tier.
 
 ### Layer 4: a gateway in front (Azure API Management)
 
@@ -410,7 +410,7 @@ This sum is why the enterprise tip in the setup section says to watch before you
 - **Streaming and counting.** With `estimate-prompt-tokens="false"`, the policy counts from the usage the model reports. A reply that is cut off may be counted differently from a complete one. Test it with your tool.
 - **One identity, many users.** Suppose one pipeline identity runs jobs for twelve teams. Its `oid` (ID number) puts all twelve on one quota and one bill line. Give each team's service connection its own identity.
 
-> 🔗 **Deep dive:** the design of the same gateway, with failover (switching to a backup) and chargeback, as an interview answer: [Interview bank · Tier 3 — Q46. Design Azure API Management as ApexBank's AI gateway](#agentic-interview-tier3/h-q46-design-azure-api-management-as-apexbank-s-ai-gateway-token-limits-chargeback-and-failover).
+> 🔗 **Deep dive:** for the design of the same gateway as an interview answer, with failover (switching to a backup) and chargeback, see one page. It is [Interview bank · Tier 3 — Q46. Design Azure API Management as ApexBank's AI gateway](#agentic-interview-tier3/h-q46-design-azure-api-management-as-apexbank-s-ai-gateway-token-limits-chargeback-and-failover).
 
 ### Layer 5: the SDLC hub (GitHub or Azure DevOps)
 
@@ -477,7 +477,7 @@ Two rules make the scorecard work:
 
 Score each option that passes from 1 to 5 on each criterion, **with a line of proof for every score**. Then multiply by the weights.
 
-**A worked example: scoring B against C.** (B and C are two of ApexBank's setups; the list is further below.) After Gate 1, ApexBank's weights add up to 100% across seven criteria. These scores are illustrative, and each has a line of proof from the week-5 table:
+**A worked example: scoring B against C.** (B and C are two of ApexBank's setups. The list is further below.) After Gate 1, ApexBank's weights add up to 100% across seven criteria. These scores are illustrative. Each has a line of proof from the week-5 table:
 
 | Criterion (weight) | B: APIM, `sonnet` | C: APIM, `opusplan` | Evidence |
 |---|---|---|---|
@@ -516,7 +516,7 @@ cost per merged PR =
 
 Also track **human minutes per merged PR** (writing the prompt, guiding, reviewing, reworking). The model bill is usually the smaller number.
 
-Here is an example for SwiftLaunch. It uses **list prices (Dec 2026; check current pricing; Foundry bills in Claude Consumption Units)**: $2 / $10 per million input / output tokens for Sonnet 5.5, and $4 / $20 for Opus 5.5.
+Here is an example for SwiftLaunch. It uses **list prices (Dec 2026; check current pricing; Foundry bills in Claude Consumption Units)**. These are $2 / $10 per million input / output tokens for Sonnet 5.5, and $4 / $20 for Opus 5.5.
 
 | Item | Tokens | Cost |
 |---|---|---|
@@ -620,7 +620,7 @@ flowchart TB
 
 > 🔗 **Deep dive:** how to choose golden tasks and keep them honest over months is in [Evaluation matrix and cheat sheet — Choosing golden tasks](#agentic-scorecard/h-choosing-golden-tasks).
 
-> **Mini-challenge:** on Friday, Chirag wants Fable 5.2 as the default: "It's the best model, and we're not a bank, so data location doesn't matter." Using only the numbers in this chapter, what is the best answer against this?
+> **Mini-challenge:** on Friday, Chirag wants Fable 5.2 as the default. He says: "It's the best model, and we're not a bank, so data location doesn't matter." What is the best answer against this? Use only the numbers in this chapter.
 
 <details><summary>Answer</summary>
 
@@ -1422,7 +1422,7 @@ This story shows how a test can give false results. The model changed while the 
 > [!WARNING]
 > Fix the model version before you measure anything. If it can change by itself, your results may not compare.
 
-> **Production war story: the model that changed during the test.** A team ran a four-week test with a model deployment set to move to the latest version automatically. In week three the provider released a new version. Pass rates on the team's golden tasks moved by several points. Nobody noticed until the analysis showed two groups of results with a clear break between them. Three weeks of data had to be split and partly run again. **The lesson:** fix versions before you measure anything. Write the exact deployment in every result row. Treat a model upgrade as a change that needs its own test.
+> **Production war story: the model that changed during the test.** A team ran a four-week test. The model deployment was set to move to the latest version automatically. In week three the provider released a new version. Pass rates on the team's golden tasks moved by several points. Nobody noticed until the analysis showed two groups of results with a clear break between them. The team had to split three weeks of data and run part of it again. **The lesson:** fix versions before you measure anything. Write the exact deployment in every result row. Treat a model upgrade as a change that needs its own test.
 
 > **Production war story: "it's in Foundry, so it's in Azure".** A product team chose the newest model in the Foundry list for a prototype. They thought that anything deployed through their Azure subscription stayed in Azure. The model's label was "hosted on Anthropic infrastructure". The data review of the prototype found this before any real data was sent, but only because one reviewer opened the model's information page. **The lesson:** the hosting label is per model and per deployment. Put it in your data path diagram. Check it in Gate 1, and check it again when someone adds a deployment. Consider an Azure Policy that limits which models can be deployed in regulated subscriptions (check the built-in policy definitions).
 
@@ -1462,7 +1462,7 @@ There is no official integration, so run the command line tool headless:
 Use the Azure DevOps MCP Server for tasks. More in [Tier 2](#agentic-interview-tier2).
 
 **Q: What is MCP, and why does it matter when choosing a stack?**
-The Model Context Protocol is an open standard based on JSON-RPC (spec 2025-11-25, now under the Agentic AI Foundation). It connects agents to tools and data over stdio or Streamable HTTP, with OAuth 2.1 for remote servers. So your agent's connections (GitHub, Azure DevOps, Azure) are not tied to one tool. You can also control them in one place, for example with managed settings or APIM. More in [Tier 1](#agentic-interview-tier1).
+The Model Context Protocol is an open standard based on JSON-RPC (spec 2025-11-25, now under the Agentic AI Foundation). It connects agents to tools and data over stdio or Streamable HTTP. Remote servers use OAuth 2.1. So your agent's connections (GitHub, Azure DevOps, Azure) are not tied to one tool. You can also control them in one place, for example with managed settings or APIM. More in [Tier 1](#agentic-interview-tier1).
 
 ## Check your understanding
 

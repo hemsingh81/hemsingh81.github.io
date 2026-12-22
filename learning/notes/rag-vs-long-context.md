@@ -1009,7 +1009,7 @@ This section says when to use each option and when not to. Read the "do not" lin
 - **Do not decide from a model company's test scores or newsletter.** Their context lengths and ranking scores are not your task. Run your golden set.
 - **Do not treat "RAG" as only one design.** Simple RAG (Nilesh's first version) loses to long context on some questions. The fair comparison is *good* RAG (hybrid search, reranking, metadata, chunking that keeps clauses whole) against the other options. [Chapters 4](#rag-ingestion) to [8](#rag-agentic-graphrag) build that.
 
-> **Mini-challenge:** find the bad pattern in each idea. (1) "Send each tenant's 30 newest documents with every question. It's simpler than search." (2) "Fine-tune on last year's support tickets so the bot knows the common fixes." (3) "Build a loading pipeline and an index for our 12-page starter guide, which is the same for every customer."
+> **Mini-challenge:** find the bad pattern in each idea. (1) "Send each tenant's 30 newest documents with every question. It's simpler than search." (2) "Fine-tune on last year's support tickets so the bot knows the common fixes." (3) "We have a 12-page starter guide, the same for every customer. Build a loading pipeline and an index for it."
 
 <details><summary>Answer</summary>
 
@@ -1439,7 +1439,7 @@ Decide for each feature against an agreed target. Then keep the set as the regre
 
 <details><summary>Answer</summary>
 
-There are four. They are freshness (every change needs a training run), citations (weights have no provenance), access control (one set of weights serves every caller) and GDPR erasure (removing a person's data means retraining).
+There are four. They are freshness (every change needs a training run), citations (weights have no provenance) and access control (one set of weights serves every caller). The fourth is GDPR erasure (removing a person's data means retraining).
 
 </details>
 

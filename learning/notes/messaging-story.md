@@ -328,7 +328,7 @@ Someone asks, "Which broker should we use?" Do not start with the feature table.
 1. **Do several teams need the same message, at different times, and need to read old messages again?** Yes → question 2. No → question 4.
 2. **Is your steady peak above about 50,000 messages a second?** Yes → **Kafka** (or Event Hubs). No, but replay still matters → question 3.
 3. **Do you use only Azure and want no brokers to run yourself?** Yes → **Service Bus**, plus **Event Hubs** if you need replay. No → **Kafka**.
-4. **Do you need per-message scheduling, per-message TTL, priority, or routing rules that change without a new release?** Yes → **Service Bus** on Azure (scheduling, TTL, sessions), **RabbitMQ** off Azure. No → question 5.
+4. **Do you need per-message scheduling, per-message TTL, priority, or routing rules that change without a new release?** Yes → **Service Bus** on Azure (scheduling, TTL, sessions). Off Azure, use **RabbitMQ**. No → question 5.
 5. **Must a small operations team be able to run it?** Yes, on Azure → **Service Bus**. Yes, not on Azure → **RabbitMQ**. No → **RabbitMQ**.
 
 The same questions as a decision tree (a chart you follow from top to bottom):

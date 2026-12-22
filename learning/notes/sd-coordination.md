@@ -380,7 +380,7 @@ Before you use a distributed lock, ask whether you can design the problem away:
 
 - **Idempotency.** Give the action a natural key and let the database reject duplicates. A unique constraint (a database rule) on `(CreatorId, PayoutWeek)` would have made Wednesday's double payout impossible, with any number of leaders. (See [Services Ch 5](#services-resilience).)
 - **Optimistic concurrency** (assume nobody else will change it, then check). Read a version (an ETag or `rowversion`). Then write "only if the version is still what I read". If someone else changed it first, read again and retry. No lock is held while you work.
-- **A single writer per key.** Send all work for one creator to one consumer (reader), using a Service Bus session or a Kafka partition key (see [Messaging Ch 2](#messaging-delivery)). If only one process ever touches creator 42, there is nothing to lock.
+- **A single writer per key.** Send all work for one creator to one consumer (reader). Use a Service Bus session or a Kafka partition key (see [Messaging Ch 2](#messaging-delivery)). If only one process ever touches creator 42, there is nothing to lock.
 - **Let the database lock.** A transaction plus a unique constraint, or an application lock inside one database, gives you agreement that you already pay for.
 
 > **Aha!** A distributed lock asks "who is allowed to act?" Idempotency and fencing ask "is this action still valid?" The storage can really answer only the second question.
@@ -489,7 +489,7 @@ Any two majorities of the same committee share at least one member. So two decis
 
 **The important number:** to survive **f** failures you need **2f + 1** members. Three nodes survive one failure, and five survive two. Four nodes still survive only one (a majority of four is three). That is why consensus groups have an odd number of members.
 
-**A worked example (illustrative):** a five-node etcd cluster (etcd is a small shared data store) is spread over three availability zones (separate data centres) as 2, 2 and 1.
+**A worked example (illustrative):** a five-node etcd cluster is spread over three availability zones (separate data centres) as 2, 2 and 1. (etcd is a small shared data store.)
 
 - Zone 1 fails. Three nodes remain. That is a majority, so writes continue after a short election.
 - One more node fails. Two of five remain. Writes **stop**, to avoid two logs that disagree.
@@ -581,7 +581,7 @@ Paxos (Leslie Lamport, published in 1998, explained more simply in *Paxos Made S
 
 Paxos is complex in practice. Basic Paxos fits on one page. Making it a real production system is known to be very hard: leader changes, changes of members, making the log smaller and disk failures. Google's paper *Paxos Made Live* describes the engineering work behind its Chubby lock service. That is why Raft became popular.
 
-> **Watch out!** You will almost certainly never write Raft or Paxos yourself. You will **use** systems built on them. An architect needs to know what those systems promise, how many failures they survive, and how much delay they add (every committed write needs a round trip to a majority).
+> **Watch out!** You will almost certainly never write Raft or Paxos yourself. You will **use** systems built on them. An architect needs to know what those systems promise and how many failures they survive. You also need to know how much delay they add (every committed write needs a round trip to a majority).
 
 > **Boundary check:** consensus promises that nodes agree on the log. It does not promise that your application acts only **once** on what it reads. Actions done after a commit still need idempotency. Also, Raft and Paxos handle crashes, not liars. A node that sends wrong data on purpose needs Byzantine fault tolerance, a different and more expensive family of methods.
 
@@ -1252,7 +1252,9 @@ SELECT CAST(@first AS bigint) AS FirstId;   -- hand out FirstId ... FirstId + 99
 
 Gaps are normal here. With `CACHE 1000`, an unexpected database restart can skip up to 1,000 values. An app instance that stops also wastes the rest of its block. Never use these IDs where an auditor expects numbers with no gaps, such as invoice numbers in some countries.
 
-> **Boundary check:** geo-replication (copying to another region) is asynchronous. So after a forced failover, the sequence on the second database may be **behind** the blocks the old primary already gave out, and it can give them out again. After any forced failover, move the sequence past the highest ID really stored (`ALTER SEQUENCE … RESTART WITH`) before you accept writes.
+> **Boundary check:** geo-replication (copying to another region) is asynchronous. So after a forced failover, the sequence on the second database may be **behind**. It may be behind the blocks the old primary already gave out, and it can give them out again.
+
+> After any forced failover, move the sequence past the highest ID really stored (`ALTER SEQUENCE … RESTART WITH`) before you accept writes.
 
 ### Logical clocks in C#
 
@@ -1362,7 +1364,7 @@ This story shows how a wrong clock can break the order of messages.
 > - The first woke up and **released the lock**. It used a plain `DEL`, not "delete if the token is mine". So it released the second worker's lock, and a third worker started.
 > - The result was three rebuilds, a jump in Redis memory and a slow evening.
 >
-> Fix: check the token on release (as in the code above), read the follower list in small parts and not all at once, and treat the rebuild as an efficiency lock that is safe to run twice.
+> Fix: check the token on release (as in the code above). Read the follower list in small parts and not all at once. Treat the rebuild as an efficiency lock that is safe to run twice.
 
 > **Production war story: the order numbers that gave away sales.** PulseStream's first order numbers were in sequence. A sneaker reselling forum noticed. They placed one small order at the start and one at the end, and posted live estimates of how many pairs each Drop sold, minute by minute. A bot also tried `/orders/1` and upwards. Permission checks held, so no customer data leaked. But the business data did. Fix: random public order codes. The Snowflake ID is kept internal.
 
@@ -1464,4 +1466,9 @@ A unique constraint on `(CreatorId, PayoutWeek)` in the payout ledger. The secon
 - IETF RFC 9562, "Universally Unique IDentifiers (UUIDs)" (2024), which defines UUIDv7.
 - Cloudflare blog, "How and why the leap second affected Cloudflare DNS" (2017).
 - Alex Xu, *System Design Interview*, volume 1: "Design a unique ID generator in distributed systems".
-- Microsoft Learn: "Lease Blob" (Azure Storage REST API) and "Leader Election pattern" (Azure Architecture Center); `sp_getapplock` and `sp_sequence_get_range` (Transact-SQL reference); "Optimistic concurrency control" in Azure Cosmos DB; "Durable entities" and orchestration instance management in Durable Functions; "Message sessions" in Azure Service Bus; Azure Managed Redis overview.
+- Microsoft Learn:
+  "Lease Blob" (Azure Storage REST API) and "Leader Election pattern" (Azure Architecture Center);
+  `sp_getapplock` and `sp_sequence_get_range` (Transact-SQL reference);
+  "Optimistic concurrency control" in Azure Cosmos DB;
+  "Durable entities" and orchestration instance management in Durable Functions;
+  "Message sessions" in Azure Service Bus; Azure Managed Redis overview.

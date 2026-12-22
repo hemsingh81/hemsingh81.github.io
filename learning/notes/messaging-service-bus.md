@@ -411,7 +411,7 @@ Sessions give two benefits and have one big cost:
 
 - **Benefit 1: session state.** The broker keeps a small piece of data for each session. Store the saga progress there ("payment captured, waiting for stock"). Then a restarted worker continues and does not start again from the beginning.
 - **Benefit 2: deferral works well.** If `StockReserved` arrives before `PaymentCaptured`, defer it. Get it when the payment message arrives.
-- **The cost: the number of active sessions limits parallel work.** If only 8 orders are in progress, at most 8 workers can do anything, however many pods you run.
+- **The cost: the number of active sessions limits parallel work.** Say only 8 orders are in progress. Then at most 8 workers can do anything, however many pods you run.
 
 > **Maximum useful parallelism = min(active sessions, pods × MaxConcurrentSessions)**
 
@@ -609,7 +609,7 @@ You run no brokers yourself. You get Entra ID (Azure sign-in service) for securi
 **Service Bus is the worse choice when:**
 
 - **You need replay.** This alone rules it out. No setting can fix it.
-- **The load is very high.** Tens of thousands of events per second, each copied into many subscriptions, cost a lot on Service Bus, and it slows you down (throttles). Event Hubs and Kafka are built and priced for this. QuickCart moves its clickstream (records of user clicks) in [Chapter 5](#messaging-kafka).
+- **The load is very high.** Think of tens of thousands of events per second, each copied into many subscriptions. This costs a lot on Service Bus, and it slows you down (throttles). Event Hubs and Kafka are built and priced for this. QuickCart moves its clickstream (records of user clicks) in [Chapter 5](#messaging-kafka).
 - **You must run outside Azure** or on-premises.
 - **You need the lowest possible latency (delay).** A managed service with more layers adds tens of milliseconds. This rarely matters, but it is real.
 - **You need to look inside the broker during an incident.** You cannot: no logs, no shell. You have only the metrics and diagnostics that you turned on before.
@@ -706,7 +706,7 @@ flowchart TB
 **Special cases:**
 
 - **Changing tiers works in one direction.** You can move a Standard namespace to Premium in place. There is no supported way back down (check the current migration docs). If you can afford it, run development and testing on the same tier as production.
-- **Messaging units belong to one namespace.** If you put orders and notifications in two namespaces, each has its own capacity, and a problem in one does not hit the other. But you pay for two.
+- **Messaging units belong to one namespace.** You may put orders and notifications in two namespaces. Then each has its own capacity, and a problem in one does not hit the other. But you pay for two.
 
 ### 2. Topology as code: Bicep for the namespace, entities, rules and roles
 
@@ -1679,7 +1679,7 @@ Going to 8 MUs took about 90 seconds and fixed it. **Lesson:** alert on namespac
 Use this section to practise. Read each question, try your own answer, then compare.
 
 **Q: What's the difference between PeekLock and ReceiveAndDelete, and which do you use?**
-PeekLock locks the message and deletes it only when you complete it, which gives at-least-once delivery. ReceiveAndDelete deletes at delivery, which gives at-most-once: a crash loses the message with no record. Use PeekLock for anything that matters, and make consumers idempotent. More in the [foundational bank](#messaging-interview-foundational).
+PeekLock locks the message and deletes it only when you complete it. This gives at-least-once delivery. ReceiveAndDelete deletes at delivery, which gives at-most-once: a crash loses the message with no record. Use PeekLock for anything that matters, and make consumers idempotent. More in the [foundational bank](#messaging-interview-foundational).
 
 **Q: Customers are receiving duplicate emails, and there are no errors in the logs. What do you check first?**
 Lock expiry. Compare the handler time with the lock duration. Check `PrefetchCount` (prefetched messages are already locked). Confirm that auto lock renewal is set for the worst case. Look at the spread of `DeliveryCount` values. Then make the side effect (the email) idempotent. More in the [production bank](#messaging-interview-production).
@@ -1772,7 +1772,7 @@ Next: [Chapter 5 · Kafka and Event Hubs](#messaging-kafka). There QuickCart nee
 
 ## Sources
 
-- Microsoft Learn: *Azure Service Bus messaging overview*; *Service Bus queues, topics, and subscriptions*; *Message transfers, locks, and settlement*; *Message sessions*; *Message deferral*; *Scheduled messages*; *Message expiration (time to live)*; *Duplicate detection*; *Topic filters and actions*; *Chaining Service Bus entities with autoforwarding*; *Overview of Service Bus transaction processing*; *Large messages support in Premium*; *Service Bus Premium and Standard messaging tiers*; *Partitioned namespaces*; *Azure Service Bus Geo-Disaster Recovery*; *Azure Service Bus Geo-Replication*; *Authenticate a managed identity with Microsoft Entra ID to access Service Bus*; *Azure Service Bus metrics in Azure Monitor*; *Overview of the Service Bus emulator*; *Best practices for performance improvements using Service Bus messaging*.
+- Microsoft Learn: *Azure Service Bus messaging overview*; *Service Bus queues, topics, and subscriptions*; *Message transfers, locks, and settlement*. Also *Message sessions*; *Message deferral*; *Scheduled messages*; *Message expiration (time to live)*; *Duplicate detection*. Also *Topic filters and actions*; *Chaining Service Bus entities with autoforwarding*; *Overview of Service Bus transaction processing*. Also *Large messages support in Premium*; *Service Bus Premium and Standard messaging tiers*; *Partitioned namespaces*. Also *Azure Service Bus Geo-Disaster Recovery*; *Azure Service Bus Geo-Replication*. Also *Authenticate a managed identity with Microsoft Entra ID to access Service Bus*. Also *Azure Service Bus metrics in Azure Monitor*; *Overview of the Service Bus emulator*. Also *Best practices for performance improvements using Service Bus messaging*.
 - Azure SDK for .NET: `Azure.Messaging.ServiceBus` client library documentation (`ServiceBusProcessor`, `ServiceBusSessionProcessor`, `ServiceBusAdministrationClient`).
 - Azure Architecture Center: *Claim-Check pattern*; *Competing Consumers pattern*; *Sequential Convoy pattern*.
 - Gregor Hohpe and Bobby Woolf, *Enterprise Integration Patterns*: Dead Letter Channel, Claim Check, Message Filter, Content-Based Router.

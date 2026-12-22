@@ -87,7 +87,7 @@ No fan is refunded twice, but only because finance was careful, not because the 
 
 By month 12, that app runs on three instances (copies). One morning, finance sees **three** identical payout instructions for every venue. They stop them before any money moves. Nobody did anything wrong. The timer just ran in every copy of the app, exactly as written.
 
-Ujwala Sabnis, the CEO, says it clearly in the Monday review: "Our ticket workers are sized for drawing pictures, our payouts run three times, and our refunds need someone's laptop to stay awake."
+Ujwala Sabnis, the CEO, says it clearly in the Monday review. "Our ticket workers are sized for drawing pictures, our payouts run three times, and our refunds need someone's laptop to stay awake."
 
 Pournima Lele, the junior developer, asks the simple question: "Why not just add a bigger server for PDFs, and a separate small server for the payouts?"
 
@@ -346,7 +346,7 @@ There are four simple ways to reduce it:
 
 - **Keep instances ready.** Flex Consumption lets you keep a number of **always-ready instances** for chosen functions. This is the lamp left on near the entrance. You pay for them even when idle, so keep the number small.
 - **Start light.** Keep the deployment package small and avoid heavy work at start-up. Create clients (Service Bus, Cosmos DB, HTTP) **once**, then reuse them.
-- **Choose the right job.** Put very busy, speed-sensitive services like checkout on Container Apps with a minimum number of replicas, not on a function that may be cold.
+- **Choose the right job.** Put very busy, speed-sensitive services like checkout on Container Apps with a minimum number of replicas. Do not put them on a function that may be cold.
 - **Warm up before a known rush.** Before a big drop, Rajendra raises the always-ready count for the functions that fans depend on. He lowers it afterwards.
 
 > **Watch out!** "Scale to zero" and "always fast" work against each other. Every always-ready instance makes the first request faster and the bill bigger. Decide for each function, not for the whole app.
@@ -368,7 +368,7 @@ One always-ready instance for the HTTP group keeps `payments-api` away from the 
 2. The Functions host makes sure that **only one instance** runs a timer at a time. It uses a lock (a lease) in the app's storage account. However many instances the app has, the payout runs once.
 3. The function reads yesterday's completed orders from `sqldb-booking`, totals them per venue and writes a payout file to storage.
 4. It asks `payments-api` to send one payout instruction for each venue to the card payment partner. The **venue ID plus the date** is the idempotency key, so a retry can never pay twice.
-5. If the function app was down at 02:00, the timer sees the missed run when it starts again, and runs it once (check the current docs for the exact behaviour).
+5. The function app may be down at 02:00. Then the timer sees the missed run when it starts again, and runs it once (check the current docs for the exact behaviour).
 
 ```csharp
 // NightlyVenuePayouts.cs: runs once a night, however many instances exist.
@@ -979,7 +979,7 @@ These links are optional. They give you more detail when you need it.
 - [Cold starts, pre-warming and graceful scale-in](#messaging-dapr-keda/h-cold-starts-pre-warming-and-graceful-scale-in): how scale to zero behaves for message readers.
 - [Container Apps: KEDA scale rules and a warm minimum](#sd-scaling/h-container-apps-keda-scale-rules-and-a-warm-minimum): KEDA rules and minimum replicas, from the System Design track.
 - [Step 7: the checkout saga with Durable Functions](#services-resilience/h-step-7-the-checkout-saga-with-durable-functions): a longer Durable Functions workflow with undo steps.
-- Next in this track: [Chapter 5 · CQRS](#arch-cqrs), where the event page's 50,000 views a minute get their own read model (a copy of data made for reading).
+- Next in this track is [Chapter 5 · CQRS](#arch-cqrs). There the event page's 50,000 views a minute get their own read model (a copy of data made for reading).
 
 ## Next steps
 

@@ -1748,7 +1748,7 @@ These are quick questions with one-line answers. Use them to warm up before an i
 - Claude Developer Platform documentation, https://platform.claude.com/docs: models overview, pricing, context windows, tool use, prompt caching, Claude Agent SDK.
 - Model Context Protocol specification, version 2025-11-25, https://modelcontextprotocol.io: architecture, transports, authorization, security best practices.
 - IETF: RFC 9728 (OAuth 2.0 Protected Resource Metadata), RFC 8707 (Resource Indicators for OAuth 2.0), RFC 7636 (PKCE) and the OAuth 2.1 draft, https://datatracker.ietf.org.
-- Microsoft Learn, https://learn.microsoft.com: Claude models in Microsoft Foundry, Azure API Management AI gateway and MCP server support, Azure DevOps MCP Server, Microsoft Entra ID on-behalf-of flow, Azure Container Apps dynamic sessions.
+- Microsoft Learn, https://learn.microsoft.com. Topics: Claude models in Microsoft Foundry, and Azure API Management AI gateway and MCP server support. Also Azure DevOps MCP Server, Microsoft Entra ID on-behalf-of flow and Azure Container Apps dynamic sessions.
 - OWASP Top 10 for LLM Applications, https://genai.owasp.org: LLM01 Prompt Injection, LLM03 Supply Chain, LLM06 Excessive Agency.
 - Simon Willison, "The lethal trifecta for AI agents" (2025), https://simonwillison.net.
 - Git documentation for `git worktree`, https://git-scm.com/docs/git-worktree.

@@ -990,7 +990,7 @@ The team is small and the boundaries are guesses. Every service would add a pipe
 
 </details>
 
-> 🔗 **Deep dive:** [Services Ch 2 · Step 6: know when NOT to use microservices](#services-breaking-monolith/h-step-6-know-when-not-to-use-microservices) and [Services Ch 2 · The distributed monolith: the worst of both worlds](#services-breaking-monolith/h-the-distributed-monolith-the-worst-of-both-worlds) explain more about when not to split.
+> 🔗 **Deep dive:** to learn more about when not to split, see [Services Ch 2 · Step 6: know when NOT to use microservices](#services-breaking-monolith/h-step-6-know-when-not-to-use-microservices). Also see [Services Ch 2 · The distributed monolith: the worst of both worlds](#services-breaking-monolith/h-the-distributed-monolith-the-worst-of-both-worlds).
 
 ## Common mistakes
 

@@ -579,7 +579,7 @@ You can keep vectors in several Azure services. This section helps you pick one.
 
 > **Aha!** See the pattern. **Azure AI Search is a search engine that stores data. The others are databases that can search.** If search quality, ranking, captions and connectors matter most, choose the search engine. If vectors next to your live data and transactions matter most, choose the database.
 
-> **Boundary check:** "use the database you already run" stops being right in three cases: search is so heavy that it slows the transactions; you need connectors to many sources; or ranking quality is your product. A busy help-centre search on the orders database can slow checkout at the busiest hour.
+> **Boundary check:** "use the database you already run" stops being right in three cases. First, search is so heavy that it slows the transactions. Second, you need connectors to many sources. Third, ranking quality is your product. A busy help-centre search on the orders database can slow checkout at the busiest hour.
 
 > **Mini-challenge:** AirPure wants "similar past tickets" for Sameer. The tickets are in Cosmos DB for NoSQL. They must be deleted within days when a customer asks. Where do the vectors go?
 
@@ -645,7 +645,7 @@ You have seen it all over this page and in [Chapter 3](#azure-rag-search). It is
 - indexers that pull from Blob Storage, SQL, Cosmos DB, OneLake and more;
 - **Foundry IQ** knowledge bases for agents.
 
-**Pick it when:** the main job is "find the right content", your documents come from many sources, or you want the best ranking with the least code of your own.
+**Pick it when:** the main job is "find the right content" and your documents come from many sources. Or pick it when you want the best ranking with the least code of your own.
 
 > **Boundary check:** it is a **copy**. Indexers update it on a schedule, so it is always a little behind the source. For deletes, you need deletion detection or your own clean-up.
 
@@ -776,7 +776,7 @@ merged = rrf(vector_ids, fulltext_ids)
 | `<->` | Euclidean (L2) distance | `vector_l2_ops` |
 | `<#>` | Negative inner product | `vector_ip_ops` |
 
-**Pick it when:** your data is in related tables, you need joins ("chunks for products this customer owns"), and you want to run one known database, not two services.
+**Pick it when:** your data is in related tables and you need joins ("chunks for products this customer owns"). You also want to run one known database, not two services.
 
 > **Boundary check:** an approximate index here also loses some recall for speed. The filter warning from "pre vs post" also applies. With `WHERE product = 'AirPure 300'` on a large table, check that you still get five rows. The `azure_ai` extension makes calls from SQL easy. That also makes it easy to put a slow model call inside a transaction. Keep embedding out of the busy request path.
 
@@ -804,7 +804,7 @@ WHERE Product = N'AirPure 300'
 ORDER BY Distance;     -- exact search; use the vector index for large tables
 ```
 
-**Pick it when:** SQL Server or Azure SQL holds your main data, your team writes T-SQL and C#, and you want the same security, backup and rules for vectors as for the rest of your data.
+**Pick it when:** SQL Server or Azure SQL holds your main data and your team writes T-SQL and C#. You also want the same security, backup and rules for vectors as for the rest of your data.
 
 > **Boundary check:** the sample query is **exact**. It calculates the distance to every row that passes the `WHERE`. That is fine for thousands of chunks per product, but at millions it reads everything. Move to the vector index when the table grows, and measure recall again when you do.
 

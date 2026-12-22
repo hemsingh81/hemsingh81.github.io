@@ -30,7 +30,7 @@ All of it runs on Microsoft Azure. It uses the security, identity and governance
 
 We build **one real product** together, chapter by chapter. We start with a single prompt and end with a production system.
 
-> **Related tracks:** [RAG and LLM Applications: The DocuMind AI story and cross-link map](#rag-story); [LLMOps and AI Evaluation: The FinPulse AI story and cross-link map](#llmops-story); [Azure Services Field Guide: Ch 8 · AI and data analytics services](#azs-ai-data).
+> **Related tracks:** Read [RAG and LLM Applications: The DocuMind AI story and cross-link map](#rag-story). Read [LLMOps and AI Evaluation: The FinPulse AI story and cross-link map](#llmops-story). Also read [Azure Services Field Guide: Ch 8 · AI and data analytics services](#azs-ai-data).
 
 ## Words you need
 
@@ -510,7 +510,7 @@ Use one place for settings, one for prompt rules and one for each check. If a ru
 ### Part 2: Five more, for search, agents and chat
 
 **11. Who the user is comes from the session, never from the model.**
-Security filters on Azure AI Search, and the limits of every tool, are set **in your code**. They come from the user's Entra ID identity. Never let the model decide whose data it may read. ([Ch 3](#azure-rag-search), [Ch 4](#azure-agents))
+You set the security filters on Azure AI Search, and the limits of every tool, **in your code**. They come from the user's Entra ID identity. Never let the model decide whose data it may read. ([Ch 3](#azure-rag-search), [Ch 4](#azure-agents))
 
 **12. The model proposes, a person approves, code acts.**
 No action started by AI (a refund, an email, a replacement order) goes out without a person's click. The agent writes a draft. Sameer approves it. Your code does it. ([Ch 4](#azure-agents))

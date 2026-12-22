@@ -19,7 +19,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is part 2 of the Enterprise Architecture interview bank: **Q19–Q40**. Tier 1 asked: "do you understand what EA is for, and how to govern without living in an ivory tower (far from real work)?" Tier 2 asks a harder question: **can you connect architecture to money, buying decisions and risk?** Principal and enterprise architect interviews are usually won or lost here.
+This is part 2 of the Enterprise Architecture interview bank: **Q19–Q40**. Tier 1 asked: "do you understand what EA is for?" It also asked how to govern without living in an ivory tower (far from real work).
+
+Tier 2 asks a harder question: **can you connect architecture to money, buying decisions and risk?** Principal and enterprise architect interviews are usually won or lost here.
 
 This is where engineers can no longer answer, and senior leaders start to listen.
 
@@ -124,7 +126,7 @@ In an interview, name them in general terms. Check the current framework pages b
 
 **Interviewer / CTO follow-up:** *Kamini wants 20% off the bill in a quarter. Is that realistic?*
 
-**Answer:** Perhaps, but say how. In a system that grew fast, quick wins often find real savings: unused resources, oversized non-production, disks not attached to anything, log storage, and commitments for the steady base load.
+**Answer:** Perhaps, but say how. In a system that grew fast, quick wins often find real savings. Look at unused resources, oversized non-production and disks not attached to anything. Also look at log storage and commitments for the steady base load.
 
 But promise a **range** only after two weeks of looking, not before. And link the saving to the growth story: "cost per transaction down", not only "bill down", because the bill should rise if the business grows.
 
@@ -132,7 +134,7 @@ But promise a **range** only after two weeks of looking, not before. And link th
 
 **Answer:** Either can work if both support it. At NexaCorp, Vandana reports into engineering (Sushant) with a "dotted line" (a second, weaker link) to Kamini, because engineering controls the things that change cost. Both attend the monthly review. If FinOps belongs only to the CFO, engineers see it as policing.
 
-> 🔗 **Deep dive:** for how FinOps works day to day at the level of one service, see [Services · Interview, principal · Q56 · cost per order and the FinOps operating model](#services-interview-principal/h-q56-what-s-swiftbite-s-cost-per-order-and-how-would-you-set-up-a-finops-operating-model).
+> 🔗 **Deep dive:** to see how FinOps works day to day at the level of one service, read [Services · Interview, principal · Q56 · cost per order and the FinOps operating model](#services-interview-principal/h-q56-what-s-swiftbite-s-cost-per-order-and-how-would-you-set-up-a-finops-operating-model).
 
 ---
 
@@ -155,7 +157,7 @@ The total bill told Kamini nothing useful. Unit costs did:
 | Quote and buy | Cost per quote | Shows the pricing computing and partner traffic | Rising fast |
 | Whole platform | Cloud cost as a % of revenue | The number for the board | Up from 6% to 9% |
 
-The formula is simple. The hard part is the **top number** (the cost). You need the cost assigned to the capability (with tags and rules for shared costs) and the unit count from the business (from the payments ledger or the data platform).
+The formula is simple. The hard part is the **top number** (the cost). You need the cost assigned to the capability, with tags and rules for shared costs. You also need the unit count from the business (from the payments ledger or the data platform).
 
 ```mermaid
 flowchart TB
@@ -173,7 +175,7 @@ When you charted cost per quote, it explained much of the bill shock. A partner'
 
 This cut cost per quote by more than half (illustrative), with no infrastructure change. No reservation would have found that.
 
-> 🔗 **Deep dive:** the same idea at service level, cost per order, is in [Services · Ch 11 · FinOps: cost per order is the number that matters](#services-scale/h-10-finops-cost-per-order-is-the-number-that-matters). For the formula for cost per request in AI features, see [Azure AI · The universal cost formula](#azure-tokens-cost/h-part-4-the-universal-cost-formula).
+> 🔗 **Deep dive:** for the same idea at service level, cost per order, see [Services · Ch 11 · FinOps: cost per order is the number that matters](#services-scale/h-10-finops-cost-per-order-is-the-number-that-matters). For the formula for cost per request in AI features, see [Azure AI · The universal cost formula](#azure-tokens-cost/h-part-4-the-universal-cost-formula).
 
 **What great candidates add:**
 - Choose units the business **already reports**, so you do not need to sell a new measure.
@@ -250,7 +252,9 @@ flowchart TB
   CM --> RULE --> HUB
 ```
 
-Shared costs cannot be tagged to one owner. Examples are the hub network, the Log Analytics workspace (log store) and AKS clusters (Kubernetes) used by several teams. You would divide them by a **written rule**: by use where you can measure it (log GB stored per team, CPU requested per namespace, a team's area in the cluster), and by a fixed share where you cannot.
+Shared costs cannot be tagged to one owner. Examples are the hub network, the Log Analytics workspace (log store) and AKS clusters (Kubernetes) used by several teams. You would divide them by a **written rule**.
+
+Divide by use where you can measure it (log GB stored per team, CPU requested per namespace, a team's area in the cluster). Divide by a fixed share where you cannot.
 
 Cost Management's cost allocation rules can move shared subscription or resource group costs to others. Check the current docs for which billing account types support this.
 
@@ -322,7 +326,7 @@ Nitin is judged on unit cost, not total cost. More use is a success, not a probl
 
 **Interviewer / CTO follow-up:** *What does a good weekly showback message look like?*
 
-**Answer:** Five lines: this week's cost and trend; unit cost and trend; the biggest change and its cause; one suggestion with an estimated saving; and a link to the dashboard. Send it to the team lead, not to a mailing list.
+**Answer:** Five lines. Give this week's cost and trend, then unit cost and trend. Give the biggest change and its cause, then one suggestion with an estimated saving. End with a link to the dashboard. Send it to the team lead, not to a mailing list.
 
 ---
 
@@ -460,7 +464,7 @@ Two things to say clearly in an interview:
 
 **Interviewer / CTO follow-up:** *An engineer argues that optimising cost slows feature work. How do you answer?*
 
-**Answer:** I agree that it can, then I make it cheap: cost on the team's dashboard, Advisor findings as items in the work list, and paved-road defaults that are already efficient (autoscale on, sensible log levels, lifecycle rules). Most savings should come from good defaults, not from big special efforts.
+**Answer:** I agree that it can, then I make it cheap. Put cost on the team's dashboard and Advisor findings in the work list. Give paved-road defaults that are already efficient (autoscale on, sensible log levels, lifecycle rules). Most savings should come from good defaults, not from big special efforts.
 
 **Interviewer / CTO follow-up:** *Which lever would you pull first at NexaCorp, and why?*
 
@@ -872,7 +876,7 @@ How it is governed: the radar group is three architects plus four senior enginee
 
 Items on **Hold** get a way to move off them and, where it makes sense, a decision in the portfolio review (Q32). The paved road links to the radar: Adopt items have templates.
 
-> 🔗 **Deep dive:** for bringing five front-end frameworks together without rewriting everything at once, see [React · Ch 17 · Architecture at scale and migrations](#react-architecture/h-how-it-works-in-plain-english) and [Angular · Ch 15 · Monorepos and micro-frontends](#ng-micro-frontends/h-how-it-works-in-plain-english).
+> 🔗 **Deep dive:** to learn how to bring five front-end frameworks together without rewriting everything at once, see [React · Ch 17 · Architecture at scale and migrations](#react-architecture/h-how-it-works-in-plain-english) and [Angular · Ch 15 · Monorepos and micro-frontends](#ng-micro-frontends/h-how-it-works-in-plain-english).
 
 **What great candidates add:**
 - **Hold means "don't start new things with it".** It does not mean "rewrite everything by Friday". Existing systems move as the portfolio plan says.
@@ -939,7 +943,9 @@ Each step quietly applies a company decision:
 
 The platform is treated as a **product**: it has a roadmap, users (the 22 teams), measures of use and satisfaction surveys. Using it is **optional but clearly better**. Teams can leave the road. Then they own everything the road would have given them, including passing the policy checks.
 
-> 🔗 **Deep dive:** for setting up a platform team and golden paths, see [Services · Interview, principal · Q50 · platform team and golden paths](#services-interview-principal/h-q50-how-would-you-set-up-a-platform-team-and-golden-paths-for-40-engineers). There is a golden path for messaging in [Messaging · Interview, principal · Q52](#messaging-interview-principal/h-q52-you-re-the-platform-architect-design-the-golden-path-for-messaging-across-40-teams), and a paved road for AI tools in [Agentic SDLC · Ch 9 · The paved road](#agentic-enterprise/h-the-paved-road).
+> 🔗 **Deep dive:** for setting up a platform team and golden paths, see [Services · Interview, principal · Q50 · platform team and golden paths](#services-interview-principal/h-q50-how-would-you-set-up-a-platform-team-and-golden-paths-for-40-engineers).
+>
+> There is a golden path for messaging in [Messaging · Interview, principal · Q52](#messaging-interview-principal/h-q52-you-re-the-platform-architect-design-the-golden-path-for-messaging-across-40-teams). There is a paved road for AI tools in [Agentic SDLC · Ch 9 · The paved road](#agentic-enterprise/h-the-paved-road).
 
 **What great candidates add:**
 - Measure **adoption** (share of services on the road) and **time to first deploy** (first release) for a new service. NexaCorp's target: a new service in production in less than a day.
@@ -967,7 +973,7 @@ The platform is treated as a **product**: it has a roadmap, users (the 22 teams)
 
 > **The idea:** Score each application on two things: worth to the business and technical health. The pair suggests what to do.
 
-**Short answer:** (To rationalise means to decide what to keep, improve, move or remove.) List the applications, link each to capabilities, then score each on **business value** and **technical fitness** (technical health). The **TIME** model (made popular by Gartner) puts each in one of four actions:
+**Short answer:** (To rationalise means to decide what to keep, improve, move or remove.) List the applications and link each to capabilities. Then score each on **business value** and **technical fitness** (technical health). The **TIME** model (made popular by Gartner) puts each in one of four actions:
 
 - **Tolerate** (good technical fitness, lower business value): leave it alone.
 - **Invest** (high on both): improve it.
@@ -1181,13 +1187,13 @@ How it runs in a large company:
 
 **Interviewer / CTO follow-up:** *Halfway through, run costs are higher than before. Kamini wants to stop. What do you say?*
 
-**Answer:** We predicted this. I show her the forecast line in the business case. Then I show what has already been switched off, the cost line when wave 3 is complete, and what stopping now would cost: two systems with no end date.
+**Answer:** We predicted this. I show her the forecast line in the business case. Then I show what has already been switched off, and the cost line when wave 3 is complete. I also show what stopping now would cost: two systems with no end date.
 
 I offer a decision point: if wave 2 is not delivered by the agreed quarter, the board can stop. Senior leaders accept a bad period they were warned about. They do not accept surprises.
 
 **Interviewer / CTO follow-up:** *How do you stop the new platform becoming the next LedgerOne?*
 
-**Answer:** With fitness functions that enforce module boundaries, ownership by capability, ADRs for decisions that cross teams, and a portfolio review that scores the new system like any other. A system is not "legacy" because of its age. It is legacy when you can no longer change it safely.
+**Answer:** Use fitness functions that enforce module boundaries, and ownership by capability. Write ADRs for decisions that cross teams. Run a portfolio review that scores the new system like any other. A system is not "legacy" because of its age. It is legacy when you can no longer change it safely.
 
 ---
 
@@ -1201,7 +1207,7 @@ Show what you are stopping. Review it at fixed times. People believe it when you
 
 **Full answer:**
 
-NexaCorp had a roadmap in month 4. Nobody believed it. It was a 30-line Gantt chart (a bar chart of tasks over time) with exact dates two years ahead, and half of the first quarter's items were already late. This is the replacement:
+NexaCorp had a roadmap in month 4. Nobody believed it. It was a 30-line Gantt chart (a bar chart of tasks over time) with exact dates two years ahead. Half of the first quarter's items were already late. This is the replacement:
 
 ```markdown
 ## NexaCorp technology roadmap · reviewed quarterly
@@ -1347,7 +1353,7 @@ One repository, one pipeline.
 
 > **The idea:** Debt competes for money only when people can see it. Give each item an owner and say what it costs.
 
-**Short answer:** (Technical debt is shortcuts in the system that you pay for later.) Martin Fowler's **technical debt quadrant** sorts debt as **reckless (careless) or prudent (sensible)**, and **deliberate or inadvertent (by accident)**. It helps you talk about *how* the debt started, without blame.
+**Short answer:** (Technical debt is shortcuts in the system that you pay for later.) Martin Fowler's **technical debt quadrant** sorts debt in two ways. It is **reckless (careless) or prudent (sensible)**, and **deliberate or inadvertent (by accident)**. It helps you talk about *how* the debt started, without blame.
 
 Across a company, manage it with a **debt register** (a list). Each important item has a capability, an owner, its "interest" (ongoing cost or risk), a fix estimate and a decision. Give it a clear share of team time, and order the work by interest, not by how ugly the code is.
 
@@ -1405,7 +1411,7 @@ This is the register you would introduce, filled in:
 
 **Interviewer / CTO follow-up:** *How do you get Kamini to fund debt repayment?*
 
-**Answer:** Put the interest into her language: running cost (£ a month), delay (weeks of extra lead time on a revenue feature) and risk (audit findings, chance of incidents). TD-01 and TD-03 together make a clear business case: lower running cost, a cheaper audit and a smaller PCI scope.
+**Answer:** Put the interest into her language. That means running cost (£ a month), delay (weeks of extra lead time on a revenue feature) and risk (audit findings, chance of incidents). TD-01 and TD-03 together make a clear business case: lower running cost, a cheaper audit and a smaller PCI scope.
 
 Do not mention cyclomatic complexity (a code complexity score). See [Chapter 9](#ea-exec-communication).
 
@@ -1421,9 +1427,9 @@ Do not mention cyclomatic complexity (a code complexity score). See [Chapter 9](
 
 **Short answer:** Enough to design so that compliance is **built in and cheap to prove**.
 
-- **GDPR** (and UK GDPR) is the law for personal data: a legal reason to use it, keeping only what you need, the rights of the person, security, reporting breaches (leaks) and sending data to other countries.
+- **GDPR** (and UK GDPR) is the law for personal data. It covers a legal reason to use it, keeping only what you need, and the rights of the person. It also covers security, reporting breaches (leaks) and sending data to other countries.
 - **SOC 2** is an auditor's report against the AICPA Trust Services Criteria. Type II covers how the controls worked over a period of time.
-- **PCI DSS** (currently v4.0.1, with the requirements that had a future date in force from 31 March 2025) applies to the **cardholder data environment** and everything connected to it. The architect's strongest tool is to **reduce scope** (make that area smaller).
+- **PCI DSS** (currently v4.0.1) applies to the **cardholder data environment** and everything connected to it. The requirements that had a future date are in force from 31 March 2025. The architect's strongest tool is to **reduce scope** (make that area smaller).
 
 **Full answer:**
 
@@ -1453,7 +1459,7 @@ flowchart TB
   before --> after
 ```
 
-With a payment provider's hosted fields (input boxes run by the provider) or a redirect (sending the customer to the provider's page), NexaCorp's systems handle **tokens** instead of card numbers. This can make the assessment scope much smaller.
+You can use a payment provider's hosted fields (input boxes run by the provider). Or you can use a redirect (sending the customer to the provider's page). Then NexaCorp's systems handle **tokens** instead of card numbers. This can make the assessment scope much smaller.
 
 The exact self-assessment questionnaire or type of assessment depends on how you connect and on your acquirer (the bank that processes your card payments). So confirm with a qualified assessor.
 
@@ -1471,11 +1477,13 @@ The exact self-assessment questionnaire or type of assessment depends on how you
 
 **Interviewer / CTO follow-up:** *A team wants to log full request bodies for debugging in the payments service. What do you say?*
 
-**Answer:** No, for anything that may contain card data or personal data you do not need. People often forget that logs are part of PCI and GDPR scope. I offer logs with a fixed structure and hidden fields, correlation IDs (one ID that follows a request) and debug logging that is switched on by a flag and kept for a short time, with Jagdish's agreement.
+**Answer:** No, for anything that may contain card data or personal data you do not need. People often forget that logs are part of PCI and GDPR scope.
+
+I offer logs with a fixed structure and hidden fields, and correlation IDs (one ID that follows a request). I also offer debug logging that is switched on by a flag and kept for a short time, with Jagdish's agreement.
 
 **Interviewer / CTO follow-up:** *How do you make the next SOC 2 audit cheaper?*
 
-**Answer:** Replace manual evidence with automatic evidence: Azure Policy compliance reports, the regulatory compliance dashboard in Defender for Cloud, access reviews in Microsoft Entra, and change history from pull requests and pipelines. NexaCorp's goal was to cut audit preparation from six engineer-weeks to less than one (illustrative). See [Chapter 7](#ea-governance).
+**Answer:** Replace manual evidence with automatic evidence. Use Azure Policy compliance reports and the regulatory compliance dashboard in Defender for Cloud. Use access reviews in Microsoft Entra, and change history from pull requests and pipelines. NexaCorp's goal was to cut audit preparation from six engineer-weeks to less than one (illustrative). See [Chapter 7](#ea-governance).
 
 **Interviewer / CTO follow-up:** *Does the EU AI Act affect NexaCorp?*
 
@@ -1495,7 +1503,7 @@ That needs a legal review, and duties about transparency and general-purpose AI 
 - a **register of AI use cases** with risk levels;
 - **guardrails** on how AI systems use data and models.
 
-(DLP means data loss prevention: stopping sensitive data from leaking.) Use frameworks such as ISO/IEC 42001 and the NIST AI RMF for structure, and tools such as Microsoft Purview to make it work in practice.
+(DLP means data loss prevention: stopping sensitive data from leaking.) For structure, use frameworks such as ISO/IEC 42001 and the NIST AI RMF. To make it work in practice, use tools such as Microsoft Purview.
 
 **Full answer:**
 
@@ -1625,7 +1633,7 @@ How you would report it:
 
 **Interviewer / CTO follow-up:** *Traffic moved is high, but cost hasn't dropped. Why, and what do you do?*
 
-**Answer:** This is the usual long middle effect: the old systems are still running. I check whether the old system is really switched off or only empty of traffic, whether we still pay for its reservations and licences, and whether the new platform is the right size.
+**Answer:** This is the usual long middle effect: the old systems are still running. I check whether the old system is really switched off or only empty of traffic. I check whether we still pay for its reservations and licences, and whether the new platform is the right size.
 
 I make switch-off dates main milestones, and report "cost retired" separately from "traffic moved".
 
@@ -1674,5 +1682,5 @@ I make switch-off dates main milestones, and report "cost retired" separately fr
 - Thoughtworks Technology Radar, and Zalando's open-source tech radar tooling.
 - Gartner's TIME model for application portfolio management (described in general) and the "Rs" of migration as made popular by Gartner and AWS.
 - Martin Fowler, "Technical Debt Quadrant" (martinfowler.com, 2009).
-- PCI Security Standards Council, PCI DSS v4.0.1; AICPA Trust Services Criteria (SOC 2); EU GDPR and UK GDPR; ISO/IEC 27001:2022; ISO/IEC 42001:2023; NIST AI Risk Management Framework; the EU AI Act (Regulation (EU) 2024/1689). Check the current legal status for timelines.
+- PCI Security Standards Council, PCI DSS v4.0.1; AICPA Trust Services Criteria (SOC 2). EU GDPR and UK GDPR; ISO/IEC 27001:2022; ISO/IEC 42001:2023. NIST AI Risk Management Framework; the EU AI Act (Regulation (EU) 2024/1689). Check the current legal status for timelines.
 - DORA research (dora.dev) and Forsgren, Humble and Kim, *Accelerate*.

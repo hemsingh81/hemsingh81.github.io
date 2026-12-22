@@ -110,7 +110,7 @@ flowchart LR
 
 *Month 5: changes come from three directions, the shared state lock has no rules, and one long-lived secret is everywhere.*
 
-Jitendra Kaul, the CIO, has an external audit in month 7. The auditor's first question is already in his inbox: "Show me how a change to production network configuration is requested, reviewed, approved and recorded." Today the honest answer is "it depends who did it".
+Jitendra Kaul, the CIO, has an external audit in month 7. The auditor's first question is already in his inbox. "Show me how a change to production network configuration is requested, reviewed, approved and recorded." Today the honest answer is "it depends who did it".
 
 You are asked for a design that changes the honest answer to "always the same way".
 
@@ -153,7 +153,7 @@ Declarative does not automatically mean idempotent. Some code changes something 
 **Edge cases and exceptions:**
 
 - **Default values set by Azure look like changes.** A provider may fill in a default that your code does not declare. Then every run can show a difference. Declare the value yourself, or the nightly drift report fills with noise.
-- **Some engines care about the order in lists.** If you swap two rules in an array, the plan may say "change both", although the meaning is the same. Keep lists sorted, or key them by name.
+- **Some engines care about the order in lists.** Say you swap two rules in an array. The plan may say "change both", although the meaning is the same. Keep lists sorted, or key them by name.
 
 ### ARM: the one front door to the control plane
 
@@ -193,7 +193,7 @@ Read it, but do not trust it completely.
 **Edge cases and exceptions:**
 
 - **Deployment names can clash.** Two pipelines that use the same deployment name at the same scope overwrite each other's history entry, and can disturb each other. Put the run ID in the deployment name.
-- **Child items written inside the parent replace the whole list.** If you declare subnets inside a VNet, or rules inside an NSG, the template owns the whole list. Anything added elsewhere is removed at the next deployment (more in the side-by-side section below).
+- **Child items written inside the parent replace the whole list.** You may declare subnets inside a VNet, or rules inside an NSG. Then the template owns the whole list. Anything added elsewhere is removed at the next deployment (more in the side-by-side section below).
 - **Policy can change your request on the way.** A `modify` policy adds a tag after you wrote your template, so the deployed resource differs from the code. Expect this, and decide if your code should declare the same tag.
 
 ```mermaid
@@ -736,7 +736,7 @@ This is why the pipeline applies the saved plan file. It does not make a fresh p
 
 </details>
 
-> 🔗 **Workload deep dive:** when an AI coding agent writes the IaC, the same checks apply, plus a few more. The Agentic SDLC track covers this in [Part 1 · Infrastructure as code an agent can write but never apply](#agentic-deploy-sre/h-part-1-infrastructure-as-code-an-agent-can-write-but-never-apply), [What good agent-generated Bicep looks like](#agentic-deploy-sre/h-2-what-good-agent-generated-bicep-looks-like) and [The what-if step in CI](#agentic-deploy-sre/h-3-the-what-if-step-in-ci).
+> 🔗 **Workload deep dive:** when an AI coding agent writes the IaC, the same checks apply, plus a few more. The Agentic SDLC track covers this in [Part 1 · Infrastructure as code an agent can write but never apply](#agentic-deploy-sre/h-part-1-infrastructure-as-code-an-agent-can-write-but-never-apply). See also [What good agent-generated Bicep looks like](#agentic-deploy-sre/h-2-what-good-agent-generated-bicep-looks-like) and [The what-if step in CI](#agentic-deploy-sre/h-3-the-what-if-step-in-ci).
 
 ### Hard boundaries, quotas and limits
 
@@ -1714,7 +1714,7 @@ State can hold secrets in plain text, and it lists every resource that the platf
 
 Previous: [Chapter 5 · Global and regional load balancing](#az-load-balancing). Next: [Chapter 7 · Availability zones, BCDR and composite SLAs](#az-bcdr). Policy and Deployment Stacks as governance are in [Chapter 2](#az-governance-policy), and the landing-zone accelerators in [Chapter 1](#az-hierarchy-alz).
 
-> 🔗 **Workload deep dive:** for IaC examples at app level, see [Infrastructure as code from day one](#services-monolith/h-infrastructure-as-code-from-day-one) in Services and [Topology as code: Bicep for the namespace, entities, rules and roles](#messaging-service-bus/h-2-topology-as-code-bicep-for-the-namespace-entities-rules-and-roles) in Messaging.
+> 🔗 **Workload deep dive:** for IaC examples at app level, see two pages. In Services, see [Infrastructure as code from day one](#services-monolith/h-infrastructure-as-code-from-day-one). In Messaging, see [Topology as code: Bicep for the namespace, entities, rules and roles](#messaging-service-bus/h-2-topology-as-code-bicep-for-the-namespace-entities-rules-and-roles).
 
 ## Sources
 

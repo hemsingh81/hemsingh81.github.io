@@ -25,10 +25,10 @@ They have read a plan under pressure. They have tuned vacuum on a live ledger. T
 
 The questions cover:
 
-- SQL Server and Azure SQL plans: parameter sniffing, PSP optimization and OPPO, forcing plans and hints with Query Store, implicit conversions, and the read and write cost of a covering index;
+- SQL Server and Azure SQL plans: parameter sniffing, PSP optimization and OPPO, and forcing plans and hints with Query Store. Also implicit conversions, and the read and write cost of a covering index;
 - SQL Server concurrency: RCSI vs snapshot isolation, optimized locking, and lock escalation;
 - PostgreSQL: bloat, autovacuum, transaction ID wraparound, HOT updates, GIN, BRIN and partial indexes, `EXPLAIN (ANALYZE, BUFFERS)`, PgBouncer and partitioning;
-- Cosmos DB: hot partitions, synthetic and hierarchical keys, cross-partition queries, the write cost of the indexing policy, the change feed, Session tokens, and handling 429 errors with retry-after.
+- Cosmos DB: hot partitions, synthetic and hierarchical keys, cross-partition queries and the write cost of the indexing policy. Also the change feed, Session tokens, and handling 429 errors with retry-after.
 
 > **Aha!** In Tier 2, every good answer names **a trade-off and a measurement**. The trade-off is what your fix makes worse: writes, memory, log, RUs, delay or running risk. The measurement is how you would prove both the gain and the cost. "Add an index" scores low. This scores very high: "Checkout reads drop from 41,000 to 6 logical reads. The new index adds one random insert and about 120 bytes of log for each order. `sys.dm_db_index_usage_stats` will show in a week if this is a good deal."
 
@@ -223,7 +223,7 @@ Forcing fixes one plan. Hints change how plans are built. Automatic correction i
 
 **Full answer:**
 
-Think of an aeroplane. Query Store is the flight recorder. Plan forcing tells the pilot, "Fly yesterday's route." A hint says, "Choose any route, but stay under 10,000 feet." Automatic correction is the autopilot, which sees a worse route and switches back on its own.
+Think of an aeroplane. Query Store is the flight recorder. Plan forcing tells the pilot, "Fly yesterday's route." A hint says, "Choose any route, but stay under 10,000 feet." Automatic correction is the autopilot. It sees a worse route and switches back on its own.
 
 ```mermaid
 flowchart TB
@@ -297,7 +297,7 @@ This is a skew problem, not a plan-got-worse problem. The fix is PSP, a covering
 
 **Interviewer follow-up:** *When would you choose a hint instead of forcing?*
 
-**Answer:** When no single plan stays right over time. Examples: the best plan changes as data grows; a query needs `RECOMPILE` for skew; `MAXDOP 1` stops parallel work from hurting OLTP; or you need old compatibility-level behaviour after an upgrade. Forcing freezes one plan. A hint guides how each new plan is built.
+**Answer:** When no single plan stays right over time. For example, the best plan changes as data grows, or a query needs `RECOMPILE` for skew. Or `MAXDOP 1` stops parallel work from hurting OLTP. Or you need old compatibility-level behaviour after an upgrade. Forcing freezes one plan. A hint guides how each new plan is built.
 
 ---
 
@@ -373,7 +373,7 @@ Treat the result as a short list. Not every `CONVERT_IMPLICIT` is harmful. The h
 In Cosmos DB, types also matter for the index. `"40017"` and `40017` are different values. A query with the wrong type returns nothing, with no error.
 
 **What great candidates add:**
-- Joining columns of different types (an `int` key joined to a `varchar` copy of it) causes the same problem, and it is worse because it touches every row on both sides.
+- Joining columns of different types causes the same problem. An example is an `int` key joined to a `varchar` copy of it. It is worse because it touches every row on both sides.
 - The deeper fix is a **typed boundary**: one shared ORM rule for every text column, checked in pull requests.
 
 **Red flags:**
@@ -682,7 +682,7 @@ Each update locks only the rows it will really change. Fewer locks in fewer plac
 - SQL Server keeps locks in memory.
 - When one statement takes **about 5,000 locks on one object** (a table, index or partition), or lock memory is low, the engine tries to **escalate**. It replaces many row or page locks with **one table (or partition) lock**.
 - This saves memory, but blocks everyone else who needs that table.
-- To avoid it: make changes in **batches** below the limit; add a good index so fewer rows are locked; use partition-level escalation (`LOCK_ESCALATION = AUTO`) on partitioned tables; on Azure SQL Database, rely on **optimized locking**, which keeps far fewer locks.
+- To avoid it, make changes in **batches** below the limit. Add a good index so fewer rows are locked. Use partition-level escalation (`LOCK_ESCALATION = AUTO`) on partitioned tables. On Azure SQL Database, rely on **optimized locking**, which keeps far fewer locks.
 - Turning escalation off is the last choice.
 
 **Full answer:**
@@ -766,7 +766,7 @@ The blocked-process report, or `sys.dm_exec_requests` with `blocking_session_id`
 
 **Interviewer follow-up:** *Why not put the whole price sync in one transaction, so it is atomic?*
 
-**Answer:** One transaction of 200,000 rows holds every lock until commit, escalates and grows the log, which cannot be cleared until it ends. If all prices must change together, load them into a **staging table** (a temporary holding table) and then switch quickly: a partition `SWITCH`, a synonym flip, or a version column that readers filter on.
+**Answer:** One transaction of 200,000 rows holds every lock until commit. It escalates and grows the log, which cannot be cleared until it ends. All prices may have to change together. Then load them into a **staging table** (a temporary holding table) and switch quickly. Use a partition `SWITCH`, a synonym flip, or a version column that readers filter on.
 
 Then the long work happens away from the busy table.
 
@@ -880,7 +880,7 @@ To return space, you must rewrite the table without gaps. `VACUUM FULL`, `pg_rep
 
 - Autovacuum starts on a table when dead rows are more than **`autovacuum_vacuum_threshold` + `autovacuum_vacuum_scale_factor` × live rows**. The defaults are 50 and 0.2, so 20% of the table.
 - On a big, busy table, 20% is far too late. On ShopScale's 310-million-row ledger that is about 62 million dead rows before vacuum starts.
-- Tune **each table**: lower the scale factor (or set it to 0 and use a fixed number), raise the **cost limit** so each run does more work before it pauses, and give enough **workers** and **memory** for the indexes.
+- Tune **each table**. Lower the scale factor, or set it to 0 and use a fixed number. Raise the **cost limit** so each run does more work before it pauses. Give enough **workers** and **memory** for the indexes.
 - Then measure: dead rows, time since the last autovacuum, and how long runs take.
 - None of this works while the xmin horizon is held back ([Q24](#db-interview-tier2/h-q24-why-is-a-60-gb-table-taking-400-gb-on-disk-explain-bloat-and-the-xmin-horizon)).
 
@@ -1265,7 +1265,7 @@ Execution Time: 18310.2 ms
 
 **Interviewer follow-up:** *The estimate is accurate but the query is still slow. Where do you look?*
 
-**Answer:** At buffers and how the data is reached. If the estimate of a huge row count is correct, the plan may be right for the question. So the fix is to read less: a better index, a partial index, partition pruning (skipping partitions), removing bloat, or changing the question (pre-calculate totals in a summary table).
+**Answer:** At buffers and how the data is reached. The estimate of a huge row count may be correct. Then the plan may be right for the question. So the fix is to read less. Use a better index, a partial index or partition pruning (skipping partitions). Or remove bloat, or change the question (pre-calculate totals in a summary table).
 
 Also compare `shared read` with `hit`. A plan that reads from disk is slow even when it is the right plan.
 
@@ -1288,7 +1288,7 @@ In both, first look for the biggest gap between estimated and actual rows.
 - **Session mode**: a client keeps a server connection for its whole session (safe, little gain).
 - **Transaction mode**: a client gets a server connection only during each transaction (big gain, the usual choice).
 - **Statement mode**: the connection returns after every statement (no multi-statement transactions).
-- In transaction mode, anything that needs **session state** breaks: session-level `SET`, session advisory locks, `LISTEN`/`NOTIFY`, temporary tables kept across transactions, and, depending on the PgBouncer version and settings, prepared statements.
+- In transaction mode, anything that needs **session state** breaks. This includes session-level `SET`, session advisory locks and `LISTEN`/`NOTIFY`. It includes temporary tables kept across transactions. Depending on the PgBouncer version and settings, it also includes prepared statements.
 - Azure Database for PostgreSQL flexible server has a **built-in PgBouncer** on **port 6432**, in **transaction mode** by default, on the General Purpose and Memory Optimized tiers.
 
 **Full answer:**
@@ -1372,7 +1372,7 @@ Cap it so that pods × pool stays well below what PgBouncer accepts. Size the se
 **Short answer:**
 
 - **Partitioning** splits one logical table into many physical parts by a **partition key**, usually a time range.
-- Its main gains are for **running the database**: remove or archive old data by detaching a partition instead of a huge `DELETE`, vacuum and index smaller pieces, and keep each part in order.
+- Its main gains are for **running the database**. You can remove or archive old data by detaching a partition instead of a huge `DELETE`. You can vacuum and index smaller pieces, and keep each part in order.
 - Queries are faster only when they filter on the partition key, so the planner can **prune** (skip) partitions.
 - PostgreSQL uses **declarative partitioning** (`RANGE`, `LIST` or `HASH`). SQL Server uses a **partition function and scheme** with **aligned** indexes and `SWITCH`.
 - Partition when the table's size makes maintenance, data removal or vacuum painful, not just because it has "a lot of rows".
@@ -1438,7 +1438,7 @@ gantt
 **What great candidates add:**
 - Partitioning is not sharding. All partitions still live on **one server** and share its CPU, memory and I/O.
 - Automate creating and removing partitions (with an extension like `pg_partman` where available, or a scheduled job). Check what your platform supports.
-- Moving a live 2-billion-row table to a partitioned one is itself a zero-downtime migration: create the partitioned table, dual-write or attach the old table as one partition, copy old data and switch. That is a [Tier 3](#db-interview-tier3) question.
+- Moving a live 2-billion-row table to a partitioned one is itself a zero-downtime migration. Create the partitioned table. Then dual-write or attach the old table as one partition, copy old data and switch. That is a [Tier 3](#db-interview-tier3) question.
 
 **Red flags:**
 - "Partition every table over 10 million rows."
@@ -1469,7 +1469,7 @@ These questions cover hot partitions, key design, RU cost and throttling.
 **Short answer:**
 
 - Provisioned throughput is split **equally between physical partitions**. Each serves at most about **10,000 RU/s**. A single **logical partition** also stops at about 10,000 RU/s.
-- If one partition key value takes most of the traffic, its physical partition uses up **its** share and returns **429 Too Many Requests**, while the others do nothing. So the average for the whole container looks low.
+- One partition key value may take most of the traffic. Then its physical partition uses up **its** share and returns **429 Too Many Requests**. The others do nothing. So the average for the whole container looks low.
 - To prove it: check **Normalized RU Consumption by partition key range** (one range near 100%) and the diagnostic logs that show RU per partition key.
 - To fix it: change the **key** to one with more values, synthetic or hierarchical, so the busy tenant spreads out.
 - Burst capacity, per-partition autoscale and priority-based execution reduce the pain, but do not change how data is spread.
@@ -1546,7 +1546,7 @@ But that one logical partition still stops at about 10,000 RU/s. You paid for ca
 
 **Answer:** A load test with **realistic uneven traffic**: replay a sale day where one merchant has 30–50% of the traffic, not an even random spread. Watch normalized RU per partition key range during the test.
 
-Add this question to the design review of every new container: "What is the busiest single value of this key, and how many RU/s and GB will it need at peak?"
+Add this question to the design review of every new container. "What is the busiest single value of this key, and how many RU/s and GB will it need at peak?"
 
 ---
 
@@ -1557,7 +1557,7 @@ Add this question to the design review of every new container: "What is the busi
 **Short answer:**
 
 - Use a **synthetic key** when no single property has enough different values and an even spread. You build it by **joining** properties (`merchantId-2026-11-14`) or adding a **suffix** (`40017-7`, chosen at random or from a hash of the item id).
-- Use a **hierarchical partition key** (up to **three levels**, set **when the container is created**) when your data has natural levels, such as tenant then user, and queries usually filter by the top level.
+- Use a **hierarchical partition key** when your data has natural levels, such as tenant then user, and queries usually filter by the top level. It has up to **three levels**, set **when the container is created**.
 - Cosmos DB can then send a tenant query only to the partitions that hold that tenant. A large tenant still spreads across many partitions and can grow past the 20 GB limit of one logical partition.
 
 **Full answer:**
@@ -1639,7 +1639,7 @@ flowchart TB
 - Each partition runs it on its own index and charges RUs. So the cost is about the **total over all partitions**, with a minimum for each partition even if it returns nothing.
 - The delay is that of the **slowest** partition. The SDK combines `ORDER BY`, `TOP` and totals.
 - The cost grows with the container, because more data and RU/s mean more physical partitions.
-- To avoid it: make common queries **include the partition key**, and build **a second container keyed for the other way of reading**, kept up to date by the change feed.
+- To avoid it, make common queries **include the partition key**. Also build **a second container keyed for the other way of reading**, kept up to date by the change feed.
 
 **Full answer:**
 
@@ -1796,7 +1796,7 @@ flowchart LR
 
 **Interviewer follow-up:** *After the policy change, a seller search by `colour` suddenly costs 40 times more RU. What happened?*
 
-**Answer:** `colour` was not in the included paths. So the query can no longer use the index for that filter and must scan inside the partition. Either add `/attributes/colour/?` to the policy (and accept the write cost), or move attribute search to a service made for it, such as a search index filled by the change feed. Decide for each query, from the list.
+**Answer:** `colour` was not in the included paths. So the query can no longer use the index for that filter and must scan inside the partition. You can add `/attributes/colour/?` to the policy (and accept the write cost). Or you can move attribute search to a service made for it, such as a search index filled by the change feed. Decide for each query, from the list.
 
 **Interviewer follow-up:** *Why might a query with `ORDER BY c.categoryId, c.price` fail without a composite index?*
 
@@ -1813,7 +1813,7 @@ flowchart LR
 - The **change feed** is a saved, ordered record of changes to items in a container. You read it **for each partition key range**, in change order inside each logical partition.
 - **Latest version mode** (the default) gives the **current version** of each new or changed item. Updates in between may be merged, and **deletes do not appear**. So you use soft deletes (a "deleted" mark) with TTL (time to live).
 - **All versions and deletes mode** (GA for NoSQL since June 2026) gives **every change, including deletes** and in-between versions. It needs **continuous backup**, and you can read changes only inside the backup period.
-- You read it with the **change feed processor** (shares partitions between instances and saves its position in a **lease container**), the pull model, or an Azure Functions trigger.
+- You read it with the **change feed processor**, the pull model, or an Azure Functions trigger. The processor shares partitions between instances and saves its position in a **lease container**.
 - Delivery is **at least once**, so readers must be safe to run twice (idempotent).
 
 **Full answer:**
@@ -1997,9 +1997,9 @@ Passing the token is clear and survives all of these. If you use stickiness, use
 
 - A **429** means the partition (or container) has used its RU/s for this second.
 - The response has **`x-ms-retry-after-ms`**: how long to wait before you try again.
-- The Cosmos DB SDKs **retry 429s automatically** and obey that header, up to a set number of tries and total wait time (in .NET, `MaxRetryAttemptsOnRateLimitedRequests` and `MaxRetryWaitTimeOnRateLimitedRequests`; check the current docs for defaults). Your code sees the error only after these run out.
+- The Cosmos DB SDKs **retry 429s automatically** and obey that header. They do this up to a set number of tries and total wait time. In .NET, the settings are `MaxRetryAttemptsOnRateLimitedRequests` and `MaxRetryWaitTimeOnRateLimitedRequests` (check the current docs for defaults). Your code sees the error only after these run out.
 - Do not add an aggressive retry loop outside, because it multiplies the load.
-- Instead: let the SDK retry; set **timeouts** that match how long the user will wait; mark background work **low priority**; use **bulk mode** for batches; smooth the load with a queue; and fix the hot partition or capacity that causes them.
+- Instead, let the SDK retry. Set **timeouts** that match how long the user will wait. Mark background work **low priority** and use **bulk mode** for batches. Smooth the load with a queue. Fix the hot partition or capacity that causes the errors.
 - A small, steady rate of 429s on a batch job can be healthy. 429s on checkout are not.
 
 **Full answer:**
@@ -2048,7 +2048,7 @@ await catalog.UpsertItemAsync(product, pk, opts);
 | 429s on queries, not writes | Expensive fan-out or unindexed query | Fix the query or the indexing policy |
 | Short spikes on quiet partitions | Uneven traffic | Burst capacity may absorb it |
 
-**Alerts.** Alert on the **rate** of 429s for each operation and container (Azure Monitor "Total Requests" split by status code, or the diagnostic logs), and on **delay that users feel**, not on one 429. The [Observability and SRE track](#sre-story) covers alerts based on SLOs (service targets).
+**Alerts.** Alert on the **rate** of 429s for each operation and container. Use Azure Monitor "Total Requests" split by status code, or the diagnostic logs. Also alert on **delay that users feel**, not on one 429. The [Observability and SRE track](#sre-story) covers alerts based on SLOs (service targets).
 
 **What great candidates add:**
 - On a slow request, the SDK's **diagnostics string** shows the retries and waits. Log it for requests slower than your limit.
@@ -2062,7 +2062,7 @@ await catalog.UpsertItemAsync(product, pk, opts);
 
 **Interviewer follow-up:** *Your checkout endpoint has 2 seconds. How do you set the SDK's retry settings?*
 
-**Answer:** Limit the total 429 wait well inside those 2 seconds (for example, 1 second for the write, leaving time for the rest), and set a matching request timeout. If the SDK gives up, return a clear error that the client can retry, with an idempotency key, so a user's retry cannot add the item twice.
+**Answer:** Limit the total 429 wait well inside those 2 seconds. For example, allow 1 second for the write, which leaves time for the rest. Set a matching request timeout. If the SDK gives up, return a clear error that the client can retry. Use an idempotency key, so a user's retry cannot add the item twice.
 
 The long default waits suit background jobs, not a user waiting at a button.
 
@@ -2118,7 +2118,7 @@ Judge 429s by the workload's target (SLO), not by one limit for everything.
 - [Tier 3](#db-interview-tier3): billion-row scale, deadlock forensics and zero-downtime migrations.
 - [The ShopScale story](#db-story) and the [cheat sheet](#db-cheatsheet).
 - Chapters: [indexing](#db-indexing), [execution plans](#db-execution-plans), [concurrency](#db-concurrency), [PostgreSQL MVCC](#db-postgres-mvcc), [PostgreSQL scale](#db-postgres-scale), [Cosmos DB partitioning](#db-cosmos-partitioning), [Cosmos DB modelling](#db-cosmos-modeling), [schema migrations](#db-schema-migrations), [cloud migrations](#db-cloud-migrations).
-- Related tracks: [System Design: consistency](#sd-consistency), [System Design: replication and sharding](#sd-replication-sharding), [Design Patterns: sharding and index table](#dp-sharding-index-static), [Messaging: the transactional outbox](#messaging-outbox), [Services: data](#services-data), [Services: scale](#services-scale), [Azure: BCDR](#az-bcdr), [Kubernetes: autoscaling](#k8s-autoscaling).
+- Related tracks: [System Design: consistency](#sd-consistency). [System Design: replication and sharding](#sd-replication-sharding). [Design Patterns: sharding and index table](#dp-sharding-index-static). [Messaging: the transactional outbox](#messaging-outbox). [Services: data](#services-data). [Services: scale](#services-scale). [Azure: BCDR](#az-bcdr). [Kubernetes: autoscaling](#k8s-autoscaling).
 
 ## Summary
 

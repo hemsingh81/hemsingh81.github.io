@@ -343,7 +343,7 @@ ParcelPath's rule: **the SDK owns retries for SDK calls.** Set `MaxRetries`, `De
 
 With the defaults, a stuck blob read gets four attempts of up to 100 s each, plus waits of roughly 0.8, 1.6 and 3.2 s. So the SDK gives up after about **6 minutes and 45 seconds**.
 
-With ParcelPath's settings for the labels client (`MaxRetries = 2`, `NetworkTimeout = 2 s`), the same failure takes about 3 x 2 s plus 0.8 and 1.6 s of waiting. That is roughly **8.4 seconds**.
+ParcelPath's settings for the labels client are `MaxRetries = 2` and `NetworkTimeout = 2 s`. With these, the same failure takes about 3 x 2 s plus 0.8 and 1.6 s of waiting. That is roughly **8.4 seconds**.
 
 The request's own `CancellationToken` cuts it even shorter. The defaults are not wrong. They suit a batch job, not a 300 ms tracking lookup.
 
@@ -409,14 +409,14 @@ Never keep a token behind a `Lazy` that blocks request threads. That is exactly 
 
 **Edge cases and exceptions:**
 
-- **Each scope has its own token.** `tracking-api` needs tokens for App Configuration, Key Vault, SQL, Service Bus and Storage: five token requests at start-up, even with one credential. That is why the time limit for the first token matters.
+- **Each scope has its own token.** `tracking-api` needs tokens for App Configuration, Key Vault, SQL, Service Bus and Storage. That is five token requests at start-up, even with one credential. That is why the time limit for the first token matters.
 - **A credential per service** (one for SQL, one for Storage) also works, but each has its own cache and its own retries. One object is simpler and cheaper.
 
 > 🔗 **Deep dive:** what is inside a token (audience, issuer, `oid`, expiry and signature) and how a service checks it are in [Tokens under the hood](#sec-tokens). A managed identity in effect uses the client credentials flow, described in [Client credentials: when there's no user](#sec-oauth-flows/h-client-credentials-when-there-s-no-user).
 
 ### Azure.Identity: the credential families
 
-**In plain English:** Azure.Identity has one credential type for each way of proving who you are: as an Azure resource, as an app with a secret, as a person using a tool, or as a chain of these.
+**In plain English:** Azure.Identity has one credential type for each way of proving who you are. You can be an Azure resource, an app with a secret, or a person using a tool. You can also use a chain of these.
 
 **The everyday comparison:** ID types in a hospital. Staff badges are given out by the building to whoever works there (managed identity). A visiting doctor carries a signed letter that anyone could copy (a client secret).
 
@@ -493,7 +493,7 @@ One detail from the Azure.Identity source code: the chain only moves on when a s
 
 It does not try managed identity. So an old service principal leads to one of three results: the wrong identity (secret still valid), an outage (secret expired) or a slow start (as at ParcelPath). None of them is managed identity.
 
-Learn gives three reasons to avoid the chain in production: **debugging is hard** (you need logs to see which step failed), **trying steps takes time**, and **behaviour is hard to predict**. This is because environment variables or a tool sign-in on the machine change which step wins.
+Learn gives three reasons to avoid the chain in production. **Debugging is hard** (you need logs to see which step failed). **Trying steps takes time**. And **behaviour is hard to predict**. This is because environment variables or a tool sign-in on the machine change which step wins.
 
 Learn's own example is almost exactly ParcelPath's test VM. Managed identity silently stops working, someone has run `az login`, and the app carries on as that person.
 
@@ -512,7 +512,7 @@ Learn's own example is almost exactly ParcelPath's test VM. Managed identity sil
 - **A half-set environment.** With only `AZURE_CLIENT_ID` set, `EnvironmentCredential` is unavailable. But `DefaultAzureCredential` also uses `AZURE_CLIENT_ID` as the client ID of the user-assigned managed identity. So an old client ID from an old service principal makes the managed identity step ask for an identity that is not attached, and fail.
 - **Developer tools on build agents.** A CI agent where someone ran `az login` to debug has the same problem as the test VM. Sign tools out on shared machines, and keep the chain out of deployed code.
 
-> 🔗 **Deep dive:** the security track's view of the same chain, including an old `AZURE_CLIENT_SECRET` quietly winning over the managed identity, is in [DefaultAzureCredential vs ManagedIdentityCredential](#sec-managed-identity/h-defaultazurecredential-vs-managedidentitycredential) and [Q30 in the security interview bank](#sec-interview-tier2/h-q30-what-are-the-pitfalls-of-defaultazurecredential-in-production).
+> 🔗 **Deep dive:** the security track also covers this chain. This includes an old `AZURE_CLIENT_SECRET` quietly winning over the managed identity. See [DefaultAzureCredential vs ManagedIdentityCredential](#sec-managed-identity/h-defaultazurecredential-vs-managedidentitycredential) and [Q30 in the security interview bank](#sec-interview-tier2/h-q30-what-are-the-pitfalls-of-defaultazurecredential-in-production).
 
 ### Fail-fast mode and resilient mode
 
@@ -645,7 +645,7 @@ What it does, and what it does not do:
 
 - **It loads every secret in the vault** at start-up, unless a custom `KeyVaultSecretManager` filters them with `Load`. Disabled secrets are never included. **Expired secrets are included by default**, so filter on `ExpiresOn` if that matters to you.
 - **It does not reload by default.** Secrets are saved for as long as the app runs. Set `AzureKeyVaultConfigurationOptions.ReloadInterval` to check regularly, or call `IConfigurationRoot.Reload()`.
-- **Microsoft says use one vault per app per environment.** Prefixes in a shared vault are for versions inside one app, not for sharing a vault between apps or environments.
+- **Microsoft says use one vault per app per environment.** Prefixes in a shared vault are for versions inside one app. They are not for sharing a vault between apps or environments.
 
 Each reload lists the vault and reads the secrets again. With 40 services, many replicas and a short interval, that counts against Key Vault's limits. ParcelPath's on-sale version of that failure is [Q901](#sa-m19/h-q901-key-vault-429s-during-a-checkout-on-sale).
 
@@ -664,7 +664,7 @@ At the practice run, each new replica listed the vault and then read 230 secrets
 - **Names are limited.** Secret names allow only letters, digits and dashes. So `Carriers:RoyalPost` cannot be a name, which is why the `--` mapping exists. A secret called `Carriers-RoyalPost-ApiKey` (single dashes) becomes one flat key, not a section.
 - **Expired does not mean missing.** Expired secrets load by default. If you rely on expiry to retire a value, filter it out in a `KeyVaultSecretManager`.
 
-> 🔗 **Deep dive:** the vault itself (RBAC as the default access method, soft delete, purge protection, near-expiry events and rotation) is covered in [Key Vault: for the secrets that must exist](#sec-managed-identity/h-key-vault-for-the-secrets-that-must-exist). The retirement of the control-plane API is in [Q904](#sa-m19/h-q904-key-vault-api-retirement-and-the-rbac-default).
+> 🔗 **Deep dive:** [Key Vault: for the secrets that must exist](#sec-managed-identity/h-key-vault-for-the-secrets-that-must-exist) covers the vault itself. This includes RBAC as the default access method, soft delete, purge protection, near-expiry events and rotation. The retirement of the control-plane API is in [Q904](#sa-m19/h-q904-key-vault-api-retirement-and-the-rbac-default).
 
 ### Azure App Configuration: settings, sentinel and refresh
 
@@ -752,9 +752,9 @@ The parts:
 **Edge cases and exceptions:**
 
 - **A missing flag counts as off.** Name kill switches so that "off" is the safe state. Use `RetailerWebhooksV2`, not `DisableLegacyWebhooks`, where deleting the flag silently turns the risky path on.
-- **Targeting needs a stable ID.** If it is built from something that changes per request, the percentage rollout puts the same retailer in and out of the group. Use the retailer's tenant ID.
+- **Targeting needs a stable ID.** Say it is built from something that changes per request. Then the percentage rollout puts the same retailer in and out of the group. Use the retailer's tenant ID.
 
-The general design of feature flags (kill switches, release switches, flag debt, meaning old flags left in code) is taught in [Feature flags, the remote control for your code](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code). Their role in schema changes is in [Feature flags and deploy ordering](#db-schema-migrations/h-feature-flags-and-deploy-ordering).
+Feature flags have a general design: kill switches, release switches and flag debt (old flags left in code). It is taught in [Feature flags, the remote control for your code](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code). Their role in schema changes is in [Feature flags and deploy ordering](#db-schema-migrations/h-feature-flags-and-deploy-ordering).
 
 ### Passwordless connections: Azure SQL, Service Bus and Storage
 
@@ -785,7 +785,7 @@ That keeps working after shared-key access is turned off on the account.
 
 **Edge cases and exceptions:**
 
-- **Turning local auth off breaks tools that use keys.** Operators who look into Service Bus or Storage with a connection string lose access as soon as local auth is off. First give them Entra-based tools and data roles (with just-in-time, temporary, elevation in production).
+- **Turning local auth off breaks tools that use keys.** Some operators look into Service Bus or Storage with a connection string. They lose access as soon as local auth is off. First give them Entra-based tools and data roles (with just-in-time, temporary, elevation in production).
 - **The contained user's name is the identity's name.** `CREATE USER [id-tracking-api-prod] FROM EXTERNAL PROVIDER` finds the identity by its display name. Two identities with the same name cause confusion, so keep names unique in each tenant.
 
 ### Local development identity
@@ -798,7 +798,7 @@ A developer's laptop has no managed identity. The developer is the identity, and
 
 - **Sign in once with a tool** that the credential can reuse: `az login`, `azd auth login`, Visual Studio's account settings, or VS Code with the broker package. On Windows, the broker credential can use the account signed in to the operating system.
 - **Build a short chain for development**, such as `ChainedTokenCredential(new AzureCliCredential(), new VisualStudioCredential(), new AzureDeveloperCliCredential())`. Or use `DefaultAzureCredential` with `AZURE_TOKEN_CREDENTIALS=dev`, which drops the deployed-service credentials and so skips the managed identity check.
-- **Give data roles to a developer group on development resources only.** ParcelPath's `grp-parcelpath-devs` has Storage Blob Data Contributor and App Configuration Data Reader on the dev resources, and **no data roles anywhere in production**. Production data access uses temporary just-in-time elevation, as described in [Just-in-time access and PIM](#sec-zero-trust/h-just-in-time-access-and-pim).
+- **Give data roles to a developer group on development resources only.** ParcelPath's `grp-parcelpath-devs` has Storage Blob Data Contributor and App Configuration Data Reader on the dev resources. It has **no data roles anywhere in production**. Production data access uses temporary just-in-time elevation, as described in [Just-in-time access and PIM](#sec-zero-trust/h-just-in-time-access-and-pim).
 - **Local secrets** that you cannot avoid (a carrier test system key) go in user secrets (`dotnet user-secrets set ...`), never in `appsettings.Development.json`.
 - **Emulators** (local copies of services: Azurite for Storage, the Service Bus emulator, a SQL container) need no identity at all. Running them together is what Aspire is for, in [Chapter 8](#net-aspire).
 
@@ -837,7 +837,7 @@ This section says when these tools fit, when they don't, and where their limits 
 
 - **Saved tokens delay role changes.** Grant roles before you deploy. When you remove a role in an incident, also isolate the service.
 - **Every refresh and reload is a request.** App Configuration and Key Vault both limit requests per store or vault. Check the current limits for your tier and choose refresh intervals from them.
-- **Start-up depends on two services.** If App Configuration is down at start-up, new replicas do not start, or they start with defaults if you mark the source optional. Choose which on purpose, and use copies of the store in other regions.
+- **Start-up depends on two services.** If App Configuration is down at start-up, new replicas do not start. Or they start with defaults, if you mark the source optional. Choose which on purpose, and use copies of the store in other regions.
 - **Configuration providers run before DI.** Anything they need, including the credential, must be built by hand.
 - **SqlClient's callback is part of the pool key.** A new function per connection means a new pool per connection.
 - **The Azure.Identity chain changes between versions.** Fix the package version, and read the changelog when you upgrade.
@@ -1290,7 +1290,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
 output principalId string = identity.properties.principalId
 ```
 
-API versions are shape only; check the current ones. The role assignments for App Configuration Data Reader, Key Vault Secrets User, Azure Service Bus Data Sender and Storage Blob Data Contributor are all created in the same deployment. This happens **before** the app revision. So the first token already includes them.
+API versions are shape only; check the current ones. There are role assignments for App Configuration Data Reader, Key Vault Secrets User, Azure Service Bus Data Sender and Storage Blob Data Contributor. All are created in the same deployment. This happens **before** the app revision. So the first token already includes them.
 
 ### 8. Local development
 

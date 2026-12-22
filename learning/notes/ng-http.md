@@ -28,7 +28,7 @@ Every QuickCart screen talks to the backend through `HttpClient`. In year 3, thi
 - errors arrive with no name;
 - attackers test seller content and the Admin app, which logs in with cookies.
 
-Modern Angular gives you one place to handle all of it: a short chain of **functional interceptors** around a **fetch-based backend**, with settings for each request carried by **`HttpContextToken`**. Around it is Angular's built-in security: escaping, sanitisation, XSRF support, CSP nonces and Trusted Types.
+Modern Angular gives you one place to handle all of it. This is a short chain of **functional interceptors** around a **fetch-based backend**. **`HttpContextToken`** carries settings for each request. Around it is Angular's built-in security: escaping, sanitisation, XSRF support, CSP nonces and Trusted Types.
 
 This chapter builds QuickCart's production chain. It also explains why the safest token is one that the browser never sees.
 
@@ -50,7 +50,7 @@ This chapter builds QuickCart's production chain. It also explains why the safes
 | BFF | A server made for one frontend that keeps the tokens |
 | CORS | The server's rules for requests from other websites |
 
-> **Go deeper:** the [Security and Identity track](#sec-story) covers this chapter's security parts in full: the [BFF and token-handler pattern](#sec-oauth-flows/h-the-bff-and-token-handler-pattern-tokens-never-reach-the-browser), [CSRF and SameSite](#sec-owasp-web-api/h-6-csrf-and-samesite-requests-the-user-never-meant) and [how to validate a JWT](#sec-tokens).
+> **Go deeper:** the [Security and Identity track](#sec-story) covers this chapter's security parts in full. See the [BFF and token-handler pattern](#sec-oauth-flows/h-the-bff-and-token-handler-pattern-tokens-never-reach-the-browser) and [CSRF and SameSite](#sec-owasp-web-api/h-6-csrf-and-samesite-requests-the-user-never-meant). Also see [how to validate a JWT](#sec-tokens).
 
 ## The crisis
 
@@ -129,7 +129,7 @@ The attack code runs in a support agent's browser and sends the agent's profile 
 
 ### Friday: the pentest report
 
-One **High** finding (from a paid security test): *CSRF on `POST /api/refunds`.* Admin's session cookie was set to `SameSite=None` for an embedded reporting frame, and an old endpoint accepts form posts with no anti-forgery check.
+This is one **High** finding from a paid security test: *CSRF on `POST /api/refunds`.* Admin's session cookie was set to `SameSite=None` for an embedded reporting frame. And an old endpoint accepts form posts with no anti-forgery check.
 
 A hidden form on *any* website can refund an order while an agent is signed in. "In theory," says Vivek. "I do not accept theory when refunds are involved," says Pallavi.
 
@@ -137,7 +137,7 @@ A hidden form on *any* website can refund an order while an agent is signed in. 
 
 Naina Oberoi, the CTO, writes five lines (*logouts, errors we cannot trace, weak networks, XSS, CSRF*) and asks: "What does it cost, and what happens at 3 a.m.?"
 
-"One chain and a few rules," you say. "Every request already goes through one place. We make that place smart: one token refresh at a time, a trace ID on every call, retries only where safe, and errors with a reference number. Then the rules: Angular sanitises and nobody switches it off, the server sanitises too, CSP and Trusted Types protect us as a second layer, and Admin gets XSRF tokens. Later, tokens move into a BFF. It takes about a week. And at 3 a.m., Chetan gets a trace ID and not a screenshot."
+"One chain and a few rules," you say. "Every request already goes through one place. We make that place smart. One token refresh at a time, a trace ID on every call, retries only where safe, and errors with a reference number. Then the rules. Angular sanitises and nobody switches it off, and the server sanitises too. CSP and Trusted Types protect us as a second layer, and Admin gets XSRF tokens. Later, tokens move into a BFF. It takes about a week. And at 3 a.m., Chetan gets a trace ID and not a screenshot."
 
 > **Small test:** In the meeting, someone suggests a quick fix: "Make access tokens live 24 hours instead of 15 minutes. Fewer expiries, fewer storms." What do you gain, and what does it cost?
 
@@ -264,7 +264,8 @@ The context **can be changed and is shared** with copies of the request. So one 
 
 ### Single-flight token refresh: one person goes to the key cutter
 
-The office door code changes at 9:00. Fourteen workers each phone security for the new code. Security sees fourteen calls for one badge and locks it. The fix: **the first person phones, everyone else waits, and the new code is shared.** In code, keep *one* running refresh observable and give it to everyone who asks:
+The office door code changes at 9:00. Fourteen workers each phone security for the new code. Security sees fourteen calls for one badge and locks it. The fix: **the first person phones, everyone else waits, and the new code is shared.**
+In code, keep *one* running refresh observable and give it to everyone who asks:
 
 ```mermaid
 sequenceDiagram
@@ -460,7 +461,7 @@ For everything else, HTTP caching with `Cache-Control` and `ETag` is free and sh
 
 **Special cases:**
 
-- **A read that finishes after a write.** A `GET` that is already running when the `PATCH` succeeds can finish later and store the old data for another 30 seconds. Where this matters, keep a version number for each group. Refuse to store a response that started before the last delete.
+- **A read that finishes after a write.** A `GET` may already be running when the `PATCH` succeeds. It can finish later and store the old data for another 30 seconds. Where this matters, keep a version number for each group. Refuse to store a response that started before the last delete.
 - **Memory in long sessions.** Gopal's Admin tab stays open for ten hours. That is why `HttpCache` keeps at most 200 entries and removes the oldest.
 
 > **Limits:** this cache lives in the memory of one tab. It does not survive a reload, is not shared across tabs and does not replace HTTP caching or a CDN. It exists to stop one page from asking the same question five times.
@@ -510,7 +511,7 @@ This is the seller description from 16:30, through each path:
 - do it only for values *you* built from checked parts, in one small reviewed function;
 - use an ESLint `no-restricted-syntax` rule to flag `bypassSecurityTrust`.
 
-Angular only protects Angular. The seller description is also used in emails, the mobile app and a data feed to partners. So Vivek's API cleans it **when it is saved**, with an allow-list sanitiser (only listed tags pass; for .NET, a library such as HtmlSanitizer; check that it fits your needs).
+Angular only protects Angular. The seller description is also used in emails, the mobile app and a data feed to partners. So Vivek's API cleans it **when it is saved**, with an allow-list sanitiser. Only listed tags pass. For .NET, use a library such as HtmlSanitizer; check that it fits your needs.
 
 New features accept Markdown instead of HTML. With two separate layers, one mistake does not become a data breach.
 
@@ -657,7 +658,7 @@ CORS protects *browsers*, not servers (`curl` ignores it). The easiest rule is t
 
 > **Watch out!** The most dangerous CORS bug is a server that copies whatever `Origin` arrives into `Access-Control-Allow-Origin` and also allows cookies. Then *any* website can read responses for a signed-in user. Allow a fixed list of origins, never a copied one.
 
-Finally, the **supply chain** (the code that you take from others). Popular npm packages have delivered harmful code before: in 2018, after a package changed owner and the new owner added a harmful dependency, and in 2025, after a maintainer was tricked by a phishing email. So:
+Finally, the **supply chain** (the code that you take from others). Popular npm packages have delivered harmful code before. In 2018, a package changed owner, and the new owner added a harmful dependency. In 2025, a phishing email tricked a maintainer. So:
 
 - commit the lockfile and install with `npm ci`;
 - run `npm audit` in CI;
@@ -1227,7 +1228,7 @@ Then Angular needs no `AuthSession`, no refresh queue and no `Authorization` hea
 - [ ] **A timeout on every request.**
 - [ ] **Caching is turned on per request**, never for checkout prices or stock, and cleared on sign-out and on language change.
 - [ ] **The transfer cache filters out personal endpoints.** Personal HTML is `Cache-Control: private, no-store`.
-- [ ] **No `bypassSecurityTrust...` on user content** (enforced by lint), no raw `innerHTML` writes, widgets from other companies are reviewed, and user HTML is also cleaned on the server.
+- [ ] **No `bypassSecurityTrust...` on user content** (enforced by lint), and no raw `innerHTML` writes. Widgets from other companies are reviewed. User HTML is also cleaned on the server.
 - [ ] **CSP is enforced** (a nonce for server rendering, hashes for static sites) after a report-only period. **Trusted Types** on Admin.
 - [ ] **APIs that log in with cookies** use `SameSite=Lax` or `Strict`, checked XSRF tokens and relative URLs.
 - [ ] **`npm ci` with a committed lockfile**, and `npm audit` in CI.
@@ -1240,7 +1241,7 @@ These incidents show what happens when a safety rule is skipped.
 
 > **Production war story:** *The tracking that disappeared.* After QuickCart's upgrade to v22, Chetan sees that records of browser calls almost vanish from Application Insights. Years ago, the browser library had been set up to watch XHR with fetch watching turned off, and Angular now uses fetch by default. There was no error; the data just stopped. **Lesson:** after you change the HTTP backend, check the monitoring settings and the network tab. QuickCart's own `traceparent` interceptor kept traces joined the whole time. That is a good reason to own the first step yourself.
 
-> **Production war story:** *The cache that showed someone else's account.* During a holiday sale, a large online game shop changed its cache settings while it was fighting a flood of traffic. Account pages with other people's details were shown to the wrong visitors. **Lesson:** never cache personal data in a shared layer. In Angular server rendering, filter personal endpoints out of the transfer cache and mark personal HTML `private, no-store`.
+> **Production war story:** *The cache that showed someone else's account.* During a holiday sale, a large online game shop was fighting a flood of traffic. It changed its cache settings. Account pages with other people's details were shown to the wrong visitors. **Lesson:** never cache personal data in a shared layer. In Angular server rendering, filter personal endpoints out of the transfer cache. Mark personal HTML `private, no-store`.
 
 ## Interview corner
 
@@ -1253,7 +1254,7 @@ They run in array order on the way out, and in reverse order on the way back. Th
 Keep one running refresh observable (`shareReplay` with `refCount: false`, cleared in `finalize`) for every caller. Send the requests again through `next()` with the new token. Compare tokens to handle late answers, and sign the user out if the refresh fails. This is a popular live coding task: see the [practical bank](#ng-interview-practical).
 
 **Q: Where should a single-page app keep tokens?**
-The best answer is nowhere in the browser: a BFF keeps them on the server, and the browser holds an `HttpOnly`, `Secure`, `SameSite` cookie, protected by XSRF tokens. If that is not possible, use code flow with PKCE and short-lived access tokens in memory, never `localStorage`. See the [Tier 3 bank](#ng-interview-tier3).
+The best answer is nowhere in the browser. A BFF keeps them on the server. The browser holds an `HttpOnly`, `Secure`, `SameSite` cookie, protected by XSRF tokens. If that is not possible, use code flow with PKCE and short-lived access tokens in memory, never `localStorage`. See the [Tier 3 bank](#ng-interview-tier3).
 
 **Q: Does Angular protect you from XSS automatically?**
 Mostly yes. Interpolation escapes, and HTML, URL and resource URL bindings are sanitised according to their context. But `bypassSecurityTrust...` turns this off, and `nativeElement.innerHTML`, `Renderer2.setProperty` and widgets from other companies skip it. Add cleaning on the server, CSP and Trusted Types. See the [Tier 1 bank](#ng-interview-tier1).

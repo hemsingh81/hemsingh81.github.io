@@ -879,7 +879,7 @@ Two technical traps:
 1. **Private endpoint routes.** A private endpoint adds a /32 route. To force its traffic through the firewall, set the subnet's `privateEndpointNetworkPolicies` to turn on route tables. Use a UDR **at least as wide as the VNet prefix**. A 0.0.0.0/0 route does not override the /32.
 2. **Key Vault defaults.** With control-plane API version **2026-02-01 or later**, new vaults use Azure RBAC by default. Older control-plane API versions retire on 27 February 2027. You must update pipelines that create vaults with access policies.
 
-> 🔗 **Workload deep dive:** [Services Ch 10 · Step 4: get the data stores off the internet](#services-security/h-step-4-get-the-data-stores-off-the-internet) shows the service side of taking each data store off the internet.
+> 🔗 **Workload deep dive:** to see the service side of taking each data store off the internet, read one page. It is [Services Ch 10 · Step 4: get the data stores off the internet](#services-security/h-step-4-get-the-data-stores-off-the-internet).
 
 **What great candidates add:**
 - They say what "zero public" **costs**: private endpoint charges per hour and per GB, firewall processing, runners to run, and slower start for new developers. Then they say why it is still worth it for Corp.
@@ -1283,7 +1283,7 @@ For example, Front Door ends TLS at edge locations around the world, unless you 
 
 Microsoft also publishes **EU Data Boundary** promises and offerings for sovereign needs (sovereign landing zone guidance and sovereign clouds for some countries). Their scope, names and availability have been changing. Check the current docs, and ask your legal team before you promise anything in a contract.
 
-> 🔗 **Workload deep dive:** [System Design Ch 11 · Data residency and sovereignty](#sd-multi-region/h-data-residency-and-sovereignty) treats residency as a design limit: home regions, routing by user, and replication that respects residency.
+> 🔗 **Workload deep dive:** [System Design Ch 11 · Data residency and sovereignty](#sd-multi-region/h-data-residency-and-sovereignty) treats residency as a design limit. It covers home regions, routing by user, and replication that respects residency.
 
 **What great candidates add:**
 - They separate **residency** (where data is stored) from **sovereignty** (who can be forced to give access to it, and who controls keys and operations). These are different promises.
@@ -1641,7 +1641,7 @@ The decisions, and why:
 > 🔗 **Workload deep dive:** [EA · The AI platform as a paved road](#ea-data-ai/h-the-ai-platform-as-a-paved-road) covers governance: risk levels, the model register and the standard easy path. [Azure AI Playbook · Network: private by default](#azure-production/h-network-private-by-default) covers the app-level protections and private networking.
 
 **What great candidates add:**
-- They treat **429 throttling** (the "too many requests" error) as an availability problem and design for it: the gateway retries with longer waits, there are several deployments, and live users come before batch jobs.
+- They treat **429 throttling** (the "too many requests" error) as an availability problem and design for it. The gateway retries with longer waits, there are several deployments, and live users come before batch jobs.
 - They log **prompts and answers carefully**: only details about each call by default, and the text only where policy allows. Prompts can contain personal data.
 - They keep a **model register**: which team uses which model version. Then retiring a model does not surprise anyone.
 

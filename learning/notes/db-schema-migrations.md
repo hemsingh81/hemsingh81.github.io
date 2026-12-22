@@ -57,7 +57,7 @@ Key facts to remember:
 - **EF Core 10** (the LTS, or long-term support, release) **no longer puts all pending migrations in one transaction**. This reverses the EF Core 9 behaviour. Plan each migration so it is safe on its own.
 - **Cosmos DB** has no `ALTER`, but it still has a schema. You give documents a version number. You upgrade them when they are read. You backfill with the **change feed** (a list of changed documents) at low priority.
 
-> 🔗 **Deep dive:** this chapter expects you to know two things. How locks are taken and queued ([Chapter 4](#db-concurrency)). How PostgreSQL MVCC (keeping several row versions) turns every `UPDATE` into a new row version ([Chapter 5](#db-postgres-mvcc)). The release side of zero downtime is in the Services track: [The database: where zero downtime goes to die](#services-deployments/h-the-database-where-zero-downtime-goes-to-die) and [Strategy 5: Feature flags, the remote control for your code](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code). Here you go one level deeper, inside the database engine.
+> 🔗 **Deep dive:** This chapter expects you to know two things. First, how locks are taken and queued ([Chapter 4](#db-concurrency)). Second, how PostgreSQL MVCC (keeping several row versions) turns every `UPDATE` into a new row version ([Chapter 5](#db-postgres-mvcc)). The release side of zero downtime is in the Services track. See [The database: where zero downtime goes to die](#services-deployments/h-the-database-where-zero-downtime-goes-to-die) and [Strategy 5: Feature flags, the remote control for your code](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code). Here you go one level deeper, inside the database engine.
 
 ## Words you need
 
@@ -501,7 +501,7 @@ At worst, there are fifteen seconds of short pauses, spread over about a minute.
 
 **Edge cases and exceptions:**
 
-- **In SQL Server, error 1222 cancels the command, not the transaction.** Unless `XACT_ABORT` (roll back everything on error) is on, the transaction stays open and keeps its locks. The runner must roll back before retrying.
+- **In SQL Server, error 1222 cancels the command, not the transaction.** `XACT_ABORT` means roll back everything on error. Unless it is on, the transaction stays open and keeps its locks. The runner must roll back before retrying.
 - **In PostgreSQL, a lock timeout cancels the whole transaction.** Everything before the failed command is undone too. This is another reason for one risky command per transaction.
 
 ### Online index operations in SQL Server and Azure SQL
@@ -685,7 +685,7 @@ The table gives the release order clearly:
 
 **In plain English:** renaming is easy for the database, and hard for everything that uses it. The safe rename is really "add a new column, move everyone over, delete the old one".
 
-The engine can rename a column in milliseconds (`sp_rename`, `RENAME COLUMN`). The danger is everything outside: the application, stored procedures, views, reports, ETL jobs (data copy jobs), the fraud team's notebooks, and the old app version still running during a release. A simple rename breaks all of them at the same moment.
+The engine can rename a column in milliseconds (`sp_rename`, `RENAME COLUMN`). The danger is everything outside. This means the application, stored procedures, views, reports and ETL jobs (data copy jobs). It also means the fraud team's notebooks, and the old app version still running during a release. A simple rename breaks all of them at the same moment.
 
 ShopScale also had to change the **type**, from `money` to `decimal(19,4)`. So the data had to move anyway. The options:
 
@@ -998,7 +998,7 @@ Check the current docs for its options, and which extensions your Azure Database
 **Edge cases and exceptions:**
 
 - **The copy and the sync can clash.** The batch copy may insert a row the trigger already inserted. Make both writes upserts using the primary key, and let the trigger's (newer) value win.
-- **Identity values need reseeding (resetting the next number).** If the shadow table has its own auto numbers, set its start above the live table's current value before the swap. Otherwise new rows clash with copied ones.
+- **Identity values need reseeding (resetting the next number).** The shadow table may have its own auto numbers. Then set its start above the live table's current value before the swap. Otherwise new rows clash with copied ones.
 
 ### Cosmos DB: schema evolution without `ALTER`
 
@@ -1119,7 +1119,7 @@ Here you learn when this extra care is worth it, when it is not and what it cost
 
 ### When to use it
 
-- **Expand and contract** for any change to a table that is large (ShopScale's line: over 10 million rows or over 10 GB) or hot (busy, used in checkout or payment). Also for **every** rename, type change or removal, whatever the size, because callers break even when the engine does not.
+- Use **expand and contract** for any change to a table that is large or hot (busy, used in checkout or payment). ShopScale's line for large is over 10 million rows or over 10 GB. Also use it for **every** rename, type change or removal, whatever the size. This is because callers break even when the engine does not.
 - **Online and resumable index operations** for every index create or rebuild on a production table in Azure SQL. **`CREATE INDEX CONCURRENTLY`** for every index build on a production PostgreSQL table.
 - **Shadow tables** when the physical design changes: clustered key, partitioning method, or primary key type.
 - **Versioned documents with lazy migration** for every Cosmos DB shape change, plus a change feed backfill when old documents must be upgraded by a date.
@@ -1477,7 +1477,7 @@ async Task HandleChangesAsync(IReadOnlyCollection<Cart> changes, CancellationTok
 
 ### 11. KQL and az CLI: see blocking and log pressure
 
-This needs Azure SQL diagnostic settings that send blocking and resource data to Log Analytics (outline only: check the current docs for category and column names in your setup):
+This needs Azure SQL diagnostic settings that send blocking and resource data to Log Analytics. This is an outline only. Check the current docs for category and column names in your setup:
 
 ```kusto
 AzureDiagnostics
@@ -1526,7 +1526,7 @@ These short stories show what went wrong elsewhere. Each one ends with a lesson 
 
 > **War story:** *The index that cost twice and never helped.* A release job ran `CREATE INDEX CONCURRENTLY` on a busy PostgreSQL table. The job had a five-minute time limit. The job was stopped at minute five. The build was cancelled and left an invalid index. The next release's `IF NOT EXISTS` saw the name and skipped it. For four months, every insert updated an index the query planner would not use. The slow query stayed slow. **Lesson:** `IF NOT EXISTS` checks only the name, not `indisvalid`. Remove invalid leftovers first, and alert on them every night.
 
-> **War story:** *The column no app used.* A team did a perfect expand and contract to rename a column. They waited a week and deleted the old one on a Monday. On Tuesday morning, the finance data warehouse load failed. A nightly ETL job, owned by another department, read the old column by name. It was in no application code repository. **Lesson:** before a contract, search the database's own query history (Query Store in SQL Server and Azure SQL, `pg_stat_statements` in PostgreSQL) for every command that uses the old object. Cover at least one full month. The database knows its callers better than your code repositories do.
+> **War story:** *The column no app used.* A team did a perfect expand and contract to rename a column. They waited a week and deleted the old one on a Monday. On Tuesday morning, the finance data warehouse load failed. A nightly ETL job, owned by another department, read the old column by name. It was in no application code repository. **Lesson:** before a contract, search the database's own query history. That is Query Store in SQL Server and Azure SQL, and `pg_stat_statements` in PostgreSQL. Look for every command that uses the old object. Cover at least one full month. The database knows its callers better than your code repositories do.
 
 > **War story:** *The backfill that changed the RPO.* A backfill with no speed control ran on a geo-replicated Azure SQL database. It wrote log faster than the secondary copy could replay it. Lag reached tens of minutes. Nobody noticed until a practice drill for a regional failure. It showed that a failover then would have lost every order from the last half hour. **Lesson:** a backfill is a load test of your replication. Use replica lag in the speed control, not only CPU and log percentage. See [RPO and RTO](#az-bcdr/h-rpo-and-rto-two-numbers-that-design-everything) for why that number is a promise.
 

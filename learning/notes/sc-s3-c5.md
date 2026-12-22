@@ -449,7 +449,7 @@ client_retry:
 
 The next Monday, at the post-mortem (incident review), Kishore presented the timeline himself. He was nervous. Lalita had asked him to, just as Ramesh had once asked her to present the block incident.
 
-When he reached the graph of sends and opens, she said the line that went on the cover of the document: *"We built a faster doorbell and forgot the door."*
+He reached the graph of sends and opens. Then she said the line that went on the cover of the document: *"We built a faster doorbell and forgot the door."*
 
 **Design goals:**
 
@@ -843,7 +843,7 @@ Where this example stops working: people can leave a lunchbox closed until it su
 These are the cases that pacing and caching don't fully cover.
 
 - **Pacing needs true capacity numbers.** The signal may be wrong (an old metric, or a region that looks healthy but is not). Then the pacer sends too fast and believes it is safe. It needs its own checks and limits.
-- **Not every herd starts with a push.** A mention on TV, a cricket wicket or a news alert from another app causes the same wave of cold starts, with no push to slow. The BFF, lite timelines, jitter and shedding still help. Pacing cannot.
+- **Not every herd starts with a push.** A mention on TV, a cricket wicket or a news alert from another app causes the same wave of cold starts. There is no push to slow. The BFF, lite timelines, jitter and shedding still help. Pacing cannot.
 - **Old app versions.** 11% of installed apps ignored the new retry config, and some still make 9 calls on a cold start. Retry budgets on the server and rate limits for each client are the backup.
 - **G-counters only go up.** Unlikes need a second counter to subtract (a PN-counter). Care is also needed so the number on screen never jumps backwards when a region catches up.
 - **The watermark gate chooses correct over fast.** If copying to Singapore stops, Singapore's pushes stop too. That is correct. But it needs an alert and a backup plan (read from the home region), or it looks like a silent outage.
@@ -884,7 +884,7 @@ Fairness is a design choice. Write it down, as with the partition keys in Chapte
 
 Practise these problems and then compare your working.
 
-> **Mini-challenge:** 71M pushes go out at 250,000/s, or at 60,000/s. How long does each send take? If app opens track the send rate (0.48 opens per push sent at the peak, including friends who open without waiting for their own push), what are the peak opens per second and the cold-start RPS at 9 calls per open?
+> **Mini-challenge:** 71M pushes go out at 250,000/s, or at 60,000/s. How long does each send take? Say app opens track the send rate. At the peak there are 0.48 opens per push sent, including friends who open without waiting for their own push. What are the peak opens per second and the cold-start RPS at 9 calls per open?
 
 <details><summary>Answer</summary>
 
@@ -901,7 +901,7 @@ The total number of opens is about the same both ways, around 12.8M. They just a
 
 </details>
 
-> **Mini-challenge:** At the peak there are 120,000 cold opens a second. A cold open costs 9 calls before the BFF and 2 after. How many requests per second does the BFF save at the peak? And if 9% of all requests are retries with the old fixed 1-second policy, how many retry RPS disappear when total traffic falls from 4.2M to 3.36M and retries drop to 2%?
+> **Mini-challenge:** At the peak there are 120,000 cold opens a second. A cold open costs 9 calls before the BFF and 2 after. How many requests per second does the BFF save at the peak? Also, 9% of all requests are retries with the old fixed 1-second policy. Total traffic falls from 4.2M to 3.36M and retries drop to 2%. How many retry RPS disappear?
 
 <details><summary>Answer</summary>
 

@@ -26,7 +26,9 @@ When you have many services, **client apps should not need to know about all of 
 - On Azure, **Front Door** protects the worldwide edge (entry point), and **API Management** runs the API layer.
 - Inside the system, the hosting platform does **service discovery** (finding where each service is).
 
-> **Related tracks:** [Azure Services Field Guide: Ch 5 · Messaging, events, APIs and workflows](#azs-integration); [Azure Services Field Guide: Ch 2 · Core networking, load balancing and hybrid connectivity](#azs-networking); [Kubernetes and AKS: Ch 5 · Ingress, Gateway API and TLS](#k8s-ingress-gateway).
+> **Related tracks:** [Azure Services Field Guide: Ch 5 · Messaging, events, APIs and workflows](#azs-integration);
+> [Azure Services Field Guide: Ch 2 · Core networking, load balancing and hybrid connectivity](#azs-networking);
+> [Kubernetes and AKS: Ch 5 · Ingress, Gateway API and TLS](#k8s-ingress-gateway).
 
 ## Words you need
 
@@ -472,7 +474,7 @@ stateDiagram-v2
 
 - **New list values.** Adding `"scheduled"` to an order status looks like only an addition. But an old app with a `switch` and no default case may crash. Treat new values in fixed lists as possibly breaking, and tell clients to handle "unknown".
 - **The retirement day arrives and a big partner still calls v1.** Do not turn it off without warning. Use the reports for each version to find them weeks before. If you must, agree on a short, written extension.
-- **A change in behaviour with no change in shape.** The same field with a new meaning (rupees to paise) is the most dangerous break, because no schema check sees it. A new meaning needs a new field name.
+- **A change in behaviour with no change in shape.** The same field gets a new meaning (rupees to paise). This is the most dangerous break, because no schema check sees it. A new meaning needs a new field name.
 
 > **Mini-challenge:** the Catalog team wants to fix the rounding bug without a v2. They want to add `priceMinor` next to `price`, and keep `price` exactly as before. Is this breaking, and is it enough?
 >
@@ -565,7 +567,7 @@ flowchart TB
 ```
 
 What each layer does:
-1. **Front Door Premium** is the only part on the public internet. It ends TLS close to users, caches public content, runs the **WAF** (ready rule sets, bot protection, rate-limit rules) and connects to APIM over **Private Link** (a private network path).
+1. **Front Door Premium** is the only part on the public internet. It ends TLS close to users and caches public content. It runs the **WAF** (ready rule sets, bot protection, rate-limit rules). It connects to APIM over **Private Link** (a private network path).
 2. **API Management** runs in internal mode. It checks tokens, applies limits per user and per partner, manages versions and products, and adds correlation headers.
 3. **BFFs** shape and combine data. They are small, and frontend teams own them.
 4. **Services** are behind internal-only ingress. Each one still checks tokens.
@@ -787,7 +789,7 @@ The **public Menus API** needs no sign-in. So cache a lot and limit by IP. The *
 </policies>
 ```
 
-> **Watch out!** **Never cache a signed-in response unless the cache is separate for each user.** `cache-lookup` on `GET /orders/history` with no per-user key would give Ananya's order history to the next customer. SwiftBite caches only public reads that need no sign-in.
+> **Watch out!** **Never cache a signed-in response unless the cache is separate for each user.** Take `cache-lookup` on `GET /orders/history` with no per-user key. It would give Ananya's order history to the next customer. SwiftBite caches only public reads that need no sign-in.
 
 > **Try this yourself:** In an APIM Developer-tier instance, import any OpenAPI file. Add the `rate-limit-by-key` policy above with `calls="3" renewal-period="10"`. Call it five times quickly from the built-in test console. Look at the `429` response and its `Retry-After` header.
 
@@ -1132,9 +1134,9 @@ Practise explaining gateways and BFFs.
 2. **"Front Door, Application Gateway or API Management?"**
    Front Door is the worldwide HTTP edge with WAF and caching. Application Gateway is a regional L7 load balancer inside a VNet. API Management is the API layer: policies, products, versions, keys and a developer portal. Public worldwide APIs often put Front Door in front of APIM.
 3. **"How does a user's identity reach a service three hops deep?"**
-   Pass-through (avoid it), token exchange with On-Behalf-Of (strongest), or a trusted subsystem with service identities, app roles and ownership checks. In every case, check tokens at every step. *(Follow-ups in [Interview bank · Senior](#services-interview-senior).)*
+   Pass-through (avoid it), token exchange with On-Behalf-Of (strongest), or a trusted subsystem. The subsystem uses service identities, app roles and ownership checks. In every case, check tokens at every step. *(Follow-ups in [Interview bank · Senior](#services-interview-senior).)*
 4. **"Where should rate limiting live?"**
-   In layers: generous protection per IP against floods at the edge, fairness per user and per partner at the gateway, and limits on requests at once inside services. Remember that limiters in memory count per instance.
+   In layers. Use generous protection per IP against floods at the edge. Give fairness per user and per partner at the gateway. Limit requests at once inside services. Remember that limiters in memory count per instance.
 5. **"How would you release a breaking API change to millions of mobile users?"**
    Release it as a new version next to the old one. Make the app use the new version. Send deprecation and sunset headers. Watch the use of each version in gateway reports. Remove the old one after an agreed time. *(Strategy questions in [Interview bank · Principal and architect](#services-interview-principal).)*
 
@@ -1209,8 +1211,10 @@ Front Door for public traffic from many places. Application Gateway for a region
 
 - Azure Architecture Center: [API gateways in microservices](https://learn.microsoft.com/en-us/azure/architecture/microservices/design/gateway); Gateway Routing, Gateway Aggregation and Gateway Offloading patterns; [Backends for Frontends pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/backends-for-frontends); Rate Limiting pattern.
 - Azure Architecture Center: [Load-balancing options](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/load-balancing-overview) (Front Door, Application Gateway, Traffic Manager, Load Balancer).
-- Microsoft Learn: Azure API Management documentation — feature-based comparison of tiers, v2 tiers, policy reference (`validate-jwt`, `validate-azure-ad-token`, `rate-limit-by-key`, `quota-by-key`, `cache-lookup`, `cache-store`, `set-header`), revisions and versions, self-hosted gateway, developer portal, AI gateway capabilities.
-- Microsoft Learn: Azure Front Door documentation — tiers, WAF on Front Door (managed rule sets, bot protection, rate-limit rules), Private Link origins; [Azure Front Door (classic) retirement FAQ](https://learn.microsoft.com/en-us/azure/frontdoor/classic-retirement-faq).
+- Microsoft Learn: Azure API Management documentation. Topics: feature-based comparison of tiers, v2 tiers and the policy reference (`validate-jwt`, `validate-azure-ad-token`, `rate-limit-by-key`, `quota-by-key`, `cache-lookup`, `cache-store`, `set-header`).
+  Also revisions and versions, self-hosted gateway, developer portal and AI gateway capabilities.
+- Microsoft Learn: Azure Front Door documentation. Topics: tiers, WAF on Front Door (managed rule sets, bot protection, rate-limit rules) and Private Link origins.
+  Also [Azure Front Door (classic) retirement FAQ](https://learn.microsoft.com/en-us/azure/frontdoor/classic-retirement-faq).
 - Microsoft Learn: Application Gateway for Containers overview.
 - Microsoft Learn: YARP documentation; ASP.NET Core rate-limiting middleware; ASP.NET Core Problem Details; Asp.Versioning.
 - Microsoft identity platform documentation: OAuth 2.0 and OpenID Connect, scopes and app roles, the On-Behalf-Of flow, managed identities; Microsoft.Identity.Web; Microsoft Entra External ID overview.

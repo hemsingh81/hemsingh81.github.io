@@ -21,7 +21,7 @@ After reading this page, you'll be able to:
 
 Every company wants AI. Very few know **whose data the AI is using**.
 
-> **Related tracks:** [Data Engineering: Ch 8 · Data contracts, data quality, governance and data FinOps](#de-quality-governance); [LLMOps and AI Evaluation: Ch 10 · Enterprise AI governance, compliance and auditability](#llmops-governance).
+> **Related tracks:** [Data Engineering: Ch 8 · Data contracts, data quality, governance and data FinOps](#de-quality-governance). Also see [LLMOps and AI Evaluation: Ch 10 · Enterprise AI governance, compliance and auditability](#llmops-governance).
 
 In month 7, NexaCorp finds seventeen AI pilots (trials) running on customer data. Nobody approved them. Nobody can say who owns the data they use.
 
@@ -31,7 +31,7 @@ At the same time, the EU AI Act is starting to apply in stages. This chapter sho
 - **Data products, not data swamps** (messy data nobody understands). Domains (business areas) publish data as products. Each has an owner, a contract, quality promises and a catalogue entry. Data mesh principles help at large scale, and are too much below it.
 - **Contracts stop silent breakage.** A data contract is like an API for data. When a producer changes a schema (data shape), the contract check fails in CI. It does not fail in a dashboard three weeks later.
 - **AI gets a front door, not a wall.** One short intake form gives every use case a risk tier (level). Low-risk ideas get through in a day. High-risk ones get the full process: risk assessment, DPIA (privacy impact check), human oversight and evaluation evidence.
-- **A register is your memory.** Every model and agent in production has an entry: owner, purpose, data, tier, test results and a kill switch (a way to turn it off).
+- **A register is your memory.** Every model and agent in production has an entry. It lists the owner, purpose, data, tier, test results and a kill switch (a way to turn it off).
 - **Use standards as references, not as holy rules.** ISO/IEC 42001 and the NIST AI RMF give you shared words and checklists. The EU AI Act gives you deadlines. The Digital Omnibus (Regulation (EU) 2026/1744) has moved the high-risk ones to December 2027 and August 2028. Check EUR-Lex for later changes.
 - **The paved road beats policy.** A paved road is a ready, supported way of working. The fastest way to stop shadow AI (hidden, unapproved AI) is a governed AI platform that is easier to use than a personal credit card.
 
@@ -287,7 +287,7 @@ After the fix, both teams read `claims.claim-events` (Template 1 below). Its con
 
 > **Boundary check:** making data a product has an ongoing cost: an owner, an on-call rota, a contract and a catalogue entry. Only data with two or more real users is worth it. That is the rule in the hard-boundaries table later in this chapter. A table that feeds one team's report is just a table, and that is fine.
 
-> 🔗 **Deep dive:** For "who owns the data?" at service level, including one database per service and why the API is the only way in, see [Services · Ch 3 · Data ownership: the API is the only door](#services-data/h-data-ownership-the-api-is-the-only-door). Domain boundaries come from DDD (domain-driven design): see [Design Patterns · Ch 2 · Bounded contexts and context mapping](#dp-modular-monolith-ddd/h-pattern-bounded-contexts-and-context-mapping).
+> 🔗 **Deep dive:** For "who owns the data?" at service level, see [Services · Ch 3 · Data ownership: the API is the only door](#services-data/h-data-ownership-the-api-is-the-only-door). It includes one database per service and why the API is the only way in. Domain boundaries come from DDD (domain-driven design). See [Design Patterns · Ch 2 · Bounded contexts and context mapping](#dp-modular-monolith-ddd/h-pattern-bounded-contexts-and-context-mapping).
 
 ### Data mesh: the four principles, and when not to
 
@@ -729,7 +729,7 @@ stateDiagram-v2
   Rejected --> [*]
 ```
 
-> 🔗 **Deep dive:** For an evaluation evidence pack that a model-risk team (they check AI models) will really accept, see [Agentic SDLC · Ch 12 · ApexBank: the model-risk evidence pack](#agentic-evals/h-apexbank-the-model-risk-evidence-pack).
+> 🔗 **Deep dive:** A model-risk team checks AI models. For an evaluation evidence pack that such a team will really accept, see [Agentic SDLC · Ch 12 · ApexBank: the model-risk evidence pack](#agentic-evals/h-apexbank-the-model-risk-evidence-pack).
 
 ### Human oversight: in, on or out of the loop
 
@@ -791,7 +791,7 @@ Take a sample of accepted cases and define "accept" before you celebrate.
 
 </details>
 
-> 🔗 **Deep dive:** For the approval pause in an agent, and where people should decide for agents that act, see [Azure AI Playbook · Ch 4 · Step 4: Run it, with the approval pause](#azure-agents/h-step-4-run-it-with-the-approval-pause) and [Agentic SDLC · Ch 11 · Where the human-in-the-loop boundaries sit](#agentic-security/h-where-the-human-in-the-loop-boundaries-sit).
+> 🔗 **Deep dive:** For the approval pause in an agent, see [Azure AI Playbook · Ch 4 · Step 4: Run it, with the approval pause](#azure-agents/h-step-4-run-it-with-the-approval-pause). To see where people should decide for agents that act, read [Agentic SDLC · Ch 11 · Where the human-in-the-loop boundaries sit](#agentic-security/h-where-the-human-in-the-loop-boundaries-sit).
 
 ### Evaluation evidence: prove it, don't feel it
 
@@ -831,11 +831,11 @@ If that is too high for invented facts in a claim file, you need more test files
 
 > **Boundary check:** a test set proves behaviour only on files like the ones in it. New claim types, very long files and other languages need their own groups of tests. And offline scores do not replace signals from production. A model can pass in CI and get worse in production as real inputs change.
 
-> 🔗 **Deep dive:** For building test suites, precision and recall (how many real cases you find), CI gates and Foundry evaluations, see [Azure AI Playbook · Ch 6 · Evaluation: prove it, don't feel it](#azure-production/h-7-evaluation-prove-it-don-t-feel-it) and [Agentic SDLC · Ch 12 · Evaluating agents](#agentic-evals).
+> 🔗 **Deep dive:** To learn how to build test suites, CI gates and Foundry evaluations, see [Azure AI Playbook · Ch 6 · Evaluation: prove it, don't feel it](#azure-production/h-7-evaluation-prove-it-don-t-feel-it) and [Agentic SDLC · Ch 12 · Evaluating agents](#agentic-evals). This includes precision and recall (how many real cases you find).
 
 ### Standards as references, not religion
 
-**In plain English:** three documents give AI governance its shared words: an international standard you can be certified against, a US framework of good practice, and an EU law you must obey. Use them to check you have not missed anything, not as a project plan.
+**In plain English:** three documents give AI governance its shared words. One is an international standard you can be certified against. One is a US framework of good practice. One is an EU law you must obey. Use them to check you have not missed anything, not as a project plan.
 
 Three outside references come up in every AI governance talk. Use them as **shared words and checklists**, not as a project to "implement" for a year.
 
@@ -1090,7 +1090,7 @@ Likely causes:
 
 Retries after throttling (the service slowing you down) can also double the calls.
 
-The data source is the **AI gateway's measurement of each call**: tokens in and out per request, by model and by use case, before and after the date of the change. That is why the gateway is on the paved road. Without it, you only see one big number on the bill.
+The data source is the **AI gateway's measurement of each call**. It counts tokens in and out per request, by model and by use case, before and after the date of the change. That is why the gateway is on the paved road. Without it, you only see one big number on the bill.
 
 </details>
 
@@ -1187,7 +1187,7 @@ Governance has a cost, and product teams pay it with their time. This is where i
 | Every schema change | Council approval | Turns contracts into a queue | Contracts checked automatically in CI; people only for breaking changes |
 | Every new model version | A full new review | Teams stay on old models for ever | Run the tests again; review only if pass marks fail |
 
-> **Ivory tower alert:** If your AI council meets every week and reviews every use case, you have rebuilt the nine-week architecture queue from [Chapter 1](#ea-what-is) with a new name. The council should see **only** Tier 3 cases and exceptions. If it is reviewing Tier 1 ideas, the tiers are wrong or the platform is missing a control.
+> **Ivory tower alert:** Maybe your AI council meets every week and reviews every use case. Then you have rebuilt the nine-week architecture queue from [Chapter 1](#ea-what-is) with a new name. The council should see **only** Tier 3 cases and exceptions. If it is reviewing Tier 1 ideas, something is wrong. The tiers are wrong or the platform is missing a control.
 
 A team's experience tells you if you got this right. This is the claims team's journey before and after the paved road:
 
@@ -1516,7 +1516,9 @@ Some practical notes from NexaCorp's rollout:
 
 > **Boundary check:** tools find, label and block. They do not decide. Purview can tell you a table has sort codes. Only an owner can say if marketing should have it. If you buy the whole suite without named owners, you get very detailed reports about a problem nobody is responsible for.
 
-> 🔗 **Deep dive:** For Azure Policy ideas for AI resources, the APIM policy for measuring use, and the Bicep shape for private Foundry, see [Agentic SDLC · Ch 9 · Azure Policy ideas](#agentic-enterprise/h-8-azure-policy-ideas) and [Bicep: private Foundry, the gateway and the wiring](#agentic-enterprise/h-1-bicep-private-foundry-the-gateway-and-the-wiring-shape-only). Built-in Foundry guardrails are in [Azure AI Playbook · Built-in guardrails in Microsoft Foundry](#azure-production/h-built-in-guardrails-in-microsoft-foundry). Governance as code in general is in [Chapter 7](#ea-governance).
+> 🔗 **Deep dive:** For Azure Policy ideas for AI resources and the APIM policy for measuring use, see [Agentic SDLC · Ch 9 · Azure Policy ideas](#agentic-enterprise/h-8-azure-policy-ideas). For the Bicep shape for private Foundry, see [Bicep: private Foundry, the gateway and the wiring](#agentic-enterprise/h-1-bicep-private-foundry-the-gateway-and-the-wiring-shape-only).
+>
+> For built-in Foundry guardrails, see [Azure AI Playbook · Built-in guardrails in Microsoft Foundry](#azure-production/h-built-in-guardrails-in-microsoft-foundry). For governance as code in general, see [Chapter 7](#ea-governance).
 
 This is the 90-day plan you give Anirudh, on one page:
 
@@ -1662,7 +1664,7 @@ No. By the rule of three, the true rate is probably below about 1.5%, not zero. 
 - **Data contracts, checked in CI,** turn silent breakage into a loud build failure, for dashboards and for models.
 - **AI intake is a front door, not a wall.** One short form, four tiers, and a two-day answer for low-risk cases.
 - **Register every model and agent,** with evaluation evidence, oversight design and a kill switch.
-- **Use ISO/IEC 42001 and the NIST AI RMF as references.** The EU AI Act's high-risk dates are now 2 December 2027 (Annex III) and 2 August 2028 (Annex I) under Regulation (EU) 2026/1744. Check EUR-Lex for later amendments.
+- **Use ISO/IEC 42001 and the NIST AI RMF as references.** The EU AI Act has new high-risk dates under Regulation (EU) 2026/1744. They are now 2 December 2027 (Annex III) and 2 August 2028 (Annex I). Check EUR-Lex for later amendments.
 - **Privacy is part of the path:** lawful basis, purpose compatibility, Article 22 and DPIAs are built into the risk assessment, not added later.
 - **The paved road is the strongest control.** Make the governed way faster than the ungoverned way, and measure AI cost for each unit of value.
 
@@ -1677,11 +1679,11 @@ No. By the rule of three, the true rate is probably below about 1.5%, not zero. 
 - Zhamak Dehghani, *Data Mesh: Delivering Data-Driven Value at Scale* (O'Reilly, 2022).
 - DAMA International, *DAMA-DMBOK: Data Management Body of Knowledge*, 2nd edition.
 - Andrew Jones, *Driving Data Quality with Data Contracts* (Packt, 2023); Bitol project, Open Data Contract Standard (check the current version).
-- Regulation (EU) 2024/1689, the EU Artificial Intelligence Act; Regulation (EU) 2026/1744 (the Digital Omnibus), in force since 27 July 2026, which moves the high-risk dates; check EUR-Lex for later amendments.
+- Regulation (EU) 2024/1689, the EU Artificial Intelligence Act. Regulation (EU) 2026/1744 (the Digital Omnibus), in force since 27 July 2026, which moves the high-risk dates; check EUR-Lex for later amendments.
 - ISO/IEC 42001:2023, *Information technology: Artificial intelligence: Management system*.
 - NIST, *AI Risk Management Framework (AI RMF 1.0)*, January 2023, and the Generative AI Profile (NIST AI 600-1), 2024.
 - Regulation (EU) 2016/679 (GDPR), Articles 5, 6, 9, 22, 28 and 35; the UK GDPR and Data Protection Act 2018.
 - UK Information Commissioner's Office, guidance on AI and data protection and on DPIAs.
-- Microsoft Learn: Microsoft Purview (Data Map, Unified Catalog, Information Protection, DLP, data security posture management for AI), Microsoft Fabric and OneLake, Microsoft Foundry (evaluations, Content Safety), Azure Policy, Defender for Cloud, Cloud Adoption Framework (AI scenario) and the Well-Architected Framework AI workload guidance.
+- Microsoft Learn: Microsoft Purview (Data Map, Unified Catalog, Information Protection, DLP, data security posture management for AI). Also Microsoft Fabric and OneLake, Microsoft Foundry (evaluations, Content Safety). Also Azure Policy, Defender for Cloud, Cloud Adoption Framework (AI scenario) and the Well-Architected Framework AI workload guidance.
 - Team Topologies, Matthew Skelton and Manuel Pais (IT Revolution, 2019): platform teams and the X-as-a-Service interaction mode.
 - Thoughtworks Technology Radar: entries on data products, data contracts and AI governance (check the current edition).

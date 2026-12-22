@@ -45,7 +45,7 @@ After reading this page, you'll be able to:
 
 This short story shows the problem RAG solves. A general chat assistant doesn't know what is inside your own product.
 
-It is 09:10 on a busy morning at DocuMind, a few weeks before Nilesh built his weekend prototype (first quick version). One of Satish Limaye's support agents pastes a customer's question into a general chat assistant: "What does the sync client mean by *quarantine folder*, and is it safe to delete?"
+It is 09:10 on a busy morning at DocuMind, a few weeks before Nilesh built his weekend prototype (first quick version). One of Satish Limaye's support agents pastes a customer's question into a general chat assistant. "What does the sync client mean by *quarantine folder*, and is it safe to delete?"
 
 The reply is smooth, friendly and made up. The assistant has never seen DocuMind's manuals. So it describes how quarantine folders work *in general* and says "yes, it's safe". In DocuMind's program, the quarantine folder holds files that have not finished syncing. If you delete it, you lose them.
 

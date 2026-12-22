@@ -26,7 +26,8 @@ SwiftBite now has about twelve services, hosted in a messy mix of ways. In this 
 
 The answer is almost never "Kubernetes for everything". It is also almost never "one service for everything".
 
-> **Related tracks:** [Kubernetes and AKS: Ch 11 · When AKS beats Azure Container Apps, and when it doesn't](#k8s-aks-vs-aca); [Azure Services Field Guide: Ch 1 · Choosing and configuring Azure compute](#azs-compute).
+> **Related tracks:** [Kubernetes and AKS: Ch 11 · When AKS beats Azure Container Apps, and when it doesn't](#k8s-aks-vs-aca);
+> [Azure Services Field Guide: Ch 1 · Choosing and configuring Azure compute](#azs-compute).
 
 ## Words you need
 
@@ -154,7 +155,7 @@ Then use a Container Apps job started by the queue (or a Durable Functions activ
 
 Before we compare the four platforms, you need to understand containers, because three of the four can run them.
 
-A **container image** is a sealed box with your app **and everything it needs to run**: the .NET runtime, libraries, default settings and a very small part of an operating system. Like a real shipping container, it does not care which ship (server) carries it.
+A **container image** is a sealed box with your app **and everything it needs to run**. It holds the .NET runtime, libraries, default settings and a very small part of an operating system. Like a real shipping container, it does not care which ship (server) carries it.
 
 It runs the same on your laptop, in test and in production.
 
@@ -320,7 +321,7 @@ Rule-based scaling stays on as a backup for surprises. The result: known capacit
 
 **Networking.** Public by default. Add **VNet integration** so the app can call private resources. Add a **private endpoint** so the app itself can be reached only privately. Access restrictions work as a simple IP firewall.
 
-**Deployment model.** Zip deploy, container deploy, GitHub Actions, Azure DevOps. The best feature is **deployment slots**: a staging copy of the app that you can warm up and **swap** into production in seconds (Chapter 9 explains this in detail).
+**Deployment model.** Zip deploy, container deploy, GitHub Actions, Azure DevOps. The best feature is **deployment slots**. A slot is a staging copy of the app. You warm it up and **swap** it into production in seconds (Chapter 9 explains this in detail).
 
 **Observability.** Works with Application Insights, streams logs, and has the "Diagnose and solve problems" page (really useful). Health checks remove bad instances from traffic.
 
@@ -336,7 +337,7 @@ Rule-based scaling stays on as a backup for surprises. The result: known capacit
 | Windows *and* Linux, code *or* containers | Not made for work started by events, such as queue processing |
 | Great for teams new to the cloud | Services find each other only by URLs |
 
-**When to choose it.** A web app or API with **steady traffic**, a team that wants the least operations work, and no need for scale-to-zero or complex container designs. It is also the easiest place for an old .NET Framework app (on Windows).
+**When to choose it.** A web app or API with **steady traffic**, and a team that wants the least operations work. There is no need for scale-to-zero or complex container designs. It is also the easiest place for an old .NET Framework app (on Windows).
 
 > **Boundary check:** App Service fits steady web work. It is the wrong home for queue consumers that should scale with the waiting work. Also, every app on a plan shares its CPU and memory, as the noisy-neighbour war story below shows.
 
@@ -382,7 +383,7 @@ resource app 'Microsoft.Web/sites@2023-12-01' = {
 
 **What it is.** **Serverless, event-driven code** (you manage no servers, and events start the code). The taxi example holds: you pay for the ride, not the car. It has one limit: a taxi never makes you wait while someone builds it, but a function scaled to zero sometimes does.
 
-You write small functions. Each one runs when a **trigger** fires: an HTTP request, a Service Bus message, a new file (blob), an Event Grid event, a timer, or a Cosmos DB change. Azure runs the servers and scales them with the number of events.
+You write small functions. Each one runs when a **trigger** fires. This can be an HTTP request, a Service Bus message, a new file (blob), an Event Grid event, a timer, or a Cosmos DB change. Azure runs the servers and scales them with the number of events.
 
 **How it works inside.** A **Functions host** (a runtime process) watches the trigger sources. A **scale controller** looks at things like queue length or event rate and adds or removes instances. **Bindings** let you read and write other services by declaring them.
 
@@ -760,7 +761,7 @@ This happens every few months, forever. This is the H in the total cost formula 
 | Skills and manifests that work on other clouds too | Easy to build a "platform" that nobody else understands |
 | Best for many services with its own platform team | Too much for a dozen simple APIs |
 
-**When to choose it.** You need something the simpler platforms do not offer (custom operators, certain mesh features, complex placement, GPUs at large scale, Windows and Linux containers together), **or** you run a very large number of services. **And** you have (or will pay for) a **platform team** to own it.
+**When to choose it.** You need something the simpler platforms do not offer. Examples: custom operators, certain mesh features, complex placement, GPUs at large scale, or Windows and Linux containers together. **Or** you run a very large number of services. **And** you have (or will pay for) a **platform team** to own it.
 
 **Minimal deploy (az CLI + manifest).**
 
@@ -989,8 +990,8 @@ You also write the **architecture decision record (ADR)** (a short note of a dec
 > **ADR-014: Do not run SwiftBite services on AKS (for now)**
 > **Context:** a proposal to move all services to AKS. Current needs: stateless APIs, queue workers, a stream consumer, scheduled jobs.
 > **Decision:** host domain services on Container Apps, event glue on Functions, portals on App Service. Decommission the trial AKS cluster.
-> **Revisit when** any of these become true: we need custom Kubernetes operators; we need mesh features Container Apps can't provide; we run GPU inference at a scale Container Apps GPU profiles can't serve; we pass roughly 100 services; or we fund a platform team of at least three engineers.
-> **Consequences:** fewer platform skills to maintain; some advanced traffic control is limited to what Container Apps revisions offer.
+> **Revisit when** any of these become true. We need custom Kubernetes operators. We need mesh features Container Apps can't provide. We run GPU inference at a scale Container Apps GPU profiles can't serve. We pass roughly 100 services. Or we fund a platform team of at least three engineers.
+> **Consequences:** fewer platform skills to maintain. Some advanced traffic control is limited to what Container Apps revisions offer.
 
 Karthik reads it twice. "Fair," he says. "But I am putting the GPU condition in my calendar." Good. This is exactly how an ADR should work.
 
@@ -1069,11 +1070,12 @@ These stories show surprises from hosting settings.
 
 Practise explaining your hosting choice and its trade-offs.
 
-1. **"How would you choose between App Service, Functions, Container Apps and AKS for a new microservice?"** Start from what triggers the service, its traffic pattern, run time and special needs. Then look at the team's skills. The usual answer: Functions for short event work, Container Apps for services and workers in containers, App Service for steady web apps. Use AKS only with a real need and a platform team. See [Interview · Senior](#services-interview-senior).
+1. **"How would you choose between App Service, Functions, Container Apps and AKS for a new microservice?"** Start from what triggers the service, its traffic pattern, run time and special needs. Then look at the team's skills.
+   The usual answer: Functions for short event work, Container Apps for services and workers in containers, App Service for steady web apps. Use AKS only with a real need and a platform team. See [Interview · Senior](#services-interview-senior).
 2. **"What is a cold start, and how do you reduce it?"** The delay when a new instance starts from nothing. Reduce it with always-ready or warmed-up instances, minimum replicas, smaller images and faster startup code. See [Interview · Junior and mid-level](#services-interview-junior).
-3. **"Why might AKS cost more than Container Apps even when its nodes are cheaper?"** Idle nodes are always billed, and the people cost of upgrades, security and on-call is large. Total cost of ownership = cloud bill + people time.
+3. **"Why might AKS cost more than Container Apps even when its nodes are cheaper?"** Idle nodes are always billed. The people cost of upgrades, security and on-call is large. Total cost of ownership = cloud bill + people time.
 4. **"What does KEDA add over CPU-based autoscaling?"** It scales on the real waiting work (queue length, stream lag), not on a late resource signal. It can also scale to zero.
-5. **"When would you use Durable Functions instead of a message-driven saga?"** Use it when the workflow is natural to write as code with waits and timeouts, belongs mostly to one team, and you want the state handled for you. See [Interview · Principal and architect](#services-interview-principal) for the trade-offs.
+5. **"When would you use Durable Functions instead of a message-driven saga?"** Use it when the workflow is natural to write as code with waits and timeouts. It should belong mostly to one team, and you want the state handled for you. See [Interview · Principal and architect](#services-interview-principal) for the trade-offs.
 
 ## Check your understanding
 

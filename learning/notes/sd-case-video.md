@@ -777,7 +777,7 @@ public sealed class EncodeWorker(ServiceBusProcessor processor, BlobContainerCli
 
 **Edge cases and exceptions:**
 
-- **Audio across chunks.** If you encode AAC audio per chunk and join it, you hear a click at every join (the encoder adds extra samples at the start). Encode audio once, as its own task. The worker above uses `-an` (no audio).
+- **Audio across chunks.** Say you encode AAC audio per chunk and join it. You hear a click at every join, because the encoder adds extra samples at the start. Encode audio once, as its own task. The worker above uses `-an` (no audio).
 - **Variable frame rate (VFR).** Phones often record this way. Change it to a constant rate in the probe step. If not, a fixed `-g` no longer lines up keyframes across renditions.
 
 > **Mini-challenge:** A teammate changes the worker to write `work/{videoId}/enc/720p/{Guid.NewGuid()}.mp4`. What goes wrong on a retry?
@@ -1292,7 +1292,7 @@ public async Task<(long views, long uniques)> ReadAsync(string videoId)
 
 **Edge cases and exceptions:**
 
-- **The busy Event Hubs partition.** Splitting by `videoId` puts all beacons of a viral video in **one** partition, which has its own speed limit ([Event Hubs throughput and partitions](#sd-numbers/h-event-hubs-throughput-and-partitions)). For viral traffic, split by a hash of the session and add up in two stages.
+- **The busy Event Hubs partition.** If you split by `videoId`, all beacons of a viral video go in **one** partition. It has its own speed limit ([Event Hubs throughput and partitions](#sd-numbers/h-event-hubs-throughput-and-partitions)). For viral traffic, split by a hash of the session and add up in two stages.
 - **Bots.** Fake views raise payments. The stream job should score and remove bots before the number is used for money.
 
 > **Mini-challenge:** The stream job crashes and restarts from a checkpoint (saved position) 2 minutes old. What happens to Anushka's shown count, and to her payment?
@@ -1341,7 +1341,9 @@ flowchart LR
 
 The delay depends a lot on segment and part sizes, the player and the network. Treat these numbers as rough sizes only.
 
-> **Watch out!** Azure Media Services is retired. So **live ingest and packaging on Azure now need a partner live-video platform, or your own ingest and packaging servers** (for example, open-source media servers on AKS with GPU or CPU encoders). Check current Azure Marketplace and partner offers before you decide. Remember that shopping timing (step 5) and chat ([Case study 4](#sd-case-chat)) are your job with either choice.
+> **Watch out!** Azure Media Services is retired. So **live ingest and packaging on Azure now need one of two things**. One is a partner live-video platform. The other is your own ingest and packaging servers (for example, open-source media servers on AKS with GPU or CPU encoders).
+
+> Check current Azure Marketplace and partner offers before you decide. Remember that shopping timing (step 5) and chat ([Case study 4](#sd-case-chat)) are your job with either choice.
 
 **A worked example: where the delay goes (illustrative).**
 

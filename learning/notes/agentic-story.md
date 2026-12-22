@@ -259,7 +259,7 @@ Ideas move both ways. SwiftLaunch shows how fast a pilot (small trial) can learn
 | **Review capacity** | Everyone reviews. Pranav is the slowest point. | In the pilot, PRs went up about 68% and the queue reached 9 days. After the full launch, PRs went up 300% and the lead reviewer was exhausted. | [Ch 6](#agentic-testing-review), [Ch 10](#agentic-change-roi) |
 | **Proof** | "It feels faster" | Eval suites, golden tasks (real tasks with a known good result) and DORA metrics (standard measures of delivery) for model risk | [Ch 12](#agentic-evals) |
 
-> **Small team tip:** Don't copy ApexBank's controls because they look professional. Pranav's rule: "Add a guardrail in the week we need it, not the week we read about it." One exception: anything that protects money or secrets goes in on day 1. For banks: a pilot team of 20 people *is* a small team. Start there.
+> **Small team tip:** Don't copy ApexBank's controls because they look professional. Pranav's rule: "Add a guardrail in the week we need it, not the week we read about it." There is one exception. Anything that protects money or secrets goes in on day 1. For banks: a pilot team of 20 people *is* a small team. Start there.
 
 ## Meet the cast
 
@@ -905,7 +905,7 @@ This table lists every page with the problem that starts it.
 | **Part 5 · Interview bank** | | |
 | [Tier 1](#agentic-interview-tier1) · [Tier 2](#agentic-interview-tier2) · [Tier 3](#agentic-interview-tier3) | | Workflows, context and MCP; CI/CD, evals and rollout; platform, security, rules and cost |
 
-Related Learning Lab pages: [Foundry Agent Service](#azure-agents), [prompt engineering](#azure-prompt-engineering), [tokens and cost](#azure-tokens-cost), [RAG with Azure AI Search](#azure-rag-search), [Content Safety and evaluation](#azure-production), [managed identity, Key Vault and private networking](#services-security), [blue-green and canary deployments](#services-deployments), [observability](#services-observability) and [resilience](#sd-resilience).
+Related Learning Lab pages: [Foundry Agent Service](#azure-agents), [prompt engineering](#azure-prompt-engineering), [tokens and cost](#azure-tokens-cost) and [RAG with Azure AI Search](#azure-rag-search). Also [Content Safety and evaluation](#azure-production), [managed identity, Key Vault and private networking](#services-security) and [blue-green and canary deployments](#services-deployments). Also [observability](#services-observability) and [resilience](#sd-resilience).
 
 ## Vocabulary
 

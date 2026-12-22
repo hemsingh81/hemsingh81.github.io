@@ -40,7 +40,7 @@ Three rules carry the whole chapter:
 
 1. **Authorise every object and every function on the server, on every request.** The gateway can check *who* you are. Only the service that owns the data can check if *this* invoice is *yours*.
 2. **Keep data and code apart.** Parameterise queries (send values separately from the command). Pass arguments as lists. Encode output (make it safe for where it lands). Add a Content Security Policy for the bug you missed.
-3. **Reduce what the server can reach and what it shows.** Allow only listed outgoing calls, block the metadata service, limit every resource, and fail closed with plain error messages.
+3. **Reduce what the server can reach and what it shows.** Allow only listed outgoing calls. Block the metadata service. Limit every resource, and fail closed with plain error messages.
 
 The frontend parts of XSS, CSRF and CSP are in the framework tracks. This chapter is the main source for *why*. Those tracks show the framework code.
 
@@ -121,7 +121,7 @@ So the managed identity token endpoint could not be reached *this time*.
 
 ### Monday, 14:00: the auditors' question
 
-Usha writes down the question that the QSA (card industry assessor) will ask on the first day: *"Show me how you prevent these kinds of bug in all your software, not how you fixed these eleven."*
+Usha writes down the question that the QSA (card industry assessor) will ask on the first day. *"Show me how you prevent these kinds of bug in all your software, not how you fixed these eleven."*
 
 PCI DSS v4.0.1 expects:
 
@@ -133,7 +133,8 @@ Several of these were requirements with a future start date, and they took effec
 
 SOC 2's common criteria ask the same thing in other words. They want change management, vulnerability management and monitoring that *work effectively over the whole period*.
 
-> **Auditor's view:** I do not fail you for having bugs. Everybody has bugs. I fail you when there is no *system* that would have found them: no secure coding standard, no authorisation tests, no WAF on the payment side, no proof of re-testing and no owner for each finding.
+> **Auditor's view:** I do not fail you for having bugs. Everybody has bugs. I fail you when there is no *system* that would have found them.
+> That means no secure coding standard, no authorisation tests and no WAF on the payment side. It means no proof of re-testing and no owner for each finding.
 
 ### What you write on the whiteboard
 
@@ -281,7 +282,7 @@ public async Task<IActionResult> ExportPdf(string invoiceId, CancellationToken c
 
 There are two fixes that work together. Use both.
 
-**Fix 1: limit every query to the caller's tenant.** The merchant ID comes from the server's own membership record for the signed-in user, never from the URL or body. If the row belongs to someone else, the query simply does not find it.
+**Fix 1: limit every query to the caller's tenant.** The merchant ID comes from the server's own membership record for the signed-in user. It never comes from the URL or body. If the row belongs to someone else, the query simply does not find it.
 
 **Fix 2: a resource-based authorisation handler** for decisions that are more detailed than "same merchant". Examples: "accountants can read but not void", or "support staff can read when a ticket gives temporary access".
 
@@ -696,7 +697,7 @@ EF Core parameterises LINQ queries automatically. This is the best reason to pre
 **Edge cases and exceptions:**
 
 - **Second-order injection** (the attack happens later). A customer name is saved safely with a parameter. A month later, a nightly report joins it into SQL text. Saving was safe; using it again was not. Every query, including batch jobs, must use parameters.
-- **SQL built inside stored procedures.** Calling a procedure with parameters is safe only if the procedure does not join them into a text and run it with `EXEC`. Inside it, use `sp_executesql` with parameters too.
+- **SQL built inside stored procedures.** Calling a procedure with parameters is not always safe. The procedure must not join them into a text and run it with `EXEC`. Inside it, use `sp_executesql` with parameters too.
 - **Logs as an interpreter.** A value with line breaks can create fake log lines. Structured logging with typed fields keeps values as values.
 
 Finally, the database identity should not be able to do damage even if injection gets through. The invoices API's managed identity gets `db_datareader` and `db_datawriter` on its own schema only, never `db_owner`. It connects with Entra authentication, not a SQL password ([Chapter 4](#sec-managed-identity)).
@@ -810,7 +811,7 @@ The attack text had the classic form, shown here only so you recognise it in a l
 <img src="x" onerror="alert(document.domain)">
 ```
 
-The tester's proof went one step further. It called an admin endpoint from inside the support agent's browser. This is the key lesson in step 9 of the diagram: **script cannot *read* an `HttpOnly` cookie, but script running on your site can still *use* it**, because the browser attaches it to requests to the same site.
+The tester's proof went one step further. It called an admin endpoint from inside the support agent's browser. This is the key lesson in step 9 of the diagram. **Script cannot *read* an `HttpOnly` cookie, but script running on your site can still *use* it**. The browser attaches it to requests to the same site.
 
 HttpOnly limits token *theft*. It does not stop XSS from acting as the user while the page is open.
 
@@ -1077,7 +1078,7 @@ The best fix of all is a design change. Put a BFF on the **same origin** (site) 
 **Edge cases and exceptions:**
 
 - **Missing `Vary: Origin`.** If a CDN caches a response that allowed one origin, it may give the same headers to another. Any policy that differs by origin must send `Vary: Origin`. ASP.NET Core's middleware does.
-- **Two layers, two policies.** If APIM and the service both add CORS headers, you can get duplicates that browsers reject, or a loose layer that hides a strict one. Choose one owner. VaultPay chose APIM.
+- **Two layers, two policies.** APIM and the service may both add CORS headers. Then you can get duplicates that browsers reject, or a loose layer that hides a strict one. Choose one owner. VaultPay chose APIM.
 
 > **Mini-challenge:** A developer "fixes" F7 with `SetIsOriginAllowed(o => o.Contains("vaultpay"))`. Name two origins that beat it.
 
@@ -1585,7 +1586,7 @@ Here you learn what each defence can and can't do.
 ### When NOT to use it, or not alone
 
 - **A WAF as the fix for BOLA, BFLA or mass assignment.** It cannot see ownership or business rules. A correct request for someone else's invoice looks the same as an allowed one.
-- **A regex that blocks bad URLs as the SSRF fix.** There are too many ways to write an IP address, and redirects and DNS rebinding pass straight through text checks. Check at connect time and control egress in the network.
+- **A regex that blocks bad URLs as the SSRF fix.** There are too many ways to write an IP address. Redirects and DNS rebinding pass straight through text checks. Check at connect time and control egress in the network.
 - **CSP in report-only mode for ever.** It is a step during rollout, not a protection.
 - **mTLS between every internal service "for security"** when the problem is authorisation. mTLS proves which *workload* is calling. It does not prove which *merchant* the request is for. For most VaultPay paths, managed identities with Entra tokens already prove the workload. Add mTLS where a specific compliance or Zero Trust rule asks for it, not by habit.
 - **Hard-to-guess IDs as access control.** Use them to slow down searching, never as the check.
@@ -1917,7 +1918,8 @@ For the CSV export only, add a daily quota, so one merchant cannot take over the
     counter-key="@(context.Request.Headers.GetValueOrDefault("Authorization","").AsJwt()?.Subject)" />
 ```
 
-> 🔗 **Deep dive:** for what belongs at the gateway and what belongs in the service, see the Services track's [what a gateway must not do](#services-gateways/h-what-a-gateway-must-not-do) and the Design Patterns track's [Gatekeeper pattern](#dp-ops-security/h-pattern-gatekeeper).
+> 🔗 **Deep dive:** for what belongs at the gateway and what belongs in the service, see these.
+> The Services track's [what a gateway must not do](#services-gateways/h-what-a-gateway-must-not-do) and the Design Patterns track's [Gatekeeper pattern](#dp-ops-security/h-pattern-gatekeeper).
 
 ### Front Door WAF with DRS 2.2 and a rate-limit rule (Bicep)
 
@@ -2073,7 +2075,8 @@ These short stories show how good controls can be weakened or break real users. 
 >
 > There is a compliance side too. PCI DSS v4 asks for a list and approval of scripts on payment pages, and a way to detect changes nobody approved. A strict CSP with reporting is a large part of the evidence. Check the standard for the exact wording.
 
-> **War story:** *SameSite did not save them.* A team you advised before VaultPay had done everything right: `SameSite=Lax` session cookies, bearer tokens for APIs and a strict CSP. Then an old marketing subdomain's CNAME still pointed at a deleted cloud resource, and someone claimed it.
+> **War story:** *SameSite did not save them.* You advised a team before VaultPay. It had done everything right: `SameSite=Lax` session cookies, bearer tokens for APIs and a strict CSP.
+> Then an old marketing subdomain's CNAME still pointed at a deleted cloud resource, and someone claimed it.
 >
 > The attacker now controlled `promo.theirapp.example`, which is the **same site** as `app.theirapp.example`. SameSite cookies were sent on requests from it, and a form there could change account settings. Anti-forgery tokens on the app would have stopped it. So would a DNS check for records that point to nothing. VaultPay has both now.
 
@@ -2136,7 +2139,8 @@ Say that IMDS requires the `Metadata: true` header and rejects `X-Forwarded-For`
 - uses a salt for each user and OWASP's minimum settings (19 MiB, t = 2, p = 1);
 - deletes the MD5 values, so by evening no fast hash remains.
 
-**Next weeks.** Check sign-ins through the wrapped method, and hash the real password normally when sign-in succeeds. Force a reset for anything still wrapped after a deadline. Also apply the NIST SP 800-63B rev 4 policy: at least 15 characters when the password is the only factor, no mixing rules, and checks against leaked password lists.
+**Next weeks.** Check sign-ins through the wrapped method. When sign-in succeeds, hash the real password normally. Force a reset for anything still wrapped after a deadline.
+Also apply the NIST SP 800-63B rev 4 policy. Require at least 15 characters when the password is the only factor. Use no mixing rules, and check against leaked password lists.
 
 **Six months.** Move those users to Entra External ID, so the company stops storing passwords at all.
 

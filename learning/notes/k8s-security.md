@@ -334,7 +334,7 @@ This example is illustrative. An engineer leaves at 17:00, and their Entra accou
 
 Subjects are users, groups (with Entra integration, the group's **object ID**) and service accounts. RBAC is **allow-only and additive**: there are no deny rules, and a subject's rights are the union of every binding that names it.
 
-**Azure RBAC for Kubernetes authorisation** moves the same decisions into Azure. You assign Azure roles to Entra users and groups at the scope of the cluster or of a single namespace (`<cluster resource ID>/namespaces/basket`), and an authorisation webhook checks those assignments on every request. Four built-in roles cover most needs:
+**Azure RBAC for Kubernetes authorisation** moves the same decisions into Azure. You assign Azure roles to Entra users and groups. The scope is the cluster or a single namespace (`<cluster resource ID>/namespaces/basket`). An authorisation webhook checks those assignments on every request. Four built-in roles cover most needs:
 
 | Built-in role | Roughly equivalent to | Typical holder at CloudCart |
 |---|---|---|
@@ -345,7 +345,7 @@ Subjects are users, groups (with Entra integration, the group's **object ID**) a
 
 Separately, an identity needs **Azure Kubernetes Service Cluster User Role** to download the (secret-free) kubeconfig at all. The old **Cluster Admin Role**, which downloads the local admin credential, becomes irrelevant once local accounts are disabled.
 
-When both are enabled, a request is allowed if **either** Kubernetes RBAC or Azure RBAC allows it, so in practice the effective rights are the union. Check the current AKS docs for the exact evaluation behaviour on your version, but design as if it were a union: a forgotten ClusterRoleBinding to `cluster-admin` defeats every careful Azure role assignment.
+When both are enabled, a request is allowed if **either** Kubernetes RBAC or Azure RBAC allows it. So in practice the effective rights are the union. Check the current AKS docs for the exact evaluation behaviour on your version, but design as if it were a union. A forgotten ClusterRoleBinding to `cluster-admin` defeats every careful Azure role assignment.
 
 | | Kubernetes RBAC | Azure RBAC for Kubernetes |
 |---|---|---|
@@ -374,9 +374,9 @@ Bhaskar Joglekar holds, illustratively: Cluster User Role, Reader on `namespaces
 **Edge cases and exceptions:**
 
 - **Groups are object IDs, not names.** A Kubernetes RoleBinding naming `sg-basket-squad` by display name binds nobody, silently. Azure role assignments resolve names for you.
-- **Aggregated ClusterRoles grow on their own.** `admin`, `edit` and `view` absorb rules from any ClusterRole carrying the matching aggregation label, so an operator install can quietly widen `edit`. Re-read it after each one.
+- **Aggregated ClusterRoles grow on their own.** `admin`, `edit` and `view` absorb rules from any ClusterRole carrying the matching aggregation label. So an operator install can quietly widen `edit`. Re-read it after each one.
 
-> **Mini-challenge:** to neutralise the month 1 binding quickly, someone proposes leaving the ClusterRoleBinding in place but removing every Azure role assignment the engineers group holds on the cluster. Does that close finding 3?
+> **Mini-challenge:** someone wants to neutralise the month 1 binding quickly. They propose leaving the ClusterRoleBinding in place. But they would remove every Azure role assignment the engineers group holds on the cluster. Does that close finding 3?
 
 <details><summary>Answer</summary>
 
@@ -388,14 +388,14 @@ No. A request is allowed if **either** authoriser says yes, and the ClusterRoleB
 
 Least privilege in Kubernetes is harder than it looks, because several ordinary-sounding rights are equivalent to much bigger ones:
 
-- **`create` on `pods`** (or on anything that creates pods: Deployments, Jobs, CronJobs, DaemonSets) in a namespace lets you run as **any service account in that namespace** and mount any Secret there. If that namespace allows privileged pods, it's node root.
+- **`create` on `pods`** in a namespace lets you run as **any service account in that namespace** and mount any Secret there. The same is true for `create` on anything that creates pods: Deployments, Jobs, CronJobs, DaemonSets. If that namespace allows privileged pods, it's node root.
 - **`get` or `list` on `secrets`** reads every secret in scope. `list` returns the values too, not just the names.
 - **`pods/exec`** and **`pods/attach`** give a shell in someone else's container, with its identity.
 - **`escalate`, `bind` and `impersonate`** let you grant yourself rights or act as someone else.
 - **`nodes/proxy`** reaches the kubelet API directly, around most admission controls.
 - **`update` on `validatingwebhookconfigurations`** can switch off your guardrails.
 
-That's why "developers have Writer on their own namespace" is reasonable in development and too much in production. In production, CloudCart's squads get **Reader** on their own namespaces, deploy only through GitOps ([Chapter 10 · GitOps continuous delivery with Flux and Argo CD](#k8s-gitops)), and request **Writer** through PIM for an hour when they need to debug.
+That's why "developers have Writer on their own namespace" is reasonable in development and too much in production. In production, CloudCart's squads get **Reader** on their own namespaces. They deploy only through GitOps ([Chapter 10 · GitOps continuous delivery with Flux and Argo CD](#k8s-gitops)). They request **Writer** through PIM for an hour when they need to debug.
 
 **In plain English:** some small-sounding rights let you obtain bigger ones, so ask what someone could build with a right, not what it lets them read.
 
@@ -469,7 +469,7 @@ Entra trusts a short-lived token signed by another issuer. The token must match 
 
 The API server signs service account tokens with the matching private key. Anyone, including Entra, can fetch the public keys and check a token's signature. The private signing key never leaves the control plane (the managed part of the cluster).
 
-**2. The kubelet asks for a projected service account token.** A pod that chooses this gets a **projected volume** (a folder of files added to the pod) of type `serviceAccountToken`. The kubelet calls the API server's **TokenRequest** API to get a JWT (a signed token) for that pod's service account. It contains:
+**2. The kubelet asks for a projected service account token.** A pod that chooses this gets a **projected volume** of type `serviceAccountToken`. (A projected volume is a folder of files added to the pod.) The kubelet calls the API server's **TokenRequest** API to get a JWT (a signed token) for that pod's service account. It contains:
 
 - `iss`: the cluster's OIDC issuer URL;
 - `sub`: `system:serviceaccount:<namespace>:<service account>`, for example `system:serviceaccount:basket:basket-api`;
@@ -515,7 +515,7 @@ sequenceDiagram
 
 This leads to three design results.
 
-- **The namespace and service account are now part of your Azure security boundary.** Anyone who can create a pod with service account `basket-api` in `basket` can act as `id-basket-api-prod`. That is another reason why `create pods` is a powerful right. It is also why each service gets its own service account and its own managed identity.
+- **The namespace and service account are now part of your Azure security boundary.** Suppose someone can create a pod with service account `basket-api` in `basket`. Then they can act as `id-basket-api-prod`. That is another reason why `create pods` is a powerful right. It is also why each service gets its own service account and its own managed identity.
 - **One identity per service per environment**, with data-plane roles (rights to the data itself) at the smallest scope. Not one identity for the whole namespace, and never the kubelet identity.
 - **Pod-managed identity is gone.** The old AAD Pod Identity add-on caught the IMDS calls from pods. It was deprecated, and Workload ID replaces it. Move anything that still uses it, and check the current docs for the final removal date.
 
@@ -608,7 +608,7 @@ A **NetworkPolicy** is YAML that belongs to one namespace. It selects pods by la
 - **A pod that no policy selects is open** in both directions. That is the default, and it is what Shekhar found.
 - **When any policy selects a pod for one direction, that direction becomes deny-by-default** for the pod. Only traffic that matches some policy's allow rules gets through.
 - **Policies are allow lists that add together.** A standard NetworkPolicy has no "deny", and the order of policies does not matter.
-- The other side of a connection (the peer) is chosen by **pod labels**, **namespace labels** (every namespace has `kubernetes.io/metadata.name`) or **IP blocks** (ranges of addresses, with `except` to leave some out).
+- The other side of a connection is the peer. It is chosen by **pod labels**, **namespace labels** or **IP blocks**. Every namespace has `kubernetes.io/metadata.name`. IP blocks are ranges of addresses, with `except` to leave some out.
 - **DNS is egress too.** A default-deny egress policy blocks DNS until you allow UDP and TCP port 53 to CoreDNS in `kube-system`. This is the most common thing that breaks on the first day.
 
 The pattern is always the same: **default-deny in every app namespace, then one small policy for each real connection.**
@@ -879,7 +879,7 @@ PSA and Azure Policy overlap, and that is fine. CloudCart uses both:
 - **PSA is the seatbelt inside the cluster.** It works even if the add-on is down. Developers see the same rules in kind (a small local Kubernetes) or a local cluster.
 - **Azure Policy is for estate-wide rules and proof.** It gives the auditor one compliance report across clusters.
 
-> 🔗 **Deep dive:** policy effects, evaluation order, exemptions and policy as code (policy kept in files) are in [All eleven effects](#az-governance-policy/h-all-eleven-effects), [Initiatives, assignments, parameters and exemptions](#az-governance-policy/h-initiatives-assignments-parameters-and-exemptions) and [The policy-as-code pipeline](#az-governance-policy/h-the-policy-as-code-pipeline).
+> 🔗 **Deep dive:** For policy effects, evaluation order, exemptions and policy as code (policy kept in files), see these. [All eleven effects](#az-governance-policy/h-all-eleven-effects), [Initiatives, assignments, parameters and exemptions](#az-governance-policy/h-initiatives-assignments-parameters-and-exemptions) and [The policy-as-code pipeline](#az-governance-policy/h-the-policy-as-code-pipeline).
 
 **In plain English:** write a rule once in Azure. Every cluster enforces it and reports on it.
 
@@ -935,7 +935,7 @@ Two rules are true either way:
 - Deploy **by digest** (the image's exact fingerprint), not by tag. Then the image you checked is the image that runs.
 - Check in **audit** mode first. Third-party images (CoreDNS, add-ons, vendor charts) are signed with other keys, or not signed at all. They need their own trust policies or exceptions.
 
-> 🔗 **Deep dive:** signing in the pipeline, SBOMs (lists of what is inside an image) and SLSA provenance (a record of how it was built) are in [Signing and verifying images](#sec-devsecops/h-signing-and-verifying-images), [SBOM: the ingredients label](#sec-devsecops/h-sbom-the-ingredients-label) and [SLSA: how much can you trust the build?](#sec-devsecops/h-slsa-how-much-can-you-trust-the-build).
+> 🔗 **Deep dive:** This covers signing in the pipeline and SBOMs (lists of what is inside an image). It also covers SLSA provenance (a record of how it was built). See [Signing and verifying images](#sec-devsecops/h-signing-and-verifying-images), [SBOM: the ingredients label](#sec-devsecops/h-sbom-the-ingredients-label) and [SLSA: how much can you trust the build?](#sec-devsecops/h-slsa-how-much-can-you-trust-the-build).
 
 **In plain English:** when the pipeline signs an image, it puts a seal on it that shows any change. Admission refuses anything without CloudCart's seal.
 
@@ -997,7 +997,7 @@ Minutes later, an incident that names the namespace, pod, node and image arrives
 
 Last, the API server itself. By default, an AKS API server has a **public endpoint**: an address on the internet, protected by sign-in. That is not unsafe by itself. But it means that any leaked credential, such as the admin kubeconfig, works from anywhere. There are three options, from lightest to strongest:
 
-- **Authorised IP ranges.** The API server only accepts connections from a list of public IP ranges (the office's outgoing address, the CI runners' NAT gateway, the hub firewall's public IPs). It is simple and reduces the risk a lot. It does not help if the attacker is inside one of those ranges.
+- **Authorised IP ranges.** The API server only accepts connections from a list of public IP ranges. Examples are the office's outgoing address, the CI runners' NAT gateway and the hub firewall's public IPs. It is simple and reduces the risk a lot. It does not help if the attacker is inside one of those ranges.
 - **Private cluster.** The API server gets a **private endpoint** (a private IP address) in the cluster's VNet, and a private DNS zone (`privatelink.<region>.azmk8s.io`). It has no public address. (A public FQDN that points to the private IP can stay, if you want.) Engineers and pipelines must reach it from inside the network:
   - from the hub over VPN or ExpressRoute;
   - from a jump box (a small middle VM) through Bastion (Azure's safe remote access);
@@ -1148,8 +1148,8 @@ Almost everything in this chapter is the minimum for any production AKS cluster,
 
 It is easy to overdo some controls:
 
-- **Do not apply `restricted` to system namespaces.** `kube-system` and some add-on namespaces run trusted privileged parts, such as CSI node plugins (storage drivers) and the network dataplane (the part that moves packets). AKS manages those. Keep your apps out of them.
-- **Do not go private before the network is ready.** A private cluster without working hub DNS, VPN access and private CI runners blocks your own team more than any attacker. Authorised IP ranges are a good step in between.
+- **Do not apply `restricted` to system namespaces.** `kube-system` and some add-on namespaces run trusted privileged parts. Examples are CSI node plugins (storage drivers) and the network dataplane (the part that moves packets). AKS manages those. Keep your apps out of them.
+- **Do not go private before the network is ready.** A private cluster needs working hub DNS, VPN access and private CI runners. Without them, it blocks your own team more than any attacker. Authorised IP ranges are a good step in between.
 - **Do not add a service mesh just for mTLS** if Workload ID, network policy and TLS at the gateway already handle the threats you care about. A mesh (helper proxies beside every pod) is a big amount of work to run. The Security track's [Template 1: VaultPay's Zero Trust rulebook](#sec-zero-trust/h-template-1-vaultpay-s-zero-trust-rulebook) is a good way to decide.
 - **Do not write L7 policy for every connection.** It is powerful and expensive to maintain. Use it where the API is sensitive (admin endpoints, payment calls), and L3/L4 policy elsewhere.
 - **Do not depend on Kubernetes RBAC for human access in a large estate.** You lose PIM, access reviews and central audit.
@@ -1727,7 +1727,7 @@ It requires:
 
 It does not require a read-only root filesystem. It does not check where images come from or their signatures. It does not check resource limits.
 
-And it has only three fixed levels. For those I add Azure Policy for AKS (Gatekeeper) and signature checking at admission. The full tier 3 discussion, including forensics (studying what happened) after a container escape, is in [Interview bank · Tier 3, forensics, zero-downtime upgrades, multi-cluster DR and AKS vs ACA](#k8s-interview-tier3).
+And it has only three fixed levels. For those I add Azure Policy for AKS (Gatekeeper) and signature checking at admission. The full tier 3 discussion includes forensics (studying what happened) after a container escape. It is in [Interview bank · Tier 3, forensics, zero-downtime upgrades, multi-cluster DR and AKS vs ACA](#k8s-interview-tier3).
 
 **Q5. Why disable local accounts if everyone already uses Entra?**
 
@@ -1782,7 +1782,7 @@ Azure Policy at the management group. PSA does not look at where images come fro
 1. **Assume one pod is hacked**, and design for what it can reach. This one idea drives every other control.
 2. **Entra is the only door.** Disable local accounts, use Azure RBAC for humans at namespace scope, and make admin rights PIM-eligible, not permanent.
 3. **Every pod gets its own identity through Workload ID**, and nothing gets the node's identity. Block IMDS from pods and reduce the kubelet identity to `AcrPull`.
-4. **Default-deny, then allow.** Use Cilium to enforce, allow DNS first, write one policy for each connection, and use ACNS for FQDN and L7 where it is worth paying for. Leave Azure NPM before 2028-09-30.
+4. **Default-deny, then allow.** Use Cilium to enforce, and allow DNS first. Write one policy for each connection. Use ACNS for FQDN and L7 where it is worth paying for. Leave Azure NPM before 2028-09-30.
 5. **`restricted` everywhere apps run**, plus a read-only root filesystem with an `emptyDir` for `/tmp`.
 6. **Admission is the last gate.** Azure Policy for estate-wide rules, approved registries and signed images by digest.
 7. **Detect what you miss** with Defender for Containers and audit logs. **Reduce who can reach the API server** with a private endpoint, VNet integration or authorised IPs.

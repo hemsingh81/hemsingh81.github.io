@@ -146,7 +146,7 @@ public async Task<IResult> Checkout(Basket basket, CancellationToken ct)
 
 A new (cold) instance gets many requests at once, and the code makes them wait in a line.
 
-- **`Lazy<T>` lets only one thread do the first call.** The default mode, `ExecutionAndPublication`, uses a lock so that one thread runs the factory (the method that creates the value). Every other request thread waits on that lock until it finishes.
+- **`Lazy<T>` lets only one thread do the first call.** The default mode is `ExecutionAndPublication`. It uses a lock so that one thread runs the factory (the method that creates the value). Every other request thread waits on that lock until it finishes.
 - **The factory is sync-over-async.** It fetches a token from the managed identity endpoint in a blocking way. In resilient mode, `ManagedIdentityCredential` retries up to five times, with growing waits (backoff) starting at 0.8 s. So one slow first fetch can take seconds.
 - **The blocked threads starve the pool.** Hundreds of requests each hold a pool thread. The new instance starts with a minimum equal to its core count. If the token call finishes asynchronously inside, the rest of its code also needs a free thread. The pool then grows slowly, as in [Q401](#sa-m09/h-q401-sync-over-async-starves-the-checkout-thread-pool). That is the 90 seconds.
 - **Traffic arrives before the app is ready.** App Service calls the health check path when it scales out. If that path does not use the token, the instance looks ready while it is still cold.
@@ -646,7 +646,7 @@ These cases cover async mistakes that work in testing and fail under load: lost 
 In .NET, cancellation only works if code cooperates. Learn says each listener "is responsible for noticing the request and responding to it". Here nobody listens:
 
 - ASP.NET Core gives you `HttpContext.RequestAborted`, which "notifies when the connection underlying this request is aborted". But the supplier client takes no cancellation token, or receives `CancellationToken.None`. So each `HttpClient` call runs until the supplier answers or `HttpClient.Timeout` stops it (100 s by default).
-- **The API may never learn that the user left.** Learn does not document that Azure Front Door or Application Gateway pass a browser's disconnect on to the server behind them. Their connections to your server are separate and often reused. Assume `RequestAborted` will *not* fire when a user closes a tab or starts a new search. Test what your front door really does.
+- **The API may never learn that the user left.** A browser may disconnect from Azure Front Door or Application Gateway. Learn does not document that they pass this on to the server behind them. Their connections to your server are separate and often reused. A user may close a tab or start a new search. Assume `RequestAborted` will *not* fire then. Test what your front door really does.
 
 Why do 40% of searches use half of the capacity? Capacity follows Little's law: calls at the same time = arrival rate × duration. The searches that users leave are the slow ones. So they take a much larger share of call time than their share of searches.
 
@@ -665,7 +665,7 @@ To prove it:
 5. **Decide on purpose where *not* to cancel:**
    - **Actions that change something (side effects).** A price lock, hold or booking call must not use the request token. If you cancel in the middle, you don't know what the supplier did. Run it with its own timeout and token, then confirm or undo it.
    - **Shared work.** If identical searches are merged into one supplier call, one user leaving must not cancel it for the others. Count the users still waiting.
-   - **Late answers that are still useful.** For popular routes, let a nearly finished call complete in the background, with a short, separate time limit, and write it to the cache. Limit this, or you create the first problem again.
+   - **Late answers that are still useful.** For popular routes, let a nearly finished call complete in the background and write it to the cache. Give it a short, separate time limit. Limit this, or you create the first problem again.
 6. **Add guardrails.** Turn on CA2016 (pass the token on). Load test with 40% of connections closed at 3 s, and check that supplier calls go down.
 
 ```mermaid
@@ -1085,9 +1085,11 @@ To prove it:
 **2. Production architectural fix**
 
 1. **Make it visible now.** Add the `UnobservedTaskException` handler, plus a metric and a log entry. Fill in the missing 0.3% from the trade ledger, and mark them as rebuilt. Is that acceptable, and must the regulator be told? Compliance must answer this from the firm's record-keeping rules. Don't assume.
-2. **Make it one write: a transactional outbox.** Insert the audit event into an outbox table (a table of messages to send) in the *same* Azure SQL transaction as the client action. If the trade is saved, its audit record exists. The only extra delay is one local insert, not a network call to another system.
+2. **Make it one write: a transactional outbox.** Insert the audit event into an outbox table (a table of messages to send). Do it in the *same* Azure SQL transaction as the client action. If the trade is saved, its audit record exists. The only extra delay is one local insert, not a network call to another system.
 3. **Send the events reliably.** A `BackgroundService` relay sends outbox rows to Service Bus. It uses the event ID as the message ID, so the receiving writer can be idempotent. It then marks the rows as sent. An audit writer saves them in storage where changes can be detected or blocked (tamper-evident). Use a Storage Account with immutability policies, or an Azure SQL ledger table.
-4. **Use a memory buffer only where an outbox is not possible.** If an action has no local transaction, use a bounded `Channel<T>` with `FullMode = Wait`, never a `Drop*` mode. Send it to a writer that works in batches, with retries and a saved dead-letter store (for failed items), and empty it on shutdown. Raise `HostOptions.ShutdownTimeout`, but keep it inside the pod's grace period. Remember that memory is lost in a crash. So this buffer only reduces delay and is not proof.
+4. **Use a memory buffer only where an outbox is not possible.** Some actions have no local transaction. For them, use a bounded `Channel<T>` with `FullMode = Wait`, never a `Drop*` mode. Send it to a writer that works in batches, with retries and a saved dead-letter store (for failed items). Empty it on shutdown.
+
+Raise `HostOptions.ShutdownTimeout`, but keep it inside the pod's grace period. Remember that memory is lost in a crash. So this buffer only reduces delay and is not proof.
 5. **Prove that nothing is missing.**
    - Give each source a sequence number with no gaps.
    - Every hour, compare actions with audit records by ID, and alert when the difference is not zero.
@@ -1539,7 +1541,7 @@ To prove it:
 
 1. **Reduce the damage now.** Restart the pods one at a time on a schedule, well before they reach the memory limit. A generated assembly cannot be unloaded, so only a restart gets the memory back.
 2. **Cache one serializer for each shape.** Learn's own fix is to cache serializers, with a key that includes every constructor argument. `XmlSerializer` is documented as thread safe, so one instance can serve all requests. Use (type, root element name, namespace) as the key, not the `XmlRootAttribute` object, which is not compared by its values. Wrap the create method in `Lazy`, so two threads at once do not create two assemblies.
-3. **Use the constructor with built-in caching where you can.** If a type always has the same root, put `[XmlRoot]` on the class and use `XmlSerializer(Type)`, which the runtime caches for you.
+3. **Use the constructor with built-in caching where you can.** A type may always have the same root. Then put `[XmlRoot]` on the class and use `XmlSerializer(Type)`, which the runtime caches for you.
 4. **Limit the number of keys.** Root names must come from a fixed list for each customs authority, never from the incoming message. If not, the cache becomes the next leak.
 5. **Guardrails.**
    - Ban the constructors without caching outside this one factory class, for example with Microsoft.CodeAnalysis.BannedApiAnalyzers.
@@ -1733,7 +1735,7 @@ To prove it:
 1. **Use the async way.** Write `await using var scope = scopeFactory.CreateAsyncScope();`. `AsyncServiceScope` calls the container's `DisposeAsync`, which awaits each service's `DisposeAsync`.
 2. **Flush yourself, with its own time limit.** Do not depend on disposal to save the data. In a `finally` block, call `await writer.FlushAsync(flushCts.Token)`. Here `flushCts` is a *new* source with `CancelAfter(10 s)`, not the stopping token that is already cancelled.
 3. **Make the writer safe with both ways of disposing.** Implement both interfaces, using Learn's pattern. `DisposeAsync` flushes. `Dispose` tries a synchronous flush with a time limit, or records the number of lost items as a metric and logs it at error level. It must never be silent.
-4. **Make lost data recoverable, not only rare.** Save your position in the source (checkpoint) in Event Hubs or IoT Hub only after the blob save succeeds, as in [Q283](#sa-m06/h-q283-checkpoint-ahead-of-parallel-purchase-credits). Then readings lost to a SIGKILL are delivered again after restart. Name each blob by partition and offset range, so a replay overwrites it instead of making a copy.
+4. **Make lost data recoverable, not only rare.** Save your position in the source (checkpoint) in Event Hubs or IoT Hub only after the blob save succeeds, as in [Q283](#sa-m06/h-q283-checkpoint-ahead-of-parallel-purchase-credits). Then readings lost to a SIGKILL are delivered again after restart. Name each blob by partition and offset range. Then a replay overwrites it instead of making a copy.
 5. **Order the shutdown time limits.** Flush deadline < `HostOptions.ShutdownTimeout` < `terminationGracePeriodSeconds`, for example 10 s < 25 s < 45 s (illustrative). Stop taking new batches first.
 6. **Guardrails.**
    - Record readings accepted, saved and dropped at shutdown as metrics, and compare them for each device and hour.
@@ -1844,7 +1846,7 @@ The GC groups objects by age into **generations**, and keeps large ones apart. T
 The team switched off the one feature that sized the heap to fit the app. Then they gave the GC nothing else to size it from.
 
 - **Server GC grows with the number of CPUs, not with the load.** Server GC is the default for ASP.NET Core apps. Learn says Server GC gives each logical CPU its own heap and its own GC thread. It sets the allocation budget (how much can be allocated before the next GC) "based on throughput, not application size". With no CPU limit and no affinity (no fixed list of cores), the process may use all 64 cores. So each pod gets 64 heaps, each with its own gen0 (new objects) budget. That is why 50 RPS needs 1.8 GB.
-- **DATAS was the brake.** DATAS (a GC feature that sizes the heap to the app) has been on by default since .NET 9, but only for Server GC. It starts with one heap, adds heaps only when the cost of GC requires it. It limits the gen0 budget based on the size of long-lived data. Many teams first meet it when they move from .NET 8 to .NET 10. So the plan of 60 pods per node was probably made with pods sized by DATAS.
+- **DATAS was the brake.** DATAS is a GC feature that sizes the heap to the app. It has been on by default since .NET 9, but only for Server GC. It starts with one heap, and adds heaps only when the cost of GC requires it. It limits the gen0 budget based on the size of long-lived data. Many teams first meet it when they move from .NET 8 to .NET 10. So the plan of 60 pods per node was probably made with pods sized by DATAS.
 - **The node sums do not work.** 60 × 1.8 GB = 108 GB, before the operating system and system pods. On top of that there are 60 × 64 = 3,840 heaps, each with a GC thread and a background GC thread, on 64 cores. When the node is short of memory, the kubelet (the node's agent) first evicts (removes) the pods that use the most above their requests. These pods have low requests, so they go first.
 - **The gain in the load test was small.** In Learn's benchmarks, DATAS cost 2–3% of peak RPS and gave over 80% less working set.
 
@@ -2030,7 +2032,7 @@ The cache does not only use the heap; it fills the whole heap.
 
 - **It fills everything the GC is allowed to use.** In a container, the default heap hard limit is 75% of the memory limit: 0.75 × 4 GiB = 3 GiB. The catalogue alone takes about all of that. The short-lived objects of every request must fit in what is left. So the GC keeps running out of room.
 - **High memory load makes the GC aggressive.** Learn says that when memory load reaches 90% (the default `GCHighMemPercent`), the GC does full, compacting GCs more aggressively. In a container, "physical memory" means the container limit. A 3 GB cache plus the runtime's own memory stays near that line all the time.
-- **A full GC takes time in line with the amount of live data.** Each gen2 collection must visit the whole 3 GB of connected objects (object graph): millions of objects and references. Gen2 collections one after another use the CPU that should serve requests. That is the 70% loss in throughput, long before any out-of-memory error.
+- **A full GC takes time in line with the amount of live data.** Each gen2 collection must visit the whole 3 GB of connected objects (object graph). That is millions of objects and references. Gen2 collections run one after another and use the CPU that should serve requests. That is the 70% loss in throughput, long before any out-of-memory error.
 - **A refresh doubles it.** Rebuilding the catalogue needs the old and new copies together for a short time: about 6 GB in a 4 GiB space.
 - **You pay for the memory N times.** Every replica keeps its own 3 GB copy. So ten replicas pay for 30 GB to cache one catalogue.
 
@@ -2046,7 +2048,7 @@ To prove it:
 **Make it smaller, then move it out, then keep a small set of popular items in the process.**
 
 1. **Measure what the 3 GB really is.** Often it is extra cost of objects: strings, lists and links between objects. The serialised catalogue may be only a part of that size. Store data with no references inside (arrays of structs, or one serialised `byte[]` block for each course), so the GC has less to follow. The LOH guide notes that arrays without references do not need to be followed. Use frozen or read-only collections for lookups.
-2. **Put the full catalogue in Azure Managed Redis as L2 (second cache level), behind HybridCache.** HybridCache gives you an L1 cache inside the process, an L2 cache outside it, and stampede protection: one load call per key on each instance. Note two limits. `MaximumPayloadBytes` is 1 MB by default, so cache each course or page, not the whole catalogue. And removing an entry does not reach the L1 of other servers, so keep `LocalCacheExpiration` short.
+2. **Put the full catalogue in Azure Managed Redis as L2 (second cache level), behind HybridCache.** HybridCache gives you an L1 cache inside the process and an L2 cache outside it. It also gives stampede protection: one load call per key on each instance. Note two limits. `MaximumPayloadBytes` is 1 MB by default, so cache each course or page, not the whole catalogue. And removing an entry does not reach the L1 of other servers, so keep `LocalCacheExpiration` short.
 3. **Size L1 for the popular items.** If 5% of courses get most of the traffic (measure it), L1 holds perhaps 150 MB (illustrative), which the GC handles easily. Mark cached types `sealed` with `[ImmutableObject(true)]`. HybridCache can then reuse the objects instead of deserialising on every hit.
 4. **Serve what you can from the edge.** Catalogue pages change rarely. You can cache ready pages or JSON at Azure Front Door, which takes load off every layer.
 5. **Add guardrails.** A budget test in CI: check the gen2 rate and `% time in GC` under load. Alert when the gen2 heap goes above 40% of the container limit (illustrative).
@@ -2113,7 +2115,7 @@ To prove it:
 
 1. **Stop holding whole files in the API.** The lasting fix is the Valet Key pattern from [Q159](#sa-m04/h-q159-slow-mobile-uploads-time-out-at-the-edge). The API gives out a short-lived user delegation SAS (a temporary access link) that can only create and write one blob. The browser then uploads straight to Blob Storage. The photo bytes never enter the .NET heap.
 2. **If the API must pass the file through, stream it.** Turn off form model binding. Read the multipart sections with `MultipartReader`, and pass each section's stream to `BlobClient.UploadAsync` with limited transfer options. Learn's upload guide warns that buffered `IFormFile` uploads are written to disk above 64 KB. It also says a single `MemoryStream` is not suitable for files over 50 MB. Check with a GC trace that the SDK's chunk buffers do not become new LOH arrays.
-3. **Pool (reuse) the memory you must hold.** Work on thumbnails and EXIF (photo data) happens later, in a worker started by a new blob, and needs the bytes in memory. There, use `RecyclableMemoryStream`, which reuses blocks to avoid LOH allocations (treat `ToArray()` as a bug). Or use an `ArrayPool<byte>` sized for the largest photo. Limit how many photos one worker processes at the same time.
+3. **Pool (reuse) the memory you must hold.** A worker started by a new blob does the thumbnails and EXIF (photo data) later. It needs the bytes in memory. There, use `RecyclableMemoryStream`, which reuses blocks to avoid LOH allocations (treat `ToArray()` as a bug). Or use an `ArrayPool<byte>` sized for the largest photo. Limit how many photos one worker processes at the same time.
 4. **Compact once, after the fix.** Set `GCSettings.LargeObjectHeapCompactionMode = CompactOnce` at a quiet time to get back the holes left behind. Don't run it on a schedule: a full blocking compaction of a large LOH is a pause in itself.
 5. **Add guardrails.** Alert on the share of free space in the LOH and on gen2 GCs per minute. Add a code review rule against `ToArray()` and new `new byte[]` in request code. Run a weekend peak load test with real photo sizes.
 
@@ -2190,7 +2192,7 @@ flowchart LR
 1. **Reduce the damage tonight.** Check that background GC (`System.GC.Concurrent`, on by default) is still on. Set `GCSettings.LatencyMode = GCLatencyMode.SustainedLowLatency`. Learn says it holds back foreground (blocking) Gen2 GCs. But it does not compact, so the heap grows and fragments. A low memory warning still forces a blocking Gen2. Give the pods spare memory, and treat this as a short-term patch.
 2. **Split the state by how long it lives.** The bid decision needs a few fields for a few milliseconds. The 60-second record exists only for win notices and billing. Keep request objects only for the request, so they die in Gen0.
 3. **Make the 60-second record a fixed store that you overwrite.** Use a ring of 60 one-second buckets. Each bucket is an array of structs, created in advance, with no reference fields. Add a `Dictionary<ulong,int>` index with its size set in advance, which you clear and never create again. The arrays stay in Gen2 for ever and are overwritten in place, so no new objects are promoted. Replace string IDs with 64-bit hashes or integers looked up from a dictionary.
-4. **Or move the record out of the process.** If a win notice lookup can accept a network call, write the record to Azure Managed Redis with a 60-second TTL.
+4. **Or move the record out of the process.** A win notice lookup may be able to accept a network call. If so, write the record to Azure Managed Redis with a 60-second TTL.
 5. **Add guardrails.** Alert on any blocking Gen2. In CI, run a long test at production allocation rates, and fail the build if the p99 pause time gets worse.
 
 ```csharp
@@ -2534,7 +2536,7 @@ rate(dotnet_gc_pause_time_seconds_total{service="api"}[5m])
 
 Three facts about the pool (a shared set of reusable arrays) combined with one coding mistake.
 
-- **A rented array gives you space, not a count of your data.** Learn says `Rent` returns an array "at least `minimumLength` in length", and that it "may not be zero-initialized". Ask for 70,000 bytes and you may get a bigger one (from the next size group, or bucket).
+- **A rented array gives you space, not a count of your data.** Learn says `Rent` returns an array "at least `minimumLength` in length". It also says the array "may not be zero-initialized". Ask for 70,000 bytes and you may get a bigger one (from the next size group, or bucket).
 - **Returned arrays keep their contents.** `Return(array, clearArray: false)` is the default. Learn says the contents are then "left unchanged". So the next caller that rents that array sees the previous caller's bytes.
 - **The shared pool serves the whole process.** The next renter is any request on the pod, so it is likely to be a request from another tenant.
 - **The bug:** the handler wrote `buffer` instead of `buffer.AsMemory(0, written)`. Everything after `written` is someone else's document. It may even be the *original text before redaction* (hiding of private parts), if the redactor's input buffers come from the same pool.
@@ -3222,7 +3224,7 @@ Choose Service Bus, fed by a transactional outbox.
 2. **Relay.** A relay sends the outbox rows to a Service Bus queue. Set `MessageId` to the return ID and turn on duplicate detection. Learn's default window for it is 10 minutes, and it needs the Standard or Premium tier. A relay retry then does not create a second message.
 3. **Worker.** A separate Container App uses a `ServiceBusProcessor` in peek-lock mode. It completes, returns or dead-letters (settles) every message on every code path. It is idempotent on the return ID, using an inbox table of handled messages ([Q217](#sa-m05/h-q217-inbox-table-for-a-scaled-out-points-consumer)). A KEDA `azure-servicebus` scale rule adds or removes workers based on queue length.
 4. **Handle bad messages.** Messages that fail checks are dead-lettered with a reason. Alert when the dead-letter count is above zero. Give the operations team written steps (a runbook) to replay them.
-5. **Compare the records (reconcile).** A daily job finds returns that are "accepted" but have had no refund or label after a time limit (SLA), for example 4 hours (illustrative).
+5. **Compare the records (reconcile).** A daily job finds some returns. They are "accepted" but have had no refund or label after a time limit (SLA), for example 4 hours (illustrative).
 
 ```mermaid
 flowchart LR
@@ -3247,7 +3249,7 @@ flowchart LR
 What would change my mind:
 
 - **The work does not have to succeed, or can be rebuilt**, such as filling a cache or analytics. Then a channel is fine.
-- **The database row is already the queue.** If a worker scans "pending" rows at 5 a second, you can use a channel only to wake that worker sooner. The table stays the source of truth.
+- **The database row is already the queue.** A worker may scan "pending" rows at 5 a second. Then you can use a channel only to wake that worker sooner. The table stays the source of truth.
 - **The volume grows to streaming size and needs replay.** Then use Event Hubs.
 
 #### Follow-up question and quick answer
@@ -3606,7 +3608,7 @@ stateDiagram-v2
 
 **3. Key trade-offs**
 
-- **The ledger keeps a small trace of the person.** Keep only a salted hash and dates, and agree with the DPO how long to keep it as proof of compliance.
+- **The ledger keeps a small trace of the person.** Keep only a salted hash and dates. Agree with the DPO how long to keep it as proof of compliance.
 - **Deleting copies first** means a short time when the case exists but cannot be found by search. That is the safe direction.
 - **Check queries** add load, and code for every new store. Make "has an erasure step and a checker" part of the "definition of done" (the list of what finished means) for any new store.
 - **Durable Functions or a ledger table:** the orchestrator gives you replay and timers but adds a framework. A table with leases is simpler for a small number of steps.

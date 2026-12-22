@@ -28,7 +28,7 @@ In this chapter you will first shape a codebase that many teams can share:
 - a **task graph** that rebuilds only what changed;
 - micro-frontends only where independence is worth the price.
 
-Then you will **migrate** (move) a live product in small safe steps: CRA to Vite, classes to hooks, Pages Router to App Router, React 18 to 19, and the React Compiler.
+Then you will **migrate** (move) a live product in small safe steps. You go from CRA to Vite, and from classes to hooks. You go from Pages Router to App Router, and from React 18 to 19. Then you add the React Compiler.
 
 ## Words you need
 
@@ -396,7 +396,7 @@ Folder rules are only suggestions until a tool enforces them:
 
 A **micro-frontend** design splits one app that users see into pieces. The pieces are **deployed separately** and **put together at runtime**. Usually a "shell" (the host app) loads "remotes" owned by different teams.
 
-**What you get:** separate deploys (Drops and Checkout releases at 15:00 without waiting for a shared release), each team chooses its own pace, one broken part may not break the rest, and old and new code can run on one page during a rewrite.
+**What you get:** separate deploys (Drops and Checkout releases at 15:00 without waiting for a shared release). Each team chooses its own pace. One broken part may not break the rest. Old and new code can run on one page during a rewrite.
 
 **What you pay:**
 

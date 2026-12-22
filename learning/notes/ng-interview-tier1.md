@@ -486,7 +486,7 @@ Read it in a `computed`, an `effect`, the template, or `ngOnInit` or later. It i
 
 > **The idea:** Both let a parent supply content to a child. The difference is who decides when and how often that content is drawn.
 
-**Short answer:** Content projection (`<ng-content>`) lets a parent put ready-made HTML into slots (places) in a child, such as a panel with a title slot and a buttons slot. The parent **creates** that content, once. `ngTemplateOutlet` lets a child **draw a template** that the parent gives. It can draw it as many times as it wants, when it wants, with a context object. An example is a list where the parent decides how each row looks. Use projection for page layout. Use templates for repeated, conditional, lazy or data-aware drawing.
+**Short answer:** Content projection (`<ng-content>`) lets a parent put ready-made HTML into slots (places) in a child. An example is a panel with a title slot and a buttons slot. The parent **creates** that content, once. `ngTemplateOutlet` lets a child **draw a template** that the parent gives. It can draw it as many times as it wants, when it wants, with a context object. An example is a list where the parent decides how each row looks. Use projection for page layout. Use templates for repeated, conditional, lazy or data-aware drawing.
 
 **Full answer:**
 
@@ -1318,7 +1318,7 @@ export class Newsletter {
 }
 ```
 
-The EU seller sign-up form in year 3 had 60 fields and was very different: nested addresses, a VAT number, bank details and an async "store name taken" check. That is a reactive form:
+The EU seller sign-up form in year 3 had 60 fields and was very different. It had nested addresses, a VAT number, bank details and an async "store name taken" check. That is a reactive form:
 
 ```ts
 // seller-onboarding.ts (excerpt)

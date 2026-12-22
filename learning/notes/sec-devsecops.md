@@ -107,7 +107,7 @@ That environment held:
 
 Defender for Cloud (Azure's security tool) raised a medium alert on the build VM. A `node` process made an unusual outgoing connection to a domain registered nine days earlier. The alert went to a shared mailbox.
 
-At 16:05, the Entra sign-in logs showed something else. (Since [Chapter 3](#sec-entra-authz), these logs stream to Microsoft Sentinel, the security monitoring tool.) The tooling service principal (the app's account) signed in from an IP address at a hosting company, in a country where VaultPay has no staff.
+At 16:05, the Entra sign-in logs showed something else. (Since [Chapter 3](#sec-entra-authz), these logs stream to Microsoft Sentinel, the security monitoring tool.) The tooling service principal (the app's account) signed in from an IP address at a hosting company. It was in a country where VaultPay has no staff.
 
 It listed resource groups. It read the access keys of a storage account that held build outputs. Then it stopped.
 
@@ -127,7 +127,9 @@ Nobody could answer, for three reasons:
 
 1. **No SBOM.** VaultPay had 20 .NET services, the Angular single-page app, the React admin tools and four Azure Functions, built into 31 container images. Nothing recorded what went into each image. Someone would have to download every image and search through its layers.
 2. **Mutable tags** (tags that can move). Most deployments used `:latest` or `:main`. The image in production was "whatever `:main` pointed to when the pod last restarted". Two clusters ran different code under the same tag.
-3. **No signatures.** Azure Container Registry accepted a push from anyone with `AcrPush` rights or the registry's admin password. The admin user was turned on, and its password was pasted into three pipelines. **Mukund Saran** asked, "can the attacker push an image with that storage key and the npm token?" The honest answer was "we can't tell an image from our pipeline from an image from anywhere else".
+3. **No signatures.** Azure Container Registry accepted a push from anyone with `AcrPush` rights or the registry's admin password. The admin user was turned on, and its password was pasted into three pipelines.
+
+**Mukund Saran** asked, "can the attacker push an image with that storage key and the npm token?" The honest answer was "we can't tell an image from our pipeline from an image from anywhere else".
 
 > **Auditor's view:** Usha Raman's first SOC 2 Type II walkthrough (an audit of how controls work over time) was six weeks away. The auditor would ask two things. How does VaultPay make sure only approved, tested changes reach production (change management)? How does it find, respond to and recover from incidents? PCI DSS v4.0.1 (card data rules) also expects a list of your own and third-party software parts (requirement 6.3.2). That is one of the requirements that became mandatory on 31 March 2025. It also expects a tested incident response plan (requirement 12.10). Check the current standard for the exact wording. On Tuesday, VaultPay had neither.
 
@@ -432,7 +434,9 @@ mindmap
 
 Some things a principal architect (a very senior designer) says in design reviews:
 
-- **SAST is only as good as its rules and your sorting of results.** CodeQL is strong at data-flow bugs: user input reaching a SQL string, a file path or an HTML output. It is weak at "this user should not see that invoice", because that is business logic. A pen tester found the BOLA flaw, not a scanner. That is why [Chapter 7](#sec-owasp-web-api) puts permission tests in your own test suite.
+- **SAST is only as good as its rules and your sorting of results.** CodeQL is strong at data-flow bugs: user input reaching a SQL string, a file path or an HTML output. It is weak at "this user should not see that invoice", because that is business logic.
+
+A pen tester found the BOLA flaw, not a scanner. That is why [Chapter 7](#sec-owasp-web-api) puts permission tests in your own test suite.
 - **SCA reachability matters** (can your code actually reach the flaw?). A critical CVE in a function your code never calls is less urgent than a medium one on your sign-in path. Newer SCA tools try to tell you which is which. Treat their claims as a hint, not as proof.
 - **IaC scanning is the cheapest win.** A rule can fail a pull request when `publicNetworkAccess` is `Enabled` on a SQL server. That would have prevented the month-3 public endpoint from [Chapter 5](#sec-zero-trust). Add Azure Policy `deny` at the management group, as in the Azure Infrastructure track's [policy chapter](#az-governance-policy/h-all-eleven-effects), so the portal cannot skip the pipeline.
 - **DAST needs a signed-in session to be useful.** A DAST scan that only sees the sign-in page finds missing headers and little else. Give it a test merchant account in staging. Give it two, so it can try to reach one tenant's data from the other.
@@ -513,7 +517,7 @@ The gate did not need to recognise the harmful code. It only needed someone else
 **Edge cases and exceptions:**
 
 - **Packages that really need install scripts.** Some native modules build code or download a program for your platform during install. Allow them by name and version, run their step yourself, and review again whenever the version changes.
-- **The critical fix published this morning.** The fast path is a named approver who checks the publisher and the changes, then records the exception in the risk register. It is an exception with an owner, not a setting someone forgot to change back.
+- **The critical fix published this morning.** The fast path is a named approver who checks the publisher and the changes. The approver then records the exception in the risk register. It is an exception with an owner, not a setting someone forgot to change back.
 - **Lockfiles made on another operating system.** Known npm problems have left some platform-only optional packages out of a lockfile made on a Mac. Then CI fails only on Linux. Make the lockfile again on the build machine's platform. Do not "fix" it by going back to `npm install`.
 - **The internal feed remembers.** Once Azure Artifacts has saved a version from the public source, it keeps serving it, even after the public registry removes it. That is good for availability and bad for a harmful version. Block or delete it in the feed yourself.
 
@@ -535,7 +539,9 @@ A widely used "changed files" action was taken over in March 2025, and its tags 
 >
 > <details><summary>Answer</summary>
 >
-> First, an attacker who takes over a package owner's account can publish a harmful *patch* version, just as happened with `fmt-currency-lite 3.4.2`. Version numbering promises compatibility, not safety. Second, a patch can add new transitive dependencies that you have never reviewed. Auto-merge becomes acceptable with all of these limits: versions older than an age gate (say 3 to 7 days), no new transitive packages; no new install scripts; a green build and test run, and a bot summary of the lockfile changes in the PR.
+> First, an attacker who takes over a package owner's account can publish a harmful *patch* version. This is just what happened with `fmt-currency-lite 3.4.2`. Version numbering promises compatibility, not safety. Second, a patch can add new transitive dependencies that you have never reviewed.
+
+> Auto-merge becomes acceptable with all of these limits: versions older than an age gate (say 3 to 7 days) and no new transitive packages. Also no new install scripts, a green build and test run, and a bot summary of the lockfile changes in the PR.
 >
 > </details>
 
@@ -946,8 +952,8 @@ Engineers most often get this part wrong, because it is not engineering. You do 
 Your duties depend on where you work, what data was involved and what contracts you signed. Here are general examples. Check all of them against current law and your own legal advice:
 
 - **Personal data breaches under GDPR and UK GDPR** (data protection laws). The controller (the company that decides how data is used) must tell the supervisory authority (the data regulator) without undue delay. Where possible, this is within **72 hours** of learning of it. The exception is a breach unlikely to cause a risk to people's rights and freedoms. High-risk breaches may also require telling the affected people.
-- **Payment card data.** If card data may be involved, the card brands' rules and your acquirer contract usually require you to tell the acquirer and the brands quickly. They may require an investigation by an approved investigator. The brands and contracts set the timelines. Check them now, not during the incident.
-- **Rules for finance and critical infrastructure.** Laws such as the EU's DORA (for financial companies) and NIS2 set step-by-step reporting deadlines for serious incidents, some counted in hours. Whether they apply to VaultPay depends on its licences and where it operates.
+- **Payment card data.** Card data may be involved. Then the card brands' rules and your acquirer contract usually require you to tell the acquirer and the brands quickly. They may require an investigation by an approved investigator. The brands and contracts set the timelines. Check them now, not during the incident.
+- **Rules for finance and critical infrastructure.** Some laws set step-by-step reporting deadlines for serious incidents, some counted in hours. Examples are the EU's DORA (for financial companies) and NIS2. Whether they apply to VaultPay depends on its licences and where it operates.
 - **Customer contracts.** Large merchants' contracts often require notice of a security incident that affects their data within a set number of hours or days. These terms are easy to forget and costly to break.
 - **SOC 2** sets no notification deadline. But auditors test that you follow your **own** written incident and communication steps.
 
@@ -997,7 +1003,7 @@ The first police officer at a crime scene puts tape around it. They do not tidy 
 
 - **Order of volatility** (what disappears first). Collect the most short-lived evidence first: memory and running processes, then network connections, then disk, then logs, then backups. RFC 3227 (Guidelines for Evidence Collection and Archiving) is old but still explains this most clearly.
 - **Cut off, do not delete.** For an Azure VM, add a network security group that blocks all traffic except your forensic computer. Take **disk snapshots**. Only then decide whether to rebuild. Deleting the VM, as happened on Wednesday, destroys the disk, the npm cache with the harmful package file and the agent's local logs.
-- **Logs are kept for a limited time.** The portal keeps Entra sign-in and audit logs for a limited time that depends on your licence (check the current table). If they are not already sent to Log Analytics or Sentinel, export them **at once**. The same applies to storage, Key Vault and ACR logs.
+- **Logs are kept for a limited time.** The portal keeps Entra sign-in and audit logs for a limited time that depends on your licence (check the current table). Are they not already sent to Log Analytics or Sentinel? Then export them **at once**. The same applies to storage, Key Vault and ACR logs.
 - **Chain of custody.** Record who collected what, when, from where, with which tool, and the hash of each item. Store evidence in an **immutable** (cannot be changed) storage container with a legal hold.
 - **Work on copies.** Study a copy of the snapshot from a separate forensic subscription, never the original.
 
@@ -1095,7 +1101,7 @@ Here you learn what each scan or control can't see, and what it costs.
 ### When to use it
 
 - **Everything in this chapter applies to every team that ships software.** The question is how far to go. That depends on the trust boundary and what is behind it.
-- **Payment services, identity services and anything in PCI scope** get everything: an SLSA Build L3 target, signed images checked at deploy, age-gated dependencies, a separate set of build machines and practice incidents every quarter. A compliance need (PCI DSS, SOC 2, a customer contract that asks for SBOMs) usually decides the timing.
+- **Payment services, identity services and anything in PCI scope** get everything. This means an SLSA Build L3 target, signed images checked at deploy and age-gated dependencies. It also means a separate set of build machines and practice incidents every quarter. A compliance need (PCI DSS, SOC 2, a customer contract that asks for SBOMs) usually decides the timing.
 - **Public web apps** (the Angular app and the React admin tools) get strict dependency controls. Their npm package trees are the biggest attack surface, and browser code runs in your customers' sessions. The web app side, including Subresource Integrity (a hash check for scripts) and CSP, is in the React track's [supply-chain section](#react-security/h-supply-chain-node-modules-is-part-of-your-page).
 - **Anything that feeds untrusted input to powerful tools**, such as AI agents in CI, needs its own supply-chain and incident playbooks. The Agentic SDLC track covers [agent incident response](#agentic-security/h-incident-response-for-an-agent-that-misbehaved).
 
@@ -1784,7 +1790,7 @@ Builds are separated from each other, and signing keys are out of reach of build
 - **Get secrets out of builds.** Workload identity federation and separate jobs turn a harmful `postinstall` from a subscription break-in into a harmless event.
 - **Label, seal and record every build output:** an SBOM from the built image; a signature from a separate signing identity; provenance from the build system. Deploy by digest and refuse anything unsigned.
 - **SLSA levels say how far you can trust a build.** Hosted, short-lived builds with platform-signed provenance (L2) are a realistic goal for everyone. Use L3 for payment services.
-- **Incident response is teamwork with fixed roles.** An incident commander, a technical lead, a scribe, a communications lead and legal, with one private channel and one approved message.
+- **Incident response is teamwork with fixed roles.** The roles are an incident commander, a technical lead, a scribe, a communications lead and legal. Use one private channel and one approved message.
 - **Preserve, scope, then contain all together.** Do not delete the crime scene, and do not change passwords one at a time while the attacker watches.
 - **Notification deadlines are real.** Before you need it, know which rules may apply, who decides and where the decision log is.
 - **Review without blame, but with clear actions,** and always ask where you were lucky.

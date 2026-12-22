@@ -28,7 +28,7 @@ The edge of a distributed system (where clients enter) is where four separate pa
 
 Each pattern has a limit. The most expensive mistake on this page is letting the gateway collect business logic until it becomes a god service (one service that does everything).
 
-> **Related tracks:** [Azure Services Field Guide: Ch 5 · Messaging, events, APIs and workflows](#azs-integration); [LLMOps and AI Evaluation: Ch 9 · AI FinOps, latency engineering and semantic caching](#llmops-finops).
+> **Related tracks:** Read [Azure Services Field Guide: Ch 5 · Messaging, events, APIs and workflows](#azs-integration). Also read [LLMOps and AI Evaluation: Ch 9 · AI FinOps, latency engineering and semantic caching](#llmops-finops).
 
 ## Words you need
 
@@ -203,7 +203,7 @@ This example also shows the limit. The mailroom reads the **envelope**, not the 
 
 1. The client sends every request to one public host, for example `api.nexuscommerce.example`.
 2. The gateway compares the request with an ordered routing table. It uses only the envelope: host, start of the path, method, a version header or a tenant claim (a field in the token).
-3. It picks a backend. This can be one service, a group of copies, a particular version (for a canary, a small test share) or a particular deployment stamp (a full copy of the system) ([Chapter 11](#dp-geode-stamps)).
+3. It picks a backend. This can be one service, a group of copies or a particular version (for a canary, a small test share). It can also be a particular deployment stamp (a full copy of the system) ([Chapter 11](#dp-geode-stamps)).
 4. It changes the path if needed (`/v2/prices/…` becomes `/api/prices/…`). It adds forwarding headers so the backend knows the original host and protocol.
 5. It passes the request on, sends the response back and records which route was used.
 6. If nothing matches, it returns `404` at the edge. Unknown paths never reach a service.
@@ -279,7 +279,7 @@ There are several types of routing, and you will use most of them:
 
 **The steps in plain English:**
 
-1. Put **Azure Front Door** at the global edge, with two routes: `/assets/*` to Blob Storage (static content, [Chapter 5](#dp-sharding-index-static)) and everything else to API Management over Private Link (a private network path).
+1. Put **Azure Front Door** at the global edge, with two routes. Send `/assets/*` to Blob Storage (static content, [Chapter 5](#dp-sharding-index-static)). Send everything else to API Management over Private Link (a private network path).
 2. In **Azure API Management**, create one API for each bounded context (business area) (`catalog`, `pricing`, `orders`, `invoicing`). Each has a **backend** entry that points at the service's internal Container Apps address.
 3. Use `set-backend-service` with a `backend-id` for normal routing, and a `choose` block for routing by version or tenant.
 4. Make every service use forwarded headers, so redirects and links use the public host.
@@ -490,7 +490,7 @@ Why does one round trip matter so much? On a mobile network, the **round-trip ti
 
 The data size matters as much as the waves. A weak signal may move only a few hundred kilobits per second. So 410 KB of JSON alone can take seconds to download. Cutting it to 38 KB is the less visible half of the gain.
 
-> 🔗 **Deep dive:** Why handshakes and round trips are the main cost on mobile networks is in [System Design · Ch 1 · TLS 1.3: the secure handshake](#sd-networking/h-tls-1-3-the-secure-handshake) and [System Design · Ch 1 · Keep-alive and connection pooling](#sd-networking/h-keep-alive-and-connection-pooling).
+> 🔗 **Deep dive:** To learn why handshakes and round trips are the main cost on mobile networks, see [System Design · Ch 1 · TLS 1.3: the secure handshake](#sd-networking/h-tls-1-3-the-secure-handshake). Also see [System Design · Ch 1 · Keep-alive and connection pooling](#sd-networking/h-keep-alive-and-connection-pooling).
 
 ### Partial responses and the fan-out failure problem
 
@@ -573,10 +573,10 @@ How do you tell the client which parts are missing? Return **200 OK** with a cle
 **When NOT to use it:**
 
 - **Writes that cross services.** "Place order" touches Orders, Credit, Inventory and Payments. An aggregator that calls them one after another is a saga with no undo steps and no saved state. That is the job of [Chapter 3](#dp-saga), not the edge.
-- **Joins, filters or sorting over large data.** "All open orders for every supplier whose stock is under 10%" needs a read model built ahead of time ([Chapter 4](#dp-cqrs-event-sourcing)), not thousands of calls at request time.
+- **Joins, filters or sorting over large data.** Take "all open orders for every supplier whose stock is under 10%". It needs a read model built ahead of time ([Chapter 4](#dp-cqrs-event-sourcing)), not thousands of calls at request time.
 - **Server clients in the same region.** A partner's back end in the same Azure region gains little from aggregation, and loses the chance to cache parts separately.
 - **When one service already owns all the data.** Combining three endpoints of one service shows that its API has a bad shape. Fix the API.
-- **N+1 fan-outs** (one call plus one per item). If the plan loops over a list and calls a service **for each item** (24 SKUs → 24 calls), you need a **batch** endpoint (`GET /prices?skus=a,b,c`), not a faster loop.
+- **N+1 fan-outs** (one call plus one per item). The plan may loop over a list and call a service **for each item** (24 SKUs → 24 calls). Then you need a **batch** endpoint (`GET /prices?skus=a,b,c`), not a faster loop.
 
 **Hard boundaries and trade-offs:**
 
@@ -595,7 +595,7 @@ How do you tell the client which parts are missing? Return **200 OK** with a cle
 
 > **Boundary check:** Aggregation combines **reads** for **one view** under **one deadline**. If it writes, joins large data or decides business results, it is really a saga, a read model or a domain service.
 
-> **Mini-challenge:** The mobile team wants the Reorder screen to also show "Suppliers you have not ordered from in 90 days", calculated from the last 12 months of orders. Should the aggregator calculate it at request time?
+> **Mini-challenge:** The mobile team wants the Reorder screen to also show "Suppliers you have not ordered from in 90 days". It is calculated from the last 12 months of orders. Should the aggregator calculate it at request time?
 
 <details><summary>Answer</summary>
 
@@ -687,7 +687,7 @@ Now you have 300 lines of C# inside XML that nobody can unit-test or debug on th
 
 **The steps in plain English:**
 
-1. Register one typed `HttpClient` for each back-end service. Each has its **own** resilience handler: a short time limit per attempt, at most one retry for safe-to-repeat reads, and a circuit breaker (stop calling a failing service for a while).
+1. Register one typed `HttpClient` for each back-end service. Each has its **own** resilience handler. It has a short time limit per attempt and at most one retry for safe-to-repeat reads. It also has a circuit breaker (stop calling a failing service for a while).
 2. Create a **request deadline** from the screen's time budget, linked to the caller's cancel signal.
 3. Wrap each part in a `Part<T>` that records value, status and time, and never throws for optional parts.
 4. Run each wave with `Task.WhenAll`. Give each part a budget of `min(its share, time left)`.
@@ -909,7 +909,7 @@ public static class ReorderScreen
 
 `ReorderShaper` is where 410 KB becomes 38 KB. It picks the small image, drops compliance documents and long descriptions, and turns prices into one number per line. It contains **no rules**. The contract price arrives from Pricing already calculated. The shaper only copies it.
 
-> 🔗 **Deep dive:** Setting time limits from the p99, and passing a shrinking deadline down a chain of calls, is in [System Design · Ch 8 · Timeouts and deadline propagation](#sd-resilience/h-timeouts-and-deadline-propagation). Hedging a safe-to-repeat read to cut the slowest cases is in [System Design · Ch 8 · Hedged requests: taming tail latency](#sd-resilience/h-hedged-requests-taming-tail-latency). The resilience handler is set up step by step in [Services · Ch 5 · Polly v8 resilience with Microsoft.Extensions.Http.Resilience](#services-resilience/h-step-5-polly-v8-resilience-with-microsoft-extensions-http-resilience).
+> 🔗 **Deep dive:** To set time limits from the p99, and pass a shrinking deadline down a chain of calls, see [System Design · Ch 8 · Timeouts and deadline propagation](#sd-resilience/h-timeouts-and-deadline-propagation). You can hedge a safe-to-repeat read to cut the slowest cases. See [System Design · Ch 8 · Hedged requests: taming tail latency](#sd-resilience/h-hedged-requests-taming-tail-latency). To set up the resilience handler step by step, see [Services · Ch 5 · Polly v8 resilience with Microsoft.Extensions.Http.Resilience](#services-resilience/h-step-5-polly-v8-resilience-with-microsoft-extensions-http-resilience).
 
 > **Try this yourself:** Run the BFF on your machine, with the Inventory client pointed at a fake service that sleeps for 2 seconds. Call the Reorder endpoint and check three things. The response arrives in about 1.2 seconds or less. `meta.missing` contains `stock`. The trace shows the Inventory call cancelled at about 300 ms. Then make Pricing sleep instead, and check that you get a `503` Problem Details response with `failedPart: prices`.
 
@@ -922,7 +922,7 @@ Here the gateway takes over work that every service would repeat, such as certif
 
 ### The core mechanics
 
-**Gateway Offloading** moves shared, specialist work out of every service and into the gateway layer. There it is done **once**, by people who specialise in it. The classic list: ending TLS, managing certificates, web application firewall (WAF) rules, checking tokens, rate limits, CORS, request size limits, compression and correlation headers (an ID to follow a request).
+**Gateway Offloading** moves shared, specialist work out of every service and into the gateway layer. There it is done **once**, by people who specialise in it. The classic list starts with ending TLS, managing certificates, web application firewall (WAF) rules and checking tokens. It also has rate limits, CORS, request size limits, compression and correlation headers (an ID to follow a request).
 
 > **Aha!** Think of **airport security**. Every passenger is checked once, carefully, at the entrance, by specialists with scanners. The gate workers do not run their own X-ray machines. They do one quick, cheap check: is this boarding pass for **this** flight? That is the right split. The expensive, specialist check happens once at the edge. A small, same check happens at every door.
 
@@ -930,7 +930,7 @@ Notice that the gate worker still checks. Offloading **moves** work. It does not
 
 **The steps in plain English:**
 
-1. **At the global edge** (Front Door): end TLS with one managed certificate per public host, apply WAF rules and loose limits per IP address against floods, then encrypt again for the next step.
+1. **At the global edge** (Front Door), end TLS with one managed certificate per public host. Apply WAF rules and loose limits per IP address against floods. Then encrypt again for the next step.
 2. **At the API gateway** (API Management): check that the request really came through the edge. Check the access token (signature, issuer, audience, expiry, required scopes). Copy trusted claims into variables. Remove any headers from the client that could pretend to be them.
 3. Apply **fairness limits** based on who the caller is (buyer organisation, user, supplier subscription), not on the IP address.
 4. Add correlation headers, remove internal response headers, and limit request size.
@@ -964,7 +964,7 @@ flowchart TB
 | **Business checks** ("quantity must be a multiple of the pack size") | **Never** | A domain rule. It belongs with the domain ([Chapter 2](#dp-modular-monolith-ddd)) |
 | **Pricing, credit, promotions** | **Never** | That is the road to a god gateway |
 
-> 🔗 **Deep dive:** The three layers of rate limiting, and what to base each on, are in [System Design · Ch 8 · Where to limit: three layers](#sd-resilience/h-where-to-limit-three-layers). The methods are in [System Design · Ch 8 · Part A: Rate limiting](#sd-resilience/h-part-a-rate-limiting). A distributed limiter built on Redis is in [System Design · Case 1 · Deep dive 7: the distributed rate limiter: where it lives](#sd-case-url-shortener/h-deep-dive-7-the-distributed-rate-limiter-where-it-lives). This chapter only decides **which** limits belong at the gateway.
+> 🔗 **Deep dive:** For the three layers of rate limiting, and what to base each on, see [System Design · Ch 8 · Where to limit: three layers](#sd-resilience/h-where-to-limit-three-layers). For the methods, see [System Design · Ch 8 · Part A: Rate limiting](#sd-resilience/h-part-a-rate-limiting). For a distributed limiter built on Redis, see [System Design · Case 1 · Deep dive 7: the distributed rate limiter: where it lives](#sd-case-url-shortener/h-deep-dive-7-the-distributed-rate-limiter-where-it-lives). This chapter only decides **which** limits belong at the gateway.
 
 ### The certificate problem, fixed at the root
 
@@ -995,7 +995,7 @@ After the change:
 - Internal steps use **platform-managed** TLS: Front Door to APIM over Private Link, APIM to Container Apps over HTTPS. Where you must bring your own certificate (for example, a partner requires mTLS, certificates on both sides), it lives in **Key Vault** and is referenced, never uploaded.
 - An Azure Monitor alert fires on **days until expiry** for every certificate in Key Vault and on Front Door, because "managed" does not mean "cannot fail".
 
-> 🔗 **Deep dive:** Ending TLS, passing it through or encrypting again, and why full end-to-end TLS is the modern default, are in [System Design · Ch 2 · TLS at the balancer: termination, passthrough, re-encryption](#sd-load-balancing/h-tls-at-the-balancer-termination-passthrough-re-encryption).
+> 🔗 **Deep dive:** You can end TLS, pass it through or encrypt again. Full end-to-end TLS is the modern default. To learn why, see [System Design · Ch 2 · TLS at the balancer: termination, passthrough, re-encryption](#sd-load-balancing/h-tls-at-the-balancer-termination-passthrough-re-encryption).
 
 ### The JWT problem, fixed at the root
 
@@ -1026,9 +1026,9 @@ sequenceDiagram
 The fix has two halves:
 
 1. **The gateway** checks tokens using the provider's metadata URL, so API Management's built-in `validate-jwt` handles key changes.
-2. **Every service** uses the **standard library** for its language, set up from one shared check profile. Every service passes the same **token test set** in CI: no token gets `401`, an expired token gets `401`, a token for the wrong audience gets `401`, a valid token without the role gets `403`, and a token signed with a new key is accepted after the metadata is read again.
+2. **Every service** uses the **standard library** for its language, set up from one shared check profile. Every service passes the same **token test set** in CI. No token gets `401`. An expired token gets `401`. A token for the wrong audience gets `401`. A valid token without the role gets `403`. A token signed with a new key is accepted after the metadata is read again.
 
-> 🔗 **Deep dive:** The standard Microsoft.Identity.Web set-up for .NET services, and the 401/401/401/403 test that every service should pass, are in [Services · Ch 7 · Tokens in every service](#services-gateways/h-tokens-in-every-service). Pass-through, On-Behalf-Of and trusted subsystem are compared in [Services · Ch 7 · Who are you, and what may you do? Security across services](#services-gateways/h-who-are-you-and-what-may-you-do-security-across-services).
+> 🔗 **Deep dive:** See [Services · Ch 7 · Tokens in every service](#services-gateways/h-tokens-in-every-service). It has the standard Microsoft.Identity.Web set-up for .NET services. It also has the 401/401/401/403 test that every service should pass. To compare pass-through, On-Behalf-Of and trusted subsystem, see [Services · Ch 7 · Who are you, and what may you do? Security across services](#services-gateways/h-who-are-you-and-what-may-you-do-security-across-services).
 
 ### Pattern boundaries
 
@@ -1041,9 +1041,9 @@ The fix has two halves:
 
 **When NOT to use it:**
 
-- **As a replacement for security inside services.** "The gateway checks tokens, so services do not need to" is how inside attackers, wrongly routed traffic and bypass paths turn into data leaks.
+- **As a replacement for security inside services.** Someone says "The gateway checks tokens, so services do not need to". That is how inside attackers, wrongly routed traffic and bypass paths turn into data leaks.
 - **For anything that needs business data.** Data-level permission, business checks, pricing.
-- **For concerns that really belong to one service.** A service's limit on parallel work for its own database is not a gateway job, because the gateway cannot see the database.
+- **For concerns that really belong to one service.** An example is a service's limit on parallel work for its own database. That is not a gateway job, because the gateway cannot see the database.
 - **When there is only one service.** ASP.NET Core middleware does all of this inside the app. A gateway just to offload one app is a cost, not a pattern.
 
 **Hard boundaries and trade-offs:**
@@ -1078,7 +1078,7 @@ The fix has two halves:
 1. Give Front Door a custom domain for each experience (`api.` and `suppliers.`), each with a **managed certificate** and a minimum TLS version.
 2. Attach a WAF policy with managed rules, bot protection and a loose rate rule per IP address.
 3. Connect Front Door to APIM over **Private Link**, and make APIM reject anything without your Front Door profile's ID header.
-4. In APIM's **global** rules: remove headers that could be faked, check the JWT using the provider's metadata, save trusted claims in variables, apply limits per organisation, and set the correlation ID.
+4. In APIM's **global** rules, remove headers that could be faked. Check the JWT using the provider's metadata and save trusted claims in variables. Apply limits per organisation and set the correlation ID.
 5. In **product** rules (for a group of APIs): quotas per supplier for the supplier API.
 6. In each service: the standard check profile plus data-level checks.
 
@@ -1125,7 +1125,7 @@ resource apimOrigin 'Microsoft.Cdn/profiles/originGroups/origins@2024-02-01' = {
 }
 ```
 
-> 🔗 **Deep dive:** A WAF policy with managed rule sets, bot protection and a rate-limit rule is written out in [Services · Ch 7 · Azure Front Door and its cousins](#services-gateways/h-azure-front-door-and-its-cousins) and [System Design · Ch 8 · Edge: Front Door WAF rate-limit rule](#sd-resilience/h-edge-front-door-waf-rate-limit-rule). Front Door Standard and Premium are compared in [System Design · Ch 1 · Azure Front Door (Standard or Premium)](#sd-networking/h-azure-front-door-standard-or-premium).
+> 🔗 **Deep dive:** For a written-out WAF policy with managed rule sets, bot protection and a rate-limit rule, see [Services · Ch 7 · Azure Front Door and its cousins](#services-gateways/h-azure-front-door-and-its-cousins) and [System Design · Ch 8 · Edge: Front Door WAF rate-limit rule](#sd-resilience/h-edge-front-door-waf-rate-limit-rule). To compare Front Door Standard and Premium, see [System Design · Ch 1 · Azure Front Door (Standard or Premium)](#sd-networking/h-azure-front-door-standard-or-premium).
 
 Now API Management's **global** rules. This is the heart of offloading for the platform, and Charu's team owns it:
 
@@ -1271,7 +1271,7 @@ A **BFF** is a backend made for one kind of client experience, such as a mobile 
 
 **Backends for Frontends (BFF)** gives each different client **experience** its own small back end. The team that builds that client builds and runs it. The BFF combines, trims and reshapes service data for exactly that experience, and uses that client's security model. Services stay general. Clients get exactly what they need.
 
-> **Aha!** Think of a **newsroom with three editions**: the printed paper, the phone app and the evening radio news. The reporters (services) write the stories once. Each edition has its own **editor**, who picks, trims and reshapes them for that medium: long reads for print, two lines and a photo for the app, ninety spoken seconds for radio. The editors never invent news. If the radio editor starts writing stories, you have two newsrooms, and people stop trusting you.
+> **Aha!** Think of a **newsroom with three editions**: the printed paper, the phone app and the evening radio news. The reporters (services) write the stories once. Each edition has its own **editor**, who picks, trims and reshapes them. Print gets long reads. The app gets two lines and a photo. Radio gets ninety spoken seconds. The editors never invent news. If the radio editor starts writing stories, you have two newsrooms, and people stop trusting you.
 
 This is the pattern and its limit in one picture: **editors shape, reporters report**.
 
@@ -1433,7 +1433,7 @@ What this means at NexusCommerce:
 
 The mobile BFF is where a breaking service change is **absorbed**. When Catalog renames `packQty` to `packSize`, the BFF handles both, and no installed app crashes.
 
-> 🔗 **Deep dive:** Breaking and non-breaking changes, version methods, and the `Deprecation` and `Sunset` headers are in [Services · Ch 7 · Designing APIs that don't break your customers' phones](#services-gateways/h-designing-apis-that-don-t-break-your-customers-phones). The ASP.NET Core versioning set-up is in [Services · Ch 7 · API versioning in ASP.NET Core](#services-gateways/h-api-versioning-in-asp-net-core).
+> 🔗 **Deep dive:** For breaking and non-breaking changes, version methods, and the `Deprecation` and `Sunset` headers, see [Services · Ch 7 · Designing APIs that don't break your customers' phones](#services-gateways/h-designing-apis-that-don-t-break-your-customers-phones). For the ASP.NET Core versioning set-up, see [Services · Ch 7 · API versioning in ASP.NET Core](#services-gateways/h-api-versioning-in-asp-net-core).
 
 ### GraphQL: an alternative, not an upgrade
 
@@ -1522,7 +1522,7 @@ The **endpoint, composer and shaper** do not change. So starting with a mobile a
 **The steps in plain English:**
 
 1. Create one repository folder (or repository) per BFF from a platform template. The client team owns it.
-2. Deploy each BFF as a **Container App** with internal access, its own user-assigned managed identity (an Azure identity with no password), and at least one or two copies (mobile users notice slow cold starts).
+2. Deploy each BFF as a **Container App** with internal access. Give it its own user-assigned managed identity (an Azure identity with no password). Run at least one or two copies, because mobile users notice slow cold starts.
 3. Give each BFF identity only the app roles it needs on each service (`Nexus.Bff.ActForBuyer` or `Nexus.Bff.ActForSupplier`).
 4. In API Management, route `api.`/`mobile` paths to the Mobile BFF, `/web` to the Web BFF, and the `suppliers.` host to the Supplier BFF.
 5. Build each BFF with the combining toolkit and generated clients. For mobile, keep a shaper for each app version.
@@ -1686,7 +1686,7 @@ The page and the BFF share one origin, so no CORS is needed. Anti-forgery tokens
 
 Microsoft publishes guidance and samples for this with ASP.NET Core and YARP. There are also paid libraries (Duende's BFF package, for example. **Check licence terms**).
 
-> 🔗 **Deep dive:** Where tokens should live in a browser app, and why a BFF is now the recommended default for single-page apps, is in the token storage part of [Angular · Ch 9 · How it works in plain English](#ng-http/h-how-it-works-in-plain-english). The first SwiftBite Mobile BFF with YARP pass-through routes is in [Services · Ch 7 · The Mobile BFF in code: YARP plus aggregation](#services-gateways/h-the-mobile-bff-in-code-yarp-plus-aggregation).
+> 🔗 **Deep dive:** Where should tokens live in a browser app? Why is a BFF now the recommended default for single-page apps? See the token storage part of [Angular · Ch 9 · How it works in plain English](#ng-http/h-how-it-works-in-plain-english). For the first SwiftBite Mobile BFF with YARP pass-through routes, see [Services · Ch 7 · The Mobile BFF in code: YARP plus aggregation](#services-gateways/h-the-mobile-bff-in-code-yarp-plus-aggregation).
 
 ## How these patterns combine
 
@@ -1733,7 +1733,7 @@ How they work with patterns from other chapters:
 | **Offloading + Gatekeeper and Federated identity** ([Chapter 12](#dp-ops-security)) | Front Door and APIM **are** the gatekeeper. Entra External ID gives the tokens | Services cannot be reached from the internet |
 | **Offloading from outside + Sidecar between services** ([Chapter 8](#dp-sidecar-ambassador)) | The gateway offloads for client traffic. Sidecars offload for service-to-service traffic | Do not send internal calls out through the public gateway |
 
-> **Aha!** An easy way to remember the split: **the gateway offloads for the outside world, the sidecar offloads for the inside world, and the BFF translates between them.** [Chapter 8](#dp-sidecar-ambassador) continues from exactly where this chapter stops.
+> **Aha!** Here is an easy way to remember the split. **The gateway offloads for the outside world, the sidecar offloads for the inside world, and the BFF translates between them.** [Chapter 8](#dp-sidecar-ambassador) continues from exactly where this chapter stops.
 
 The rollout, as NexusCommerce really did it:
 
@@ -1794,9 +1794,13 @@ These stories show real and illustrative problems at the edge.
 
 > 🔗 **Deep dive:** The maths of a retry storm is worked through in [System Design · Ch 8 · How bad is a retry storm?](#sd-resilience/h-how-bad-is-a-retry-storm). The full design of retries, jitter (random waits) and budgets is in [Chapter 9](#dp-resilience).
 
-> **Production war story: the cached "unknown".** *(NexusCommerce, illustrative.)* To reduce load before a seasonal offer, the Mobile BFF team cached the whole Reorder response for 60 seconds, by buyer organisation and list. During a 20-second Inventory problem, one response was built with `stock: null` and `meta.missing: ["stock"]`. It was then served from the cache for the next minute to every store manager at Trisha's chain. Inventory had recovered after 20 seconds, but the screen said "stock unknown" for 80. **Lesson:** cache **parts**, each with its own lifetime (catalogue for hours, promotions for minutes, stock for seconds). Never cache a combined response, and never anything with `meta.partial: true`.
+> **Production war story: the cached "unknown".** *(NexusCommerce, illustrative.)* A seasonal offer was coming. To reduce load, the Mobile BFF team cached the whole Reorder response for 60 seconds, by buyer organisation and list. During a 20-second Inventory problem, one response was built with `stock: null` and `meta.missing: ["stock"]`. The cache then served it for the next minute to every store manager at Trisha's chain. Inventory had recovered after 20 seconds, but the screen said "stock unknown" for 80. **Lesson:** cache **parts**, each with its own lifetime (catalogue for hours, promotions for minutes, stock for seconds). Never cache a combined response, and never anything with `meta.partial: true`.
 
-> **Production war story: one API to rule them all.** *(A well-known public pattern, described generally.)* Netflix has written publicly about its early REST API, one size for all. It struggled to serve hundreds of device types, each wanting different shapes and round-trip patterns. Its answer was to let **device and UI teams write server-side adapter code** for their own clients. This is the BFF idea with another name. In later years it described moving parts of its design to a **federated GraphQL** layer. **Lesson:** both moves gave the client teams power over shaping. Which method is better depends on how many clients you have and what your teams can run.
+> **Production war story: one API to rule them all.** *(A well-known public pattern, described generally.)* Netflix has written publicly about its early REST API, one size for all. It struggled to serve hundreds of device types. Each wanted different shapes and round-trip patterns.
+>
+> Its answer was to let **device and UI teams write server-side adapter code** for their own clients. This is the BFF idea with another name. In later years it described moving parts of its design to a **federated GraphQL** layer.
+>
+> **Lesson:** both moves gave the client teams power over shaping. The better method depends on how many clients you have. It also depends on what your teams can run.
 
 ## Interview corner
 
@@ -1809,7 +1813,7 @@ Practise these interview questions, then compare with the model answers.
    It depends on a table you agreed with the product team before. If a critical part fails (prices, in business-to-business), the response fails with a clear error and a retry. Optional parts fall back to a cached copy marked as old, or to "unknown". They are listed in a `meta` block so the client shows this honestly. Every part has a budget inside one deadline, so a slow optional part cannot make the screen slow. *(Follow-ups in [Interview bank · Senior](#dp-interview-senior).)*
 
 3. **"What should never be offloaded to the gateway?"**
-   Anything that needs business data: data-level permission ("is this your order?"), business checks, pricing and credit rules, and protection of a service's own resources, such as a limit on database connections. Services should also check tokens themselves, because offloaded checks protect only traffic that really goes through the gateway.
+   Anything that needs business data. This includes data-level permission ("is this your order?"), business checks, and pricing and credit rules. It also includes protection of a service's own resources, such as a limit on database connections. Services should also check tokens themselves. Offloaded checks protect only traffic that really goes through the gateway.
 
 4. **"How many BFFs should we have, and who owns them?"**
    One per **experience**, not per device type, screen or app version. The team that builds that experience's screens owns and runs each one. If a team cannot be on call for its BFF, you do not have a BFF. You have a service with no owner. Code shared between BFFs must have no business knowledge. *(Strategy questions in [Interview bank · Principal and architect](#dp-interview-principal).)*

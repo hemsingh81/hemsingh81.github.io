@@ -98,7 +98,8 @@ Engineers who try to repeat the bug refresh the page first. They see four items 
 
 ### Monday: the review finds more
 
-Naina Oberoi, the CTO, opens the post-mortem (the review after a failure) with her usual question: "What happens at 3 a.m.?" This time the answer is worse than "nobody notices". It is "**nothing can notice**". No test checks that the header and the cart page share one cart.
+Naina Oberoi, the CTO, opens the post-mortem (the review after a failure) with her usual question: "What happens at 3 a.m.?"
+This time the answer is worse than "nobody notices". It is "**nothing can notice**". No test checks that the header and the cart page share one cart.
 
 Then the team looks at why tests are so hard to write. Here is `CheckoutService`, from year 1:
 
@@ -229,7 +230,7 @@ Each arrow means "if I do not have it, I ask my parent".
 
 ### The resolution walk
 
-When `qc-payment-form` calls `inject(PaymentProvider)`, Angular searches the tree. It is like someone looking for a stapler: **my desk**, then **my team's cupboard**, then **the floor's supply room**, then **reception**, and finally "sorry, we do not have one".
+When `qc-payment-form` calls `inject(PaymentProvider)`, Angular searches the tree. It is like someone looking for a stapler. First **my desk**, then **my team's cupboard**, then **the floor's supply room**, then **reception**. Finally they say "sorry, we do not have one".
 
 1. **My element.** Does the form's own element injector have a provider? No.
 2. **Up the elements.** Then the parent element, then that element's parent. The search crosses component borders, up to the root component. `qc-checkout-page` has `CheckoutFlow`, not `PaymentProvider`. Not found.
@@ -328,7 +329,7 @@ So when she came back, a new **instance 3** was created, and it had not loaded a
 
 > **Limits:** component providers give you **one instance for each copy of the component**. That is exactly right for 48 product cards that each need their own `CardState`. It is exactly wrong for anything that must match the header. These instances also die with the component. So never put work there that must continue after the page closes, such as a save that is not finished.
 
-Component providers are not bad. They are right when **each copy needs its own data**: the progress of one checkout visit, the selected rows in one table, the open or closed state of one step-by-step form. They are wrong for **data the whole app shares**.
+Component providers are not bad. They are right when **each copy needs its own data**. Examples are the progress of one checkout visit, or the selected rows in one table. Another is the open or closed state of one step-by-step form. They are wrong for **data the whole app shares**.
 
 `viewProviders` is a stricter form. The component's **own template** can see these services. Content passed in through `<ng-content>` **cannot**:
 
@@ -502,7 +503,7 @@ provideEnvironmentInitializer(() => inject(Analytics).track('checkout_loaded')),
 
 - **Initialisers do not wait for each other.** Angular starts them all, then waits for all of them. If the flags request needs the region, do not split them into two initialisers. Load the runtime config before bootstrap, as `main.ts` does below.
 - **A failed promise stops the app.** If an initialiser throws an error, bootstrap fails and the page stays empty. Catch the error inside the initialiser and use a fallback, as `FlagStore.load` does.
-- **On the server**, when the flags service is slow, a 1.5-second timeout adds 1.5 seconds to the time to first byte (the wait before the page starts to arrive). Give server calls a shorter limit, or read flags from server config.
+- **On the server**, the flags service may be slow. A 1.5-second timeout then adds 1.5 seconds to the time to first byte (the wait before the page starts to arrive). Give server calls a shorter limit, or read flags from server config.
 
 ### Provider functions with `makeEnvironmentProviders`
 
@@ -790,7 +791,12 @@ This section compares old and new ways to register and request services.
 | App initialisers | Work before the first screen | Small, fast, essential config | Anything slow or optional | Simple, ordered | Blocks the screen; needs a timeout |
 | `inject()` | DI in fields and functions | Everywhere | Outside an injection context | Works well with inheritance, typed | `NG0203` after `await` or in hooks |
 
-> **Small test:** choose the scope. QuickCart Admin needs: (a) the signed-in user's session, (b) the selected rows in one orders table, (c) the refund API client used only under `/admin/refunds`, (d) the state of one open "compare products" drawer (side panel). Where does each provider go?
+> **Small test:** choose the scope. QuickCart Admin needs:
+> (a) the signed-in user's session,
+> (b) the selected rows in one orders table,
+> (c) the refund API client used only under `/admin/refunds`,
+> (d) the state of one open "compare products" drawer (side panel).
+> Where does each provider go?
 
 <details><summary>Answer</summary>
 
@@ -1676,7 +1682,7 @@ Pallavi's result for the new checkout tests: **1.8 seconds**, zero sandbox payme
 
 ### Production guardrails
 
-- [ ] **Services use `@Injectable({ providedIn: 'root' })` by default.** If a service is listed in a component's or route's `providers`, the pull request must explain why more than one instance should exist.
+- [ ] **Services use `@Injectable({ providedIn: 'root' })` by default.** A service may be listed in a component's or route's `providers`. Then the pull request must explain why more than one instance should exist.
 - [ ] **App-wide state is never provided again below root.** A "same instance" test (like `cart-scope.spec.ts`) protects each important singleton: cart, login session, consent.
 - [ ] **State for one visit uses component providers.** Services for a whole feature use route providers. Never keep state for one visit in a route service, because route injectors live longer than the visit.
 - [ ] **No `new` for anything with dependencies.** A class that builds its own `HttpClient`, client SDK or storage cannot be tested or swapped.
@@ -1713,7 +1719,7 @@ Both create one instance for each copy of the component. The component's templat
 Both give one root instance. `providedIn: 'root'` is lazy and tree-shakable, and tests need no setup. Providers in `app.config.ts` are always included in the build, and they only exist when that config is loaded. Use the config for library setup and tokens. See [Tier 1](#ng-interview-tier1).
 
 **Q: What is the injection context, and how do you use `inject()` outside it?**
-It is the time while Angular creates something: constructors, field starting values, factories, functional guards and interceptors, initialisers. It is closed in lifecycle hooks, callbacks and after `await`. Outside it, keep an `Injector` and use `runInInjectionContext`, or pass `{ injector }` to APIs like `effect` and `toSignal`. See [Tier 2](#ng-interview-tier2).
+It is the time while Angular creates something. This means constructors, field starting values, factories, functional guards and interceptors, and initialisers. It is closed in lifecycle hooks, callbacks and after `await`. Outside it, keep an `Injector` and use `runInInjectionContext`. Or pass `{ injector }` to APIs like `effect` and `toSignal`. See [Tier 2](#ng-interview-tier2).
 
 **Q: Design the config for an app that launches in the EU and the US without a separate build for each region.**
 One build. A typed `RegionConfig` behind an `InjectionToken`. A `provideRegion()` function provides it, using runtime config loaded before bootstrap. Built-in tokens like `DEFAULT_CURRENCY_CODE` are set from it. Versions you can swap sit behind abstract classes. Tests choose a region with one provider. Also discuss what can fail: what if the config file is missing? This is a popular [Tier 3](#ng-interview-tier3) and [system design](#ng-interview-practical) question.

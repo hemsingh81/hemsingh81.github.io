@@ -34,7 +34,9 @@ You will build it with managed identities, Key Vault, private endpoints, Entra I
 
 > **Related tracks:** [Azure Services Field Guide: Ch 6 · Identity, secrets, security posture and governance](#azs-security); [Kubernetes and AKS: Ch 8 · Zero Trust AKS security and identity](#k8s-security).
 
-> **Go deeper:** the [Security and Identity track](#sec-story) explains each step in more detail: [managed identities and Key Vault](#sec-managed-identity/h-what-a-managed-identity-really-is), [Zero Trust with private endpoints](#sec-zero-trust/h-private-endpoints-and-vnet-integration), [Entra ID authorisation](#sec-entra-authz) and [threat modelling with STRIDE](#sec-threat-modeling).
+> **Go deeper:** the [Security and Identity track](#sec-story) explains each step in more detail:
+> [managed identities and Key Vault](#sec-managed-identity/h-what-a-managed-identity-really-is), [Zero Trust with private endpoints](#sec-zero-trust/h-private-endpoints-and-vnet-integration),
+> [Entra ID authorisation](#sec-entra-authz) and [threat modelling with STRIDE](#sec-threat-modeling).
 
 ## Words you need
 
@@ -244,7 +246,7 @@ Here is the big idea of this chapter: **give an app an identity, not a secret.**
 
 An identity is like a **staff badge made by the building itself**. You do not carry a copy of a key. You do not choose the badge.
 
-The front desk (Microsoft Entra ID) knows who you are, and every door asks the desk "is this person allowed in?" There is nothing to leak, because the badge only works when *you* wear it.
+The front desk (Microsoft Entra ID) knows who you are. Every door asks the desk "is this person allowed in?" There is nothing to leak, because the badge only works when *you* wear it.
 
 In Azure, this badge is called a **managed identity**. Azure creates an identity in Entra ID for your App Service, Function, Container App or AKS workload. Your code asks the platform for a **short-lived token**. Azure services such as SQL, Service Bus, Storage, Cosmos DB and Key Vault accept that token.
 
@@ -1206,7 +1208,7 @@ The bad week involved people, not just code. A developer kept production credent
 
 ### Step 9: guardrails at scale with governance
 
-Here is the hard truth from the storage incident: **someone made a change that looked reasonable a year ago, and nothing stopped it.** With 40 deployments a day, people cannot check every setting. You need **guardrails**: rules that the platform applies automatically.
+Here is the hard truth from the storage incident. **Someone made a change that looked reasonable a year ago, and nothing stopped it.** With 40 deployments a day, people cannot check every setting. You need **guardrails**: rules that the platform applies automatically.
 
 #### Management groups and subscriptions
 
@@ -1424,7 +1426,7 @@ Each service uses its managed identity to get an Entra ID token for the target A
 Rotate or cancel it immediately, even if it causes a short outage. Assume someone used it: check the audit logs for what it reached. Remove it everywhere (including git history). Fix the root cause, tell the people you must tell, and run a blameless postmortem. Deleting the repo does not make the secret private again.
 
 **5. How would you stop a team from creating a public storage account?**
-An Azure Policy with the `deny` effect, set at a management group above all subscriptions, with Defender for Cloud watching as well. Start in audit mode to see the effect first.
+Use an Azure Policy with the `deny` effect, set at a management group above all subscriptions. Use Defender for Cloud to watch as well. Start in audit mode to see the effect first.
 
 More security questions, with follow-ups, are in the [Junior and mid-level](#services-interview-junior), [Senior](#services-interview-senior) and [Principal](#services-interview-principal) interview banks.
 

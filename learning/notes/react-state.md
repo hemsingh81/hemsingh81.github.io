@@ -771,7 +771,7 @@ flowchart TB
 
 [Chapter 7](#react-context-state) explains when this is right and when Zustand or Redux Toolkit is better.
 
-**State machine libraries.** For states inside states, states that run side by side, timeouts and guards (rules for a move), libraries such as **XState** describe statecharts (state diagrams) directly. A typed reducer is enough for PulseStream's checkout. If your flows grow too big for one, check the XState docs.
+**State machine libraries.** Some flows have states inside states, states that run side by side, timeouts and guards (rules for a move). Libraries such as **XState** describe these statecharts (state diagrams) directly. A typed reducer is enough for PulseStream's checkout. If your flows grow too big for one, check the XState docs.
 
 > **Limits:** `useReducer` plus Context is still **component** state. It resets when the component is created again, lives in one browser tab, and renders every reader again on each change. Live counters that change ten times a second belong in a store ([Chapter 7](#react-context-state)). Also, `useReducer(reducer, init())` repeats the trap from section 8. Pass `init` as the third argument.
 
@@ -838,7 +838,7 @@ Ask these in order and stop at the first "yes":
 5. **Does a far-away part of the tree need it?** Use Context or an external store ([Chapter 7](#react-context-state)).
 6. **Does it come from the server?** That is server state: use TanStack Query ([Chapter 8](#react-server-state)).
 
-> **Mini-challenge:** PulseBoard's "Edit Drop" screen holds five things: the title that Anushka is typing, whether the preview pane is open, the sales of the Drop so far, the time range of the chart (shared in links) and an "unsaved changes" flag. Where does each live?
+> **Mini-challenge:** PulseBoard's "Edit Drop" screen holds five things. They are the title that Anushka is typing, whether the preview pane is open, and the sales of the Drop so far. They are also the time range of the chart (shared in links) and an "unsaved changes" flag. Where does each live?
 
 <details><summary>Answer</summary>
 
@@ -1431,7 +1431,9 @@ These stories show state bugs that are easy to miss in testing. Each one comes w
 
 > **Production war story: the ghost cart, part two.** In month 4, the team wrapped `CartBadge` in `memo`. A week later, the number froze again on one path. A new "quick add" button in the feed did `line.qty += 1`, then `setCart({ ...cart })`. The **cart** was a new object, so the header rendered again. But `lines` and the line itself were the same references, so the memoised badge skipped rendering. After the team added `adjustQty` and the `readonly` types, the compiler refused to build that change. Lesson: a **shallow** copy at the top does not make a **deep** change visible.
 
-> **Production war story: double submits (a pattern seen across the industry).** A classic checkout problem: the Pay button stays usable while a request is running, and the retry path creates a **new** payment attempt instead of using the old one. Users on slow networks tap twice, and some pay twice. The fix has several layers: a state machine that ignores repeat submits, a button that is turned off, and an idempotency key that the server enforces ([Retries and rate limits](#sd-resilience)). The UI protection makes the experience better. The server key is the real promise.
+> **Production war story: double submits (a pattern seen across the industry).** This is a classic checkout problem. The Pay button stays usable while a request is running. The retry path creates a **new** payment attempt instead of using the old one. Users on slow networks tap twice, and some pay twice.
+>
+> The fix has several layers. A state machine ignores repeat submits. The button is turned off. The server enforces an idempotency key ([Retries and rate limits](#sd-resilience)). The UI protection makes the experience better. The server key is the real promise.
 
 > **Production war story: the profile that remembered the wrong person (a common pattern).** An "edit profile" form starts with `useState(props.user.name)`. An admin moves from one user to the next. The props change, but the component stays on screen, so the form shows the name of the **last** user. Someone clicks Save, and user B now has user A's name. The fix is `key={user.id}`.
 
@@ -1446,7 +1448,7 @@ These questions are common in interviews. Say your answer aloud first, then comp
 React compares with `Object.is`. It is the same reference, so React skips the render. Changing in place also breaks memoisation and what React Compiler expects. Write `setItems(prev => [...prev, item])`. Follow-up questions on batching and skipped renders are in [Tier 2](#react-interview-tier2).
 
 **Q: When would you choose `useReducer` over `useState`?**
-When several values change together under rules, when flags have produced impossible mixes, or when you want to test state changes. Describe state and actions as discriminated unions with an exhaustive `never` check.
+When several values change together under rules. Also when flags have produced impossible mixes, or when you want to test state changes. Describe state and actions as discriminated unions with an exhaustive `never` check.
 
 **Q: Live coding: a `setInterval` countdown freezes at 59. Debug it.**
 The callback kept the value from the first render. Use `setSeconds(s => s - 1)` and clear the interval when the component is removed. Even better, calculate the time left from a fixed end time, so that background tabs, which the browser slows down, stay correct. More exercises are in [the practical round](#react-interview-practical).

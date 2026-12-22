@@ -34,7 +34,7 @@ What it is, in December 2026:
 3. **Support.** Only the latest release is supported, until the next major or minor release comes out. There is no LTS (long-term support). Plan to update every few months.
 4. **.NET 10 is the minimum.** Aspire 17's C# AppHosts and Aspire library packages need .NET 10. Services that do not use Aspire packages can still target older .NET. (.NET 11 came out on 10 November 2026 as an STS, short-term support, release. Aspire 17 runs on .NET 10 or later, and ParcelPath keeps its AppHosts on .NET 10 LTS.)
 5. **The AppHost** can be written in C# (a project or a single file), TypeScript, or Go (preview). In Aspire 17, C# AppHosts add .NET projects by their path with `AddDotnetProject`. The older `AddProject<T>` and the `Aspire.AppHost.Sdk` project SDK are obsolete (replaced) but still work.
-6. **Service defaults** give each .NET service the same things in one call: OpenTelemetry (standard logs, traces and measurements), health checks, HTTP resilience and service discovery (finding other services by name).
+6. **Service defaults** give each .NET service the same things in one call. These are OpenTelemetry (standard logs, traces and measurements) and health checks. They are also HTTP resilience and service discovery (finding other services by name).
 7. **Integrations** have two halves. A **hosting** integration lives in the AppHost (it starts a SQL Server container, or a fake local Service Bus). A **client** integration lives in the service (it registers the client with health checks and telemetry).
 8. **The dashboard** shows resources, console and structured logs, traces and measurements. It can also run alone as a container, for any app that sends OTLP (the OpenTelemetry format).
 9. **Testing.** `Aspire.Hosting.Testing` starts the whole AppHost inside a test. These are closed-box tests (they only use the system from outside).
@@ -147,7 +147,7 @@ timeline
 
 The findings, written up the same afternoon:
 
-1. **The system was described only in words.** The real list of dependencies (who needs which database, queue and URL, in which order) existed only in a wiki page and in people's heads. You cannot run, test or compare text like that.
+1. **The system was described only in words.** The real list of dependencies says who needs which database, queue and URL, in which order. It existed only in a wiki page and in people's heads. You cannot run, test or compare text like that.
 2. **Every laptop was different.** SQL Server and Redis versions, database schema and ports were different on each laptop. "Works on my machine" was literally true.
 3. **Shared dev infrastructure made laptops disturb each other.** Several readers sharing one queue is correct behaviour for a broker. It is wrong for 70 engineers and a test team.
 4. **Secrets were copied and pasted.** Connection strings with shared keys were in Teams messages and on the wiki.
@@ -456,7 +456,7 @@ builder.Services.AddHttpClient<TrackingClient>(c =>
 
 In a deployed environment, the same logical name is found through what the platform provides: settings written by the deployment, or DNS. On Container Apps, apps in one environment call each other by app name.
 
-On Kubernetes, service discovery can use DNS SRV records for named ports. The ideas behind this (finding services in the client or in the platform, and what each Azure platform offers) are in [Service discovery: how does Ordering find Catalog?](#services-gateways/h-service-discovery-how-does-ordering-find-catalog) and [Service discovery on each Azure platform](#services-gateways/h-service-discovery-on-each-azure-platform).
+On Kubernetes, service discovery can use DNS SRV records for named ports. You can find services in the client or in the platform. For these ideas, and what each Azure platform offers, see [Service discovery: how does Ordering find Catalog?](#services-gateways/h-service-discovery-how-does-ordering-find-catalog). Also see [Service discovery on each Azure platform](#services-gateways/h-service-discovery-on-each-azure-platform).
 
 > **Watch out!** The supplied names are a contract (an agreement both sides must follow). Suppose ParcelPath's existing services read `ConnectionStrings:TrackingDb` and the AppHost resource is called `tracking`. Then the service will not find its database. Either name the resource to match the setting the service already reads, or set it clearly with `WithEnvironment`. ParcelPath chose to match the existing names. So not one line of service code changed before peak.
 
@@ -707,7 +707,7 @@ Only one of the four needs the expensive tool. That is why the set of slice test
 - **The first run on a new build machine downloads images.** That can take longer than the health wait in the test. Give the first wait a long timeout, or download the images in an earlier pipeline step.
 - **One AppHost for each test class uses a lot of memory.** Ten test classes that start ten AppHosts at once will use up a build machine. Share one started AppHost across a group of tests with an xUnit fixture.
 - **Stopped runs leave containers behind.** New build machines do not care. Long-lived machines that you host yourself slowly fill up. Add a clean-up step, or use machines that start fresh each time.
-- **Eventual consistency (data arrives a little later) makes simple tests unreliable.** Check again and again for the expected state, with a time limit, as the test in section 3 does. Never use `Task.Delay` and hope.
+- **Eventual consistency (data arrives a little later) makes simple tests unreliable.** Check again and again for the expected state, with a time limit. The test in section 3 does this. Never use `Task.Delay` and hope.
 
 [Ch 10](#net-testing) covers the whole test plan, Microsoft.Testing.Platform and quality gates. The point here is smaller. The AppHost you use every morning is the same one your slice tests start. So the tests cannot become different from how the system is really connected.
 
@@ -864,7 +864,7 @@ This section says when Aspire helps, when it doesn't, and what it costs to keep.
 - **Removing shared dev infrastructure from daily work**, especially brokers, where shared queues make laptops disturb each other.
 - **Closed-box slice tests** that need the real connections (settings, broker, database) without a shared environment.
 - **New services and new systems**, where `aspire deploy` to Container Apps is a fast, sensible default for non-production and, with care, production.
-- **A standard, supported way of working (paved road).** Aspire 17 lets a platform team publish shared AppHost defaults and templates from a Git source (`ASPIRE_INIT_SOURCE_URL`, `aspire new --template-repository`). Developers get them as "shared defaults, not enforced policy".
+- **A standard, supported way of working (paved road).** Aspire 17 lets a platform team publish shared AppHost defaults and templates from a Git source. See `ASPIRE_INIT_SOURCE_URL` and `aspire new --template-repository`. Developers get them as "shared defaults, not enforced policy".
 
 ### When NOT to use it
 
@@ -882,7 +882,7 @@ This section says when Aspire helps, when it doesn't, and what it costs to keep.
 - **Support window**: only the latest release. So plan time for regular upgrades (AppHosts, ServiceDefaults package, client integrations, CLI on build machines).
 - **.NET 10 is the minimum** for Aspire 17's C# AppHosts and library packages. Aspire can run older services, but they cannot use Aspire client integrations.
 - **A container runtime is required** on every laptop and build machine that runs the AppHost with container resources. The licence for Docker Desktop in large companies is a separate question for your purchasing team.
-- **Emulators are not the real service.** The Service Bus, App Configuration and Azurite emulators cover the common parts of the API, not every feature, limit or way of failing. Keep a few tests against real Azure resources in a non-production environment.
+- **Emulators are not the real service.** The Service Bus, App Configuration and Azurite emulators cover the common parts of the API. They do not cover every feature, limit or way of failing. Keep a few tests against real Azure resources in a non-production environment.
 - **Laptop resources.** Each SQL Server container needs memory. The Service Bus emulator adds another SQL Server unless you share one.
 - **Deploy commands are Preview** in the current CLI reference, and each major release brings breaking changes.
 - **The dashboard's saved data is sensitive**, and only file permissions protect it.
@@ -1536,7 +1536,7 @@ Not while the platform's pipeline is the source of truth. Two ways to change pro
 6. **Service defaults are a template that you own.** Package them, add probes in every environment and never stack retries.
 7. **Slice tests start the same AppHost** with `Aspire.Hosting.Testing`. They are closed-box and slower, and worth having a few for each slice.
 8. **`aspire deploy` is the default way to deploy now, not azd**, and it is still marked Preview. Use it freely for dev and review. For production, keep one source of truth.
-9. **Adopt slice by slice, by pain and by risk.** Two weeks before peak, ParcelPath changed no production code and still cut onboarding from three days to about 25 minutes.
+9. **Adopt slice by slice, by pain and by risk.** This was two weeks before peak. ParcelPath changed no production code and still cut onboarding from three days to about 25 minutes.
 
 ## Next steps
 

@@ -567,7 +567,7 @@ Rules of thumb you would say aloud:
 - **You can extend the VNet address space later**, also on peered VNets (with a peering sync). It is still easier to give a sensible range at the start.
 - **Plan for private endpoints** (private IPs that connect to Azure services). Each one uses an IP. A busy spoke can have dozens.
 
-> **Watch out!** Since 31 March 2026, new VNets use **private subnets** by default. These have no default outbound internet access. A VM in a new subnet cannot reach the internet until you give it a clear way out (egress): NAT Gateway, load balancer outbound rules, a public IP or a firewall route. People who learned Azure before then are often surprised.
+> **Watch out!** Since 31 March 2026, new VNets use **private subnets** by default. These have no default outbound internet access. A VM in a new subnet cannot reach the internet until you give it a clear way out (egress). Use NAT Gateway, load balancer outbound rules, a public IP or a firewall route. People who learned Azure before then are often surprised.
 
 **What great candidates add:**
 - Azure Virtual Network Manager has **IP address management**. It gives out and tracks address pools. A spreadsheet works for 10 spokes but not for 200. Check that it is available now.

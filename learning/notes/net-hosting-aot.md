@@ -637,7 +637,7 @@ That is what Sumedha used. Check the EF Core 10 docs for any change in AOT statu
 >
 > </details>
 
-> **Interview tip:** "Can we use Native AOT with EF Core?" The honest answer in December 2026: "It exists, it is experimental, and the docs say not for production. I would use ReadyToRun plus a compiled model for services with EF. I would use Native AOT for small services that do not use EF, such as an edge cache, a gRPC fan-out or a queue worker." Then show that you know *why*: dynamic LINQ cannot be analysed before it runs.
+> **Interview tip:** "Can we use Native AOT with EF Core?" The honest answer in December 2026: "It exists, it is experimental, and the docs say not for production. For services with EF, I would use ReadyToRun plus a compiled model. I would use Native AOT for small services that do not use EF. Examples are an edge cache, a gRPC fan-out or a queue worker." Then show that you know *why*: dynamic LINQ cannot be analysed before it runs.
 
 ### Start-up, memory and throughput: the trade-off
 
@@ -1817,6 +1817,6 @@ The cron rule, for a ramp you can predict. Size it with the spare-capacity formu
 - Microsoft Learn: [Health probes in Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/health-probes), [Scaling in Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/scale-app) and [Update and deploy changes with revisions](https://learn.microsoft.com/en-us/azure/container-apps/revisions)
 - KEDA: [Cron scaler](https://keda.sh/docs/latest/scalers/cron/)
 - Microsoft Learn: [Monitor the health of App Service instances](https://learn.microsoft.com/en-us/azure/app-service/monitor-instances-health-check)
-- Microsoft Learn: [Guide for running C# Azure Functions in an isolated worker process](https://learn.microsoft.com/en-us/azure/azure-functions/dotnet-isolated-process-guide) (supported versions, `Azure.Functions.Sdk`, performance optimisations) and [Migrate .NET apps from the in-process model to the isolated worker model](https://learn.microsoft.com/en-us/azure/azure-functions/migrate-dotnet-to-isolated-model)
+- Microsoft Learn: [Guide for running C# Azure Functions in an isolated worker process](https://learn.microsoft.com/en-us/azure/azure-functions/dotnet-isolated-process-guide) (supported versions, `Azure.Functions.Sdk`, performance optimisations). Also [Migrate .NET apps from the in-process model to the isolated worker model](https://learn.microsoft.com/en-us/azure/azure-functions/migrate-dotnet-to-isolated-model)
 - Microsoft Learn: [Azure Functions Flex Consumption plan hosting](https://learn.microsoft.com/en-us/azure/azure-functions/flex-consumption-plan), [App settings reference: Flex Consumption plan deprecations](https://learn.microsoft.com/en-us/azure/azure-functions/functions-app-settings) and [Migrate Consumption plan apps to Flex Consumption](https://learn.microsoft.com/azure/azure-functions/migration/migrate-plan-consumption-to-flex)
 - Microsoft Learn: [.NET support policy](https://dotnet.microsoft.com/platform/support/policy)

@@ -409,9 +409,9 @@ The same cancelling is dangerous for writes. Unsubscribing only stops the **brow
 1. The cancel reached the server first, so item A was **never saved**, but the screen already showed it. That is data loss.
 2. The server processed A anyway, but the browser never saw the response. The screen and server now disagree.
 
-`switchMap` is safe for writes only when each request has the **complete** latest state, and the server treats it as "replace with this" (an idempotent PUT of the full draft). Then a later save fully replaces a cancelled one.
+`switchMap` is safe for writes only in one case. Each request has the **complete** latest state, and the server treats it as "replace with this" (an idempotent PUT of the full draft). Then a later save fully replaces a cancelled one.
 
-For small changes (add this, charge this, refund this), use `concatMap` to keep all writes in order, or `exhaustMap` for submit buttons, plus an idempotency key on the server.
+Some changes are small (add this, charge this, refund this). For these, use `concatMap` to keep all writes in order, or `exhaustMap` for submit buttons. Also add an idempotency key on the server.
 
 **Follow-up:** *Pallavi asks: "Does `exhaustMap` mean we can never refund twice?"*
 
@@ -594,7 +594,7 @@ So the leak stays. Put it last, so it unsubscribes from everything above it. The
 
 **Follow-up:** *You fixed the subscriptions, but the heap still grows. Where next?*
 
-**Answer:** Check for event listeners on `window` or `document` that are never removed, `setInterval` timers, chart or map widgets that need an explicit `destroy()`, a root cache keyed by order ID that never removes entries, and functions in a logger that keep component instances.
+**Answer:** Check for event listeners on `window` or `document` that are never removed, and `setInterval` timers. Check chart or map widgets that need an explicit `destroy()`. Check for a root cache keyed by order ID that never removes entries. Check for functions in a logger that keep component instances.
 
 Detached DOM nodes in the heap snapshot show what keeps them, which usually names the cause.
 
@@ -1721,7 +1721,7 @@ When QuickCart launched in APAC (year 3), LCP on Asha's cheap phone was **5.8 s*
 - Every other product image lazy-loads by default.
 
 **What great candidates add:**
-- In development, the directive warns if the LCP image is not marked `priority`, if the shown size changes the image shape, and if images are much bigger than needed.
+- In development, the directive warns you in three cases. The LCP image is not marked `priority`. The shown size changes the image shape. Or images are much bigger than needed.
 - There are built-in loaders for common image CDNs. Your own `IMAGE_LOADER` is a few lines.
 - Lab tools (Lighthouse) help you debug. The real truth is data from real users (RUM).
 
@@ -1742,7 +1742,7 @@ Also check which element really is the LCP element. Sometimes it is a heading th
 
 **Follow-up:** *What else causes CLS in an Angular app?*
 
-**Answer:** `@defer` placeholders with no saved space, banners or cookie bars added above content, web fonts that change size when they load, skeletons with a different size from the real content, and late third-party widgets. Save space for everything that loads later.
+**Answer:** `@defer` placeholders with no saved space, and banners or cookie bars added above content. Web fonts that change size when they load. Skeletons with a different size from the real content, and late third-party widgets. Save space for everything that loads later.
 
 **Follow-up:** *What's Angular-specific about improving INP?*
 
@@ -1775,7 +1775,7 @@ Keep **server state** (cached API data) separate from **client state** (screen s
 
 **Full answer:**
 
-The bug in year 3: the cart badge showed 2, the cart page 3 and the mini-cart 1, because each kept its own copy of the cart ([Chapter 10](#ng-state)). The fix was one owner:
+In year 3 there was a bug. The cart badge showed 2, the cart page 3 and the mini-cart 1. Each kept its own copy of the cart ([Chapter 10](#ng-state)). The fix was one owner:
 
 ```ts
 // cart-store.ts

@@ -280,8 +280,8 @@ To prove it:
 
    Ranking is how you avoid a change freeze. Every wave is small, can be undone, and fits in a normal maintenance window.
 3. **Choose a method for each pool.**
-   - **Tiers 3 and 2: change the OS SKU in place.** `az aks nodepool update --os-sku AzureLinux3` reimages the pool to the matching 3.0 image, without a Kubernetes upgrade.
-     - Set the upgrade settings first: max surge (extra nodes during the upgrade; 33% is a sensible default for production), drain timeout and node soak time (a wait after each node).
+   - **Tiers 3 and 2: change the OS SKU in place.** `az aks nodepool update --os-sku AzureLinux3` reimages the pool to the matching 3.0 image. It does this without a Kubernetes upgrade.
+     - Set the upgrade settings first. Set max surge (extra nodes during the upgrade; 33% is a sensible default for production). Set drain timeout and node soak time (a wait after each node).
      - Check that each PDB (Pod Disruption Budget) allows at least one disruption.
    - **Tier 1: blue/green pools.** Add a 3.0 pool. Cordon the 2.0 nodes (stop new pods going there). Drain them (move pods off) slowly while you watch claims SLOs. Then delete the old pool. To go back, uncordon the old nodes. This only works while they still exist.
    - **Pools you were upgrading anyway:** upgrade them to 1.32 or later with the `AzureLinux` SKU. The OS moves with them.
@@ -1626,7 +1626,7 @@ To prove it:
    - Make calls to other services asynchronous and in bulk.
    - Save a checkpoint every N events, not after every event.
    - If order only matters for each key, split work inside a partition by key hash. Save the checkpoint at the lowest finished position.
-3. **Add partitions, which means changing tier.** For each partition, take the larger of incoming data ÷ \~1 MB/s and outgoing data ÷ \~2 MB/s (Learn's starting point for Standard). Then load test.
+3. **Add partitions, which means changing tier.** Work out two numbers for each partition: incoming data ÷ \~1 MB/s and outgoing data ÷ \~2 MB/s. Take the larger one (Learn's starting point for Standard). Then load test.
    - Premium allows up to 100 partitions for each hub (200 for each PU, processing unit, across the namespace).
    - Dedicated allows 1,024 for each hub.
    - Both can add partitions later, but never remove them.
@@ -3450,7 +3450,7 @@ To prove the cluster is not using native mode yet:
    - **Dashboards and alerts** that depend on lists of containers.
 4. **Roll out one namespace at a time.**
    - Restart workloads, so the proxy is added again. Existing pods keep the old form.
-   - Test these cases: a Job completes, a CronJob completes, an init container calls a service in the mesh, and the shutdown order is right (the app stops before the proxy).
+   - Test these cases. A Job completes. A CronJob completes. An init container calls a service in the mesh. The shutdown order is right (the app stops before the proxy).
    - Turn it off for single pods with the Alpha annotation `sidecar.istio.io/nativeSidecar` from Istio's annotation reference. Istio's 1.27 change notes use a different name, so check your version.
 5. **Guardrail.** Alert on Jobs that run for more than twice their usual time. Keep database schema changes as Jobs, not init containers.
 
@@ -3857,7 +3857,7 @@ There are two separate facts here.
 
 Downloading the model from the internet or from Blob Storage at start-up is usually the largest part.
 
-**The locked environment.** This is documented, not a bug. **Dedicated profiles with GPUs must be set up when the environment is created.** They are only offered in some regions (the profile table lists West US 3 and North Europe).
+**The locked environment.** This is documented, not a bug. **You must set up dedicated profiles with GPUs when you create the environment.** They are only offered in some regions (the profile table lists West US 3 and North Europe).
 
 Capacity is given case by case, through a support ticket. So a Dedicated GPU means a **new environment**, and maybe a new region.
 

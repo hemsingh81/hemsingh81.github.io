@@ -292,7 +292,7 @@ Alok did not burn out because he was weak. He burned out because of simple maths
 
 Think of a motorway with three lanes going into one toll booth. If you make the motorway nine lanes wide, you do not arrive sooner. The queue at the booth just gets longer.
 
-**If you speed up a step that is not the bottleneck, you only make the queue before the bottleneck longer.** This is the main idea of the Theory of Constraints (improve the slowest step first).
+**Speeding up a step that is not the bottleneck only makes the queue longer.** The queue grows in front of the bottleneck. This is the main idea of the Theory of Constraints (improve the slowest step first).
 
 Where the analogy breaks: a toll booth takes the same time for every car. A review takes longer for a bigger PR, and its quality drops faster than the size grows. So making PRs smaller is like making the booth itself faster.
 
@@ -371,7 +371,7 @@ The new rule:
 - A hard limit of **800** makes the build fail, unless the PR has a `size-exception` label and a reason.
 - Lockfiles, generated code and snapshots are not counted.
 
-Agents are very good at splitting work. The managed `CLAUDE.md` (the company-wide instruction file) now says: "If a change will exceed 400 reviewable lines, propose a split into stacked PRs before writing code." Stacked PRs are small PRs that build on each other.
+Agents are very good at splitting work. The managed `CLAUDE.md` (the company-wide instruction file) now has a rule. It says: "If a change will exceed 400 reviewable lines, propose a split into stacked PRs before writing code." Stacked PRs are small PRs that build on each other.
 
 **2. Agent pre-review and self-checks.** A draft PR is not yet ready for review. Before it leaves draft, the agent:
 
@@ -546,7 +546,7 @@ DORA's research on AI-assisted development has reported that individuals became 
 
 Recent DORA reports also discuss a fifth measure, **rework rate** (unplanned deployments to fix problems that users see). They also group the metrics a little differently. Check dora.dev for the current set. The rework rate in this chapter is similar, but it is measured from PRs, not from deployments.
 
-> 🔗 **Deep dive:** how to calculate the four main measures from a pipeline is in [Ch 9 · Zero-downtime deployments — Measuring delivery: the DORA metrics](#services-deployments/h-measuring-delivery-the-dora-metrics), and the interview version is [Q27 in Tier 2](#agentic-interview-tier2/h-q27-how-do-you-measure-the-impact-of-agents-with-dora-and-space).
+> 🔗 **Deep dive:** to calculate the four main measures from a pipeline, see [Ch 9 · Zero-downtime deployments — Measuring delivery: the DORA metrics](#services-deployments/h-measuring-delivery-the-dora-metrics). The interview version is [Q27 in Tier 2](#agentic-interview-tier2/h-q27-how-do-you-measure-the-impact-of-agents-with-dora-and-space).
 
 **2. The SPACE framework.** SPACE comes from researchers at Microsoft, GitHub and the University of Victoria. It says developer productivity has five parts: **S**atisfaction and well-being, **P**erformance, **A**ctivity, **C**ommunication and collaboration, and **E**fficiency and flow.
 
@@ -1292,7 +1292,7 @@ Step 4 exists because of the rounding incident. It would not replace Alok's judg
 - the proof,
 - where to look first.
 
-It is like a nurse passing on work to the next shift: "bed 4, new insulin dose, check her sugar at 2 a.m." This points attention to the risk.
+It is like a nurse who passes on work to the next shift: "bed 4, new insulin dose, check her sugar at 2 a.m." This points attention to the risk.
 
 Put it at `.azuredevops/pull_request_template.md` in Azure Repos, or `.github/pull_request_template.md` on GitHub.
 
@@ -1701,9 +1701,9 @@ Spreading the review work. More code from agents only makes the queue in front o
 - **Agents move the bottleneck.** Writing code becomes cheap. Review, trust and deployment become the limit. Plan for this before each rollout wave.
 - **Resistance has causes.** Fear, pride in skill, bad first experiences and too much work each need a different response. Doubters make excellent owners of quality.
 - **Use ADKAR and a champions network:** volunteer waves, office hours, honest demos, protected learning time and official time for champions.
-- **Design review again as a system:** small PRs, agent self-checks, risk tiers with owner groups, checking purpose against the spec, test proof, narrow auto-merge, WIP limits, rotas and load numbers.
+- **Design review again as a system.** This means small PRs, agent self-checks and risk tiers with owner groups. It also means checking purpose against the spec, test proof, narrow auto-merge, WIP limits, rotas and load numbers.
 - **Measure results, not activity.** DORA for delivery and SPACE for people, plus rework, escaped defects and cost per merged PR. Never "% AI-written".
-- **ROI is a model with ranges.** Net hours after review and rework, a realisation factor, nothing counted twice, and an honest story for year 1 and year 2.
+- **ROI is a model with ranges.** Use net hours after review and rework, and a realisation factor. Count nothing twice. Tell an honest story for year 1 and year 2.
 - **Tell the board what you are not claiming.** It makes the rest believable.
 - **Learn the anti-patterns** and check for them every quarter.
 

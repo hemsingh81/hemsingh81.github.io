@@ -454,7 +454,7 @@ For feeds, cursors are better than page numbers, because new items do not change
 
 **The everyday analogy:** a waiter sees you look at the dessert menu and warms the oven. Where the analogy stops working: on a phone there is no "look". Touch screens have no hover, so prefetch on a page change or when a row comes into view.
 - **When the user shows interest:** `onMouseEnter` and `onFocus` on a Drop row call `queryClient.prefetchQuery(dropQueries.detail(id))`. It does nothing while the data is fresh.
-- **On a page change:** a router loader calls `prefetchQuery` (do not wait) or `ensureQueryData` (wait, and return cached data if there is some) for everything the page needs. This happens **all at once**, before any component renders. [Chapter 9](#react-routing) connects this to React Router.
+- **On a page change:** a router loader calls `prefetchQuery` (do not wait) or `ensureQueryData` (wait, and return cached data if there is some). It does this for everything the page needs. This happens **all at once**, before any component renders. [Chapter 9](#react-routing) connects this to React Router.
 
 ### 14. Suspense queries and Error Boundaries
 
@@ -668,7 +668,7 @@ In the [Angular track](#ng-story), `HttpClient` interceptors do the job of the f
 7. **Using Query for browser-only state.** Whether a pop-up is open is not server state.
 8. **One shared `QueryClient` on the server**, which shows one user's data to another.
 
-> **Mini-challenge:** Where does each live? (a) the live viewer count during a Drop, (b) the creator's Drop list, (c) whether the "Edit price" dialog is open, (d) a creator's public bio on PulseStream Web after the Next.js move.
+> **Mini-challenge:** Where does each live? (a) The live viewer count during a Drop. (b) The creator's Drop list. (c) Whether the "Edit price" dialog is open. (d) A creator's public bio on PulseStream Web after the Next.js move.
 
 <details><summary>Answer</summary>
 
@@ -1481,7 +1481,7 @@ These stories show cache settings that hurt a real system or confused users. Eac
 
 > **Production war story: the shared server cache.** A well-known pattern when teams start server rendering: one module-level `QueryClient` on the server, reused for every request. A `['me']` query fetched for one user ends up in another user's HTML. The fix: a new `QueryClient` for each request, and never user data in a shared cache.
 
-> **Production war story: the like that came back.** Before the "last answer wins" check, fast taps like Kunal's sometimes left the heart filled, although the last tap was "unlike". The first answer arrived after the second tap and wrote over it. The `isMutating` check fixed it. The server was never wrong, only the screen, because PUT and DELETE are idempotent.
+> **Production war story: the like that came back.** This was before the "last answer wins" check. Fast taps like Kunal's sometimes left the heart filled, although the last tap was "unlike". The first answer arrived after the second tap and wrote over it. The `isMutating` check fixed it. The server was never wrong, only the screen, because PUT and DELETE are idempotent.
 
 ## Interview corner
 

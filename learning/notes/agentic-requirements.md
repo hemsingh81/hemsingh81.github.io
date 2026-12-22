@@ -114,7 +114,7 @@ At the daily stand-up meeting, people get upset.
 
 The rule (we invent the regulator for this story) says:
 
-- **Consumer accounts open for fewer than 60 days may send at most $2,500 in outbound instant payments in any rolling 24-hour period** (the last 24 hours, counted from now).
+- **Consumer accounts open for fewer than 60 days have a limit.** They may send at most $2,500 in outbound instant payments in any rolling 24-hour period. This means the last 24 hours, counted from now.
 - The limit is **aggregated across all channels** (one total for mobile, web and branch). It also includes payments that branch staff start for the customer.
 - The customer must see the limit and the remaining amount before confirming a payment.
 - Every limit decision must be saved as a record.
@@ -319,7 +319,7 @@ flowchart TB
 - **Scenarios that describe the screen.** "When I click the button with ID `btn-share`" breaks with every new design. Write scenarios in business words. Keep screen element names in the test code.
 - **Criteria that a machine cannot test.** "Readable by a screen reader" needs a human check. Mark it `@manual` and list it in the pull request template. Do not act as if the pipeline tested it.
 
-> **Mini-challenge:** a draft acceptance criterion for ApexBank says: *"Given a new account, When it sends too much, Then the payment is blocked."* Name four things it needs before it can become a test.
+> **Mini-challenge:** a draft acceptance criterion for ApexBank says: *"Given a new account, When it sends too much, Then the payment is blocked."* It cannot become a test yet. Name four things it needs.
 
 <details><summary>Answer</summary>
 
@@ -622,7 +622,7 @@ How each team does it:
 
 > **Aha!** Traceability was once extra work. Someone kept a huge spreadsheet, and it was wrong by the second sprint. Now you have fixed IDs in the spec, tags in the tests, and an agent that can read Boards and the repo. The link table becomes a **question you ask when needed**, not a document you keep up to date.
 
-**A real-life worked example.** The auditor asks: "Show me clause 4b." Claude builds the table from Boards and the repo, with one row per link (test results are illustrative):
+**A real-life worked example.** The auditor asks: "Show me clause 4b." Claude builds the table from Boards and the repo. It has one row per link (test results are illustrative):
 
 | Clause | Requirement | Story | Scenarios | Latest result | Merged in |
 |---|---|---|---|---|---|
@@ -826,7 +826,7 @@ What did the spec work cost in tokens (the units of text that a model is billed 
 
 (List price, Dec 2026. Check current pricing; Foundry bills in Claude Consumption Units.) Compare that with three sprints of rework for four teams.
 
-> **Enterprise tip:** For changes under government rules, ask Claude for the **clause table first** (clause, how we read it, requirement ID, owner, open question), before any user stories. Compliance, product and engineering can all review this one document together. It is also the document an auditor wants to see.
+> **Enterprise tip:** For changes under government rules, ask Claude for the **clause table first**, before any user stories. The table lists clause, how we read it, requirement ID, owner and open question. Compliance, product and engineering can all review this one document together. It is also the document an auditor wants to see.
 
 > **Boundary check:** ApexBank succeeded because the start date was three weeks away and Rekha's team could answer nine questions in two days. If the answers need a legal opinion and the date is next week, no process can save the date. The spec then shows clearly which clauses are done and which need a temporary manual check.
 
@@ -865,7 +865,7 @@ A six-person team and a large bank need different amounts of paper. Use the spec
 | **Audit proof** | None | Part (PRD and PR links) | Complete (clause to test) |
 | **Best for** | Quick experiments, prototypes, text changes | Most product features at any company | Work under government rules, money, security or many teams |
 
-> **How to choose:** **Spec size should grow with the cost of being wrong, not with the size of the team.** A six-person startup that builds payouts needs a real spec. A bank that changes a button label does not. Ask: "If the agent guesses wrong here, who loses money, data or trust, and how fast would we notice?"
+> **How to choose:** **Spec size should grow with the cost of being wrong, not with the size of the team.** A six-person startup that builds payouts needs a real spec. A bank that changes a button label does not. Ask: "If the agent guesses wrong here, who loses money, data or trust? How fast would we notice?"
 
 The same table as a decision path. It asks the most important question first:
 
@@ -878,7 +878,7 @@ flowchart TB
   s -->|"no"| light["Lightweight spec<br/>most product features, 30 to 60 minutes"]
 ```
 
-> **Mini-challenge:** choose the spec size for each: (a) SwiftLaunch adds payouts to brands' bank accounts; (b) ApexBank renames a button from "Send" to "Pay now"; (c) Chirag tries a new image library in an experiment branch that will be thrown away.
+> **Mini-challenge:** choose the spec size for each case. (a) SwiftLaunch adds payouts to brands' bank accounts. (b) ApexBank renames a button from "Send" to "Pay now". (c) Chirag tries a new image library in an experiment branch that will be thrown away.
 
 <details><summary>Answer</summary>
 
@@ -1201,7 +1201,7 @@ Goal: produce an approvable spec in specs/<slug>/. Write NO production code.
    NOT start coding. A human approves the spec PR first.
 ```
 
-> **Small team tip:** At SwiftLaunch, after step 8 comes `git switch -c spec/referrals && git add specs docs/adr && git commit` and a pull request with Leela and Pranav as reviewers. Merging is the approval. Coding sessions then start with "Implement task 1 of specs/referrals/plan.md".
+> **Small team tip:** At SwiftLaunch, step 8 is followed by `git switch -c spec/referrals && git add specs docs/adr && git commit`. Then comes a pull request with Leela and Pranav as reviewers. Merging is the approval. Coding sessions then start with "Implement task 1 of specs/referrals/plan.md".
 
 ### `.mcp.json`: GitHub MCP server (SwiftLaunch)
 
@@ -1700,7 +1700,7 @@ It also runs `python3 scripts/trace_check.py specs tests` as a pipeline step bef
 - [ ] **MCP reads are allowed, writes ask, risky tools are denied or not loaded.** Load only the tool areas you need.
 - [ ] **A PreToolUse hook blocks workflow status fields** and requires the `agent-drafted` tag on items the agent creates.
 - [ ] **Every write is linked to a named human** (signed-in user or an approved script run). No shared bot account with too many rights.
-- [ ] **Work item and ticket text is treated as untrusted data.** Agents that read it and can write somewhere get no access to files, shell or web.
+- [ ] **Work item and ticket text is treated as untrusted data.** Some agents read it and can write somewhere. They get no access to files, shell or web.
 - [ ] **After every MCP server upgrade, check the tool names** in your permission rules again.
 - [ ] **Changes under government rules get a clause table** signed by Compliance before stories are written.
 
@@ -1713,9 +1713,9 @@ This story shows that a longer spec is not always a safer one. People approved p
 
 > **Production war story: the 40-page spec nobody read.** (An illustrative, very common pattern.) A team started spec-driven development and asked the agent for "a comprehensive PRD". Every feature now had 30–40 pages. Approvers read the summary quickly and clicked approve. A rounding rule on page 31 said "round half up". Finance required banker's rounding (round half to even). The agent built page 31 exactly. At month end, the accounts did not match by a few cents on thousands of transactions. **Lesson:** a spec nobody reads is worse than no spec, because it looks officially approved. Keep specs short, put decisions first, and make the approver confirm each decision row one by one.
 
-> **Production war story: the work-item storm.** (An illustrative, general pattern.) A team gave an agent write access to Boards with no approval step, to "auto-create stories from specs". A short error made the agent try its batch again. It had no check for duplicates, so each retry created the full set again. By the next morning, the backlog had about 300 almost identical stories. A sprint planning meeting was spent deleting them. **Lesson:** writes need idempotency and approval. Search before you create. Tag everything the agent creates. Give writes an `ask` permission. Never let the agent blindly retry a rejected or failed write.
+> **Production war story: the work-item storm.** (An illustrative, general pattern.) A team gave an agent write access to Boards with no approval step, to "auto-create stories from specs". A short error made the agent try its batch again. It had no check for duplicates, so each retry created the full set again. By the next morning, the backlog had about 300 almost identical stories. The team spent a sprint planning meeting on deleting them. **Lesson:** writes need idempotency and approval. Search before you create. Tag everything the agent creates. Give writes an `ask` permission. Never let the agent blindly retry a rejected or failed write.
 
-> **Production war story: the scenario that tested nothing.** At SwiftLaunch, an early scenario written by the agent said: "Then the referral is processed correctly." It passed, because the generated test only checked that no error happened. **Lesson:** a Then step must name a result you can see: an amount, a status, a message, a record. Add that rule to the `write-prd` skill. Ask the edge-case hunter to mark vague Then steps as a "major" gap.
+> **Production war story: the scenario that tested nothing.** At SwiftLaunch, the agent wrote an early scenario. It said: "Then the referral is processed correctly." It passed, because the generated test only checked that no error happened. **Lesson:** a Then step must name a result you can see: an amount, a status, a message, a record. Add that rule to the `write-prd` skill. Ask the edge-case hunter to mark vague Then steps as a "major" gap.
 
 ## Interview corner
 
@@ -1723,7 +1723,7 @@ These questions test whether you can defend writing specs before code. Answer ea
 
 1. **"What is spec-driven development, and why does it matter more with coding agents?"** You write exact, testable acceptance criteria and decisions before code, and a human approves them. Agents build unclear requests very fast and fill gaps with likely guesses. So the spec becomes the agent's contract and the reviewer's checklist. See [Interview bank · Tier 1](#agentic-interview-tier1).
 2. **"How would you stop an agent from writing to your work tracker without control?"** Load only the MCP tool areas you need. Allow reads, require approval for creating and updating, and deny bulk or destructive tools. Add a PreToolUse hook that blocks status fields. Make writes run as a named human with their own sign-in, and tag the items the agent creates. See [Interview bank · Tier 1](#agentic-interview-tier1).
-3. **"How do you prove to an auditor that a regulatory clause is implemented and tested?"** Use fixed IDs from clause to requirement to story to scenario tag to test name. Add a branch policy that requires linked work items. Run a CI check that every scenario has a test. The agent can then create the link table from Boards and the repo when asked. See [Interview bank · Tier 3](#agentic-interview-tier3).
+3. **"How do you prove to an auditor that a regulatory clause is implemented and tested?"** Use fixed IDs all the way. They link clause, requirement, story, scenario tag and test name. Add a branch policy that requires linked work items. Run a CI check that every scenario has a test. Then the agent can create the link table from Boards and the repo when asked. See [Interview bank · Tier 3](#agentic-interview-tier3).
 4. **"Why run the edge-case review in a separate context?"** The author's context is fixed on what they meant. A forked context reads only what is written, like a new reviewer. A fixed checklist makes sure every area of edge cases is covered. See [Interview bank · Tier 2](#agentic-interview-tier2).
 5. **"When is a full spec overkill?"** When being wrong is cheap and you see it quickly: text changes, experiments, prototypes. Make the spec bigger when the cost of being wrong is bigger, not when the team is bigger.
 

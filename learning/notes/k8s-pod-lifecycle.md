@@ -376,7 +376,7 @@ Risky uses:
 
 **Edge cases and exceptions:**
 
-- **Requests are counted as a maximum, not a total.** The scheduler reserves the larger of two numbers: the biggest init container request, or the total of the app containers' requests. Native sidecars count with the app side. A heavy init container can make a pod harder to place than the app suggests.
+- **Requests are counted as a maximum, not a total.** The scheduler reserves the larger of two numbers. One is the biggest init container request. The other is the total of the app containers' requests. Native sidecars count with the app side. A heavy init container can make a pod harder to place than the app suggests.
 - **`Init:CrashLoopBackOff`** means an init container keeps failing. The app logs are empty because the app never started. Read `kubectl logs <pod> -c <init-container>`.
 
 > **Mini-challenge:** an init container requests 1 CPU to unpack a model file. The app container requests 250m. How much CPU does the scheduler reserve for the pod? Why does this matter on a node with 900m free?
@@ -614,7 +614,7 @@ It changes nothing that you would call a change. It writes a `kubectl.kubernetes
 **Edge cases and exceptions:**
 
 - **The selector can't be changed.** A rename of labels in `spec.selector` is rejected. You create a new Deployment and move traffic to it.
-- **`replicas` in Git against an HPA (autoscaler).** If Git says 6 and the HPA says 14, every sync sets the Deployment back to 6 during a traffic peak. Remove `replicas` from the manifest once an HPA owns it ([Chapter 9](#k8s-autoscaling)).
+- **`replicas` in Git against an HPA (autoscaler).** Say Git says 6 and the HPA says 14. Then every sync sets the Deployment back to 6 during a traffic peak. Remove `replicas` from the manifest once an HPA owns it ([Chapter 9](#k8s-autoscaling)).
 
 > **Mini-challenge:** in one commit, a pipeline changes `basket-api` from 6 to 8 replicas and changes `revisionHistoryLimit` from 10 to 5. How many new ReplicaSets are created?
 >
@@ -691,7 +691,7 @@ For canaries and automatic analysis, which go further, see [Strategy 4: Canary r
 Think of a shop:
 
 - The **startup probe** asks "has the shop finished opening for the day?" Until it says yes, nothing else is checked. It exists for slow starters.
-- The **readiness probe** asks "may customers come in now?" A "no" turns the door sign to **Closed**: the pod is removed from the Service's address list, but nothing restarts. The shop owner can be busy filling shelves.
+- The **readiness probe** asks "may customers come in now?" A "no" turns the door sign to **Closed**. The pod is removed from the Service's address list, but nothing restarts. The shop owner can be busy filling shelves.
 - The **liveness probe** asks "is the shop owner still awake?" A "no" calls an ambulance: the kubelet **kills the container** and restarts it.
 
 | Probe | On failure | Checks should be | Should never check |
@@ -772,7 +772,7 @@ The rules you put in the template:
 3. **Dependency health goes to monitoring, not to the kubelet.** A `/health/deps` endpoint is very good for dashboards and alerts. Just don't connect it to a probe.
 4. **Give probes some room.** For liveness use a `timeoutSeconds` of 2–3 and a `failureThreshold` of 3. Then it takes about 30 seconds of real failure to restart. Short GC pauses and throttling don't cause restarts.
 
-> **Aha!** A liveness probe can harm your own pods. For every liveness check, ask: "if this fails on every replica at once, is it right to restart all of them?" If the answer is no, it does not belong in liveness.
+> **Aha!** A liveness probe can harm your own pods. For every liveness check, ask a question. "If this fails on every replica at once, is it right to restart all of them?" If the answer is no, it does not belong in liveness.
 
 > **Watch out!** Node.js services need the opposite reminder. A Node process with a blocked event loop (its main worker is stuck) still has an open TCP socket. So a `tcpSocket` liveness probe passes while the service is dead. Use an `httpGet` that the event loop itself must answer.
 
@@ -785,7 +785,7 @@ The rules you put in the template:
 **Edge cases and exceptions:**
 
 - **A startup probe that checks the database** blocks every new pod during an outage, then kills it when the startup time runs out. Adding pods during a database problem creates crash loops.
-- **The same mistake, one level higher.** A gateway's health check on a backend that checks SQL turns a short database problem into "all backends down" at the front door.
+- **The same mistake, one level higher.** A gateway may have a health check on a backend that checks SQL. That turns a short database problem into "all backends down" at the front door.
 
 > **Mini-challenge:** replay Tuesday 14:05 with the new template. Liveness checks the process only, readiness has no shared dependencies, and SQL has Polly timeouts and a circuit breaker. (Polly is a .NET retry library.) What do customers see, and when does it end?
 >
@@ -1263,7 +1263,7 @@ Costs to remember:
 
 - **Surge costs capacity.** `maxSurge: 25%` needs 25% spare room in nodes, IP addresses and quota during every rollout.
 - **Memory request = limit costs money.** You pay for reserved memory even when it is unused. That is still cheaper than a midnight outage for important services. Use Burstable memory for low-risk internal tools.
-- **No CPU limits needs good requests.** Without limits, a pod with too small a request can still take CPU from others on a busy node until sharing rules start to apply. Requests must be measured and reviewed, and that takes work.
+- **No CPU limits needs good requests.** Without limits, a pod with too small a request can still take CPU from others on a busy node. This lasts until sharing rules start to apply. Requests must be measured and reviewed, and that takes work.
 - **Longer grace periods slow drains.** A 45-second grace period across 200 pods makes a node drain take longer. That is fine. A fast drain that loses requests is not.
 
 ## AKS vs Azure Container Apps lens

@@ -37,7 +37,9 @@ Key facts to remember:
 - On a VM, a managed identity token comes from **IMDS** (a local token service) at `169.254.169.254`. IMDS requires a `Metadata: true` header. It rejects requests that carry `X-Forwarded-For`. This is a deliberate defence against SSRF (tricking a server into making requests).
 - In production, choose an explicit **`ManagedIdentityCredential`** over `DefaultAzureCredential`. Then the code can only ever sign in one way.
 
-> 🔗 **Deep dive:** this chapter is the main reference for workload identity on the site. The Services track applies it to one app team in [Step 1: a managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service), [Step 2: no secrets in pipelines or Kubernetes either](#services-security/h-step-2-no-secrets-in-pipelines-or-kubernetes-either) and [Step 3: Key Vault for the secrets that still must exist](#services-security/h-step-3-key-vault-for-the-secrets-that-still-must-exist). The platform pipeline side is in [Secretless CI/CD with workload identity federation](#az-iac/h-secretless-ci-cd-with-workload-identity-federation) in the Azure Infrastructure track.
+> 🔗 **Deep dive:** this chapter is the main reference for workload identity on the site. The Services track applies it to one app team in these steps:
+> [Step 1: a managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service), [Step 2: no secrets in pipelines or Kubernetes either](#services-security/h-step-2-no-secrets-in-pipelines-or-kubernetes-either) and [Step 3: Key Vault for the secrets that still must exist](#services-security/h-step-3-key-vault-for-the-secrets-that-still-must-exist).
+> The platform pipeline side is in [Secretless CI/CD with workload identity federation](#az-iac/h-secretless-ci-cd-with-workload-identity-federation) in the Azure Infrastructure track.
 
 ## Words you need
 
@@ -141,7 +143,7 @@ The deeper findings:
 
 - **Shared logins.** Nine services used `svc_settlement`. Changing its password caused an outage, so nobody had changed it in three years.
 - **No owner, no expiry.** None of the 140 had an expiry date or a named owner. Nobody could find anything that used fifteen of them.
-- **Secrets in five places at once.** The same Storage key was in an Azure DevOps variable group, two GitHub repository secrets, a Kubernetes Secret (base64, which is not encryption) and a developer's `.env` file.
+- **Secrets in five places at once.** The same Storage key was in an Azure DevOps variable group and two GitHub repository secrets. It was also in a Kubernetes Secret (base64, which is not encryption) and a developer's `.env` file.
 - **Pipelines used client secrets.** Fourteen service principals deployed to Azure with client secrets, two of which had been printed in debug logs.
 - **No push protection.** Secret scanning alerts went to a mailbox with no owner. Nothing *blocked* a push.
 - **SQL authentication was on**, and the SQL server had a public endpoint (that part is [Chapter 5](#sec-zero-trust)'s problem).
@@ -160,7 +162,7 @@ With one identity per service, a leaked credential affects one service. You rota
 
 The first idea in the room was a rule: "Developers must not commit secrets." Mukund rejected it. Such a rule needs 60 people to never make a mistake, across thousands of commits a month. It will fail. Then the person who made the mistake gets blamed for a flaw in the system design.
 
-The right question is: **why did a string that can read the settlement database exist in a file a developer could copy?** The answer: nothing forced it to exist. Azure SQL has accepted Entra tokens for years. The design goal for month 2 becomes:
+The right question is this. **Why did a string that can read the settlement database exist in a file a developer could copy?** The answer: nothing forced it to exist. Azure SQL has accepted Entra tokens for years. The design goal for month 2 becomes:
 
 > **Auditor's view:** think of SOC 2 (CC6.1, logical access) and PCI DSS (requirement 8, identification and authentication, and requirement 3/4 for protecting stored and sent secrets). "We change secrets every 90 days" is not the strongest evidence. This is stronger: "this kind of secret does not exist; here is the policy that stops it being created, and here is the compliance report". Usha wants that sentence in the evidence pack.
 
@@ -343,7 +345,7 @@ The middle row is the lesson. The platform's header check works only while the a
 **Edge cases and exceptions:**
 
 - **Redirects and DNS tricks.** A fetcher may check the URL's host and then follow a redirect. Or a host name may later point to `169.254.169.254`. Either way it can still reach IMDS. Check the resolved IP address of every step, after redirects.
-- **Containers on a VM can reach the host's IMDS.** On VMs and AKS nodes, code in a container may be able to call the node's IMDS and get the node's identity tokens. Use network policy to block pods from link-local addresses, and check the current AKS guidance.
+- **Containers on a VM can reach the host's IMDS.** On VMs and AKS nodes, code in a container may be able to call the node's IMDS. It can then get the node's identity tokens. Use network policy to block pods from link-local addresses. Check the current AKS guidance.
 - **IMDS limits the number of requests.** If you call it on every request, it may throttle (slow or refuse) you. `Azure.Identity` caches tokens. Code you write yourself often does not.
 
 > **Mini-challenge:** A developer suggests moving the receipt fetcher from a VM to Container Apps "so IMDS cannot be reached". Does that remove the SSRF risk?
@@ -367,7 +369,7 @@ Fix the fetcher instead:
 
 **In plain English:** on App Service, Functions and Container Apps the idea is the same as IMDS. Only the address is different. The platform gives your app a private local URL and a special header that works like a password. Your SDK uses both to fetch tokens.
 
-Platform-as-a-service hosts do not let your code reach IMDS. Instead, the platform puts two environment variables into the app: **`IDENTITY_ENDPOINT`** (a local URL) and **`IDENTITY_HEADER`** (a value for this instance that must be sent back as a header).
+Platform-as-a-service hosts do not let your code reach IMDS. Instead, the platform puts two environment variables into the app. They are **`IDENTITY_ENDPOINT`** (a local URL) and **`IDENTITY_HEADER`**. The second is a value for this instance that must be sent back as a header.
 
 The header does the same anti-SSRF job as `Metadata: true`. Shape only — the variable names, the header name and the supported API version are documented per service; check the current docs.
 
@@ -727,7 +729,8 @@ Key Vault stores three kinds of object, and they are different:
 Key Vault has two data-plane permission models:
 
 - **Vault access policies**: the first model. Each vault has a list of principals with permissions per object type. Anyone with Contributor on the vault (a control-plane role) can edit these policies. So they can give themselves access to the data. This is a well-known way to gain extra rights.
-- **Azure RBAC**: data-plane roles such as **Key Vault Secrets User** (read secret values), **Key Vault Secrets Officer** (manage secrets), **Key Vault Crypto User**, **Key Vault Certificates Officer** and **Key Vault Administrator**. You can assign them on a whole vault or on one secret, key or certificate. They use the same PIM, access reviews and Azure Policy as everything else.
+- **Azure RBAC**: data-plane roles such as **Key Vault Secrets User** (read secret values) and **Key Vault Secrets Officer** (manage secrets). Others are **Key Vault Crypto User**, **Key Vault Certificates Officer** and **Key Vault Administrator**.
+  You can assign them on a whole vault or on one secret, key or certificate. They use the same PIM, access reviews and Azure Policy as everything else.
 
 From control-plane **API version 2026-02-01**, **new vaults use Azure RBAC by default** (`enableRbacAuthorization` defaults to `true`). To use access policies you must set it to `false` yourself. **Existing vaults do not change.**
 
@@ -855,7 +858,7 @@ Removing secrets means fewer things can leak. Scanning catches what still does.
 - For private repositories, these features are part of GitHub's paid security product (sold as **GitHub Secret Protection** since 2025; check current packaging and pricing). For Azure Repos, **GitHub Advanced Security for Azure DevOps** offers secret scanning with push protection.
 - **Custom patterns** catch VaultPay-specific formats, such as an internal API key prefix.
 - **Pre-commit hooks** (for example gitleaks) catch secrets even earlier. But they run on developer machines and can be skipped. So treat them as a help, not a control.
-- **Defender for Cloud DevOps security** can show secret scanning and code scanning results from GitHub and Azure DevOps in one place (check the current features; they have changed several times). The supply chain side is in [Chapter 9](#sec-devsecops).
+- **Defender for Cloud DevOps security** can show secret scanning and code scanning results in one place. They come from GitHub and Azure DevOps. Check the current features, as they have changed several times. The supply chain side is in [Chapter 9](#sec-devsecops).
 
 When a secret leaks, the order matters: **cancel it first, then clean up**. Rewriting Git history to remove the secret is worth doing, but it does not undo the leak. Clones, forks, caches and scanners already have it.
 
@@ -928,8 +931,9 @@ Here you learn where managed identities help, where they don't and which habits 
 
 ### When NOT to use it
 
-- **Do not vault what you can remove.** Putting an Azure Storage key in Key Vault is better than leaving it in a pipeline, but it is still a key. Turn on RBAC and switch shared key access off.
-- **Do not build mTLS (two-way TLS) between services where managed identity is enough.** Running your own certificate authority and handing out certificates just to call Azure services is too much work when the service accepts Entra tokens. mTLS has a use (encrypting service mesh traffic, some partner links), but it does not replace a token the platform already gives.
+- **Do not vault what you can remove.** It is better to put an Azure Storage key in Key Vault than to leave it in a pipeline. But it is still a key. Turn on RBAC and switch shared key access off.
+- **Do not build mTLS (two-way TLS) between services where managed identity is enough.** When the service accepts Entra tokens, running your own certificate authority is too much work. So is handing out certificates just to call Azure services.
+  mTLS has a use (encrypting service mesh traffic, some partner links). But it does not replace a token the platform already gives.
 - **Do not share one identity across services** to save work. It brings back the shared login problem.
 - **Do not use `DefaultAzureCredential` in production** without limiting it. Its strength (it works everywhere) is its weakness (you cannot tell which credential it used).
 - **Do not use the deprecated AKS pod-managed identity.** Use Workload ID.
@@ -938,7 +942,7 @@ Here you learn where managed identities help, where they don't and which habits 
 ### Hard boundaries and security traps
 
 - **A managed identity is only as safe as its roles.** Say a web app's identity has Contributor on a subscription. Then any code execution bug in that app takes over the subscription. Limit roles to the one resource (the queue, the container, the database) with data-plane roles.
-- **Anyone who can deploy code to the resource can use its identity.** So the right to deploy (to App Service, to a Function, to an AKS namespace) is now as powerful as holding a credential. Protect it that way.
+- **Anyone who can deploy code to the resource can use its identity.** Deploy rights include App Service, a Function or an AKS namespace. So the right to deploy is now as powerful as holding a credential. Protect it that way.
 - **SSRF can reach identity endpoints.** IMDS's `Metadata` header and the App Service identity header reduce the risk but do not remove it. Check and limit outgoing fetches of user-supplied URLs.
 - **Role changes spread slowly, and tokens are cached for a long time.** Grant before you deploy. In an incident, isolate the workload; do not rely only on removing the role.
 - **Federated subjects that are too broad.** A subject for a branch anyone can push to, or a Kubernetes service account anyone can use, gives away the identity. Tie it to protected environments and locked-down namespaces.
@@ -955,7 +959,9 @@ Here you learn where managed identities help, where they don't and which habits 
 >
 > Also put push protection on every repository, because the last secret always finds a way out.
 
-> **Mini-challenge:** For each one, choose remove, federate, vault or delete: (a) a Service Bus SAS string in the ledger service, (b) a client secret that Azure Pipelines uses to deploy, (c) a partner's SFTP password, (d) a Storage key that nobody can link to any caller.
+> **Mini-challenge:** For each one, choose remove, federate, vault or delete:
+> (a) a Service Bus SAS string in the ledger service, (b) a client secret that Azure Pipelines uses to deploy,
+> (c) a partner's SFTP password, (d) a Storage key that nobody can link to any caller.
 
 <details><summary>Answer</summary>
 
@@ -1050,7 +1056,7 @@ How Azure RBAC works is in [RBAC in one page](#az-governance-policy/h-rbac-in-on
 ### Template 5: leaked-secret runbook
 
 1. **Cancel or change the secret at its source, now.** Do not wait to confirm someone used it. If changing it breaks the services that use it, that is the price of a shared credential. Accept it.
-2. **Find every place the secret worked.** Check sign-in logs, SQL audit, Storage logs and Key Vault logs from the moment it was exposed (not from when you found out).
+2. **Find every place the secret worked.** Check sign-in logs, SQL audit, Storage logs and Key Vault logs. Start from the moment it was exposed (not from when you found out).
 3. **Contain.** Block the source IPs if you know them, turn off the identity or login, and isolate affected workloads.
 4. **Scope the data.** What could the secret reach, and what did it reach? Keep the logs as evidence.
 5. **Tell people.** Mukund decides if it is a security incident. Usha checks what regulators and contracts require you to report. The breach communication process is in [Chapter 9](#sec-devsecops).
@@ -1602,7 +1608,7 @@ How policy as code works, including fixing resources with a managed identity, is
 - [ ] IaC uses Key Vault control-plane API 2026-02-01 or later (older versions retire 27 February 2027).
 - [ ] Every vaulted secret has an owner, an `exp` date and a rotation path; near-expiry events reach the owning team.
 - [ ] Apps read secrets by name with short caching or Key Vault references; no secret copied into app settings at deploy time.
-- [ ] Secret scanning and push protection are on for every repository, with custom patterns for internal formats; alerts route to an owned queue, not a shared mailbox.
+- [ ] Secret scanning and push protection are on for every repository, with custom patterns for internal formats. Alerts route to an owned queue, not a shared mailbox.
 - [ ] Outbound fetches of user-supplied URLs block link-local and private ranges (IMDS and identity endpoints).
 - [ ] The leaked-secret runbook exists, starts with "revoke", and has been rehearsed.
 

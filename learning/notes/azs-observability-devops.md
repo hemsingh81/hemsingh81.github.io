@@ -363,7 +363,7 @@ resource dcr 'Microsoft.Insights/dataCollectionRules@2023-03-11' = {
 }
 ```
 
-> **Try this yourself:** In a dev workspace, run `Usage | where TimeGenerated > ago(30d) | summarize GB = sum(Quantity) / 1024 by DataType | top 10 by GB`. The top three tables usually explain most of the bill. For each one, choose: keep on Analytics, move to Basic, move to Auxiliary / Lake, or drop it in a DCR.
+> **Try this yourself:** In a dev workspace, run `Usage | where TimeGenerated > ago(30d) | summarize GB = sum(Quantity) / 1024 by DataType | top 10 by GB`. The top three tables usually explain most of the bill. For each one, make a choice. Keep it on Analytics, move it to Basic, move it to Auxiliary / Lake, or drop it in a DCR.
 
 #### Field notes
 
@@ -653,7 +653,7 @@ The comparison is not perfect. The screens store nothing. Every panel is a live 
 It solves two problems at once:
 
 - **One view over many sources.** One dashboard shows PromQL from managed Prometheus, KQL from Log Analytics and Application Insights, Azure Monitor metrics, and other sources through plugins.
-- **No Grafana to run.** No VM to update, no plugin upgrades to plan, no database to back up, and no service principal secret to change for the Azure data sources.
+- **No Grafana to run.** You have no VM to update and no plugin upgrades to plan. You have no database to back up. You also have no service principal secret to change for the Azure data sources.
 
 **Tiers.** This fact has changed:
 
@@ -1315,7 +1315,7 @@ App Configuration compared with related options:
 
 - **Idle workers never refresh.** In ASP.NET Core, incoming requests start the refresh. A background worker with no HTTP requests must call `IConfigurationRefresher.TryRefreshAsync` on a timer.
 - **The label you did not select.** `.Select("Shop:*", "prod")` loads only keys labelled `prod`. A key with no label is silently ignored. Select the no-label set first, then `prod` to override. A later select wins.
-- **Targeting needs a fixed ID.** If guest shoppers have no stable ID, a 10% rollout can show a shopper the new discount on one request and the old one on the next. Use a basket or session ID as the targeting user.
+- **Targeting needs a fixed ID.** Guest shoppers may have no stable ID. Then a 10% rollout can show the new discount on one request and the old one on the next. Use a basket or session ID as the targeting user.
 - **The store cannot be reached at startup.** Decide whether the app should stop with an error or start with safe default values. Set up the provider to match. A West Europe copy only helps if the provider is set to use it.
 
 #### Production configuration checklist
@@ -1491,7 +1491,7 @@ App Configuration returned the reference. The provider tried to follow it, and K
 >
 > </details>
 
-> 🔗 **Deep dive:** [Strategy 5: Feature flags, the remote control for your code](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code) explains feature flags as a way to release, and why a deploy is not the same as a release. Key Vault itself is covered in [Chapter 6](#azs-security) and, in detail, in [Managed identities and Key Vault](#sec-managed-identity).
+> 🔗 **Deep dive:** Read [Strategy 5: Feature flags, the remote control for your code](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code). It explains feature flags as a way to release. It also explains why a deploy is not the same as a release. Key Vault itself is covered in [Chapter 6](#azs-security). For more detail, see [Managed identities and Key Vault](#sec-managed-identity).
 
 ## Delivery platform services
 
@@ -1505,7 +1505,7 @@ This section compares the two tools that take code from a change request to prod
 
 Both are **release platforms**. They hold your code, build it, test it and deploy it to Azure. They do many of the same things. Most interview questions really ask "which one, and how do you connect it to Azure safely?"
 
-- **Azure DevOps** is a set of tools: **Boards** (tracking work), **Repos** (Git), **Pipelines** (CI/CD: automatic build and release, written as YAML stages or the classic way), **Artifacts** (package storage) and **Test Plans** (manual and exploratory testing). Pipelines deploy through **service connections** (saved links to Azure). They protect production with **environments** that have **approvals and checks**.
+- **Azure DevOps** is a set of tools. **Boards** tracks work. **Repos** holds Git code. **Pipelines** does CI/CD (automatic build and release), written as YAML stages or the classic way. **Artifacts** stores packages. **Test Plans** is for manual and exploratory testing. Pipelines deploy through **service connections** (saved links to Azure). They protect production with **environments** that have **approvals and checks**.
 - **GitHub** is a developer platform: code repositories, pull requests, **GitHub Actions** for CI/CD, **GitHub Advanced Security** (scans code and finds secrets), packages and Copilot. Actions deploy to Azure through **OIDC federation**. They protect production with **environments** that have **required reviewers**, wait timers, branch rules and custom rules.
 
 Both solve the same problem: moving a change from a laptop to production **in the same way every time, with proof**. If you set them up carelessly, both cause the same problem too. A pipeline is a robot with many rights. HorizonCloud's expired secret, stored in three places, is the usual failure.
@@ -1834,7 +1834,7 @@ A one-page summary of everything above, in the order Rasika's platform review ch
 - [ ] Azure Policy applies diagnostic settings, to resource-specific tables, with chosen categories.
 - [ ] AMPLS with a hub Private Endpoint. Public sending and searching turned off once all sources are private.
 - [ ] Application Insights is workspace-based, one resource per product and environment, local auth off, data sent with managed identity.
-- [ ] One telemetry SDK per process: Microsoft OpenTelemetry Distro for new .NET, Node.js and Python; Azure Monitor distro for Java and current users; .NET SDK 3.x for upgrades from classic 2.x.
+- [ ] Use one telemetry SDK per process. Use Microsoft OpenTelemetry Distro for new .NET, Node.js and Python. Use Azure Monitor distro for Java and current users. Use .NET SDK 3.x for upgrades from classic 2.x.
 - [ ] Managed Prometheus on every AKS and Arc cluster, sending to a regional Azure Monitor workspace. Check the number of series every month.
 - [ ] Managed Grafana on **Standard**, private, with a managed identity and roles given to Entra groups. No Essential instances left.
 

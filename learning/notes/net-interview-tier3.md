@@ -262,7 +262,7 @@ Q40 covers the version policy.
 
 - STS now lasts 24 months. So .NET 11 ends support on the same date as .NET 10. The old argument "STS ends first" is gone.
 - What remains is the **cost of change**. One supported target means one family of base images, one set of breaking changes, one analyser setup and one tested set of library versions.
-- The next LTS (expected to be .NET 12, around November 2027 on the usual pattern; check the current release schedule) is the next planned move for all services.
+- The next planned move for all services is the next LTS. This is expected to be .NET 12, around November 2027 on the usual pattern; check the current release schedule.
 
 **Full answer:**
 
@@ -295,7 +295,7 @@ Exceptions expire, so all services come together again at the next LTS. The [Ent
 
 **Why "same end date" doesn't settle it.** The end date only tells you when you *must* move. It says nothing about the cost of moving twice. A team that moves to .NET 11 now and to .NET 12 next year does two upgrades. An LTS team does one.
 
-**Be ready for the next version anyway.** Build one or two services that are not critical against the newest release, in a CI job that does not block merges. When the next LTS comes out, you already know which breaking changes affect you.
+**Be ready for the next version anyway.** Build one or two services that are not critical against the newest release. Do this in a CI job that does not block merges. When the next LTS comes out, you already know which breaking changes affect you.
 
 One known .NET 11 change to notice early: server-side `SslStream` no longer downloads intermediate certificates via AIA by default. This matters for any service that handles TLS itself with an incomplete certificate chain (check the .NET 11 breaking-change list).
 
@@ -953,7 +953,7 @@ quadrantChart
 
 **The order of fixes, cheapest first:**
 1. **Images:** chiseled or distroless base images and a multi-stage build make 900 MB much smaller. Downloads get faster everywhere.
-2. **Start-up work:** load secrets and configuration at the same time, use a clearly set managed identity credential, and move cache warm-up so it blocks readiness, not the start of the process.
+2. **Start-up work:** load secrets and configuration at the same time. Use a clearly set managed identity credential. Move cache warm-up so it blocks readiness, not the start of the process.
 3. **Scale up before peak:** set minimum replicas for peak week, so scaling out is not on the critical path at all.
 4. **ReadyToRun:** compiles to native code in advance, but keeps the JIT for everything else. It disturbs much less than AOT.
 5. **Native AOT** for services where start-up and memory still matter after steps 1–4.
@@ -1050,7 +1050,7 @@ Telemetry is often the surprise cost. See [Application Insights bill triples aft
 **What great candidates add:**
 - Budgets need an **error budget policy**: what happens when a service is over budget (feature work stops for reliability work, agreed in advance).
 - Cost and speed work against each other. Scaling up before peak costs money. Agree that choice openly with Shirish.
-- .NET cost tools: give containers the right CPU and memory for how the GC behaves ([two-vCPU or eight-vCPU pods for a .NET API](#sa-m09/h-q435-two-vcpu-or-eight-vcpu-pods-for-a-net-api)), allocate less memory, and use fewer replicas once thread-pool starvation is fixed.
+- .NET cost tools: give containers the right CPU and memory for how the GC behaves ([two-vCPU or eight-vCPU pods for a .NET API](#sa-m09/h-q435-two-vcpu-or-eight-vcpu-pods-for-a-net-api)). Also allocate less memory. Use fewer replicas once thread-pool starvation is fixed.
 
 **Red flags:**
 - Average latency as the budget.
@@ -1080,7 +1080,7 @@ The pipeline gate (the check that can block a release) is the load test on a rea
 - a written **sampling policy** (which data to keep);
 - structured logs with no personal data.
 
-Refuse: two telemetry SDKs in one process, metric labels with a huge number of different values (high cardinality), personal data in baggage or logs, and `Information`-level logging on busy paths at peak.
+Refuse these things. Two telemetry SDKs in one process. Metric labels with a huge number of different values (high cardinality). Personal data in baggage or logs. `Information`-level logging on busy paths at peak.
 
 **Full answer:**
 
@@ -1606,7 +1606,7 @@ If there were a question of harm done on purpose, that would be a separate HR pr
 
 **Short answer:** A diagnosis (what is wrong), a few choices, and the actions that follow from them. All of them can be measured.
 
-- **Diagnosis:** the systems are not consistent (versions, defaults, pipelines), weak at peak (sync-over-async, carrier calls inside the request, slow scale-out) and poorly controlled (classic releases, no telemetry standard).
+- **Diagnosis:** the systems are not consistent (versions, defaults, pipelines). They are weak at peak (sync-over-async, carrier calls inside the request, slow scale-out). They are poorly controlled (classic releases, no telemetry standard).
 - **Choices:**
   - one LTS target and an upgrade every two years;
   - a golden path run as a product;
@@ -1614,7 +1614,7 @@ If there were a question of harm done on purpose, that would be a separate HR pr
   - joining tightly connected services into a modular monolith;
   - tenant isolation in two layers;
   - control through templates and environment checks.
-- **Measures:** services on a supported LTS, services on current defaults, lead time for changes, change failure rate (share of changes that cause problems), p99 and SLO results at peak, and cost per million lookups.
+- **Measures:** services on a supported LTS, and services on current defaults. Also lead time for changes, and change failure rate (share of changes that cause problems). Also p99 and SLO results at peak, and cost per million lookups.
 
 **Full answer:**
 
@@ -1717,9 +1717,9 @@ Offer a smaller first quarter that keeps the three items with the clearest gain 
 - [Tier 1](#net-interview-tier1): C#, async, ASP.NET Core and EF Core basics.
 - [Tier 2](#net-interview-tier2): performance, resilience, identity and pipelines.
 - [The ParcelPath story and cross-link map](#net-story) and the [cheat sheet and .NET on Azure decision matrix](#net-cheatsheet).
-- Chapters: [what's new in .NET 10 and C# 14](#net-modern-dotnet), [async, threads and memory](#net-async-memory), [ASP.NET Core](#net-aspnetcore), [EF Core 10](#net-efcore), [HttpClient, resilience and caching](#net-http-resilience), [Azure SDK and passwordless identity](#net-azure-sdk-identity), [containers and Native AOT](#net-hosting-aot), [Aspire](#net-aspire), [Azure DevOps pipelines](#net-azure-devops), [testing and quality gates](#net-testing).
-- Related tracks: [OpenTelemetry end to end](#sre-otel), [postmortems and chaos](#sre-postmortems-chaos), [incident command](#sre-incident-command/h-the-four-roles), [SLOs and error budgets](#sre-slos), [secure SDLC](#sec-devsecops), [AKS versus Container Apps](#k8s-aks-vs-aca), [modular monolith and DDD](#dp-modular-monolith-ddd), [FinOps](#ea-finops), [governance as code](#ea-governance), [tech strategy](#ea-tech-strategy).
-- Solution Architect encyclopedia: [Module 9, .NET runtime and concurrency](#sa-m09), [Module 10, .NET web APIs and data access](#sa-m10), [Module 19, Zero Trust and DevSecOps](#sa-m19), [Module 20, HA, observability and live debugging](#sa-m20).
+- Chapters: [what's new in .NET 10 and C# 14](#net-modern-dotnet), [async, threads and memory](#net-async-memory), [ASP.NET Core](#net-aspnetcore), [EF Core 10](#net-efcore). Also [HttpClient, resilience and caching](#net-http-resilience), [Azure SDK and passwordless identity](#net-azure-sdk-identity), [containers and Native AOT](#net-hosting-aot). Also [Aspire](#net-aspire), [Azure DevOps pipelines](#net-azure-devops), [testing and quality gates](#net-testing).
+- Related tracks: [OpenTelemetry end to end](#sre-otel), [postmortems and chaos](#sre-postmortems-chaos), [incident command](#sre-incident-command/h-the-four-roles). Also [SLOs and error budgets](#sre-slos), [secure SDLC](#sec-devsecops), [AKS versus Container Apps](#k8s-aks-vs-aca). Also [modular monolith and DDD](#dp-modular-monolith-ddd), [FinOps](#ea-finops), [governance as code](#ea-governance), [tech strategy](#ea-tech-strategy).
+- Solution Architect encyclopedia: [Module 9, .NET runtime and concurrency](#sa-m09), [Module 10, .NET web APIs and data access](#sa-m10). Also [Module 19, Zero Trust and DevSecOps](#sa-m19), [Module 20, HA, observability and live debugging](#sa-m20).
 
 ## Summary
 

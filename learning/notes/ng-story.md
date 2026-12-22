@@ -319,7 +319,7 @@ flowchart TB
 
 You recommend staying with Angular, for five reasons that are about QuickCart:
 
-1. **The Admin app is forms, tables and dashboards.** Angular is strongest here: typed forms, Signal Forms, virtual scrolling from the CDK (only visible rows are drawn) and Material's data table.
+1. **The Admin app is forms, tables and dashboards.** Angular is strongest here. It has typed forms, Signal Forms, and virtual scrolling from the CDK (it draws only visible rows). It also has Material's data table.
 2. **QuickCart will have many teams.** With nine teams, strong rules and automatic upgrades matter more than freedom.
 3. **The backend is .NET.** TypeScript classes, dependency injection and strict typing feel familiar to Tarun's and Vivek's teams. So they can review and fix frontend code.
 4. **The Storefront needs SSR.** Angular has SSR built in, with incremental hydration (piece by piece), on by default in v22. No second framework is needed.

@@ -576,7 +576,7 @@ def retrieve(question: str, user_groups: list[str], product: str | None = None, 
     ]
 ```
 
-> **Try this yourself:** Run these three questions in keyword-only, vector-only and hybrid mode: "A-55821", "my purifier sounds like a coffee grinder", and "how long is the fan covered?". Write down which mode wins each one. After that, you will see why hybrid is the sensible default.
+> **Try this yourself:** Run these three questions in keyword-only, vector-only and hybrid mode. They are "A-55821", "my purifier sounds like a coffee grinder", and "how long is the fan covered?". Write down which mode wins each one. After that, you will see why hybrid is the sensible default.
 
 ## Step 8: grounded answers with citations, checked in code
 
@@ -962,7 +962,7 @@ The Copilot can now:
 
 It still cannot **act**. It can tell Priya she has a right to a replacement. But it cannot look up her order or open the replacement request. [Chapter 4](#azure-agents) adds that: tools, agents and a step where a person approves.
 
-> **Go deeper:** [Embeddings in depth](#azure-embeddings) · [Semantic search and vector stores](#azure-semantic-search) for every search mode and every Azure vector store · [RAG patterns](#azure-rag-patterns) for every type of RAG system, from query rewriting to agentic RAG and GraphRAG.
+> **Go deeper:** Read [Embeddings in depth](#azure-embeddings). Read [Semantic search and vector stores](#azure-semantic-search) for every search mode and every Azure vector store. Read [RAG patterns](#azure-rag-patterns) for every type of RAG system, from query rewriting to agentic RAG and GraphRAG.
 
 ## Mini-challenges
 

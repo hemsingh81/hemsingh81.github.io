@@ -40,7 +40,7 @@ Five facts decide almost every design choice in this chapter:
 
 This chapter follows CloudCart through month 6. A routine node image upgrade cost them a search index and about 3,100 loyalty messages. At the end, you will know exactly what Kubernetes and Azure did at each step, and how to make the next drain uneventful.
 
-> 🔗 **Deep dive:** Kubernetes Secrets and Key Vault CSI use the same CSI system for secrets instead of data. See [Chapter 6 · ConfigMaps, Secrets and Key Vault integration](#k8s-secrets-config). The shutdown steps that a drain starts are in [Chapter 3 · Pods, deployments and pod lifecycle mastery](#k8s-pod-lifecycle). Zone and region failures, Azure Backup and storage copies are covered for the whole system in [Failure domains: rack, datacentre, zone, region, geography](#az-bcdr/h-failure-domains-rack-datacentre-zone-region-geography) and [Storage redundancy and what failover actually does](#az-bcdr/h-storage-redundancy-and-what-failover-actually-does).
+> 🔗 **Deep dive:** Kubernetes Secrets and Key Vault CSI use the same CSI system for secrets instead of data. See [Chapter 6 · ConfigMaps, Secrets and Key Vault integration](#k8s-secrets-config). A drain starts the shutdown steps in [Chapter 3 · Pods, deployments and pod lifecycle mastery](#k8s-pod-lifecycle). Zone and region failures, Azure Backup and storage copies are covered for the whole system in two places. These are [Failure domains: rack, datacentre, zone, region, geography](#az-bcdr/h-failure-domains-rack-datacentre-zone-region-geography) and [Storage redundancy and what failover actually does](#az-bcdr/h-storage-redundancy-and-what-failover-actually-does).
 
 ## Words you need
 
@@ -289,7 +289,7 @@ stateDiagram-v2
 
 #### Worked example: one drain, four volumes
 
-This is what `search-1` had mounted at 02:31, and how each mount looked when the new pod started (the paths come from the production YAML later in this chapter):
+This is what `search-1` had mounted at 02:31. It also shows how each mount looked when the new pod started. The paths come from the production YAML later in this chapter:
 
 | Mount in `search-1` | Volume type | After the drain of `apps-4` |
 |---|---|---|
@@ -377,7 +377,7 @@ If you can follow this chain from memory, most storage incidents only need you t
 1. The pod `search-1` mounts a volume named `data`. It comes from the StatefulSet's `volumeClaimTemplates`.
 2. That template created the claim `data-search-1` in namespace `catalog`. It asks for 256 GiB from `managed-csi-premium`.
 3. `kubectl get pvc data-search-1 -n catalog` shows `Bound` (linked) and a volume name such as `pvc-3f9c...`.
-4. `kubectl get pv pvc-3f9c... -o yaml` shows three facts that matter at 03:20: `persistentVolumeReclaimPolicy: Delete`, a node affinity (a rule about which nodes are allowed) for `uksouth-2`, and a `volumeHandle`, which is the full resource ID of the Azure disk.
+4. `kubectl get pv pvc-3f9c... -o yaml` shows three facts that matter at 03:20. One is `persistentVolumeReclaimPolicy: Delete`. Another is a node affinity (a rule about which nodes are allowed) for `uksouth-2`. The third is a `volumeHandle`, which is the full resource ID of the Azure disk.
 5. `az disk show --ids <volumeHandle>` shows the real disk, its SKU (`Premium_LRS`) and its zone (`2`).
 
 The whole incident came from two of these facts: Delete and zone 2.
@@ -388,7 +388,7 @@ The whole incident came from two of these facts: Delete and zone 2.
 
 - **No class named, no default.** A claim without `storageClassName` uses the cluster's default class. If you remove the default, such claims stay `Pending`. Name the class clearly.
 - **`storageClassName: ""` does not mean "default".** An empty string means "do not create a disk. Link me to a PV made earlier that has no class". This is how you take over a kept or restored disk. It is also a common cause of a claim that waits forever.
-- **Access mode does not match.** A claim that asks for `ReadWriteMany` (many writers) with a disk class never links to a disk, because Azure Disks don't offer it. The claim stays `Pending` with a creation error. Use Azure Files for shared access.
+- **Access mode does not match.** A claim may ask for `ReadWriteMany` (many writers) with a disk class. It never links to a disk, because Azure Disks don't offer that mode. The claim stays `Pending` with a creation error. Use Azure Files for shared access.
 
 > **Mini-challenge:** an app team copies a PVC file from a blog. It has `storageClassName: ""`, `ReadWriteOnce` and 50 GiB. On CloudCart's cluster it stays `Pending` for an hour, with no events about creating a disk. Why?
 >
@@ -402,7 +402,7 @@ The whole incident came from two of these facts: Delete and zone 2.
 
 When a claim is deleted, its volume is "released" (no longer linked). Its **reclaim policy** then decides what happens.
 
-**In plain English:** the reclaim policy says what to do with the real disk when no claim uses it any more: delete it, or keep it until a person decides.
+**In plain English:** the reclaim policy says what to do with the real disk when no claim uses it any more. You delete it, or keep it until a person decides.
 
 **The everyday analogy:** a left luggage office. With one rule, bags not collected by closing time go straight into the rubbish. With the other rule, they go to a locked back room with a label, and a supervisor decides on Monday. The second rule costs shelf space. The first one sometimes costs someone their wedding dress.
 
@@ -558,7 +558,7 @@ Illustrative numbers for the two zone 2 nodes of the `apps` pool at 02:31:
 
 `search-1` needs 12 GiB in zone 2, and zone 2 has 4. Zones 1 and 3, including the new surge node, had tens of GiB free.
 
-This rule would have saved the night: **for every pool that runs zone-bound stateful pods, keep free in every zone at least the request of the largest stateful pod, plus room for the pods that a drained node pushes out**.
+This rule would have saved the night. Look at **every pool that runs zone-bound stateful pods. In every zone, keep free at least the request of the largest stateful pod. Add room for the pods that a drained node pushes out**.
 
 One pool per zone, or NAP with a zone requirement, lets the autoscaler actually add that room. The [Overprovisioning: keeping staff in the back room](#k8s-autoscaling/h-overprovisioning-keeping-staff-in-the-back-room) pattern is a cheap way to keep it.
 
@@ -589,7 +589,7 @@ A CSI driver has two parts:
 The plug socket comparison has a limit. A plug socket works at once and remembers nothing. Every CSI call is a slow remote action that can fail halfway. So each call is tried again until Kubernetes sees the result it wants.
 
 - The **controller plugin** runs as a Deployment (on AKS, managed for you in `kube-system`). It talks to Azure Resource Manager to create, delete, attach, detach, resize and snapshot disks. Small standard helper containers (**sidecars**) around it watch Kubernetes objects and call the driver: `external-provisioner` (turns PVCs into `CreateVolume`), `external-attacher` (turns VolumeAttachments into `ControllerPublishVolume`), `external-resizer` and `external-snapshotter`.
-- The **node plugin** runs as a DaemonSet on every node. It does the local work: it finds the attached device, formats it the first time, mounts it to a shared staging folder (`NodeStageVolume`), then links it into each pod's folder (`NodePublishVolume`). A `node-driver-registrar` sidecar tells the kubelet that the driver exists.
+- The **node plugin** runs as a DaemonSet on every node. It does the local work. It finds the attached device and formats it the first time. It mounts it to a shared staging folder (`NodeStageVolume`), then links it into each pod's folder (`NodePublishVolume`). A `node-driver-registrar` sidecar tells the kubelet that the driver exists.
 
 ```mermaid
 flowchart TB
@@ -696,7 +696,7 @@ It is just as important to know what a StatefulSet does **not** do:
 - It does not copy your data. Three pods have three separate disks. Copying data is the application's job (OpenSearch replicas, PostgreSQL streaming replication, RabbitMQ quorum queues).
 - It does not back anything up.
 - It does not move a zone-bound disk to another zone.
-- It does not let you change `volumeClaimTemplates` on an existing StatefulSet. The field can't change. To change the storage class or size in the template, delete the StatefulSet with `--cascade=orphan` (this keeps the pods and claims running), create it again, and resize or move each claim by hand.
+- It does not let you change `volumeClaimTemplates` on an existing StatefulSet. The field can't change. To change the storage class or size in the template, delete the StatefulSet with `--cascade=orphan`. This keeps the pods and claims running. Then create it again, and resize or move each claim by hand.
 
 #### Worked example: scale down, scale up
 
@@ -800,7 +800,7 @@ Neither is a backup: a deleted disk is deleted in every copy.
 This is how each option answers CloudCart's problems:
 
 - **ZRS removes the zone tie.** A ZRS disk's PV has no single zone rule, so `search-1` could have moved to the surge node in zone 1. The cost is slightly slower writes, because each write is confirmed across zones. ZRS is also not offered for every disk type in every region. For most stateful workloads with one copy, it is a good choice.
-- **Premium SSD v2 fixes how speed works.** With Premium SSD v1, speed comes in size levels: to get more IOPS (reads and writes per second), you buy a bigger disk. Premium SSD v2 lets you set size, IOPS and throughput (MB per second) separately, and change speed without downtime. It is better when a disk needs high IOPS but little space. At the time of writing it is LRS and zone-bound, has no host caching, and has limits by region and VM size. Check the current docs before you design around it.
+- **Premium SSD v2 fixes how speed works.** With Premium SSD v1, speed comes in size levels. To get more IOPS (reads and writes per second), you buy a bigger disk. Premium SSD v2 lets you set size, IOPS and throughput (MB per second) separately. You can change speed without downtime. It is better when a disk needs high IOPS but little space. At the time of writing it is LRS and zone-bound, has no host caching, and has limits by region and VM size. Check the current docs before you design around it.
 - **Choose a disk size for the speed level you need.** On Premium SSD v1, a small disk is a slow disk. CloudCart's illustrative example: the 256 GiB search disks were in a level that limited IOPS to much less than an index merge needed. Moving to a bigger level, or to Premium SSD v2 with a set IOPS, fixed merge stalls that people had blamed on OpenSearch.
 
 > **Interview tip:** someone may say "use ZRS so the pod can fail over to another zone". Ask what the *application* does during that failover. A ZRS disk lets one pod restart in another zone with its data. It does not give you a ready standby. For a database, that means minutes of downtime and crash recovery. A managed service with zone-redundant high availability takes seconds.
@@ -870,7 +870,7 @@ Azure Files has its own copy options (LRS, ZRS, GRS and GZRS, depending on the t
 
 - **SMB and Linux permissions.** On SMB, file owner and mode come from mount settings, so `chown` and `chmod` don't stay. Software that checks the permissions of its data folder, including PostgreSQL, may refuse to start. NFS behaves like a normal Linux filesystem.
 
-> **Mini-challenge:** the loyalty team asks: "If Azure Files is too slow for PostgreSQL, can we put PostgreSQL on a ZRS Premium disk and call it highly available?" What do you tell them?
+> **Mini-challenge:** the loyalty team asks: "If Azure Files is too slow for PostgreSQL, what about a ZRS Premium disk? Can we put PostgreSQL on it and call it highly available?" What do you tell them?
 >
 > <details><summary>Answer</summary>
 >
@@ -927,7 +927,7 @@ After month 6, the upgrade pipeline takes a snapshot of each `search` claim befo
 
 **Edge cases and exceptions:**
 
-- **Several volumes, several moments.** Snapshots of three claims are taken a few seconds apart, not at one instant. If software needs all volumes from the same moment, use its own backup, or look at volume group snapshots (beta, a test stage, at the time of writing; check the current docs).
+- **Several volumes, several moments.** Snapshots of three claims are taken a few seconds apart, not at one instant. Software may need all volumes from the same moment. Then use its own backup, or look at volume group snapshots. These are beta, a test stage, at the time of writing; check the current docs.
 - **`deletionPolicy: Delete` on the snapshot class.** Then deleting the namespace also deletes the Azure snapshots. CloudCart's class uses `Retain` for this reason.
 
 > **Boundary check:** a snapshot restores a whole disk to one moment. It can't give you "the database as it was at 14:32" unless a snapshot was taken at 14:32. Point-in-time recovery needs the database's log-based backups.
@@ -988,7 +988,7 @@ The open-source option is **Velero**. It does the same job with your own setting
 >
 > </details>
 
-> 🔗 **Deep dive:** the difference between Azure Backup and Azure Site Recovery, vault types, immutability (copies that can't be changed) and restore to another region is covered in [Azure Backup vs Azure Site Recovery](#az-bcdr/h-azure-backup-vs-azure-site-recovery). "DR is a data problem first" (DR means disaster recovery) is true here too: [Databases and messaging: DR is a data problem first](#az-bcdr/h-databases-and-messaging-dr-is-a-data-problem-first).
+> 🔗 **Deep dive:** [Azure Backup vs Azure Site Recovery](#az-bcdr/h-azure-backup-vs-azure-site-recovery) covers the difference between these two services. It also covers vault types, immutability (copies that can't be changed) and restore to another region. "DR is a data problem first" is true here too (DR means disaster recovery). See [Databases and messaging: DR is a data problem first](#az-bcdr/h-databases-and-messaging-dr-is-a-data-problem-first).
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -1017,11 +1017,11 @@ This is CloudCart's list of what stays after month 6:
 | batch temporary space | fast temporary files for image processing | `emptyDir` or local NVMe, never the only copy |
 | an internal cache of build files | can be rebuilt, saves outbound traffic cost | Standard SSD, `Delete` is acceptable |
 
-> 🔗 **Deep dive:** if you really need Kafka itself, not a Kafka-compatible service, the AKS method with Strimzi is in [Self-hosted on AKS with Strimzi: topics and brokers as code](#messaging-kafka/h-8-self-hosted-on-aks-with-strimzi-topics-and-brokers-as-code).
+> 🔗 **Deep dive:** you may really need Kafka itself, not a Kafka-compatible service. The AKS method with Strimzi is in [Self-hosted on AKS with Strimzi: topics and brokers as code](#messaging-kafka/h-8-self-hosted-on-aks-with-strimzi-topics-and-brokers-as-code).
 
 ### When NOT to use it
 
-**By default, don't run your system-of-record databases on AKS.** Use the managed services: Azure Database for PostgreSQL flexible server, Azure SQL Database, Azure SQL Managed Instance or Cosmos DB. Without any YAML from you, they give you:
+**By default, don't run your system-of-record databases on AKS.** Use the managed services. These are Azure Database for PostgreSQL flexible server, Azure SQL Database, Azure SQL Managed Instance or Cosmos DB. Without any YAML from you, they give you:
 
 - zone-redundant high availability (a copy in another zone) with managed failover;
 - automatic backups with point-in-time restore, and options for backups in another region;
@@ -1039,7 +1039,7 @@ That is a product, not a pod. The Databases in Depth track explains what the dat
 
 It is covered in [Chapter 6 · PostgreSQL index types, partitioning and connection pooling](#db-postgres-scale). Moving a database from the cluster to a managed one without downtime is covered in [Chapter 10 · Zero-downtime cross-engine and cloud migrations](#db-cloud-migrations).
 
-**Don't run a message broker on AKS when Service Bus is enough.** CloudCart had RabbitMQ because a contractor knew it, not because anything needed it. What `order-worker` really needed was a queue that keeps messages safely, with retries, dead-lettering (a place for messages that keep failing), sessions to keep each customer's messages in order, and delayed delivery.
+**Don't run a message broker on AKS when Service Bus is enough.** CloudCart had RabbitMQ because a contractor knew it, not because anything needed it. What `order-worker` really needed was a queue that keeps messages safely. It needed retries and dead-lettering (a place for messages that keep failing). It needed sessions to keep each customer's messages in order, and delayed delivery.
 
 Service Bus does all of this as a managed service, and CloudCart already used it for the `orders` queue.
 
@@ -1054,7 +1054,7 @@ Service Bus does all of this as a managed service, and CloudCart already used it
 | Flexible routing, AMQP 0-9-1 ecosystem, plugins | strong | topics and filters cover most cases |
 | Cost model | nodes, disks and your time | by tier and usage |
 
-RabbitMQ is still a good choice when you need its routing rules, you already have AMQP 0-9-1 systems (AMQP is a message protocol), you need the same thing in your own datacentre, or you need a plugin.
+RabbitMQ is still a good choice in some cases. You may need its routing rules, or already have AMQP 0-9-1 systems (AMQP is a message protocol). You may need the same thing in your own datacentre, or need a plugin.
 
 If you choose it, set it up properly: quorum queues (copied queues), saving to disk, three copies spread across zones, a PDB and the RabbitMQ Cluster Operator. CloudCart moved the "points earned" and "shipping email" flows to two new Service Bus queues in two sprints, then deleted the RabbitMQ StatefulSet.
 
@@ -1122,7 +1122,7 @@ These are the bad habits, in one list:
 
 Container Apps does not want your app to keep data. This section shows what it offers instead.
 
-Azure Container Apps has a clear view on data: **it does not want your app to keep any.** It has no StatefulSets, no lasting block disks for each copy and no volume claims. It offers this:
+Azure Container Apps has a clear view on data: **it does not want your app to keep any.** It has no StatefulSets and no volume claims. It has no lasting block disks for each copy. It offers this:
 
 **The everyday analogy:** a serviced apartment. You get a wardrobe for the week and a shared laundry, but you can't install your own water heater.
 
@@ -1352,7 +1352,7 @@ Notes on these choices:
 - **ZRS plus one copy per zone** gives two layers of safety. The application survives the loss of a zone because copies are spread. A stuck copy can move zones because its disk is not tied to one.
 - **The readiness probe checks that the node is in the cluster**, so the next drain step waits until the node has joined again. Liveness checks only the local process, as Chapter 3 taught.
 - **`fsGroupChangePolicy: OnRootMismatch`** stops Kubernetes from changing the group of every file on a 512 GiB volume at every start, which can add minutes to a pod move.
-- **OpenSearch's own vm settings** (such as `vm.max_map_count`) are set on the node by the platform team, not by a privileged init container (a start-up helper with high rights) in every pod. Chapter 8 explains why privileged init containers are a security problem.
+- **OpenSearch's own vm settings** (such as `vm.max_map_count`) are set on the node by the platform team. They are not set by a privileged init container in every pod. (That is a start-up helper with high rights.) Chapter 8 explains why privileged init containers are a security problem.
 
 ### 3. Snapshots and a restore
 
@@ -1544,9 +1544,9 @@ flowchart LR
 
 Three short stories cover forgotten disks, a zone problem and a template that would not change.
 
-> **War story:** *The disks that outlived the project.* Some months after a retailer switched to `Retain`, a finance review found about 140 unused Premium disks in a node resource group. They came from test environments that had been deleted with `kubectl delete namespace`. `Retain` had done its job: nothing was lost. Nobody had done the other half of the job: nothing was cleaned up. The bill was a few thousand pounds a month (illustrative). **Lesson:** `Retain` and a check for unused disks are one control, not two. Tag disks with the namespace and claim (the CSI driver can add tags through StorageClass settings; check the docs). Report unused disks weekly, and delete them after an agreed waiting time.
+> **War story:** *The disks that outlived the project.* A retailer switched to `Retain`. Some months later, a finance review found about 140 unused Premium disks in a node resource group. They came from test environments that had been deleted with `kubectl delete namespace`. `Retain` had done its job: nothing was lost. Nobody had done the other half of the job: nothing was cleaned up. The bill was a few thousand pounds a month (illustrative). **Lesson:** `Retain` and a check for unused disks are one control, not two. Tag disks with the namespace and claim. (The CSI driver can add tags through StorageClass settings; check the docs.) Report unused disks weekly, and delete them after an agreed waiting time.
 
-> **War story:** *The zone outage that wasn't an outage, then was.* A team ran their own database as a StatefulSet with one copy on an LRS disk in zone 1. During a problem in that zone, the node became unreachable. The pod stayed in `Terminating`, and the StatefulSet rightly refused to start a second copy. Even after a force delete, the new pod could not be placed anywhere else, because the disk was in the failed zone. The database was down as long as the zone was. **Lesson:** one copy on a zone-bound disk is only as available as that zone, whatever the cluster's SLA (uptime promise) says. Use copies spread across zones, a ZRS disk, or a managed service with zone-redundant HA.
+> **War story:** *The zone outage that wasn't an outage, then was.* A team ran their own database as a StatefulSet with one copy on an LRS disk in zone 1. During a problem in that zone, the node became unreachable. The pod stayed in `Terminating`, and the StatefulSet rightly refused to start a second copy. The team did a force delete. Even then, the new pod could not be placed anywhere else, because the disk was in the failed zone. The database was down as long as the zone was. **Lesson:** one copy on a zone-bound disk is only as available as that zone. This is true whatever the cluster's SLA (uptime promise) says. Use copies spread across zones, a ZRS disk, or a managed service with zone-redundant HA.
 
 > **War story:** *The template that wouldn't change.* A team needed bigger, faster disks for a StatefulSet and edited `volumeClaimTemplates` in the Helm values. The upgrade failed: `spec: Forbidden: updates to statefulset spec for fields other than ... are forbidden`. A colleague "fixed" it by deleting the StatefulSet and installing it again. The chart was set to delete PVCs with the set, so the claims were deleted too. **Lesson:** to resize existing claims, edit each PVC (with `allowVolumeExpansion`). To change the template, use `kubectl delete statefulset --cascade=orphan` and then create it again, so pods and claims are not touched. Practise on a copy first.
 
@@ -1560,7 +1560,7 @@ The pod's PersistentVolume is an LRS Azure Disk. It lives in one zone, and the P
 
 I would confirm with `kubectl describe pod` and the PV's node affinity. Then I would add capacity in that zone (scale that zone's pool, or let the autoscaler or NAP add a node there). I would never delete the claim to unstick it, because the default `Delete` reclaim policy then deletes the disk.
 
-For the longer term: ZRS disks so the pod is not tied to a zone, spare capacity or one pool per zone, copies spread across zones, and a PDB. There is more on this in [Interview bank · Tier 2, CNI, Gateway API, Workload ID, KEDA and GitOps](#k8s-interview-tier2).
+For the longer term: use ZRS disks so the pod is not tied to a zone. Keep spare capacity or one pool per zone. Spread copies across zones, and add a PDB. There is more on this in [Interview bank · Tier 2, CNI, Gateway API, Workload ID, KEDA and GitOps](#k8s-interview-tier2).
 
 **Q2. What does `volumeBindingMode: WaitForFirstConsumer` do, and why does it matter on Azure?**
 
@@ -1572,11 +1572,11 @@ With `Immediate`, the disk is created first, maybe in a zone where the pod can't
 
 Usually not for a system of record. Azure Database for PostgreSQL flexible server gives zone-redundant HA, automatic backups with point-in-time restore, patching and Entra sign-in as a service. On AKS you own the operator, backups, restore practice, upgrades, zone-aware placement and the 3 a.m. expert knowledge.
 
-I would think about AKS when there is a firm need that the managed service can't meet, and the team has run PostgreSQL before with an operator such as CloudNativePG. Whatever we choose, it never goes on Azure Files, because every `fsync` becomes a network round trip.
+I would think about AKS when there is a firm need that the managed service can't meet. The team must also have run PostgreSQL before with an operator such as CloudNativePG. Whatever we choose, it never goes on Azure Files, because every `fsync` becomes a network round trip.
 
 **Q4. What's the difference between a StatefulSet and a Deployment with a PVC?**
 
-A Deployment's copies share one claim (this works only with ReadWriteMany storage), or you need one Deployment per volume. A StatefulSet gives each copy a fixed name, a fixed DNS entry through a headless Service, its own claim from `volumeClaimTemplates`, ordered rollout and a promise of at most one pod per identity.
+A Deployment's copies share one claim (this works only with ReadWriteMany storage), or you need one Deployment per volume. A StatefulSet gives each copy a fixed name and a fixed DNS entry through a headless Service. It gives each copy its own claim from `volumeClaimTemplates`. It also gives ordered rollout and a promise of at most one pod per identity.
 
 Neither one copies data between pods or backs it up. That is the application's job, plus snapshots or Azure Backup for AKS. Tier 1 covers the basics in [Interview bank · Tier 1, containers, pods, services, probes and resources](#k8s-interview-tier1).
 
@@ -1630,7 +1630,7 @@ Application (database) backups with point-in-time restore. A disk snapshot only 
 2. **Built-in classes delete the disk with the claim.** Use platform-owned classes with `Retain` for important data, change existing PVs, and clean up unused disks.
 3. **LRS disks tie pods to a zone.** Plan space in each zone, use `WaitForFirstConsumer`, spread copies, and use ZRS where a pod must be able to move.
 4. **Block storage for commits, file storage for sharing.** Azure Disks (and Premium SSD v2 for IOPS) for databases and logs. Azure Files for shared content.
-5. **A snapshot is not a backup until it is stored elsewhere and you have restored one.** Use Azure Backup for AKS for namespaces and volumes, and application backups for point-in-time recovery.
+5. **A snapshot is not a backup until it is stored elsewhere and you have restored one.** Use Azure Backup for AKS for namespaces and volumes. Use application backups for point-in-time recovery.
 6. **The best stateful workload is often a managed service.** Move databases to Azure Database for PostgreSQL or Azure SQL, and queues to Service Bus. Use AKS only for the few things that really need to be there.
 7. **Never delete a PVC to unstick a pod.**
 

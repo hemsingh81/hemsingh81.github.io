@@ -223,7 +223,7 @@ They arrive ready to cook. If that company cuts the carrots wrong, you cannot un
 
 For about twenty years, company data worked this way, for good reasons:
 
-- **Warehouse compute was the rarest and most expensive thing.** Data warehouse appliances (Teradata, Netezza, Exadata and SQL Server Parallel Data Warehouse) put storage and compute in one expensive box. It was sized for the busiest time. Every bit of processing used to clean data could not be used to answer questions.
+- **Warehouse compute was the rarest and most expensive thing.** Data warehouse appliances put storage and compute in one expensive box. Examples are Teradata, Netezza, Exadata and SQL Server Parallel Data Warehouse. The box was sized for the busiest time. Every bit of processing used to clean data could not be used to answer questions.
 - **So the changes moved to a separate ETL server.** SSIS, Informatica PowerCenter and IBM DataStage ran on their own machines. They read from the sources, changed rows in memory and wrote only finished, clean data into the warehouse.
 - **Raw data was thrown away** after that. Storing it in the appliance cost as much as storing finished data, and nobody had money for both.
 - **The schema was fixed when writing.** A table with exact column types had to exist before any row could be saved.
@@ -546,7 +546,7 @@ If finance and e-commerce need different measures, give them different names.
 
 Gold is built for people and programs that ask questions. Its rules:
 
-1. **Shape it for the readers.** Usually this is a **Kimball star schema**: fact tables (things that happened) with a stated level of detail, joined to dimension tables (lookup details). Sometimes it is one wide, flat table for ML inputs or AI search.
+1. **Shape it for the readers.** Usually this is a **Kimball star schema**. Fact tables (things that happened) have a stated level of detail. They are joined to dimension tables (lookup details). Sometimes it is one wide, flat table for ML inputs or AI search.
 2. **One definition for each measure.** "Net revenue" is defined once, in code, with an owner. At OmniRetail, finance's definition wins, and Shubhangi's dashboard changes to match it. (Chapter 6 adds a semantic layer, a shared place for definitions, so every tool uses the same one.)
 3. **Totals are calculated, never edited.** `agg_daily_sales` is rebuilt from `fact_sales`. Nobody types a correction into a gold table.
 4. **Can be rebuilt.** You can drop any gold table and rebuild it from silver. If you cannot, it holds data that should be in silver.
@@ -938,7 +938,7 @@ A batch may hold two versions of the same order line. Then remove the older one 
 - Plain Spark tables have dynamic partition overwrite (`spark.sql.sources.partitionOverwriteMode=dynamic`). It replaces only the partitions that are in the DataFrame. It is less exact and more risky: a partition missing from today's DataFrame stays as it was, without any warning.
 - Delta 4.3 added `replaceOn` and `replaceUsing` DataFrame options to replace rows by key columns (shape only, check the current docs before using them).
 
-**3. Watermark tables.** *"Where did I get to?"* A watermark is a bookmark. It is the highest value of an ordering column (a modified time, a CDC sequence number, a file arrival time) that has been **saved successfully** in the next layer.
+**3. Watermark tables.** *"Where did I get to?"* A watermark is a bookmark. It is the highest value of an ordering column that has been **saved successfully** in the next layer. Examples of such a column are a modified time, a CDC sequence number or a file arrival time.
 
 OmniRetail keeps them in `etl.watermarks` in Azure SQL. The rule that makes them safe: **read the watermark at the start, write the new one only after the target save succeeds**. If the job fails in between, the next run reads the same range again, and the idempotent write handles the overlap.
 
@@ -1620,7 +1620,7 @@ These short stories show how real pipelines fail. Each one ends with a lesson.
 
 > **War story:** *The keys that changed overnight.* A team fixed a bug and rebuilt their customer dimension from nothing. It used an identity (auto-number) column for the surrogate key, so every customer got a new number. The fact table still had the old numbers. For two days, every sale joined to the wrong customer, and reports by customer group were nonsense. **Lesson:** surrogate keys must always come out the same (a hash of the business key and `valid_from`), or must never be created again. If you cannot rebuild a table without breaking its users, it cannot really be rebuilt.
 
-> **War story:** *The streaming job that was read once a day.* A team moved a daily finance report to "real-time", with an always-on cluster and a 10-second trigger. Finance read the report once, at 08:00. Eight months later a cost review found that the cluster had cost more than all the team's other jobs together. Changing to `availableNow` on a nightly schedule changed one line of code. **Lesson:** the trigger is a cost decision. Choose it from how often someone acts on the answer, not from what sounds modern.
+> **War story:** *The streaming job that was read once a day.* A team moved a daily finance report to "real-time", with an always-on cluster and a 10-second trigger. Finance read the report once, at 08:00. Eight months later there was a cost review. It found that the cluster had cost more than all the team's other jobs together. Changing to `availableNow` on a nightly schedule changed one line of code. **Lesson:** the trigger is a cost decision. Choose it from how often someone acts on the answer, not from what sounds modern.
 
 ## Interview corner
 
@@ -1726,7 +1726,7 @@ EtLT: replace it with a token while moving, save everything else raw, and record
 
 1. **Load raw, change inside.** The value of ELT is replay. Keep bronze, and you can always rebuild history.
 2. **Batch, micro-batch and streaming are triggers.** Write code once that processes only new data with checkpoints. Choose `availableNow`, `processingTime` or real-time mode by how fresh the data must be and by cost.
-3. **Medallion is a set of rules, not folders.** Bronze is never changed and has metadata; silver is typed, without copies and with history; gold is shaped, defined once and can be rebuilt.
+3. **Medallion is a set of rules, not folders.** Bronze is never changed and has metadata. Silver is typed, without copies and with history. Gold is shaped, defined once and can be rebuilt.
 4. **Decide the grain first.** Then facts, dimensions and SCD types follow. SCD2 with surrogate keys that always come out the same keeps history true.
 5. **Every load must be safe to run twice.** `MERGE` on fixed keys, `replaceWhere` for each slice, watermarks after the save, run IDs on every row.
 6. **Assume at-least-once everywhere.** Effectively-once is at-least-once delivery plus idempotent writes, and you can prove it with a rerun test.

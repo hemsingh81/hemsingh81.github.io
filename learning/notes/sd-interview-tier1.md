@@ -1408,6 +1408,10 @@ So it needs a cluster of cache servers, not one. Then improve it: cache full fee
 - Eric Brewer, "CAP twelve years later: how the 'rules' have changed" (IEEE Computer, 2012); Daniel Abadi, "Consistency Tradeoffs in Modern Distributed Database System Design" (PACELC, 2012).
 - Michael Mitzenmacher, "The Power of Two Choices in Randomized Load Balancing".
 - IETF RFC 9111 (HTTP caching) and RFC 9000 (QUIC); MDN Web Docs on Cache-Control, Server-Sent Events and WebSockets.
-- Microsoft Learn: Azure Front Door caching; Azure DNS alias records; Azure Load Balancer distribution modes; Application Gateway overview; API Management rate-limit policies; Azure Web PubSub; Cosmos DB consistency levels and indexing policies; Azure SQL Query Store and automatic tuning; ASP.NET Core rate limiting middleware and Data Protection.
+- Microsoft Learn:
+  Azure Front Door caching; Azure DNS alias records; Azure Load Balancer distribution modes;
+  Application Gateway overview; API Management rate-limit policies; Azure Web PubSub;
+  Cosmos DB consistency levels and indexing policies; Azure SQL Query Store and automatic tuning;
+  ASP.NET Core rate limiting middleware and Data Protection.
 
 **Next:** [Interview bank · Tier 2, scaling and distributed edge cases](#sd-interview-tier2) (Q19–Q40).

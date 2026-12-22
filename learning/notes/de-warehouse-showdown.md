@@ -45,7 +45,7 @@ In 2026 you do not have to pick only one. Several engines can read one copy of t
 - Snowflake's **catalog-linked databases** and **Horizon** Iceberg REST catalog;
 - Fabric **mirroring** (a live copy) and **shortcuts** (links to data elsewhere).
 
-> 🔗 **Deep dive:** how Delta tables, liquid clustering and UniForm work is in [Chapter 5](#de-delta-streaming). How FinOps (cloud cost management) is run, with showback (showing teams their cost), chargeback (charging them) and cost per unit, is in [Showback vs chargeback, and the chargeback wars](#ea-finops/h-showback-vs-chargeback-and-the-chargeback-wars) in the Enterprise Architecture track. This chapter applies it to warehouse compute only.
+> 🔗 **Deep dive:** For how Delta tables, liquid clustering and UniForm work, see [Chapter 5](#de-delta-streaming). FinOps is cloud cost management. It uses showback (showing teams their cost), chargeback (charging them) and cost per unit. See [Showback vs chargeback, and the chargeback wars](#ea-finops/h-showback-vs-chargeback-and-the-chargeback-wars) in the Enterprise Architecture track. This chapter applies it to warehouse compute only.
 
 ## Words you need
 
@@ -82,7 +82,7 @@ It is not the plan. OmniRetail ended up with three platforms by accident:
 
 - **Azure Databricks**, the lakehouse (lake plus warehouse) that the data engineering team built in months 2 to 4.
 - **Snowflake on Azure**, which came with a UK online shop that OmniRetail bought two years ago. The UK finance team runs its month-end close (final accounts) on it and likes it very much.
-- **Microsoft Fabric**, bought as an F64 capacity, so Shubhangi Nerurkar's reporting (BI) team could publish Power BI reports to the whole company without a licence for each user.
+- **Microsoft Fabric**, bought as an F64 capacity. With it, Shubhangi Nerurkar's reporting (BI) team could publish Power BI reports to the whole company without a licence for each user.
 
 ### 09:30: three platforms, three bills, one meeting
 
@@ -184,7 +184,7 @@ Everyone has a view:
 - The UK finance team does not want to rebuild a close process that works.
 - Umesh Bendre, the DBA (database administrator), just wants nobody to query his production Azure SQL database ever again.
 
-Your job for the rest of month 5 is to understand how each platform really works, measure them on OmniRetail's own queries, and make a decision that still looks right when the next bill arrives.
+You have a job for the rest of month 5. Understand how each platform really works. Measure them on OmniRetail's own queries. Then make a decision that still looks right when the next bill arrives.
 
 ## Under the hood
 
@@ -262,16 +262,16 @@ Shared-data wins on every row except the one that hurt OmniRetail: "suspends its
 
 **Edge cases and exceptions:**
 
-- **Writers still have to coordinate.** Two warehouses changing data (DML) in the same table are put in order by the transaction manager, so they can wait or clash. Give each table one loading pipeline.
+- **Writers still have to coordinate.** Two warehouses may change data (DML) in the same table. The transaction manager puts them in order, so they can wait or clash. Give each table one loading pipeline.
 - **Single-row lookups.** A warehouse is built to read large amounts, not to fetch one customer row in 5 milliseconds a thousand times a second. That is a job for an OLTP (transaction) database or a cache, not a bigger warehouse.
 
 Databricks SQL warehouses and the Fabric Warehouse also keep storage and compute apart. Data sits in ADLS or OneLake as Delta, and compute clusters come and go. The rest of this section starts with Snowflake. Its design shows the idea most clearly, and most readers compare with it.
 
 ### Snowflake's three layers
 
-> **Watch out!** This track has checked facts about Snowflake only for these: its availability on Azure, Iceberg tables, Open Catalog and Horizon, catalog-linked databases, Dynamic Tables release dates and Snowpipe Streaming. Everything else about Snowflake below follows Snowflake's public documentation as it is usually described. This includes micro-partition sizes, Time Travel limits, warehouse sizes, scaling rules and edition requirements. It has **not been checked again for this chapter. Check the current Snowflake docs** before you quote any of it.
+> **Watch out!** This track has checked only some facts about Snowflake. These are its availability on Azure, Iceberg tables, Open Catalog and Horizon, catalog-linked databases, Dynamic Tables release dates and Snowpipe Streaming. Everything else about Snowflake below follows Snowflake's public documentation as it is usually described. This includes micro-partition sizes, Time Travel limits, warehouse sizes, scaling rules and edition requirements. It has **not been checked again for this chapter. Check the current Snowflake docs** before you quote any of it.
 
-**In plain English:** Snowflake splits the work into three parts that grow separately: somewhere to keep the data, computers that read it, and an always-on brain that knows where everything is and who may see it.
+**In plain English:** Snowflake splits the work into three parts that grow separately. One keeps the data. One is the computers that read it. The third is an always-on brain that knows where everything is and who may see it.
 
 **The everyday example:** a large hotel.
 
@@ -387,7 +387,7 @@ Natural load order gives good pruning on the date you load by. For other columns
 Three things to know:
 
 - **It costs compute.** Automatic clustering runs on compute that Snowflake manages, and is billed separately. On a table that changes all the time it can keep clustering all the time. Measure before and after.
-- **It suits large tables only.** Snowflake's advice is that clustering keys matter for tables of several terabytes where queries filter on columns that do not follow load order. Small tables prune well enough already.
+- **It suits large tables only.** Snowflake advises clustering keys for tables of several terabytes. This is when queries filter on columns that do not follow load order. Small tables prune well enough already.
 - **Measure clustering quality** with `SYSTEM$CLUSTERING_INFORMATION`. It reports the average **clustering depth**: how many micro-partitions overlap for one value. Lower is better.
 
 **Worked example.** Store managers run "my store, last month" reports on `fact_sales`. The table is loaded by date, so every block holds all 340 stores. A one-store, one-month query can skip by date but not by store: about 2,000 blocks for a month.
@@ -399,12 +399,12 @@ With `CLUSTER BY (order_date, store_id)`, blocks inside each month hold only a b
 3. After: depth about 6. The report reads a couple of hundred.
 4. Compare the query credits you save with the clustering credits you spend. (Snowflake reports them in an account usage view for automatic clustering; check the docs.) Keep the key only if the first number is bigger.
 
-> **Limit check:** clustering is worth it only when three things are true together: the table is large, queries filter on the key, and the table does not change so fast that clustering never catches up. If one is missing, you are paying a librarian to tidy shelves that nobody visits.
+> **Limit check:** clustering is worth it only when three things are true together. The table is large, queries filter on the key, and the table does not change so fast that clustering never catches up. If one is missing, you are paying a librarian to tidy shelves that nobody visits.
 
 **Edge cases and exceptions:**
 
 - **Very many different values.** Clustering on `order_ts` to the millisecond, or on `order_id`, costs a lot to keep up for little gain. Cluster on an expression such as `TO_DATE(order_ts)` instead. Filters on `order_ts` still skip blocks, because its ranges become narrow too.
-- **Key order.** Snowflake's advice is to order keys with several columns from fewer different values to more (check the current docs): date before store, not the other way round.
+- **Key order.** For keys with several columns, Snowflake advises ordering from fewer different values to more (check the current docs). So put date before store, not the other way round.
 - **Big backfills.** Loading three years of history again can cause a large burst of clustering. Snowflake lets you pause and restart clustering per table. Do the backfill in key order and restart afterwards.
 
 Compare this with Databricks. **Liquid clustering** with `CLUSTER BY AUTO` does the same job on Delta and Iceberg tables. It picks keys from the query history, and predictive optimization keeps it up.
@@ -546,13 +546,13 @@ That is 120 times fewer events, notifications and file opens, with the same 15-m
 
 If not, they bake the whole shelf again (full refresh). If they promise "never more than a minute old", the oven never cools.
 
-A **dynamic table** is a table defined by a query plus a **target lag** (how far behind it may be): "keep `daily_store_sales` no more than 15 minutes behind its sources". Snowflake works out which dynamic tables depend on each other.
+A **dynamic table** is a table defined by a query plus a **target lag** (how far behind it may be). For example: "keep `daily_store_sales` no more than 15 minutes behind its sources". Snowflake works out which dynamic tables depend on each other.
 
 It schedules refreshes on the warehouse you name. It refreshes only the changes when the query allows, or everything when it does not.
 
 Dynamic tables became GA on 2024-04-29. In 2026 Snowflake added GA features, including **adaptive refresh mode** (2026-07-30) and **custom incremental** dynamic tables (2026-07-27).
 
-They do the same job as Databricks **materialized views and streaming tables** in Lakeflow pipelines, and Fabric **materialized lake views**: you declare the result and how fresh it must be, and the engine handles refreshing.
+They do the same job as Databricks **materialized views and streaming tables** in Lakeflow pipelines, and Fabric **materialized lake views**. You declare the result and how fresh it must be, and the engine handles refreshing.
 
 The cost trap is the same too. A query that cannot refresh only the changes computes everything again at every interval. A 1-minute target lag on a full-refresh dynamic table over a large fact table is a warehouse that never suspends.
 
@@ -575,7 +575,7 @@ At a 1-minute lag the gaps are shorter than the auto-suspend time, and the wareh
 
 ### Warehouse sizing, auto-suspend and multi-cluster policies
 
-**In plain English:** three settings decide what a warehouse costs: how big it is, how many copies of it may run at once, and how quickly it switches off when idle.
+**In plain English:** three settings decide what a warehouse costs. These are how big it is, how many copies of it may run at once, and how quickly it switches off when idle.
 
 **The everyday example:** size is the size of the bus. Multi-cluster is the number of buses. Auto-suspend is parking the bus when there is nobody to carry.
 
@@ -690,7 +690,7 @@ It could never have made 18 TB cheap. (How Photon fits into Spark's work is cove
 **Edge cases and exceptions:**
 
 - **Waiting, not slowness.** If query history shows long waiting times, raise the maximum number of clusters. Do not make the size bigger.
-- **Queries that run away.** A warehouse-level statement timeout (GA 2026-11-20) stops an accidental cross join (every row with every row) at, say, 30 minutes (illustrative), not when the bill arrives.
+- **Queries that run away.** Use a warehouse-level statement timeout (GA 2026-11-20). It stops an accidental cross join (every row with every row) at, say, 30 minutes (illustrative), not when the bill arrives.
 - **Partly Photon.** The query profile shows which steps ran in Photon. A step without Photon in the middle of a busy query is the place to look.
 
 This is how a dashboard query really runs on a serverless SQL warehouse, step by step:
@@ -733,7 +733,7 @@ The month 5 UK analyst turned auto-suspend off because "the first query of the m
 
 Why did the result cache not save the dashboard that ran 30 times a day? Because gold is refreshed every hour. So most refreshes saw changed data and had to run again. Result caches help repeated questions over unchanged data. Pruning helps everything else.
 
-> **Limit check:** any change to the table, a different fixed value in the `WHERE` clause, or a function that changes its answer each time makes a new query. Data caches help only while the warehouse is on, which is exactly the time you are paying for.
+> **Limit check:** some things make a new query. These are any change to the table, a different fixed value in the `WHERE` clause, or a function that changes its answer each time. Data caches help only while the warehouse is on. That is exactly the time you are paying for.
 
 **Edge cases and exceptions:**
 
@@ -758,7 +758,7 @@ The largest part of month 5 was not a warehouse at all. It was **all-purpose clu
 | Sharing | Many users and notebooks | One job run |
 | Pricing | Usually priced above jobs compute; check your price list | The production default |
 
-The fix was simple: every Lakeflow job gets a **job cluster** or **serverless jobs compute**, and a **cluster policy** stops anyone attaching a scheduled job to an all-purpose cluster. Chapter 4 covered sizing and tuning that compute. This chapter only says "use the right kind".
+The fix was simple. Every Lakeflow job gets a **job cluster** or **serverless jobs compute**. A **cluster policy** stops anyone attaching a scheduled job to an all-purpose cluster. Chapter 4 covered sizing and tuning that compute. This chapter only says "use the right kind".
 
 **Worked example.** A 20-minute nightly job runs on an all-purpose cluster that stops after 2 idle hours. You are billed for 20 minutes of work plus up to 120 minutes of idling, at the higher rate.
 
@@ -865,9 +865,9 @@ stateDiagram-v2
 A few more facts from Microsoft Learn:
 
 - Real-Time Intelligence skips the 20-second delay stage. Eventstreams get fewer CUs and are not rejected.
-- To end throttling sooner you can **scale up** the SKU (buy a bigger size), or **pause and resume** the capacity (which bills the built-up debt at once), or turn on **capacity overage**, billed at a higher rate. The error that users see is `CapacityLimitExceeded`.
+- You have three ways to end throttling sooner. You can **scale up** the SKU (buy a bigger size). You can **pause and resume** the capacity, which bills the built-up debt at once. Or you can turn on **capacity overage**, billed at a higher rate. The error that users see is `CapacityLimitExceeded`.
 - **New in 2026:**
-  - **on-demand billing** (preview) charges for use by category (Data Warehouse, Data Factory, OneLake and others) on a mixed capacity of F2 or larger, with spend limits checked over a moving 24 hours;
+  - **on-demand billing** (preview) charges for use by category (Data Warehouse, Data Factory, OneLake and others). It works on a mixed capacity of F2 or larger. Spend limits are checked over a moving 24 hours;
   - an **F0** capacity with nothing reserved bills everything on demand;
   - on-demand use is not smoothed;
   - with on-demand (autoscale) billing for Spark, bursting and smoothing do not apply to Spark.
@@ -1032,7 +1032,7 @@ Which catalog for what:
 | **Apache Polaris** | Iceberg tables | Self-run Iceberg REST that is tied to no vendor | You run it |
 | **OneLake catalog** | Fabric items | Finding data and governance inside Fabric; takes over from Purview's governance | Iceberg write and catalog federation (linking catalogs) reported as preview; check the current docs |
 
-> **Interview tip:** when asked "Databricks or Snowflake?", the 2026 answer starts with "for which tables, and who writes them?" Open table formats changed a fight between platforms into a question: **which catalog owns which table**, and which engines read it.
+> **Interview tip:** you are asked "Databricks or Snowflake?". The 2026 answer starts with "for which tables, and who writes them?" Open table formats changed a fight between platforms into a question: **which catalog owns which table**, and which engines read it.
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -1040,8 +1040,8 @@ This section helps you decide which platform suits which job, and which limits t
 
 ### When to use it
 
-- **Snowflake** when a team wants a fully managed SQL warehouse that needs almost no tuning, keeps each warehouse's work well apart, offers zero-copy clones for test data, and suits users who work in SQL first. OmniRetail's UK finance close is a perfect example.
-- **Databricks SQL** when the data is already Delta or Iceberg in Unity Catalog, engineering and reporting share one governance model, and you want reports on the same tables that the pipelines write, with no copy.
+- **Snowflake** when a team wants a fully managed SQL warehouse that needs almost no tuning. It keeps each warehouse's work well apart and offers zero-copy clones for test data. It suits users who work in SQL first. OmniRetail's UK finance close is a perfect example.
+- **Databricks SQL** when the data is already Delta or Iceberg in Unity Catalog. Engineering and reporting share one governance model. You also want reports on the same tables that the pipelines write, with no copy.
 - **Fabric Warehouse** when the team works in T-SQL and Power BI, needs transactions across tables in marts, and gains from one capacity for reporting, pipelines and storage.
 - **Several together** when each serves a clear, stable group of users and they share data through Iceberg and catalogs, not copies.
 
@@ -1107,12 +1107,12 @@ quadrantChart
 **The decision record.**
 
 - Databricks owns loading, engineering and every gold table in Unity Catalog, written once as Delta with UniForm.
-- Fabric owns company-wide reporting. A mirrored Azure Databricks catalog feeds a Fabric Warehouse of T-SQL marts and Power BI in Direct Lake, on an F64 used only for reporting, with engineering loads moved off it.
+- Fabric owns company-wide reporting. A mirrored Azure Databricks catalog feeds a Fabric Warehouse of T-SQL marts and Power BI in Direct Lake. It runs on an F64 used only for reporting, with engineering loads moved off it.
 - Snowflake keeps the UK finance close for at least 12 months. It reads gold through a catalog-linked database, not a nightly copy.
 - No new work goes to Snowflake. The decision is reviewed at month 17 against the cost of rebuilding the close.
 - Every compute resource has an owner tag and a budget.
 
-> **Mini-challenge:** at the month-17 review, Snowflake has released a feature that the UK close would love, and the UK team has lost the two people who built the close. Which way does this push the decision?
+> **Mini-challenge:** it is the month-17 review. Snowflake has released a feature that the UK close would love. The UK team has lost the two people who built the close. Which way does this push the decision?
 >
 > <details><summary>Answer</summary>
 >
@@ -1658,7 +1658,7 @@ Say no. Choose one owning catalog and one writer for each table. Everyone else r
 4. **Use the right kind of compute.** Jobs compute for jobs, SQL warehouses for SQL, all-purpose only for people.
 5. **Fabric capacity is a shared budget with a memory.** Background work is smoothed over 24 hours and can slow tomorrow's interactive users. Split capacities by kind of work.
 6. **Snowflake's clones, Time Travel, Snowpipe and dynamic tables are strong tools.** But check every Snowflake detail in the current docs.
-7. **Run platforms together through one copy and one owning catalog for each table**: UniForm or managed Iceberg in Unity Catalog, catalog-linked databases and Horizon in Snowflake, mirroring and shortcuts in Fabric.
+7. **Run platforms together through one copy and one owning catalog for each table.** Use UniForm or managed Iceberg in Unity Catalog. Use catalog-linked databases and Horizon in Snowflake. Use mirroring and shortcuts in Fabric.
 8. **Every compute resource needs an owner, a tag and a budget.** This would have caught month 5 in week 1.
 
 ## Next steps
@@ -1671,7 +1671,7 @@ Say no. Choose one owning catalog and one writer for each table. Everyone else r
 
 - Snowflake docs: [Key concepts and architecture](https://docs.snowflake.com/en/user-guide/intro-key-concepts), [Micro-partitions and data clustering](https://docs.snowflake.com/en/user-guide/tables-clustering-micropartitions), [Clustering keys](https://docs.snowflake.com/en/user-guide/tables-clustering-keys), [Cloning considerations](https://docs.snowflake.com/en/user-guide/object-clone) and [Time Travel](https://docs.snowflake.com/en/user-guide/data-time-travel)
 - Snowflake docs: [Warehouse considerations](https://docs.snowflake.com/en/user-guide/warehouses-considerations), [Multi-cluster warehouses](https://docs.snowflake.com/en/user-guide/warehouses-multicluster), [Resource monitors](https://docs.snowflake.com/en/user-guide/resource-monitors), [Automating Snowpipe for Azure Blob Storage](https://docs.snowflake.com/en/user-guide/data-load-snowpipe-auto-azure) and [Dynamic tables](https://docs.snowflake.com/en/user-guide/dynamic-tables-about)
-- Snowflake release notes: [Iceberg tables GA](https://docs.snowflake.com/en/release-notes/2024/other/2024-06-10-iceberg-tables), [Iceberg v3 GA](https://docs.snowflake.com/en/release-notes/2026/other/2026-05-07-iceberg-v3-ga), [Catalog-linked databases and external writes GA](https://docs.snowflake.com/en/release-notes/2025/other/2025-10-17-iceberg-external-writes-cld-ga), [Horizon Iceberg REST for externally managed tables GA](https://docs.snowflake.com/en/release-notes/2026/other/2026-10-29-externally-managed-iceberg-tables-horizon-irc-ga), [Snowpipe Streaming on Azure GA](https://docs.snowflake.com/en/release-notes/2025/other/2025-11-05-snowpipe-streaming-azure-ga) and [Open Catalog overview](https://docs.snowflake.com/en/user-guide/opencatalog/overview)
+- Snowflake release notes: [Iceberg tables GA](https://docs.snowflake.com/en/release-notes/2024/other/2024-06-10-iceberg-tables). [Iceberg v3 GA](https://docs.snowflake.com/en/release-notes/2026/other/2026-05-07-iceberg-v3-ga). [Catalog-linked databases and external writes GA](https://docs.snowflake.com/en/release-notes/2025/other/2025-10-17-iceberg-external-writes-cld-ga). [Horizon Iceberg REST for externally managed tables GA](https://docs.snowflake.com/en/release-notes/2026/other/2026-10-29-externally-managed-iceberg-tables-horizon-irc-ga). [Snowpipe Streaming on Azure GA](https://docs.snowflake.com/en/release-notes/2025/other/2025-11-05-snowpipe-streaming-azure-ga). [Open Catalog overview](https://docs.snowflake.com/en/user-guide/opencatalog/overview)
 - Apache Polaris: [graduation announcement](https://polaris.apache.org/blog/2026/02/19/apache-polaris-graduates-to-top-level-project/)
 - Microsoft Learn (Azure Databricks): [Photon](https://learn.microsoft.com/azure/databricks/compute/photon), [SQL warehouses](https://learn.microsoft.com/azure/databricks/compute/sql-warehouse/), [Compute policies](https://learn.microsoft.com/azure/databricks/admin/clusters/policies), [Billable usage system table](https://learn.microsoft.com/azure/databricks/admin/system-tables/billing) and [Liquid clustering](https://learn.microsoft.com/azure/databricks/tables/clustering)
 - Microsoft Learn: Azure Databricks release notes for [January](https://learn.microsoft.com/azure/databricks/release-notes/product/2026/january), [April](https://learn.microsoft.com/azure/databricks/release-notes/product/2026/april) and [May 2026](https://learn.microsoft.com/azure/databricks/release-notes/product/2026/may)

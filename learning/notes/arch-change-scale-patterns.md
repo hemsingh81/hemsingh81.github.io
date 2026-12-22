@@ -303,7 +303,7 @@ The backends (`payments-api` and `monolith-web`) are set up once in API Manageme
 
 When the canary looks healthy, you replace the `choose` block with one `set-backend-service` that points to `payments-api`. Rolling back is the same change in the other direction. In real use, make the canary "sticky" (for example, choose by a hash of the fan's id). Then one fan does not jump between old and new pages.
 
-> **Interview tip:** if someone asks "how would you migrate a monolith?", start with "I wouldn't rewrite it. I'd put a façade in front and strangle it route by route." Then say how you know you are done: traffic per route, a quiet period, and locking the old door before you switch it off.
+> **Interview tip:** if someone asks "how would you migrate a monolith?", start with "I wouldn't rewrite it. I'd put a façade in front and strangle it route by route." Then say how you know you are done. Show traffic per route and a quiet period, and lock the old door before you switch it off.
 
 ### Strangler fig: Real-World Use Case
 
@@ -657,7 +657,7 @@ The complaints that did arrive were about fairness, not failure: "I was in the q
 
 **In other industries:** most big ticket, sneaker-release and government booking sites use a virtual waiting room like this. Online shops use the same queue-and-workers design on Black Friday, so the warehouse system gets a steady flow instead of a wall.
 
-> **Mini-challenge:** Milind wants the waiting room on for every drop "to be safe", including the **Holi Colour Run**: 3,000 tickets, and about 2,000 fans spread over the first hour. Rajendra's safe rate is still 600 new booking sessions a minute. Yes or no, and what would you build instead of "always on"?
+> **Mini-challenge:** Milind wants the waiting room on for every drop "to be safe". This includes the **Holi Colour Run**, with 3,000 tickets and about 2,000 fans spread over the first hour. Rajendra's safe rate is still 600 new booking sessions a minute. Yes or no? What would you build instead of "always on"?
 
 <details><summary>Answer</summary>
 
@@ -805,7 +805,7 @@ Stamps: more copies of EVERYTHING
 
 Scaling out multiplies one part and keeps everything else shared. Stamping multiplies the whole set.
 
-**An example: "My tickets" across two stamps.** Ujwala has a ticket for the Riverside T20 final (UK stamp) and one for the European part of Monsoon Beats (West Europe stamp). This is what happens when she opens "My tickets".
+**An example: "My tickets" across two stamps.** Ujwala has a ticket for the Riverside T20 final (UK stamp). She also has one for the European part of Monsoon Beats (West Europe stamp). This is what happens when she opens "My tickets".
 
 1. `web-bff` in the UK stamp receives the request with her sign-in token.
 2. It asks the **event directory** which stamps hold orders for her fan id. The directory says `uks` and `weu`. It holds no order details, only that fact.
@@ -833,12 +833,12 @@ This is the "keep the cross-stamp parts few and read-only" rule in practice: one
 **Edge cases and exceptions:**
 
 - **Ids that do not say where they live.** A support agent with order number `104233` does not know which stamp to search. Put the stamp in the id (`weu-104233`). Then the agent's tools can send the question to the right place without a search.
-- **Regional limits and features.** A template that works in UK South can fail in another region, because of a vCPU quota (limit), a SKU (product size) not offered there, or a service not available yet. Check quotas and availability before you promise a date for a new stamp.
+- **Regional limits and features.** A template that works in UK South can fail in another region. The cause may be a vCPU quota (limit), a SKU (product size) not offered there, or a service not available yet. Check quotas and availability before you promise a date for a new stamp.
 - **Reports across stamps.** Finance wants total sales for both. Copying raw orders into one central database would break residency. Each stamp publishes **total, non-personal** numbers (sales by event and day), and only those are added together.
 
 #### How many stamps, and how big?
 
-A stamp has a **capacity**. You should know it as a number, not a feeling. MelaPass's capacity is set by the slowest part inside it: about 600 new booking sessions a minute, from Rajendra's load test, plus the sizes of its database and Service Bus namespace.
+A stamp has a **capacity**. You should know it as a number, not a feeling. The slowest part inside it sets MelaPass's capacity. It is about 600 new booking sessions a minute, from Rajendra's load test. The sizes of its database and Service Bus namespace also set it.
 
 That number tells you when you need a new stamp.
 
@@ -984,7 +984,7 @@ Payment and HR platforms that sell in several countries often run one stamp per 
 
 > **Boundary check:** stamps split customers. They do not split **one** customer's load. One huge drop still lands on one stamp, so the waiting room still protects it. Stamps also do not help if the limit is global (Front Door configuration, the shared sign-in tenant). And they are not disaster recovery, as the Aha box says.
 
-> **Mini-challenge:** a UK promoter announces a stadium show that may bring three times the crowd of Diwali on the Common. Ganesh suggests: "Put half the seats in the UK South stamp and half in West Europe, and split the fans between them." What goes wrong, and what would you do instead?
+> **Mini-challenge:** a UK promoter announces a stadium show that may bring three times the crowd of Diwali on the Common. Ganesh suggests: "Put half the seats in the UK South stamp and half in West Europe, and split the fans between them." What goes wrong? What would you do instead?
 
 <details><summary>Answer</summary>
 
@@ -1111,7 +1111,7 @@ At 600 a minute it was 30 minutes. Nothing else in the waiting room needs to cha
 
 Not a stamp. None of the reasons apply: no residency need and a lot of spare capacity. A stamp serves **different** customers, so it adds no safety for the current ones.
 
-If the worry is a regional outage, that is disaster recovery. Do zone redundancy first, then a tested multi-region failover plan with an RPO (how much data you may lose) and RTO (how fast you must recover) that the business has agreed.
+If the worry is a regional outage, that is disaster recovery. Do zone redundancy first. Then do a tested multi-region failover plan with an agreed RPO (how much data you may lose) and RTO (how fast you must recover). The business must agree them.
 
 Look at stamps again when a contract, a capacity limit or a blast-radius rule asks for it.
 
@@ -1129,7 +1129,7 @@ These links are optional. They go further into each pattern.
 - [Design Patterns: Geode, deployment stamps and active-active](#dp-geode-stamps): how stamps compare with geodes and multi-region active-active.
 - [System Design: Multi-region and disaster recovery](#sd-multi-region): RPO, RTO, failover and data residency in depth.
 - [Azure Services Field Guide: Azure Front Door, with WAF](#azs-networking/h-azure-front-door-with-waf): production settings for the global router.
-- In this track: [Chapter 6](#arch-gateway-bff) for API Management as the front door, [Chapter 7](#arch-resilience) for circuit breakers, [Chapter 8](#arch-data-workflow-patterns) for the booking saga that the waiting room feeds, and [the decision matrix](#arch-decision-matrix) to compare every pattern side by side.
+- In this track, see [Chapter 6](#arch-gateway-bff) for API Management as the front door and [Chapter 7](#arch-resilience) for circuit breakers. See [Chapter 8](#arch-data-workflow-patterns) for the booking saga that the waiting room feeds. Use [the decision matrix](#arch-decision-matrix) to compare every pattern side by side.
 
 ## Next steps
 

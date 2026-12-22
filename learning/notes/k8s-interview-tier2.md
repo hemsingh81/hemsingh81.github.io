@@ -152,7 +152,7 @@ Tonight: expose `catalog-api` through an **internal LoadBalancer Service** or th
 
 **Interviewer follow-up:** *Why might egress from Overlay pods suddenly fail to reach a partner API that allow-lists IPs?*
 
-**Answer:** Because in the end, outgoing pod traffic uses whatever public IP the **exit path** has: the cluster's outbound load balancer, a NAT Gateway or, at CloudCart, the hub **Azure Firewall**. The path may have changed: a new outbound type, more public IPs on a scaled-out firewall, or a new node pool with a different subnet and route.
+**Answer:** In the end, outgoing pod traffic uses whatever public IP the **exit path** has. This can be the cluster's outbound load balancer, a NAT Gateway or, at CloudCart, the hub **Azure Firewall**. The path may have changed. Examples are a new outbound type, or more public IPs on a scaled-out firewall. Another is a new node pool with a different subnet and route.
 
 Then the partner sees a new source IP. Fix the exit to a known set of public IPs on the firewall or NAT Gateway, and give the partner that list. Never give them node or pod IPs.
 
@@ -637,7 +637,7 @@ Migrate side by side, not in place:
 
 **Full answer:**
 
-**CloudCart's month-4 position:** there were 41 Ingress objects on the managed NGINX from the app routing add-on, with 23 different annotations (rewrites, timeouts, body size, CORS, a canary weight, and raw `configuration-snippet` on six Ingresses). Azure Front Door sat in front and sent traffic to the NGINX internal load balancer.
+**CloudCart's month-4 position:** there were 41 Ingress objects on the managed NGINX from the app routing add-on. They had 23 different annotations: rewrites, timeouts, body size, CORS, a canary weight, and raw `configuration-snippet` on six Ingresses. Azure Front Door sat in front and sent traffic to the NGINX internal load balancer.
 
 ```mermaid
 flowchart LR
@@ -695,7 +695,7 @@ Tonight, move that hostname's weight back to NGINX in Front Door (seconds, no de
 
 **Interviewer follow-up:** *The CTO asks why you can't just keep NGINX a few more months. What do you say?*
 
-**Answer:** Mahesh gets a clear statement of risk, not a lecture: "Our internet-facing proxy no longer gets security patches. The open-source project stopped in March, and AKS stopped on 30 November. Any new CVE stays open until we finish. The migration takes five weeks with no downtime, because we run both paths and move traffic at Front Door. Until then, we protect ourselves with the Front Door WAF in prevention mode and by blocking direct access to the NGINX load balancer." He can decide with this, because the cost of waiting is stated.
+**Answer:** Mahesh gets a clear statement of risk, not a lecture: "Our internet-facing proxy no longer gets security patches. The open-source project stopped in March, and AKS stopped on 30 November. Any new CVE stays open until we finish. The migration takes five weeks with no downtime, because we run both paths and move traffic at Front Door. Until then, we protect ourselves with the Front Door WAF in prevention mode. We also block direct access to the NGINX load balancer." He can decide with this, because the cost of waiting is stated.
 
 ---
 
@@ -877,7 +877,7 @@ The outside expiry test exists for exactly this case.
 
 **Answer:** Run `kubectl describe` on `certificaterequest`, then `order`, then `challenge`. The challenge's status says what failed.
 
-For DNS-01: the cert-manager identity has no permission on the zone, the federated credential's subject does not match cert-manager's service account, or the TXT record goes to the wrong zone (a delegated subdomain).
+For DNS-01, check three things. The cert-manager identity may have no permission on the zone. The federated credential's subject may not match cert-manager's service account. Or the TXT record goes to the wrong zone (a delegated subdomain).
 
 For HTTP-01: the challenge path is not routed through the Gateway.
 
@@ -995,7 +995,7 @@ The next token request works within a minute or two. You see the same error afte
 
 > **The idea:** The driver brings secrets into the pod as files. A new value in the file helps only if the app reads it again.
 
-**Short answer:** The **Secrets Store CSI driver** with the **Azure Key Vault provider** (the `azure-keyvault-secrets-provider` add-on) mounts Key Vault secrets, keys and certificates as **files in memory (tmpfs)** when the pod starts. It signs in with **Workload ID**.
+**Short answer:** Use the **Secrets Store CSI driver** with the **Azure Key Vault provider** (the `azure-keyvault-secrets-provider` add-on). It mounts Key Vault secrets, keys and certificates as **files in memory (tmpfs)** when the pod starts. It signs in with **Workload ID**.
 
 A **`SecretProviderClass`** says which items to fetch. It can also **copy** them into a Kubernetes Secret (`secretObjects`). You need that for env vars or a Gateway's TLS reference.
 
@@ -1118,7 +1118,7 @@ Roll out default-deny (block everything) **one namespace at a time**:
 
 **Full answer:**
 
-**Shekhar's month-7 security test:** the testers started with a shell (command line) in `image-resizer`, a `catalog` worker that reads supplier photos it cannot trust, as if a library bug had been exploited. From there they could reach `checkout-api`'s admin port, a Redis with no password in the `platform` namespace, and IMDS, which gave them a token for the kubelet identity.
+**Shekhar's month-7 security test:** `image-resizer` is a `catalog` worker that reads supplier photos it cannot trust. The testers started with a shell (command line) in it, as if a library bug had been exploited. From there they could reach `checkout-api`'s admin port and a Redis with no password in the `platform` namespace. They could also reach IMDS, which gave them a token for the kubelet identity.
 
 Nobody had made a mistake. The cluster was simply running with the default settings.
 
@@ -1390,7 +1390,7 @@ roleRef:
 > 🔗 **Deep dive:** Azure RBAC and PIM in general are in [Azure: RBAC in one page](#az-governance-policy/h-rbac-in-one-page) and [Azure: PIM](#az-governance-policy/h-pim-owner-on-request-not-on-payroll). The full AKS security model is in [Chapter 8](#k8s-security).
 
 **What great candidates add:**
-- Some permissions are **ways to gain more rights**: `create pods` (you can mount any Secret and use any service account), `impersonate` (act as someone else), `bind` and `escalate` on roles, and `nodes/proxy`. Review them like admin rights.
+- Some permissions are **ways to gain more rights**. These include `create pods` (you can mount any Secret and use any service account) and `impersonate` (act as someone else). They also include `bind` and `escalate` on roles, and `nodes/proxy`. Review them like admin rights.
 - The built-in `view` role does not include Secrets, on purpose. `edit` includes them. Know which one you are giving.
 
 **Red flags:**
@@ -1410,7 +1410,7 @@ Afterwards, check whether `exec` was even needed. Temporary debug containers and
 
 **Answer:** With Entra integration on and local accounts off, access follows their Entra account. A disabled account gets no token and no access. Group removals apply at the next token.
 
-Check that no fixed credentials exist: no `--admin` kubeconfig (local accounts disabled), no long-lived service account tokens they created (search Secrets of type `kubernetes.io/service-account-token`), and no personal identity in CI. Before month 7, the honest answer was "we cannot know".
+Check that no fixed credentials exist. There should be no `--admin` kubeconfig (local accounts disabled). There should be no long-lived service account tokens they created (search Secrets of type `kubernetes.io/service-account-token`). There should be no personal identity in CI. Before month 7, the honest answer was "we cannot know".
 
 The shared admin certificate could not be cancelled without rotating the cluster's certificates.
 
@@ -1490,7 +1490,7 @@ behavior:
 
 **Answer:** A feedback loop. Usually the wait before scaling down is short, and the metric reacts to the scaling itself. New pods start cold, are slow and show high CPU.
 
-Then they cool down and cause scale-in. Check `kubectl describe hpa` for events and the metric values over time. Fix: wait 5 minutes before scaling down (stabilisation window), add a startup probe so cold pods do not take traffic too early, and set CPU requests from real use.
+Then they cool down and cause scale-in. Check `kubectl describe hpa` for events and the metric values over time. Fix: wait 5 minutes before scaling down (stabilisation window). Add a startup probe so cold pods do not take traffic too early. Set CPU requests from real use.
 
 If VPA also acts on CPU for this Deployment, change it to recommendation only.
 
@@ -1513,7 +1513,7 @@ If VPA also acts on CPU for this Deployment, change it to recommendation only.
 - **`maxReplicaCount: 500`**;
 - a **`TriggerAuthentication`** with **Workload ID** (`podIdentity.provider: azure-workload`), so KEDA reads the queue without a connection string.
 
-Then design for the **limits**: Service Bus speed and number of connections, the **database** behind the workers, node capacity (NAP, Q33) and a **clean scale-in** so pods finish their messages.
+Then design for the **limits**. These are Service Bus speed and number of connections, the **database** behind the workers and node capacity (NAP, Q33). Also plan a **clean scale-in** so pods finish their messages.
 
 **Full answer:**
 
@@ -1702,7 +1702,7 @@ Then set requests from VPA recommendations, so the packing matches reality.
 An AKS upgrade adds **surge** (extra) nodes, then cordons and drains old nodes in groups, and respects PDBs. There are two ways it fails:
 
 - **No PDB:** a drain removes every replica on a node at once.
-- **An impossible PDB** (`minAvailable` equal to the number of replicas, or a one-replica app with `minAvailable: 1`): the drain can never finish, and the upgrade fails after the **drain timeout**.
+- **An impossible PDB** (`minAvailable` equal to the number of replicas, or a one-replica app with `minAvailable: 1`). The drain can never finish, and the upgrade fails after the **drain timeout**.
 
 PDBs do not protect against **unplanned** disruptions such as node crashes.
 
@@ -2112,7 +2112,7 @@ Tell the GitOps tool to ignore those fields. Server-side apply records who owns 
 - [Tier 3](#k8s-interview-tier3): investigations, upgrades with no downtime, the rollout 502 race, multi-cluster disaster recovery and AKS vs ACA.
 - [AKS and kubectl cheat sheet](#k8s-cheatsheet) and [the CloudCart story](#k8s-story).
 - Chapters: [networking](#k8s-networking), [ingress, Gateway API and TLS](#k8s-ingress-gateway), [secrets and config](#k8s-secrets-config), [security](#k8s-security), [autoscaling](#k8s-autoscaling), [GitOps](#k8s-gitops), [AKS vs ACA](#k8s-aks-vs-aca).
-- Related tracks: [Azure: hub-and-spoke and IP planning](#az-hub-spoke), [Azure: private endpoints and DNS](#az-private-endpoints-dns), [Azure: Bicep vs Terraform and secretless pipelines](#az-iac/h-secretless-ci-cd-with-workload-identity-federation), [Security: managed identities and Key Vault](#sec-managed-identity), [Security: Zero Trust](#sec-zero-trust), [Messaging: Dapr and KEDA](#messaging-dapr-keda), [Services: zero-downtime deployments](#services-deployments), [Services Q36: ACA vs AKS](#services-interview-senior/h-q36-azure-container-apps-vs-aks-how-do-you-choose).
+- Related tracks: [Azure: hub-and-spoke and IP planning](#az-hub-spoke) and [Azure: private endpoints and DNS](#az-private-endpoints-dns). Also [Azure: Bicep vs Terraform and secretless pipelines](#az-iac/h-secretless-ci-cd-with-workload-identity-federation) and [Security: managed identities and Key Vault](#sec-managed-identity). Also [Security: Zero Trust](#sec-zero-trust) and [Messaging: Dapr and KEDA](#messaging-dapr-keda). Also [Services: zero-downtime deployments](#services-deployments) and [Services Q36: ACA vs AKS](#services-interview-senior/h-q36-azure-container-apps-vs-aks-how-do-you-choose).
 
 ## Summary
 

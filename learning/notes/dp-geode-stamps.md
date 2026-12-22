@@ -125,7 +125,7 @@ You draw three boxes:
 | Australian buyers wait 1.2 s for a catalogue search served from the UK | **Geode** | Any nearby node (copy) can answer catalogue reads |
 | A region outage takes everyone down. Writes conflict between regions. | **Multi-region active-active**, decided for each data type | Survival without losing writes or breaking promises |
 
-> 🔗 **Deep dive:** The physics and theory behind multi-region (RPO, RTO, the DR ladder, CRDTs, version vectors) are already explained in [System Design · Ch 11 · Multi-region and disaster recovery — The core mechanism in plain English](#sd-multi-region/h-the-core-mechanism-in-plain-english). This chapter assumes you know them. It focuses on the **patterns** and how they **work together**.
+> 🔗 **Deep dive:** You can read about the physics and theory behind multi-region (RPO, RTO, the DR ladder, CRDTs, version vectors). See [System Design · Ch 11 · Multi-region and disaster recovery — The core mechanism in plain English](#sd-multi-region/h-the-core-mechanism-in-plain-english). This chapter assumes you know them. It focuses on the **patterns** and how they **work together**.
 
 ## Pattern: Deployment Stamps
 
@@ -203,7 +203,7 @@ stateDiagram-v2
 
 > **Aha!** A stamp is a **bulkhead for the whole infrastructure**. A bulkhead is a wall that stops one failure from spreading. A bulkhead inside a service separates thread pools. A stamp separates *everything*: database throughput, queues, releases, even the region. The Monday 09:00 problem simply cannot cross from one stamp to another.
 
-> 🔗 **Deep dive:** The bulkhead idea itself is explained in [System Design · Ch 8 · Rate limiting and fault tolerance — Bulkheads: isolate the blast radius](#sd-resilience/h-bulkheads-isolate-the-blast-radius), and in this track in [Chapter 9](#dp-resilience).
+> 🔗 **Deep dive:** To learn the bulkhead idea itself, see [System Design · Ch 8 · Rate limiting and fault tolerance — Bulkheads: isolate the blast radius](#sd-resilience/h-bulkheads-isolate-the-blast-radius). In this track, see [Chapter 9](#dp-resilience).
 
 **Blast radius, in numbers.** With one shared deployment, a bad release or a broken setting hits **100%** of tenants. Now take eight stamps and a wave plan of *canary stamp → 1 stamp → 3 stamps → the rest*.
 
@@ -211,7 +211,7 @@ A bad release caught in the first wave reaches only the internal canary plus abo
 
 > **Watch out!** Stamps do not make your releases safer *by themselves*. They are safer only if you really release in waves, watch the health of each wave, and stop when it is bad. A pipeline that releases to all eight stamps at once has eight stamps and a blast radius of 100%.
 
-> 🔗 **Deep dive:** Canary-style releases and automatic rollback (going back) are explained in [Services · Ch 9 · Zero-downtime deployments — Strategy 4: Canary releases and traffic splitting](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting). Stamps give you a natural *unit* for a canary.
+> 🔗 **Deep dive:** To learn about canary-style releases and automatic rollback (going back), see [Services · Ch 9 · Zero-downtime deployments — Strategy 4: Canary releases and traffic splitting](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting). Stamps give you a natural *unit* for a canary.
 
 **A related idea to know: shuffle sharding.** With plain stamps, every tenant in `uk-1` suffers together. Shuffle sharding gives each tenant a *random set* of, say, 2 workers out of 8. Two tenants rarely share both workers.
 
@@ -773,7 +773,7 @@ stateDiagram-v2
 
 > 🔗 **Deep dive:** Moving data between partitions without downtime is the same kind of problem as resharding. It is explained in [System Design · Ch 4 · Replication, partitioning and sharding — Resharding without downtime](#sd-replication-sharding/h-resharding-without-downtime). Disaster recovery copying for messaging is in [Messaging · Ch 11 · Operations and 3 AM war stories — Disaster recovery: know what actually gets copied](#messaging-operations/h-disaster-recovery-know-what-actually-gets-copied).
 
-> 🔗 **Deep dive:** The multi-tenancy (many tenants on one system) options behind stamps are compared in [Services · Interview bank · Principal — Q52, the white-label multi-tenancy question](#services-interview-principal/h-q52-swiftbite-wants-to-offer-a-white-label-ordering-platform-to-restaurant-chains-which-multi-tenancy-pattern-would-you-choose). The options are shared everything, a database per tenant, and stamps. Cell-based architecture is in [System Design · Interview bank · Tier 3 — Q52](#sd-interview-tier3/h-q52-when-would-you-say-no-to-microservices-for-a-new-pulsestream-product-and-when-would-you-use-a-cell-based-architecture).
+> 🔗 **Deep dive:** Multi-tenancy means many tenants on one system. The options behind stamps are compared in [Services · Interview bank · Principal — Q52, the white-label multi-tenancy question](#services-interview-principal/h-q52-swiftbite-wants-to-offer-a-white-label-ordering-platform-to-restaurant-chains-which-multi-tenancy-pattern-would-you-choose). The options are shared everything, a database per tenant, and stamps. For cell-based architecture, see [System Design · Interview bank · Tier 3 — Q52](#sd-interview-tier3/h-q52-when-would-you-say-no-to-microservices-for-a-new-pulsestream-product-and-when-would-you-use-a-cell-based-architecture).
 
 ## Pattern: Geode
 
@@ -847,7 +847,7 @@ sequenceDiagram
 
 > **Aha!** The Australian chain never really complained that "the UK servers are slow". The problem was **physics**: four calls, one after another, each with a round trip of about \~280 ms. A geode does not make the code faster. It moves the code and data close to the user, so round trips are short.
 
-> 🔗 **Deep dive:** Why distance is the main cause of delay, and rough round-trip times between regions, are explained in [System Design · Ch 11 — Data in many regions: the speed of light is a law, not a guideline](#sd-multi-region/h-data-in-many-regions-the-speed-of-light-is-a-law-not-a-guideline).
+> 🔗 **Deep dive:** Distance is the main cause of delay. To learn why, and see rough round-trip times between regions, read [System Design · Ch 11 — Data in many regions: the speed of light is a law, not a guideline](#sd-multi-region/h-data-in-many-regions-the-speed-of-light-is-a-law-not-a-guideline).
 
 **Geodes and stamps, side by side.** The two patterns often appear in the same diagram, so here they are in one place:
 
@@ -948,7 +948,7 @@ resource catalogue 'Microsoft.DocumentDB/databaseAccounts@2024-05-15' = {
 
 **Front Door: every geode is first choice.** The origin group and probe settings are already explained in the System Design chapter. The only special point for geodes is that **all four origins have priority 1**, so speed decides.
 
-> 🔗 **Deep dive:** The full Bicep for an origin group with health probes is in [System Design · Ch 11 — Front Door: origin group with health probes](#sd-multi-region/h-front-door-origin-group-with-health-probes). For geodes, give every origin `priority: 1` and an equal weight. Set `additionalLatencyInMilliseconds` to decide how close to the "fastest" an origin must be to share traffic.
+> 🔗 **Deep dive:** For the full Bicep for an origin group with health probes, see [System Design · Ch 11 — Front Door: origin group with health probes](#sd-multi-region/h-front-door-origin-group-with-health-probes). For geodes, give every origin `priority: 1` and an equal weight. Set `additionalLatencyInMilliseconds` to share traffic. It decides how close to the "fastest" an origin must be.
 
 **The catalogue client, aware of its region.** Each geode reads its own region from settings:
 
@@ -1047,9 +1047,9 @@ public sealed class CatalogueReader(CosmosClient client)
 }
 ```
 
-> 🔗 **Deep dive:** Session tokens with stateless servers are explained well in [System Design · Ch 7 · CAP, PACELC and consistency models — Session tokens across stateless servers](#sd-consistency/h-session-tokens-across-stateless-servers). The only difference with geodes is that the "next server" may be on another continent.
+> 🔗 **Deep dive:** To learn about session tokens with stateless servers, see [System Design · Ch 7 · CAP, PACELC and consistency models — Session tokens across stateless servers](#sd-consistency/h-session-tokens-across-stateless-servers). With geodes, there is only one difference. The "next server" may be on another continent.
 
-**A readiness check that notices a sick local copy.** A geode should tell Front Door "send me traffic" only if it can serve reads quickly *from its own region*:
+**A readiness check that notices a sick local copy.** A geode should tell Front Door "send me traffic" only if it can serve reads quickly. It must serve those reads *from its own region*:
 
 `Catalogue.Api/LocalReplicaHealthCheck.cs`
 
@@ -1174,7 +1174,7 @@ The algorithm, step by step:
 3. **Single-writer data** (orders, credit) is written only in the stamp's current home region. Its partner keeps a copy.
 4. **Global reference data** (the catalogue) is served by geodes, with one write region.
 5. **Data that can be merged** (requisition lists, which are lists of items to order) lives in a separate **multi-region-write** account in the stamp pair. It has a clear, tested merge.
-6. **Global rules that must hold during an outage** (Trisha's credit limit) use **allocation**: a part of the limit, agreed in advance, that the partner may spend while the home region is down.
+6. **Global rules that must hold during an outage** (Trisha's credit limit) use **allocation**. This is a part of the limit, agreed in advance. The partner may spend it while the home region is down.
 7. **When a region fails:** detect it, **fence** (block) the old home, promote the partner, update the registry, and let Front Door follow the registry.
 8. **Failback** (moving back) is a planned operation in a quiet time, with data checked and matched. It is never automatic.
 
@@ -1210,7 +1210,7 @@ Last-writer-wins did not fail. It did exactly what it promises: keep one *whole 
 
 > **Watch out!** Last-writer-wins (LWW) also trusts clocks. The region that accepted the write sets the `_ts` property. So two regions' clocks decide which business change survives. For anything important, do not let a clock comparison be your business rule.
 
-> 🔗 **Deep dive:** Why timestamps cannot put events in order, and what Lamport and vector clocks do instead, is answered in [System Design · Interview bank · Tier 2 — Q36](#sd-interview-tier2/h-q36-why-can-t-we-just-use-timestamps-to-order-events-explain-lamport-clocks-and-vector-clocks).
+> 🔗 **Deep dive:** Why can't timestamps put events in order? What do Lamport and vector clocks do instead? For the answers, see [System Design · Interview bank · Tier 2 — Q36](#sd-interview-tier2/h-q36-why-can-t-we-just-use-timestamps-to-order-events-explain-lamport-clocks-and-vector-clocks).
 
 **Credit limits: a rule that cannot have many writers.** "Trisha's chain may not owe more than its limit" is a **global invariant** (a rule that must always be true everywhere). It depends on *every* reservation. If two regions each check it alone, both will approve, just as in month 4. NexusCommerce's answer has two parts:
 
@@ -1262,7 +1262,7 @@ Last-writer-wins did not fail. It did exactly what it promises: keep one *whole 
 
 The multipliers are Charu's estimate for *this* platform. They are not Azure prices. Make your own with the pricing calculator. NexusCommerce chose the third row.
 
-> 🔗 **Deep dive:** Turning infrastructure cost into a business number (cost per order) is explained in [Services · Ch 11 · Scale, reliability and cost — FinOps: cost per order is the number that matters](#services-scale/h-10-finops-cost-per-order-is-the-number-that-matters).
+> 🔗 **Deep dive:** You can turn infrastructure cost into a business number (cost per order). To learn how, see [Services · Ch 11 · Scale, reliability and cost — FinOps: cost per order is the number that matters](#services-scale/h-10-finops-cost-per-order-is-the-number-that-matters).
 
 ### Monolith vs distributed
 
@@ -1443,7 +1443,7 @@ sequenceDiagram
   Note over IC,REG: Failback is a planned migration later, never automatic
 ```
 
-> 🔗 **Deep dive:** Fencing, split brain and "who presses the button" are explained in [System Design · Ch 11 — Failover and failback: runbooks, split brain, and who presses the button](#sd-multi-region/h-failover-and-failback-runbooks-split-brain-and-who-presses-the-button). There is also a full [region-evacuation runbook outline](#sd-multi-region/h-a-region-evacuation-runbook-outline). NexusCommerce's runbook is the same, run **for each stamp**.
+> 🔗 **Deep dive:** To learn about fencing, split brain and "who presses the button", see [System Design · Ch 11 — Failover and failback: runbooks, split brain, and who presses the button](#sd-multi-region/h-failover-and-failback-runbooks-split-brain-and-who-presses-the-button). There is also a full [region-evacuation runbook outline](#sd-multi-region/h-a-region-evacuation-runbook-outline). NexusCommerce's runbook is the same, run **for each stamp**.
 
 **Making Front Door follow the registry.** A small reconciler compares the registry's "current home" for each stamp with Front Door's origin priorities. It fixes any difference. So the registry is the one source of truth for routing, and two people cannot press two different switches.
 
@@ -1552,7 +1552,7 @@ How each pattern depends on the others, and on earlier chapters:
 | **Stamps + Bulkhead** ([Chapter 9](#dp-resilience)) | A stamp is the largest bulkhead you can build. Bulkheads inside the stamp still protect services from each other. | A stamp does not protect a tenant from *itself*: per-tenant limits still apply inside |
 | **Stamps + Gatekeeper, identity, config** ([Chapter 12](#dp-ops-security)) | One global gatekeeper, one identity provider, and App Configuration labels **per stamp** | These are the shared global services that must keep running when any one region fails |
 
-> **Aha!** The rule for combining them is easy to say: **split what has an owner, copy what does not, and pair what must survive.** Tenant data has an owner, so it goes in a stamp. No buyer owns the catalogue, so it is copied into geodes. Anything whose loss would stop the business is paired across regions.
+> **Aha!** The rule for combining them is easy to say: **split what has an owner, copy what does not, and pair what must survive.** Tenant data has an owner, so it goes in a stamp. No buyer owns the catalogue, so it is copied into geodes. Some things would stop the business if you lost them. Pair these across regions.
 
 This chart shows effort against benefit for each choice. The positions are NexusCommerce's own judgement, not measurements:
 
@@ -1634,7 +1634,7 @@ These stories show problems with moving tenants, shared parts and copied mistake
 
 > **Production war story: cells at very large scale.** The largest cloud providers have described in public how they build internal services as **cells**. These are many independent copies of a service. Each serves a slice of customers, with a thin routing layer in front.
 >
-> Their reason is the same as NexusCommerce's: a bad release, a poison request (one that breaks things) or a customer out of control should damage one cell, not the whole service. Their lessons are also the same: keep the router as simple as possible, keep the control plane out of the request path, and release cell by cell.
+> Their reason is the same as NexusCommerce's. A problem should damage one cell, not the whole service. The problem may be a bad release, a poison request (one that breaks things) or a customer out of control. Their lessons are also the same. Keep the router as simple as possible. Keep the control plane out of the request path, and release cell by cell.
 
 > **Production war story: the copied mistake.** A supplier did a bulk upload in the APAC stamp. It had a unit-of-measure bug: every price per **pallet** was set to the price per **tin**. The catalogue geodes did exactly their job. Within seconds the wrong prices were in all four regions.
 >

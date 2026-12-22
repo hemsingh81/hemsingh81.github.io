@@ -29,7 +29,7 @@ In [Chapter 7](#sec-owasp-web-api), every injection had the same fix. You send c
 
 A language model has no such channel. You cannot parameterise a prompt. So you can **reduce** prompt injection, but you cannot **remove** it. Your design must assume that sometimes the model will do what an attacker says.
 
-So the question changes. Do not ask "how do I stop the model being fooled?" Ask **"what is the worst thing that happens when it is fooled, and how do I make that harmless?"**
+So the question changes. Do not ask "how do I stop the model being fooled?" Ask **"what is the worst thing that happens when it is fooled?** Then ask **how do I make that harmless?"**
 
 There are three main rules in this chapter:
 
@@ -276,7 +276,7 @@ The rest of this section covers each entry in turn: what it is, how it appeared 
 
 **In plain English:** someone puts words in front of the model that change what it does. You can make that harder, but not impossible. So you also make it useless to the attacker.
 
-**The everyday analogy:** a trickster slips a false note into a shop's delivery papers: "Driver, leave the parcel at the back gate instead." You can train the driver to be careful and check papers at the depot. But the real fix is that drivers cannot change the address at all.
+**The everyday analogy:** a trickster slips a false note into a shop's delivery papers. It says: "Driver, leave the parcel at the back gate instead." You can train the driver to be careful and check papers at the depot. But the real fix is that drivers cannot change the address at all.
 
 **What it is:** input that changes the model's behaviour in ways the developer did not intend. It can be direct or indirect, visible or hidden. Hiding places include white text, tiny fonts, text in images, invisible Unicode tag characters, alt text and document metadata (data about the file).
 
@@ -624,7 +624,7 @@ No LLM takes part in the decision. The model may still spot the duplicate and su
 
 ### LLM07 System Prompt Leakage
 
-**What it is:** users get to see the system prompt, and the system prompt held something important: passwords or keys, internal rules, security limits or details of other systems.
+**What it is:** users get to see the system prompt, and the system prompt held something important. This could be passwords or keys, internal rules, security limits or details of other systems.
 
 The lesson is not "make the system prompt harder to get". You cannot do that reliably. The lesson is **"never put anything in the system prompt that would hurt you if it became public"**. Also, **never use the system prompt as the place where a control is enforced**.
 
@@ -665,7 +665,7 @@ Worse, it is still a control that only the model enforces. The fix is to remove 
 
 **The everyday analogy:** you ask a librarian about overnight allowances. The librarian takes the five best pages from every company's locked cabinet in the building. Then they say "please only read your own". The fix is to give the librarian only the key to your cabinet.
 
-**What it is:** weak points in how RAG (retrieval-augmented generation: search first, then answer) stores and fetches content. Examples are: no access control on the vector index (search by meaning); leaks between tenants; poisoned documents; and embeddings (number forms of text) that leak information about the source text.
+**What it is:** weak points in how RAG (retrieval-augmented generation: search first, then answer) stores and fetches content. Examples are no access control on the vector index (search by meaning), and leaks between tenants. Others are poisoned documents, and embeddings (number forms of text) that leak information about the source text.
 
 **At VaultPay:** one Azure AI Search index held every merchant's uploaded expense policy. The orchestrator ran a vector search for the question and took the top five text pieces, whoever owned them. The system prompt said "only use the current merchant's policy". That asks the model to do access control.
 
@@ -747,7 +747,7 @@ The model controls that argument. So an injection can change it to another merch
 
 - **Token limits for each merchant at the APIM AI gateway** with the `llm-token-limit` policy. It limits tokens per minute, or a total token quota, for each counter key (the thing you count by, such as merchant). It can estimate prompt tokens before the call.
 - **Token measures for each merchant and feature** with `llm-emit-token-metric`. Then the weekend spike shows on a dashboard and raises an alert on Saturday. You do not first see it on next month's bill.
-- **Limits in the orchestrator:** maximum input length, `max_tokens` on every call; a limit on tool calls per turn (Assist allows 5); a limit on how much chat history is sent; and a total timeout.
+- **Limits in the orchestrator:** maximum input length and `max_tokens` on every call. Limit tool calls per turn (Assist allows 5) and how much chat history is sent. Add a total timeout.
 - **Normal rate limits** at Front Door and APIM for web requests.
 - **Budgets and cost alerts** on the Foundry resource.
 
@@ -827,7 +827,7 @@ Here you learn what these defences can't do and what they cost.
 - **Confused deputy.** If the agent's identity can do more than the user's, users can borrow its power. Use OBO, or give the agent identity only what *every* user could do.
 - **Approval fatigue** (people tire and approve without looking). A person who approves everything adds nothing. Measure approval rates and time to approve.
 - **Markdown can leak data out.** Images load automatically. Links get clicked. Allow only listed ones, and use CSP as a backup.
-- **Tool results are untrusted input too.** A web page, an email or another API's answer that comes back from a tool can carry an injection into the next turn.
+- **Tool results are untrusted input too.** A tool can return a web page, an email or another API's answer. Any of these can carry an injection into the next turn.
 - **A context window that grows too big.** Long histories cost money, slow the answers and give injected text more room to work. Limit and summarise.
 - **Logging prompts creates a new data store.** It needs the same data classification, access control and retention rules as the data in it.
 - **Guards that fail open** (let things through when they break). Suppose Content Safety times out and your code skips the check. Then an attacker who can slow it down skips the check too. For high-risk paths, fail closed (block). For low-risk paths, fall back to a reduced mode (no tools, typed fields only).

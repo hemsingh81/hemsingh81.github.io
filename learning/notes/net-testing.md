@@ -192,7 +192,7 @@ pie title Flaky failures over 30 days by cause, illustrative
 
 On Friday 11 December, four days before peak week starts on 15 December, the target was agreed. You, Yatin, Tushar and **Sumedha Bhosle** (whose tracking API reads bookings) agreed it. The pull request stage changes were merged that afternoon. The rest is planned for January, after the peak change freeze.
 
-- **No mocks for the database.** Data access and query code is tested against SQL Server in a container, set up from the production database's collation, compatibility level and isolation settings.
+- **No mocks for the database.** Test data access and query code against SQL Server in a container. Set it up from the production database's collation, compatibility level and isolation settings.
 - **Component tests for every API**: `WebApplicationFactory` plus Testcontainers, where each test creates its own data.
 - **Concurrency is a requirement**, so it gets tests. Every check-then-act on shared data has a parallel test that fails on the old code.
 - **Contract tests** between `booking-api` and the services that call it, starting with `tracking-api`.
@@ -415,7 +415,7 @@ The unit test project moved in an afternoon. The component test project took two
 - **Parallel defaults differ.** xUnit runs test classes at the same time by default, and the tests inside one class one at a time. MSTest and NUnit run one after another unless you turn parallel on (`[assembly: Parallelize]`, `[Parallelizable]`). A test set moved from MSTest to xUnit can become flaky on day one, because of shared data. Tests that shared data never ran at the same moment before. First fix the data sharing, then turn parallel running on.
 - **A new object for each test hides shared state, until it is static.** In xUnit, a field set in one test is gone in the next. But a `static` field, a static cache or a static `HttpClient` lives as long as the process and leaks between tests. Ask a question in review about every `static` in test code.
 
-> **Interview tip:** If interviewers ask "xUnit or MSTest?", a principal engineer's answer is: "one framework for the whole company, on MTP, chosen by what the teams already know. This is because the expensive part is fixtures, data and environments, not attribute names". Then say what you would make standard: fixture patterns, naming, traits (labels) for categories and how quarantine works.
+> **Interview tip:** Interviewers may ask "xUnit or MSTest?" A principal engineer's answer is: "one framework for the whole company, on MTP, chosen by what the teams already know. This is because the expensive part is fixtures, data and environments, not attribute names". Then say what you would make standard. This is fixture patterns, naming, traits (labels) for categories and how quarantine works.
 
 ### Microsoft.Testing.Platform and the new dotnet test
 
@@ -752,7 +752,7 @@ Create it at build time, and compare it with the version on `main`. Fail the pul
 
 **Special cases:**
 
-- **Consumers that ask for too much.** A pact that demands exact values (`"bookingId": "BK-1001"`) instead of type rules breaks on every harmless provider change, and teams soon stop trusting it. Match types and formats. Fix exact values only where the meaning depends on them.
+- **Consumers that ask for too much.** Some pacts demand exact values (`"bookingId": "BK-1001"`), not type rules. Such a pact breaks on every harmless provider change, and teams soon stop trusting it. Match types and formats. Fix exact values only where the meaning depends on them.
 - **A new expectation that breaks the provider's build.** When a consumer publishes a pact for a field that does not exist yet, the provider is stuck. Its pull request fails for work it has not been asked to do. Pact's "pending pacts" feature reports such a pact without failing the provider build until it has passed once. Check your broker's docs.
 
 ### Test data: builders, ownership and no production copies
@@ -844,7 +844,7 @@ That is what you want when the build is really broken. MSTest and NUnit also hav
 - **Retry component tests at most twice**, with the maximum-tests limit. Publish every pass-on-retry as flaky, so it appears in the quarantine report instead of disappearing.
 - **A retry must not hide a race.** A concurrency test that fails one time in three is reporting a one-in-three race. Retries would make it pass two times in three. These tests are excluded from retries by category.
 
-The Angular track's [Retries and the flaky-test quarantine policy](#ng-testing/h-retries-and-the-flaky-test-quarantine-policy) and the Agentic track's [Flaky tests and quarantine](#agentic-testing-review/h-flaky-tests-and-quarantine) apply the same rule to browser tests and to AI agents that fix builds.
+The same rule applies to browser tests and to AI agents that fix builds. See the Angular track's [Retries and the flaky-test quarantine policy](#ng-testing/h-retries-and-the-flaky-test-quarantine-policy). Also see the Agentic track's [Flaky tests and quarantine](#agentic-testing-review/h-flaky-tests-and-quarantine).
 
 > **Where this stops:** quarantine is a waiting room, not a fix. It keeps the gate trustworthy. It also hides whatever the test was guarding until the test comes back. That is why some kinds of test are never quarantined.
 
@@ -957,7 +957,7 @@ Yatin ran the original pull request again against the new pipeline on Friday. Bu
 
 **Special cases:**
 
-- **Path filters that skip the gate.** A pipeline that starts only for changes under `src/Booking` does not run when someone edits `Directory.Packages.props` at the top of the repository. That file can change every dependency. Include the shared build files in the path filters.
+- **Path filters that skip the gate.** Say a pipeline starts only for changes under `src/Booking`. It does not run when someone edits `Directory.Packages.props` at the top of the repository. That file can change every dependency. Include the shared build files in the path filters.
 - **A gate that nobody can pass.** If a gate stays red for reasons outside the team's control, people find a way around it. That is why every gate in the register has a named way to get an exception.
 
 ## Boundaries, trade-offs and anti-patterns
@@ -996,7 +996,7 @@ Every test has a cost. This section says when each kind is worth it and when it 
 - **xUnit v2 projects cannot run in MTP mode.** Move them before you change `global.json`.
 - **Pact needs a broker** and some discipline (versions, branches and environments recorded) before `can-i-deploy` means anything.
 - **Mutation testing is expensive.** A full Stryker run on a large project can take longer than the whole pipeline. Use `--since` on pull requests and a full run every night.
-- **Diff coverage in Azure Repos is only advice by default.** The pull request status check depends on certain coverage formats and the Publish Code Coverage Results v2 task. Check the current docs before you make it a required rule.
+- **Diff coverage in Azure Repos is only advice by default.** The pull request status check depends on two things. These are certain coverage formats and the Publish Code Coverage Results v2 task. Check the current docs before you make it a required rule.
 - **Flaky test management in Azure DevOps** updates the test summary only for the Visual Studio Test and Publish Test Results tasks. Changing the detection mode deletes history.
 
 > **Mini-challenge:** a team with a new service on Azure SQL wants in-memory SQLite for data access tests, "because containers are slow on our agents". What do you say?

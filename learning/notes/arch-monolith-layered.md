@@ -197,7 +197,7 @@ The feature is the same. The difference is cohesion (the rule is in one place) a
 **Edge cases and exceptions:**
 
 - **Repeated code is not always worse than coupling.** The fan's six-ticket limit and an organiser's "max 200 complimentary (free) tickets" look alike. But they change for different reasons and at different times. Joining them into one shared method links two things that only look the same.
-- **A shared model links layers without you noticing.** Suppose the `Order` entity (database object) that EF Core saves is also the JSON shape that the mobile app gets. Then renaming a column changes Rupali's API. Give each edge its own small shape.
+- **A shared model links layers without you noticing.** Suppose EF Core saves the `Order` entity (database object), and the mobile app gets the same JSON shape. Then renaming a column changes Rupali's API. Give each edge its own small shape.
 
 > **Mini-challenge:** Milind's organiser sales page reads `db.Orders` directly from a Razor page, "just for this one screen". In month 6, Ganesh splits the `Total` column into `Subtotal` and `BookingFee`. What happens to the sales page, and when does anyone find out?
 
@@ -637,7 +637,7 @@ Every design gives you something and costs you something. Use this table to see 
 - Deploys have become rare, slow and frightening, so the business waits for engineering.
 - Different parts really need different technology, such as a document database for one feature and relational data for another.
 
-**Rule of thumb:** Start with a well-layered monolith, make it modular (split into clear modules), and split it only when you can name the exact problem that a split will fix.
+**Rule of thumb:** Start with a well-layered monolith. Make it modular (split into clear modules). Split it only when you can name the exact problem that a split will fix.
 
 > 🔗 **Deep dive:** For how far a monolith can scale before you split it, see [Services Ch 1 · Scaling a monolith: how far can it go?](#services-monolith/h-scaling-a-monolith-how-far-can-it-go). For a checklist with scores, see [Services Ch 1 · The tipping-point scorecard](#services-monolith/h-the-tipping-point-scorecard).
 
@@ -781,7 +781,7 @@ Those 11 failures are a gift. Each one is a hidden link that would have become a
 
 Yes, in exactly the same way. The static PDF cache would still be in the one shared process. It would fill the one shared memory and restart checkout with it.
 
-Modules separate **code**, not **memory**. The modular monolith would have changed the **next** step: moving Fulfilment out into `tickets-worker` would have taken days instead of weeks, because the wall and its contract were already there.
+Modules separate **code**, not **memory**. The modular monolith would have changed the **next** step: moving Fulfilment out into `tickets-worker`. That would have taken days instead of weeks, because the wall and its contract were already there.
 
 </details>
 

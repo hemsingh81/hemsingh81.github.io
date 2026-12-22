@@ -162,7 +162,7 @@ The example has one limit. A letter is read once. A message on a log can be read
 **Edge cases and exceptions:**
 
 - **Readers you forgot are still readers.** DLQ replays, support tools that show messages, the finance shovel in the war stories below: all of them read the data. Count them as consumers.
-- **Messages live longer than deploys.** A message planned for next week, or left in a DLQ for a month, is read by code that did not exist when it was written.
+- **Messages live longer than deploys.** A message may be planned for next week, or left in a DLQ for a month. Code that did not exist when it was written then reads it.
 
 ### Envelope and payload
 
@@ -171,7 +171,7 @@ Every good message has two parts, like a parcel:
 - **The envelope (the label):** facts *about* the message. Who sent it, its type, version, time and which order it belongs to. The broker, routers, tracing tools and DLQ tools read this. It lives in **headers** (Service Bus application properties, Kafka headers, RabbitMQ basic properties and headers).
 - **The payload (inside the box):** the business data. Only the consumer that knows the type opens it.
 
-Why split them? A consumer should be able to decide **what to do with a message without opening it**: send it by type, reject it by version, trace it by correlation ID. This matters most when the payload itself is broken.
+Why split them? A consumer should be able to decide **what to do with a message without opening it**. It can send it by type, reject it by version, or trace it by correlation ID. This matters most when the payload itself is broken.
 
 QuickCart now puts this information on every message:
 
@@ -190,7 +190,7 @@ QuickCart now puts this information on every message:
 
 > **Watch out!** Correlation ID and message ID are different. A retried send must keep the **same message ID** (so duplicates can be found) and the **same correlation ID**. A *new* message caused by this one gets a **new** message ID, the **same** correlation ID, and a causation ID that points back.
 
-**What a consumer could have decided at 02:05 without opening the box.** With today's envelope, the bad message would carry `message-type = quickcart.orders.OrderPlaced`, correlation ID `QC-20418` and a `schema-version`. If Checkout had raised the version to 2, a consumer that only knew v1 could have set aside every v2 message as "unknown version" before touching money.
+**What a consumer could have decided at 02:05 without opening the box.** With today's envelope, the bad message would carry `message-type = quickcart.orders.OrderPlaced`, correlation ID `QC-20418` and a `schema-version`. Say Checkout had raised the version to 2. A consumer that only knew v1 could have set aside every v2 message as "unknown version". This would happen before touching money.
 
 If Checkout had forgotten to raise it, the envelope would be wrong, and only checks on the data would catch it. The envelope is only as honest as the producer that writes it.
 
@@ -372,7 +372,7 @@ At 300,000 orders a day the difference does not matter. At clickstream volumes, 
 
 **Edge cases and exceptions:**
 
-- **You cannot read Avro without the writer's schema.** If you lose the registry, or copy records to a cluster with a different registry, the bytes cannot be read. Back up the registry like a database.
+- **You cannot read Avro without the writer's schema.** You may lose the registry, or copy records to a cluster with a different registry. Then the bytes cannot be read. Back up the registry like a database.
 - **Protobuf field numbers are forever.** If you reuse a deleted field's number, old data is read into the new field. Mark removed numbers `reserved`.
 
 ### Schema registries: a bouncer at the door
@@ -424,7 +424,7 @@ On Azure you have two common choices:
 **Edge cases and exceptions:**
 
 - **The registry is down.** Producers that saved their schema ID keep sending. A new schema cannot register. A consumer that sees an ID it has not saved cannot read it. Cache (keep copies) strongly, and treat the registry as a production service with its own alert.
-- **Schema IDs belong to one registry.** If you move to a new registry, or from Confluent to Event Hubs Schema Registry, old records carry IDs the new one does not know. Plan it like a broker migration.
+- **Schema IDs belong to one registry.** You may move to a new registry, or from Confluent to Event Hubs Schema Registry. Then old records carry IDs that the new one does not know. Plan it like a broker migration.
 
 > **Aha!** The best place for the registry check is **not** production. It is the **CI pipeline**. Turn off automatic registration in production producers. Let a CI step register (or test) the schema. Then a broken schema fails a pull request, not a Black Friday.
 
@@ -539,10 +539,10 @@ flowchart TB
 
 **Edge cases and exceptions:**
 
-- **Raising the percentage moves keys.** When a type goes from 5% to 50%, shipments in buckets 5 to 49 move from RabbitMQ to Service Bus in the middle of their life. Their next message can pass one that is still waiting on RabbitMQ. Raise percentages at a quiet time, or keep a key on its old path until its waiting messages are done.
+- **Raising the percentage moves keys.** Say a type goes from 5% to 50%. Shipments in buckets 5 to 49 then move from RabbitMQ to Service Bus in the middle of their life. Their next message can pass one that is still waiting on RabbitMQ. Raise percentages at a quiet time. Or keep a key on its old path until its waiting messages are done.
 - **Cost doubles for a while.** Two brokers, a bridge and shadow consumers run together for months. Plan the budget, and set the date for Phase 3 at the start.
 
-> **Watch out!** Do not start Phase 3 (no way back) until the new system has passed **a full business cycle**: a month-end, a peak day and at least one real incident.
+> **Watch out!** Phase 3 has no way back. Do not start it until the new system has passed **a full business cycle**: a month-end, a peak day and at least one real incident.
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
@@ -1280,7 +1280,7 @@ Order of switching, least important first:
 | 4 | Stock movements | Can be checked against the warehouse count |
 | 5 | **Customs and payment-on-delivery** | **Last. Money and law.** |
 
-Each type goes **5% for two days → 50% for three days → 100% for one week**. The next type starts its 5% step when the one before reaches 100%. So the types overlap, and all five are at 100% in about five weeks (5 days × 4 staggered starts + 12 days for the last type), inside the six-week phase.
+Each type goes **5% for two days → 50% for three days → 100% for one week**. The next type starts its 5% step when the one before reaches 100%. So the types overlap. All five are at 100% in about five weeks, inside the six-week phase (5 days × 4 staggered starts + 12 days for the last type).
 
 Between steps, someone reads the **verification report** (checks that both sides match):
 
@@ -1313,7 +1313,7 @@ AzureMetrics
 4. Shut it down.
 5. **Delete the bridge, the flags, the shadow code and the comparison job.** Temporary migration code that stays becomes permanent. In two years, nobody will remember if something depends on it.
 
-> **Boundary check:** "emptied to zero" covers queues, not everything else in RabbitMQ: the parking queues, any stream, retries waiting in TTL queues, and readers like the finance shovel. Check each one before you call the cluster empty.
+> **Boundary check:** "emptied to zero" covers queues, not everything else in RabbitMQ. It does not cover the parking queues, any stream, or retries waiting in TTL queues. It does not cover readers like the finance shovel. Check each one before you call the cluster empty.
 
 #### Rollback at every step
 
@@ -1372,7 +1372,7 @@ This is your chance to try the ideas yourself. Run the steps and watch what happ
 
 These short incidents show what happens when this chapter's ideas are missed, and what they teach.
 
-> **Production war story: the enum that became free text.** A team changed `OrderStatus` from an enum (`Placed`, `Paid`, `Shipped`) to a free-text string, so a new market could add `"Paid (pending review)"`. JSON Schema said it was still a string, so every check passed. Six consumers compared it with `"Paid"` exactly. Orders in the new market were never shipped. **Lesson:** a change of meaning passes every schema check. The next one was caught by contract tests with real values, and a rule that enums only get new values through a reviewed change.
+> **Production war story: the enum that became free text.** A team changed `OrderStatus` from an enum (`Placed`, `Paid`, `Shipped`) to a free-text string. The aim was to let a new market add `"Paid (pending review)"`. JSON Schema said it was still a string, so every check passed. Six consumers compared it with `"Paid"` exactly. Orders in the new market were never shipped. **Lesson:** a change of meaning passes every schema check. Contract tests with real values caught the next one. So did a rule that enums only get new values through a reviewed change.
 
 > **Production war story: the reader nobody mentioned.** During NorthStar's Phase 3, the old RabbitMQ cluster was switched off a week early "because everything is on Service Bus now". A finance month-end job had been reading a `stats` queue with a shovel into a spreadsheet macro. The month-end reports came out blank. **Lesson:** find every reader before you retire anything. There is always one nobody mentioned. The 30-day read-only period exists for this.
 
@@ -1402,7 +1402,7 @@ Never move messages. Move producers and consumers.
 Every step can be undone in under 15 minutes. The full answer with follow-ups is in the [principal interview bank](#messaging-interview-principal).
 
 **Q: How do you test that a consumer is idempotent?**
-Deliver the same message twice in an integration test against a real broker, and check that the effect happened once. If that test does not exist, you cannot say the consumer is idempotent. See the [foundational interview bank](#messaging-interview-foundational) for the basics.
+In an integration test against a real broker, deliver the same message twice. Check that the effect happened once. If that test does not exist, you cannot say the consumer is idempotent. See the [foundational interview bank](#messaging-interview-foundational) for the basics.
 
 ## Check your understanding
 

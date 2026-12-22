@@ -37,7 +37,7 @@ Then comes the 7-point super raid:
 - These reconnects push 11 more chat servers into the same pause.
 - Chat errors call the login (auth) service. That service also renews video tokens (video passes). So 4% of viewers lose the picture when their pass expires.
 
-The fix on the night: reconnect after random waits, give video tokens extra time, show fewer chat messages and limit new connections. The fix later: move the message memory outside the garbage collector, use small memory and a low-pause collector, check chat tickets on the chat server itself, and split the auth service by who is calling.
+The fix on the night: reconnect after random waits and give video tokens extra time. Show fewer chat messages and limit new connections. The fix later: move the message memory outside the garbage collector. Use small memory and a low-pause collector, check chat tickets on the chat server itself, and split the auth service by who is calling.
 
 | Scale card | Value |
 |---|---|
@@ -403,7 +403,7 @@ replay: rkl-final 21:11:30-21:14:00 message log + reconnect burst, one pod, 60,0
 > - **Throughput and cost.** This kind of collector uses CPU at the same time as the program. So each pod does less work per CPU core. Chitra pays for that with 300 smaller pods instead of 150 big ones. That also limits damage: a bad pod now drops 30,000 connections, not 60,000.
 > - **Operational complexity.** A new collector needs new graphs and brings new failure types (the program must wait when the collector cannot keep up). It also needs a Java upgrade. Use generational ZGC on a current JDK (Java kit), and check your JDK's documents for the modes it offers.
 > - **The real fix is the data.** Moving buffers off-heap removes the humongous blocks with any collector. Changing the collector is the second layer, not the first.
-> - **When the alternative wins:** a tuned G1 is better for services that care about total work done, such as batch jobs, data pipelines and video conversion control. A 200 ms pause hurts nobody there, and the saved CPU is real money.
+> - **When the alternative wins:** a tuned G1 is better for services that care about total work done. Examples are batch jobs, data pipelines and video conversion control. A 200 ms pause hurts nobody there, and the saved CPU is real money.
 
 ### Red herring: CDN-A's metro degradation
 
@@ -873,7 +873,7 @@ One gate gets stuck for ten seconds. Its 60,000 fans see the light go off, all a
 
 Every gate checks tickets by phoning the same ticket office. So the phone lines fill up. People already inside, who only need a new stamp to stay in their seats, are thrown out.
 
-Where this example stops working: fans can see the queue and choose to wait, but phones cannot see anything. That is why the server must tell them when to come back (`Retry-After`), why each phone must wait a random time first, and why the gate itself must check the ticket without phoning anyone.
+Where this example stops working: fans can see the queue and choose to wait, but phones cannot see anything. That is why the server must tell them when to come back (`Retry-After`). It is also why each phone must wait a random time first. And it is why the gate itself must check the ticket without phoning anyone.
 
 ## Edge cases and exceptions
 

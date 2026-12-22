@@ -28,7 +28,9 @@ This page has the full answers to Module 11 of the [Solution Architect Interview
 - distributed locks, sessions and geo-replicated state (data copied between regions);
 - edge caching with Front Door.
 
-**All 50 answers are here: Q501–Q550.** The next module is in [Module 12 answers](#sa-m12). The titles are also listed in [Index Part 3](#sa-index-3/h-module-11-caching-and-distributed-state-management-q501-q550). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency) and [Module 10 answers](#sa-m10) (.NET web APIs and data access).
+**All 50 answers are here: Q501–Q550.** The next module is in [Module 12 answers](#sa-m12). The titles are also listed in [Index Part 3](#sa-index-3/h-module-11-caching-and-distributed-state-management-q501-q550).
+
+Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless). [Module 2 answers](#sa-m02) (AKS and containers). [Module 3 answers](#sa-m03) (cloud networking and hybrid). [Module 4 answers](#sa-m04) (edge, load balancing and API gateways). [Module 5 answers](#sa-m05) (microservices and distributed patterns). [Module 6 answers](#sa-m06) (messaging and event streaming). [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG). [Module 8 answers](#sa-m08) (AI agents and Responsible AI). [Module 9 answers](#sa-m09) (.NET runtime and concurrency). [Module 10 answers](#sa-m10) (.NET web APIs and data access).
 
 We checked product behaviour, tiers, limits and retirement dates against Microsoft Learn and the Redis documentation in December 2026. The pages we used are listed under Sources. Azure Managed Redis is still changing:
 
@@ -749,7 +751,7 @@ To prove it, compare the restored assignments with the delivery times in the ord
    - **Azure SQL**, with a filtered unique index that allows one active assignment per order and per rider, and `rowversion` to detect parallel changes.
 
    Model the life cycle as a state machine (fixed states and allowed moves): Offered → Accepted → PickedUp → Delivered or Cancelled. Only allowed moves succeed. So someone with old data can't move a delivered order backwards.
-3. **Keep Redis for data that is really temporary.** Rider GPS positions (`GEOADD`, sent by the app every few seconds) and availability sets rebuild themselves within seconds of a restart. Write assignments to Redis *after* the database commit (write-through), as a fast read copy for the dispatch loop.
+3. **Keep Redis for data that is really temporary.** Rider GPS positions (`GEOADD`, sent by the app every few seconds) and availability sets rebuild themselves within seconds of a restart. *After* the database commit, write assignments to Redis (write-through). It is a fast read copy for the dispatch loop.
 4. **Rebuild; don't trust.** When the cache is empty, a warm-up job loads active assignments from the database, or reads the Cosmos DB change feed (a list of changes). Dispatch stays "not ready" until warm-up ends.
 5. **Check every action.** Commands from the rider app carry the assignment's version. The API rejects a command if the version does not match the database. This is a fencing token (a number that blocks old writers).
 6. **Persistence is now optional.** Keep RDB if a saved map of positions makes recovery faster, or remove it. Correct results no longer depend on it.
@@ -928,7 +930,7 @@ public sealed class OwnedCache(IDatabase db, PrefixRegistry registry)
 
 > **Follow-up:** After you change the cache to `allkeys-lru`, what new failure should you expect?
 >
-> **Quick answer:** Some keys that the code treated as permanent, such as feature flags, lock keys or counters, can now disappear when memory is full, with no error. Before the change, list every prefix without a TTL. Then move it to the state instance, or make its reader rebuild it when it is missing.
+> **Quick answer:** The code may treat some keys as permanent, such as feature flags, lock keys or counters. These can now disappear when memory is full, with no error. Before the change, list every prefix without a TTL. Then move it to the state instance, or make its reader rebuild it when it is missing.
 
 > 🔗 **Go deeper:** [Eviction: what to throw away when memory is full](#sd-caching/h-10-eviction-what-to-throw-away-when-memory-is-full) · [TTLs: how long is "fresh enough"?](#sd-caching/h-4-ttls-how-long-is-fresh-enough)
 
@@ -987,12 +989,12 @@ var fare = await cache.GetOrCreateAsync(
     bulkRead, cancellationToken: ct);
 ```
 
-2. **Better: take the job off the cache completely.** Check against the database in large pages of rows, on a read replica or an exported copy, not on the primary. Then neither the cache nor the main database pays for it.
+2. **Better: take the job off the cache completely.** Check against the database in large pages of rows. Use a read replica or an exported copy, not the primary. Then neither the cache nor the main database pays for it.
 3. **Change the shared cache to `allkeys-lfu`.**
    - LFU keeps a count of how often each key is used, and the count slowly drops over time. Fares that shoppers read thousands of times have high counts. A key read once has a low count. So the keys from the one-time scan are removed before the popular ones.
    - LRU can't do this, because it only knows "used recently".
    - Azure Managed Redis offers `AllKeysLFU` as a policy. Learn documents no way to change `lfu-log-factor` or `lfu-decay-time` on the managed service, so keep the defaults.
-4. **If a batch job really gains from caching** (it looks up the same item many times in one run), give it its own limited in-process cache that ends with the job, or a small separate cache. Never use the shoppers' cache.
+4. **A batch job may really gain from caching** (it looks up the same item many times in one run). If so, give it its own limited in-process cache that ends with the job, or a small separate cache. Never use the shoppers' cache.
 5. **Guardrails.**
    - Add a "bulk read" method to the shared cache library that never writes to the cache. Require it for batch code in code reviews.
    - Alert on **Evicted Keys** during batch times.
@@ -1010,7 +1012,7 @@ var fare = await cache.GetOrCreateAsync(
 
 > **Follow-up:** The product team says the job must load tomorrow's popular fares into the cache. How do you allow that without the pollution again?
 >
-> **Quick answer:** Load only a limited, ranked list (the top N routes from yesterday's usage data), with short TTLs and a rate limit, through the normal fill path. Watch removed keys during loading. Stop if the popular keys start to be removed.
+> **Quick answer:** Load only a limited, ranked list (the top N routes from yesterday's usage data). Use short TTLs and a rate limit, through the normal fill path. Watch removed keys during loading. Stop if the popular keys start to be removed.
 
 > 🔗 **Go deeper:** [Eviction: what to throw away when memory is full](#sd-caching/h-10-eviction-what-to-throw-away-when-memory-is-full) · [Sizing: how big should the cache be?](#sd-caching/h-13-sizing-how-big-should-the-cache-be)
 
@@ -1466,7 +1468,7 @@ flowchart LR
    - Add a random delay (jitter) to `LocalCacheExpiration` in each pod, so the L1 copies drift apart.
 2. **One refresher, many readers.**
    - One worker holding a lease refreshes hot keys at about 70–80% of their L2 lifetime with `HybridCache.SetAsync`.
-   - The lease can be a Redis `SET NX PX` key that the worker renews, Kubernetes leader election (the pods choose one leader), or a separate worker with one replica.
+   - The lease can be a Redis `SET NX PX` key that the worker renews. Or use Kubernetes leader election (the pods choose one leader), or a separate worker with one replica.
    - While it runs, pods never miss L2 for those keys.
 3. **Protect the factory across all servers** for empty caches, evictions and times when the refresher is down:
    - Inside the factory, take a Redis lock. The winner queries Azure SQL. It also writes a last-known-good copy with a long TTL.
@@ -1496,7 +1498,7 @@ var rules = await cache.GetOrCreateAsync($"basket-rules:{region}", async ct =>
 });
 ```
 
-4. **Think about removing old values.** Learn says entries removed by key or tag are "invalidated in the current server and in the secondary out-of-process storage", but not in the memory caches of other servers. So a rule change reaches the other 279 pods only when their L1 expires. This is another reason to keep L1 short for pricing rules, or to send remove messages to all pods.
+4. **Think about removing old values.** Learn says entries removed by key or tag are "invalidated in the current server and in the secondary out-of-process storage". They are not removed from the memory caches of other servers. So a rule change reaches the other 279 pods only when their L1 expires. This is another reason to keep L1 short for pricing rules, or to send remove messages to all pods.
 5. **Guardrails.**
    - Count factory calls for each key. Alert when one key runs its factory more than a few times a minute.
    - Load-test by deleting the hot L2 key while all pods are running.
@@ -1684,7 +1686,7 @@ await db.StringSetAsync($"product:{sku}", payload, Jittered(TimeSpan.FromHours(2
 
 Two faults came together. The first is where the cache nodes were. Learn says an Azure Managed Redis cache with high availability, in a region with zones (separate data centres), spreads its nodes across zones by default.
 
-So "non-zone-redundant" means one of these: high availability was off, the region has no zones, or this is an older Azure Cache for Redis created before zone placement became the default. In each case, both nodes failed together.
+So "non-zone-redundant" means one of these. High availability was off. Or the region has no zones. Or this is an older Azure Cache for Redis created before zone placement became the default. In each case, both nodes failed together.
 
 The second fault is the real one. The database was sized for the normal hit ratio, not for the request rate. At an illustrative 95% hit ratio, Azure SQL gets 2,000 RPS.
 
@@ -1858,7 +1860,9 @@ A "not found" answer still costs RUs (request units, the Cosmos DB price of a ca
 
 If the API looks up products by ID without the partition key, each request becomes a query across all partitions, not a 1 KB point read. That would explain a sixfold rise better than the number of requests does.
 
-To prove it, use Cosmos DB diagnostic logs. Group data requests by status code and add up the request charge per minute. 404s should account for most of the new RUs. Then join the API logs with the Front Door access logs to see who sends them: by socket IP, AS number (network owner) and JA4 fingerprint (a signature of the client software).
+To prove it, use Cosmos DB diagnostic logs. Group data requests by status code and add up the request charge per minute. 404s should account for most of the new RUs.
+
+Then join the API logs with the Front Door access logs to see who sends them. Use socket IP, AS number (network owner) and JA4 fingerprint (a signature of the client software).
 
 **2. Production architectural fix**
 
@@ -2311,8 +2315,8 @@ So the last write to arrive wins, even if it is not the newest.
 
 The usual causes:
 
-- **Parallel work inside the handler.** `Task.WhenAll` or `Parallel.ForEach` over a batch, or sending events to a queue read by several consumers, runs two updates for one room at the same time.
-- **One room is not one partition key.** If availability is keyed by date, or each room-night is a separate item under different keys, "the same room" has no order across those keys.
+- **Parallel work inside the handler.** This can be `Task.WhenAll` or `Parallel.ForEach` over a batch. It can also be sending events to a queue read by several consumers. Each one runs two updates for one room at the same time.
+- **One room is not one partition key.** Availability may be keyed by date. Or each room-night may be a separate item under different keys. Then "the same room" has no order across those keys.
 - **Zombie workers.** A worker pauses longer than the lease time (60 seconds by default). Another instance takes the lease and reads again from the checkpoint (saved position). Then the first worker wakes up and writes its old batch.
 - **Early checkpoints.** Learn warns that async work you don't await in the handler can be marked as done before it finishes.
 - **Separate retries.** A retry queue for failed Redis writes writes old values after newer ones have arrived.
@@ -2380,7 +2384,7 @@ Removing keys one by one costs work in proportion to the size of the change. Tha
 - **Every delete causes a miss.** Soon every catalogue read misses, and popular SKUs miss on dozens of instances at once. Each miss is filled by a one-row query. So the database gets up to 2 million random single reads, plus a stampede on the popular ones.
 - **A loop that feeds itself.** A slow database makes fills slow, and slow fills keep the hit ratio low. If the invalidation consumer reads prices again, or shares the database, it slows too, so the delay grows.
 
-To prove it, put these on one timeline from the start of the batch: queue depth, age of the oldest message, cache misses a second, hit ratio, and database CPU or log rate. The miss line should follow the delete line.
+To prove it, put these on one timeline from the start of the batch. Use queue depth, age of the oldest message, cache misses a second, hit ratio, and database CPU or log rate. The miss line should follow the delete line.
 
 **2. Production architectural fix**
 
@@ -2516,7 +2520,7 @@ public async Task<Tariff> GetTariffAsync(string region, CancellationToken ct)
 
 **1. Root cause / core challenge**
 
-Redis pub/sub (publish and subscribe messaging) promises much less than the design expected. The Redis docs say it delivers each message at most once: "If the subscriber is unable to handle the message (for example, due to an error or a network disconnect) the message is forever lost." Nothing is saved for a subscriber that is away.
+Redis pub/sub (publish and subscribe messaging) promises much less than the design expected. The Redis docs say it delivers each message at most once. They say: "If the subscriber is unable to handle the message (for example, due to an error or a network disconnect) the message is forever lost." Nothing is saved for a subscriber that is away.
 
 During the short network problem, a few pods lost their subscription connections. The flag change was published during that gap. When the client reconnected and subscribed again, there was nothing to send again. Those pods' L1 entries had a long TTL, or none. So nothing else corrected them for hours.
 
@@ -2631,7 +2635,7 @@ var quote = list.Items.Select(i => i with { Price = i.Price * member.Rate }).ToI
    - Use `ImmutableArray<T>` or `FrozenDictionary<TKey,TValue>` for collections, never `List<T>` or arrays.
    - A record only protects the top level. A `List<T>` property inside a record can still be changed.
    - When this is done, mark the types `sealed` and `[ImmutableObject(true)]`, so `HybridCache` can safely reuse objects.
-4. **Copy on read where you can't change the code yet.** Put a typed wrapper around the cache that copies on every read, or use `HybridCache`'s default of building a new object for each call. It costs memory and CPU, but it is safe while you change the code.
+4. **Copy on read where you can't change the code yet.** Put a typed wrapper around the cache that copies on every read. Or use `HybridCache`'s default of building a new object for each call. It costs memory and CPU, but it is safe while you change the code.
 5. **Keep different versions out of shared entries.** If member prices are worth caching, cache them under their own key, such as `prices:uk:member:v{version}`. Never make one entry that changes its content depending on who asked.
 6. **Guardrails.**
    - Add an automatic design test: every type stored through the cache library must be sealed, with no public setters and no changeable collections.
@@ -2778,7 +2782,7 @@ sequenceDiagram
     Note over W1,W3: Three runs, three payments per employee
 ```
 
-To prove it, put these on one timeline: the three payment batches for one period in the ledger, from three worker IDs; Worker 1's run time (over 60 s); and the time of its `DEL`. That time falls between Worker 2 taking the lock and Worker 3 taking it.
+To prove it, put these on one timeline. First, the three payment batches for one period in the ledger, from three worker IDs. Second, Worker 1's run time (over 60 s). Third, the time of its `DEL`. That time falls between Worker 2 taking the lock and Worker 3 taking it.
 
 **2. Production architectural fix**
 
@@ -2804,7 +2808,7 @@ finally { await db.ScriptEvaluateAsync(Release, new RedisKey[] { key }, new Redi
 
 3. **Extend the lock, and stop if extending fails.** A watchdog (helper task) extends the TTL every third of the TTL with a compare-and-extend such as `LockExtend`. If an extension fails, cancel the run's `CancellationToken`. A lost lock means stop working.
 4. **Fence at the database.**
-   - When the lock is taken, claim the run in Azure SQL with a conditional update that increases an epoch (a turn number): `WHERE Status = 'Pending' OR Epoch < @epoch`.
+   - When the lock is taken, claim the run in Azure SQL with a conditional update. It increases an epoch (a turn number): `WHERE Status = 'Pending' OR Epoch < @epoch`.
    - Every write and every payment instruction carries that epoch, and the payments store rejects a lower one.
    - Create the fence number in the durable store, not in a Redis counter that a failover could move backwards. This is the pattern in [Q245](#sa-m05/h-q245-fencing-tokens-for-a-paused-settlement-leader).
 5. **Make payment safe to repeat (idempotent).**
@@ -2939,7 +2943,7 @@ To prove it, record two client counters: lock attempts and lock wins. Thousands 
 
 **2. Production architectural fix**
 
-1. **Reduce the harm today with backoff and jitter.** Replace the fixed 10 ms loop with exponential backoff (each wait is longer) and full jitter (a random wait), with a maximum of about 1 to 2 seconds (illustrative). With an average wait of 1 second, 8,000 waiting workers make about 8,000 attempts a second, a hundredth of today's load. [Q240](#sa-m05/h-q240-jittered-reconnects-for-50-000-iot-gateways) explains the jitter maths.
+1. **Reduce the harm today with backoff and jitter.** Replace the fixed 10 ms loop with exponential backoff (each wait is longer). Add full jitter (a random wait), with a maximum of about 1 to 2 seconds (illustrative). Take an average wait of 1 second. Then 8,000 waiting workers make about 8,000 attempts a second, a hundredth of today's load. [Q240](#sa-m05/h-q240-jittered-reconnects-for-50-000-iot-gateways) explains the jitter maths.
 
    ```csharp
    // Shape only: jittered wait, woken early by a notification
@@ -2982,7 +2986,7 @@ To prove it, record two client counters: lock attempts and lock wins. Thousands 
 
 > **Follow-up:** The zone allocator crashes while it holds the list of given slots in memory. What happens to robots that already have slots?
 >
-> **Quick answer:** Store each given slot as a lease (with an expiry time) in a durable store (an Azure SQL table or the session state), not only in memory. The next owner loads them, keeps leases that have not expired and takes back expired ones. Robots renew their leases and send the lease version with every action. So a slot taken back can't be used twice.
+> **Quick answer:** Store each given slot as a lease (with an expiry time) in a durable store, not only in memory. The store can be an Azure SQL table or the session state. The next owner loads the leases. It keeps those that have not expired and takes back expired ones. Robots renew their leases and send the lease version with every action. So a slot taken back can't be used twice.
 
 > 🔗 **Go deeper:** [A single writer per key with Service Bus sessions](#sd-coordination/h-a-single-writer-per-key-with-service-bus-sessions) · [Hot keys](#sd-caching/h-9-failure-mode-4-hot-keys)
 
@@ -3099,7 +3103,7 @@ The network fills up long before CPU or memory does.
 
 Big values cause two more problems:
 
-- **The connection.** Learn's Azure Managed Redis guide warns that a large reply on a shared (pipelined) connection "can consume most of the timeout" for the requests waiting behind it. Small reads on the same multiplexer time out, and p95 rises.
+- **The connection.** A large reply can be a problem on a shared (pipelined) connection. Learn's Azure Managed Redis guide warns that it "can consume most of the timeout" for the requests waiting behind it. Small reads on the same multiplexer time out, and p95 rises.
 - **The app.** Each request converts a 1.5 MB blob back into objects. Buffers over 85,000 bytes go to the large object heap, so gen 2 (most expensive) garbage collections rise too.
 
 To prove it:
@@ -3257,7 +3261,7 @@ To prove it:
 
 **1. Root cause / core challenge**
 
-The conflict solving worked exactly as designed. It just solved the wrong thing. Learn says active geo-replication uses conflict-free replicated data types (CRDTs: data types that merge changes by fixed rules), and that sync "follows eventual consistency" (all copies match later), with no SLA on sync time. Redis documents what this means for each type:
+The conflict solving worked exactly as designed. It just solved the wrong thing. Learn says active geo-replication uses conflict-free replicated data types (CRDTs). These are data types that merge changes by fixed rules. Learn also says sync "follows eventual consistency" (all copies match later). There is no SLA on sync time. Redis documents what this means for each type:
 
 - A **string written with SET** is solved by **last write wins**, using the clock time recorded with the operation.
 - A **string used as a counter** (`INCRBY`, `DECRBY`) is merged by meaning: each region's adds and subtracts all count.
@@ -3289,7 +3293,7 @@ How to prove it:
 
 1. **Stop the harm now.** At the API, send each customer's bets to one region only (chosen by a hash of the customer ID). Then only one region writes each limit. Limits stop being broken, even before the code changes.
 2. **Decide what kind of limit it is.** If it is a hard rule that the business must never break, no cache with several writers can enforce it. A check on a local copy is always done before the other region's subtraction arrives.
-3. **Give the hard limit to a single writer with a check in one step.** Put the limit next to the bet ledger in one strongly consistent store (every read sees the latest write). Subtract from it in the same transaction that inserts the bet:
+3. **Give the hard limit to a single writer with a check in one step.** Put the limit next to the bet ledger in one strongly consistent store (every read sees the latest write). Subtract from the limit in the same transaction that inserts the bet:
 
 ```sql
 -- Shape only: one transaction with the bet insert
@@ -3356,7 +3360,7 @@ How to prove it:
 
 1. **Stop the harm.**
    - Roll back the writer.
-   - Then make readers treat a session they can't read as "signed out": throw it away and sign the user in again silently with the identity provider (the sign-in service).
+   - Then handle a session that readers can't read as "signed out". Throw it away and sign the user in again silently with the identity provider (the sign-in service).
    - Don't use **Flush Cache(s)**. Learn warns it removes data from *all* linked caches, which signs out every user in every region.
 2. **Make readers accept bad data safely.** A session is a temporary copy of a signed-in state that you can throw away. Put a version in the data and check it when reading:
 
@@ -3381,7 +3385,7 @@ SessionData? TryRead(byte[]? bytes)
 
 3. **Give each data format its own key names.** Write `sess:v8:{id}` instead of writing over `sess:{id}`. Then a bad v8 writer cannot damage v7 sessions. Rollback is a feature flag that makes readers use the undamaged v7 keys again. Use expand then contract: first release readers that understand v8 to every region, then turn on v8 writes.
 4. **Release region by region, and check the data before you continue.** Release to one region first (canary), with v8 writes behind a feature flag. Continue only if the count of unreadable sessions stays flat in the *other* regions. That is where copied bad data appears.
-5. **Ask if sessions need global replication at all.** Keep users on one region with Front Door session affinity (the same user goes to the same place), and use a session store in each region. On failover, users sign in again silently using the identity provider's own single sign-on session. That is a few redirects, not a global outage.
+5. **Ask if sessions need global replication at all.** Keep users on one region with Front Door session affinity (the same user goes to the same place). Use a session store in each region. On failover, users sign in again silently with the identity provider's own single sign-on session. That is a few redirects, not a global outage.
 6. **Know what you can't easily undo.** You can force-unlink a cache during a region outage. Adding it back means deleting it and creating it again, so it is not a quick firewall against bad data. Take scheduled exports if you need a restore point.
 
 **3. Key trade-offs**
@@ -3416,8 +3420,8 @@ The finance team asks a good question about the wrong thing. "The cache" is not 
 Three facts shape the answer:
 
 - **Active geo-replication needs a full second instance.** Learn requires every cache in a group to have the same SKU, capacity, eviction policy and clustering policy. So the cost is a second cache of the same size, always running. Learn also says the service currently pays the cross-region bandwidth charges, and that this "can change".
-- **The other options don't cover losing a region.** Persistence writes RDB or AOF files to a managed disk attached to the same cache, to restore that cache after a server failure. You can't use persistence with active geo-replication. Export is the only copy you can move, and it is only as new as your last export.
-- **The 20 minutes was measured on a good day.** After a regional failover, the Azure SQL secondary has just taken over, and every app instance starts with an empty cache at once. A 20-minute rebuild on a quiet day can take far longer while the database also serves full production traffic.
+- **The other options don't cover losing a region.** Persistence writes RDB or AOF files to a managed disk attached to the same cache. It is there to restore that cache after a server failure. You can't use persistence with active geo-replication. Export is the only copy you can move, and it is only as new as your last export.
+- **The 20 minutes was measured on a good day.** After a regional failover, the Azure SQL secondary has just taken over. Every app instance starts with an empty cache at once. A rebuild takes 20 minutes on a quiet day. It can take far longer while the database also serves full production traffic.
 
 So decide for each type of data, compared with the RTO (the time you are allowed to be down). Measure the rebuild time under failover conditions.
 
@@ -3439,7 +3443,7 @@ How to prove it:
 | Fraud speed counters (how often something happens), rate limits | Redis only | Copy. Resetting them opens a chance for fraud. |
 | Payment idempotency keys | Redis only | Move to Azure SQL. Losing them risks paying twice. |
 
-2. **Apply the RTO rule.** Rebuild is acceptable only if creating, warming up to a safe hit ratio and checking all fit inside the RTO, with spare time, *after* the database failover itself. For example, the RTO is 60 minutes (illustrative) and SQL failover plus app switch take 25. Then a 20-minute rebuild leaves 15 spare minutes. If the measured rebuild takes 40 minutes under load, it doesn't fit.
+2. **Apply the RTO rule.** Rebuild must create the cache, warm it to a safe hit ratio and check it. It is acceptable only if all of that fits inside the RTO, with spare time, *after* the database failover itself. For example, the RTO is 60 minutes (illustrative) and SQL failover plus app switch take 25. Then a 20-minute rebuild leaves 15 spare minutes. If the measured rebuild takes 40 minutes under load, it doesn't fit.
 3. **Split the cache.** Put the small data you can't recreate (sessions, speed counters) in a geo-replicated pair sized only for that data. Put the large copied data in a cache in each region without replication. The costly replicated size shrinks to only the data that needs it.
 4. **Make rebuilds safe.** Use `HybridCache` in the apps. Learn says it lets only one caller per key at a time run the factory. This stops a stampede inside each instance on empty keys. Add a warm-up job with a speed limit for the top keys, ordered by traffic. Then Azure SQL is not asked for the whole catalogue at once.
 5. **Decide if the standby cache should exist at all.** If region 2 keeps a running cache anyway, replication adds little extra cost in size. Creating it during failover with Bicep is the cheapest choice, but the creation time counts against the RTO. Measure it in the practice; don't guess.
@@ -3515,7 +3519,7 @@ AzureDiagnostics
 **2. Production architectural fix**
 
 1. **Stop the harm.** Turn off the rule, then purge (delete from the cache) `/account/*` and any other personal paths. Learn says purges can take up to 10 minutes to reach every PoP, and that they ignore the query string. Treat every cache hit on a personal path as a personal data incident. The query above shows how large the breach is.
-2. **Fix the rule: cache by location, not by file ending.** Serve static files from one path (`/static/`) or a separate Blob Storage origin, with a hash of the content in each file name. Give them their own route with caching on. Turn caching off on the default route. Learn recommends exactly this split between static and dynamic routes. Use **Honor origin**, not **Override always**.
+2. **Fix the rule: cache by location, not by file ending.** Serve static files from one path (`/static/`) or a separate Blob Storage origin. Put a hash of the content in each file name. Give them their own route with caching on. Turn caching off on the default route. Learn recommends exactly this split between static and dynamic routes. Use **Honor origin**, not **Override always**.
 3. **Fix the origin: personal replies must say so.** Every signed-in reply sends `Cache-Control: no-store`, and Front Door obeys it even under a careless future rule. Make this the default, so an endpoint must choose to be cached, not choose not to be:
 
 ```csharp

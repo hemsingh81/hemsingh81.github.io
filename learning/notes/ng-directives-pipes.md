@@ -112,7 +112,7 @@ ReferenceError: document is not defined
 
 ### Thursday: the description that asked for your password
 
-**14:22.** A support ticket arrives from Ishita, one of QuickCart's most loyal customers: "On the 4K TV wall mount page, a box said my session had expired and asked me to sign in again. The font looked wrong so I didn't type anything. Is this you?"
+**14:22.** A support ticket arrives from Ishita, one of QuickCart's most loyal customers. "On the 4K TV wall mount page, a box said my session had expired and asked me to sign in again. The font looked wrong so I didn't type anything. Is this you?"
 
 It is not.
 
@@ -606,7 +606,7 @@ The bouncer example is not perfect. A bouncer checks only people who come throug
 
 **Edge cases and exceptions:**
 
-- **Video embeds.** Binding a seller's video URL to `<iframe [src]>` throws an error, because it is a resource URL. The right fix: accept only a video **ID**, check it against a pattern, build the URL yourself from a fixed host, and only then mark that string as trusted.
+- **Video embeds.** Binding a seller's video URL to `<iframe [src]>` throws an error, because it is a resource URL. The right fix is to accept only a video **ID** and check it against a pattern. Build the URL yourself from a fixed host. Only then mark that string as trusted.
 - **Markdown descriptions.** A Markdown library turns text into HTML. Bind its output with plain `[innerHTML]`, so Angular's sanitiser still runs. Never bypass because "the library already escaped it".
 - **Server-rendered pages** are sanitised on the server too. So an attack removed there never reaches the browser's HTML.
 
@@ -1224,7 +1224,7 @@ export class DiscountedPricePipe implements PipeTransform {
 }
 ```
 
-The component provides `protected readonly promoIndex = inject(PromoStore).index;` and imports `DiscountedPricePipe` and `CurrencyPipe`. After the fix there are **48 calls on first drawing, 48 when promotions change, and zero at other times.** The pipe is pure, so Angular returns the **same** `PriceView` object on every check until an argument changes. So `@let price` creates nothing new on each check.
+The component provides `protected readonly promoIndex = inject(PromoStore).index;` and imports `DiscountedPricePipe` and `CurrencyPipe`. After the fix, there are **48 calls on first drawing, 48 when promotions change, and zero at other times.** The pipe is pure. So Angular returns the **same** `PriceView` object on every check until an argument changes. So `@let price` creates nothing new on each check.
 
 > **Boundary check:** the pipe's price is only for **display**. The server calculates what the shopper pays, and both sides must round the same way.
 >
@@ -1563,7 +1563,7 @@ These incidents show what happens when something is left behind after a page is 
 Use these to practise explaining pipes, directives and security in a few sentences.
 
 **Q: Pure vs impure pipes: what's the difference, and why do impure pipes hurt?**
-A pure pipe runs only when its arguments change (by value for simple types, by reference for objects). Angular saves the last result for each place. An impure pipe runs on every check of its view. This multiplies with the number of rows and how often checks happen. An old value in a pure pipe means something changed an object in place earlier: replace it, do not change it. More in [Tier 1](#ng-interview-tier1).
+A pure pipe runs only when its arguments change (by value for simple types, by reference for objects). Angular saves the last result for each place. An impure pipe runs on every check of its view. This multiplies with the number of rows and how often checks happen. An old value in a pure pipe means something changed an object in place earlier. Replace it, do not change it. More in [Tier 1](#ng-interview-tier1).
 
 **Q: How do you write a custom structural directive?**
 Inject `TemplateRef` and `ViewContainerRef`. React to signal inputs in an `effect`, and call `createEmbeddedView(template, context)` or `clear()`. Support `else` with a second `TemplateRef` input. Add a static `ngTemplateContextGuard` to give the context a type. Know that `*` is a short form of `<ng-template>` with microsyntax bindings. See [Tier 1](#ng-interview-tier1).

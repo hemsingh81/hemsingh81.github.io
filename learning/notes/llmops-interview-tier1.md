@@ -493,7 +493,7 @@ So Recall@K is usually the **first** retrieval metric you gate on. K should matc
 - RAGAS (an evaluation library) has a related metric judged by an LLM, **Context Recall**. It checks if each claim in the expected answer is supported by the retrieved text. It needs no gold document IDs. This helps when you only have expected answers.
 - In Foundry, the **Document Retrieval** evaluator computes ranking metrics against labelled documents (check the current docs for its exact metric list). The **Retrieval** evaluator is an LLM-judged score of how relevant the retrieved text is. Know which one you mean.
 - Recall by chunk and by document are different. Say `fee-schedule-2026` has 12 chunks and only §4 on late payment matters. Then label at chunk level.
-- In Foundry, the **Document Retrieval** evaluator computes ranking metrics against labelled documents (check the current docs for its exact metric list), and the **Retrieval** evaluator is an LLM-judged score of how relevant the retrieved context is. Know which one you mean.
+- In Foundry, the **Document Retrieval** evaluator computes ranking metrics against labelled documents (check the current docs for its exact metric list). The **Retrieval** evaluator is an LLM-judged score of how relevant the retrieved context is. Know which one you mean.
 - Chunk-level vs document-level recall differ. If `fee-schedule-2026` has 12 chunks and only §4 on late payment matters, label at chunk level.
 
 **Red flags:**
@@ -1007,7 +1007,7 @@ Online evaluation caught what offline could not. After the Pulse Travel Card lau
 
 > 🔗 **Deep dive:** [Chapter 7 · Production telemetry, tracing and drift detection](#llmops-telemetry) covers online evaluation and sampling. [Chapter 6 · Continuous evaluation in CI/CD](#llmops-cicd-gates) covers the offline gate.
 
-> 🔗 **Deep dive:** [Chapter 7 · Production telemetry, tracing and drift detection](#llmops-telemetry) covers online evaluation and sampling; [Chapter 6 · Continuous evaluation in CI/CD](#llmops-cicd-gates) covers the offline gate.
+> 🔗 **Deep dive:** [Chapter 7 · Production telemetry, tracing and drift detection](#llmops-telemetry) covers online evaluation and sampling. [Chapter 6 · Continuous evaluation in CI/CD](#llmops-cicd-gates) covers the offline gate.
 
 **What great candidates add:**
 - Online evaluation **feeds** offline evaluation. Failures found online are reviewed and become golden cases. This loop is called the feedback flywheel.
@@ -1706,11 +1706,11 @@ In FinPulse's own measurements, guardrails added about 150 ms at p50. That was a
 
 ## Where to go next
 
-- [Tier 2](#llmops-interview-tier2): LLM-as-a-judge design and biases, kappa calibration, CI eval gates and flakiness, significance testing, shadow vs canary, OpenTelemetry GenAI tracing, drift, semantic caching, token limits and routing.
+- [Tier 2](#llmops-interview-tier2): LLM-as-a-judge design and biases, kappa calibration, and CI eval gates and flakiness. Also significance testing, shadow vs canary and OpenTelemetry GenAI tracing. Also drift, semantic caching, token limits and routing.
 - [Tier 3](#llmops-interview-tier3): agent evaluation, red teaming, AI FinOps and global compliance.
 - [The FinPulse AI story and cross-link map](#llmops-story) and the [LLMOps and AI evaluation cheat sheet](#llmops-cheatsheet).
 - Chapters: [why DevOps and MLOps break](#llmops-why), [golden datasets](#llmops-golden-datasets), [evaluating RAG](#llmops-rag-eval), [LLM-as-a-judge](#llmops-llm-judge), [agent evaluation](#llmops-agent-eval), [CI/CD gates](#llmops-cicd-gates), [telemetry and drift](#llmops-telemetry), [guardrails and red teaming](#llmops-guardrails), [AI FinOps](#llmops-finops), [governance](#llmops-governance).
-- Related tracks: [the RAG and LLM Applications track](#rag-story) (how to build what this track evaluates), [Azure AI Playbook: evaluation basics](#azure-production/h-7-evaluation-prove-it-don-t-feel-it), [Azure AI Playbook: tokens and cost](#azure-tokens-cost), [Security: OWASP Top 10 for LLMs](#sec-owasp-llm), [Agentic SDLC: evaluating agents](#agentic-evals), [Enterprise Architecture: evaluation evidence](#ea-data-ai/h-evaluation-evidence-prove-it-don-t-feel-it).
+- Related tracks: [the RAG and LLM Applications track](#rag-story) (how to build what this track evaluates) and [Azure AI Playbook: evaluation basics](#azure-production/h-7-evaluation-prove-it-don-t-feel-it). Also [Azure AI Playbook: tokens and cost](#azure-tokens-cost) and [Security: OWASP Top 10 for LLMs](#sec-owasp-llm). Also [Agentic SDLC: evaluating agents](#agentic-evals) and [Enterprise Architecture: evaluation evidence](#ea-data-ai/h-evaluation-evidence-prove-it-don-t-feel-it).
 
 ## Summary
 

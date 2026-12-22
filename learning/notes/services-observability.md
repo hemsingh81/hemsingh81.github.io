@@ -26,7 +26,9 @@ In a monolith, one failed request leaves one stack trace (the list of calls at a
 
 On Azure this means **OpenTelemetry** in your code, **Application Insights** for traces and maps, **Log Analytics** for KQL queries, and **Azure Monitor** for alerts.
 
-> **Related tracks:** [Observability and SRE: Ch 2 · OpenTelemetry end to end: SDKs, the Collector and sampling](#sre-otel); [Observability and SRE: Ch 3 · Tracing across async boundaries](#sre-async-tracing); [Observability and SRE: Ch 7 · KQL for production forensics](#sre-kql).
+> **Related tracks:** [Observability and SRE: Ch 2 · OpenTelemetry end to end: SDKs, the Collector and sampling](#sre-otel);
+> [Observability and SRE: Ch 3 · Tracing across async boundaries](#sre-async-tracing);
+> [Observability and SRE: Ch 7 · KQL for production forensics](#sre-kql).
 
 ## Words you need
 
@@ -81,7 +83,7 @@ At 21:31, someone notices that a Promotions release went out at 20:44. They roll
 
 On Monday morning, Maya brings in **Sanjana Kulkarni**, SwiftBite's new SRE (site reliability engineer) and platform lead. Sanjana listens to the story and then asks one question:
 
-> **Sanjana:** "If I give you Ananya's order number, can you show me every step her checkout made, in order, with timings, in under a minute?"
+> **Sanjana:** "Here is Ananya's order number. Can you show me every step her checkout made, in order, with timings? Can you do it in under a minute?"
 > **Dev:** "...No."
 > **Sanjana:** "Then that's what we're building this week."
 
@@ -95,7 +97,7 @@ These are the ideas you need: what to record and how to connect it.
 
 **Monitoring** answers questions that you thought of before: "Is CPU above 80%?" "Is the error rate above 1%?" It is a dashboard for problems you already expect.
 
-**Observability** lets you answer questions that you did *not* think of before: "Why did checkouts fail only for Android users in Lakeview North who used a promo code?" You can answer this only if your telemetry has enough detail and is **connected**, so you can group it in any way.
+**Observability** lets you answer questions that you did *not* think of before. For example: "Why did checkouts fail only for Android users in Lakeview North who used a promo code?" Your telemetry must have enough detail and be **connected**. Then you can group it in any way.
 
 > **Aha!** Monitoring is like the warning lights in a car. Observability is like the mechanic's computer, which can replay what every part did during the trip.
 
@@ -130,7 +132,7 @@ That Saturday, SwiftBite's logs had none of these links. So monitoring saw the o
 | **Events** | Things that happen in the business or releases ("deploy started", "order placed") | Notes on a calendar | Connecting problems with changes | Fine detail |
 | **Profiles** | Pictures of CPU and memory use by the code while it runs | An X-ray | "Which method uses the CPU?" | Questions across services |
 
-No single pillar is enough. The power is in **linking** them: see a jump on a metric chart, click to the traces of that minute, then click to the logs of the failing span. The link is the **trace ID**.
+No single pillar is enough. The power is in **linking** them. See a jump on a metric chart, click to the traces of that minute, then click to the logs of the failing span. The link is the **trace ID**.
 
 **In plain English:** each signal answers a different type of question, and a problem needs all of them together. Metrics help you notice, traces help you find the place, and logs explain.
 
@@ -617,7 +619,7 @@ Turn on scopes for the exporter (the part that sends data), so they become custo
 
 ### Step 4: propagate context through Service Bus
 
-When Ordering publishes `order-placed`, the Azure SDK for Service Bus adds the current trace context to the message's **application properties** (extra fields on the message) when tracing is on. The property is `Diagnostic-Id`, and newer versions also add W3C-style properties.
+Ordering publishes `order-placed`. When tracing is on, the Azure SDK for Service Bus adds the current trace context to the message. It goes in the **application properties** (extra fields on the message). The property is `Diagnostic-Id`, and newer versions also add W3C-style properties.
 
 On the reading side, the SDK's processor starts a consumer span that **links** to the producer span. The Azure Monitor distro collects Azure SDK activity for you. If you set up OpenTelemetry yourself, add the Azure SDK sources (`AddSource("Azure.*")`).
 
@@ -846,7 +848,7 @@ On Azure:
 
 - **Log search alerts** run a KQL query on a schedule (good for SLO maths).
 - **Metric alerts** react quickly to platform or custom metrics.
-- **Action groups** decide who is told: email, SMS, push, a webhook (an HTTP call) to Teams or PagerDuty-style tools, or an Azure Function that fixes the problem automatically.
+- **Action groups** decide who is told. They can send email, SMS, push or a webhook (an HTTP call) to Teams or PagerDuty-style tools. They can also run an Azure Function that fixes the problem automatically.
 - **Workbooks** give interactive dashboards inside Azure. **Azure Managed Grafana** is for teams that already use Grafana and want one dashboard over Azure Monitor and other sources.
 
 ### Step 9: health checks, liveness vs readiness
@@ -915,7 +917,7 @@ Observability can slowly become one of the biggest costs on your Azure bill. San
 
 **Edge cases and exceptions:**
 
-- **The daily cap is reached at the busiest time.** The cap starts again each day, and the day's limit runs out at the busiest time, which is when you need the data. Set an alert well below the cap, as described in [Wednesday 03:06: the page with no data](#sre-otel/h-wednesday-03-06-the-page-with-no-data).
+- **The daily cap is reached at the busiest time.** The cap starts again each day. The day's limit runs out at the busiest time, which is when you need the data. Set an alert well below the cap, as described in [Wednesday 03:06: the page with no data](#sre-otel/h-wednesday-03-06-the-page-with-no-data).
 - **Health checks as telemetry.** Checks every few seconds from every instance can be more than the real requests on a quiet service. Filter them out at the source.
 
 ### Step 12: the debugging walkthrough, solving Ananya's checkout

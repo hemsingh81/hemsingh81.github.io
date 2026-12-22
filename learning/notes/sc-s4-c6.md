@@ -24,7 +24,7 @@ Here's the whole chapter in brief. A **failover** is when a standby takes over f
 > [!TIP]
 > Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
-For four years Tvara has been answering one question: **who decides the order?** The problems came from threads, then a queue with no limit, then memory clean-up, then a gateway, then two engines at once. Each time the answer became the same:
+For four years Tvara has been answering one question: **who decides the order?** The problems came from threads, then a queue with no limit, then memory clean-up. Then they came from a gateway, then two engines at once. Each time the answer became the same:
 
 - one sequencer (the part that gives every input a number);
 - one writer for each book;
@@ -79,7 +79,7 @@ Chapter 5 ended with two things on the table.
 
 **First:** Naveen's new config version panel showed one red row. It was shard group G3, LDOO's group. The leader ran config **v212**. The standby and witness ran **v211**. They had been different for twelve days. The ticket moved between the engine team and operations until nobody owned it.
 
-**Second:** a letter from the regulator. Before Tvara Global may offer shares outside India, it must run a **chaos game day on the live system with a live failover**, watched by the market supervision officer.
+**Second:** a letter from the regulator. Before Tvara Global may offer shares outside India, it must run a **chaos game day on the live system with a live failover**. The market supervision officer will watch it.
 
 Shankar booked a resort in Lonavala for a team meeting away from the office. Nobody mentioned the DRIFT row.
 
@@ -469,7 +469,7 @@ void verifyConfig() {
 >
 > **Reasoning and trade-offs:**
 > - **The test system never had the forgotten route's data.** Staging (the test copy) was rebuilt from the log every night. So it never had a copy with settings the log did not know. Only the live system had the drift, and only the live system could show it.
-> - **The possible harm was limited.** One group of 32, the quietest hour, stop rules taped to the wall, a halt that worked in milliseconds, and an observer who saw the stop work. Cancelling 312 trades is painful. Finding the same drift through a real hardware failure in a busy hour would have been far worse.
+> - **The possible harm was limited.** It was one group of 32, the quietest hour, stop rules taped to the wall, a halt that worked in milliseconds, and an observer who saw the stop work. Cancelling 312 trades is painful. Finding the same drift through a real hardware failure in a busy hour would have been far worse.
 > - **The regulator asked for it, and was right.** If you have never tested a failover, you do not know that it works. In October 2020, the Tokyo Stock Exchange stopped for a full day after an automatic switch to a backup device also failed. That is the public reminder.
 > - **When another choice is better:** before a design has passed in staging, or when you cannot make the stop fast and automatic. Then you do not run it on the live system yet.
 
@@ -805,7 +805,9 @@ To catch it: take a hash of the data and outputs regularly, and compare across c
 
 Try these problems to check what you've learnt from the season.
 
-> **Mini-challenge:** Work out Tvara's cost per account per month at the end of each chapter: $2,400 for 3,200 accounts, $38,000 for 180,000, $210,000 for 1.05M, $1.6M for 10.4M, and $9.8M for 104M (all illustrative). By what factor did cost per account fall from Chapter 1 to Chapter 5? Between which two chapters did it barely move, and why might that be?
+> **Mini-challenge:** Work out Tvara's cost per account per month at the end of each chapter (all illustrative). The figures are $2,400 for 3,200 accounts, $38,000 for 180,000, $210,000 for 1.05M, $1.6M for 10.4M, and $9.8M for 104M.
+
+> By what factor did cost per account fall from Chapter 1 to Chapter 5? Between which two chapters did it barely move, and why might that be?
 
 <details><summary>Answer</summary>
 

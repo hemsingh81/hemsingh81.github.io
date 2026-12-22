@@ -156,7 +156,9 @@ mindmap
         DbContext as unit of work
 ```
 
-> 🔗 **Deep dive:** [Services · Ch 2 · Breaking the monolith — Domain-Driven Design, made simple](#services-breaking-monolith/h-domain-driven-design-made-simple) introduces the basics of DDD: ubiquitous language, subdomains, bounded contexts, aggregates and context mapping. [Event storming: how SwiftBite found its seams](#services-breaking-monolith/h-event-storming-how-swiftbite-found-its-seams) shows the workshop for finding split points. This chapter expects you to know those. It goes deeper into boundaries, translation, aggregate size and event timing.
+> 🔗 **Deep dive:** To learn the basics of DDD, see [Services · Ch 2 · Breaking the monolith — Domain-Driven Design, made simple](#services-breaking-monolith/h-domain-driven-design-made-simple). The basics are ubiquitous language, subdomains, bounded contexts, aggregates and context mapping.
+>
+> [Event storming: how SwiftBite found its seams](#services-breaking-monolith/h-event-storming-how-swiftbite-found-its-seams) shows the workshop for finding split points. This chapter expects you to know those. It goes deeper into boundaries, translation, aggregate size and event timing.
 
 ## Pattern: Modular monolith
 
@@ -340,7 +342,7 @@ quadrantChart
 
 Inventory is top right. It already works with events, and warehouse stock data arrives in sudden bursts that have nothing to do with checkout traffic. Invoicing has a strong reason to move (LedgerPro's batch times) but it is still tangled. So it must be separated first, which is part of [Chapter 6](#dp-strangler-acl).
 
-> 🔗 **Deep dive:** [Services · Ch 2 · Breaking the monolith — Step 3: decide which module to extract first](#services-breaking-monolith/h-step-3-decide-which-module-to-extract-first) gives a scoring method for choosing the first module to move out.
+> 🔗 **Deep dive:** For a scoring method to choose the first module to move out, see [Services · Ch 2 · Breaking the monolith — Step 3: decide which module to extract first](#services-breaking-monolith/h-step-3-decide-which-module-to-extract-first).
 
 > **Production war story:** Two well-known public examples show both sides of this pattern.
 >
@@ -987,7 +989,7 @@ This is what the labels mean at NexusCommerce, beyond the textbook definitions:
 - **Copying is the price.** Four customer models mean four tables, four sets of checks and some repeated fields. This is on purpose, but it is not free.
 - **Translation code grows.** Every relationship needs mapping, and every published language needs versions.
 - **Delayed consistency between contexts.** When a buyer's trading name changes in Orders, Invoicing's copy updates a moment later, through an event. This is usually fine and sometimes visible.
-- **Moving a wrong boundary is costly, but much cheaper inside a monolith.** This is the strongest reason to find contexts in a modular monolith before you turn them into services.
+- **Moving a wrong boundary is costly, but much cheaper inside a monolith.** This is the strongest reason to find contexts early. Find them in a modular monolith, before you turn them into services.
 
 > **Boundary check:** A bounded context is about **models and words**, not deployment. Two contexts can share one process. Rarely, one context can cover several services. A service should almost never cover two contexts.
 
@@ -1273,7 +1275,7 @@ The hardest part of aggregates is their **size**. These signs show that you got 
 
 > **Aha!** This is why it is worth designing aggregates **in the monolith**. If every transaction already changes exactly one aggregate, splitting into services needs no new transaction design. If transactions often change three aggregates in two modules, each one becomes a saga on the day you move them out.
 
-> 🔗 **Deep dive:** [System Design · Ch 7 · CAP, PACELC and consistency models — Optimistic concurrency with ETags: no lost updates](#sd-consistency/h-optimistic-concurrency-with-etags-no-lost-updates) covers ETags and row versions, and why they stop lost updates. Choosing an aggregate ID as a partition key is in [Chapter 5](#dp-sharding-index-static).
+> 🔗 **Deep dive:** To learn about ETags and row versions, and why they stop lost updates, see [System Design · Ch 7 · CAP, PACELC and consistency models — Optimistic concurrency with ETags: no lost updates](#sd-consistency/h-optimistic-concurrency-with-etags-no-lost-updates). For choosing an aggregate ID as a partition key, see [Chapter 5](#dp-sharding-index-static).
 
 ### Azure and C# implementation
 
@@ -1658,14 +1660,14 @@ sequenceDiagram
 
 > 🔗 **Deep dive:** The outbox is covered in full here:
 >
-> - [Messaging · Ch 3 · The dual-write trap and the outbox — The insight: make it one write](#messaging-outbox/h-the-insight-make-it-one-write) explains why the dual write fails, the table design, the relay, duplicate detection and the inbox.
+> - To learn why the dual write fails, see [Messaging · Ch 3 · The dual-write trap and the outbox — The insight: make it one write](#messaging-outbox/h-the-insight-make-it-one-write). It also explains the table design, the relay, duplicate detection and the inbox.
 > - [2. Write the order and the message in one SaveChanges](#messaging-outbox/h-2-write-the-order-and-the-message-in-one-savechanges) shows the EF Core write.
 > - [3. The relay: a single-leader BackgroundService](#messaging-outbox/h-3-the-relay-a-single-leader-backgroundservice) shows the relay.
 > - [The inbox: the outbox's twin](#messaging-outbox/h-the-inbox-the-outbox-s-twin) shows the receiving side.
 >
 > This chapter only shows where it connects to the module.
 
-> 🔗 **Deep dive:** [Services · Ch 6 · Messaging and events — Messages, events and commands: three kinds of letters](#services-messaging/h-messages-events-and-commands-three-kinds-of-letters) explains the difference between commands, events and messages.
+> 🔗 **Deep dive:** To learn the difference between commands, events and messages, see [Services · Ch 6 · Messaging and events — Messages, events and commands: three kinds of letters](#services-messaging/h-messages-events-and-commands-three-kinds-of-letters).
 
 ### Azure and C# implementation
 
@@ -1990,7 +1992,7 @@ public interface IRepository<T> where T : class
 | **Why the shortcut fails** | It ties the modules together. When one is moved out, this code has nothing to replace it. | Two-phase commit is slow and breaks easily, and most brokers and cloud stores do not support it |
 | **The right answer** | Local transaction plus outbox, then react in the other module | Local transaction plus outbox, then a saga if undo steps are needed |
 
-> 🔗 **Deep dive:** [Messaging · Ch 3 · The dual-write trap and the outbox — Why distributed transactions will not save you](#messaging-outbox/h-why-distributed-transactions-will-not-save-you) explains why distributed transactions will not help, and why the outbox is the honest choice.
+> 🔗 **Deep dive:** Distributed transactions will not help, and the outbox is the honest choice. To learn why, see [Messaging · Ch 3 · The dual-write trap and the outbox — Why distributed transactions will not save you](#messaging-outbox/h-why-distributed-transactions-will-not-save-you).
 
 ### Azure and C# implementation
 
@@ -2092,7 +2094,7 @@ internal sealed class OrderListQuery(OrdersDbContext db)
 
 **The Azure pieces for repositories and units of work:**
 
-- **Azure SQL Database**: each module's unit of work is a local transaction in its own schema, under its own managed identity, as set up in the modular monolith section.
+- **Azure SQL Database**: each module's unit of work is a local transaction in its own schema. It runs under its own managed identity, as set up in the modular monolith section.
 - **Connection resilience**: turn on EF Core's execution strategy for short Azure SQL faults (`EnableRetryOnFailure` on the SQL Server provider). The unit of work commits once, so the whole `SaveChangesAsync` can be retried as one. If you open your own transactions, wrap them in the execution strategy (check the EF Core docs on connection resiliency).
 - When Orders moves to **Cosmos DB** in a later chapter, `IOrderRepository` gets a Cosmos DB adapter. The unit of work becomes one document write (or a transactional batch inside one partition). This works exactly because the aggregate is one document.
 
@@ -2132,7 +2134,7 @@ How the parts depend on each other:
 - **Domain events connect aggregates inside a module. Integration events connect modules.** The outbox joins the two. It is also what lets you move a module out by changing only the transport.
 - **Integration events feed later patterns.** When a flow across modules can fail halfway (credit approved, stock not reserved), it becomes a saga ([Chapter 3](#dp-saga)). When other contexts need fast queries on the same facts, the events feed read models ([Chapter 4](#dp-cqrs-event-sourcing)). Where a context meets LedgerPro, its edge becomes an anti-corruption layer ([Chapter 6](#dp-strangler-acl)).
 
-> **Aha!** If you remember one sentence from this chapter, remember this: **one transaction, one aggregate, one module; everything else is an event.** Every pattern here is a way to keep that sentence true.
+> **Aha!** If you remember one sentence from this chapter, remember this one. **One transaction, one aggregate, one module; everything else is an event.** Every pattern here is a way to keep that sentence true.
 
 ## Production guardrails
 
@@ -2157,7 +2159,7 @@ Use this checklist to keep the module walls strong over time.
 
 These stories show what happens when a wall or a timing rule is broken.
 
-> **Production war story: the confirmation for an order that never existed.** In month 9, a developer added a handler for `OrderSubmitted` that sent the buyer a confirmation email. It was a domain event handler inside the module, so it ran **before commit**.
+> **Production war story: the confirmation for an order that never existed.** In month 9, a developer added a handler for `OrderSubmitted`. It sent the buyer a confirmation email. It was a domain event handler inside the module, so it ran **before commit**.
 >
 > - On a busy Monday, some orders failed with concurrency clashes and were rolled back.
 > - But the emails had already gone. **57** buyers got confirmations for orders that did not exist.

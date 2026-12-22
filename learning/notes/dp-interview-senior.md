@@ -317,7 +317,7 @@ These things can still go wrong, even with an outbox:
 2. **Wrong order.** A compensation (`ReleaseStock`) can arrive before the original command. Use sessions with the order ID as key, or record a tombstone (a "cancelled" marker), so a late reserve is ignored.
 3. **A queue that grows into a timeout.** If the relay stops, the orchestrator's timeout may fire and undo work that *was* saved. Alert on the outbox age well before saga timeouts.
 
-> 🔗 **Deep dive:** The outbox itself is already explained in detail in [Messaging · Ch 3 · The dual-write trap and the outbox — The insight: make it one write](#messaging-outbox/h-the-insight-make-it-one-write), with EF Core code in [Services · Ch 5 · Idempotency, retries and sagas — Step 8: the transactional outbox with EF Core](#services-resilience/h-step-8-the-transactional-outbox-with-ef-core).
+> 🔗 **Deep dive:** To learn about the outbox itself in detail, see [Messaging · Ch 3 · The dual-write trap and the outbox — The insight: make it one write](#messaging-outbox/h-the-insight-make-it-one-write). For EF Core code, see [Services · Ch 5 · Idempotency, retries and sagas — Step 8: the transactional outbox with EF Core](#services-resilience/h-step-8-the-transactional-outbox-with-ef-core).
 
 **What great candidates add:**
 - Send the orchestrator's own commands from activities, so Durable's checkpoints cover them, and receivers remove duplicates.
@@ -568,7 +568,7 @@ What NexusCommerce did:
 2. **A second container partitioned by `supplierId`**, fed by the change feed, holding order lines per supplier (one order can have lines from many suppliers). Supplier queries then used one partition.
 3. **Trisha's chain moved to its own stamp** later, as the strongest separation ([Q39](#dp-interview-senior/h-q39-what-are-deployment-stamps-and-how-are-they-different-from-geodes-and-plain-scale-out)).
 
-> 🔗 **Deep dive:** Shard key theory is already explained in [System Design · Ch 4 · Replication, partitioning and sharding — Choosing a shard key](#sd-replication-sharding/h-choosing-a-shard-key) and [Hot-key fixes](#sd-replication-sharding/h-hot-key-fixes). The Cosmos DB decision is in [Services · Ch 3 · Who owns the data? — Designing the Cosmos DB partition key](#services-data/h-designing-the-cosmos-db-partition-key-the-decision-you-can-t-easily-undo).
+> 🔗 **Deep dive:** For shard key theory, see [System Design · Ch 4 · Replication, partitioning and sharding — Choosing a shard key](#sd-replication-sharding/h-choosing-a-shard-key) and [Hot-key fixes](#sd-replication-sharding/h-hot-key-fixes). For the Cosmos DB decision, see [Services · Ch 3 · Who owns the data? — Designing the Cosmos DB partition key](#services-data/h-designing-the-cosmos-db-partition-key-the-decision-you-can-t-easily-undo).
 
 **What great candidates add:**
 - Transactional batch only covers one logical partition, so the key also decides how big your transaction can be.
@@ -698,7 +698,7 @@ az storage blob upload --account-name nexusstatic --container-name '$web' --file
 
 > **Watch out!** Busting with `app.js?v=2` depends on how Front Door caches query strings. If the route ignores query strings, every version shares one cache entry. Hashes in the path do not depend on that setting.
 
-> 🔗 **Deep dive:** Caching at the edge is already explained in [System Design · Ch 6 · Distributed caching — Front Door caching for media and public pages](#sd-caching/h-front-door-caching-for-media-and-public-pages) and [System Design · Ch 1 · Networking, DNS, CDNs and the edge — Code: telling caches what to do](#sd-networking/h-code-telling-caches-what-to-do).
+> 🔗 **Deep dive:** To learn about caching at the edge, see [System Design · Ch 6 · Distributed caching — Front Door caching for media and public pages](#sd-caching/h-front-door-caching-for-media-and-public-pages). Also see [System Design · Ch 1 · Networking, DNS, CDNs and the edge — Code: telling caches what to do](#sd-networking/h-code-telling-caches-what-to-do).
 
 **What great candidates add:**
 - Front Door (classic) is retired on 31 March 2027, so new designs use Front Door Standard or Premium.
@@ -829,7 +829,7 @@ internal sealed class FlaggedTaxCalculator(
 | **Replaces** | A part inside one codebase | Nothing by itself | A system or service |
 | **Should live** | Until the old path is deleted | Days to weeks for release flags | Until the old system is removed |
 
-> 🔗 **Deep dive:** Flags as a release tool are already explained in [Services · Ch 9 · Zero-downtime deployments — Strategy 5: Feature flags, the remote control for your code](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code). Branch by abstraction with the strangler fig is in [Chapter 6](#dp-strangler-acl).
+> 🔗 **Deep dive:** To learn about flags as a release tool, see [Services · Ch 9 · Zero-downtime deployments — Strategy 5: Feature flags, the remote control for your code](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code). For branch by abstraction with the strangler fig, see [Chapter 6](#dp-strangler-acl).
 
 **What great candidates add:**
 - Kinds of flag (release, ops kill switch, experiment, permission) live for different times and have different owners.
@@ -996,7 +996,7 @@ static async Task<T?> Optional<T>(Func<Task<T>> call) where T : class
 }
 ```
 
-> 🔗 **Deep dive:** The BFF built on YARP is already in [Services · Ch 7 · Gateways, APIs and discovery — The Mobile BFF in code: YARP plus aggregation](#services-gateways/h-the-mobile-bff-in-code-yarp-plus-aggregation). Aggregation and offloading are in [Chapter 7](#dp-gateway-bff).
+> 🔗 **Deep dive:** You can find the BFF built on YARP in [Services · Ch 7 · Gateways, APIs and discovery — The Mobile BFF in code: YARP plus aggregation](#services-gateways/h-the-mobile-bff-in-code-yarp-plus-aggregation). For aggregation and offloading, see [Chapter 7](#dp-gateway-bff).
 
 **What great candidates add:**
 - The timeout of each call comes from each client's resilience handler. The overall deadline protects the screen.
@@ -1018,7 +1018,7 @@ static async Task<T?> Optional<T>(Func<Task<T>> call) where T : class
 
 **Answer:** Worse than 300 ms. The chance that at least one of five calls lands in its slowest 1% is about 1 − 0.99⁵, about 5%. So the screen's p95 is about the p99 of each call.
 
-Reduce it with tight timeouts on optional parts, caching, and hedged requests (send a second copy if the first is slow) for safe-to-repeat reads ([System Design · Ch 8 · Rate limiting and fault tolerance — Hedged requests: taming tail latency](#sd-resilience/h-hedged-requests-taming-tail-latency)).
+Reduce it with tight timeouts on optional parts, and with caching. For safe-to-repeat reads, you can also use hedged requests (send a second copy if the first is slow). See [System Design · Ch 8 · Rate limiting and fault tolerance — Hedged requests: taming tail latency](#sd-resilience/h-hedged-requests-taming-tail-latency).
 
 ---
 
@@ -1104,7 +1104,7 @@ An ambassador is often deployed as a sidecar, but most sidecars are not ambassad
 
 **Full answer:**
 
-Year 2–3: nine services in C#, Node and Python each built retries, mTLS and secret loading in their own way, and LedgerPro needed a proxy for its old protocol.
+In Year 2–3, there were nine services in C#, Node and Python. Each one built retries, mTLS and secret loading in its own way. LedgerPro also needed a proxy for its old protocol.
 
 ```mermaid
 flowchart LR
@@ -1125,7 +1125,7 @@ flowchart LR
 | **Extra cost** | None | A process per replica | A process per replica, or a shared group |
 | **Best when** | One language, speed is critical | Many languages need the same ability | A remote service needs the same special client behaviour everywhere |
 
-> 🔗 **Deep dive:** Dapr's sidecar and its start-up traps are already explained in [Messaging · Ch 9 · Dapr, KEDA and cloud-native consumers — The sidecar that wasn't ready](#messaging-dapr-keda/h-the-sidecar-that-wasn-t-ready). Sidecar, ambassador and compute resource consolidation are in [Chapter 8](#dp-sidecar-ambassador).
+> 🔗 **Deep dive:** To learn about Dapr's sidecar and its start-up traps, see [Messaging · Ch 9 · Dapr, KEDA and cloud-native consumers — The sidecar that wasn't ready](#messaging-dapr-keda/h-the-sidecar-that-wasn-t-ready). For sidecar, ambassador and compute resource consolidation, see [Chapter 8](#dp-sidecar-ambassador).
 
 **What great candidates add:**
 - Every sidecar is multiplied by the replica count: 40 replicas means CPU and memory for 40 helper processes.
@@ -1182,9 +1182,9 @@ scopes:
   - invoicing
 ```
 
-**When not to use it:** a .NET team with one language that only uses Service Bus (the Azure SDK is simpler), or a path that needs a broker feature the component does not offer. Dapr Workflow exists too. Check its current support status on Container Apps before you depend on it.
+**When not to use it:** do not use it for a .NET team with one language that only uses Service Bus. There, the Azure SDK is simpler. Also avoid it on a path that needs a broker feature the component does not offer. Dapr Workflow exists too. Check its current support status on Container Apps before you depend on it.
 
-> 🔗 **Deep dive:** Already explained in detail in [Messaging · Ch 9 · Dapr, KEDA and cloud-native consumers — The intersection problem: what you give up](#messaging-dapr-keda/h-the-intersection-problem-what-you-give-up) and [6. Dapr on Azure Container Apps](#messaging-dapr-keda/h-6-dapr-on-azure-container-apps).
+> 🔗 **Deep dive:** This is already explained in detail. See [Messaging · Ch 9 · Dapr, KEDA and cloud-native consumers — The intersection problem: what you give up](#messaging-dapr-keda/h-the-intersection-problem-what-you-give-up) and [6. Dapr on Azure Container Apps](#messaging-dapr-keda/h-6-dapr-on-azure-container-apps).
 
 **What great candidates add:**
 - `scopes` on components is a security boundary: only the listed apps can load the component.
@@ -1200,7 +1200,7 @@ scopes:
 
 **Interviewer follow-up:** *Azure upgraded Dapr overnight and a component behaves differently. How do you defend against that?*
 
-**Answer:** You cannot fix the runtime version on Container Apps, so detect problems instead: contract tests that run all the time on every building block you use, alerts on Dapr error metrics, and reading the release notes.
+**Answer:** You cannot fix the runtime version on Container Apps, so detect problems instead. Run contract tests all the time on every building block you use. Set alerts on Dapr error metrics, and read the release notes.
 
 If fixing the version is a must, run Dapr yourself on AKS. See [Messaging · Ch 9 — The upgrade that touched everything](#messaging-dapr-keda/h-the-upgrade-that-touched-everything).
 
@@ -1262,7 +1262,7 @@ services.AddHttpClient<ShipWiseClient>()
 
 `retryBudget` here is a small shared token bucket: each normal request adds 0.1 tokens, and each retry spends one. I would not depend on one built-in "retry budget" switch in Polly. Build it yourself and record a metric when it refuses a retry.
 
-> 🔗 **Deep dive:** The numbers behind retry storms are already in [System Design · Ch 8 · Rate limiting and fault tolerance — How bad is a retry storm?](#sd-resilience/h-how-bad-is-a-retry-storm), and budgets are in [Messaging · Ch 8 · Poison messages, DLQs and sagas — Retry budgets: the multiplication nobody does](#messaging-failures/h-retry-budgets-the-multiplication-nobody-does). Tuning is in [Chapter 9](#dp-resilience).
+> 🔗 **Deep dive:** For the numbers behind retry storms, see [System Design · Ch 8 · Rate limiting and fault tolerance — How bad is a retry storm?](#sd-resilience/h-how-bad-is-a-retry-storm). For budgets, see [Messaging · Ch 8 · Poison messages, DLQs and sagas — Retry budgets: the multiplication nobody does](#messaging-failures/h-retry-budgets-the-multiplication-nobody-does). For tuning, see [Chapter 9](#dp-resilience).
 
 **What great candidates add:**
 - Hedging can replace retry for reads that are safe to repeat and must be fast. Do not stack both without thinking.
@@ -1314,7 +1314,7 @@ flowchart LR
 
 The same idea works at larger sizes. Supplier reports run in their own Container App against a read model, so the 9 a.m. rush cannot starve checkout. Trisha's bulk imports have their own queue and consumers. Deployment stamps are the largest bulkhead of all.
 
-> 🔗 **Deep dive:** Already explained in detail in [System Design · Ch 8 · Rate limiting and fault tolerance — Bulkheads: isolate the blast radius](#sd-resilience/h-bulkheads-isolate-the-blast-radius) and [Services · Ch 5 · Idempotency, retries and sagas — Bulkheads, fallbacks and load shedding](#services-resilience/h-bulkheads-fallbacks-and-load-shedding).
+> 🔗 **Deep dive:** This is already explained in detail. See [System Design · Ch 8 · Rate limiting and fault tolerance — Bulkheads: isolate the blast radius](#sd-resilience/h-bulkheads-isolate-the-blast-radius). Also see [Services · Ch 5 · Idempotency, retries and sagas — Bulkheads, fallbacks and load shedding](#services-resilience/h-bulkheads-fallbacks-and-load-shedding).
 
 **What great candidates add:**
 - Every refusal needs a metric and a fallback. If not, the bulkhead only moves the outage somewhere else.
@@ -1392,7 +1392,7 @@ public static async Task<HttpResponseData> Start(
 
 The status endpoint is your own function. It checks that the caller owns the job and reads the status of the instance. It returns 200 while the job runs, or 303 to a short-lived SAS link when it is done.
 
-> 🔗 **Deep dive:** Durable Functions basics are already explained in [Services · Ch 5 · Idempotency, retries and sagas — Step 7: the checkout saga with Durable Functions](#services-resilience/h-step-7-the-checkout-saga-with-durable-functions). Async request-reply with claim check and valet key is in [Chapter 10](#dp-claim-check-async).
+> 🔗 **Deep dive:** For Durable Functions basics, see [Services · Ch 5 · Idempotency, retries and sagas — Step 7: the checkout saga with Durable Functions](#services-resilience/h-step-7-the-checkout-saga-with-durable-functions). For async request-reply with claim check and valet key, see [Chapter 10](#dp-claim-check-async).
 
 **What great candidates add:**
 - Use the .NET isolated worker. In-process support ended on 10 November 2026. The managed Durable Task Scheduler is one choice for the backend.
@@ -1451,7 +1451,7 @@ flowchart TB
 | **Blast radius** (who is hit) | Everyone | Tenants of one stamp | Depends on replication |
 | **Hardest part** | The shared database | Moving tenants; views across stamps | Write conflicts |
 
-> 🔗 **Deep dive:** Routing across regions is already explained in [System Design · Ch 11 · Multi-region and disaster recovery — Global traffic routing: getting users to a healthy region](#sd-multi-region/h-global-traffic-routing-getting-users-to-a-healthy-region), and residency in [Data residency and sovereignty](#sd-multi-region/h-data-residency-and-sovereignty). Stamps and geodes are in [Chapter 11](#dp-geode-stamps).
+> 🔗 **Deep dive:** To learn about routing across regions, see [System Design · Ch 11 · Multi-region and disaster recovery — Global traffic routing: getting users to a healthy region](#sd-multi-region/h-global-traffic-routing-getting-users-to-a-healthy-region). For residency, see [Data residency and sovereignty](#sd-multi-region/h-data-residency-and-sovereignty). For stamps and geodes, see [Chapter 11](#dp-geode-stamps).
 
 **What great candidates add:**
 - Every stamp is deployed from the same IaC (infrastructure as code) module. Stamps slowly becoming different is a top risk.
@@ -1524,7 +1524,7 @@ app.UseAzureAppConfiguration();
 | Old flags pile up (flag debt) | An owner and end date on every release flag |
 | Secrets pasted into values | Key Vault references only; scan the store |
 
-> 🔗 **Deep dive:** Flags as a release tool are already explained in [Services · Ch 9 · Zero-downtime deployments — Strategy 5: Feature flags, the remote control for your code](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code), and Key Vault in [Services · Ch 10 · Security, secrets and governance — Step 3: Key Vault for the secrets that still must exist](#services-security/h-step-3-key-vault-for-the-secrets-that-still-must-exist). The pattern is in [Chapter 12](#dp-ops-security).
+> 🔗 **Deep dive:** To learn about flags as a release tool, see [Services · Ch 9 · Zero-downtime deployments — Strategy 5: Feature flags, the remote control for your code](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code). For Key Vault, see [Services · Ch 10 · Security, secrets and governance — Step 3: Key Vault for the secrets that still must exist](#services-security/h-step-3-key-vault-for-the-secrets-that-still-must-exist). For the pattern, see [Chapter 12](#dp-ops-security).
 
 **What great candidates add:**
 - Settings as code: changes go through Git and a pipeline that pushes them to App Configuration.
@@ -1577,8 +1577,8 @@ In Durable Functions you must do this anyway: reading a flag inside an orchestra
 - Martin Fowler's bliki: CQRS, EventSourcing, StranglerFigApplication, BranchByAbstraction (martinfowler.com); Pete Hodgson, "Feature Toggles" (martinfowler.com).
 - Eric Evans, *Domain-Driven Design* (2003), on the anti-corruption layer; Vaughn Vernon, *Implementing Domain-Driven Design* (2013).
 - Michael Nygard, *Release It!* (2nd edition, 2018), on bulkheads, circuit breakers and timeouts.
-- Microsoft Azure Architecture Center, Cloud Design Patterns catalogue: Saga, Choreography, Compensating Transaction, CQRS, Event Sourcing, Materialized View, Sharding, Index Table, Static Content Hosting, Strangler Fig, Anti-Corruption Layer, Gateway Aggregation, Gateway Offloading, Sidecar, Ambassador, Bulkhead, Retry, Circuit Breaker, Asynchronous Request-Reply, Deployment Stamps, Geode, External Configuration Store (learn.microsoft.com/azure/architecture/patterns).
-- Microsoft Learn: Durable Functions (isolated worker) and the Durable Task Scheduler; Azure Cosmos DB partitioning, hierarchical partition keys and change feed; Azure Front Door caching; API Management policy reference; Dapr on Azure Container Apps; Azure App Configuration and feature management; Microsoft.Extensions.Http.Resilience.
+- Microsoft Azure Architecture Center, Cloud Design Patterns catalogue. It includes: Saga, Choreography, Compensating Transaction, CQRS, Event Sourcing, Materialized View, Sharding, Index Table. It also includes: Static Content Hosting, Strangler Fig, Anti-Corruption Layer, Gateway Aggregation, Gateway Offloading, Sidecar, Ambassador, Bulkhead. And it includes: Retry, Circuit Breaker, Asynchronous Request-Reply, Deployment Stamps, Geode, External Configuration Store (learn.microsoft.com/azure/architecture/patterns).
+- Microsoft Learn: Durable Functions (isolated worker) and the Durable Task Scheduler. Azure Cosmos DB partitioning, hierarchical partition keys and change feed. Azure Front Door caching; API Management policy reference. Dapr on Azure Container Apps; Azure App Configuration and feature management; Microsoft.Extensions.Http.Resilience.
 - Polly documentation (pollydocs.org); Dapr documentation (docs.dapr.io).
 
 **Next:** [Interview bank · Principal and architect](#dp-interview-principal) (from Q41).

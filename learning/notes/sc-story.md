@@ -408,7 +408,7 @@ The series keeps three promises:
 2. **Every claim about a product is careful or has a source.** Default settings and limits change. Where a chapter depends on one, check the current docs.
 3. **Nobody is the bad person.** The engineer whose release, click or setting started the outage is never the root cause. The system that allowed it is.
 
-> **Interview tip:** in a system design interview, it works well to tell how the system grows: "at this scale I'd start with X; when Y happens, I'd move to Z because…". It shows good judgement, not memorised answers. Every Chapter 6 ends with a 45-minute outline built this way.
+> **Interview tip:** in a system design interview, it works well to tell how the system grows. Say: "at this scale I'd start with X; when Y happens, I'd move to Z because…". It shows good judgement, not memorised answers. Every Chapter 6 ends with a 45-minute outline built this way.
 
 **→ Start: [Season 1, Chapter 1 · Two hundred pairs](#sc-s1-c1)**
 

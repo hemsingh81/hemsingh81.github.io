@@ -125,7 +125,7 @@ Never start by drawing. Start by asking. You are looking for the **two or three 
 - **Location and law:** users all over the world? Rules about where data must stay?
 - **Cost:** any budget constraints?
 
-Then **repeat the requirements** in one go. **Write them down** where the interviewer can see them: "So: 100M DAU, mostly reads (100:1), p99 reads under 200 ms, the feed can be a few seconds old, posts must never be lost. Did I miss anything?"
+Then **repeat the requirements** in one go. **Write them down** where the interviewer can see them. For example: "So: 100M DAU, mostly reads (100:1), p99 reads under 200 ms. The feed can be a few seconds old, posts must never be lost. Did I miss anything?"
 
 > **Watch out!** Do not ask twenty questions in a row like a form. Ask questions whose answers **change your design**. "Should the trending list be per country?" changes the design. "What colour is the button?" does not.
 
@@ -190,7 +190,7 @@ Go through the design and look for:
 
 ### Step 8: Wrap-up (~2 minutes)
 
-Sum up in 30 seconds: "Here is the design, here is why, and here is what I would do next with more time: many regions, abuse detection (finding misuse), and a check of exact vs rough counting." Ending with **what you would improve** shows good judgement.
+Sum up in 30 seconds: "Here is the design, here is why, and here is what I would do next with more time." Name many regions, abuse detection (finding misuse), and a check of exact vs rough counting. Ending with **what you would improve** shows good judgement.
 
 ## A full mock interview: PulseStream's trending hashtags
 

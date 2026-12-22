@@ -107,7 +107,9 @@ It hurts. Then you look at the data, and it hurts more:
 
 The ARB really improved 5 decisions out of 41. The other 36 waited a median of 11 working days only to be approved as they were. Gayatri is not playing politics. She is correct.
 
-> **Watch out!** When someone attacks your governance, your first wish is to defend it: "the ARB caught the PCI scope issue in month 6!" (PCI is the card-data security standard.) That is true. It is also one decision out of 41. Defend the **result** you care about (good decisions that agree with each other). Never defend the **method** (a meeting).
+> **Watch out!** When someone attacks your governance, your first wish is to defend it: "the ARB caught the PCI scope issue in month 6!" (PCI is the card-data security standard.) That is true. It is also one decision out of 41.
+>
+> Defend the **result** you care about (good decisions that agree with each other). Never defend the **method** (a meeting).
 
 ### Month 11: Saurabh's code reviews
 
@@ -406,7 +408,9 @@ You also do not pretend to agree. You say: "I'll show Sushant the incident data 
 
 > **Boundary check:** ethical influence does not mean you will win. Sometimes the person who did more work with stakeholders, or has more authority, gets a result that you think is wrong. Your answer is to record your disagreement and agree when to check the decision again. It is not a secret route.
 
-> **Ivory tower alert:** ("ivory tower" means far from real life.) The opposite mistake is the architect who refuses to touch politics: "I just present the technically correct answer and let them decide." Whoever **did** talk to the stakeholders will overrule this architect, usually with a worse decision. Staying out of politics is not being neutral. It leaves the decisions to others.
+> **Ivory tower alert:** ("ivory tower" means far from real life.) The opposite mistake is the architect who refuses to touch politics: "I just present the technically correct answer and let them decide."
+>
+> Someone else **did** talk to the stakeholders. That person will overrule this architect, usually with a worse decision. Staying out of politics is not being neutral. It leaves the decisions to others.
 
 > **Mini-challenge:** You want to take a decision past Mohit to his manager Nitin. Which of these is ethical?
 > - (a) raise it with Nitin and tell Mohit afterwards;
@@ -444,7 +448,7 @@ flowchart TD
 
 The **shared outcome** is the most important sentence in the whole process. Both VPs must really be willing to put their names on it. For wave 2, after the pre-wiring talks, it was:
 
-> **Instant payouts live for the partner's pilot sellers by the end of month 12, running on the consolidated payouts service, with no more than 3 serious payment incidents a quarter.**
+> **Instant payouts live for the partner's pilot sellers by the end of month 12.** **They run on the consolidated payouts service, with no more than 3 serious payment incidents a quarter.**
 
 Look at what is inside it:
 
@@ -533,7 +537,7 @@ It is only fair when four conditions are true. If one is missing, people are not
 - **The review trigger happens.** Serious incidents go above 3 in the pilot quarter. The person who disagreed must raise it through the agreed review, not with "I told you so".
 - **A team that nobody asked must commit.** You cannot ask people to commit to a decision if they never had a chance to disagree. Ask them first, even if only briefly.
 
-> **Mini-challenge:** Two weeks after the decision, a tech lead on Nitin's team writes in a public chat channel: "We all know option C is a compromise that'll blow up." What do you do?
+> **Mini-challenge:** It is two weeks after the decision. A tech lead on Nitin's team writes in a public chat channel: "We all know option C is a compromise that'll blow up." What do you do?
 
 <details><summary>Answer</summary>
 
@@ -1000,7 +1004,7 @@ Influence work takes time. One-to-ones, pre-wiring, mentoring and communities al
 | Harmful behaviour (harassment, unsafe practice) | Influence and mentoring are the wrong tools | Take it to the manager and HR (the people department) |
 | You do not have the knowledge | Influence without real knowledge is only charm | Find the person who has it, and support their voice |
 
-> **Ivory tower alert:** The new governance can also become an ivory tower: a 30-page "decision framework" with seven tiers and a RACI (a chart of who does and approves what) for each tier. The NexaCorp version fits on one page and takes two minutes to check. If teams need training to find their tier, the tiers are wrong.
+> **Ivory tower alert:** The new governance can also become an ivory tower. Picture a 30-page "decision framework" with seven tiers and a RACI for each tier. A RACI is a chart of who does and approves what. The NexaCorp version fits on one page and takes two minutes to check. If teams need training to find their tier, the tiers are wrong.
 
 ### Hard boundaries and failure modes
 
@@ -1289,7 +1293,7 @@ It was easier to get Nitin and Gayatri to agree because both could see the **sam
 
 - **Azure Boards Delivery Plans** show the work of many teams on one timeline, with the dependencies (what waits for what) between them. The wave 2 plan showed the payouts merge (Nitin's team) and the instant payouts feature (Gayatri's squad) as linked items. Both VPs could see the dependency that made option C work.
 - **GitHub Projects** offers table, board and roadmap views, with your own fields such as iteration and target date. Gayatri's squads used a roadmap view with a "consolidation wave" field.
-- With either tool, put the **shared outcome** at the top of the plan ("instant payouts on the consolidated payouts service, pilot by month 12, no more than 3 serious incidents a quarter"). Then you can link every item back to it.
+- With either tool, put the **shared outcome** at the top of the plan. For example: "instant payouts on the consolidated payouts service, pilot by month 12, no more than 3 serious incidents a quarter". Then you can link every item back to it.
 
 > **Aha!** A shared roadmap helps with politics as much as with planning. When two VPs can see each other's dependencies, the talk changes from "your team is blocking mine" to "this item blocks both of us". Make dependencies visible **before** you need to negotiate about them.
 
@@ -1332,7 +1336,7 @@ Read about a review board that chose to change itself completely.
 
 > **War story: the ARB that voted to abolish itself.** A financial services company had about 30 teams. Its architecture review board had a six-week queue, and people called it "the department of no". A new chief architect did not close it. She asked the board to look at its own last 50 decisions and mark the ones it had really changed. The answer was 7. The board voted to move to an advice process for everything except one-way doors, and to measure its own delay. A year later, the same board members were the most active advisers in the new process. When you attack an institution, people defend it. When you trust them to fix it, they reform it.
 
-> **War story: the brilliant jerk who wasn't.** ("Jerk" means a rude person.) At a fast-growing company, a principal engineer was famous for harsh reviews and was close to losing his job. His mentor saw that every harsh comment was about the same few mistakes: concurrency, retries and idempotency. They agreed that he would write these up as a guide, and link to it instead of repeating himself. Within two quarters, the guide was the most-read page in the engineering wiki. His reviews had become short and friendly ("see section 3 of the guide; happy to pair"). He was promoted to staff engineer. His anger in reviews came from having to repeat himself to an organisation that had no memory. Give a blunt (very direct) expert a way to reach many people, and the bluntness often goes away.
+> **War story: the brilliant jerk who wasn't.** ("Jerk" means a rude person.) A principal engineer at a fast-growing company was famous for harsh reviews. He was close to losing his job. His mentor saw that every harsh comment was about the same few mistakes: concurrency, retries and idempotency. They agreed that he would write these up as a guide. He would link to it instead of repeating himself. Within two quarters, the guide was the most-read page in the engineering wiki. His reviews had become short and friendly ("see section 3 of the guide; happy to pair"). He was promoted to staff engineer. His anger in reviews had a cause. He had to repeat himself to an organisation that had no memory. Give a blunt (very direct) expert a way to reach many people, and the bluntness often goes away.
 
 > **War story: Gayatri's second email.** Three months after the governance redesign at NexaCorp, Gayatri sent another email to Sushant, again with a copy to you. It said that the median time from idea to release in her squads had fallen by a third. It also said that "the architecture advice process is now one of the reasons we're fast, not the reason we're slow". You did not forward it to anyone. Sushant did, to the whole leadership team. Influence is when someone else tells your story.
 
@@ -1374,13 +1378,13 @@ I measure success by whether the people they review grow, not only by whether th
 
 **Q: How do you measure your impact as an enterprise architect when you don't ship features or manage anyone?**
 
-A: By results in the organisation: decision time by tier, DORA trends in the areas I worked on, incidents, use of the paved road and, most of all, the number of engineers who lead important decisions without me.
+A: By results in the organisation. I look at decision time by tier, DORA trends in the areas I worked on, incidents and use of the paved road. Most of all, I count the engineers who lead important decisions without me.
 
 Every quarter, I also ask the VPs if architecture is helping them go faster. I do not count documents or meetings, and I report team results in the teams' names.
 
 **Q: What's the difference between disagree-and-commit and simply following orders?**
 
-A: Four conditions: the disagreement was really heard; the decider and their reasons are clear; there is a review trigger that gives a proper way to raise it again; and people can see the commitment, with no "management made us do it".
+A: Four conditions. First, the disagreement was really heard. Second, the decider and their reasons are clear. Third, there is a review trigger that gives a proper way to raise it again. Fourth, people can see the commitment, with no "management made us do it".
 
 Without these, people only give in. They agree in public and resist in private. There is more in the [Tier 2 interview bank](#ea-interview-tier2).
 

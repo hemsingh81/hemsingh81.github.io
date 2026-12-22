@@ -40,7 +40,7 @@ Other tools work around them:
 - **Argo Rollouts** or **Flagger**: canaries (release to a small share of users first) with automatic checks. They use Gateway API to split traffic.
 - **Azure Kubernetes Fleet Manager**: puts the same settings on many clusters, and upgrades them in stages with **update runs**, which are GA.
 
-> 🔗 **Deep dive:** release strategies (rolling, blue-green, canary, feature flags and DORA metrics) are taught in [the Services deployments chapter](#services-deployments), especially [Strategy 4: Canary releases and traffic splitting](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting). Infrastructure-as-code pipelines with OIDC are in [Secretless CI/CD with workload identity federation](#az-iac/h-secretless-ci-cd-with-workload-identity-federation). Drift for Azure resources (not Kubernetes objects) is in [Drift: detect, prevent, decide](#az-iac/h-drift-detect-prevent-decide). This chapter is about what happens *inside* the cluster.
+> 🔗 **Deep dive:** [the Services deployments chapter](#services-deployments) teaches release strategies (rolling, blue-green, canary, feature flags and DORA metrics). See especially [Strategy 4: Canary releases and traffic splitting](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting). Infrastructure-as-code pipelines with OIDC are in [Secretless CI/CD with workload identity federation](#az-iac/h-secretless-ci-cd-with-workload-identity-federation). Drift for Azure resources (not Kubernetes objects) is in [Drift: detect, prevent, decide](#az-iac/h-drift-detect-prevent-decide). This chapter is about what happens *inside* the cluster.
 
 ## Words you need
 
@@ -141,7 +141,7 @@ timeline
 
 ### The decision
 
-**Mahesh Ranganathan**, the CTO, says it in one sentence at Wednesday's architecture review: "If it isn't in Git, it doesn't exist, and nothing outside the cluster can write to it."
+**Mahesh Ranganathan** is the CTO. At Wednesday's architecture review, he says it in one sentence. "If it isn't in Git, it doesn't exist, and nothing outside the cluster can write to it."
 
 You present the plan:
 
@@ -165,7 +165,7 @@ This section explains the pull model, the repository layout and the two main too
 Picture two ways to keep a large house stocked.
 
 - **Push** is a delivery courier. The courier has a **master key**. When you order something, the courier lets themselves in and puts it on a shelf. If someone in the house moves it, the courier never knows. And anyone who copies the courier's key can walk in.
-- **Pull** is a butler (a house servant) who lives in the house. A shopping list is pinned on the board outside (Git). Every few minutes, the butler reads the list, checks the shelves, gets what is missing, removes what is not on the list, and puts back anything that was moved. Nobody outside needs a key. To change what is in the house, you change the list.
+- **Pull** is a butler (a house servant) who lives in the house. A shopping list is pinned on the board outside (Git). Every few minutes, the butler reads the list and checks the shelves. He gets what is missing, removes what is not on the list, and puts back anything that was moved. Nobody outside needs a key. To change what is in the house, you change the list.
 
 ```mermaid
 flowchart LR
@@ -537,7 +537,7 @@ Check the current Flux and extension docs for the versions that support it.
 
 **Special cases and exceptions:**
 
-- **Two Fluxes in one cluster.** If you install the extension on a cluster already set up with the Flux CLI, you get two sets of controllers fighting over the same CRDs. Remove one first.
+- **Two Fluxes in one cluster.** A cluster may already be set up with the Flux CLI. If you install the extension on it, two sets of controllers fight over the same CRDs. Remove one first.
 - **APIs that upgrade by themselves.** With `autoUpgradeMinorVersion: true`, a minor upgrade can mark as outdated (deprecate) a Flux API version that your manifests still use. Watch the warnings and move your manifests forward in your own time.
 
 ### The Argo CD extension
@@ -587,7 +587,7 @@ CloudCart chose **Flux** for the sync layer, for three reasons: it was GA as an 
 
 Mixing them is common and supported: Flux applies the `Rollout` object, and the Rollouts controller runs the canary.
 
-> **Interview tip:** "Flux or Argo CD?" has no wrong answer. Interviewers want to hear that you know what decides it: who runs it, whether teams want a UI, how teams are kept apart, how Helm releases are tracked, and whether a managed extension is available and supported on your platform.
+> **Interview tip:** "Flux or Argo CD?" has no wrong answer. Interviewers want to hear that you know what decides it. Who runs it, and do teams want a UI? How are teams kept apart, and how are Helm releases tracked? Is a managed extension available and supported on your platform?
 
 > **Boundary check:** Argo CD's UI is useful, and it is also a place to attack. Anyone who can press "Sync" or edit settings in the UI is changing production without a pull request. So limit it with AppProjects and SSO roles, or make it read-only for most people.
 
@@ -630,7 +630,7 @@ A rolling update replaces pods a few at a time. But it only checks **readiness**
 
 **Argo Rollouts** replaces a `Deployment` with a `Rollout` object (same pod template) and adds a **strategy**. This is a list of canary steps. Each step sets a share of traffic (weight), pauses, or runs an **analysis** (check).
 
-An `AnalysisTemplate` asks a metrics system (usually Prometheus) for numbers. It decides pass or fail from a condition such as "5xx rate (server errors) below 1% and p99 below 400 ms" (p99: 99 out of 100 requests are faster than this).
+An `AnalysisTemplate` asks a metrics system (usually Prometheus) for numbers. It decides pass or fail from a condition. One example is "5xx rate (server errors) below 1% and p99 below 400 ms". (p99 means 99 out of 100 requests are faster than this.)
 
 Chapter 5 already gave `checkout-api` two Services and an `HTTPRoute` (a routing rule) with weights, as shown in [Canary weights in HTTPRoute](#k8s-ingress-gateway/h-canary-weights-in-httproute). Rollouts changes those weights automatically through its **Gateway API traffic-router plugin**. At each step, it edits the `backendRefs` weights on the `HTTPRoute`.
 
@@ -765,7 +765,7 @@ flowchart TB
 How CloudCart divides the work:
 
 - **Flux on each member cluster** still releases that cluster's apps from its own path. Squads see one way of working.
-- **Fleet resource placement** sends out the few things that must be **the same everywhere** (the `platform-shared` namespace with network policies, PriorityClasses and the headroom deployment), from one hub that Flux manages.
+- **Fleet resource placement** sends out the few things that must be **the same everywhere** from one hub that Flux manages. This is the `platform-shared` namespace with network policies, PriorityClasses and the headroom deployment.
 - **Fleet update runs** upgrade Kubernetes and node images in stages. So the West Europe cluster upgrades only after UK South has run well for a week.
 
 Do not create two sources of truth that compete. An object should be placed by Fleet *or* synced by a member's Flux, never both.
@@ -1337,11 +1337,11 @@ The first question asks what GitOps adds to a good pipeline. Think about credent
 
 With pull, a controller inside the cluster is the only writer. It syncs all the time, and every change is a reviewed commit. More in [Tier 2](#k8s-interview-tier2).
 
-**Q2. Explain Flux's reconciliation loop.** The source-controller fetches and packages a Git version. The kustomize-controller builds the path, applies it with server-side apply, deletes objects that are no longer in the new inventory, waits for health, and sets `Ready` with the version.
+**Q2. Explain Flux's reconciliation loop.** The source-controller fetches and packages a Git version. The kustomize-controller builds the path and applies it with server-side apply. It deletes objects that are no longer in the new inventory. Then it waits for health, and sets `Ready` with the version.
 
 It repeats at every interval, even with no new commit, so drift is undone.
 
-**Q3. How do you roll back in a GitOps cluster, and what will it not undo?** Revert the commit and let the controller apply it, with a webhook to skip the wait. It will not undo changes to the database structure, data on deleted disks, or effects outside the system.
+**Q3. How do you roll back in a GitOps cluster, and what will it not undo?** Revert the commit and let the controller apply it, with a webhook to skip the wait. It will not undo changes to the database structure or data on deleted disks. It will not undo effects outside the system.
 
 `kubectl rollout undo` and `helm rollback` are bad practice here, because the next sync moves forward again.
 

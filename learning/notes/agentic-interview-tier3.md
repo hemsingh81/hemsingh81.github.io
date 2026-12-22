@@ -254,7 +254,7 @@ flowchart LR
 Rekha gets a one-page **AI data-processing record**. It lists each approved model, hosting option, deployment type, retention terms and the contract that applies. [Chapter 9](#agentic-enterprise) walks through it.
 
 **What great candidates add:**
-- **Failover (switching to a backup) must not change hosting option.** If the gateway switches from Hosted on Azure to Anthropic infrastructure, data goes to a new place and nobody notices.
+- **Failover (switching to a backup) must not change hosting option.** Say the gateway switches from Hosted on Azure to Anthropic infrastructure. Then data goes to a new place and nobody notices.
 - Where data is processed, how long it is kept and whether it is used for training are three different questions. They have three different answers.
 - Do the review again whenever a new model is approved, because terms and eligibility can differ by model.
 
@@ -596,7 +596,7 @@ On laptops, no. Managed settings disable it with `permissions.disableBypassPermi
 **Short answer:** Use one front door for every model call and MCP call. It does this:
 
 - checks the Entra token;
-- applies `llm-token-limit` twice: a per-user, per-minute limit to stop runaway loops, and a monthly quota per cost centre to stop runaway spending (the rule supports the Anthropic Messages API on APIM's v2 tiers);
+- applies `llm-token-limit` twice. One is a per-user, per-minute limit to stop runaway loops. The other is a monthly quota for each cost centre, to stop runaway spending. (The rule supports the Anthropic Messages API on APIM's v2 tiers.)
 - records token numbers by cost centre and model, for chargeback (billing each team for its use);
 - removes the caller's sign-in details and calls Foundry with its own managed identity;
 - shares the load across two Foundry deployments **in the same data zone, hosting option and model version**, with circuit breakers (which stop calls to a failing service).
@@ -1378,7 +1378,7 @@ quadrantChart
 ```
 
 **What great candidates add:**
-- A **contest on the same tasks**: run 50 past incidents through both Azure SRE Agent and a triage agent (one that sorts incidents) built with the Agent SDK. Score them the same way ([Chapter 7](#agentic-deploy-sre)).
+- A **contest on the same tasks**: run 50 past incidents through two agents. One is Azure SRE Agent. The other is a triage agent (one that sorts incidents) built with the Agent SDK. Score them the same way ([Chapter 7](#agentic-deploy-sre)).
 - Buy where many products do the job and the vendor fits your boundary. Build where your own knowledge (mainframe, internal runbooks, unusual controls) makes the difference.
 - [Foundry Agent Service and Agent Framework](#azure-agents) are more options for agents that do not write code.
 
@@ -1436,7 +1436,7 @@ flowchart TB
   R --> PM["Postmortem<br/>plus regression eval"]
 ```
 
-**Stop switches, from fastest to widest.** Each one must be written down, practised on a game day (a planned drill), and usable by the on-call engineer at 2 a.m. without asking a committee:
+**Stop switches, from fastest to widest.** Write each one down and practise it on a game day (a planned drill). The on-call engineer must be able to use it at 2 a.m. without asking a committee:
 
 | Layer | Switch | Time to effect |
 |---|---|---|
@@ -1554,7 +1554,7 @@ Claude can write a draft. The author signs it.
    - Limit PR size (about 400 changed lines, not counting generated files and tests).
    - Require a linked spec or work item.
    - Use stacked PRs (small PRs built on each other) for big changes, so each piece can be reviewed.
-3. **Check quality before a person is asked.** Required: tests, test coverage on changed lines, static analysis, secret scanning, and an AI first review whose comments the author must resolve. Authors fill in a self-review list and own the agent's code as if they had typed it. How often each author's work is redone is a reason to coach them, not to punish them.
+3. **Check quality before a person is asked.** Require tests, test coverage on changed lines, static analysis and secret scanning. Also require an AI first review, and the author must resolve its comments. Authors fill in a self-review list. They own the agent's code as if they had typed it. Count how often each author's work is redone. Use it as a reason to coach them, not to punish them.
 4. **Sort by risk and send to the right person.** Tier 0 merges after automatic checks, with a weekly check of a sample. Tier 1 goes to trained mid-level reviewers. Seniors review only tiers 2 and 3, and the code they own. Branch policies assign code owners by file path, so each PR reaches the right person first time.
 5. **Grow and protect reviewer time.** Train mid-level engineers as reviewers through a review guild (a group that shares the skill). Rotate review duty, with time set aside. Count reviewing in performance goals. Limit how much any one person reviews each week. Give reviewers an agent-written **review guide** for each PR ("start with `FeeService.cs`; the risky change is the rounding at line 88").
 
@@ -1571,7 +1571,7 @@ If quality falls, make the tiers stricter before anything else. The goal is not 
 
 **Answer:** It would be, if the AI approved anything. It does not. It reviews first, the author must reply, and a person still approves.
 
-Measure it like any filter: take a sample of its comments, count how many lead to real changes, and adjust or remove types of rule that are often wrong. Using a different prompt, or a stronger model, than the one that wrote the code also means they share fewer blind spots.
+Measure it like any filter. Take a sample of its comments. Count how many lead to real changes. Adjust or remove types of rule that are often wrong. You can also use a different prompt, or a stronger model, than the one that wrote the code. Then the two share fewer blind spots.
 
 **Interviewer / CTO follow-up:** *People start cutting changes into many tiny, meaningless PRs to get past the size limit. What now?*
 
@@ -1762,7 +1762,7 @@ flowchart TB
 
 **What great candidates add:**
 - They hand out the threat table and the list of decisions **before** the meeting. Then the 30 minutes is spent on the points people disagree about.
-- They say what they do **not** know yet (for example, the status of Entra Agent ID, or which APIM rules support Anthropic), and how they will find out.
+- They say what they do **not** know yet, and how they will find out. Examples are the status of Entra Agent ID, or which APIM rules support Anthropic.
 - They use SwiftLaunch-style simple answers where these fit. Not every control needs to be custom-built.
 
 **Red flags:**
@@ -1835,7 +1835,7 @@ At this level, your questions are part of the test. Good ones show that you thin
 - Claude Code docs, https://code.claude.com/docs: settings and managed settings, permissions, sandboxing, hooks, MCP, monitoring with OpenTelemetry, Microsoft Foundry setup, headless mode, GitHub Actions and Code Review.
 - Claude platform docs, https://platform.claude.com/docs: models and pricing, Agent SDK, data retention and Managed Agents.
 - Model Context Protocol specification (2025-11-25) and authorization, https://modelcontextprotocol.io
-- Microsoft Learn, https://learn.microsoft.com: Claude in Microsoft Foundry; Azure API Management AI gateway policies (`llm-token-limit`, `llm-emit-token-metric`, `llm-content-safety`), backends and circuit breakers; Azure AI Language PII detection; Azure Container Apps dynamic sessions; Azure SRE Agent; Microsoft Entra Agent ID; Azure DevOps MCP Server; Azure Monitor OpenTelemetry; zero-trust guidance.
+- Microsoft Learn, https://learn.microsoft.com. Topics: Claude in Microsoft Foundry; Azure API Management AI gateway policies (`llm-token-limit`, `llm-emit-token-metric`, `llm-content-safety`), backends and circuit breakers. Also Azure AI Language PII detection; Azure Container Apps dynamic sessions; Azure SRE Agent. Also Microsoft Entra Agent ID; Azure DevOps MCP Server; Azure Monitor OpenTelemetry; zero-trust guidance.
 - GitHub docs, https://docs.github.com: Copilot coding agent and model policies; secret scanning and push protection.
 - Federal Reserve and OCC, SR 11-7, *Supervisory Guidance on Model Risk Management*, https://www.federalreserve.gov/supervisionreg/srletters/sr1107.htm
 - US Copyright Office, Copyright and Artificial Intelligence, https://www.copyright.gov/ai/

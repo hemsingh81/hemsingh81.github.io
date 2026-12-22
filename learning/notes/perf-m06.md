@@ -66,7 +66,7 @@ Some root-cause sections end with a **worked example**. It does the sums with th
 
 ### Q261. Per-card ordering caps fraud stream parallelism
 
-> **Scenario.** A card company streams 22,000 authorisations a second through Event Hubs, split by card number so that velocity features (how often a card is used) see each card's events in order. Each partition's consumer handles one event at a time. The busiest consumers run at 85% CPU. p99 time from event to score is 1.8 s against a 250 ms target, and more consumers than partitions do nothing. How do you work in parallel inside a partition without breaking per-card order? What does that do to checkpoints (saved read position) and replay?
+> **Scenario.** A card company streams 22,000 authorisations a second through Event Hubs. They are split by card number, so that velocity features (how often a card is used) see each card's events in order. Each partition's consumer handles one event at a time. The busiest consumers run at 85% CPU. p99 time from event to score is 1.8 s against a 250 ms target, and more consumers than partitions do nothing. How do you work in parallel inside a partition without breaking per-card order? What does that do to checkpoints (saved read position) and replay?
 
 > **The idea:** One partition keeps events in order and also limits parallel work. To go faster, process different keys side by side inside it.
 
@@ -109,7 +109,7 @@ The arithmetic (the partition count is illustrative, because the scenario does n
 
 Also check what the 85% measures. A single-threaded handler can use only one core. So a pod may show spare CPU while the partition is full.
 
-If the handler mostly waits for a read from the feature store (the database of fraud signals), the fix is the same: handle more work at once in each partition.
+The handler may mostly wait for a read from the feature store (the database of fraud signals). Then the fix is the same: handle more work at once in each partition.
 
 **How to prove it:** for each partition, chart event age (`now − EnqueuedTime`) next to the arrival rate. The age should rise exactly when a partition's rate goes above about 1,000/s. It should fall as fast as the backlog is cleared.
 
@@ -753,7 +753,7 @@ Show it as **cost per million engagement events delivered to ranking**. Value fr
 
 ### Q268. Four stream engines with ninefold cost spread
 
-> **Scenario.** A retail group's 30 brands process order, stock and click events on four different engines: Stream Analytics, Flink on AKS, Spark Structured Streaming and Functions triggered by Event Hubs. Cost per million events differs nine times between brands. Two brands missed real-time stock updates last Black Friday. The platform team wants one standard engine. How do you compare the engines fairly on throughput, delay and cost at peak, and move over without risking the next peak?
+> **Scenario.** A retail group's 30 brands process order, stock and click events on four different engines. These are Stream Analytics, Flink on AKS, Spark Structured Streaming and Functions triggered by Event Hubs. Cost per million events differs nine times between brands. Two brands missed real-time stock updates last Black Friday. The platform team wants one standard engine. How do you compare the engines fairly on throughput, delay and cost at peak? How do you move over without risking the next peak?
 
 > **The idea:** A large cost difference often comes from how an engine is used, not the engine. Compare them with the same test work.
 
@@ -1049,7 +1049,7 @@ flowchart LR
 
 ### Q271. Shuffling 9 TB to join a 1.8 GB catalogue
 
-> **Scenario.** A marketplace joins 12 TB of daily click data to a 1.8 GB product catalogue in Spark to build sales reports. The catalogue is too big to broadcast (send a copy to every worker), so both sides are shuffled (moved between workers): 9 TB moved, a 2.5-hour run and the biggest item on the data bill. A colleague wants to raise the broadcast limit to 2 GB. What happens to worker and driver memory if you do? How do you compare that with bucketing in advance, trimming the catalogue or another join method?
+> **Scenario.** A marketplace joins 12 TB of daily click data to a 1.8 GB product catalogue in Spark to build sales reports. The catalogue is too big to broadcast (send a copy to every worker). So both sides are shuffled (moved between workers). That means 9 TB moved, a 2.5-hour run and the biggest item on the data bill. A colleague wants to raise the broadcast limit to 2 GB. What happens to worker and driver memory if you do? How do you compare that with bucketing in advance, trimming the catalogue or another join method?
 
 > **The idea:** Joining a large table may move huge amounts of data between machines. Make each side smaller before the join.
 
@@ -1558,7 +1558,7 @@ Idle warehouse time is not assigned to any query. So share it out in proportion.
 
 **2. Production architectural fix**
 
-1. **Publish showback (show each team its cost) within 30 days.** One table per brand and owner: dashboard, compute cost per month, refreshes per day, views per week, and cost per view. Sort by cost per view. That one column ends most arguments.
+1. **Publish showback (show each team its cost) within 30 days.** Make one table per brand and owner. It shows dashboard, compute cost per month, refreshes per day, views per week, and cost per view. Sort by cost per view. That one column ends most arguments.
 2. **Set refresh levels by the decision, not by what people like:**
 
 | Tier | Who qualifies | Refresh |
@@ -1697,7 +1697,7 @@ Illustrative capacity:
 
 ### Q278. Full graph feature rebuild takes seven hours
 
-> **Scenario.** A social network recalculates follower features, such as mutual-follow counts and community scores, for 900 million users from 200 TB of connections every night, in a seven-hour Spark run. Only 0.4% of connections change each day. A design that processes only changes would take about 40 minutes. Unfollows, blocks and deleted accounts make it harder. How do you design it so deletes are handled correctly, and how often would you still rebuild everything to catch errors that build up?
+> **Scenario.** A social network recalculates follower features every night, for 900 million users from 200 TB of connections. Examples are mutual-follow counts and community scores. The Spark run takes seven hours. Only 0.4% of connections change each day. A design that processes only changes would take about 40 minutes. Unfollows, blocks and deleted accounts make it harder. How do you design it so deletes are handled correctly? How often would you still rebuild everything to catch errors that build up?
 
 > **The idea:** If only a little data changes, process the changes. Deletes need care, and a regular full rebuild finds errors.
 
@@ -1784,7 +1784,7 @@ If it costs more than about a third of a full rebuild (illustrative), run the fu
 
 > **Follow-up:** The privacy team asks how you prove a deleted account no longer affects anyone's features. What do you show?
 >
-> **Quick answer:** A deletion audit: the time of the tombstone, the finish of the edge delete job, the feature rows removed, and the purge and `VACUUM` that physically removed the files. Then show the comparison from the next full rebuild. It must show no feature calculated from that user's edges.
+> **Quick answer:** A deletion audit. It shows the time of the tombstone, the finish of the edge delete job and the feature rows removed. It also shows the purge and `VACUUM` that physically removed the files. Then show the comparison from the next full rebuild. It must show no feature calculated from that user's edges.
 
 > 🔗 **Go deeper:** [Deletion vectors: crossing out a line instead of reprinting the book](#de-delta-streaming/h-deletion-vectors-crossing-out-a-line-instead-of-reprinting-the-book) · [Structured Streaming: a table that never stops growing](#de-delta-streaming/h-structured-streaming-a-table-that-never-stops-growing)
 
@@ -1816,7 +1816,7 @@ To make it last: set a refresh rule linked to use and source freshness, plus wor
 
 ### Q279. Compliance check holds back the first token
 
-> **Scenario.** A bank's customer-service assistant rewrites the question, searches in two ways with semantic reranking, writes an answer and runs a compliance check on the whole answer before showing anything. End-to-end p95 is 9.2 seconds, and the first word appears after six seconds, so 30% of users leave the chat. Compliance says nothing unchecked may reach a customer. Which steps can run in parallel, be shorter or be shown as they arrive? How do you keep the compliance check without holding back the whole answer?
+> **Scenario.** A bank's customer-service assistant rewrites the question and searches in two ways with semantic reranking. It writes an answer and runs a compliance check on the whole answer before showing anything. End-to-end p95 is 9.2 seconds, and the first word appears after six seconds, so 30% of users leave the chat. Compliance says nothing unchecked may reach a customer. Which steps can run in parallel, be shorter or be shown as they arrive? How do you keep the compliance check without holding back the whole answer?
 
 > **The idea:** A user waits for every step that runs before the first word. Run steps together and check the answer in pieces.
 
@@ -1930,7 +1930,7 @@ Illustrative result:
 
 ### Q280. Three million product descriptions before peak
 
-> **Scenario.** A marketplace must write descriptions for 3 million products, about 1,800 tokens each, before peak season starts in three weeks. Running them through its Standard deployment of Azure OpenAI in Microsoft Foundry produces 429s that also hurt the live shopping assistant, and at this speed the job needs eleven days. Do you use a global batch deployment, with its own queued-token limit and 24-hour target time, buy short-term provisioned throughput (reserved capacity) or slow the job yourself? What do the throughput numbers say?
+> **Scenario.** A marketplace must write descriptions for 3 million products, about 1,800 tokens each. Peak season starts in three weeks. It runs them through its Standard deployment of Azure OpenAI in Microsoft Foundry. This produces 429s that also hurt the live shopping assistant, and at this speed the job needs eleven days. One option is a global batch deployment, with its own queued-token limit and 24-hour target time. Others are to buy short-term provisioned throughput (reserved capacity) or to slow the job yourself. What do the throughput numbers say?
 
 > **The idea:** A large job with a deadline doesn't need instant answers. Run it in batch, away from the live traffic.
 
@@ -2064,7 +2064,7 @@ Even better, measure the output you care about: **classifications a second per G
 1. **Find the best point with a load test, not a guess.**
    - Replay real comments at increasing concurrency (requests at once) per replica: 8, 16, 32, 64, 128.
    - Chart throughput against p99 total time, including queue.
-   - Pick the highest throughput where p99 stays safely under the target (illustrative: under 300 ms at 70% of the throughput at the knee, the point where delay starts rising fast).
+   - Pick the highest throughput where p99 stays safely under the target. An illustrative choice is under 300 ms at 70% of the throughput at the knee. The knee is the point where delay starts rising fast.
 2. **Move the limit into the engine.** Remove the client-side limit of eight, and set vLLM's `--max-num-seqs` to the chosen number. Keep a small entry queue in front with a timeout. Then overload drops requests instead of building a long queue.
 3. **Tune for prefill.**
    - vLLM's tuning guide says chunked prefill (reading long input in pieces) is on by default in V1.
@@ -2254,7 +2254,7 @@ Expected effect (illustrative): within one product's partition, a less strict th
 
 **Edge cases and exceptions:**
 
-- **Two products in one question.** "Is the X200 charger compatible with the X300?" Use the sorted pair of SKUs as the key, or skip the cache for questions about more than one product.
+- **Two products in one question.** "Is the X200 charger compatible with the X300?" Use the sorted pair of SKUs as the key. Or skip the cache for questions about more than one product.
 - **A recall or safety notice.** A saved "yes, safe to use" must be removed at once, not when the TTL ends. Keep an off switch per SKU that changes the key version immediately.
 - **Country changes the answer.** Warranty terms and plug types differ by country. Locale belongs in the partition key, not only in the prompt.
 
@@ -2295,7 +2295,7 @@ Sharing wins because peaks happen at different times. **Worked example (illustra
 - A pool sized for 5,500 plus 15% spare is 6,300.
 - That is **37% less capacity** than today's total, with no line below its own peak.
 
-**How to prove it:** collect token use per minute for every deployment for three months and draw two lines: the sum of the separate peaks, and the peak of the sum. The gap between them is the money. Add 429 (too many requests) counts per deployment to show who is throttled and when.
+**How to prove it:** collect token use per minute for every deployment for three months. Draw two lines: the sum of the separate peaks, and the peak of the sum. The gap between them is the money. Add 429 (too many requests) counts per deployment to show who is throttled and when.
 
 **2. Production architectural fix**
 
@@ -2419,7 +2419,7 @@ Also check how "utilisation" is measured. A measure of time the GPU is busy can 
    - Each change must pass the product's offline and live quality checks.
 5. **Place work by where the data is and how fast it must be.** Ranking runs close to the feature store and users. Batch embeddings go wherever capacity is cheapest that week, including the other cloud's spot market, if moving the data costs less than the saving.
 6. **Manage by a unit cost.** Cost per 1,000 inferences (model answers) **that meet the latency target**, per model class:
-   - Top of the sum: full GPU cost (hardware cost spread over its life, power and space, or cloud rates, plus a share of the platform team), including idle time.
+   - Top of the sum: full GPU cost, including idle time. This is hardware cost spread over its life, power and space, or cloud rates. Add a share of the platform team.
    - Bottom of the sum: inferences served within the SLO. Misses do not count.
    - For generative models, also track cost per 1,000 output tokens.
 
@@ -2449,13 +2449,13 @@ Also check how "utilisation" is measured. A measure of time the GPU is busy can 
 
 > **Follow-up:** A product lead refuses to join the platform because their own pool "is always available". What do you offer?
 >
-> **Quick answer:** The guaranteed class: reserved capacity at least equal to their measured peak, never taken away, with a published SLO and their unit cost shown next to today's. They lose nothing at peak and stop paying for their own idle time. Their quiet periods are used for batch work.
+> **Quick answer:** The guaranteed class. It is reserved capacity at least equal to their measured peak, never taken away. It has a published SLO, and its unit cost is shown next to today's. They lose nothing at peak and stop paying for their own idle time. Their quiet periods are used for batch work.
 
 > 🔗 **Go deeper:** [Unit economics: the number that ends arguments](#ea-finops/h-unit-economics-the-number-that-ends-arguments) · [Q250. Twenty-five bank clusters at 28 percent utilisation](#perf-m05/h-q250-twenty-five-bank-clusters-at-28-percent-utilisation)
 
 ### Q286. Self-host a small model or rent a large one
 
-> **Scenario.** A retail group's shopping assistant handles 30 million conversations a month on a managed large model, with p95 reply time of 4 seconds and a cost per conversation that finance says cannot continue. A team suggests a small open model, tuned on their data, on the company's own GPUs. They say it is three times faster and a fifth of the cost. How do you compare total cost and speed fairly, including quality, peak capacity, operations and model updates? What result would make you keep the managed model?
+> **Scenario.** A retail group's shopping assistant handles 30 million conversations a month on a managed large model. p95 reply time is 4 seconds, and finance says the cost per conversation cannot continue. A team suggests a small open model, tuned on their data, on the company's own GPUs. They say it is three times faster and a fifth of the cost. How do you compare total cost and speed fairly? Include quality, peak capacity, operations and model updates. What result would make you keep the managed model?
 
 > **The idea:** A test at full load makes self-hosting look cheap. Compare the whole cost at real usage and equal quality.
 
@@ -2663,7 +2663,7 @@ The real changes are output length and when text is shown ([Q279](#perf-m06/h-q2
 
 **In plain English:** on phones, the main product picture on the listing page takes about four seconds to appear. By then many shoppers start to leave. The picture waits for a large package of code to download and run first. The obvious fix, building pages on servers, looks expensive on sale days.
 
-**The everyday analogy:** a museum keeps its most famous painting in the dark until each visitor has collected a thick guide booklet at the door and finished reading it.
+**The everyday analogy:** a museum keeps its most famous painting in the dark. It stays dark until each visitor has collected a thick guide booklet at the door and finished reading it.
 
 - Lighting the painting as soon as the visitor walks in costs nothing extra.
 - Printing a new booklet for every visitor would be expensive. But nobody needs a personal booklet for a painting that looks the same to everyone.
@@ -2739,7 +2739,7 @@ The worry about SSR (server-side rendering: the server builds the HTML) assumes 
 
 ### Q289. Thirty-four tags push checkout INP to 480 ms
 
-> **Scenario.** A homewares shop's checkout has a p75 Interaction to Next Paint (delay after a tap) of 480 ms on mid-range Android phones, more than twice the 200 ms "good" limit. Traces show long tasks from 34 marketing and analytics tags loaded through a tag manager. A basket component also redraws the whole page on every key press in the address form. How do you find and split the long tasks? What rules do you put on outside tags so marketing cannot silently undo the fix?
+> **Scenario.** A homewares shop's checkout has a p75 Interaction to Next Paint (delay after a tap) of 480 ms. This is on mid-range Android phones, and is more than twice the 200 ms "good" limit. Traces show long tasks from 34 marketing and analytics tags loaded through a tag manager. A basket component also redraws the whole page on every key press in the address form. How do you find and split the long tasks? What rules do you put on outside tags so marketing cannot silently undo the fix?
 
 > **The idea:** The browser can't respond to a tap while a long script runs. Remove or split the long tasks.
 
@@ -2838,7 +2838,7 @@ It names the script URL behind each long frame. Group by script source: that is 
 A cold start means opening the app when it is not already in memory. Two things delay the first screen, and neither is the feed:
 
 - **SDK start-up on the main thread.** (An SDK is a third-party code library.) 70% of 4.8 s is about **3.4 s**. It is spent in `Application.onCreate` and content provider start-up code, plus the wait for remote config (settings from a server).
-- **A network call that everything waits for.** A blocking remote config fetch on a slow mobile network adds one round trip, and sometimes a very slow one, to every cold start.
+- **A network call that everything waits for.** The app may block while it fetches remote config on a slow mobile network. That adds one round trip to every cold start, and sometimes a very slow one.
 
 Android vitals treats a cold start of 5 seconds or more as excessive. It measures time to initial display (TTID, first screen drawn). A 4.8 s p90 is just under that line, so many users are already over it.
 
@@ -3083,7 +3083,7 @@ Core Web Vitals are Google's three speed measures: LCP (main content appears), I
 
 ### Q293. Fourteen micro-frontends each bundle their framework
 
-> **Scenario.** A social platform's web app is made of 14 micro-frontends (separately built page parts) owned by 14 teams. Each includes its own copy of the UI framework and design library. The home page now sends 3.2 MB of JavaScript, p75 INP is 410 ms, and no team's own budget looks wrong. How do you control shared libraries and runtime assembly across teams, share one page speed budget between them, and decide when micro-frontends cost more than the team independence they give?
+> **Scenario.** A social platform's web app is made of 14 micro-frontends (separately built page parts) owned by 14 teams. Each includes its own copy of the UI framework and design library. The home page now sends 3.2 MB of JavaScript, p75 INP is 410 ms, and no team's own budget looks wrong. How do you control shared libraries and runtime assembly across teams? How do you share one page speed budget between them? When do micro-frontends cost more than the team independence they give?
 
 > **The idea:** Each team may meet its own budget while the page as a whole is too heavy. Share libraries and set one page budget.
 
@@ -3299,7 +3299,7 @@ The device limit is the hidden cost. Android's media docs list the AV1 decoder f
    - Encode the most watched part of the catalogue, plus new uploads from accounts above a view limit.
    - Leave the many rarely watched videos on existing formats, where encoding never pays back.
    - Calculate the limit again every month: encode cost per minute against egress saved per view.
-3. **Use a quality ladder per title, for all formats.** (A ladder is the set of quality levels offered.) Simple content, such as a person talking or a screen recording, needs fewer and lower levels. That saves bytes even on H.264, on every device.
+3. **Use a quality ladder per title, for all formats.** (A ladder is the set of quality levels offered.) Some content is simple, such as a person talking or a screen recording. It needs fewer and lower levels. That saves bytes even on H.264, on every device.
 4. **Prove it without hurting the viewing experience.** Run a random test by device group: devices that can use AV1 are split between AV1 and the old ladder. Guardrail measures:
    - video start time, p50 and p90;
    - share of time spent buffering, and dropped frame rate;
@@ -3459,13 +3459,13 @@ sequenceDiagram
 
 > **Follow-up:** Bots pass the JavaScript challenge with real browsers. What else do you have?
 >
-> **Quick answer:** Make each identity cost more, not each request: checked accounts with purchase history, one entry per payment card, and a rate rule at the edge using the JA4 fingerprint (a signature of the client's connection settings). Then put people in random order at the sale time. The bot's only advantage, speed, then gains nothing.
+> **Quick answer:** Make each identity cost more, not each request. Use checked accounts with purchase history and one entry per payment card. Add a rate rule at the edge using the JA4 fingerprint (a signature of the client's connection settings). Then put people in random order at the sale time. The bot's only advantage, speed, then gains nothing.
 
 > 🔗 **Go deeper:** [Deep dive 2: the virtual waiting room and the lottery](#sd-case-flash-sale/h-deep-dive-2-the-virtual-waiting-room-and-the-lottery) · [Deep dive 5: bots, scalpers and fairness](#sd-case-flash-sale/h-deep-dive-5-bots-scalpers-and-fairness) · [Q300. Global rate-limit counters become the hot path](#perf-m06/h-q300-global-rate-limit-counters-become-the-hot-path)
 
 ### Q297. Aggregator polling is 70 percent of open-banking traffic
 
-> **Scenario.** A bank's open-banking APIs serve 300 outside providers. Automatic background refreshes from account-gathering apps now make up 70% of API calls and put four times more load on the core than the bank's own app, although only 2% of checks find a new transaction. The regulator expects this interface to perform as well as the bank's own channels. How do you use limits per provider, cached account data and event notifications to cut load without breaking that expectation?
+> **Scenario.** A bank's open-banking APIs serve 300 outside providers. Account-gathering apps refresh automatically in the background. These refreshes now make up 70% of API calls. They put four times more load on the core than the bank's own app, although only 2% of checks find a new transaction. The regulator expects this interface to perform as well as the bank's own channels. How do you use limits per provider, cached account data and event notifications to cut load without breaking that expectation?
 
 > **The idea:** Most repeated checks find nothing new. Answer them from a cache, or tell the caller when something changes.
 
@@ -3484,7 +3484,7 @@ Two facts set the limits. Both come from the EU PSD2 regulatory technical standa
 - **Article 36(5)(b).** When the customer is not actively asking for data, an account information service provider (a company that reads account data) has a limit. It may access the data **at most four times in a 24-hour period**, unless the provider and the bank agree more. A Q&A from the EBA (European Banking Authority) says this means four single requests in 24 hours, and each may cover several data types.
 - **Article 32.** A dedicated interface (the API for outside companies) must have the same level of availability and performance as the interface the bank's own customers use.
 
-So the question is not "how hard can we throttle?" It is "are aggregators asking more often than they are allowed, and can we answer the allowed requests cheaply?"
+So the question is not "how hard can we throttle?" It is this. "Are aggregators asking more often than they are allowed, and can we answer the allowed requests cheaply?"
 
 **Worked example:**
 
@@ -3627,7 +3627,7 @@ API Management's `validate-graphql-request` policy limits **depth** (default 6) 
 
 ### Q299. Gateway policies add 38 ms to checkout
 
-> **Scenario.** A grocer's checkout API has a 120 ms p99 budget, and API Management now adds 38 ms of it. Its rules check JWT tokens, turn XML from an old pricing service into JSON, log full requests and replies to Event Hubs and call an outside service to add headers. How do you measure the time each rule adds? Which work do you move off the request path or only sample? How do you set a gateway time budget that every new rule must fit?
+> **Scenario.** A grocer's checkout API has a 120 ms p99 budget, and API Management now adds 38 ms of it. Its rules check JWT tokens and turn XML from an old pricing service into JSON. They also log full requests and replies to Event Hubs and call an outside service to add headers. How do you measure the time each rule adds? Which work do you move off the request path or only sample? How do you set a gateway time budget that every new rule must fit?
 
 > **The idea:** Every gateway rule runs while the user waits. Measure each one and move non-essential work off the path.
 
@@ -3762,7 +3762,7 @@ An exact global counter puts a network round trip in front of every request. By 
 It comes from **queueing on one shard** (one part of the Redis database).
 
 - **One merchant's counter is one key, and one key lives on one shard.** Adding shards never spreads one very busy key. If the largest merchants are, say, 30% of traffic (illustrative), one shard runs 24,000 read-and-update scripts a second while the others are idle.
-- **Queues grow faster than load.** With one server, waiting grows with ρ ÷ (1 − ρ), where ρ is how busy it is: four service times at 80%, nineteen at 95%.
+- **Queues grow faster than load.** With one server, waiting grows with ρ ÷ (1 − ρ), where ρ is how busy it is. That is four service times at 80%, and nineteen at 95%.
 - **Azure Managed Redis** runs several shards per node. Under the OSS cluster policy, all keys in a multi-key command must share a hash slot (key group). So a counter script for one merchant stays on one shard.
 
 **How much over the limit can payments accept?** It depends on what the limit protects:
@@ -3802,14 +3802,14 @@ flowchart LR
   S -->|"timeout over 2 ms"| D["Degraded mode<br/>local share only"]
 ```
 
-1. **Reduce the harm now:** split the five largest merchants into **sub-buckets** (smaller counters) with different hash tags (`rl:{m42:0}` to `rl:{m42:7}`), each holding L ÷ 8 (L is the limit). Each instance uses sub-bucket `instanceId mod 8`. So one merchant spreads across shards.
+1. **Reduce the harm now:** split the five largest merchants into **sub-buckets** (smaller counters). Give them different hash tags (`rl:{m42:0}` to `rl:{m42:7}`), each holding L ÷ 8 (L is the limit). Each instance uses sub-bucket `instanceId mod 8`. So one merchant spreads across shards.
 2. **Lasting fix: leasing in levels.**
    - Each instance keeps a local store of tokens.
    - It leases about 20–50 ms worth of its own observed rate, with a short expiry.
    - One script grants up to the number asked for, and refills using the server's clock (`TIME`), so instance clocks do not matter.
 3. **Keep exact checks for small merchants.** A merchant at 20 requests a second is cheap to count exactly. A lease would leave most of its allowance unused.
-4. **Give the limiter a 2 ms budget and a fallback mode.** If it times out, let requests in from a local counter set to L ÷ instances for up to 30 seconds, and alert. This fails open (lets traffic through) but with a limit, which suits a capacity limit.
-5. **Guardrail:** a limiter p99 SLO (for example 2 ms), a CPU alert per shard and a weekly report of the busiest keys, so the next busy merchant is split early.
+4. **Give the limiter a 2 ms budget and a fallback mode.** If it times out, let requests in from a local counter set to L ÷ instances. Do this for up to 30 seconds, and alert. This fails open (lets traffic through) but with a limit, which suits a capacity limit.
+5. **Guardrail:** set a limiter p99 SLO (for example 2 ms) and a CPU alert per shard. Add a weekly report of the busiest keys, so the next busy merchant is split early.
 
 **3. Key trade-offs**
 
@@ -3820,7 +3820,7 @@ flowchart LR
 | Sharded sub-buckets | One round trip, spread out | Exact in total, uneven per instance | You must pick the number of sub-buckets and rebalance |
 | Leasing | Shared over N requests | Never over. Slightly under. | More code. Lease size must be chosen. |
 
-**Where this stops working:** a merchant's limit may be so small, or its traffic spread over so many instances, that each lease lasts longer than the traffic it was sized for. Then unused tokens are the main effect. Send that merchant to one instance with consistent hashing, or count it exactly.
+**Where this stops working:** a merchant's limit may be very small, or its traffic spread over very many instances. Then each lease lasts longer than the traffic it was sized for, and unused tokens are the main effect. Send that merchant to one instance with consistent hashing, or count it exactly.
 
 **Edge cases and exceptions:**
 
@@ -3837,7 +3837,7 @@ flowchart LR
 
 ### Q301. Three hundred apps use 55 percent of API capacity
 
-> **Scenario.** A social network's developer platform serves 40,000 outside apps, yet 300 of them use 55% of API capacity, mostly by repeatedly checking timelines that rarely change. Every app has the same per-minute limit, whatever its level or value to the platform. How do you redesign levels, limits and fair shares so capacity follows business value, offer push or streaming instead of checking, and decide what the top level must pay for the capacity it reserves?
+> **Scenario.** A social network's developer platform serves 40,000 outside apps. Yet 300 of them use 55% of API capacity, mostly by repeatedly checking timelines that rarely change. Every app has the same per-minute limit, whatever its level or value to the platform. How do you redesign levels, limits and fair shares so capacity follows business value? How do you offer push or streaming instead of checking? What must the top level pay for the capacity it reserves?
 
 > **The idea:** A request limit doesn't show how much capacity each call uses. Measure cost in one unit and share it fairly.
 
@@ -3863,7 +3863,7 @@ The same limit per minute for everyone measures the wrong thing. It limits each 
 
 **2. Production architectural fix**
 
-1. **Define a capacity unit and measure everything in it.** Give each operation a weight from its measured back-end cost (for example, timeline read = 5 units, profile read = 1, both illustrative). Express limits, quotas and prices in units. Then a cheap call and an expensive one are not treated as equal.
+1. **Define a capacity unit and measure everything in it.** Give each operation a weight from its measured back-end cost. For example, timeline read = 5 units and profile read = 1 (both illustrative). Express limits, quotas and prices in units. Then a cheap call and an expensive one are not treated as equal.
 2. **Add levels with clear reservations.**
 
 | Tier | Limit model | Guarantee |
@@ -3929,7 +3929,7 @@ The same limit per minute for everyone measures the wrong thing. It limits each 
 
 ### Q302. Payment calls cross three gateways in a row
 
-> **Scenario.** After years of buying companies, a bank runs four API gateways: an old on-premises one, two API Management instances and another vendor's gateway before the card platform. A national payment request now passes through three of them. Each adds login checks, logging and throttling, 25 to 40 ms at p99 in total. Each has an owning team and a reason to exist. What target layout do you set, which rules belong at which layer, and how do you merge them in steps without one risky big change?
+> **Scenario.** After years of buying companies, a bank runs four API gateways. These are an old on-premises one, two API Management instances and another vendor's gateway before the card platform. A national payment request now passes through three of them. Each adds login checks, logging and throttling, 25 to 40 ms at p99 in total. Each has an owning team and a reason to exist. What target layout do you set, and which rules belong at which layer? How do you merge them in steps without one risky big change?
 
 > **The idea:** Each extra gateway repeats the same checks and adds delay. Give each rule one place.
 
@@ -3967,7 +3967,7 @@ One week of traces shows each gateway's own time at p50 and p99.
 
 **2. Production architectural fix**
 
-**Target design:** one **edge gateway layer** for traffic entering the bank, and at most **one internal domain gateway** between a channel and a system of record (the main data system).
+**Target design:** one **edge gateway layer** for traffic entering the bank. Between a channel and a system of record (the main data system), use at most **one internal domain gateway**.
 
 ```mermaid
 flowchart LR
@@ -3988,7 +3988,7 @@ flowchart LR
 | Logging | One layer writes the request log. Others add timed spans. | Sampled, in the background |
 | Transformation | In services, not gateways | Except adapters for old systems |
 
-1. **Set the standard first.** The architecture board publishes the table above as the gateway policy standard, with a total time budget: at most 8 ms of gateway time at p99 for a domestic payment (illustrative).
+1. **Set the standard first.** The architecture board publishes the table above as the gateway policy standard. It includes a total time budget: at most 8 ms of gateway time at p99 for a domestic payment (illustrative).
 2. **Merge the two API Management instances first,** because they are the same product.
    - Use workspaces (separate areas inside one instance) for each team. Each keeps its APIs, products and policies while sharing the runtime.
    - Learn states that workspace gateways run the full chain, including the global policy. So a central team must review changes at global level.
@@ -4027,7 +4027,7 @@ flowchart LR
 
 ### Q303. Gateway capacity sized for one week a year
 
-> **Scenario.** A retail group's shared API gateways are sized for Black Friday, when they serve 25,000 requests a second. But they average 2,000 for the other 51 weeks. Twelve brands share them, and each says it needs spare room for its own offers on different dates. How do you size, grow and divide the gateway capacity, charge brands for what they reserve compared with what they use, and decide whether scaling up only at peak is safe enough?
+> **Scenario.** A retail group's shared API gateways are sized for Black Friday, when they serve 25,000 requests a second. But they average 2,000 for the other 51 weeks. Twelve brands share them, and each says it needs spare room for its own offers on different dates. How do you size, grow and divide the gateway capacity? How do you charge brands for what they reserve compared with what they use? Is scaling up only at peak safe enough?
 
 > **The idea:** Capacity held all year for one week mostly sits unused. Plan peaks in a calendar and scale for them.
 
@@ -4071,13 +4071,13 @@ The middle row is what the group needs for 51 weeks. That is roughly a third of 
 **2. Production architectural fix**
 
 1. **Split the running gateways by how critical the work is, not by brand.** Put checkout and payment APIs for all brands on their own capacity. Examples are workspace gateways (Premium tiers) or a separate instance. Then a catalogue traffic peak never takes capacity from checkout. Brands share the rest. Learn recommends a dedicated workspace gateway for mission-critical work, and spreading the rest over at least two gateways.
-2. **Size the base from the calendar, not the worst case.** Base capacity = normal load + the largest realistic overlap of sales + spare room for one unannounced peak (for example 30%, illustrative).
+2. **Size the base from the calendar, not the worst case.** Base capacity = normal load + the largest realistic overlap of sales + spare room for one unannounced peak. An example of that spare room is 30% (illustrative).
 3. **Run a sales booking process.** A brand books capacity for a date: expected peak, length and a load test result. The platform team confirms it or reports clashes. Sales that are not booked get shared spare room only, and are dropped first on overload.
 4. **Scale for known peaks on a schedule, days ahead.**
    - Scale out (add units) the week before Black Friday, not on the morning, and keep it through the event.
    - Confirm capacity in the region with the cloud provider well ahead.
    - Use autoscale only as a safety net for slow changes, never as the main plan for a peak.
-5. **Protect the gateway when the forecast is wrong.** Use edge caching for catalogue reads, a virtual waiting room for special sales, and rate limits per brand matched to booked capacity. Then one brand's surprise cannot use up the shared pool.
+5. **Protect the gateway when the forecast is wrong.** Use edge caching for catalogue reads and a virtual waiting room for special sales. Set rate limits per brand that match booked capacity. Then one brand's surprise cannot use up the shared pool.
 6. **Charge for reservation and use separately.**
    - **Reservation:** booked capacity × days × unit cost, at full rate, used or not. This makes brands book honestly.
    - **Use:** measured requests or share of the capacity measure, at a lower rate for the shared base.
@@ -4086,7 +4086,7 @@ The middle row is what the group needs for 51 weeks. That is roughly a third of 
    Start with showback (showing costs) for two quarters, then chargeback (billing), agreed by the group CFO and brand finance leads.
 7. **Govern.** The platform owner runs a monthly capacity meeting with brand leads. Success means base use of 40–50% at normal peak (illustrative), no incidents caused by the gateway during sales, and scale-outs finished 48 hours before booked peaks.
 
-**Is scaling out only for peaks safe enough?** Only when four things are true: it is **scheduled** well ahead, it has been **practised** at full size this year, capacity in the region is **confirmed**, and there is a **fallback plan** if it fails (drop catalogue, protect checkout). Without all four, keep a higher base.
+**Is scaling out only for peaks safe enough?** Only when four things are true. It is **scheduled** well ahead. It has been **practised** at full size this year. Capacity in the region is **confirmed**. There is a **fallback plan** if it fails (drop catalogue, protect checkout). Without all four, keep a higher base.
 
 **3. Key trade-offs**
 
@@ -4122,7 +4122,7 @@ The middle row is what the group needs for 51 weeks. That is roughly a third of 
 
 **In plain English:** a partner who buys "1,000 calls a minute" really gets 1,000, 6,000 or something in between. It depends on which gateway and region happen to serve them. Support cannot explain it, and partners do not trust the numbers. The fix that everyone suggests first, one global counter, would slow every call.
 
-**The everyday analogy:** three bus companies merge, and each counts the monthly pass in its own way: one counts rides per depot, one per bus, one at a central office that every ticket checker must phone. A passenger gets 40 rides on one route and 240 on another. The merged company does not need every checker to phone head office. It needs one published rule, and a check every night that settles the totals. Where the analogy breaks: a bus pass is checked afterwards. A rate limit also protects capacity right now. So some limits must still be enforced locally, on the spot.
+**The everyday analogy:** three bus companies merge. Each counts the monthly pass in its own way. One counts rides per depot, one per bus, and one at a central office that every ticket checker must phone. A passenger gets 40 rides on one route and 240 on another. The merged company does not need every checker to phone head office. It needs one published rule, and a check every night that settles the totals. Where the analogy breaks: a bus pass is checked afterwards. A rate limit also protects capacity right now. So some limits must still be enforced locally, on the spot.
 
 #### Architectural answer
 
@@ -4260,7 +4260,7 @@ Seventy-two runs for each side on every pull request makes no sense. Cutting the
 
 Where the 12% comes from, usually largest first:
 
-- **Different machines for old and new code.** A saved result from last week on another build machine (agent), perhaps with another processor type, is compared with today's run on this one.
+- **Different machines for old and new code.** A result saved last week on another build machine (agent) is compared with today's run on this one. The other machine may have another processor type.
 - **Noisy neighbours** on shared agents: other builds compete for processor cores, caches and memory speed.
 - **Processor speed changes and heat,** which change how fast the same instructions run.
 - **Too few repeats** for code whose time changes with JIT tiering (code compiled again for more speed) and GC (memory clean-up).
@@ -4273,7 +4273,7 @@ Where the 12% comes from, usually largest first:
    - Build both versions in the same job.
    - Run them one after the other (A, B, A, B) in separate processes. Then slow changes in the machine affect both equally.
    - Never compare with a saved number from another machine.
-2. **Dedicated, quiet hardware for the gate.** Keep a small set of dedicated benchmark agents (dedicated hosts or VM sizes close to real hardware), one job at a time per machine, with no other work. Fix the VM size and image. Pin benchmark processes to processor cores where the platform allows.
+2. **Dedicated, quiet hardware for the gate.** Keep a small set of dedicated benchmark agents (dedicated hosts or VM sizes close to real hardware). Run one job at a time per machine, with no other work. Fix the VM size and image. Pin benchmark processes to processor cores where the platform allows.
 3. **Set up BenchmarkDotNet (a .NET speed test tool) to compare, not to give one number.** Use enough warm-up and repeats for how much the method varies. Mark the old version as the baseline, and let the built-in equivalence test decide:
 
 ```csharp
@@ -4287,7 +4287,7 @@ public class PricerBench
 }
 ```
 
-   BenchmarkDotNet's statistical test column runs a TOST equivalence test (a test of "close enough to the same", using Welch or Mann-Whitney) against the baseline with a limit such as 3%. It reports Slower, Faster or Same with p-values.
+   BenchmarkDotNet's statistical test column runs a TOST equivalence test against the baseline, with a limit such as 3%. This is a test of "close enough to the same", using Welch or Mann-Whitney. It reports Slower, Faster or Same with p-values.
 4. **Decide with a two-step rule.** Fail when the test says "Slower" at the 3% limit **and** the median ratio is over 1.03. Run again if the result is unclear; do not count it as a pass. Mann-Whitney is the safer default, because benchmark times are uneven and often have two clusters.
 5. **Block on memory use strictly, and judge time with statistics.**
    - `[MemoryDiagnoser]` reports bytes allocated (memory requested) per operation. For code that always does the same thing, this has almost no noise.
@@ -4305,13 +4305,13 @@ public class PricerBench
 | Allocation gate | Stable, cheap signal | Misses slowdowns that only use more processor. Can block harmless memory use. |
 | Statistical test | Fewer false alarms | Needs enough runs. Unclear results mean running again. |
 
-**Where this stops working:** the slowdown may come from how parts work together, not from one method: competition, total cache use of the whole pricer, or a change in how the risk engine calls the library.
+**Where this stops working:** the slowdown may come from how parts work together, not from one method. Examples are competition, total cache use of the whole pricer, or a change in how the risk engine calls the library.
 
 Small benchmarks miss that. You need a large benchmark that replays a real set of trades, and production measures of processor time per pricing call.
 
 **Edge cases and exceptions:**
 
-- **Allocations can fall while time rises.** Replacing a memory request with a larger temporary buffer or a reused object can make memory look better and processor time worse. A better memory result must never excuse the timing test.
+- **Allocations can fall while time rises.** You may replace a memory request with a larger temporary buffer or a reused object. That can make memory look better and processor time worse. A better memory result must never excuse the timing test.
 - **Two clusters from tiered JIT.** A method is sometimes measured before and sometimes after full compiling, giving two groups of times. Make warm-up longer until there is one group. Otherwise the test compares mixtures.
 - **New hardware changes every number.** When the benchmark machines change VM size, measure the baseline again for both sides. Old results from the previous hardware cannot be compared.
 
@@ -4333,7 +4333,7 @@ Small benchmarks miss that. You need a large benchmark that replays a real set o
 
 **In plain English:** the release check compared the new search code on fast new machines with the old code on older ones, and looked only at response time. The new code used more processor power, but the faster machines hid it. When it reached everyone, they urgently needed almost a fifth more servers.
 
-**The everyday analogy:** a milk company tests a new collection route plan with five new electric vans, and compares round times with the old plan on its old diesel vans.
+**The everyday analogy:** a milk company tests a new collection route plan with five new electric vans. It compares their round times with the old plan on its old diesel vans.
 
 - Round times match, so the plan is used everywhere.
 - Then the fuel bill jumps, because the new plan adds kilometres that the better new vans had hidden.
@@ -4347,7 +4347,7 @@ Where the analogy breaks: fuel use shows on every round. Extra processor use bec
 
 Three design faults added up:
 
-- **Response time is a late signal for efficiency.** While a pod (server copy) has spare processor power, 18% more work per query adds microseconds and almost no queueing. p99 moves only when the pod is nearly full. A 5% canary on a fleet that scales automatically never gets there.
+- **Response time is a late signal for efficiency.** A pod (server copy) may have spare processor power. Then 18% more work per query adds microseconds and almost no queueing. p99 moves only when the pod is nearly full. A 5% canary on a fleet that scales automatically never gets there.
 - **The baseline (the old version used for comparison) was not the same.**
   - Newer servers can run the same code clearly faster per processor core.
   - Week-old production pods differ from new ones in cache contents, JIT state (compiled code) and memory layout.
@@ -4378,7 +4378,7 @@ Three design faults added up:
 
 3. **Use enough samples and the right test.**
    - Run at least 60–90 minutes across a traffic peak. That gives 60 or more one-minute points per measure.
-   - Compare canary and baseline for each measure with a Mann-Whitney U test (a test of whether two sets of values differ), as Kayenta's default judge does at a 98% confidence level. (Kayenta is Spinnaker's canary analysis tool.)
+   - Compare canary and baseline for each measure with a Mann-Whitney U test (a test of whether two sets of values differ). Kayenta's default judge does this at a 98% confidence level. (Kayenta is Spinnaker's canary analysis tool.)
    - Allow a tolerance band for each measure.
 4. **Set limits by cost, not by feeling.**
 
@@ -4405,7 +4405,7 @@ A 5% canary cannot show this. You need a step-by-step increase with a check at e
 
 **Edge cases and exceptions:**
 
-- **Sticky users make the comparison unfair.** If session affinity (a user stays on one server) sends heavy users to one side, their heavier queries raise that side's CPU per request. Assign traffic randomly per request, or compare per type of query.
+- **Sticky users make the comparison unfair.** With session affinity, a user stays on one server. It may send heavy users to one side. Their heavier queries then raise that side's CPU per request. Assign traffic randomly per request, or compare per type of query.
 - **Cold start on both sides.** Canary and baseline both start with empty caches. Leave the first 10 minutes out, or both look worse than production for reasons that go away.
 - **Too little traffic at night.** With little traffic, CPU per request per minute is mostly fixed background work. Run analyses at peak hours, or weight by request count.
 
@@ -4460,7 +4460,7 @@ So the question is not "which release?". It is "which functions now cost more pe
 1. **Run an always-on sampling profiler on part of the fleet.**
    - It records call stacks (which function called which) at a low fixed rate, on a random 10–20% of pods (illustrative). Tag each with service, version, region and pod.
    - eBPF-based profilers (which run inside the Linux kernel) are designed for continuous, low-cost use in production.
-   - The OpenTelemetry profiles signal (with its eBPF profiler) is still in **public alpha** (very early), and the project says not to use it for critical production work yet. So choose a mature profiler and back end today, and plan to move to OTLP profiles when the signal is stable.
+   - The OpenTelemetry profiles signal (with its eBPF profiler) is still in **public alpha** (very early). The project says not to use it for critical production work yet. So choose a mature profiler and back end today. Plan to move to OTLP profiles when the signal is stable.
    - Application Insights Profiler for .NET is another choice for .NET services. Learn says it samples about once an hour for short sessions, plus when CPU or memory passes a trigger, and adds 5–15% CPU and memory overhead **while active**. That suits occasional detailed study, not an always-on comparison of the fleet.
 2. **Set an overhead (extra cost) budget and prove it.** Aim for under 1% CPU for the always-on profiler (illustrative). Measure it with an A/A canary: pods with and without the profiler, same version, same servers, compare CPU per request.
 3. **Estimate the data size before you collect it.**
@@ -4492,7 +4492,7 @@ So the question is not "which release?". It is "which functions now cost more pe
 - **Ranking by total growth** finds the big gains. But it can ignore a small function that grows fast until it is large.
 - **Automatic tickets** can become noise. Set limits so that each one is worth an hour of an engineer's time.
 
-**Where this stops working:** the extra time may not be processor work in your code but waiting: locks, disk or network input and output, or slow services you call. A CPU profile then looks flat. For those, add wall-clock (total time) or off-CPU profiles and trace analysis.
+**Where this stops working:** the extra time may not be processor work in your code but waiting. This means locks, disk or network input and output, or slow services you call. A CPU profile then looks flat. For those, add wall-clock (total time) or off-CPU profiles and trace analysis.
 
 **Edge cases and exceptions:**
 
@@ -4570,8 +4570,8 @@ With an 80 µs target, these effects are as large as what you are measuring. The
    - Reserved processor cores for the gateway's critical threads, with interrupts sent elsewhere, and the same GC (memory clean-up) and runtime settings.
    - A separate machine for the load generator, also pinned.
    - A "hiccup" meter thread on the gateway machine that measures how late a sleeping thread wakes up. This separates platform stalls from code stalls.
-5. **Gate on the right number.** Fail the build if merged p99.9 is over 80 µs, or if any stall above 1 ms appears in a 10-minute run at production rate. Run long enough to include several stall periods. One minute is not enough to show how a once-a-second event is spread.
-6. **Find the 4 ms stall itself.** Match stall times with GC logs, page faults (waits for memory pages), timer ticks, log flushes (writes to disk) and hiccup meter readings. A stall that repeats regularly usually has a regular cause.
+5. **Gate on the right number.** Fail the build if merged p99.9 is over 80 µs. Also fail it if any stall above 1 ms appears in a 10-minute run at production rate. Run long enough to include several stall periods. One minute is not enough to show how a once-a-second event is spread.
+6. **Find the 4 ms stall itself.** Match stall times with GC logs, page faults (waits for memory pages) and timer ticks. Also match them with log flushes (writes to disk) and hiccup meter readings. A stall that repeats regularly usually has a regular cause.
 
 **3. Key trade-offs**
 
@@ -4622,7 +4622,7 @@ One expensive test tries to do three jobs, and does none of them well.
 
 **Worked example:** 1,200 pull requests (PRs) × 40 minutes = 48,000 minutes, or **800 hours of load testing a day**, plus the environment it needs. That is the cost. Meanwhile:
 
-- **A full load test per pull request is weak statistics.** One run of a shared, noisy environment varies enough to hide a 10–20% slowdown (see the A/A method in Q170). Many runs for each PR cost too much.
+- **A full load test per pull request is weak statistics.** One run of a shared, noisy environment varies a lot. It varies enough to hide a 10–20% slowdown (see the A/A method in Q170). Many runs for each PR cost too much.
 - **Most pull requests cannot change speed in a way a load test sees.** Changes to documents, screen text and tests only still pay 40 minutes.
 - **The slowdowns that got through were probably of other kinds:**
   - a change in how the database runs a query, visible only with data of production size,
@@ -4632,7 +4632,7 @@ One expensive test tries to do three jobs, and does none of them well.
   A load test per PR on staging data catches none of these.
 - **Skipping makes sense to people.** When a gate costs 40 minutes and fails on noise, teams go around it, and the platform loses control completely.
 
-**How to prove it:** sort last year's speed incidents and near misses by what would have caught each one earliest: a budget on a small unit of code, a nightly test with production-like data, a long test of a release candidate, or a canary. That table gives each level of testing its job.
+**How to prove it:** take last year's speed incidents and near misses. Sort them by what would have caught each one earliest. That could be a budget on a small unit of code or a nightly test with production-like data. It could also be a long test of a release candidate, or a canary. That table gives each level of testing its job.
 
 **2. Production architectural fix**
 
@@ -4734,7 +4734,7 @@ Two risks remain in the safe class:
 
 **Overhead on payment paths.** Learn says Application Insights Profiler for .NET adds 5–15% CPU and memory **while active**, in short sessions about once an hour. On a payment path close to its time budget, 15% for even two minutes is too much.
 
-Low-rate stack sampling is designed for continuous production use. Set the payment path budget at under 1% CPU and no measurable change in p99 (illustrative), proven by an A/A canary (same version with and without the profiler) before rollout.
+Low-rate stack sampling is designed for continuous production use. Set the payment path budget at under 1% CPU and no measurable change in p99 (illustrative). Prove it before rollout with an A/A canary (same version with and without the profiler).
 
 **Worked example (illustrative):**
 
@@ -4816,7 +4816,7 @@ Where the analogy breaks: a bad harvest takes months to show. App data from the 
 The release process has no speed signal between the test lab and full release.
 
 - **The lab cannot copy all users' phones.** Twelve models cannot cover thousands. But they can cover the **types** that matter: slow processor, little memory, old operating system, certain graphics chips (GPU families). If the twelve are mostly new top phones, a 600 ms slowdown on cheap phones cannot be seen.
-- **Release is fast and blind.** If the staged release (more users step by step) moves forward by the calendar and not by evidence, it reaches 100 million users before anyone compares speed with the previous version.
+- **Release is fast and blind.** A staged release reaches more users step by step. If it moves forward by the calendar and not by evidence, there is a risk. It reaches 100 million users before anyone compares speed with the previous version.
 - **No owner for shared costs.** Cold start (opening when the app is not in memory) is a shared time budget. 40 teams each add a little start-up work. A slowdown has no natural owner unless start time is split by team.
 
 **Worked example (illustrative):**
@@ -4840,7 +4840,7 @@ flowchart LR
 ```
 
 1. **Choose the test phones again, by type.**
-   - Choose the twelve models to cover users' device types, weighted by number of users: at least four cheap phones, the oldest supported operating system, and the most common graphics chips.
+   - Choose the twelve models to cover users' device types, weighted by number of users. Include at least four cheap phones, the oldest supported operating system, and the most common graphics chips.
    - Run start-up and scrolling speed tests (Android Macrobenchmark and the iOS equivalent) many times on each build, compared with the previous release on the same phones.
    - Block on the median and p90 of repeated runs per type.
 2. **Measure start-up and screen frames inside the app.**
@@ -4855,7 +4855,7 @@ flowchart LR
 4. **Automatic stop rules (illustrative):** stop when cold start p75 for any major device type is more than 5% worse than the previous version, with statistical confidence. Also stop when frozen frames per session are more than 10% worse. A stop calls the release captain (the person in charge of the release).
 5. **Fix with feature flags (remote on/off switches).** New features ship behind remote flags. A slowdown traced to one feature is then switched off without a new app version. That makes stopping cheap.
 6. **Ownership and budget.**
-   - **Start-up budget:** for example, 1,500 ms cold start p75 on the standard cheap phone type, split between the app platform team and feature teams that run code at start-up.
+   - **Start-up budget:** for example, 1,500 ms cold start p75 on the standard cheap phone type. The app platform team splits it with feature teams that run code at start-up.
    - **Tracing:** timed spans per module at start-up show each team's share, so a slowdown is linked to a named team.
    - **Rule:** a team whose code causes a stop fixes it or turns it off before the next release leaves. If not, its feature stays turned off. The release captain enforces this. The mobile platform lead owns the budget.
 7. **Measure success:** slowdowns caught before 5% rollout, number of releases that reach 100% with a slowdown (target zero), and the trend of cold start p75 per device type.
@@ -4879,7 +4879,7 @@ flowchart LR
 
 > **Follow-up:** A product director wants to ignore a stop because a marketing campaign depends on the feature. Who decides?
 >
-> **Quick answer:** The release captain decides with the mobile platform lead, using the cost: the measured effect of the slowdown on sessions against the value of the campaign. If the feature is behind a flag, release with the feature off on the affected device types. Then the campaign runs where speed is fine.
+> **Quick answer:** The release captain decides with the mobile platform lead, using the cost. They compare the measured effect of the slowdown on sessions with the value of the campaign. If the feature is behind a flag, release with the feature off on the affected device types. Then the campaign runs where speed is fine.
 
 > 🔗 **Go deeper:** [Q290. Twenty-two SDKs delay app start to 4.8 seconds](#perf-m06/h-q290-twenty-two-sdks-delay-app-start-to-4-8-seconds) · [Q188. Fast servers and slow first frames](#perf-m04/h-q188-fast-servers-and-slow-first-frames)
 
@@ -4897,7 +4897,7 @@ flowchart LR
 
 - It meets the oil standard, so every inspection passes.
 - But fuel use across all vehicles rises 15%, and two delivery vans with tight timetables start missing their times.
-- A careful manager tries a new oil on a few vans of each type, reads the fuel records for a month, then rolls it out division by division.
+- A careful manager tries a new oil on a few vans of each type. They read the fuel records for a month. Then they roll it out division by division.
 
 Where the analogy breaks: an oil change is slow to undo. A library can be set back to the earlier version in one deployment. So a step-by-step rollout with fast rollback is cheap.
 
@@ -4977,7 +4977,7 @@ But this is a gap in the system, not one person's failure. There was no speed co
 
 > 🔗 **Go deeper:** [Q307. Fleet CPU creeps nine percent with no culprit](#perf-m06/h-q307-fleet-cpu-creeps-nine-percent-with-no-culprit) · [Q305. Twelve percent benchmark noise hides pricing regressions](#perf-m06/h-q305-twelve-percent-benchmark-noise-hides-pricing-regressions) · [Q129. Autoscaler quietly absorbs a search regression](#perf-m03/h-q129-autoscaler-quietly-absorbs-a-search-regression)
 
-> **Mini-challenge:** A banking group's platform team proposes one rule for all 400 services: fail any pull request whose benchmark is more than 2% slower than the saved baseline, judged on one run each. The benchmarks run on shared CI machines where runs vary by 8%. Last quarter, under a looser 10% gate, fleet CPU per request slowly rose by 6% with no failed build. Predict what the new rule does, and what you would make the standard instead.
+> **Mini-challenge:** A banking group's platform team proposes one rule for all 400 services. It fails any pull request whose benchmark is more than 2% slower than the saved baseline, judged on one run each. The benchmarks run on shared CI machines where runs vary by 8%. Last quarter there was a looser 10% gate. Under it, fleet CPU per request slowly rose by 6% with no failed build. Predict what the new rule does, and what you would make the standard instead.
 
 <details><summary>Answer</summary>
 

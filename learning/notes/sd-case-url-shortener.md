@@ -1258,7 +1258,7 @@ private LimitDecision FallbackDecision(RateRule rule, string subject)
 
 **Shadow mode** protects you when you add a new rule. The limiter checks the rule and records "would have blocked", but allows the request. A team runs a new rule in shadow for a week, sees who it would have hurt, then switches it on.
 
-**Headers.** PulseStream returns the fields from the IETF draft "RateLimit header fields for HTTP" (IETF sets internet standards; check the draft's current status and exact header names before you adopt them). It also returns `Retry-After`, which has been an HTTP standard for a long time:
+**Headers.** PulseStream returns the fields from the IETF draft "RateLimit header fields for HTTP". IETF sets internet standards; check the draft's current status and exact header names before you adopt them. It also returns `Retry-After`, which has been an HTTP standard for a long time:
 
 ```csharp
 // ASP.NET Core middleware (shape only)
@@ -1446,7 +1446,7 @@ resource links 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@20
 
 > **Aha!** An easy way to save money in Cosmos DB: index only the fields you search on. This container is only read by `id`. Indexing every field would just make every write cost more RUs.
 
-> **Boundary check:** the limit per IP (1,000 a minute) is counted per point of presence or per policy, depending on the tier and setup (check the current docs). So it only slows a flood. It is not an exact limit. Exact limits belong in the service limiter.
+> **Boundary check:** the limit per IP (1,000 a minute) is counted per point of presence or per policy. This depends on the tier and setup (check the current docs). So it only slows a flood. It is not an exact limit. Exact limits belong in the service limiter.
 
 > **Mini-challenge:** 5,000 students on one campus network click Anushka's link within a minute. What does the WAF rule do?
 

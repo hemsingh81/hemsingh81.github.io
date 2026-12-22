@@ -476,7 +476,7 @@ PulsePay uses:
 **Edge cases and exceptions:**
 
 - **Empty minutes.** KQL 4 below treats a minute with no requests as good. If you measure at the service and nothing arrives during a total outage, it looks like a row of perfect, empty minutes. Measure window-based SLIs at the edge. Or treat a minute as bad when traffic falls far below the normal level for that time of day.
-- **Low traffic makes request-based jumpy and window-based rough.** At 40 requests an hour, most minutes have zero or one request, so one failure makes the whole minute bad. For such services, use longer slices (five minutes) or a longer window (90 days) to get a steadier number.
+- **Low traffic makes request-based jumpy and window-based rough.** At 40 requests an hour, most minutes have zero or one request. So one failure makes the whole minute bad. For such services, use longer slices (five minutes) or a longer window (90 days) to get a steadier number.
 
 ### Choosing SLO targets
 
@@ -677,7 +677,7 @@ This is what PulsePay does with that maths:
   - If Redis fails, the app uses SQL.
   - The outbox absorbs Service Bus outages.
   - Each fallback takes a dependency out of the multiplication.
-- **Add a second copy where you cannot soften.** Two card acquirers with automatic failover make the card network a pair side by side, not a single weak point. For the rest, multi-region design is covered in [Multi-region and disaster recovery](#sd-multi-region).
+- **Add a second copy where you cannot soften.** Use two card acquirers with automatic failover. This makes the card network a pair side by side, not a single weak point. For the rest, multi-region design is covered in [Multi-region and disaster recovery](#sd-multi-region).
 - **Do not count twice.** Dependency failures already show in checkout's edge SLI. Use dependency SLOs to **share out** the budget and to **own** fixes, not to add a second total.
 
 > **Watch out!** A soft dependency whose fallback has never run is really a hard dependency plus hope. PulsePay's Redis "fallback to SQL" was in the code for two years and had never run at peak load. The month-2 failover showed that it turned a cache outage into a 4-second checkout. Test fallbacks on purpose, with fault injection (causing failures deliberately) ([Chapter 9](#sre-postmortems-chaos)).
@@ -748,7 +748,7 @@ So without a change, checkout becomes Frozen on about day 18. The pipeline will 
 **Edge cases and exceptions:**
 
 - **Negative budget.** Month 2 ended at −80%. Recovery then depends on the past. The two bad days must leave the window before the budget is positive again, whatever you fix today. The policy's Recovering state exists so that teams are not frozen for weeks after the cause is gone.
-- **Quiet hours make burn look big.** Ten failures out of 2,000 requests at 03:00 is a 0.5% error rate and a burn rate of 5, from one short problem. Be careful with burn rates over short windows when traffic is low. Chapter 5's multi-window rules deal with exactly this.
+- **Quiet hours make burn look big.** Take ten failures out of 2,000 requests at 03:00. That is a 0.5% error rate and a burn rate of 5, from one short problem. Be careful with burn rates over short windows when traffic is low. Chapter 5's multi-window rules deal with exactly this.
 
 ### The error budget policy: freeze rules, release gating and exceptions
 
@@ -924,9 +924,9 @@ Here you learn when SLOs help, when they don't, and what they cost you.
 ### When NOT to use it
 
 - **Do not set 99.99% or 99.999% because it sounds professional.** Every nine makes the budget ten times smaller and multiplies the cost. If users cannot feel the difference, the extra nine is wasted money.
-- **Do not build an SLI from a dashboard that only looks good.** CPU, memory, pod restarts and "uptime from a ping" help with finding problems and planning size, not as SLIs. Users do not feel CPU.
+- **Do not build an SLI from a dashboard that only looks good.** CPU, memory, pod restarts and "uptime from a ping" help with finding problems and planning size. Do not use them as SLIs. Users do not feel CPU.
 - **Do not use averages as SLIs.** Use thresholds on histograms, with the threshold exactly on a bucket edge.
-- **Do not calculate SLIs from traces sampled at 100% to make them "accurate".** Use unsampled metrics or business events for counting, and keep traces sampled for finding problems. Keeping every span to calculate a ratio is an expensive way to get a number that a counter gives you for free.
+- **Do not calculate SLIs from traces sampled at 100% to make them "accurate".** Use unsampled metrics or business events for counting. Keep traces sampled for finding problems. A counter gives you that ratio for free. Keeping every span to calculate it is expensive.
 - **Do not put labels with very many values (high cardinality) on SLI metrics.** `merchant_id` on the request histogram is how week 1's number of series exploded. Put per-merchant views in logs and traces, or in a separate sampled analysis.
 - **Do not create one SLO per endpoint.** Forty services with ten SLOs each is 400 numbers that nobody reads. Use two or three per user journey.
 - **Do not let the SLO become the goal.** If teams start leaving out failures to protect the number, the SLI has stopped measuring users. Check the exclusions after every incident.
@@ -1064,7 +1064,7 @@ AppRequests
           p50 = Pcts[0], p90 = Pcts[1], p99 = Pcts[2], p999 = Pcts[3]
 ```
 
-Run it for month 2 and you get the worked example with real data: an average near 120 ms, a p99 near 4,000 ms, and a latency SLI of 98.5%.
+Run it for month 2 and you get the worked example with real data. You see an average near 120 ms, a p99 near 4,000 ms, and a latency SLI of 98.5%.
 
 ### KQL 3: daily budget burn, to see where it went
 
@@ -1179,7 +1179,7 @@ This is the SLI pipeline at PulsePay:
 - Payout lifecycle rows go to a custom Log Analytics table.
 - **Azure Managed Grafana** (`amg-pulsepay`, Standard tier, Grafana 12) shows the SLO dashboards.
 
-The SDK distributions are the same as in [Chapter 3](#sre-async-tracing): the Microsoft OpenTelemetry Distro for new apps (GA status unconfirmed; check the current docs) or the Azure Monitor OpenTelemetry Distro for existing ones. The metric views are the same in both.
+The SDK distributions are the same as in [Chapter 3](#sre-async-tracing). Use the Microsoft OpenTelemetry Distro for new apps (GA status unconfirmed; check the current docs). Use the Azure Monitor OpenTelemetry Distro for existing ones. The metric views are the same in both.
 
 ### 1. .NET: put the SLO threshold on a bucket boundary
 

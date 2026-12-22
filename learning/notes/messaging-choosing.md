@@ -206,7 +206,7 @@ Before you choose **which** broker, check that you need one. Tick every true sta
 1. **Do several teams need the same message, at different times, with history?** Yes → question 2. No → question 4.
 2. **Is the constant peak above \~50k messages per second?** Yes → **Kafka or Event Hubs**. No, but replay still matters → question 3.
 3. **Do you use only Azure and want to run no brokers?** Yes → **Event Hubs** for the log (plus **Service Bus** if you also have commands). No → **Kafka** (managed if possible).
-4. **Do you need scheduling or TTL for single messages, priority, or routing that changes without a new deployment?** Yes → **Service Bus** on Azure (scheduling, TTL, sessions), or **RabbitMQ** outside Azure or when rich routing and priority matter most. No → question 5.
+4. **Do you need scheduling or TTL for single messages, priority, or routing that changes without a new deployment?** Yes → **Service Bus** on Azure (scheduling, TTL, sessions). Use **RabbitMQ** outside Azure, or when rich routing and priority matter most. No → question 5.
 5. **Is your small operations team the hard limit?** Yes, on Azure → **Service Bus**. Yes, not on Azure → a **managed** RabbitMQ or queue. No → **RabbitMQ** is a good choice that runs anywhere.
 
 **The tie-breaker:** if two options are still possible, choose the one that **your team can debug at 3 AM**. Knowing how to run it is worth more than winning a speed test by 15%.
@@ -265,7 +265,7 @@ Design for a growth **line** that you can already see in your data, never for gr
 | Anything → another cloud | Easy for Kafka/RabbitMQ; **a rewrite** for Service Bus | Being able to move costs nothing until the day you need it |
 
 Three habits keep leaving affordable. All are cheap at the start and expensive to add later:
-- **Put publish and consume behind your own interface.** But do not build a layer with only the common features, which hides the features that you chose the broker for.
+- **Put publish and consume behind your own interface.** But do not build a layer with only the common features. It hides the features that you chose the broker for.
 - **Make messages describe themselves**, with type, version and ID in the body or in standard headers.
 - **Make every consumer idempotent.** That is what makes every step-by-step move in [Chapter 10](#messaging-schemas) possible.
 
@@ -290,9 +290,10 @@ Three habits keep leaving affordable. All are cheap at the start and expensive t
 | "It's free and open source" | The licence is free. The engineer who runs it is not. |
 | "The team wants to learn it" | A good goal for training. Not a reason to choose for production. Say which of the two you are doing. |
 
-The test is simple: **does the reason still sound right when you write it down?** "We chose Kafka because two of us have run it in production and we need replay" is a good decision record. "We chose Kafka because it's the standard" is a mistake that you will regret later.
+The test is simple: **does the reason still sound right when you write it down?** "We chose Kafka because two of us have run it in production and we need replay" is a good decision record.
+"We chose Kafka because it's the standard" is a mistake that you will regret later.
 
-> **Mini-challenge:** A draft decision record says: "We chose RabbitMQ because it has the lowest latency, it's free and open source, and NorthStar's warehouse team already runs it in production." Which reasons still sound right when written down?
+> **Mini-challenge:** A draft decision record says: "We chose RabbitMQ because it has the lowest latency. It's free and open source. NorthStar's warehouse team already runs it in production." Which reasons still sound right when written down?
 >
 > <details><summary>Answer</summary>
 >
@@ -361,9 +362,9 @@ The porter's job list (Service Bus) gives each task to exactly one porter. The m
 **Special cases:**
 
 - **Event Grid and a slow subscriber.** Push delivery means that Event Grid calls you. If your address is slow or down, it retries with waits and at last dead-letters to Blob Storage. Nobody looks there unless you set an alert. For slow consumers, put a Service Bus or Storage queue behind the push.
-- **The 64 KB limit of Storage Queues.** A message that grows past it fails when you send it, usually on the day a customer has a very long order. Store large content in a blob and put the address in the queue.
+- **The 64 KB limit of Storage Queues.** A message that grows past it fails when you send it. This usually happens on the day a customer has a very long order. Store large content in a blob and put the address in the queue.
 
-> **Aha!** "Azure-native" does not mean "only Service Bus". Azure itself splits messaging into a log (Event Hubs), a queue (Service Bus) and a router (Event Grid), the same three promises as at the start of this chapter. The cloud provider made the same decision that you are about to make.
+> **Aha!** "Azure-native" does not mean "only Service Bus". Azure itself splits messaging into a log (Event Hubs), a queue (Service Bus) and a router (Event Grid). These are the same three promises as at the start of this chapter. The cloud provider made the same decision that you are about to make.
 
 ### Reading the table honestly
 
@@ -446,7 +447,7 @@ Failed payments retry three times with waits, then go to a person. Analytics mus
 
 **With Kafka (or Event Hubs).** The Order API writes to an **outbox**. CDC publishes `OrderPlaced` to `orders.v1`, with `orderId` as the key. Five consumer groups read the same log separately. Order for each order ID is free, a sixth reader costs nothing, and processing analytics again is just moving the offset back.
 
-**What you build yourself:** dead-letter topics with reason headers and a tool to check them; retry waits (in the process, or a retry topic for each delay); scheduling for "remind her in 24 hours"; and a guard against poison messages, so one bad record cannot block a partition. *About 2–3 weeks of engineering, then care for ever.*
+**What you build yourself:** dead-letter topics with reason headers, and a tool to check them. Retry waits (in the process, or a retry topic for each delay). Scheduling for "remind her in 24 hours". A guard against poison messages, so one bad record cannot block a partition. *About 2–3 weeks of engineering, then care for ever.*
 
 **With Service Bus.** The Order API publishes to a topic `order-events` with filtered subscriptions. Payments go into a queue **with sessions**, with `SessionId = orderId`, and the session can also keep the saga state. Retries are `MaxDeliveryCount`. Dead-lettering is automatic, with a reason. The 24-hour reminder is one `ScheduleMessageAsync` call.
 
@@ -454,7 +455,7 @@ Failed payments retry three times with waits, then go to a person. Analytics mus
 
 **With RabbitMQ.** A topic exchange `orders` with bindings to quorum work queues, a stream queue for a few days of replay, a dead-letter exchange and TTL retry queues. Its routing is the best of the three, its `x-death` history is the richest, and its delay is the lowest.
 
-**What you build yourself:** order per order ID (a consistent-hash exchange plugin or super streams); scheduling (plugin or TTL method); keeping analytics data longer than a stream's few days. **The risk that you carry:** every queue must have a size limit, or the analytics backlog blocks checkout ([Chapter 6](#messaging-rabbitmq)).
+**What you build yourself:** order per order ID (a consistent-hash exchange plugin or super streams). Scheduling (plugin or TTL method). Keeping analytics data longer than a stream's few days. **The risk that you carry:** every queue must have a size limit, or the analytics backlog blocks checkout ([Chapter 6](#messaging-rabbitmq)).
 
 | | Kafka / Event Hubs | Service Bus | RabbitMQ |
 |---|---|---|---|
@@ -594,7 +595,7 @@ flowchart TB
 
 - **The key idea:** Service Bus alone cannot do 100k/sec or keep data for 7 years. So this design uses **two Azure products**: Event Hubs for the very large streams and the analytics history, Service Bus for the commands. This is not a trick to get around a limit. It is the correct Azure-native design.
 - **Across regions:** a separate namespace in each region behind Front Door. **Not** Service Bus **Geo-Disaster Recovery**, which copies **only metadata**, so waiting messages stay in the failed region. Service Bus **Geo-Replication** (Premium, generally available) copies messages too. It is worth testing for the command side. But it has one main and one second region with a switch step, so practise it.
-- **Where it hurts:** two products with different behaviour and scaling. **Event Hubs is compatible with Kafka, but is not Kafka.** It has no managed Connect or Streams, so check the current feature list before you assume compaction or transactions. You are **fully locked in** to Azure. Service Bus **p99 of 100–200 ms** uses part of the 1-second budget. **Messaging units grow in steps**: 8 → 16 doubles the bill.
+- **Where it hurts:** there are two products with different behaviour and scaling. **Event Hubs is compatible with Kafka, but is not Kafka.** It has no managed Connect or Streams. So check the current feature list before you assume compaction or transactions. You are **fully locked in** to Azure. Service Bus **p99 of 100–200 ms** uses part of the 1-second budget. **Messaging units grow in steps**: 8 → 16 doubles the bill.
 
 ### Candidate C: RabbitMQ-centric
 
@@ -695,8 +696,8 @@ flowchart TB
 
 **The boundary rule**, one sentence that any engineer can use without asking:
 
-> **An event that many services watch, and that someone may replay → the log (Event Hubs).**
-> **A command with one owner, retry rules and a dead-letter path → the queue (Service Bus).**
+> **Is it an event that many services watch, and that someone may replay? → the log (Event Hubs).**
+> **Is it a command with one owner, retry rules and a dead-letter path? → the queue (Service Bus).**
 
 Tested with real QuickCart messages:
 
@@ -717,7 +718,7 @@ Tested with real QuickCart messages:
 - **A fact that one consumer must retry.** Shipping reads `OrderPlaced` from the log but needs retries and a dead-letter path for its own work. The bridge is made for exactly this: the fact stays on the log, and a command for shipping goes to a queue.
 - **`OrderCancelled`.** It is in the past tense and many teams care, so it is a fact on the log. The **work** that it starts (`RefundCustomer`, `ReleaseStock`) is commands. One cancellation gives three messages on two brokers.
 
-> **Aha!** **Facts in the past tense go to the log; commands go to the queue.** This rule is surprisingly reliable, and much easier to teach than any feature comparison.
+> **Aha!** **Facts in the past tense go to the log; commands go to the queue.** This rule is surprisingly reliable. It is also much easier to teach than any feature comparison.
 
 **Four rules that keep a mixed design healthy:**
 1. **The boundary is written down** and used without debate.
@@ -733,7 +734,7 @@ Tested with real QuickCart messages:
 | A new message type has a clear home | Every new message type needs a meeting |
 | Two brokers **chosen** | Two brokers **collected by accident** |
 
-> **Boundary check:** Two brokers double some things that the diagram does not show: two identity setups, two sets of quotas, two upgrade calendars and two places where a message can be "stuck". The mixed design is worth it only while the traffic really has two kinds. If the large streams shrink or move away, check again if one broker is now enough.
+> **Boundary check:** Two brokers double some things that the diagram does not show. You get two identity setups, two sets of quotas and two upgrade calendars. You also get two places where a message can be "stuck". The mixed design is worth it only while the traffic really has two kinds. If the large streams shrink or move away, check again if one broker is now enough.
 
 ### If you must pick one
 
@@ -762,7 +763,7 @@ Hema's real question was about money, so you gave her a **method**, not only a n
 
 > **Monthly cost = infrastructure + (people × loaded annual cost ÷ 12) + data transfer + storage growth**
 
-Then you filled it in twice, with the rough numbers from the source material's model of this exact workload (**indicative, July 2026; check with the Azure pricing calculator before you quote them**):
+Then you filled it in twice. You used the rough numbers from the source material's model of this exact workload. They are **indicative, July 2026; check with the Azure pricing calculator before you quote them**:
 
 | | Self-hosted Kafka + Service Bus | Fully managed: Event Hubs + Service Bus |
 |---|---|---|
@@ -982,7 +983,7 @@ public sealed record ReserveStock(string OrderId, IReadOnlyList<OrderLine> Lines
 
 > **Watch out!** The checkpoint counter above is shared between partitions. That is fine to show the idea but careless in production. Keep a counter **for each partition**, and also save a checkpoint on a timer, so a quiet partition does not go hours without one. Also, never let a failed send silently skip an event. The processor **does not retry a failed event for you**. The Service Bus client already retries temporary errors. If a send still fails after that, raise a loud alert and stop the processor, so it starts again from the last checkpoint. Deterministic IDs absorb the messages sent again.
 
-> **Boundary check:** The bridge keeps the order of each order ID **inside** each command queue, because it sends one order's commands in log order with the same `SessionId`. It does not keep order **between** queues: `ReserveStock` can be processed before `CapturePayment`. A rule that covers both ("do not reserve until paid") belongs in a saga ([Chapter 8](#messaging-failures)), not in the bridge.
+> **Boundary check:** The bridge keeps the order of each order ID **inside** each command queue. This is because it sends one order's commands in log order with the same `SessionId`. It does not keep order **between** queues: `ReserveStock` can be processed before `CapturePayment`. A rule that covers both ("do not reserve until paid") belongs in a saga ([Chapter 8](#messaging-failures)), not in the bridge.
 
 **Special cases:**
 
@@ -1075,7 +1076,7 @@ Vinod had one more question. "And if we need Kafka later?"
 - [ ] **Managed identities and data roles** everywhere; local/SAS sign-in turned off.
 - [ ] Both brokers have the **same level** of dashboards, alerts and runbooks ([Chapter 11](#messaging-operations)).
 - [ ] The **decision record** includes "we gave up", "we assumed" and "we will revisit if".
-- [ ] A **date to look again** is in the calendar (every year, or when volume changes 10×), so nobody decides again in the middle of an outage.
+- [ ] A **date to look again** is in the calendar (every year, or when volume changes 10×). Then nobody decides again in the middle of an outage.
 
 ---
 
@@ -1096,7 +1097,7 @@ This is your chance to try the ideas yourself. Run the steps and watch what happ
 >
 > <details><summary>Answer</summary>
 >
-> A model answer from QuickCart's own history: "**Move** `RenderInvoicePdf` jobs from Kafka to a Service Bus queue. **Because** each one is a command with one owner, runs a long time, and is retried and dead-lettered on its own. Our own retry topics copy what Service Bus already does. **Keep** an `InvoiceIssued` fact on the log for the teams that watch invoices." Your answer should name the message, the rule that it breaks today, and what stays on the first broker.
+> A model answer from QuickCart's own history: "**Move** `RenderInvoicePdf` jobs from Kafka to a Service Bus queue. **Because** each one is a command with one owner and runs a long time. Each is retried and dead-lettered on its own. Our own retry topics copy what Service Bus already does. **Keep** an `InvoiceIssued` fact on the log for the teams that watch invoices." Your answer should name the message and the rule that it breaks today. It should also name what stays on the first broker.
 >
 > </details>
 
@@ -1149,13 +1150,13 @@ Use this section to practise. Read each question, try your own answer, then comp
 Kafka keeps one copy on disk, and each consumer group reads it with its own offset. So the eleventh reader is almost free. RabbitMQ writes a full copy into every bound queue, and Service Bus keeps a separate copy for each subscription. With those two, "we may add consumers later" is a real capacity decision. More in the [foundational bank](#messaging-interview-foundational).
 
 **Q: When would you choose Service Bus over Kafka?**
-On Azure when you do not want to run brokers; for business workflows and not very large streams; when you need sessions, scheduling, TTL per message or filters in the broker; with medium speed and a small team. Say the deal-breaker first: if anyone needs to process the events again later, Service Bus alone is out. Use it together with Event Hubs.
+Choose it on Azure when you do not want to run brokers. It suits business workflows and streams that are not very large. It suits you when you need sessions, scheduling, TTL per message or filters in the broker. It suits medium speed and a small team. Say the deal-breaker first: if anyone needs to process the events again later, Service Bus alone is out. Use it together with Event Hubs.
 
 **Q: Compare the cost of the options honestly at high volume.**
-Use a method, not a vendor's number: infrastructure + people + transfer + storage growth, calculated again at 3× volume. Everyone forgets people: a serious self-hosted Kafka setup costs a large part of an engineer. That usually changes the result of a comparison that counts only infrastructure. On Service Bus Standard, count **operations**, not messages. See the [production bank](#messaging-interview-production).
+Use a method, not a vendor's number. Add infrastructure + people + transfer + storage growth, and calculate again at 3× volume. Everyone forgets people: a serious self-hosted Kafka setup costs a large part of an engineer. That usually changes the result of a comparison that counts only infrastructure. On Service Bus Standard, count **operations**, not messages. See the [production bank](#messaging-interview-production).
 
 **Q: When would you deliberately run two brokers, and how do you stop it becoming a mess?**
-When the system has two kinds of traffic: a very large stream (many readers, replay) and commands (one owner, retries, dead-lettering). Then use four rules: write the boundary in one sentence; one team owns the bridge; the bridge copies, never moves, and is idempotent; count the cost of two brokers honestly. The [principal bank](#messaging-interview-principal) has follow-up questions on how the bridge can fail.
+Do it when the system has two kinds of traffic. One is a very large stream (many readers, replay). The other is commands (one owner, retries, dead-lettering). Then use four rules. Write the boundary in one sentence. One team owns the bridge. The bridge copies, never moves, and is idempotent. Count the cost of two brokers honestly. The [principal bank](#messaging-interview-principal) has follow-up questions on how the bridge can fail.
 
 **Q: Is Event Hubs "managed Kafka"?**
 It is **compatible with the Kafka protocol**: most Kafka clients can connect, produce and consume. But it is not the Kafka project. It has no managed Connect or Streams, and some features (compaction, transactions) depend on the tier or are in preview, so check the current feature list. For full Kafka on Azure without running it yourself, Confluent Cloud is the managed choice.
@@ -1234,7 +1235,7 @@ It reads again from the last checkpoint and sends the same commands with the sam
 
 ## Sources
 
-- Microsoft Learn: Compare Azure messaging services (Event Grid, Event Hubs, Service Bus); Storage Queues compared with Service Bus queues; Service Bus Premium and messaging units; Service Bus Geo-Disaster Recovery and Geo-Replication; Event Hubs features, tiers and quotas; Event Hubs for Apache Kafka; Event Hubs Capture; Event Grid delivery and retry: [learn.microsoft.com/azure/service-bus-messaging](https://learn.microsoft.com/azure/service-bus-messaging/), [learn.microsoft.com/azure/event-hubs](https://learn.microsoft.com/azure/event-hubs/), [learn.microsoft.com/azure/event-grid](https://learn.microsoft.com/azure/event-grid/)
+- Microsoft Learn: Compare Azure messaging services (Event Grid, Event Hubs, Service Bus). Storage Queues compared with Service Bus queues. Service Bus Premium and messaging units. Service Bus Geo-Disaster Recovery and Geo-Replication. Event Hubs features, tiers and quotas; Event Hubs for Apache Kafka; Event Hubs Capture. Event Grid delivery and retry. Links: [learn.microsoft.com/azure/service-bus-messaging](https://learn.microsoft.com/azure/service-bus-messaging/), [learn.microsoft.com/azure/event-hubs](https://learn.microsoft.com/azure/event-hubs/), [learn.microsoft.com/azure/event-grid](https://learn.microsoft.com/azure/event-grid/)
 - Azure Architecture Center: asynchronous messaging options; choosing a messaging service: [learn.microsoft.com/azure/architecture](https://learn.microsoft.com/azure/architecture/)
 - Azure pricing calculator, for current Event Hubs and Service Bus prices: [azure.microsoft.com/pricing/calculator](https://azure.microsoft.com/pricing/calculator/)
 - Apache Kafka documentation: design, consumer groups, delivery semantics: [kafka.apache.org/documentation](https://kafka.apache.org/documentation/)

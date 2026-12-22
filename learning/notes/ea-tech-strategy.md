@@ -139,7 +139,9 @@ This section goes from choices to action: the strategy itself, the radar, ready-
 
 **In plain English:** a strategy says what the real problem is, picks one way to deal with it, and lists a few actions that support each other. It is about what you will stop doing as much as what you will do.
 
-**The everyday analogy:** a good family doctor does not give you a leaflet with every healthy habit. She says: "Your knee hurts because your leg muscles are weak" (diagnosis), "we will make them stronger before any operation" (guiding policy), and "do these three exercises every day, and no running for six weeks" (coherent actions). Where the comparison fails: a patient has one body and one doctor. NexaCorp has 22 teams, and each must accept the advice as its own.
+**The everyday analogy:** a good family doctor does not give you a leaflet with every healthy habit. She says: "Your knee hurts because your leg muscles are weak" (diagnosis). "We will make them stronger before any operation" (guiding policy). "Do these three exercises every day, and no running for six weeks" (coherent actions).
+
+The comparison fails in one place. A patient has one body and one doctor. NexaCorp has 22 teams, and each must accept the advice as its own.
 
 Richard Rumelt's *Good Strategy/Bad Strategy* (2011) gives the most practical definition of strategy you will find. A good strategy has a **kernel** of three parts.
 
@@ -199,7 +201,7 @@ Take away any one action and the others get weaker. That is what coherence means
 
 #### Worked example: testing a proposed action for coherence
 
-In week 3, a proposal with good intentions arrives: "Add a sixth action: run an innovation fund where any team can trial any new technology." Test it against the kernel.
+In week 3, a proposal with good intentions arrives. It says: "Add a sixth action: run an innovation fund where any team can trial any new technology." Test it against the kernel.
 
 | Question | Answer |
 |---|---|
@@ -215,7 +217,7 @@ So it does not go in. That does not mean innovation stops. The radar's Assess an
 
 - **Two main problems at once.** NexaCorp had sprawl and a colocation deadline. Do not write two strategies. Show how one policy deals with both, as the kernel above does with "funded waves".
 - **A diagnosis nobody wants to hear.** "Engineering time goes to running variety" suggests that past decisions were costly. Say it as a problem with the system, not a judgement of the people who made those choices.
-- **Strategy that comes from above.** If the company strategy is unclear, write your technology kernel against the clearest business goal you can find, and say so in the document.
+- **Strategy that comes from above.** The company strategy may be unclear. Then write your technology kernel against the clearest business goal you can find. Say so in the document.
 
 > **Mini-challenge:** Which of these is a guiding policy, and which are goals or fluff? (a) "Be a world-class engineering organisation"; (b) "Reduce database engines by 50%"; (c) "Concentrate engineering on the core by making a small paved road the easiest road".
 
@@ -247,7 +249,7 @@ The answer is the **paved road** idea. Netflix's engineering culture made it pop
 
 Where the comparison fails: a city's roads were built long ago. In engineering, a paved road must be built **before** anyone is asked to use it, and looked after as products and versions change. A paved road that nobody looks after is worse than a dirt track, because people trust it.
 
-The rule that makes this fair: **teams pay for their own variety.** If you go off-road, you own the patching, the on-call, the security evidence and the hiring for that technology. Most teams see that price and choose the paved road themselves, and that is exactly the point.
+The rule that makes this fair: **teams pay for their own variety.** Suppose you go off-road. Then you own the patching, the on-call, the security evidence and the hiring for that technology. Most teams see that price and choose the paved road themselves. That is exactly the point.
 
 Here are the principles behind NexaCorp's paved road. The template library writes them in TOGAF style (name, statement, rationale, implications). They are summarised here:
 
@@ -309,7 +311,7 @@ NexaCorp is trying to go from five front-end frameworks to two. Every new Svelte
 
 > **Ivory tower alert:** The fastest way to destroy a paved road is to order people to use it before it is built. If the "standard" path takes three weeks of tickets and the off-road path takes an afternoon, teams will go off-road and be angry with you. **Pave first, then recommend, and close roads only where there is a real safety reason.**
 
-> 🔗 **Deep dive:** How a company builds a paved road for AI coding agents, with templates, a private marketplace and self-service onboarding, is in [Agentic SDLC · Ch 9 · The paved road](#agentic-enterprise/h-the-paved-road). The same idea for a platform team serving 40 engineers is in [Services · Interview · Principal · Q50 Platform team and golden paths](#services-interview-principal/h-q50-how-would-you-set-up-a-platform-team-and-golden-paths-for-40-engineers).
+> 🔗 **Deep dive:** See how a company builds a paved road for AI coding agents, with templates, a private marketplace and self-service onboarding. It is in [Agentic SDLC · Ch 9 · The paved road](#agentic-enterprise/h-the-paved-road). For the same idea with a platform team serving 40 engineers, see [Services · Interview · Principal · Q50 Platform team and golden paths](#services-interview-principal/h-q50-how-would-you-set-up-a-platform-team-and-golden-paths-for-40-engineers).
 
 ### The tech radar: choices you can see
 
@@ -427,7 +429,7 @@ Most radars get this part wrong. Moving a technology to Hold is easy, because it
 6. **Moving when you have the chance is encouraged.** If a team is rewriting part of a Vue app anyway, it moves to React then.
 7. **Celebrate removals.** The quarterly radar note starts with "retired this quarter", not "added this quarter".
 
-> **Aha!** The number that matters is not "how many blips are on Adopt". It is **"how many engines and frameworks are in production", and whether that number is going down.** NexaCorp's target is to go from 8 database engines to 4, and from 5 front-end frameworks to 2 (React for new work, plus Angular tolerated), by the end of year 3.
+> **Aha!** The number that matters is not "how many blips are on Adopt". It is **"how many engines and frameworks are in production", and whether that number is going down.** NexaCorp has a target for the end of year 3. It wants to go from 8 database engines to 4. It also wants to go from 5 front-end frameworks to 2: React for new work, plus Angular tolerated.
 
 > **Boundary check:** a radar guides choices; it does not force them. Forcing is the job of guardrails such as Azure Policy, and only for closed roads. A radar also gets old quickly: if it has not changed in two quarters, teams stop reading it.
 
@@ -451,7 +453,7 @@ In the process: the team uses PostgreSQL from the golden path. If it has a real 
 
 ### Golden paths: Ankita's team makes the standard the shortcut
 
-**In plain English:** a golden path is a ready-made route that teams use themselves to do a common job, such as creating a new service, with all the right defaults already set up. This makes the standard choice the fastest choice.
+**In plain English:** a golden path is a ready-made route for a common job, such as creating a new service. Teams use it themselves, and all the right defaults are already set up. This makes the standard choice the fastest choice.
 
 **The everyday analogy:** a meal kit comes with every ingredient measured and a recipe card. You can still cook from the beginning, but on a Tuesday night most people will not. Where the comparison fails: a meal kit is the same for everyone. A golden path must allow changes, or teams copy it and change it, and the copies grow apart.
 
@@ -531,7 +533,7 @@ Teams choosing to use it is the sign that the product works. Forcing them would 
 
 </details>
 
-> 🔗 **Deep dive:** Infrastructure as code, the recipe behind every golden path, is covered in [Services · Ch 9 · Infrastructure as code: the recipe, not the meal](#services-deployments/h-infrastructure-as-code-the-recipe-not-the-meal) and [Azure AI Playbook · Step 8: infrastructure as code with Bicep and azd](#azure-workbench/h-step-8-infrastructure-as-code-with-bicep-and-azd). How a platform team hides messaging complexity behind a standard runtime is in [Messaging · Ch 9 · The platform team's answer](#messaging-dapr-keda/h-the-platform-team-s-answer).
+> 🔗 **Deep dive:** Infrastructure as code is the recipe behind every golden path. It is covered in [Services · Ch 9 · Infrastructure as code: the recipe, not the meal](#services-deployments/h-infrastructure-as-code-the-recipe-not-the-meal) and [Azure AI Playbook · Step 8: infrastructure as code with Bicep and azd](#azure-workbench/h-step-8-infrastructure-as-code-with-bicep-and-azd). A platform team can hide messaging complexity behind a standard runtime. See [Messaging · Ch 9 · The platform team's answer](#messaging-dapr-keda/h-the-platform-team-s-answer).
 
 ### Application portfolio rationalisation: TIME
 
@@ -598,7 +600,7 @@ Two people score the broker portal separately with the guide in Template 3, five
 | Strategic fit | 3 | Availability of skills | 1 |
 | **Average** | **3.0** | **Average** | **1.2, rounded to 1** |
 
-Business value 3 is in the middle, so the question that decides is "would we rebuild it if it disappeared tomorrow?" For a portal that 2,000 brokers use every day, yes: it is Migrate, not Eliminate. The discussion that settled it took ten minutes. The numbers only set it up.
+Business value 3 is in the middle. So the question that decides is: "would we rebuild it if it disappeared tomorrow?" 2,000 brokers use this portal every day, so the answer is yes. It is Migrate, not Eliminate. The discussion that settled it took ten minutes. The numbers only set it up.
 
 > **Boundary check:** TIME shows value and fitness today only. It does not tell you **how** to move an application (that is the 7 Rs) or **when** (that is the waves and capacity). And it looks at each application alone. So it can miss that two "Tolerate" apps are duplicates that together cost more than one "Invest" app.
 
@@ -620,7 +622,7 @@ Tolerate stays. "Not core" means do not invest or customise, not "switch off". P
 
 ### Legacy modernisation: the 7 Rs
 
-**In plain English:** the 7 Rs are the list of ways to deal with an old application: switch it off, keep it, move it as it is, move it onto a managed platform, tidy the code, redesign it, or swap it for a product. Choosing the right one depends on deadlines, risk and value, not on which sounds most modern.
+**In plain English:** the 7 Rs are the list of ways to deal with an old application. You can switch it off, keep it, or move it as it is. You can move it onto a managed platform, tidy the code, redesign it, or swap it for a product. The right choice depends on deadlines, risk and value, not on which sounds most modern.
 
 **The everyday analogy:** moving house. Some things go to the rubbish dump (retire). Some stay in the attic for now (retain). Most go in the van as they are (rehost). You swap the old boiler for a modern one while you are at it (replatform). You reorganise the messy kitchen (refactor), rebuild the extra room (rearchitect), and simply buy a new washing machine to replace the broken one (replace). Where the comparison fails: when you move house, the old house stops mattering. In a migration, the old system keeps running and changing while you move it.
 
@@ -672,7 +674,7 @@ Rehosting first can feel like wasted work, because you move something you plan t
 
 > **Watch out!** "Lift and shift, then optimise" has a well-known failure: the "optimise" never happens. You are left running VMs shaped for a data centre at cloud prices. Chapter 6 deals with what that does to the bill. NexaCorp's protection is to give the rearchitect wave a start date and named people *in the same plan* as the rehost. It also puts the follow-on wave on the CFO's roadmap, not only engineering's.
 
-> 🔗 **Deep dive:** How to safely replace an old system bit by bit (routing, branch by abstraction, anti-corruption layers) is in [Design Patterns · Ch 6 · Strangler Fig](#dp-strangler-acl/h-pattern-strangler-fig) and [Services · Ch 2 · Step 4: the Strangler Fig pattern](#services-breaking-monolith/h-step-4-the-strangler-fig-pattern). Moving data out of an old system safely is in [Services · Ch 3 · Migrating data out of the monolith safely](#services-data/h-migrating-data-out-of-the-monolith-safely). A full migration plan with no downtime for a 15-year-old .NET monolith is worked through in [Services · Interview · Principal · Q60](#services-interview-principal/h-q60-plan-the-migration-of-a-15-year-old-net-monolith-to-azure-services-with-zero-downtime). Using AI agents to speed up large migration programmes is covered in [Agentic SDLC · Ch 13 · Step 6: migration programmes with agents](#agentic-legacy/h-step-6-migration-programmes-with-agents).
+> 🔗 **Deep dive:** You can replace an old system safely, bit by bit, with routing, branch by abstraction and anti-corruption layers. See [Design Patterns · Ch 6 · Strangler Fig](#dp-strangler-acl/h-pattern-strangler-fig) and [Services · Ch 2 · Step 4: the Strangler Fig pattern](#services-breaking-monolith/h-step-4-the-strangler-fig-pattern). Moving data out of an old system safely is in [Services · Ch 3 · Migrating data out of the monolith safely](#services-data/h-migrating-data-out-of-the-monolith-safely). There is a full migration plan with no downtime for a 15-year-old .NET monolith. See [Services · Interview · Principal · Q60](#services-interview-principal/h-q60-plan-the-migration-of-a-15-year-old-net-monolith-to-azure-services-with-zero-downtime). AI agents can speed up large migration programmes. See [Agentic SDLC · Ch 13 · Step 6: migration programmes with agents](#agentic-legacy/h-step-6-migration-programmes-with-agents).
 
 > **Mini-challenge:** The broker portal is built on AngularJS (on Hold, no longer supported), has medium-high business value, and 2,000 brokers use it every day. Saurabh wants to rewrite it in React in one go: "six months, clean slate". Which R would you choose, and how would you lower the risk?
 
@@ -692,7 +694,7 @@ Saurabh gets his clean slate, one journey at a time.
 
 </details>
 
-> 🔗 **Deep dive:** Front-end migrations without a big-bang rewrite, and when micro-frontends (splitting a front end into small apps) help or hurt, are covered in [React · Ch 17 · Architecture at scale and migrations](#react-architecture/h-how-it-works-in-plain-english) and [Angular · Ch 15 · Monorepos and micro-frontends](#ng-micro-frontends/h-modern-vs-legacy-and-the-trade-offs).
+> 🔗 **Deep dive:** You can migrate a front end without a big-bang rewrite. Micro-frontends (splitting a front end into small apps) can help or hurt. Both topics are covered in [React · Ch 17 · Architecture at scale and migrations](#react-architecture/h-how-it-works-in-plain-english) and [Angular · Ch 15 · Monorepos and micro-frontends](#ng-micro-frontends/h-modern-vs-legacy-and-the-trade-offs).
 
 ### From a 3-year vision to quarterly roadmaps
 
@@ -700,13 +702,13 @@ Saurabh gets his clean slate, one journey at a time.
 
 **The everyday analogy:** a weather forecast. Tomorrow's is exact to the hour. Next week's gives a rough picture. For next season you get only the general climate: "warmer and wetter than usual". Nobody trusts a forecaster who gives the temperature for each hour of a day in March next year. Where the comparison fails: the weather does not change because of your forecast. A roadmap does change what people do, so a false date does real harm.
 
-Gayatri complained that the roadmap was a list of features nobody believed. Anirudh asked "when you say next quarter, can I believe you?" Both problems have the same fix: **roadmaps that promise results, are honest about what is uncertain, and are checked against capacity**.
+Gayatri complained that the roadmap was a list of features nobody believed. Anirudh asked "when you say next quarter, can I believe you?" Both problems have the same fix. You need **roadmaps that promise results, are honest about what is uncertain, and are checked against capacity**.
 
 #### Start with a vision executives can repeat
 
 A good 3-year technology vision fits in two sentences, and the CEO can repeat it without notes. NexaCorp's:
 
-> **By the end of year 3, any NexaCorp team can take an idea to a compliant, observable production service in a day, on four data stores and one front-end framework, so that most engineering time goes to the core capabilities customers choose us for: risk pricing, embedded insurance and fast claims.**
+> **By the end of year 3, any NexaCorp team can take an idea to a production service in a day. The service is compliant and observable. It runs on four data stores and one front-end framework. So most engineering time goes to the core capabilities customers choose us for: risk pricing, embedded insurance and fast claims.**
 
 It has points you can measure:
 
@@ -743,7 +745,7 @@ timeline
 
 #### Outcomes, not features
 
-The biggest change to NexaCorp's roadmap was rewriting every line from a **feature** ("build X") into an **outcome**, or result ("customers or teams can now do Y, measured by Z"). Melissa Perri's *Escaping the Build Trap* (2018) makes the case in detail.
+We made one biggest change to NexaCorp's roadmap. We rewrote every line from a **feature** ("build X") into an **outcome**, or result. An outcome says "customers or teams can now do Y, measured by Z". Melissa Perri's *Escaping the Build Trap* (2018) makes the case in detail.
 
 | Old feature-style item | New outcome-style item | Measure |
 |---|---|---|
@@ -813,7 +815,7 @@ flowchart LR
 
 Three things stood out:
 
-- **Almost everything waits for the landing zones.** So Ankita's landing-zone work moved to the top of the "now" column, ahead of the developer portal she was excited about.
+- **Almost everything waits for the landing zones.** So Ankita's landing-zone work moved to the top of the "now" column. It went ahead of the developer portal she was excited about.
 - **Leaving the colocation facility depends on Tanuja's data platform.** That was not in the technology roadmap at all; it was in the data roadmap. Two roadmaps with a hidden dependency between them is how deadlines get missed.
 - **LedgerOne billing cannot start** until the `notify-adapter` from Chapter 4 is live, because renewal notices and billing letters come from the same flow.
 
@@ -862,7 +864,7 @@ sequenceDiagram
   Y-->>G: Roadmap v3 with now, next and later
 ```
 
-> 🔗 **Deep dive:** How to set up and measure the delivery side of the roadmap with the DORA metrics is in [Services · Ch 9 · Measuring delivery: the DORA metrics](#services-deployments/h-measuring-delivery-the-dora-metrics). A principal-level answer on tech debt and modernisation roadmaps is in [Services · Interview · Principal · Q43](#services-interview-principal/h-q43-what-s-your-strategy-for-tech-debt-and-a-modernisation-roadmap). Showing this roadmap to the board, on one page, is the subject of [Chapter 9](#ea-exec-communication).
+> 🔗 **Deep dive:** You can set up and measure the delivery side of the roadmap with the DORA metrics. See [Services · Ch 9 · Measuring delivery: the DORA metrics](#services-deployments/h-measuring-delivery-the-dora-metrics). For a principal-level answer on tech debt and modernisation roadmaps, see [Services · Interview · Principal · Q43](#services-interview-principal/h-q43-what-s-your-strategy-for-tech-debt-and-a-modernisation-roadmap). [Chapter 9](#ea-exec-communication) covers how to show this roadmap to the board, on one page.
 
 #### Worked example: reading the capacity table
 
@@ -943,7 +945,7 @@ Not every company needs all these tools. This section shows when each one helps.
 - **TIME on a very small portfolio.** Ten applications do not need a chart with four boxes. They need a talk.
 - **Exact dates for "later".** A Gantt chart with dates in year 3 is not a plan. It is a guess that looks like a plan. In the end executives notice, and then they stop believing the near dates too.
 
-> **Ivory tower alert:** The radar can become a tool of power for architects: "Your choice isn't on Adopt, so the answer is no." That is a cage, not a paved road. The test: **can a team go off-road with an ADR in under a week?** If not, your radar is a permission system. Teams will go around it, as they went around the old 9-week review queue.
+> **Ivory tower alert:** The radar can become a tool of power for architects: "Your choice isn't on Adopt, so the answer is no." That is a cage, not a paved road. The test: **can a team go off-road with an ADR in under a week?** If not, your radar is a permission system. Teams will go around it. They did the same with the old 9-week review queue.
 
 ### Hard boundaries and failure modes
 
@@ -1269,7 +1271,7 @@ resources
 
 > **Watch out!** Using policy to enforce the radar is powerful and easy to overdo. Deny **only** closed roads, such as Hold data stores and resources outside approved regions. For everything else, use the audit effect and dashboards. If you deny every technology that is not Adopt, the radar becomes a cage, and the Trial and Assess rings mean nothing.
 
-> 🔗 **Deep dive:** Choosing where services run (Container Apps, AKS, Functions or App Service), and how to move between them later, is in [Services · Ch 8 · The decision tree](#services-compute/h-the-decision-tree) and [Services · Ch 8 · Migration paths between platforms](#services-compute/h-migration-paths-between-platforms). Moving a .NET Framework system bit by bit to modern .NET with help from agents is in [Agentic SDLC · Ch 13 · Step 3: strangler-fig modernisation](#agentic-legacy/h-step-3-strangler-fig-modernisation-from-net-framework-4-8-to-modern-net).
+> 🔗 **Deep dive:** You need to choose where services run: Container Apps, AKS, Functions or App Service. You may also need to move between them later. See [Services · Ch 8 · The decision tree](#services-compute/h-the-decision-tree) and [Services · Ch 8 · Migration paths between platforms](#services-compute/h-migration-paths-between-platforms). Agents can help you move a .NET Framework system bit by bit to modern .NET. See [Agentic SDLC · Ch 13 · Step 3: strangler-fig modernisation](#agentic-legacy/h-step-3-strangler-fig-modernisation-from-net-framework-4-8-to-modern-net).
 
 ## War stories
 
@@ -1280,9 +1282,9 @@ Read about a radar that looked good but changed nothing.
 
 > **War story: the radar museum.** A retailer published a beautiful internal radar and moved 40 technologies to Hold in its first year. Nobody paid to remove them. Three years later, all 40 were still in production. People saw the radar as decoration, and teams treated Hold as "old but fine". It took a new CTO to fix it. Every Hold item got a list of use and an end date, retiring got 15% of capacity, and the quarterly radar note started with "retired". NexaCorp took the lesson straight from this. **A Hold item without a paid way out is just an opinion.**
 
-> **War story: the golden cage.** A bank's platform team built one compulsory deployment platform. Every service had to use it, with no exceptions. Changing a template needed a change request and a six-week wait. Within a year, teams were quietly copying the templates and editing them by hand, which was worse than having no platform at all. Things improved when the platform team appointed a product manager, published a roadmap, accepted pull requests to the templates, and started to measure how many teams *chose* to use it. Ankita has this story pinned above her desk.
+> **War story: the golden cage.** A bank's platform team built one compulsory deployment platform. Every service had to use it, with no exceptions. Changing a template needed a change request and a six-week wait. Within a year, teams were quietly copying the templates and editing them by hand. That was worse than having no platform at all. Then the platform team appointed a product manager and published a roadmap. It also accepted pull requests to the templates. It started to measure how many teams *chose* to use it. After that, things improved. Ankita has this story pinned above her desk.
 
-> **War story: the rehost that never ended.** An insurer lifted and shifted 300 VMs to the cloud to leave a data centre. The plan was "optimise later". Three years on, most VMs were still too big, running all day and night, with the same patching work as before, and a cloud bill higher than the old data centre. The follow-on waves were never paid for, because "the migration was finished". NexaCorp's plan puts the rearchitect wave for LedgerOne, with dates and capacity, in the *same* document as the rehost. That is also why Kamini signed it.
+> **War story: the rehost that never ended.** An insurer wanted to leave a data centre. It lifted and shifted 300 VMs to the cloud. The plan was "optimise later". Three years on, most VMs were still too big and ran all day and night. The patching work was the same as before. The cloud bill was higher than the cost of the old data centre. The follow-on waves were never paid for, because "the migration was finished". NexaCorp's plan puts the rearchitect wave for LedgerOne in the *same* document as the rehost. It has dates and capacity. That is also why Kamini signed it.
 
 ## Interview corner
 
@@ -1396,8 +1398,8 @@ The outcome can still be met with a smaller or cheaper scope, but a feature item
 
 - Richard Rumelt, *Good Strategy/Bad Strategy: The Difference and Why It Matters* (2011): the kernel of diagnosis, guiding policy and coherent actions, and the signs of bad strategy.
 - Thoughtworks Technology Radar (thoughtworks.com/radar), published twice a year, and the Thoughtworks "Build Your Own Radar" tool; Zalando's open-source tech radar (github.com/zalando/tech-radar).
-- Gartner's TIME model (Tolerate, Invest, Migrate, Eliminate) for application portfolio rationalisation, widely described in EA practice; Gartner's original "5 Rs" of cloud migration (around 2010) and the later "6 Rs" and "7 Rs" popularised by AWS (see AWS Prescriptive Guidance). Lists vary by source.
-- Microsoft Learn: Cloud Adoption Framework (Strategy, Plan, Ready, Adopt, Govern, Secure, Manage), Azure Landing Zones, Azure Catalyst (formerly Azure Migrate), Azure Database Migration Service, Azure Policy (effects and exemptions), Azure Resource Graph, Azure Developer CLI, Azure Deployment Environments, Microsoft Dev Box, Azure Verified Modules, and Microsoft's platform engineering guidance.
+- Gartner's TIME model (Tolerate, Invest, Migrate, Eliminate) is for application portfolio rationalisation. It is widely described in EA practice. Gartner also had the original "5 Rs" of cloud migration (around 2010). AWS made the later "6 Rs" and "7 Rs" popular (see AWS Prescriptive Guidance). Lists vary by source.
+- Microsoft Learn: Cloud Adoption Framework (Strategy, Plan, Ready, Adopt, Govern, Secure, Manage) and Azure Landing Zones. Also Azure Catalyst (formerly Azure Migrate), Azure Database Migration Service and Azure Policy (effects and exemptions). Also Azure Resource Graph, Azure Developer CLI and Azure Deployment Environments. Also Microsoft Dev Box, Azure Verified Modules, and Microsoft's platform engineering guidance.
 - The Open Group, The TOGAF Standard, 10th Edition (2022): ADM Phases A, E and F, and the architecture principles format.
 - Matthew Skelton and Manuel Pais, *Team Topologies* (2019): platform teams, the thinnest viable platform and X-as-a-Service.
 - CNCF TAG App Delivery, "Platforms White Paper" (2023) and the Platform Engineering Maturity Model; Backstage (backstage.io), a CNCF project.

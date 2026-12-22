@@ -309,7 +309,7 @@ flowchart LR
 
 > **Boundary check:** Quorum queues give up some speed and features to be safe. Every write goes to most copies over the network, so they use more disk and network than classic queues. Some classic features (exclusive queues, non-durable queues, all the priority levels) do not work. Use them for anything that you would be upset to lose, and accept the cost.
 
-**Streams** need a special note, because they answer a question from Thursday's crisis: *what if we really need to keep messages and read them again later?* A stream keeps messages after they are read, limited by size or age.
+**Streams** need a special note. They answer a question from Thursday's crisis: *what if we really need to keep messages and read them again later?* A stream keeps messages after they are read, limited by size or age.
 
 Each consumer chooses a starting offset (position): `first`, `last`, `next`, a time, or an exact offset. **Super streams** split one stream into partitions, so work runs in parallel.
 
@@ -475,7 +475,7 @@ RabbitMQ keeps messages in memory until they are consumed or moved to disk. So i
 
 Before the alarm, RabbitMQ also uses **flow control**. It is a credit system that slows down one connection that publishes faster than the broker can write. Flow control is like turning a tap down. The memory alarm is like closing the main water valve.
 
-**Why one queue blocked everything.** The memory limit belongs to the **whole node**, and the alarm blocks publishing connections in the **whole cluster**, not only for the queue that caused it. Twelve million telemetry messages of a few hundred bytes are several gigabytes when you add the extra data kept per message (illustrative).
+**Why one queue blocked everything.** The memory limit belongs to the **whole node**. The alarm blocks publishing connections in the **whole cluster**, not only for the queue that caused it. There were twelve million telemetry messages of a few hundred bytes. With the extra data kept per message, that is several gigabytes (illustrative).
 
 That is easily more than 60% of an 8 GB node. Shipping's publisher never sent a message to `forklift.telemetry`, and it was blocked anyway.
 
@@ -669,7 +669,7 @@ sequenceDiagram
 
 - Run **3 or 5 nodes**, always an odd number, because quorum queues need a majority. Above about 7, run separate clusters and do not grow one.
 - Spread nodes over **availability zones** (separate data centres).
-- **Never stretch one cluster over regions.** The delay between nodes causes false network splits. Connect regions with **federation** (links exchanges or queues between separate clusters and accepts delay) or **shovel** (moves messages from A to B; very good for migrations and for replaying dead letters).
+- **Never stretch one cluster over regions.** The delay between nodes causes false network splits. Connect regions with **federation** or **shovel**. Federation links exchanges or queues between separate clusters and accepts delay. Shovel moves messages from A to B; it is very good for migrations and for replaying dead letters.
 - **Restart one node at a time.** A quorum queue with three replicas needs two alive. If you restart all five at once, every queue loses its majority at the same moment.
 
 **An everyday example:** a committee needs a minimum number of members to vote. If three of five members take a coffee break together, the committee cannot decide anything, however good the other two are.
@@ -822,7 +822,7 @@ Azure has no managed RabbitMQ service of its own, so you choose how to run it:
 
 **Licensing.** RabbitMQ is open source under the **Mozilla Public License 2.0**, with no fee per node. Broadcom (formerly VMware) sells a paid edition, Tanzu RabbitMQ, with support and extra features. Prices are not public.
 
-> **Boundary check:** If you run RabbitMQ yourself, you own everything that Service Bus gives you free: patching, upgrades of Erlang and RabbitMQ, backups of definitions, capacity, certificates and on-call. Plan for the people, not only the VMs.
+> **Boundary check:** If you run RabbitMQ yourself, you own everything that Service Bus gives you free. This means patching, upgrades of Erlang and RabbitMQ, and backups of definitions. It also means capacity, certificates and on-call. Plan for the people, not only the VMs.
 
 QuickCart's target design for the NorthStar setup:
 
@@ -926,7 +926,7 @@ spec:
 2. Declare quorum queues with a dead-letter exchange, a delivery limit and a size limit.
 3. Bind each queue with a routing-key **pattern**. Use an exact key for one case only if you really mean it.
 4. Declare the parking queue and bind it to the dead-letter exchange.
-5. Declare the retry queues, one set for each work queue: a TTL, no consumer, and dead letters that go through the default exchange straight back to their own work queue.
+5. Declare the retry queues, one set for each work queue. Each has a TTL and no consumer. Its dead letters go through the default exchange straight back to its own work queue.
 6. Run this at startup and in CI. Declaring again changes nothing. But declaring the **same name with different arguments** throws `406 PRECONDITION_FAILED` and closes the channel. So a CI test finds differences before production does.
 
 **Special cases:**
@@ -1296,7 +1296,7 @@ public sealed class PickListConsumer(IConnection conn, IIdempotencyStore seen, I
 
 - **Shutdown in the middle of a message.** When the pod stops, the token is cancelled and the handler throws `OperationCanceledException`. The handler does not ack or nack. So closing the channel returns the message to the queue for another pod. A good message is not parked.
 - **Two deliveries of one message at the same time.** After a reconnect, a second delivery can arrive while another pod is still handling the first copy. "Check, then mark" lets both pass. Make `MarkProcessedAsync` an insert that fails on a duplicate key, in the same transaction as the pick list.
-- **By default, handlers run one at a time per channel.** The v7 client gives one delivery at a time, unless you increase its consumer dispatch concurrency (check the option name). Prefetch 20 does not mean 20 at the same time.
+- **By default, handlers run one at a time per channel.** The v7 client gives one delivery at a time. To change this, increase its consumer dispatch concurrency (check the option name). Prefetch 20 does not mean 20 at the same time.
 
 > **Mini-challenge:** The warehouse API is down for 45 minutes. With the consumer's retry steps, what happens to a message first received at minute 0? What would you change if such outages are common?
 >
@@ -1528,7 +1528,7 @@ No queue has a majority, so no queue can choose a leader. They are not available
 - **Give every queue a size limit** with `reject-publish`, best through a policy for the whole vhost. If not, one forgotten backlog blocks every publisher in the cluster.
 - Never requeue without thinking. Use **TTL retry queues** (one set per work queue, sending straight back to it) for backoff, **dead-letter exchanges** for parking, and the **`x-death`** header to find the cause.
 - **One channel per thread.** Handle **consumer cancellation**. Restart **one node at a time**.
-- On Azure you run it yourself: **AKS + Cluster Operator + Topology Operator**, private networking, Entra ID tokens through the OAuth 2 plugin, and managed Prometheus for monitoring.
+- On Azure you run it yourself. Use **AKS + Cluster Operator + Topology Operator**, private networking and Entra ID tokens through the OAuth 2 plugin. Use managed Prometheus for monitoring.
 - RabbitMQ is the best router and task queue of the three, and it is **not a log**. [Chapter 7](#messaging-choosing) compares all three.
 
 ---
@@ -1541,7 +1541,7 @@ No queue has a majority, so no queue can choose a leader. They are not available
 
 ## Sources
 
-- RabbitMQ documentation: AMQP 0-9-1 model, exchanges and routing, quorum queues, streams and super streams, publisher confirms and consumer acknowledgements, consumer prefetch, dead-letter exchanges, TTL, queue length limits, memory and disk alarms, flow control, consumer timeout, clustering, federation and shovel, the Prometheus plugin, OAuth 2.0 with Microsoft Entra ID: [rabbitmq.com/docs](https://www.rabbitmq.com/docs)
+- RabbitMQ documentation: AMQP 0-9-1 model, exchanges and routing, quorum queues, streams and super streams. Publisher confirms and consumer acknowledgements, consumer prefetch, dead-letter exchanges, TTL and queue length limits. Memory and disk alarms, flow control, consumer timeout and clustering. Federation and shovel, the Prometheus plugin, and OAuth 2.0 with Microsoft Entra ID. Link: [rabbitmq.com/docs](https://www.rabbitmq.com/docs)
 - RabbitMQ blog and release notes for 4.0 (removal of classic queue mirroring; quorum queue delivery limits): [rabbitmq.com/release-information](https://www.rabbitmq.com/release-information)
 - RabbitMQ Cluster Operator and Messaging Topology Operator: [rabbitmq.com/kubernetes/operator](https://www.rabbitmq.com/kubernetes/operator/operator-overview)
 - RabbitMQ .NET client (v7 async API): [github.com/rabbitmq/rabbitmq-dotnet-client](https://github.com/rabbitmq/rabbitmq-dotnet-client)

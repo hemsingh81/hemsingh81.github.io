@@ -254,7 +254,7 @@ GROUP BY blocking.query ORDER BY waiters DESC LIMIT 10;
 - **`lock_timeout`** turns long waits into fallback decisions. You lose some approval accuracy, but every other merchant is protected.
 - **Bigger pools** cost nothing to set and fix nothing.
 
-**Where this stops working:** one merchant may need a single exact limit that must never be exceeded. Split slots do not help then. That merchant needs its own path that handles one request at a time, such as an in-memory actor (a single worker that owns the data), sized for its own peak.
+**Where this stops working:** one merchant may need a single exact limit that must never be exceeded. Split slots do not help then. That merchant needs its own path that handles one request at a time. An example is an in-memory actor (a single worker that owns the data), sized for its own peak.
 
 **Edge cases and exceptions:**
 
@@ -361,7 +361,7 @@ There is also a fourth number: the **reconnect rate**. If one gateway pod is los
 
 ### Q160. Payday queue exposes unowned shared bottlenecks
 
-> **Scenario.** A retail bank's 140 services all say they are ready for payday. But nobody models the shared limits: one pair of ExpressRoute circuits to the mainframe, a CICS region limited by its MIPS budget and a shared Azure SQL elastic pool. Last payday had three times normal logins. Balance checks waited for 40 minutes while every team's dashboard stayed green. How do you build a company capacity model that crosses team borders, and who should own the shared limits?
+> **Scenario.** A retail bank's 140 services all say they are ready for payday. But nobody models the shared limits. These are one pair of ExpressRoute circuits to the mainframe, a CICS region limited by its MIPS budget and a shared Azure SQL elastic pool. Last payday had three times normal logins. Balance checks waited for 40 minutes while every team's dashboard stayed green. How do you build a company capacity model that crosses team borders? Who should own the shared limits?
 
 > **The idea:** Each team can be ready while a shared part is not. Someone has to add up all the demand on every shared limit.
 
@@ -497,7 +497,7 @@ There are limits, and you should say them honestly:
 1. **Split the 4,000 vCPUs into three layers** (illustrative):
    - **Guaranteed floor, 2,400 vCPUs.** For checkout, cart, payments and identity, at the P50 forecast (the middle, most likely estimate). Use capacity reservations from early November to early January. Create them in October, while capacity is available.
    - **Flexible layer, 1,600 vCPUs.** Bought on demand, with no guarantee. Spread it across VM families and regions.
-   - **Degrade layer (features that can be reduced).** If the flexible layer falls short, recommendations, personalised search ranking and reviews switch to cheaper modes using feature flags (on/off switches).
+   - **Degrade layer (features that can be reduced).** The flexible layer may fall short. Then recommendations, personalised search ranking and reviews switch to cheaper modes using feature flags (on/off switches).
 2. **Use different VM families and regions.**
    - Test two or three sizes per tier that can replace each other (for example, an Intel, an AMD and an Arm D-series option). Put each in its own node pool. Load test each one, because throughput per vCPU is different.
    - Split reservations across at least two regions and their zones. The traffic layer must be able to move checkout between regions.
@@ -532,7 +532,7 @@ The CFO and CTO decide this together in the peak readiness review. They use the 
 
 - **Zones must match.** A reservation covers one VM size in one region, and can be tied to one zone. If a node pool covers three zones but the reservations are in one, nodes in other zones are not reserved. Match the zones when you create the pools.
 - **Upgrades need extra capacity.** A node image upgrade adds temporary extra nodes above the reserved number. Stop node upgrades during the peak weeks, or reserve the extra nodes too.
-- **Losing a region doubles the need in the other one.** Decide in advance whether the floor must survive a region loss, or whether the degrade layer takes the pressure.
+- **Losing a region doubles the need in the other one.** Decide in advance what happens. Must the floor survive a region loss, or does the degrade layer take the pressure?
 
 #### Follow-up question and quick answer
 
@@ -845,7 +845,7 @@ Start with the numbers.
 
 - 70% of 1.2 million is 840,000 orders in 600 seconds: **1,400 a second on average**.
 - Orders in that window do not arrive evenly. The last minute may be three times higher: 4,200 a second (illustrative).
-- On a rebalancing day (when funds adjust to an index change), at four times: **5,600 a second on average, and about 16,800 a second in the last minute**.
+- A rebalancing day is when funds adjust to an index change. On that day, at four times: **5,600 a second on average, and about 16,800 a second in the last minute**.
 
 End-to-end capacity is the smallest value, across all tiers, of capacity ÷ visits per order. A FIX order (FIX is a standard trading message format) usually creates several messages: the order, an acknowledgement and one or more execution reports. So the gateway receives several times the order rate.
 
@@ -901,9 +901,9 @@ flowchart LR
 
 **Edge cases and exceptions:**
 
-- **Messages come from fills, not only orders.** A block traded during the day can be filled in hundreds of small parts, and each part sends an execution report. Model messages per block for each trading style, not a fixed 4 per order.
+- **Messages come from fills, not only orders.** A block traded during the day can be filled in hundreds of small parts. Each part sends an execution report. Model messages per block for each trading style, not a fixed 4 per order.
 - **Late fixes may not be allowed.** Venues often limit changes to close orders after a cut-off (check each venue's rules). So a bug found at 3:55 may be impossible to fix. Check and match the orders well before the cut-off.
-- **Reconnecting uses up the limit.** If a FIX session drops in the last minute, it must recover and send messages again, which uses part of the rate limit. Keep the backup session logged in all the time, not switched off.
+- **Reconnecting uses up the limit.** A FIX session may drop in the last minute. It must then recover and send messages again, which uses part of the rate limit. Keep the backup session logged in all the time, not switched off.
 
 #### Follow-up question and quick answer
 
@@ -1007,7 +1007,7 @@ rate(30000/sec) pause(1 min)
    - A step test to find the highest arrival rate the system can keep up with (the knee).
    - A sudden spike at the forecast sale rate, including retries.
    - The waiting room during that spike: does it let users in at the speed of the reservation API, and clear the queue fairly?
-5. **Set pass rules on arrival rate, not user count.** To pass: p99 within the SLO at the forecast arrival rate, error rate below the limit, and queue time in front of the API stays limited.
+5. **Set pass rules on arrival rate, not user count.** To pass, p99 must be within the SLO at the forecast arrival rate. The error rate must be below the limit. Queue time in front of the API must stay limited.
 
 **3. Key trade-offs**
 
@@ -1154,7 +1154,7 @@ Istio's mirroring is "fire and forget": the copy's responses are thrown away, so
    - any shared dependency is over 75% busy;
    - any shadow side-effect counter is above zero;
    - the shadow queue keeps growing for 5 minutes.
-7. **Evidence for launch.** Shadow p99 at 3 times load per cell, cache hit ratio after warm-up, cost per thousand requests, and a comparison of its output with the live ranker's output to check it is correct.
+7. **Evidence for launch.** Collect shadow p99 at 3 times load per cell and cache hit ratio after warm-up. Also collect cost per thousand requests. Compare its output with the live ranker's output to check it is correct.
 
 ```mermaid
 flowchart LR
@@ -1235,11 +1235,11 @@ In both cases, a believable test needs four things:
 
 **2. Production architectural fix**
 
-1. **Define the test from the business service, not from the teams.** Map each journey of the payment service (pay a bill, receive salary, card authorisation) to every component it passes through. Agree the pass rules with the service owner:
+1. **Define the test from the business service, not from the teams.** The journeys of the payment service include pay a bill, receive salary and card authorisation. Map each journey to every component it passes through. Agree the pass rules with the service owner:
    - 3,500 TPS for the whole payday peak;
    - p99 within the SLO;
    - time to complete payments inside the impact tolerance, with some margin.
-2. **Build the workload model from production data.** Journey mix, arrivals over the payday morning, payload sizes and key skew (large employers' salary batches, popular billers), all taken as totals and summaries. Add 20% above the forecast, then a stress step to find the breaking point.
+2. **Build the workload model from production data.** Include journey mix, arrivals over the payday morning, payload sizes and key skew. Key skew means large employers' salary batches and popular billers. Take all of these as totals and summaries. Add 20% above the forecast, then a stress step to find the breaking point.
 3. **Use one environment for the whole path.**
    - A shared pre-production environment for the payment path at production size. You can build it from infrastructure as code for the test period and delete it afterwards.
    - A mainframe test region (LPAR, a separate partition of the mainframe) with a **MIPS allocation the same as production**. A test on a small LPAR proves nothing about payday.
@@ -1247,7 +1247,7 @@ In both cases, a believable test needs four things:
 4. **Simulate only what you cannot run, and tune the simulators.** External systems such as the card schemes and the faster payments gateway become simulators. Each one copies production's latency spread (p50 to p99.9), error rates and rate limits, measured from production data. Write down every simulator and the source of its settings.
 5. **Use synthetic data at production size.** Made-up customers and accounts in the same numbers as production, with the same skew. No real customer data.
 6. **Plan it as a company-wide event.** Run it every quarter, and also before major changes that affect payday. The performance engineering centre keeps a test calendar and books the environment and mainframe test capacity. Teams join the event. They do not each book their own.
-7. **Test a situation, not only a load.** It should be severe but believable: payday peak plus a fraud engine slowed to its p99.9, or one data centre's mainframe link down.
+7. **Test a situation, not only a load.** It should be severe but believable. One example is payday peak plus a fraud engine slowed to its p99.9. Another is one data centre's mainframe link down.
 8. **Produce a set of evidence documents.**
 
 ```text
@@ -1288,7 +1288,7 @@ Evidence pack, per test run
 
 > **Follow-up:** The supervisor asks how you know the simulator for the card scheme is realistic. What do you show?
 >
-> **Quick answer:** Show the tuning record. It has production latency histograms for the scheme interface from the last three paydays, the simulator's response times in the test, and a comparison showing they are within agreed limits. Then show the refresh rule: tune again every quarter or after any change to the scheme.
+> **Quick answer:** Show the tuning record. It has production latency histograms for the scheme interface from the last three paydays. It has the simulator's response times in the test, and a comparison showing they are within agreed limits. Then show the refresh rule. Tune again every quarter or after any change to the scheme.
 
 > 🔗 **Go deeper:** [Proving it: metrics, Azure Load Testing and Chaos Studio](#dp-resilience/h-proving-it-metrics-azure-load-testing-and-chaos-studio) · [Q167. Uniform test data misses merchant hot rows](#perf-m04/h-q167-uniform-test-data-misses-merchant-hot-rows)
 
@@ -1319,7 +1319,7 @@ One fixed limit, checked once, is doing two jobs badly. It is both a safety net 
 
 - **It cannot see where it matters.** A rule with no request name applies to all requests in the script combined. If checkout is 5% of requests (illustrative), a 25% slowdown in checkout hardly moves the combined p95.
 - **It is too loose.** If checkout's real p95 is about 200 ms, the gate fails only when it gets more than 50% worse.
-- **It is too strict for the noise.** One build in five fails, so 300 ms is near the 80th percentile of the p95 results from run to run. That variation comes from shared environments, cold caches, JIT warm-up (the runtime compiling code) and too few samples. With 2,000 checkout samples, only 100 are above the p95.
+- **It is too strict for the noise.** One build in five fails. So 300 ms is near the 80th percentile of the p95 results from run to run. That variation comes from shared environments, cold caches, JIT warm-up (the runtime compiling code) and too few samples. With 2,000 checkout samples, only 100 are above the p95.
 
 **How to prove it:** run the same commit 10 times (an A/A test, which compares a version with itself). Plot p95 for each named request in each run. The coefficient of variation (CV, the spread divided by the average) tells you the smallest slowdown a single run can honestly detect.
 
@@ -1429,7 +1429,7 @@ The service being "barely busy" is the clue: requests are waiting on the client 
 
 **2. Production architectural fix**
 
-1. **Make generator health a rule for a valid test.** For each engine, record CPU, memory, ports in use, connection errors and event loop lag (delay in the program's main loop). Mark the run invalid, not failed, if any engine goes over 75% CPU (Learn's health limit) or its loop lag goes over, say, 50 ms.
+1. **Make generator health a rule for a valid test.** For each engine, record CPU, memory, ports in use, connection errors and event loop lag. Loop lag is delay in the program's main loop. Mark the run invalid, not failed, if any engine goes over 75% CPU (Learn's health limit). Do the same if its loop lag goes over, say, 50 ms.
 2. **Use event loop clients for long connection tests.** One asynchronous process can hold tens of thousands of mostly idle connections. At 50,000 per VM (illustrative), 2 million needs about 40 VMs plus 30% spare. Run them as your own node pool or scale set. Keep Azure Load Testing for request rate and message rate tests, where its engine design fits well.
 3. **Get more ports.** Give each generator several source IPs. Offer several gateway front addresses or ports. Widen the local port range. Each extra (source IP, destination) pair adds about 28,000 connections.
 4. **Place the load where the audience is.** If 45% of viewers are in Asia (illustrative), put 45% of the connections there. Azure Load Testing can split one test across up to **5 regions**, but only for public endpoints. For private network paths, run your own generator pools in each region.
@@ -1497,12 +1497,12 @@ The real question is: what decision does each test support, and what is the chea
    - Linear tiers (stateless pods): the capacity of one pod is enough to know.
    - Shared limits (database log rate, locks, partition counts, cache memory): need full size or production.
    - Things that exist only in production (real CDN state, outside suppliers, the mix of users): need testing in production.
-2. **Temporary full-size environments for shared limits.** Build the environment from the same IaC (infrastructure as code) modules and SKUs as production, with a masked copy of the data (sensitive values hidden). Run it for, say, three periods a year (illustrative).
+2. **Temporary full-size environments for shared limits.** Use the same IaC (infrastructure as code) modules and SKUs as production to build the environment. Give it a masked copy of the data (sensitive values hidden). Run it for, say, three periods a year (illustrative).
    - The cost drops to about the hours used plus the time to build it: often 15-25% of always-on (illustrative).
    - Two problems: quota, and capacity in the region on the day.
    - Azure's on-demand capacity reservations guarantee capacity, but Learn says you pay the VM's pay-as-you-go price whether you use it or not. So keep them only for the test period.
 3. **Scaled-down models for continuous checks.** Measure the capacity of one unit and the curve showing where each tier fills up. Then estimate bigger sizes with a queueing model. This works only for linear tiers. Tune the model again after every peak using production data.
-4. **Test in production for the rest.** Use shadow traffic, test orders that are marked from start to end, and load outside peak hours with clear stop rules (see [Q168](#perf-m04/h-q168-shadow-traffic-proves-ranking-at-three-times)).
+4. **Test in production for the rest.** Use shadow traffic, and test orders that are marked from start to end. Add load outside peak hours with clear stop rules (see [Q168](#perf-m04/h-q168-shadow-traffic-proves-ranking-at-three-times)).
 5. **Show the return for each option in one table:**
    - running cost per year;
    - **prediction error**: test p99 compared with production p99 at the same load (target within 10%);
@@ -1720,7 +1720,7 @@ flowchart LR
 
 **Edge cases and exceptions:**
 
-- **Bursts hidden inside an average.** A token bucket that averages 180 a second can still release many more in one second after a quiet period, if the bucket is large. The vendor may count per second. Keep the bucket small. Treat `Retry-After` as the minimum wait, not a suggestion.
+- **Bursts hidden inside an average.** A token bucket may average 180 a second. If the bucket is large, it can still release many more in one second after a quiet period. The vendor may count per second. Keep the bucket small. Treat `Retry-After` as the minimum wait, not a suggestion.
 - **Reused results expire while waiting.** A credit result that you reuse within its allowed time can expire while the application waits in the backlog. Check it is still valid at decision time. Count the new calls in your rate budget.
 
 #### Follow-up question and quick answer
@@ -1731,7 +1731,7 @@ flowchart LR
 
 > 🔗 **Go deeper:** [Q169. Thirty isolated tests never cover payday](#perf-m04/h-q169-thirty-isolated-tests-never-cover-payday) · [Formula: Little's Law for any pool](#sre-pillars/h-formula-little-s-law-for-any-pool)
 
-> **Mini-challenge:** A retail group's peak sign-off pack shows checkout passing at "p99 300 ms" for a forecast of 9,000 requests a second. The small print: 3,000 virtual users with no think time, a measured 9,100 requests a second at a 330 ms average response, a p99 that is the mean of eight engines' p99s, and engines averaging 88% CPU. You are the Enterprise Architect asked to sign. What do you reject, and what should the group standard demand instead?
+> **Mini-challenge:** A retail group's peak sign-off pack shows checkout passing at "p99 300 ms" for a forecast of 9,000 requests a second. Here is the small print. It used 3,000 virtual users with no think time. It measured 9,100 requests a second at a 330 ms average response. The p99 is the mean of eight engines' p99s, and engines averaged 88% CPU. You are the Enterprise Architect asked to sign. What do you reject, and what should the group standard demand instead?
 
 <details><summary>Answer</summary>
 
@@ -1889,7 +1889,7 @@ Use all three methods, each sized for its own job.
 
 **Edge cases and exceptions:**
 
-- **Stateful pods on zonal disks.** A pod using a locally redundant (zonal) managed disk cannot move to another zone, because the disk attaches only in its own zone. Zone-redundant disks can follow. So copies of such pods must already exist in every zone.
+- **Stateful pods on zonal disks.** A locally redundant (zonal) managed disk attaches only in its own zone. So a pod using one cannot move to another zone. Zone-redundant disks can follow. So copies of such pods must already exist in every zone.
 - **Batch jobs take the spare room first.** Pods at default priority also push out placeholders. So a batch job can take the spare room before checkout needs it. Run batch jobs on separate pools. Or give them a priority below checkout and above -10, so checkout can still push them out.
 
 #### Follow-up question and quick answer
@@ -2064,7 +2064,7 @@ Testing only 12 of 400 services, with no throughput data while degraded, fails o
 
 **Edge cases and exceptions:**
 
-- **A shared dependency tested through only one service.** An HSM or DNS fault tested only through card authorisation says little about ATM or online banking, which use the same dependency. Record the evidence against the dependency and against every critical function that uses it.
+- **A shared dependency tested through only one service.** You may test an HSM or DNS fault only through card authorisation. That says little about ATM or online banking, which use the same dependency. Record the evidence against the dependency and against every critical function that uses it.
 - **Suppliers you cannot break.** You can simulate a processor outage on your side (block outgoing traffic, add errors at the gateway), but you cannot test their side. Also get the supplier's own test evidence, and make sure your contract gives you the right to see it.
 
 #### Follow-up question and quick answer
@@ -2105,7 +2105,7 @@ This happened for predictable reasons:
 
 **2. Production architectural fix**
 
-1. **Put the capacity in the contract.** Each provider promises to carry 100% of your forecast peak plus a growth margin: 5,500 a second by next peak, with a 20% margin (illustrative). Add:
+1. **Put the capacity in the contract.** Each provider promises to carry 100% of your forecast peak plus a growth margin. That is 5,500 a second by next peak, with a 20% margin (illustrative). Add:
    - latency percentiles at that rate;
    - failover with no notice;
    - a peak calendar shared in advance;
@@ -2116,7 +2116,7 @@ This happened for predictable reasons:
 2. **Split traffic between providers all the time.** Run, say, 60/40 or 50/50 instead of 100/0. Then both providers' limits, fraud models, links with card-issuing banks and connection pools stay active. Differences in approval rates appear in normal data, not during an incident. Keep within the contracted limits using a rate limiter (token bucket) for each provider.
 3. **Control admission during a failover.** When one provider is down, accept only up to the other's promised rate. Hold retries in a short queue. Send the extra customers to other options: digital wallets, saved-card payments on the same provider, or "pay on confirmation" for low-risk orders. Never let retries keep hitting a provider that is limiting you.
 4. **Test it regularly, in production.** Every quarter, outside peak hours, move 10%, then 50%, then 100% of traffic to each provider for 15 minutes each. Then do a peak-shaped practice before the busy season. Test systems (sandboxes) do not have production limits, so only production tests count as evidence.
-5. **Check the parts underneath.** Two providers that share an acquirer (the bank that processes card payments), a token vault or a cloud region act as one provider when that shared part fails.
+5. **Check the parts underneath.** Two providers may share an acquirer (the bank that processes card payments), a token vault or a cloud region. When that shared part fails, they act as one provider.
 6. **Keep it as a capacity list:**
 
 | Provider | Committed rate | Observed peak share | Headroom | Last 100% test | Contract renewal |
@@ -2191,8 +2191,8 @@ The autoscaler cannot save this. A new GPU pod needs a node, drivers and loading
 
 1. **Size each region with one spare (N+1), using the time slice.**
    - Pods needed = ceil(λ ÷ (u_max × μ)) + k.
-   - λ is the arrival rate, μ is what one pod can do, u_max is the highest safe utilisation, k is the number of pods you can lose at once, and ceil means round up.
-   - With λ = 6,000, μ = 2,500 and u_max = 70% (where p99 still fits in 50 ms; find this by load test), that is ceil(3.43) + 1 = **5 pods**.
+   - λ is the arrival rate and μ is what one pod can do. u_max is the highest safe utilisation. k is the number of pods you can lose at once, and ceil means round up.
+   - Take λ = 6,000, μ = 2,500 and u_max = 70%. At 70%, p99 still fits in 50 ms (find this by load test). That gives ceil(3.43) + 1 = **5 pods**.
 
    If pods are spread over 3 zones and you must survive a zone loss, k is the largest number of pods in one zone. Six pods, two per zone, is safer than five.
 2. **Use more, smaller replicas.** Six smaller GPU slices (or smaller GPU SKUs) instead of three large ones mean that losing one pod loses 17% instead of 33%. Check that grouping requests into batches still works well after the split.
@@ -2224,7 +2224,7 @@ The autoscaler cannot save this. A new GPU pod needs a node, drivers and loading
 **Edge cases and exceptions:**
 
 - **GPU memory, not processing power, sets the limit.** The remaining pods take bigger batches to keep up. They may run out of GPU memory, or each batch may take more than the 50 ms slice. Limit batch size by latency, and measure μ at that limit.
-- **Deadlines sent as clock times.** If the remaining budget is sent as a fixed time of day, a 20 ms clock difference between services uses 40% of the slice. Send the remaining milliseconds as a length of time instead.
+- **Deadlines sent as clock times.** You may send the remaining budget as a fixed time of day. Then a 20 ms clock difference between services uses 40% of the slice. Send the remaining milliseconds as a length of time instead.
 
 #### Follow-up question and quick answer
 
@@ -2368,7 +2368,7 @@ Many findings also involve several teams. "Checkout loses 40% when search slows"
    - Each team keeps a fixed share of its time for reliability work, for example 15% (illustrative).
    - A central resilience fund pays for fixes across teams and shared solutions: timeout budgets, bulkheads and fallbacks.
 
-   When a journey misses its resilience target and the severity 1 fix is late, that team stops releasing features until it is fixed or a senior leader signs an exception. This is the error budget idea (a limit on allowed failure) applied to resilience.
+   A journey may miss its resilience target while the severity 1 fix is late. Then that team stops releasing features until it is fixed, or a senior leader signs an exception. This is the error budget idea (a limit on allowed failure) applied to resilience.
 5. **Close only after a retest.** A finding closes when its game-day test runs again under load and passes. Fix whole groups of problems, not single cases. One rule, "no synchronous calls to non-critical dependencies on the checkout path", can close a dozen findings.
 6. **Show the board that risk is falling:**
    - **remaining risk:** expected lost orders a year from open findings, as a line going down over time;
@@ -2511,7 +2511,7 @@ Work out the share of requests slower than 1 second for each hour, and plot it n
 **Edge cases and exceptions:**
 
 - **Routes with few requests.** A partner API with 40 calls a day has about 1,120 calls in 28 days. A 99.5% target then allows only five or six slow ones, and one bad afternoon uses them all. Set a minimum number of requests for SLO reporting, and include smaller routes in their journey.
-- **Teams that change the buckets.** A service that sets its own bucket edges (say 0.3 and 0.75 s) makes the good count for a 500 ms limit an estimate again. Put the bucket set in the versioned standard, and reject histograms that do not match in the pipeline.
+- **Teams that change the buckets.** A service may set its own bucket edges (say 0.3 and 0.75 s). That makes the good count for a 500 ms limit an estimate again. Put the bucket set in the versioned standard. In the pipeline, reject histograms that do not match.
 
 #### Follow-up question and quick answer
 
@@ -2531,7 +2531,7 @@ Work out the share of requests slower than 1 second for each hour, and plot it n
 
 **In plain English:** every team kept its promise, but the slowest checkouts are more than twice as slow as they should be. The customer waits for all the services one after another, plus the gaps between them, just when they are about to pay.
 
-**The everyday analogy:** in a visa office, your file passes five counters one after another, while six more clerks check things at the same time. Each clerk is quick 99 times out of 100. But with eleven clerks handling your file, about one applicant in ten meets someone having a slow moment. And the walk between counters was never counted by anyone. Where the analogy fails: in software, a caller that times out and retries can send the same file through a counter twice, which makes the wait longer, not shorter.
+**The everyday analogy:** in a visa office, your file passes five counters one after another. Six more clerks check things at the same time. Each clerk is quick 99 times out of 100. But eleven clerks handle your file. So about one applicant in ten meets someone having a slow moment. And nobody ever counted the walk between counters. Where the analogy fails: in software, a caller that times out can retry. That can send the same file through a counter twice, which makes the wait longer, not shorter.
 
 #### Architectural answer
 
@@ -2541,7 +2541,7 @@ Three effects add together.
 
 - **The budget was overspent from the first day.** Five calls one after another at 150 ms each is 750 ms. That leaves only 50 ms for the edge, gateway, network steps, serialisation (turning data into bytes) and the six other calls.
 - **Slow tails combine.** Suppose each of the 11 calls goes over its own p99 1% of the time, independently. Then 1 − 0.99^11 ≈ 10.5% of checkouts hit at least one call slower than that call's p99. So checkout's p99 depends on roughly each service's **p99.9** (0.99^(1/11) ≈ 0.9991). A team's 150 ms p99 says nothing about its p99.9, which may well be 600 ms.
-- **Nobody owns the gaps.** Each team measures time on the server side. Waiting for a client connection pool, retries (a 150 ms timeout plus one retry costs over 300 ms), gateway queues and calls between zones are not inside anyone's measured time.
+- **Nobody owns the gaps.** Each team measures time on the server side. Some time is inside nobody's measured time. This includes waiting for a client connection pool, gateway queues and calls between zones. It also includes retries (a 150 ms timeout plus one retry costs over 300 ms).
 
 **How to prove it:** take the slowest 1% of checkout traces. Split each into the parts on the critical path (the chain that decides total time). For every call, compare the caller's client span (timed section) with the called service's server span.
 
@@ -2620,11 +2620,11 @@ The SLO watches a percentile that cannot see the problem, over a time window tha
 
 - **Size.** One minute is 120 million messages. A p99 ignores the slowest 1.2 million. A 3 ms stall delays everything waiting behind it, about 6,000 messages at 2 million a second. That is 0.005% of the minute, so p99 cannot see it.
 - **Timing matters.** Stalls are not random. They happen when message rates jump, after a price moves. That is exactly when members are racing for fills (completed trades). So a p99.99 over the whole day makes the harm in the important seconds look too small.
-- **The measurement may be wrong too.** If the gateway records the time in software after it takes a message off the queue, a stall also delays the timestamp. So the stall is recorded as shorter than it was (coordinated omission). Histogram buckets of 1 ms cannot measure a 40 µs p99 at all.
+- **The measurement may be wrong too.** The gateway may record the time in software after it takes a message off the queue. Then a stall also delays the timestamp. So the stall is recorded as shorter than it was (coordinated omission). Histogram buckets of 1 ms cannot measure a 40 µs p99 at all.
 
 **How to prove it:** record hardware timestamps at the incoming and outgoing network cards (NICs), or with a network tap that adds timestamps. Calculate the time from wire in to wire out for each message.
 
-Then compare each spike over 1 ms with per-core counters at the same moment: context switches, interrupts, page faults, memory clean-up or allocation events, and the incoming packet rate.
+Then compare each spike over 1 ms with per-core counters at the same moment. Check context switches, interrupts, page faults, memory clean-up or allocation events, and the incoming packet rate.
 
 **2. Production architectural fix**
 
@@ -2665,7 +2665,7 @@ Then compare each spike over 1 ms with per-core counters at the same moment: con
 **Edge cases and exceptions:**
 
 - **The burst after a stall.** When the gateway starts again, it sends about 6,000 waiting messages as fast as it can. This burst can overflow a member's receive buffer or a switch queue. Members then see missing messages, while the gateway's p99.99 looks fine. Send the backlog at a controlled speed, and track lost messages and requests to resend alongside latency.
-- **Clock changes that look like spikes.** If PTP loses its time source and the clock is suddenly moved, one message can show a negative or very large delay. Reject values that are physically impossible and count them separately, so no false 3 ms spike enters the SLO.
+- **Clock changes that look like spikes.** PTP may lose its time source, and the clock is then suddenly moved. One message can then show a negative or very large delay. Reject values that are physically impossible and count them separately. Then no false 3 ms spike enters the SLO.
 
 #### Follow-up question and quick answer
 
@@ -2698,14 +2698,14 @@ The two measures work at different levels, and nothing connects them.
   - A 0.05% error budget (allowed failures) then allows about 130,000 slow payments.
   - Three hours at 30 seconds makes 1.08 million payments slow. That is about eight months of budget used in one afternoon.
   - The SLO did notice. But it reports it as a monthly percentage.
-- **The impact tolerance is a length of time.** The FCA (the UK financial regulator) defines it as the maximum level of disruption to an important business service that can be tolerated, measured by a length of time plus any other relevant measures. Firms had to be able to stay within tolerance in severe but believable situations by 31 March 2025.
+- **The impact tolerance is a length of time.** The FCA (the UK financial regulator) defines it for an important business service. It is the maximum level of disruption that can be tolerated. You measure it by a length of time plus any other relevant measures. Firms had to be able to stay within tolerance in severe but believable situations by 31 March 2025.
 - **The gap the supervisor is looking for:** the bank may define "disrupted" as "payments failing". Then three hours of 30-second payments never starts the tolerance timer. Customers give up, retry and create duplicates, and the bank's own definition says nothing happened.
 
 **How to prove it:** take the last incident where the service was slow but running. Compare its latency, minute by minute, with the written definition of disruption. If the tolerance timer would not have started, the framework has a gap.
 
 **2. Production architectural fix**
 
-1. **Define "disrupted" using latency you can measure.** For each important business service, a minute is *disrupted* when more than X% of payments in it fail or take longer than a harm limit. An example limit is 10 seconds, set from the harm to customers and the payment scheme, not from what engineers find comfortable. The impact tolerance then counts disrupted minutes in a row, along with other measures such as customers and money affected.
+1. **Define "disrupted" using latency you can measure.** Do this for each important business service. A minute is *disrupted* when more than X% of payments in it fail or take longer than a harm limit. An example limit is 10 seconds. Set it from the harm to customers and the payment scheme, not from what engineers find comfortable. The impact tolerance then counts disrupted minutes in a row, along with other measures such as customers and money affected.
 2. **Keep the SLO as the early warning.** 2 seconds means "good". 10 seconds means "disrupted". Alerts on the 2-second SLO over two time windows call someone within minutes. Here the burn rate (speed of using the budget) is 2,000 times the sustainable rate (100% slow against a 0.05% budget). That is far above a typical 14.4 fast-burn alert level.
 3. **Join the two with steps of action based on how much tolerance has been used:**
 
@@ -2722,7 +2722,7 @@ flowchart TD
   Q75 -->|"yes"| REG["Prepare regulator notification"]
 ```
 
-4. **Approve the reduced modes in advance.** The responsible senior manager must decide in advance about dropping bulk or scheduled payments to protect immediate ones, or switching to a second route. Deciding it at minute 90 is too late.
+4. **Approve the reduced modes in advance.** The responsible senior manager must decide in advance about two options. One is dropping bulk or scheduled payments to protect immediate ones. The other is switching to a second route. Deciding it at minute 90 is too late.
 5. **Test the "grey failure"** (working but badly). Add "slow but not failing" situations to the scenario tests that the rules already require. Examples are a database at 20 times its normal latency, or a slow payment scheme downstream. Record time to detect, time to start the response plan and disrupted minutes as evidence.
 6. **Ownership and reporting:**
    - The senior manager responsible for operational resilience owns the tolerance and the action steps.
@@ -2742,7 +2742,7 @@ flowchart TD
 **Edge cases and exceptions:**
 
 - **Disruption that comes and goes.** If the slowdown starts and stops minute by minute, a timer that resets at every good minute never reaches the tolerance. Decide in advance how gaps count. For example, an episode ends only after 30 good minutes in a row (illustrative).
-- **A small group with big harm.** A slowdown that affects one company customer's payroll file can stay under X% of all payments, while that customer misses its deadline. Give the other measures (value and customers affected) their own trigger levels in the action steps, not only a line in a report.
+- **A small group with big harm.** A slowdown may affect one company customer's payroll file. It can stay under X% of all payments, while that customer misses its deadline. So give the other measures (value and customers affected) their own trigger levels in the action steps. A line in a report is not enough.
 
 #### Follow-up question and quick answer
 
@@ -2784,11 +2784,11 @@ Usually 15 to 20 teams cause most of the growth. Some of the growth comes from d
 2. **Measure slow creep where you can see it.**
    - **Controlled benchmark:** every night, replay the same recorded traffic on the same hardware. Repeat enough times that a 1–2 ms change can be proved statistically (compare the whole spread of results, not single p99 values).
    - **Production record:** every week, split the critical path by team. Adjust for changes in the mix of traffic, so teams are not charged for changes in demand (see [Q189](#perf-m04/h-q189-baselines-that-flag-saturdays-and-miss-tuesdays)).
-3. **Record every change, even small ones.** Each release records its change in benchmark time (milliseconds) and CPU per request, even when the change is too small to be certain. These changes are added up against the team's limit. So slow creep becomes a running total instead of 400 invisible events.
+3. **Record every change, even small ones.** Each release records its change in benchmark time (milliseconds) and CPU per request. Do this even when the change is too small to be certain. These changes are added up against the team's limit. So slow creep becomes a running total instead of 400 invisible events.
 4. **Give it consequences, with a policy for latency like an error budget:**
    - Inside the limit: release freely.
-   - Over the limit: features that add work to the critical path need an equal saving elsewhere, or an exception with an end date signed by the feed owner.
-   - Over the limit for two months in a row: the team spends a fixed share of its time, for example 20% (illustrative), on speeding up until it is back inside.
+   - Over the limit: new work on the critical path needs an equal saving elsewhere. The other option is an exception with an end date, signed by the feed owner.
+   - Over the limit for two months in a row: the team spends a fixed share of its time on speeding up. An example is 20% (illustrative). It does this until it is back inside.
 5. **Give milliseconds a price, so teams can trade them.** Use tests that add delay on purpose (see [Q190](#perf-m04/h-q190-testing-the-latency-costs-conversion-claim)) to turn milliseconds into user activity. A feature may use 10 ms if its measured gain in activity is worth more than those 10 ms. That turns an argument into a calculation.
 6. **Governance and rollout.**
    - A monthly performance council, led by the feed product owner and a principal engineer, reviews the record, approves exceptions and resets limits.
@@ -2821,7 +2821,7 @@ Usually 15 to 20 teams cause most of the growth. Some of the growth comes from d
 
 ### Q188. Fast servers and slow first frames
 
-> **Scenario.** A short-video app's server p99 is 120 ms. But measurements from real users show a p75 time to the first video frame of 3.8 seconds on cheap Android phones in the markets where most new users join. Day-one retention there is half the global rate. How do you set budgets for the whole path, covering network, CDN, data size and device? Which server and delivery changes save the most time?
+> **Scenario.** A short-video app's server p99 is 120 ms. But real users show a p75 time to the first video frame of 3.8 seconds. This is on cheap Android phones in the markets where most new users join. Day-one retention there is half the global rate. How do you set budgets for the whole path, covering network, CDN, data size and device? Which server and delivery changes save the most time?
 
 > **The idea:** Fast servers don't mean a fast app. On phones, network trips, data size and the device often take most of the time.
 
@@ -2863,7 +2863,7 @@ The total is 3.8 seconds. (A cold start is when the app starts from nothing. The
    - Use short first segments (1–2 seconds).
    - Show a still image from the video at once.
    - Choose video formats (codecs) that the target phones decode with hardware. Check device support, because a newer format decoded by software is slower, not faster.
-4. **Use the edge well.** Copy the first segments of popular videos to edge locations (points of presence) that serve those countries, with a protective caching layer (origin shield) behind them. In Front Door, track the byte hit ratio for each endpoint. In the app, track the time spent downloading first segments. A cache miss that goes to a far server can cost more than the whole server budget.
+4. **Use the edge well.** Copy the first segments of popular videos to edge locations (points of presence) that serve those countries. Put a protective caching layer (origin shield) behind them. In Front Door, track the byte hit ratio for each endpoint. In the app, track the time spent downloading first segments. A cache miss that goes to a far server can cost more than the whole server budget.
 5. **Shorten app start.** Ship Baseline Profiles (pre-compiled hints; Android's documents mention about 30% faster code from the first launch). Delay the setup of software kits (SDKs) that are not essential, and load modules only when needed.
 6. **Safety checks.** A set of cheap test phones runs each release on slowed network settings. The release passes only if p75 time to first frame is within budget. A real-user dashboard by country is shown next to day-one retention (users who come back after the first day).
 
@@ -2939,7 +2939,7 @@ At night, with an illustrative 300 requests, a p99 is just the third-slowest req
 
 **2. Production architectural fix**
 
-1. **Model the week directly.** Use baselines for each hour of the week (168 one-hour groups, called bins), learned from at least five weeks of data, for each endpoint, not each service. In KQL (the Azure log query language), `series_decompose_anomalies` accepts the season length in bins. So a weekly period with 1-hour bins is 168:
+1. **Model the week directly.** Use baselines for each hour of the week (168 one-hour groups, called bins). Learn them from at least five weeks of data. Do this for each endpoint, not each service. In KQL (the Azure log query language), `series_decompose_anomalies` accepts the season length in bins. So a weekly period with 1-hour bins is 168:
 
 ```kusto
 // shape only - check table and column names in your workspace
@@ -2954,11 +2954,11 @@ AppRequests
 2. **Adjust for the mix of traffic.** Calculate p99 for each endpoint and each basket size group. Then combine them using one fixed reference mix (this is called direct standardisation). The main number becomes "p99 at last quarter's mix". Then a heavier Saturday no longer looks like a regression.
 3. **Tie every comparison to a release.**
    - Add a release marker (annotation) on every deployment. Supported Azure Pipelines tasks do this automatically. Otherwise, call the annotation REST API from the pipeline.
-   - For each release, compare the 24 hours after it with the same hours one week earlier, for each endpoint, at similar load (for example 400–500 requests a second).
+   - Do this for each release and each endpoint. Compare the 24 hours after the release with the same hours one week earlier. Use similar load (for example 400–500 requests a second).
    - Best of all, compare canary pods and old pods **at the same time**. Then demand is the same for both.
 4. **Watch measures that do not depend on demand.** CPU milliseconds per request, dependency calls per request and response size change with the code, not with traffic. A 35% p99 rise with no change in work per request is almost always load or mix. A rise in work per request is almost always code.
 5. **Write down the decision rule.**
-   - It is a regression if the jump happens at a release marker, latency at the same load rises more than normal variation, and the canary differs from the old version.
+   - It is a regression if three things are true. The jump happens at a release marker. Latency at the same load rises more than normal variation. The canary differs from the old version.
    - It is a change in demand if load or mix changed and work per request stayed the same.
 6. **Add a fixed SLO as a safety net.** Keep a fixed latency SLO with a slow-burn alert (for example over a 6-hour window). Then a nine-day regression that uses up the error budget alerts within hours, whatever the baseline has learned. Review the changes per release every week.
 
@@ -3004,7 +3004,7 @@ AppRequests
 The rule is borrowed, not measured. It comes from one retailer's experiments on desktop web sites almost twenty years ago, and it has been repeated far outside that situation. Three problems follow:
 
 - **Sensitivity differs.** Shoppers on checkout, search, product pages and articles react very differently to delay. So do countries with different devices and networks.
-- **Wrong measure.** Customers feel page speed, not server p99. Where drawing the page on the device and mobile networks take most of the time, cutting server p99 from 400 ms to 200 ms hardly changes Largest Contentful Paint (LCP, when the main content appears).
+- **Wrong measure.** Customers feel page speed, not server p99. Drawing the page on the device and mobile networks may take most of the time. Then cutting server p99 from 400 ms to 200 ms hardly changes Largest Contentful Paint (LCP, when the main content appears).
 - **One target for all wastes money.** A single 200 ms target buys too much capacity where nobody notices, and perhaps too little on checkout.
 
 So the decision is about the margin: the extra revenue from each millisecond compared with the extra infrastructure cost of each millisecond, for each page type and country.
@@ -3014,11 +3014,11 @@ So the decision is about the margin: the extra revenue from each millisecond com
 **2. Production architectural fix**
 
 1. **Start by looking at existing data, and correct for bias.** Group real user sessions by p75 page load time and compare conversion (share of visits that buy). Allow for device type, country, traffic source and basket value. Treat the result as a guess to be tested. Slower sessions come more often from cheaper devices and different shoppers, so a simple comparison makes the effect look too big.
-2. **Then measure cause and effect by adding delay on purpose.** For a small share of sessions on chosen page types, add 100 ms or 250 ms of server delay at random, for two to four weeks. Measure conversion and revenue per visitor. Size the test honestly. For a 3% normal conversion rate, detecting a 1% *relative* change (0.03 percentage points) needs about:
+2. **Then measure cause and effect by adding delay on purpose.** Choose a small share of sessions on chosen page types. Add 100 ms or 250 ms of server delay at random, for two to four weeks. Measure conversion and revenue per visitor. Size the test honestly. Say the normal conversion rate is 3%, and you want to detect a 1% *relative* change (0.03 percentage points). That needs about:
 
    n ≈ 16 × p(1 − p) ÷ δ² = 16 × 0.0291 ÷ 0.0003² ≈ 5.2 million sessions per arm.
 
-   (p is the conversion rate, δ is the change to detect, and an "arm" is one group in the test.) Only busy page types and countries can reach this. Elsewhere, test larger delays and estimate the smaller ones between them, or borrow from a similar country. The revenue lost in the test groups is the limited price of knowing.
+   (p is the conversion rate, δ is the change to detect, and an "arm" is one group in the test.) Only busy page types and countries can reach this. Elsewhere, test larger delays and estimate the smaller ones between them. Or borrow from a similar country. The revenue lost in the test groups is the limited price of knowing.
 3. **Add natural experiments.** Incidents, CDN changes and region-by-region rollouts give free before-and-after data. Use them to check the results from added delay.
 4. **Draw two curves for each page type and country.**
    - **Value curve:** revenue per visitor against latency.
@@ -3035,11 +3035,11 @@ So the decision is about the margin: the extra revenue from each millisecond com
 
    Web Vitals (Google's page quality measures) says an LCP of 2.5 seconds or less at the 75th percentile is good. That makes it a sensible customer-side reference point.
 6. **Governance and funding.**
-   - A performance investment board (a person acting for the CFO, the CTO and the digital product lead) releases the budget in parts, each tied to a measured effect.
+   - A performance investment board releases the budget in parts, each tied to a measured effect. (The board is a person acting for the CFO, the CTO and the digital product lead.)
    - Report return as revenue per millisecond for each page type, and cost per millisecond of p99.
    - Measure again every year, because devices, networks and the site itself change.
 
-**Where faster is no longer worth it:** where the measured effect is too small for any practical test to detect, or where the next 50 ms costs more than it earns. Usually these are pages that are already fast, and pages where the user's device, not the server, takes most of the time.
+**Where faster is no longer worth it:** where the measured effect is too small for any practical test to detect. Or where the next 50 ms costs more than it earns. Usually these are pages that are already fast. They are also pages where the user's device, not the server, takes most of the time.
 
 **3. Key trade-offs**
 
@@ -3082,7 +3082,7 @@ So the decision is about the margin: the extra revenue from each millisecond com
 
 There are two problems: a contract that gives no power, and a design that puts the ledger on the live request path.
 
-- **No power.** An availability SLA says nothing about a system that is running but slow. Without performance terms, the bank cannot enforce a number or even agree one. For an EU bank, DORA Article 30 requires contracts for IT services that support critical or important functions to include full service level descriptions with exact performance targets, both measured and described. A core ledger clearly counts. UK banks face similar regulator expectations on outsourcing (check the current PRA guidance).
+- **No power.** An availability SLA says nothing about a system that is running but slow. Without performance terms, the bank cannot enforce a number or even agree one. For an EU bank, DORA Article 30 covers contracts for IT services that support critical or important functions. They must include full service level descriptions with exact performance targets, both measured and described. A core ledger clearly counts. UK banks face similar regulator expectations on outsourcing (check the current PRA guidance).
 - **The numbers do not fit.** The vendor alone takes 450 ms at p99. That is already more than the 300 ms budget, before the mobile network, edge, the bank's API layer and sign-in checks.
 - **No agreed measurement points.** The vendor measures where requests arrive at its side. The bank measures where they leave its side. The difference (network distance, TLS setup, reusing connections) belongs to nobody.
 - **The real question:** should a balance query go to the official record (book of record) at all, while the user waits? Most balance reads do not need to.
@@ -3110,9 +3110,9 @@ Even if the bank's share were zero, 450 ms would miss 300 ms. So we need the 150
    - Throughput: the latency targets still apply at up to three times the forecast peak TPS.
    - Rights: a joint load test before launch and every year, and timing data for each request with trace information.
    - Notice before releases that may change performance.
-   - Remedies that get stronger step by step: money back, then a fix plan with dates, then the right to take over (step in) or end the contract if the problem continues.
+   - Remedies that get stronger step by step: money back, then a fix plan with dates. If the problem continues, the right to take over (step in) or end the contract.
    - Hosting in the bank's main Azure region with private network connections, so distance is not a factor.
-3. **Fix the bank's own part.** Use a private connection in the same region, long-lived pooled connections (no TLS handshake on each call) and no reads that need many calls.
+3. **Fix the bank's own part.** Use a private connection in the same region. Use long-lived pooled connections (no TLS handshake on each call). Allow no reads that need many calls.
 4. **Build a balance read model anyway.** Take the vendor's posting events or change feed into a store the bank owns, close to the mobile API. Answer balance requests from it in tens of milliseconds, with an "as of" time.
    - Set a target for how old the data can be, for example 99% of postings visible within 2 seconds (illustrative), and alert on delay.
    - Add pending items from the bank's own channels, so a payment the customer just made appears at once.
@@ -3147,7 +3147,7 @@ Even if the bank's share were zero, 450 ms would miss 300 ms. So we need the 150
 
 > 🔗 **Go deeper:** [Composite and dependency SLOs](#sre-slos/h-composite-and-dependency-slos) · [Q186. Latency SLOs versus regulatory impact tolerances](#perf-m04/h-q186-latency-slos-versus-regulatory-impact-tolerances)
 
-> **Mini-challenge:** A social network's profile page waits on ten back-end calls, four of them in series. A new group policy tells each owning team to keep its own p99 under 100 ms, and the board report shows the average of the ten teams' monthly p99s against a 500 ms page target. All ten comply, the report reads 70 ms, and the page's real p99 is 1.1 seconds. Find the flaws, and redesign the policy.
+> **Mini-challenge:** A social network's profile page waits on ten back-end calls, four of them in series. A new group policy tells each owning team to keep its own p99 under 100 ms. The board report shows the average of the ten teams' monthly p99s against a 500 ms page target. All ten comply and the report reads 70 ms. Yet the page's real p99 is 1.1 seconds. Find the flaws, and redesign the policy.
 
 <details><summary>Answer</summary>
 
@@ -3198,7 +3198,7 @@ Fan-out means one request calls many services at once. A shard is one slice of t
 - The feed's p50 is the shard percentile q where q^80 = 0.5. That gives q ≈ 0.9914, about the shard p99.14. That is 60 ms.
 - The feed's p99 needs q^80 = 0.99. That gives q ≈ 0.99987, the shard p99.987. That is 220 ms.
 
-So anything that slows any one shard (garbage collection, data compaction, a noisy neighbour) sets the feed's latency. A well-known paper on tail latency at large scale says the same: if 1 server in 100 is slow, a request that uses 100 servers is slow 63% of the time.
+So anything that slows any one shard sets the feed's latency. Examples are garbage collection, data compaction and a noisy neighbour. A well-known paper on tail latency at large scale says the same. If 1 server in 100 is slow, a request that uses 100 servers is slow 63% of the time.
 
 **How to prove it:** record the latency of each shard for every feed request, as span events or one detailed event. Check that the slowest shard explains the feed time. Also check that the slow shard is different from request to request (random slowness).
 
@@ -3333,7 +3333,7 @@ resources:
 
 **Edge cases and exceptions:**
 
-- **Sidecars are throttled too.** Limits apply to each container. So a mesh or logging sidecar (helper container) with a small CPU limit can be throttled on its own and delay every request, while the app container's counters look fine. Check the throttle share for every container in the pod.
+- **Sidecars are throttled too.** Limits apply to each container. So a mesh or logging sidecar (helper container) with a small CPU limit can be throttled on its own. It then delays every request, while the app container's counters look fine. Check the throttle share for every container in the pod.
 - **Start-up bursts.** When a pod starts, code compilation (JIT) and cache warm-up run many threads at once. So a limited pod is throttled most in its first minute. Warm up before the pod reports ready, or allow more CPU during start-up.
 
 #### Follow-up question and quick answer
@@ -3346,7 +3346,7 @@ resources:
 
 ### Q194. Finding the slow hop with sampled traces
 
-> **Scenario.** A brokerage's order path crosses 14 services, and its p99.9 has doubled to 1.2 seconds. With 1% head-based trace sampling (choose at the start which requests to record), on-call staff find only a few slow traces a day, none clear. How do you capture and study the slow requests in particular, with tail-based sampling, links from delay charts to traces and critical-path analysis, to prove which step is to blame?
+> **Scenario.** A brokerage's order path crosses 14 services, and its p99.9 has doubled to 1.2 seconds. It uses 1% head-based trace sampling (choose at the start which requests to record). So on-call staff find only a few slow traces a day, none clear. How do you capture and study the slow requests in particular? Use tail-based sampling, links from delay charts to traces and critical-path analysis, to prove which step is to blame.
 
 > **The idea:** Choosing which traces to keep before a request finishes misses most slow ones. Decide after you know how long it took.
 
@@ -3550,7 +3550,7 @@ Two limits are hidden in "one HTTP/2 connection per pod", and neither shows as C
   - Twenty connections spread at random over, say, 12 inventory pods leave about two pods idle and some with three or four connections.
   - Those busy pods break the stream limit, while the average over all pods stays under 50% CPU.
 
-A .NET `GrpcChannel` opens extra HTTP/2 connections automatically. So a single connection usually means one of these: a custom `SocketsHttpHandler` with `EnableMultipleHttp2Connections` left false, a client in another language, or a proxy that sends all calls down one connection to the server.
+A .NET `GrpcChannel` opens extra HTTP/2 connections automatically. So a single connection usually has one of these causes. One is a custom `SocketsHttpHandler` with `EnableMultipleHttp2Connections` left false. Another is a client in another language. The third is a proxy that sends all calls down one connection to the server.
 
 **How to prove it:**
 
@@ -3615,7 +3615,7 @@ builder.Services.AddGrpcClient<Inventory.InventoryClient>(o =>
 **Edge cases and exceptions:**
 
 - **Long-lived streams use up the limit.** A server streaming subscription holds one stream slot as long as it is open. A few dozen stock update feeds on one channel leave little room for single calls, which then queue. Give long-lived streams their own channel.
-- **A new pod gets a full share at once.** Round robin gives a new inventory pod its full share as soon as it is ready, while its caches are empty and its code is still compiling. Warm it up before it reports ready, or use a proxy with slow start (traffic increases gradually).
+- **A new pod gets a full share at once.** Round robin gives a new inventory pod its full share as soon as it is ready. But its caches are empty and its code is still compiling. Warm it up before it reports ready. Or use a proxy with slow start (traffic increases gradually).
 
 #### Follow-up question and quick answer
 
@@ -3627,7 +3627,7 @@ builder.Services.AddGrpcClient<Inventory.InventoryClient>(o =>
 
 ### Q197. Fleet-wide spikes every sixty seconds
 
-> **Scenario.** A payments API has p99.9 jumps to 1.5 seconds almost exactly every minute, in every service of the call chain at once, while p50 stays flat at 30 ms. The team blames garbage collection, but the jumps line up across services written in three languages. How do you find a regular cause across all servers, such as token refresh, DNS expiry, metric collection or scheduled jobs? What evidence proves which one it is?
+> **Scenario.** A payments API has p99.9 jumps to 1.5 seconds almost exactly every minute. They happen in every service of the call chain at once, while p50 stays flat at 30 ms. The team blames garbage collection, but the jumps line up across services written in three languages. How do you find a regular cause across all servers? Think of token refresh, DNS expiry, metric collection or scheduled jobs. What evidence proves which one it is?
 
 > **The idea:** When every service slows at the same moment, they share a trigger. Look for something that runs on a regular timer.
 
@@ -3683,7 +3683,7 @@ AppRequests
 | order by sec asc
 ```
 
-   - **The same second every minute, on every service:** something linked to the clock, such as a scheduled job, an agent that sends data each minute, or a supplier's batch job.
+   - **The same second every minute, on every service:** something linked to the clock. Examples are a scheduled job, an agent that sends data each minute, or a supplier's batch job.
    - **A different second for each pod:** timers that start when each pod starts. So it is not really fleet-wide.
    - **The same second, but not second 0:** a shared cache whose entries were filled at the same time, usually DNS or tokens.
 3. **Take the slow traces apart.** Compare spans inside the window with spans outside it. In .NET, `dns.lookup.duration` and the experimental connection spans (.NET 9+) show where the wait is. For other runtimes, record network packets on one node and compare them with the window.
@@ -3832,7 +3832,7 @@ This makes separation a choice with a price, not an argument. Success is measure
 Every dashboard can be green while the whole journey is red, for three reasons.
 
 - **Percentiles do not add up.** Six parts, each with a healthy p99, can together give a journey p99 of 2.4 seconds. That is because each slow journey is slow in a different part.
-- **The gaps belong to nobody.** Time on the ExpressRoute links, in ESB (enterprise service bus, a message router) queues, and in pools waiting for a CICS session is *between* the measured parts. A service's span may say 80 ms while its caller waited 400 ms. The 320 ms gap is on nobody's dashboard.
+- **The gaps belong to nobody.** Some time is *between* the measured parts. It is spent on the ExpressRoute links, and in ESB (enterprise service bus, a message router) queues. It is also spent in pools waiting for a CICS session. A service's span may say 80 ms while its caller waited 400 ms. The 320 ms gap is on nobody's dashboard.
 - **Each team measures in its own way.** Some use averages, some p95, some only server time.
 
 The main challenge is one trace ID across cloud, network and mainframe. You also need a way to assign blame that looks at single slow requests, not at percentiles of each part.
@@ -3916,7 +3916,7 @@ flowchart LR
 
 The expensive part is not the distance. It is opening a new connection for every call over a path that loses data.
 
-- **Round trips per call.** A new connection needs a TCP handshake (1 RTT, round-trip time) plus a TLS 1.3 handshake (1 RTT, or 2 for TLS 1.2), before the request's own round trip. At an illustrative 25 ms RTT, that is 75–100 ms per call instead of 25 ms, paid on every call.
+- **Round trips per call.** A new connection needs a TCP handshake (1 RTT, round-trip time). It also needs a TLS 1.3 handshake (1 RTT, or 2 for TLS 1.2). Both come before the request's own round trip. At an illustrative 25 ms RTT, that is 75–100 ms per call instead of 25 ms, paid on every call.
 - **Loss becomes seconds.** A lost SYN (first TCP packet) or handshake packet waits for a resend timer, which starts at about one second on common TCP systems. That is why the slowest requests, not the middle ones, depend on this hop.
 - **Two networks and no single owner.** Each cloud's dashboards show its own side as healthy.
 
@@ -3961,7 +3961,7 @@ The architecture board decides, using **cost per p99 millisecond**. That is each
 | Co-location | The whole hop | A data copy pipeline and two sets of servers |
 | Migration | The second cloud | The largest cost and the risk of a long project |
 
-**Where this stops working:** if the two clouds' regions are far apart, the round trip itself (say 60–80 ms) is more than the page's budget for one call after another. Then no network fix is enough. Only placing services together or moving them meets the target.
+**Where this stops working:** the two clouds' regions may be far apart. The round trip itself (say 60–80 ms) is then more than the page's budget for one call after another. Then no network fix is enough. Only placing services together or moving them meets the target.
 
 **Edge cases and exceptions:**
 
@@ -3972,7 +3972,7 @@ The architecture board decides, using **cost per p99 millisecond**. That is each
 
 > **Follow-up:** Connection reuse cut p99 to 650 ms. Is the interconnect still worth buying?
 >
-> **Quick answer:** It is worth it only if the remaining share between the clouds costs less to remove, per millisecond, than it is worth, or if security policy needs a private path anyway. Measure the delays from loss again after connection reuse. If they are gone, the private link becomes a decision about reliability and compliance, not about latency.
+> **Quick answer:** Look at the delay left between the clouds. The link is worth it only if removing it costs less, per millisecond, than it is worth. It is also worth it if security policy needs a private path anyway. Measure the delays from loss again after connection reuse. If they are gone, the private link becomes a decision about reliability and compliance, not about latency.
 
 > 🔗 **Go deeper:** [Keep-alive and connection pooling](#sd-networking/h-keep-alive-and-connection-pooling) · [HTTP/1.1, HTTP/2 and HTTP/3](#sd-networking/h-http-1-1-http-2-and-http-3) · [Q190. Testing the latency-costs-conversion claim](#perf-m04/h-q190-testing-the-latency-costs-conversion-claim)
 
@@ -4031,7 +4031,7 @@ Where the analogy fails: a notary reads what they stamp. An HSM signs any digest
 Suppose month-end brings 4,000 messages a second and the signing path completes C a second. Then the queue grows by (4,000 − C) every second. Two different limits can set C. Find which one is in force before you buy anything.
 
 - **The HSM's signing speed.**
-  - Learn's scaling guide for Azure Managed HSM (FIPS 140-3 Level 3, a US security standard) gives about 900 RSA-2048 signatures a second per instance when one partition is available.
+  - Azure Managed HSM is rated FIPS 140-3 Level 3, a US security standard. Learn's scaling guide gives about 900 RSA-2048 signatures a second per instance when one partition is available.
   - An instance has three partitions, and Learn suggests planning on two. That is about 1,800 a second, less than half of 4,000.
   - The same table shows EC P-256 (an elliptic curve method) at about 330 signatures a second. So "switch to elliptic curves for speed" can be *slower* here. Measure your own HSM.
 - **How many requests the client sends at once.** By Little's law, requests in progress = throughput × latency. At 10 ms per signing round trip, 4,000 a second needs 40 calls at once. A signing service with 16 sessions or threads can do at most 1,600 a second, whatever the HSM can do.
@@ -4052,7 +4052,7 @@ The security rule stays fixed all the way: **private keys never leave a FIPS 140
    - Size for 4,000 a second at about 70% use, so plan about 5,700 a second of capacity. At 1,800 per Managed HSM instance, that is four instances.
    - You may need to *guarantee* the rate with only one partition per instance working. Then you need five instances at 100% (4,000 ÷ 900), and seven with the same spare capacity.
    - Learn limits Managed HSM to five instances per subscription per region. So you would use several subscriptions or regions.
-   - Share the load across instances. Either use the same key in each (check how your HSM copies keys inside a security domain), or a separate key and certificate for each instance, if the scheme accepts several.
+   - Share the load across instances. You can use the same key in each (check how your HSM copies keys inside a security domain). Or use a separate key and certificate for each instance, if the scheme accepts several.
 3. **Change how keys are arranged, inside the boundary.** A root key in the HSM approves several signing keys. Each signing key is in its own HSM partition or cluster, so capacity grows with partitions. Keys in a protected memory area (enclave) or in application memory are not allowed, because that breaks the rule.
 4. **Sign in batches where the payment scheme allows it.**
    - The scheme rules may let one message carry many transactions, such as a bulk credit transfer. Then one signature covers the whole batch. Ten transactions per message cuts signing work to one tenth.
@@ -4074,8 +4074,8 @@ The security rule stays fixed all the way: **private keys never leave a FIPS 140
 
 **Edge cases and exceptions:**
 
-- **Changing keys during the peak.** If you replace the signing key or certificate in month-end week, every receiver must switch while busy, and any late receiver rejects messages. Do not change keys during the peak period. Do it in the middle of the month.
-- **A correct digest in the wrong format.** Once the application builds the digest, a wrong hash or padding type (for example PSS instead of PKCS#1 v1.5) still gets a signature from the HSM. But the receiver rejects it. Test from end to end with the scheme's own checking tool before you switch.
+- **Changing keys during the peak.** Suppose you replace the signing key or certificate in month-end week. Every receiver must then switch while busy, and any late receiver rejects messages. Do not change keys during the peak period. Do it in the middle of the month.
+- **A correct digest in the wrong format.** The application builds the digest, so it can use a wrong hash or padding type (for example PSS instead of PKCS#1 v1.5). The HSM still signs it. But the receiver rejects the signature. Before you switch, test from end to end with the scheme's own checking tool.
 
 #### Follow-up question and quick answer
 
@@ -4114,7 +4114,7 @@ Separate the two rules:
 
 - **Keeping clocks accurate.**
   - The EU rules began as RTS 25 (Delegated Regulation (EU) 2017/574).
-  - They are now in Delegated Regulation (EU) 2025/1155, published in the Official Journal in November 2025, which replaced 2017/574 (check the current text for the date each part starts to apply).
+  - They are now in Delegated Regulation (EU) 2025/1155. It was published in the Official Journal in November 2025, and replaced 2017/574. Check the current text for the date each part starts to apply.
   - For trading with high-frequency algorithms, the largest allowed difference from UTC (world standard time) stays at 100 microseconds.
   - Other summaries say the required timestamp detail has become stricter (check the current text).
   - UK firms follow the version kept in UK law. So confirm which rules apply to each trading venue.
@@ -4129,14 +4129,14 @@ Neither rule says "write to a remote place before you confirm the order". They n
    - Write down how the time links back to UTC, and what happens if the satellite signal is lost (holdover). Take the timestamp in hardware when the event happens, not when the log is written.
 2. **Record without waiting.** Use three separate records, so that losing any one can be detected and repaired:
    - **Network capture.** A passive tap with hardware timestamps records every order message from the side. It adds no delay.
-   - **Local journal.** Before confirming, the application adds each event, with a sequence number for each session, to a journal on its local disk and to one partner server in the same rack. Measure the cost. It is usually microseconds, not milliseconds. This survives the failure of one server.
+   - **Local journal.** Before confirming, the application adds each event to a journal, with a sequence number for each session. It writes to its local disk and to one partner server in the same rack. Measure the cost. It is usually microseconds, not milliseconds. This survives the failure of one server.
    - **Remote store that cannot be changed.** A sender copies the journal in the background, within seconds, to a WORM store (write once, read many) at another site. An example is an immutable blob container with a time-based retention rule of at least five years.
 3. **Prove nothing is lost.**
    - **Missing numbers.** The store checks the sequence numbers of each session all the time and alerts on any gap.
    - **Three-way matching.** Every day, compare the journal, the network capture and the venue's copy of your orders (drop copy) and execution reports. Every order the venue confirmed must be in all three. Every mismatch becomes a case with an owner.
    - **Proof of no tampering.** Link each batch to the one before with a hash (a fingerprint chain), and store the latest link in the immutable store.
    - **Delay as a target (SLO).** Alert if the remote store is more than 5 seconds behind the journal.
-4. **Agree the rule with compliance as a goal, not a method.** Write it as: "complete, accurate, traceable to UTC, tampering can be detected, kept five years, and recoverable with no loss beyond a written time window". Then show compliance how each part of the design meets each point. The risk and compliance function (second line of defence) approves it, and internal audit tests the matching every quarter.
+4. **Agree the rule with compliance as a goal, not a method.** Write it as: "complete, accurate, traceable to UTC, tampering can be detected, kept five years, and recoverable with no loss beyond a written time window". Then show compliance how each part of the design meets each point. The risk and compliance function (second line of defence) approves it. Internal audit tests the matching every quarter.
 5. **Break things on purpose.** Stop a trading server in the middle of a burst, cut the sender and fail the master clock. Then show that the matching finds and repairs every gap.
 
 **3. Key trade-offs**
@@ -4155,14 +4155,14 @@ The waiting write then costs tens of microseconds, and you copy to the remote si
 
 **Edge cases and exceptions:**
 
-- **Leap seconds.** If a leap second is ever announced, a clock that spreads it over hours ("smearing") is far more than 100 microseconds from UTC during that time. Decide in advance whether trading clocks jump or smear, and write down how timestamps stay traceable during it.
+- **Leap seconds.** A leap second may one day be announced. Some clocks spread it over hours ("smearing"). Such a clock is far more than 100 microseconds from UTC during that time. Decide in advance whether trading clocks jump or smear. Write down how timestamps stay traceable during it.
 - **The journal stops.** If the local disk is full or the partner server stops confirming, the only safe action is to stop accepting orders. Never confirm an order that is not recorded. Alert on journal disk space and partner delay well before that.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** The grandmaster loses its satellite signal for 40 minutes. Are you still compliant?
 >
-> **Quick answer:** Only if the backup clock inside (holdover oscillator) keeps you within the 100 microsecond limit for that time, and you can show it from the difference logs. Plan for this with a second master clock using a separate time source. Also define a procedure to stop high-frequency strategies if the difference gets close to the limit.
+> **Quick answer:** Only if the backup clock inside (holdover oscillator) keeps you within the 100 microsecond limit for that time. You must also show it from the difference logs. Plan for this with a second master clock using a separate time source. Also define a procedure to stop high-frequency strategies if the difference gets close to the limit.
 
 > 🔗 **Go deeper:** [Clocks](#sd-coordination/h-clocks) · [WORM audit logs: the tape nobody can rewind](#fin-compliance/h-worm-audit-logs-the-tape-nobody-can-rewind) · [Part E: clocks you can't trust](#sd-coordination/h-part-e-clocks-you-can-t-trust)
 
@@ -4176,13 +4176,13 @@ The waiting write then costs tens of microseconds, and you copy to the remote si
 
 **In plain English:** every card payment makes three calls to an outside service that keeps card numbers safe. Together they push checkout far over its time target, and some shoppers give up. But the service exists to keep the company's own systems out of a large card security audit. So the fix must keep that protection.
 
-**The everyday analogy:** a jewellery shop keeps every gem in a bank vault across town. For one sale, an assistant drives to the vault to leave the gem, drives back to fetch it for the person who values it, then drives again to leave it there for safety. A smarter shop lets the customer give the gem to the vault's courier at the door, and the vault delivers it straight to the valuer. Where the analogy fails: carrying a gem through the shop does not put the whole shop under inspection. But one server that touches a card number brings every connected system into PCI DSS scope (the card security audit).
+**The everyday analogy:** a jewellery shop keeps every gem in a bank vault across town. For one sale, an assistant drives to the vault to leave the gem. Then they drive back to fetch it for the person who values it. Then they drive again to leave it there for safety. A smarter shop lets the customer give the gem to the vault's courier at the door. The vault then delivers it straight to the valuer. Where the analogy fails: carrying a gem through the shop does not put the whole shop under inspection. But one server that touches a card number brings every connected system into PCI DSS scope (the card security audit).
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Three calls one after another, at about 120 ms each, cost 360 ms in a typical case, and more at p99, because each call adds its own slow tail. The 120 ms is usually not the vault's work but the path: a round trip to another region, plus a new TLS handshake whenever the client does not reuse a connection.
+Three calls one after another, at about 120 ms each, cost 360 ms in a typical case. They cost more at p99, because each call adds its own slow tail. The 120 ms is usually not the vault's work but the path. It is a round trip to another region. A new TLS handshake is added whenever the client does not reuse a connection.
 
 The design question is **why checkout touches the card at all**. The three calls are usually:
 
@@ -4203,7 +4203,7 @@ Each one exists only because card data passes through your servers. Remove that,
    - For saved cards, use **scheme network tokens** (tokens issued by the card network), so returning customers need no vault call.
 
    Three calls become one, or none for returning customers.
-3. **Create the token in the browser (one to two months).** Hosted payment fields, in an iframe (a small embedded page) served by the vault or payment provider, send the card number straight from the browser to the vault. Your server receives only a token. The token call leaves the server's critical path. It runs while the customer is typing, before they press Pay.
+3. **Create the token in the browser (one to two months).** Use hosted payment fields in an iframe (a small embedded page), served by the vault or payment provider. They send the card number straight from the browser to the vault. Your server receives only a token. The token call leaves the server's critical path. It runs while the customer is typing, before they press Pay.
 4. **Put the vault next to checkout (a quarter or more).** Run the token service yourself, in the same region as checkout. This gives the lowest delay, but then you run a cardholder data environment (the systems that handle card data).
 5. **Safety check.** Set a checkout latency budget that allows at most one card data call that the user waits for. Alert when the vault call p99 goes over its budget.
 
@@ -4236,7 +4236,7 @@ So you cannot keep the small scope. You need a well separated cardholder data en
 **Edge cases and exceptions:**
 
 - **3-D Secure checks are outside your budget.** When the card issuer asks the shopper to approve in a banking app, checkout waits for a person. Measure the 800 ms target on server time, and report the approval time separately. Otherwise the vault work is judged by a timer it cannot control.
-- **Hosted fields that never load.** A strict Content Security Policy (browser rule about what may load), a privacy add-on or a company proxy can block the provider's iframe. Then use the provider's own hosted payment page, which still keeps card data off your servers.
+- **Hosted fields that never load.** Something can block the provider's iframe. It may be a strict Content Security Policy (browser rule about what may load), a privacy add-on or a company proxy. Then use the provider's own hosted payment page, which still keeps card data off your servers.
 
 #### Follow-up question and quick answer
 
@@ -4298,7 +4298,7 @@ Treat those as the limit, and let the lawyers and the DPO (data protection offic
    - Prepare candidate items for active users inside the region outside peak hours, so ranking at request time does less work.
 
    Raising the regional hit ratio back to 85% halves backend lookups compared with today: a 15% miss rate instead of 30%.
-4. **Share capacity between workloads, not between regions.** Run regional ranking on a shared platform in that region, with other services that peak at different times, such as overnight batch preparation. That wins back some sharing within each region.
+4. **Share capacity between workloads, not between regions.** Run regional ranking on a shared platform in that region. Share it with other services that peak at different times, such as overnight batch preparation. That wins back some sharing within each region.
 5. **Measure and govern.**
    - Track **cost per 1,000 feed loads per region**. Report the extra cost of residency to the board as a named cost of compliance.
    - Feed p99 and hit ratio per region become indicators (SLIs).
@@ -4315,7 +4315,7 @@ Treat those as the limit, and let the lawyers and the DPO (data protection offic
 
 **Edge cases and exceptions:**
 
-- **Users who travel or move.** An EU user on holiday in India is still served from the EU region, because residency follows the account's data, not the phone's location. Send requests to the home region and accept the extra round trip. A permanent move needs a controlled data migration, not a routing change.
+- **Users who travel or move.** An EU user on holiday in India is still served from the EU region. This is because residency follows the account's data, not the phone's location. Send requests to the home region and accept the extra round trip. A permanent move needs a controlled data migration, not a routing change.
 - **Small counts can identify people.** A popularity count that is anonymous across the world can point to one person in a small regional community. Apply a minimum count for each region before a summary goes into the global layer.
 
 #### Follow-up question and quick answer
@@ -4360,7 +4360,7 @@ The fix must not send 70 teams through one board meeting. That only swaps late d
    - **Tier A:** high load, critical or regulated. About 15% of launches get a performance review.
    - **Tier B:** reviewed by a trained performance champion (a local expert) in the same area.
    - **Tier C:** the team checks itself using the template, with random audits only.
-2. **Write non-functional requirements (how well the system must work) as numbers.** A one-page template: peak arrival rate and where it came from, p99 and p99.9 targets for each user journey, data sizes, data growth over 18 months, budgets for dependencies, and failures to survive, such as losing a zone.
+2. **Write non-functional requirements (how well the system must work) as numbers.** Use a one-page template. It holds peak arrival rate and where it came from, and p99 and p99.9 targets for each user journey. It also holds data sizes, data growth over 18 months and budgets for dependencies. Last, it lists failures to survive, such as losing a zone.
 3. **Require a model at design time.** One sheet for each Tier A and B design:
    - concurrency at each tier using Little's law;
    - a utilisation target for each tier based on its p99 SLO;
@@ -4420,7 +4420,7 @@ flowchart LR
 
 ### Q206. Mandated mesh sidecars break low-latency budgets
 
-> **Scenario.** A group's platform rule requires a service mesh with mutual TLS sidecars for all 600 services. Its trading and ad-bidding teams report 2 to 4 ms added per step at p99, which breaks their delay budgets. How do you measure the real extra time, control exceptions, and choose between a mesh mode without sidecars, exemptions per workload with other controls, or a separate low-delay platform level?
+> **Scenario.** A group's platform rule requires a service mesh with mutual TLS sidecars for all 600 services. Its trading and ad-bidding teams report 2 to 4 ms added per step at p99, which breaks their delay budgets. How do you measure the real extra time and control exceptions? How do you choose between a mesh mode without sidecars, exemptions per workload with other controls, or a separate low-delay platform level?
 
 > **The idea:** A sidecar mesh adds two proxies to every step. Most requests barely notice, but very tight delay budgets do.
 
@@ -4456,7 +4456,7 @@ Tuning often removes most of the p99 delay. What remains is the real cost.
 
 **2. Production architectural fix**
 
-1. **Tune first (weeks).** Give sidecars enough CPU for peak, turn off full access logs on busy paths, make retry rules match, and keep connections to the next service open. Measure again.
+1. **Tune first (weeks).** Give sidecars enough CPU for peak and turn off full access logs on busy paths. Make retry rules match, and keep connections to the next service open. Measure again.
 2. **Rewrite the standard as control goals, with approved ways to meet them.** Approve three patterns that meet the goals:
 
 | Pattern | How it meets the controls | Status on AKS, December 2026 |
@@ -4488,7 +4488,7 @@ Tuning often removes most of the p99 delay. What remains is the real cost.
 
 **Edge cases and exceptions:**
 
-- **The move can break strict mTLS.** While some services move to ambient or in-application mTLS and others keep sidecars, a strict mesh-wide mTLS rule can reject callers during the move. Allow "permissive" mode (encrypted or not) per namespace for a short period with an end date. Watch unencrypted traffic fall to zero before you go back to strict.
+- **The move can break strict mTLS.** During the move, some services use ambient or in-application mTLS and others keep sidecars. A strict mesh-wide mTLS rule can then reject callers. Allow "permissive" mode (encrypted or not) per namespace for a short period with an end date. Watch unencrypted traffic fall to zero before you go back to strict.
 - **Market data that never goes through the mesh.** Multicast or UDP feeds (messages not using TCP connections) skip a TCP proxy mesh completely. Treat them as outside the mesh, with their own network separation controls, not as exceptions to approve.
 
 #### Follow-up question and quick answer
@@ -4595,7 +4595,7 @@ Cost then grows in line with uploads, and the business case must pay for it.
 
 **Edge cases and exceptions:**
 
-- **Live video cannot wait.** A live stream is visible as it happens, so "scan before publishing" cannot work. It needs a different control, agreed with the trust and safety owner: a short broadcast delay, checks on samples in real time and a fast way to take it down.
+- **Live video cannot wait.** A live stream is visible as it happens, so "scan before publishing" cannot work. It needs a different control, agreed with the trust and safety owner. Use a short broadcast delay, checks on samples in real time and a fast way to take it down.
 - **When ageing raises every item.** If the backlog is more than the servers can clear within the 5-minute limit, every item reaches top priority. The queue becomes simple first-in, first-out again. Changing the order cannot help then. Add capacity, or limit new uploads per account.
 
 #### Follow-up question and quick answer
@@ -4616,7 +4616,7 @@ Cost then grows in line with uploads, and the business case must pay for it.
 
 **In plain English:** the finance team saved money by making servers smaller where they looked too big. But the databases and caches were only quiet because it was not the busy season. When the peak came, they ran out of capacity, and incidents tripled. The saving was lost, and more, in lost sales.
 
-**The everyday analogy:** a cricket ground manager counts how many gates are used during a quiet weekday practice, and closes half of them to save on staff. Then the final arrives. Fans queue outside during the first part of the match, and new gates cannot be built on match day. Where the analogy fails: a full gate shows as a queue anyone can see. A database can reach its real limit, such as log rate (how fast it can write its change log), while the CPU chart used for the saving still looks idle.
+**The everyday analogy:** a cricket ground manager counts how many gates are used during a quiet weekday practice. He closes half of them to save on staff. Then the final arrives. Fans queue outside during the first part of the match, and new gates cannot be built on match day. Where the analogy fails: a full gate shows as a queue anyone can see. A database can reach its real limit while the CPU chart used for the saving still looks idle. One such limit is log rate (how fast it can write its change log).
 
 #### Architectural answer
 
@@ -4656,7 +4656,7 @@ Rightsizing means changing resources to a size that matches use. The recommendat
    - **Peak headroom used:** how much of the protected spare capacity was really used at peak. Aim for roughly 60–85% (illustrative). Lower means too much was bought. Higher means the next peak will cause problems.
 
    The balance is right when unit cost falls or stays the same, peak SLO results stay on target, and capacity incidents stay at zero.
-6. **Treat spare capacity as insurance, with a price.** Compare its yearly cost with the expected cost of peak incidents: minutes of incidents, times revenue per minute at peak, times how likely they are. Last season's incidents are the measured cost of the 18% saving on these tiers.
+6. **Treat spare capacity as insurance, with a price.** Compare its yearly cost with the expected cost of peak incidents. That is minutes of incidents, times revenue per minute at peak, times how likely they are. Last season's incidents are the measured cost of the 18% saving on these tiers.
 7. **Roll out.** Label and freeze in month 1. Restore and test in months 2–3. Use the scorecard from the next quarter. Also apply the method to the long-term purchase plan (reservations and savings plans), so purchases match the scheduled capacity.
 
 **3. Key trade-offs**
@@ -4788,7 +4788,7 @@ Then calls spread evenly with no proxy step. See [Q196](#perf-m04/h-q196-single-
 
 </details>
 
-8. **Uploads arrive at 15,000 a minute, and median time to publish is 9 minutes. Roughly how many uploads are in the pipeline, and how many GPU slots do you need if a full scan takes 8 GPU-seconds (illustrative) and you target 70% utilisation?**
+8. **Uploads arrive at 15,000 a minute, and median time to publish is 9 minutes. Roughly how many uploads are in the pipeline? A full scan takes 8 GPU-seconds (illustrative) and you target 70% utilisation. How many GPU slots do you need?**
 
 <details><summary>Answer</summary>
 

@@ -21,7 +21,7 @@ After reading this page, you'll be able to:
 
 Autoscaling (adding or removing capacity automatically) on Kubernetes is not one feature. It is **three feedback loops, one on top of another**. A feedback loop measures, acts, then measures again. Each loop is slower than the one above it:
 
-1. **Pods get bigger or smaller.** The **Vertical Pod Autoscaler (VPA)** and **in-place pod resize** (changing a running pod's size) change how much CPU and memory each pod asks for.
+1. **Pods get bigger or smaller.** The **Vertical Pod Autoscaler (VPA)** and **in-place pod resize** change how much CPU and memory each pod asks for. (In-place resize means changing a running pod's size.)
 2. **You get more pods.** The **Horizontal Pod Autoscaler (HPA)** changes the replica count (number of pod copies) using a metric such as CPU. **KEDA** gives the HPA event metrics, such as the depth of a Service Bus queue (how many messages wait). It also does something the HPA cannot do alone: scale to **zero** and back.
 3. **You get more nodes (machines).** New pods may not fit. Then the **cluster autoscaler** grows an existing node pool (group of similar machines). Or **Node Auto Provisioning (NAP)**, built on Karpenter, creates a VM of the right size at once.
 
@@ -35,7 +35,7 @@ The key facts for this chapter:
 - **NAP** is based on Karpenter and became **GA on 2025-07-17**. It does **not** support Windows node pools or IPv6.
 - Outages hide in scaling *down*. **PodDisruptionBudgets** (limits on how many pods may be removed at once), safe-to-evict annotations and graceful (clean) shutdown decide whether shrinking is uneventful or breaks things.
 
-> 🔗 **Deep dive:** the System Design track covers the theory in [Autoscaling: a thermostat for servers](#sd-scaling/h-autoscaling-a-thermostat-for-servers): horizontal versus vertical scaling, statelessness and the "scale out fast, scale in slowly" rule. KEDA's basics are in [KEDA: a thermostat that reads the queue](#messaging-dapr-keda/h-keda-a-thermostat-that-reads-the-queue) and sections 6–9 of [the Dapr and KEDA chapter](#messaging-dapr-keda). Those basics are scalers, activation, and the real limits set by partitions and databases. This chapter does not repeat them. It goes deeper: what the controllers really calculate, in what order, and how long each step takes on AKS.
+> 🔗 **Deep dive:** the System Design track covers the theory in [Autoscaling: a thermostat for servers](#sd-scaling/h-autoscaling-a-thermostat-for-servers). It explains horizontal versus vertical scaling, statelessness and the "scale out fast, scale in slowly" rule. KEDA's basics are in [KEDA: a thermostat that reads the queue](#messaging-dapr-keda/h-keda-a-thermostat-that-reads-the-queue) and sections 6–9 of [the Dapr and KEDA chapter](#messaging-dapr-keda). Those basics are scalers, activation, and the real limits set by partitions and databases. This chapter does not repeat them. It goes deeper. It shows what the controllers really calculate and in what order. It also shows how long each step takes on AKS.
 
 ## Words you need
 
@@ -144,7 +144,7 @@ The findings, in plain words:
 2. **The pods asked for three times what they used.** Because requests were too big, fewer pods fitted on each node. So the cluster ran out of room long before it ran out of CPU. Nobody had looked at real use since month 1.
 3. **The node loop takes minutes, not seconds.** No setting makes a VM start in ten seconds. The only fix for the node gap is to have capacity *before* you need it.
 4. **The order workers did not scale at all.** And CPU would have been the wrong signal for them anyway. A worker that waits on a payment API uses almost no CPU while the queue behind it grows. The right signal was the **queue depth**.
-5. **Nobody owned "how fast can we scale?" as a number.** There was no target such as "handle a 10× surge in under 60 seconds", and no load test to check it.
+5. **Nobody owned "how fast can we scale?" as a number.** There was no target, such as "handle a 10× surge in under 60 seconds". There was no load test to check it.
 
 Nobody did anything wrong. The default settings did what default settings do. And nobody had ever turned "it autoscales" into numbers.
 
@@ -153,7 +153,7 @@ Sarita takes the actions. By the next sale, in month 9, the platform will have:
 - **requests of the right size**, using VPA advice, plus in-place resize for the few services that need bigger pods;
 - **tuned HPA behaviour**, where one scale-up step can multiply pods by four;
 - **KEDA** scaling `order-worker` from **0 to 500 pods** on the `orders` queue depth, signed in with **workload identity**;
-- **Node Auto Provisioning** creating nodes of the right size, plus **pause-pod overprovisioning** (placeholder pods that hold spare room), so the first new pods never wait for a VM;
+- **Node Auto Provisioning** creating nodes of the right size, plus **pause-pod overprovisioning**. These are placeholder pods that hold spare room, so the first new pods never wait for a VM;
 - **PodDisruptionBudgets** and graceful shutdown, so scaling *down* after the sale does not lose orders;
 - a **Spot** pool for batch work that can be interrupted, so the extra capacity costs less;
 - a **load test** that repeats the 19:00 surge every month.
@@ -203,7 +203,7 @@ flowchart LR
 
 *Signals feed the pod loop. The pod loop creates pods. Pods that do not fit become `Pending`, and only `Pending` pods start the node loop. Nothing in the node loop looks at CPU.*
 
-That last point is the most important one in this chapter. **To scale up, the cluster autoscaler and NAP never look at how busy the machines are.** They react to one thing only: a pod that the scheduler (the part that picks a node for each pod) could not place.
+That last point is the most important one in this chapter. **To scale up, the cluster autoscaler and NAP never look at how busy the machines are.** They react to one thing only: a pod that the scheduler could not place. (The scheduler is the part that picks a node for each pod.)
 
 So if your HPA is slow, your nodes are even slower. They cannot start until the HPA has created pods that do not fit.
 
@@ -225,7 +225,7 @@ Seconds of thinking, then minutes of waiting. Almost every autoscaling incident 
 
 **Special cases and exceptions:**
 
-- **Pending for the wrong reason.** A scale-up does not happen if the pod needs a label that no pool has, has a taint (a "keep away" mark on a node) it cannot accept, or needs a disk in a zone the pool cannot reach. The cluster autoscaler records a `NotTriggerScaleUp` event. Read it before you raise a pool's maximum.
+- **Pending for the wrong reason.** A scale-up does not happen if the pod needs a label that no pool has. It also does not happen if a node has a taint (a "keep away" mark) the pod cannot accept. Nor does it happen if the pod needs a disk in a zone the pool cannot reach. The cluster autoscaler records a `NotTriggerScaleUp` event. Read it before you raise a pool's maximum.
 - **Quota is a hidden limit.** Your subscription may have used its whole regional vCPU quota (allowed amount) for a VM family. Then the scale set request fails and pods stay `Pending`, however well the autoscalers are tuned.
 
 > **Mini-challenge:** during a test, 30 new `basket-api` pods are `Pending`. The `apps` pool is at 12 of its 30 nodes, and the cluster autoscaler does nothing. Which two things do you check first?
@@ -684,7 +684,7 @@ No. Three is below the `activationMessageCount` of 5, so KEDA rightly keeps the 
 
 The `maxReplicaCount` of 500 is not a guess. CloudCart based it on the slowest thing downstream (the systems that the workers call):
 
-- after tuning (a prefetch of 20, meaning messages fetched early, and 8 calls at the same time), each `order-worker` replica handles about 40 messages a second in a load test (illustrative);
+- after tuning, each `order-worker` replica handles about 40 messages a second in a load test (illustrative). The tuning is a prefetch of 20 (messages fetched early) and 8 calls at the same time;
 - the payment provider's test system and contract allow a short peak of about 20,000 calls a second;
 - the orders database accepts about 3,000 connections at once, and each worker may open at most 5.
 
@@ -762,7 +762,7 @@ If a pod needs 64 GiB and every pool has 16 GiB nodes, the CA cannot help. Teams
 
 Instead, it looks at the *waiting pods themselves*: their requests, node selectors, affinities, tolerations and topology spreads (rules about where a pod may run). Then it chooses a VM size from a set you allow, and creates that VM directly. You describe what is allowed with two resources:
 
-- a **`NodePool`** (from the Karpenter API) with requirements (VM families, spot or on-demand, processor type, zones), limits on total CPU and memory, and **disruption** settings for consolidation (packing pods onto fewer nodes);
+- a **`NodePool`** (from the Karpenter API) with requirements (VM families, spot or on-demand, processor type, zones). It also has limits on total CPU and memory. And it has **disruption** settings for consolidation (packing pods onto fewer nodes);
 - an **`AKSNodeClass`** with Azure settings such as the operating system image family and the OS disk size.
 
 ```mermaid
@@ -1056,7 +1056,7 @@ Autoscaling has limits you can't tune away. This section says which tool fits an
 - **HPA** for any stateless (keeps no data of its own) service driven by requests, with correct requests set. Add an early metric (requests per second, requests in progress) beside CPU.
 - **KEDA** for consumers of queues, topics and streams, for workers that scale to zero, and for load by timetable ("scale up at 18:00 on sale days").
 - **VPA in `Off` mode** on everything, as a permanent report on the right size. `Initial` for batch jobs and workers.
-- **In-place resize** for apps that cannot add copies quickly (they keep state, depend on a big cache, or have a single leader) and need bigger pods without losing state.
+- **In-place resize** for apps that cannot add copies quickly and need bigger pods without losing state. These apps keep state, depend on a big cache, or have a single leader.
 - **NAP** for Linux apps of different sizes, mixes with Spot, or teams who keep asking for "one more pool".
 - **Overprovisioning** wherever a minute of delay costs more than a few idle VMs.
 

@@ -83,7 +83,7 @@ The team got through the breakfast show in [Chapter 1](#sc-s2-c1) the hard way. 
 
 Then came five months of building:
 
-- Video moved to HLS with several quality levels: CMAF segments (a standard piece format) of 4 seconds, with a 2-second GOP (a group of frames that starts with a full picture).
+- Video moved to HLS with several quality levels. It uses CMAF segments (a standard piece format) of 4 seconds, with a 2-second GOP (a group of frames that starts with a full picture).
 - Uploads now go into a managed queue, `transcode-jobs`. Six `tx-worker` VMs take jobs from it.
 - A Postgres read replica (a read-only copy) and a Redis cache, `chitra-cache`, take the load of reading video details.
 - Plain MP4 files are still served at `dl.chitra.app` for downloads and old embedded players, unchanged since Chapter 1.
@@ -417,7 +417,7 @@ There it is. In Front Door's documentation, **Use Query String** caches each dif
 > - **Speed.** Checking a signed token at the edge takes microseconds. Removing the token saves nothing a viewer would notice.
 > - **Operations.** Tokens mean managing keys, changing them regularly and setting an end time. Removing them removes that work and one way to fail (a badly changed key gives everyone a black screen).
 > - **Problems without tokens.** Copycat sites come back. So do tools that copy whole videos, and you pay for it.
-> - *When the other option is better:* if your CDN contract is a fixed price (data does not cost per byte), the content is truly public and you do not mind others showing it. Then removing tokens is simpler and fine. Chitra pays per gigabyte, so it keeps the token and fixes the key.
+> - *When the other option is better:* if your CDN contract is a fixed price (data does not cost per byte), and the content is truly public. You must also not mind others showing it. Then removing tokens is simpler and fine. Chitra pays per gigabyte, so it keeps the token and fixes the key.
 
 ### Red herring: the transcode queue
 
@@ -576,7 +576,9 @@ async function valid(tok, path) {
 **2. Origin protection and an origin shield.**
 
 - `media-origin` accepts only CDN traffic. Requests must carry a secret header that the CDN adds. Where the CDN supports it, the origin is also behind a private link. Anyone calling `media-origin` directly gets a 403 (not allowed).
-- An origin shield in the origin's region sits between the edge sites and the origin. Each edge site has its own cache, so 200 edge sites can each miss the same segment once. The shield joins these misses together. As CloudFront says, as few as one request then reaches the origin. Meta described the same idea for live video in 2015: joining requests at the edge and again at the origin cache kept about 98% of segment requests at the edge.
+- An origin shield in the origin's region sits between the edge sites and the origin. Each edge site has its own cache, so 200 edge sites can each miss the same segment once. The shield joins these misses together. As CloudFront says, as few as one request then reaches the origin.
+
+Meta described the same idea for live video in 2015. It joined requests at the edge and again at the origin cache. This kept about 98% of segment requests at the edge.
 
 **3. Immutable, versioned paths.**
 
@@ -593,7 +595,7 @@ To remove a video, use a purge (delete it from the CDN cache). A purge is for sp
 | Master playlists | 5 minutes | This is where a new version or a removal takes effect |
 | Thumbnails | 1 day, versioned filenames | Creators change them, and the filename changes too |
 
-**5. Hit ratio as a service level indicator.** Request and byte hit ratio are measured for each rule and each CDN, with a burn-rate alert (it fires when the allowed failure is being used up too fast).
+**5. Hit ratio as a service level indicator.** Request and byte hit ratio are measured for each rule and each CDN. They have a burn-rate alert (it fires when the allowed failure is being used up too fast).
 
 They are on the main screen instead of "requests served". Every five minutes, an automatic test asks for the same segment with two different tokens. It fails if the second is a `TCP_MISS` at the same edge site.
 
@@ -677,7 +679,7 @@ These questions test the new design, from shields to piece length.
 
 A shield is one more cache in front of the origin. It turns those 200 misses into about one origin request per file. For video, every edge site asks for each new segment of a popular video within seconds. So the origin sees one request instead of 200.
 
-The costs are a fee, one extra step of delay on misses (tens of milliseconds, too small to notice with a 4-second segment), and one more part that can fail. A shield is worth it when the origin is expensive: you pay per gigabyte, you build files at request time, or you have only a few origin servers.
+The costs are a fee, one extra step of delay on misses, and one more part that can fail. The delay is tens of milliseconds, too small to notice with a 4-second segment. A shield is worth it when the origin is expensive. That means you pay per gigabyte, you build files at request time, or you have only a few origin servers.
 
 Skip it when content is rarely reused (personal replies, one-time files). Then the shield adds a step and a fee and joins nothing.
 
@@ -705,7 +707,9 @@ Shorter segments start faster and change quality faster. A player can change qua
 
 Each segment must start with an IDR frame (a full picture). Apple's rules suggest an IDR every 2 seconds. So the segment length must be an exact multiple of the GOP: 4 seconds is two 2-second GOPs.
 
-Apple recommends 6 seconds. That is a good default for long videos on TVs, where start time matters less than the number of requests and good compression (longer segments compress a little better). Chitra chose 4 because its phone viewers, watching short videos, leave if the start is slow. 6 seconds is better for TV apps and long films, where viewers settle in and fewer, bigger requests are cheaper.
+Apple recommends 6 seconds. That is a good default for long videos on TVs. There, start time matters less than the number of requests and good compression (longer segments compress a little better).
+
+Chitra chose 4 because its phone viewers, watching short videos, leave if the start is slow. 6 seconds is better for TV apps and long films. There, viewers settle in and fewer, bigger requests are cheaper.
 
 ### Q4. Why not just add origin VMs? Three more and we'd have covered 29.8 Gbit/s.
 
@@ -717,7 +721,7 @@ You pay for every byte the origin sends, as storage reads and origin egress. Tha
 
 The cache fix costs nothing per byte and grows with the audience for free. The 14,001st viewer of a popular segment gets it from the edge. More origin servers also do nothing about 200 edge sites each asking for the same file, or about start time.
 
-More origin servers are the right answer only when content really cannot be cached: personal replies, DRM licence requests (DRM means copy protection), or building rarely watched videos at request time. Even then, you would add a shield.
+More origin servers are the right answer only when content really cannot be cached. Examples are personal replies, DRM licence requests (DRM means copy protection), or building rarely watched videos at request time. Even then, you would add a shield.
 
 ## 7 · The cliffhanger
 
@@ -1032,7 +1036,7 @@ Eleven bad minutes is 11 ÷ 43.2 = 25.5%. That is about a quarter of the month's
 
 ## What next?
 
-- **Next:** [Chapter 3 · Utsav, three times over](#sc-s2-c3): a festival of 2,600 films, a queue that gives every 4K job to three workers, and a view counter that locks the whole API.
+- **Next:** [Chapter 3 · Utsav, three times over](#sc-s2-c3). It has a festival of 2,600 films, a queue that gives every 4K job to three workers, and a view counter that locks the whole API.
 - **Deep dive:**
   - [CDN delivery with Front Door](#sd-case-video/h-deep-dive-7-cdn-delivery-with-front-door): a full table of cache rules for video.
   - [Where to cache: the layers](#sd-caching/h-2-where-to-cache-the-layers): browser, edge, shield, application and database caches.
@@ -1040,7 +1044,7 @@ Eleven bad minutes is 11 ÷ 43.2 = 25.5%. That is about a quarter of the month's
   - [Worked estimate: video uploads, storage and egress](#sd-numbers/h-worked-estimate-2-video-uploads-storage-and-egress): the maths behind section 1.
 - **Challenge the team:**
   - Your hit ratio is 97.8%, but most of your bill still comes from the many videos watched only once per edge site. What would you change, and what would it cost?
-  - If a token for a paid video is leaked to a piracy site, how fast can you stop it at the edge without clearing the cache for paying viewers?
+  - Say a token for a paid video is leaked to a piracy site. How fast can you stop it at the edge without clearing the cache for paying viewers?
 - **Jump to season:** [Season 1 · Haat](#sc-s1-c1) · [Season 3 · Sangam](#sc-s3-c1) · [Season 4 · Tvara Exchange](#sc-s4-c1) · [Season 5 · Kosh](#sc-s5-c1) · [Series map](#sc-story)
 
 ## Sources

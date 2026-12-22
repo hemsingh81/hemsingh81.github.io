@@ -168,7 +168,7 @@ The pattern is older than the cloud. Gregor Hohpe and Bobby Woolf named it in th
 **The algorithm (the steps), in simple words:**
 
 1. **Store** the payload in Blob Storage. The system chooses a name that is unique and never changes, such as `incoming/catalogues/{supplierId}/{uploadId}.csv`.
-2. **Record** what you need to check it later: the size, the blob's **version ID** or ETag (a version stamp), and, if you want, a SHA-256 hash (a fingerprint of the content).
+2. **Record** what you need to check it later. That is the size and the blob's **version ID** or ETag (a version stamp). If you want, add a SHA-256 hash (a fingerprint of the content).
 3. **Send a small ticket.** It has: the blob's container and name (never a key), the version, size, content type and schema version. It also has a correlation ID (to trace the job) and a "claimable until" time.
 4. The consumer (receiver) **checks the reference** before using it: the right storage account, the right container, and the right folder path for this supplier.
 5. The consumer **gets the file with its own identity**. This is a managed identity with read access to that container. It reads exactly the announced version.
@@ -194,7 +194,7 @@ sequenceDiagram
     C->>SB: Complete the ticket
 ```
 
-> 🔗 **Deep dive:** The basic claim check on Service Bus, with a sender example, is already explained in [Messaging · Ch 4 · Azure Service Bus — Big messages: the claim-check pattern](#messaging-service-bus/h-big-messages-the-claim-check-pattern) and [9. Big payloads: the claim check](#messaging-service-bus/h-9-big-payloads-the-claim-check). This chapter covers what that page does not: how long the payload lives, keeping the blob and the message consistent, and the security of the reference.
+> 🔗 **Deep dive:** The basic claim check on Service Bus, with a sender example, is already explained. See [Messaging · Ch 4 · Azure Service Bus — Big messages: the claim-check pattern](#messaging-service-bus/h-big-messages-the-claim-check-pattern) and [9. Big payloads: the claim check](#messaging-service-bus/h-9-big-payloads-the-claim-check). This chapter covers what that page does not. That is how long the payload lives, keeping the blob and the message consistent, and the security of the reference.
 
 #### Three ways to decide when to use the claim check
 
@@ -269,7 +269,7 @@ flowchart TB
 - Sometimes the ticket must be sent **atomically with a database change** (both happen or neither). An example is "upload accepted" in the supplier record. Then use the transactional outbox. Write the blob, then save the record and the outbox row together.
 - Even better, **let the finished blob be the event.** When the supplier finishes the upload, Storage raises `BlobCreated` through Event Grid. The sender never writes to two places. The design below does exactly this.
 
-> 🔗 **Deep dive:** Why two writes cannot be made atomic, and how the outbox fixes it, is explained in [Messaging · Ch 3 · The dual-write trap and the outbox — The insight: make it one write](#messaging-outbox/h-the-insight-make-it-one-write).
+> 🔗 **Deep dive:** Two writes cannot be made atomic, and the outbox fixes this. To learn why and how, see [Messaging · Ch 3 · The dual-write trap and the outbox — The insight: make it one write](#messaging-outbox/h-the-insight-make-it-one-write).
 
 #### The reference is an instruction: secure it
 
@@ -373,7 +373,7 @@ az eventgrid system-topic event-subscription create \
   --deadletter-endpoint "$STORAGE_ACCOUNT_ID/blobServices/default/containers/eventgrid-deadletter"
 ```
 
-> 🔗 **Deep dive:** Event Grid as the service that announces new events is explained in [Services · Ch 6 · Messaging and events — Event Grid: the doorbell](#services-messaging/h-event-grid-the-doorbell). Sending blob events straight to a queue is the lighter option, when you need no check in between. See [System Design · Ch 10 · Blobs, search and data pipelines — Routing blob events to a queue](#sd-data-pipelines/h-routing-blob-events-to-a-queue).
+> 🔗 **Deep dive:** For Event Grid as the service that announces new events, see [Services · Ch 6 · Messaging and events — Event Grid: the doorbell](#services-messaging/h-event-grid-the-doorbell). If you need no check in between, a lighter option is to send blob events straight to a queue. See [System Design · Ch 10 · Blobs, search and data pipelines — Routing blob events to a queue](#sd-data-pipelines/h-routing-blob-events-to-a-queue).
 
 This Function turns a committed blob into a ticket:
 
@@ -438,7 +438,7 @@ public sealed class OnCatalogueBlobCreated(
 
 > **Watch out!** Setting blob index tags needs the tags permission. Not every "data" role includes it. Check in the current docs which built-in role allows reading and writing tags. Give the Function exactly that on the `incoming` container. Event Grid delivers **at least once** (so it may repeat). That is why the message ID is the upload ID: the queue's duplicate detection removes the repeat.
 
-> 🔗 **Deep dive:** How duplicate detection works, and its time window, is explained in [Messaging · Ch 4 · Azure Service Bus — Duplicate detection: a bouncer with a short memory](#messaging-service-bus/h-duplicate-detection-a-bouncer-with-a-short-memory).
+> 🔗 **Deep dive:** For how duplicate detection works, and its time window, see [Messaging · Ch 4 · Azure Service Bus — Duplicate detection: a bouncer with a short memory](#messaging-service-bus/h-duplicate-detection-a-bouncer-with-a-short-memory).
 
 The queue that carries the tickets is now a normal queue. Messages are small, duplicate detection is on, and the blob retention is designed around the message TTL:
 
@@ -615,7 +615,7 @@ This happens when its Event Grid delivery was dead-lettered. So the nightly reco
 
 > **Watch out!** Lifecycle management runs in the background, about once a day, not at the moment a blob qualifies. Check the docs for what happens when rules overlap. If no two rules can match the same blob, as above, you never have this problem.
 
-> 🔗 **Deep dive:** Storage tiers, minimum retention periods and a basic lifecycle rule are explained in [System Design · Ch 10 · Blobs, search and data pipelines — A lifecycle rule](#sd-data-pipelines/h-a-lifecycle-rule).
+> 🔗 **Deep dive:** For storage tiers, minimum retention periods and a basic lifecycle rule, see [System Design · Ch 10 · Blobs, search and data pipelines — A lifecycle rule](#sd-data-pipelines/h-a-lifecycle-rule).
 
 ## Pattern: Asynchronous Request-Reply
 
@@ -733,7 +733,7 @@ It is a very good tool for internal callers and operators. But NexusCommerce doe
 
 So buyers get a thin **facade** (a simple front layer). It is three small functions that translate between the public contract (`202`, status, `303`, result) and the orchestration.
 
-> 🔗 **Deep dive:** Durable Functions orchestrations, activities and replay are explained in [Services · Ch 5 · Idempotency, retries and sagas — Step 7: the checkout saga with Durable Functions](#services-resilience/h-step-7-the-checkout-saga-with-durable-functions). Here we only use it as the engine behind an asynchronous request-reply API.
+> 🔗 **Deep dive:** For Durable Functions orchestrations, activities and replay, see [Services · Ch 5 · Idempotency, retries and sagas — Step 7: the checkout saga with Durable Functions](#services-resilience/h-step-7-the-checkout-saga-with-durable-functions). Here we only use it as the engine behind an asynchronous request-reply API.
 
 ### Pattern boundaries
 
@@ -976,7 +976,7 @@ The gateway protects the status endpoint from too many polls. Each buyer may ask
 </inbound>
 ```
 
-> 🔗 **Deep dive:** `429` responses, `Retry-After` and telling callers they have been limited are explained in [System Design · Ch 8 · Rate limiting and fault tolerance — Telling callers they've been limited](#sd-resilience/h-telling-callers-they-ve-been-limited). A rough estimate of status-check load is in [System Design · Case 2 · Flash-sale checkout — Status checks while waiting](#sd-case-flash-sale/h-status-checks-while-waiting).
+> 🔗 **Deep dive:** For `429` responses, `Retry-After` and telling callers they have been limited, see [System Design · Ch 8 · Rate limiting and fault tolerance — Telling callers they've been limited](#sd-resilience/h-telling-callers-they-ve-been-limited). For a rough estimate of status-check load, see [System Design · Case 2 · Flash-sale checkout — Status checks while waiting](#sd-case-flash-sale/h-status-checks-while-waiting).
 
 **The client side.** Here is a polling loop. It:
 
@@ -1035,7 +1035,7 @@ app.MapGet("/realtime/negotiate", async (ClaimsPrincipal user, WebPubSubServiceC
 
 The service client uses the API's managed identity (`new WebPubSubServiceClient(endpoint, "pricing", new DefaultAzureCredential())`). So there are no connection strings that could leak.
 
-> 🔗 **Deep dive:** Managed and self-hosted WebSockets, and when Web PubSub fits, are compared in [System Design · Case 4 · Chat and presence — Managed vs self-managed WebSockets](#sd-case-chat/h-managed-vs-self-managed-websockets). In the browser, polling at a fixed refetch interval fits well with server-state libraries. See [React · Ch 8 · Server state with TanStack Query](#react-server-state).
+> 🔗 **Deep dive:** For managed and self-hosted WebSockets, and when Web PubSub fits, see [System Design · Case 4 · Chat and presence — Managed vs self-managed WebSockets](#sd-case-chat/h-managed-vs-self-managed-websockets). In the browser, polling at a fixed refetch interval fits well with server-state libraries. See [React · Ch 8 · Server state with TanStack Query](#react-server-state).
 
 Last, the history does not clean itself. A timer function deletes completed, failed and terminated price-list jobs older than 30 days. This matches the lifecycle rule that deletes their workbooks:
 
@@ -1126,7 +1126,7 @@ sequenceDiagram
     Note over SP,BS: The Catalogue API never sees a single byte of the file
 ```
 
-> 🔗 **Deep dive:** A comparison of the SAS types (user delegation, service and account), the basic code to create one and resumable block uploads are already explained in [System Design · Ch 10 · Blobs, search and data pipelines — Part A: big files belong in blob storage, not in your API](#sd-data-pipelines/h-part-a-big-files-belong-in-blob-storage-not-in-your-api), [Issuing a user delegation SAS in C#](#sd-data-pipelines/h-issuing-a-user-delegation-sas-in-c) and [A resumable block upload in C#](#sd-data-pipelines/h-a-resumable-block-upload-in-c). This chapter goes deeper on scope, expiry, leaks and revoking (cancelling access).
+> 🔗 **Deep dive:** Some basics are already explained. These are a comparison of the SAS types (user delegation, service and account), the basic code to create one and resumable block uploads. See [System Design · Ch 10 · Blobs, search and data pipelines — Part A: big files belong in blob storage, not in your API](#sd-data-pipelines/h-part-a-big-files-belong-in-blob-storage-not-in-your-api). Also see [Issuing a user delegation SAS in C#](#sd-data-pipelines/h-issuing-a-user-delegation-sas-in-c) and [A resumable block upload in C#](#sd-data-pipelines/h-a-resumable-block-upload-in-c). This chapter goes deeper on scope, expiry, leaks and revoking (cancelling access).
 
 #### Designing the scope
 
@@ -1177,7 +1177,7 @@ flowchart TB
 - **Revoke all user delegation keys** on the storage account. It is instant and total. Every user delegation SAS on that account stops working, including every honest upload in progress.
 - **Stored access policies** are the old way to revoke service SAS tokens one by one. They **do not apply** to user delegation SAS. Short expiry replaces them.
 
-> **Watch out!** A SAS cannot limit the **size** of an upload or force a **content type**. It cannot tell an honest client from a stolen URL. The backend must check everything after the upload: the real size against the declared size, the content against the expected format, and the malware scan result before anything else touches the file.
+> **Watch out!** A SAS cannot limit the **size** of an upload or force a **content type**. It cannot tell an honest client from a stolen URL. The backend must check everything after the upload. Check the real size against the declared size, and the content against the expected format. Check the malware scan result before anything else touches the file.
 
 ### Pattern boundaries
 
@@ -1504,7 +1504,7 @@ The next Friday, the price list took the same 4 minutes to build. Nobody noticed
 Check this list before large files reach production.
 
 - [ ] No endpoint accepts large request bodies. Uploads go straight to Blob Storage with a valet key, and `MaxRequestBodySize` stays at its default or lower.
-- [ ] Every SAS is a **user delegation SAS** for **one blob**, with the fewest permissions, **HTTPS only**, a short expiry, and a key that lives longer than it. Shared-key access is **disabled** on the account.
+- [ ] Every SAS is a **user delegation SAS** for **one blob**, with the fewest permissions and **HTTPS only**. It has a short expiry, and a key that lives longer than it. Shared-key access is **disabled** on the account.
 - [ ] Signing identities have data roles only for the **containers they sign for**. Uploads and downloads use **separate** identities.
 - [ ] SAS URLs never appear in logs, analytics, claim-check tickets or emails. A revocation runbook exists and the team has practised it.
 - [ ] The backend checks every upload before any processing: size against the declared size, format, upload record, and **malware scan result**.
@@ -1525,9 +1525,9 @@ These stories show forgotten files, long-lived links and too many status calls.
 >
 > Himani found it in a cost review: **38 TB** of CSV files. 90% of them were never read again after the import finished. Some were supplier price files that nobody had a reason to keep.
 >
-> **Fix:** lifecycle rules based on tags (imported, pending, rejected), a nightly reconciliation for blobs with no tag, and a keep-time agreed with Himani (13 months for imported originals, because of price disputes). Each environment also got its own storage account.
+> **Fix:** add lifecycle rules based on tags (imported, pending, rejected) and a nightly reconciliation for blobs with no tag. Agree a keep-time with Himani (13 months for imported originals, because of price disputes). Each environment also got its own storage account.
 
-> **Production war story: the link in the support ticket.** Before the valet keys were made stricter, price-list download links lasted **7 days** "so buyers could come back to them". A buyer's analyst pasted one into a ticket on a public support forum. They asked why the file would not open in their spreadsheet tool. For the rest of the week, anyone reading the thread could see that buyer's contract prices.
+> **Production war story: the link in the support ticket.** Price-list download links once lasted **7 days** "so buyers could come back to them". This was before the valet keys were made stricter. A buyer's analyst pasted one into a ticket on a public support forum. They asked why the file would not open in their spreadsheet tool. For the rest of the week, anyone reading the thread could see that buyer's contract prices.
 >
 > The only fast fix was to revoke every user delegation key on the account. That also broke every supplier upload in progress that afternoon.
 >
@@ -1543,7 +1543,7 @@ These stories show forgotten files, long-lived links and too many status calls.
 
 Practise these interview questions before you read the answers.
 
-1. **What problem does the claim-check pattern solve, and what new problems does it create?** It moves payloads that are too large (or too sensitive) for the broker into Blob Storage and sends a small reference instead. The new problems are these. Two systems must stay consistent (orphans and dangling references). The payload must be kept longer than every copy of the message. The reference must be checked (the confused deputy). No single consumer owns the cleanup. More in the [junior and mid-level bank](#dp-interview-junior).
+1. **What problem does the claim-check pattern solve, and what new problems does it create?** Some payloads are too large (or too sensitive) for the broker. The pattern moves them into Blob Storage and sends a small reference instead. There are new problems. Two systems must stay consistent (orphans and dangling references). The payload must be kept longer than every copy of the message. The reference must be checked (the confused deputy). No single consumer owns the cleanup. More in the [junior and mid-level bank](#dp-interview-junior).
 2. **Design an API for a job that takes 4 minutes.** `POST` returns `202 Accepted` with `Location` and `Retry-After`. The job ID comes from an idempotency key. The status endpoint is a cheap read that checks the owner and returns progress, then `303 See Other` to the result. Failures are `200` with a failed state. Push or webhooks are optional hints. Results expire. Durable Functions can be the engine, behind a facade. See the [senior bank](#dp-interview-senior).
 3. **How do you let users upload 200 MB files without them passing through your API?** Use a valet key. The API checks the user is allowed, chooses the blob name and signs a user delegation SAS for that one blob (create and write, HTTPS, 30 minutes). The client uploads blocks directly. Event Grid tells the backend on commit. The backend checks size, format and malware scan before processing.
 4. **A SAS URL leaked. What can you do?** If it is short, let it expire (the main defence). Move or delete the blob. Remove the signing identity's data role. As a last resort, revoke all user delegation keys on the account, and accept that every current user delegation SAS stops working. Stored access policies do not help with user delegation SAS. The trade-offs are in the [principal bank](#dp-interview-principal).
@@ -1552,13 +1552,13 @@ Practise these interview questions before you read the answers.
 ## Key takeaways
 
 - **Keep the fast paths small.** Messages carry references, HTTP requests carry what you want done, and Storage carries the data.
-- **With a claim check, the responsibility moves with the payload:** the blob needs an owner, a lifetime longer than every copy of the ticket, and cleanup by tag and age.
+- **With a claim check, the responsibility moves with the payload.** The blob needs an owner, a lifetime longer than every copy of the ticket, and cleanup by tag and age.
 - **Write the blob first, then the ticket** (or let the finished blob be the event). Use message IDs that are always the same for the same item, with duplicate detection.
 - **References are instructions:** put no secrets inside, check them against the expected path, and fix the version.
-- **Asynchronous request-reply is a contract:** `202` with `Location` and `Retry-After`, a cheap status endpoint that checks the owner, `303` to the result, failures as states, job creation that is safe to repeat, and expiry.
+- **Asynchronous request-reply is a contract.** Return `202` with `Location` and `Retry-After`. Offer a cheap status endpoint that checks the owner. Return `303` to the result and show failures as states. Make job creation safe to repeat, and add expiry.
 - **Polling is the source of truth.** Push and webhooks are extra hints.
 - **Put a facade in front of Durable Functions' built-in HTTP API** for external callers, and keep activity outputs small with claim checks.
-- **A valet key is one blob, the fewest permissions, a few minutes, HTTPS.** It is signed by a managed identity, and that identity's own roles limit what the SAS can do.
+- **A valet key is one blob, the fewest permissions, a few minutes, HTTPS.** A managed identity signs it. That identity's own roles limit what the SAS can do.
 - **Short expiry is the real way to revoke.** Revoking keys for the whole account is a last resort, and it breaks honest clients too.
 - **Storage enforces access. Your backend still has to check trust:** size, format and malware scanning happen after every upload.
 

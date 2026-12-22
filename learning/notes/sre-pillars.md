@@ -68,7 +68,7 @@ This story goes deeper into PulsePay's 45-minute outage. Watch for the questions
 
 On your fourth day, at 03:15, fifteen people are on video in the incident call (the bridge call). Someone has shared a Grafana screen: forty services, every CPU line green, every memory line green, not one red dot.
 
-In the chat, support has pasted a message from a fashion merchant (a shop) in the middle of a flash sale: "Your checkout is broken and we're losing sales every minute."
+In the chat, support has pasted a message from a fashion merchant (a shop) in the middle of a flash sale. It says: "Your checkout is broken and we're losing sales every minute."
 
 Somebody unmutes and says the sentence this chapter is about: "But everything's green." It is. And for another twelve minutes, nobody on the call can say which of 40 services is failing.
 
@@ -191,7 +191,8 @@ Sayali led the blameless review (a review that does not blame people). She start
 The review found six problems. Four of them are the topic of this chapter:
 
 1. **Every dashboard measured the machines, not the work.** Nothing measured checkout success rate, authorisation time or the acquirer connection pool. The system was failing at its job while the servers had little to do.
-2. **The one dashboard about the work was broken by cardinality.** To give the sales team a chart for each merchant, a developer had added `merchant_id` as a label on the checkout metrics. With about 48,000 active merchants, the number of series grew about seventy times. The queries behind the panel timed out, and it quietly showed "No data". The developer did what they were asked. Nothing warned them that it was dangerous.
+2. **The one dashboard about the work was broken by cardinality.** A developer wanted to give the sales team a chart for each merchant. So the developer added `merchant_id` as a label on the checkout metrics. With about 48,000 active merchants, the number of series grew about seventy times.
+   The queries behind the panel timed out, and it quietly showed "No data". The developer did what they were asked. Nothing warned them that it was dangerous.
 3. **Logs were sentences, not data.** You could only search the text, across 40 services, during an outage.
 4. **There was no way to ask a new question.** "Are authorisation calls waiting before they're sent?" would have solved the outage in two minutes. No signal could answer it, because nobody had thought to ask it before.
 5. Traces broke between services, because three different tracing SDKs were in use (Chapter 2).
@@ -263,8 +264,9 @@ A checkout SLI (a measured share of good checkouts, [Chapter 4](#sre-slos)) woul
 A useful way to see the difference is to sort the questions an on-call engineer may need to answer:
 
 - **Known knowns** are facts you track and understand: the checkout SLO (target) is 99.9%.
-- **Known unknowns** are questions you know you will need to ask, so you prepare the answer in advance: "is the error rate above 1%?", "is the queue length above 10,000?" Monitoring handles these well. You build a dashboard panel and an alert.
-- **Unknown unknowns** are questions you did not know you would need. For example: "are authorisation calls for merchants on the new acquirer route waiting more than 2 seconds for a connection, only on pods that started after 02:44?" Nobody builds a dashboard for that in advance. You can only answer it if every authorisation recorded its wait time, route, merchant, pod and trace ID as data you can split in any way.
+- **Known unknowns** are questions you know you will need to ask, so you prepare the answer in advance. Examples: "is the error rate above 1%?", "is the queue length above 10,000?" Monitoring handles these well. You build a dashboard panel and an alert.
+- **Unknown unknowns** are questions you did not know you would need. For example, on the new acquirer route: "are merchant authorisation calls waiting more than 2 seconds for a connection, only on pods that started after 02:44?"
+  Nobody builds a dashboard for that in advance. You can only answer it if every authorisation recorded its wait time, route, merchant, pod and trace ID. That data must be something you can split in any way.
 
 Systems made of many services mostly fail in the third way. You usually design out the failures you can predict. The ones that reach production are the ones nobody predicted.
 
@@ -289,11 +291,14 @@ quadrantChart
 
 > **Interview tip:** when they ask "monitoring vs observability", do not say "observability is logs, metrics and traces". Those are types of data. You can have all three and still not be observable. Say: "monitoring checks known failure types; observability lets me debug *unknown* failure types from data I already have. That needs connected data with many fields and many different values."
 
-**An everyday comparison:** a doctor's routine check measures blood pressure, weight and cholesterol. Those are known unknowns, each with a prepared chart. A patient with a new, strange symptom needs something else: a full history that the doctor can question freely, from "when did it start?" to "what changed in your routine?" Unknown unknowns need the history, not more charts.
+**An everyday comparison:** a doctor's routine check measures blood pressure, weight and cholesterol. Those are known unknowns, each with a prepared chart.
+A patient with a new, strange symptom needs something else. The doctor needs a full history to question freely, from "when did it start?" to "what changed in your routine?" Unknown unknowns need the history, not more charts.
 
 > **Boundary check:** you can only ask new questions about things you recorded. You can answer an unknown unknown when its *answer* is in fields you already save, even if nobody predicted the *question*. If pool wait time was never recorded, no query can create it. So the habit is "record a lot of detail about every piece of work", not "predict every failure".
 
-> **Mini-challenge:** sort these three questions from the week after the outage into known known, known unknown or unknown unknown. (a) "What's checkout's SLO target?" (b) "Is the checkout error rate above 1% right now?" (c) "Do declines rise only for Apple Pay payments on the EU acquirer route from Android app version 6.2?"
+> **Mini-challenge:** sort these three questions from the week after the outage into known known, known unknown or unknown unknown.
+> (a) "What's checkout's SLO target?" (b) "Is the checkout error rate above 1% right now?"
+> (c) "Do declines rise only for Apple Pay payments on the EU acquirer route from Android app version 6.2?"
 >
 > <details><summary>Answer</summary>
 >
@@ -438,7 +443,7 @@ A **structured log** records the same event as named fields, each with a type:
 
 Now "average pool wait time by pod since 02:44" is a one-line query, and so is "which merchants were affected". The `body` keeps a **message template** with placeholders, not the finished text. So all records of this kind have the same body and can be grouped.
 
-The OpenTelemetry log data model holds timestamps, a **SeverityNumber** (1 to 24, in groups from TRACE to FATAL), the **Body**, **Attributes**, the **TraceId** and **SpanId** (filled in automatically inside an active span), and the **Resource**.
+The OpenTelemetry log data model holds timestamps and a **SeverityNumber** (1 to 24, in groups from TRACE to FATAL). It also holds the **Body**, **Attributes**, the **TraceId** and **SpanId** (filled in automatically inside an active span), and the **Resource**.
 
 You do not need to learn a new "log API". Logs are **stable through the Bridge API**. Your existing library (`ILogger`, Python `logging`, pino) stays the API. An OpenTelemetry handler moves its records into the OTel model and adds the trace context. Nobody wanted a fifth logging API.
 
@@ -476,9 +481,10 @@ They fail in four ways:
 
 - **Building the text yourself breaks the template.** `log.LogInformation($"Declined {merchantId}")` creates a different body for every merchant. So records cannot be grouped, and the merchant is not a field. Pass values as template arguments, or use the `[LoggerMessage]` pattern from the code section.
 - **Stack traces on many lines.** A plain-text error spread over 40 lines becomes 40 records in a simple log sender. Record exceptions as fields (`exception.type`, `exception.stacktrace`) or as span events, so one exception is one record.
-- **Sampling affects logs too.** The Azure Monitor OpenTelemetry Distro for .NET turns on trace-based log sampling by default: log records inside a trace that is not kept are dropped with it. This is usually right for request logs. It is never right for audit records, which must not depend on sampling.
+- **Sampling affects logs too.** The Azure Monitor OpenTelemetry Distro for .NET turns on trace-based log sampling by default. When a trace is not kept, its log records are dropped with it. This is usually right for request logs. It is never right for audit records, which must not depend on sampling.
 
-> 🔗 **Deep dive:** how structured logging with message templates and scopes works in ASP.NET Core is in [Structured logging: logs that machines can query](#services-observability/h-structured-logging-logs-that-machines-can-query) and [Step 3: structured logs with scopes](#services-observability/h-step-3-structured-logs-with-scopes). The code section of this chapter adds the `[LoggerMessage]` pattern and the standard field names.
+> 🔗 **Deep dive:** how does structured logging with message templates and scopes work in ASP.NET Core? See [Structured logging: logs that machines can query](#services-observability/h-structured-logging-logs-that-machines-can-query) and [Step 3: structured logs with scopes](#services-observability/h-step-3-structured-logs-with-scopes).
+> The code section of this chapter adds the `[LoggerMessage]` pattern and the standard field names.
 
 ### Metrics: numbers that are cheap because they forget
 
@@ -658,7 +664,7 @@ A **profiler** looks at the call stack (which functions are running) of a proces
 
 **Continuous profiling** runs a light profiler all the time on all servers. So you can open last Tuesday's flame graph for the pod that was slow last Tuesday. Profiles can measure CPU, real elapsed time (wall-clock), memory allocations or lock waiting.
 
-A wall-clock or lock profile of `payments-svc` during the outage would have shown time building up in the pool wait, but only if that wait blocked threads (see the edge cases below).
+A wall-clock or lock profile of `payments-svc` during the outage would have shown time building up in the pool wait. But this works only if that wait blocked threads (see the edge cases below).
 
 The OpenTelemetry **Profiles** signal is the newest. It entered **public Alpha in March 2026** with an OTLP profiles format. Collector support starts at **v0.148.0**.
 
@@ -676,7 +682,7 @@ The best idea in the design is **correlation**: profile samples can carry the ac
 
 The comparison is not perfect. The supervisor only sees workers on the floor. A CPU profiler only sees threads that are running on a CPU, so it cannot see work that is *waiting*. To see waits you need a wall-clock or lock profile, and even those only see waits that block a thread.
 
-**A worked example: reading the width of a flame graph.** The profiler samples a `fraud-svc` pod 100 times a second (100 Hz) for 60 seconds while scoring is slow: 6,000 samples (illustrative). Suppose a function appears in 2,400 of them.
+**A worked example: reading the width of a flame graph.** The profiler samples a `fraud-svc` pod 100 times a second (100 Hz) for 60 seconds while scoring is slow. That gives 6,000 samples (illustrative). Suppose a function appears in 2,400 of them.
 
 It accounts for about 40% of the sampled time, and its box is 40% of the graph's width. If `RuleEngine.Evaluate` is 40% wide and a regular expression inside it is 35% wide, the regular expression is the cause.
 
@@ -698,7 +704,7 @@ To see why, you need to do the maths for the number of series.
 
 Take two checkout metrics, as `checkout-api` exported them before the change:
 
-- `pulsepay_checkout_requests_total`, a counter, labelled by `route` (12 routes), `status_code` (8 codes seen in practice), `payment_method` (4: card, Apple Pay, Google Pay, pay-by-link) and `region` (2: UK South and West Europe).
+- `pulsepay_checkout_requests_total`, a counter. Its labels are `route` (12 routes), `status_code` (8 codes seen in practice), `payment_method` (4: card, Apple Pay, Google Pay, pay-by-link) and `region` (2: UK South and West Europe).
 - `pulsepay_checkout_duration_seconds`, a histogram, labelled by `route` (12), `status_class` (5: 1xx to 5xx) and `region` (2). The histogram has 14 buckets, so each label set produces 14 bucket series plus `_sum` and `_count`: **16 series per label set**.
 
 Every series is also labelled automatically with the pod that exported it, and `checkout-api` runs on 20 pods.
@@ -773,7 +779,7 @@ The sales team's question ("how is merchant m_81723 doing?") was fair. A **metri
 | Merchant reports for sales | Live metrics | A daily total from the logs, saved in a reporting store |
 | A path from a slow bucket to a merchant | Label on the histogram | An **exemplar** pointing to a trace, whose first span carries the merchant |
 
-You write this quick rule into PulsePay's standard: **a metric label must have a small, known, limited set of values, decided when you design it.** "Small" means tens, not thousands.
+You write this quick rule into PulsePay's standard. **A metric label must have a small, known, limited set of values, decided when you design it.** "Small" means tens, not thousands.
 
 - **Never labels:** user IDs, merchant IDs, order IDs, session IDs, trace IDs, email addresses, full URLs with query strings, raw error messages and timestamps.
 - **Fine as labels:** route templates (`/v1/checkouts/{id}`), status classes, regions, tiers and true/false values.
@@ -879,15 +885,18 @@ A restaurant with empty ovens can still have a 40-minute wait if only one person
 
 Read from top to bottom, that is a diagnosis in under a minute: users are harmed, requests are waiting, one pool is full.
 
-> **Boundary check:** RED suits services that answer requests. For a queue consumer such as `payout-worker`, change the meaning: messages processed per second, failures, and total time from joining the queue to done, plus the age of the oldest message. And USE only covers resources that you know exist.
+> **Boundary check:** RED suits services that answer requests. For a queue consumer such as `payout-worker`, change the meaning.
+> Measure messages processed per second, failures, total time from joining the queue to done, and the age of the oldest message. And USE only covers resources that you know exist.
 
 **Edge cases and exceptions:**
 
 - **Errors that return 200.** A declined card is a successful request and a normal business result. Count declines separately from errors. If not, a wave of fraud looks like an outage, and a real outage hides inside normal decline rates.
 - **Averaging across routes.** A RED panel for the whole service can look healthy while one rarely used route, such as refunds, fails completely. Split RED by route template.
-- **Library pools send metrics too.** Since .NET 8, `HttpClient` sends its own connection metrics. These include open connections and the time requests wait in a queue for a connection (`http.client.request.time_in_queue`; check the current docs for names and for which meters your distro collects). Collecting them would have shown the outage's queue with no custom code.
+- **Library pools send metrics too.** Since .NET 8, `HttpClient` sends its own connection metrics. These include open connections and the time requests wait in a queue for a connection (`http.client.request.time_in_queue`).
+  Check the current docs for names and for which meters your distro collects. Collecting them would have shown the outage's queue with no custom code.
 
-> **Mini-challenge:** RED or USE for each: (a) the `payouts` Service Bus queue, (b) `merchant-api`, (c) SNAT ports on the AKS outbound load balancer, (d) the database connection pool in `checkout-api`?
+> **Mini-challenge:** RED or USE for each:
+> (a) the `payouts` Service Bus queue, (b) `merchant-api`, (c) SNAT ports on the AKS outbound load balancer, (d) the database connection pool in `checkout-api`?
 >
 > <details><summary>Answer</summary>
 >
@@ -1002,7 +1011,8 @@ These are the links that make it work:
 
 Add one more: **marks for deployment and config changes** on every graph. A "02:44 config change" mark alone would have saved most of the time spent finding the cause.
 
-> **Try this yourself:** pick any request in a service you own. Start from its trace ID only. Can you find (1) its span tree, (2) every log line it produced in every service, (3) the metric bucket it fell into, and (4) the deployment version of every service it touched? Time yourself. Every gap you find is a missing link, and every missing link will cost you minutes in the next incident.
+> **Try this yourself:** pick any request in a service you own. Start from its trace ID only. Can you find (1) its span tree and (2) every log line it produced in every service? Can you find (3) the metric bucket it fell into, and (4) the deployment version of every service it touched?
+> Time yourself. Every gap you find is a missing link, and every missing link will cost you minutes in the next incident.
 
 **In plain English:** correlation means every piece of data about one request carries the same reference number. So you can jump from any one of them to all the others.
 
@@ -1057,7 +1067,8 @@ Here you learn which signal to use when, and which habits cause trouble. It also
 - **Monitoring data can hide personal data.** Attributes, bodies, URLs and exception messages are covered by GDPR and PCI DSS rules. Remove it at the source and in the Collector.
 - **Managed back ends have limits** on series, ingestion, query time and dimension values. Check the current docs and alert well before you reach them.
 
-> **How to choose:** detect with metrics (RED, USE, SLO burn), find the place with traces (exemplars, timelines), explain with logs and span events, and improve speed with profiles. Keep metric labels limited and put everything with no limit on spans. If you cannot get from an alert to a log line by trace ID in one minute, fix that before you add any new signal.
+> **How to choose:** detect with metrics (RED, USE, SLO burn). Find the place with traces (exemplars, timelines). Explain with logs and span events, and improve speed with profiles.
+> Keep metric labels limited and put everything with no limit on spans. Can you get from an alert to a log line by trace ID in one minute? If not, fix that before you add any new signal.
 
 ## Templates, formulas and queries
 
@@ -1083,7 +1094,7 @@ Every new metric or label goes through these questions in code review:
 
 1. **How many different values will this label have, today and in two years?** If you cannot write the list, it has no limit. Reject it.
 2. **What is the series formula?** Multiply the values of every label, times the series per label set (histograms: buckets + 2), times the number of pods sending. Write the number in the pull request.
-3. **Does the series count stay inside the service's budget?** PulsePay sets a budget of 50,000 active series per service per region as an internal guide (an illustrative internal number, not a platform limit).
+3. **Does the series count stay inside the service's budget?** PulsePay sets a budget of 50,000 active series per service per region as an internal guide. It is an illustrative internal number, not a platform limit.
 4. **Could this be a span attribute instead?** If the question is "which one?", it is a span attribute. If it is "how many in total?", it is a metric.
 5. **Is the label value controlled by someone outside?** Merchant names, user agents and URLs come from outside. Never use them as labels.
 6. **Is there a smaller substitute?** `merchant_tier` instead of `merchant_id`; `status_class` instead of `status_code` if you have many codes; `http.route` instead of the URL.
@@ -1590,7 +1601,8 @@ These short stories show how monitoring can hide a problem. Read the lesson afte
 >
 > **Lesson:** low CPU with high latency means work is waiting, not working. Look for the full resource, and measure thread-pool queue length as a USE metric.
 
-> **War story:** *The debug line that cost more than the service.* A team added a log line inside a loop over items, to debug a pricing problem, at INFO level, "just for a day". It stayed for three months. Each request processed about 200 items, so one request produced 200 lines. The line became the largest single cost in the team's monitoring bill.
+> **War story:** *The debug line that cost more than the service.* A team added a log line inside a loop over items, to debug a pricing problem. It was at INFO level, "just for a day". It stayed for three months.
+> Each request processed about 200 items, so one request produced 200 lines. The line became the largest single cost in the team's monitoring bill.
 >
 > **Lesson:** never log each item inside a loop. Write one summary per batch, put the detail on the span as an event or attribute, and give every debug change an end date.
 
@@ -1608,7 +1620,7 @@ But in a system of many services, most incidents are unknown unknowns. So monito
 
 **Q2. Why is putting a customer ID on a metric label dangerous, and what do you do instead?**
 
-Every different combination of labels is a separate time series that the back end must index, usually in memory. The series count is the number of different values of each label multiplied together, times the series per label set (buckets plus two for a histogram), times the pods sending.
+Every different combination of labels is a separate time series. The back end must index it, usually in memory. To get the series count, multiply the number of different values of each label together. Then multiply by the series per label set (buckets plus two for a histogram), and by the pods sending.
 
 With 48,000 merchants, a histogram with 1,920 series per pod becomes millions of active series. Ingestion cost rises, limits slow or drop data, and queries time out.
 

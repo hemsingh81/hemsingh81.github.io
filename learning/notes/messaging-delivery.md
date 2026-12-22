@@ -27,7 +27,7 @@ This chapter shows how to live with that. You will learn:
 - how a partition key or a session gives you order, and what it costs;
 - how idempotency and correlation IDs make repeats harmless and every message easy to follow.
 
-> **Related tracks:** [Finance Domain: Ch 2 · Double-entry accounting and immutable ledger architecture](#fin-ledger); [Data Engineering: Ch 1 · ETL vs ELT, batch vs streaming and the medallion architecture](#de-elt-medallion).
+> **Related tracks:** [Finance Domain: Ch 2 · Double-entry accounting and immutable ledger architecture](#fin-ledger). Also [Data Engineering: Ch 1 · ETL vs ELT, batch vs streaming and the medallion architecture](#de-elt-medallion).
 
 These are the three main ideas. Everything in chapters 3 to 11 is built on them.
 
@@ -167,7 +167,7 @@ sequenceDiagram
 
 **The everyday example:** a leaflet pushed through a letter box. Once it drops in, the delivery person moves on. If the dog eats it, nobody will ever know. For a pizza menu that is fine. You would never send a court order that way.
 
-**A proper at-most-once flow at QuickCart.** The product pages send a "price changed for SKU LAP-15" (SKU: product code) hint to every web pod, so they drop the saved old price. Say there are 10,000 hints an hour (illustrative) and pods lose 1 in 10,000 during restarts.
+**A proper at-most-once flow at QuickCart.** The product pages send a "price changed for SKU LAP-15" (SKU: product code) hint to every web pod. Then each pod drops the saved old price. Say there are 10,000 hints an hour (illustrative), and pods lose 1 in 10,000 during restarts.
 
 A lost hint costs one old price for at most 60 seconds, because the saved value expires anyway. The loss is measured, limited and harmless. That is what allows a flow to ack first.
 
@@ -377,7 +377,7 @@ The cancellation waited three seconds. Manoj got his refund, not a parcel.
 | **Per entity** (one business item) | All events for order QC-20488 in sequence | Yes. This is what people mean 95% of the time. |
 | **None** | Independent events (page views, emails) | Yes, and it is the cheapest. Choose it whenever you can. |
 
-> **Aha!** Ordering always reduces parallel work. So the design question is never "do we need ordering?" It is **"what is the smallest unit that needs to be in order?"** Usually it is one order, one account or one device. Make that your key, and pay for ordering only there.
+> **Aha!** Ordering always reduces parallel work. So the design question is never "do we need ordering?" It is **"what is the smallest unit that needs to be in order?"** Usually it is one order, one account or one device. Make that your key. Pay for ordering only there.
 
 **What the choice is worth, in numbers.** Say each order event takes 50 ms to handle (illustrative). One global lane limits you to about 20 events a second, however much you spend on pods. Keys per order across 32 partitions or sessions raise the limit to about 640 a second.
 
@@ -402,7 +402,7 @@ That lane's worker is overloaded while the others do nothing. You see lag on one
 Try these fixes in this order:
 
 1. **Question the requirement.** Most "we need ordering per customer" requests really mean "we need ordering per order". Use `orderId` as the key and the problem goes away. This is the cheapest fix and it is usually possible.
-2. **Combined key with a limited number of parts.** If you truly need ordering per customer, split the large customer across N lanes: key = `customerId:shard`, where `shard = hash(orderId) % 16`, for this customer only. A shard is one part. Order now holds per (customer, shard). This is a weaker promise, so people must agree to it and write it down. Never do it silently.
+2. **Combined key with a limited number of parts.** You may truly need ordering per customer. Then split the large customer across N lanes, for this customer only. Use key = `customerId:shard`, where `shard = hash(orderId) % 16`. A shard is one part. Order now holds per (customer, shard). This is a weaker promise, so people must agree to it and write it down. Never do it silently.
 3. **Separate the large customer.** Give them their own topic and set of consumers. This limits the damage they can cause, but makes routing more complex.
 
 Here are the three fixes as questions to ask in order:
@@ -432,7 +432,7 @@ Its worker needs nearly 13 times the capacity of an average lane. Autoscaling ca
 
 **Edge cases and exceptions:**
 
-- **Marking a customer as "hot".** On the day a customer joins the hot list, their new events get combined keys, while older events are still in the old lane. For a short time the two can pass each other. Make the change at a quiet time, or let the events in progress finish first.
+- **Marking a customer as "hot".** A customer joins the hot list. From that day, their new events get combined keys, but older events are still in the old lane. For a short time the two can pass each other. Make the change at a quiet time, or let the events in progress finish first.
 - **Hot keys you did not expect.** A flash sale can make one SKU or one order ID hot for an hour. Watch the lag of each partition, not only the total lag, so you see uneven load as it starts.
 
 ### A safety net: make consumers tolerant of disorder
@@ -601,7 +601,7 @@ The same problem, three different sets of tools.
 | Removing producer duplicates for free | **Service Bus** duplicate detection or **Kafka** idempotent producer | Both remove retry duplicates at the broker | Neither removes duplicates on the consumer side |
 | Effectively-once from start to end | **Any of them** + idempotent consumer | Correct results depend on the consumer | You write and test the inbox |
 
-> **Mini-challenge:** Tarun says, "We turned on Service Bus duplicate detection with a seven-day window, so we can delete the inbox table." The next month, Ishita is charged twice again. Why?
+> **Mini-challenge:** Tarun says, "We turned on Service Bus duplicate detection with a seven-day window. So we can delete the inbox table." The next month, Ishita is charged twice again. Why?
 >
 > <details><summary>Answer</summary>
 >

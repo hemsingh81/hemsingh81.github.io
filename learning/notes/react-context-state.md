@@ -391,7 +391,7 @@ export function Avatar({ user, showRing }: AvatarProps) {
 
 A consumer cannot say "wake me only when `value.theme` changes". Each context is **all or nothing**. The React team has discussed context selectors for years, but no selector API has been released.
 
-Every serious store library uses the same method: **put a store object that never changes into Context, and watch parts of it with selectors.** The store is always the same object, so the context never tells anyone anything.
+Every serious store library uses the same method: **put a store object that never changes into Context, and watch parts of it with selectors.** The store is always the same object. So the context never tells anyone anything.
 
 Each component subscribes through `useSyncExternalStore` ([Chapter 5](#react-effects)) with a **selector** (a function that picks its part). On every change, each subscriber runs its selector again. It renders again only if the result is different from last time (`Object.is`).
 
@@ -474,7 +474,7 @@ The double call, `create<CounterState>()(...)`, is a special form that lets Type
 
 **Selectors are the whole point.** `useCounter((s) => s.count)` renders again only when `count` changes. `useCounter()` with no selector watches **everything**: the AppContext mistake again.
 
-> **Watch out!** A selector that creates a **new object or array** on every call, like `useStore((s) => ({ a: s.a, b: s.b }))`, never returns an equal value. In v5 that can cause an endless render loop ("Maximum update depth exceeded"). Wrap it in `useShallow` from `zustand/react/shallow`, which compares the top-level values instead.
+> **Watch out!** Some selectors create a **new object or array** on every call, like `useStore((s) => ({ a: s.a, b: s.b }))`. Such a selector never returns an equal value. In v5 that can cause an endless render loop ("Maximum update depth exceeded"). Wrap it in `useShallow` from `zustand/react/shallow`, which compares the top-level values instead.
 
 **Middleware** (add-ons), from `zustand/middleware`:
 - `devtools` connects to the Redux DevTools browser extension. Put it **outermost** so it sees every change.
@@ -704,7 +704,7 @@ flowchart TB
 >
 > Choose RTK over Zustand only when you can name what the structure gives you: shared rules, history or listeners.
 
-> **Mini-challenge:** sort four new PulseBoard needs: (a) the creator's chosen chart colours, saved across devices; (b) whether the "Export" menu is open; (c) the date range, which must stay in a shared link; (d) a live "orders in the last minute" counter pushed every second to many widgets.
+> **Mini-challenge:** sort four new PulseBoard needs. (a) The creator's chosen chart colours, saved across devices. (b) Whether the "Export" menu is open. (c) The date range, which must stay in a shared link. (d) A live "orders in the last minute" counter, pushed every second to many widgets.
 
 <details><summary>Answer</summary>
 
@@ -1365,11 +1365,11 @@ It throws "`<Tabs.Tab>` must be rendered inside `<Tabs.Root>`." during render, a
 
 These stories show what goes wrong when shared state is kept in the wrong place. Each one ends with the fix.
 
-> **Production war story: the store that served the wrong user.** A well-known pattern: a team moves a single-page app to a server rendering framework and keeps its module-level store. On the server, that store is shared by all requests. So one request's signed-in user is still in the store while another request builds a different visitor's HTML. The page briefly shows someone else's name or basket. The fix: a store per request passed with Context, and no user data at module level on a server.
+> **Production war story: the store that served the wrong user.** This is a well-known pattern. A team moves a single-page app to a server rendering framework and keeps its module-level store. On the server, all requests share that store. So one request's signed-in user is still in the store while another request builds a different visitor's HTML. The page briefly shows someone else's name or basket. The fix: a store per request passed with Context, and no user data at module level on a server.
 
 > **Production war story: the white screen after a "harmless" rename.** In month 14, PulseStream renamed a saved Zustand field from `muted` to `mutedStreamIds` without raising `version`. Returning viewers loaded the old shape. `mutedStreamIds.includes` threw on `undefined`. There was no Error Boundary above the player, so they got a blank page. CI (the automatic tests) never saw it. The fix: `version: 2` with a `migrate` that checks data, Error Boundaries around each area, and a Playwright test that fills `localStorage` with every old shape.
 
-> **Production war story: 9,000 actions a minute.** PulseBoard's search box once sent a Redux action on every key press, and a listener saved each one to the server. Text being typed is **local** state: use `useState`, a debounce (wait until typing stops), and one `searchApplied` action. The applied search later moved to the URL ([Chapter 9](#react-routing)).
+> **Production war story: 9,000 actions a minute.** PulseBoard's search box once sent a Redux action on every key press. A listener saved each one to the server. Text being typed is **local** state. Use `useState`, a debounce (wait until typing stops), and one `searchApplied` action. The applied search later moved to the URL ([Chapter 9](#react-routing)).
 
 ## Interview corner
 

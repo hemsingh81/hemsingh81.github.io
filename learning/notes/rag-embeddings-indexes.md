@@ -252,7 +252,7 @@ A **dense** vector, like an embedding, has a value in every dimension: 1,024 num
 A **sparse** vector has one dimension per word in a word list (tens of thousands of dimensions). Almost all of them are zero. Only the words that are present (or relevant) get a weight.
 
 - **BM25** is the classic sparse method. A word's weight grows when it appears more often in the chunk (but each extra time adds less). The weight is smaller when the word is common across all documents (inverse document frequency). It is also adjusted for chunk length. BM25 is not usually stored as a vector. But an inverted index (for each word, a list of the chunks that contain it) is in fact a sparse-vector index. Nothing beats it for exact matches. It is what kept the German answers believable in the incident.
-- **SPLADE** ("SPLADE: Sparse Lexical and Expansion Model for First Stage Ranking", Formal, Piwowarski and Clinchant, arXiv 2107.05720, SIGIR 2021; v2 in arXiv 2109.10086) is a **learned** sparse model. An AI model reads the text and outputs a weight for every word in its list. This includes words that are *not* in the text but are suggested by it ("terminate" may also give weight to "cancellation"). You get much of BM25's exactness and clear results, plus some of a dense model's skill with different wording. It still runs on an inverted index.
+- **SPLADE** is a **learned** sparse model. The paper is "SPLADE: Sparse Lexical and Expansion Model for First Stage Ranking" by Formal, Piwowarski and Clinchant. It is arXiv 2107.05720, SIGIR 2021, with v2 in arXiv 2109.10086. An AI model reads the text and outputs a weight for every word in its list. This includes words that are *not* in the text but are suggested by it. For example, "terminate" may also give weight to "cancellation". You get much of BM25's exactness and clear results, plus some of a dense model's skill with different wording. It still runs on an inverted index.
 
 | Representation | Dimensions | Non-zeros | Strength | Weakness |
 |---|---|---|---|---|
@@ -298,7 +298,7 @@ That is a small copy of the month-5 cut-vector bug. The cut vectors were like a,
 **Rules for DocuMind, and for you:**
 
 - Use **cosine** for Azure OpenAI embeddings in Azure AI Search. The docs recommend it, and it still works if a vector that is not normalised gets in by mistake.
-- Use **dot product** only when you have checked that every vector is length 1 (normalise when you write, and check it in a test), or when a model's documentation says its scores are made for dot product.
+- Use **dot product** only in two cases. One is when you have checked that every vector is length 1 (normalise when you write, and check it in a test). The other is when a model's documentation says its scores are made for dot product.
 - Use **Euclidean** mainly for embeddings that are not text, or for models trained for it. For normalised text embeddings it gives the same order as cosine, so there is no benefit.
 - Always set the measure **when you create the index** and use the same one at query time. In AI Search, the measure is part of the HNSW or exhaustive algorithm settings. To change it, you must rebuild the index.
 - **Know what the score field means.** In Azure AI Search with cosine, `@search.score` is 1 / (1 + cosine distance). Its range is 0.333–1.00. It is not the raw cosine. A score of 0.80 means a cosine distance of 0.25, which is a cosine similarity of 0.75. DocuMind had a "minimum relevance 0.8" limit that someone copied from a cosine-similarity tutorial. It was filtering a different number from the one the author believed.
@@ -339,7 +339,7 @@ The most important information is in the first numbers. Later numbers add detail
 
 `text-embedding-3-small` and `-3-large` are trained this way. That is why the `dimensions` parameter works. Ask `-3-large` for 1,024 dimensions, and you get the first 1,024 numbers, normalised again. They work much better than you would expect from a vector a third of the size.
 
-OpenAI's launch post for the `-3` models reported that `-3-large` cut to 256 dimensions still did better than the full 1,536-dimension `ada-002` on the MTEB benchmark (a standard test). `ada-002` has no `dimensions` parameter and cannot be made shorter in a useful way.
+OpenAI wrote a launch post for the `-3` models. It reported a test with `-3-large` cut to 256 dimensions. That still did better than the full 1,536-dimension `ada-002` on the MTEB benchmark (a standard test). `ada-002` has no `dimensions` parameter and cannot be made shorter in a useful way.
 
 Azure AI Search accepts 1–3,072 dimensions for `-3-large` fields and 1–1,536 for `-3-small`. It can also cut vectors for you. The `truncationDimension` setting on a compression configuration stores a shorter, quantised copy while you keep sending full vectors. This is useful for experiments.
 
@@ -473,7 +473,7 @@ DocuMind kept the defaults: nightly recall@50 against exhaustive search was 0.97
 Facts about running HNSW:
 
 - **It lives in memory.** For HNSW to be fast, the vectors and the graph must be in RAM. Random jumps through a graph on disk are slow. That is why AI Search has a vector-index quota per partition, and why the memory maths below matters.
-- **The graph adds some memory, but not much.** In a typical HNSW layout, the bottom layer stores 2 × `m` neighbour IDs per vector, at 4 bytes each, plus a little for the upper layers. With `m` = 4, that is about 36 bytes per vector, about 1.4 GB at 40 million. With `m` = 10, about 84 bytes, about 3.4 GB (example figures: AI Search does not publish its internal layout).
+- **The graph adds some memory, but not much.** In a typical HNSW layout, the bottom layer stores 2 × `m` neighbour IDs per vector, at 4 bytes each. The upper layers add a little. With `m` = 4, that is about 36 bytes per vector, about 1.4 GB at 40 million. With `m` = 10, about 84 bytes, about 3.4 GB. These are example figures, because AI Search does not publish its internal layout.
 - **Deletes only mark the vector.** A deleted vector is marked as deleted (a "tombstone"). The graph is repaired over time. Many changes lower recall until the clean-up catches up (pgvector does this during `VACUUM`).
 - **Filters make graph search harder.** A strong filter applied first removes many points from the graph. The search can then get stuck. Engines handle this in different ways: searching wider, using exact search for small filtered sets, or repeated scans in pgvector 0.8.0 and later. Test with your real filters, especially tenant filters.
 
@@ -491,7 +491,7 @@ The key point is memory. RAM holds only the compressed vectors. So an index that
 Where you find it on Azure:
 
 - **Cosmos DB for NoSQL**: `diskANN` index type, up to 4,096 dimensions. It needs at least 1,000 vectors (below that, it scans everything). The advice is `quantizedFlat` up to about 50,000 vectors in one query's scope, and `diskANN` above that. `searchListSizeMultiplier` in `VectorDistance` trades recall against RU cost (RU is Cosmos DB's unit of cost).
-- **Azure Database for PostgreSQL**: the **pg_diskann** extension, GA (version 0.6.x), with index parameters `max_neighbors` (default 32) and `l_value_ib` (default 100), query settings `diskann.l_value_is` (default 100) and `diskann.iterative_search`, and product quantisation (preview) for up to 16,000 dimensions.
+- **Azure Database for PostgreSQL**: the **pg_diskann** extension, GA (version 0.6.x). Its index parameters are `max_neighbors` (default 32) and `l_value_ib` (default 100). Its query settings are `diskann.l_value_is` (default 100) and `diskann.iterative_search`. It has product quantisation (preview) for up to 16,000 dimensions.
 - **Azure SQL Database**: `CREATE VECTOR INDEX ... TYPE = 'DiskANN'`. It is GA in Azure SQL Database, SQL Managed Instance (Always-up-to-date policy) and Fabric SQL, and in preview in SQL Server 2025. The latest index version supports all data changes (full DML) and iterative filtering.
 - **Not in Azure AI Search**, which uses only HNSW or exhaustive KNN.
 
@@ -643,7 +643,7 @@ The steps:
    - To get it down to a few days, spread the work across deployments in several regions, and run at night when query traffic is low.
    - Check if batch processing is available for your embedding model and region.
    - Remember the embedding call limits (up to 2,048 inputs per call, about 8K tokens per input).
-4. **Shadow evaluation.** Send a copy of some live queries to v3 (embedded with the *new* model) and compare: how many top-10 results match v2, recall@5 and MRR on the golden set, latency, and errors. Look at the differences by tenant and by language. The German incident shows why.
+4. **Shadow evaluation.** Send a copy of some live queries to v3 (embedded with the *new* model) and compare. Check how many top-10 results match v2, recall@5 and MRR on the golden set, latency, and errors. Look at the differences by tenant and by language. The German incident shows why.
 5. **Switch.** Point the query path at v3 in one single step. Azure AI Search offers **index aliases** (a fixed name that points to an index), so this is one update. At last check they were a preview feature, so check the current docs. The GA-safe choice is a configuration pointer. For example, a key in Azure App Configuration that both the query service and the query-embedding client read together. Then the index and the query model can never disagree.
 6. **Keep v2 for rollback**, read-only. Stop writing to it after a short period, or keep writing to both if a rollback must lose nothing. DocuMind keeps it for two weeks.
 7. **Delete v2** and free its quota.
@@ -665,8 +665,8 @@ Azure has five good places to store vectors. For a beginner overview, see [8. Ve
 - **Algorithms:** HNSW (`m` 4–10, default 4; `efConstruction` 100–1,000, default 400; `efSearch` 100–1,000, default 500) and exhaustive KNN. No DiskANN.
 - **Metrics:** `cosine`, `dotProduct`, `euclidean`, and `hamming` for binary data.
 - **Compression:** scalar (int8) and binary quantisation, rescoring with oversampling (default 4), `truncationDimension` for MRL, `Edm.Half` fields, `stored: false`.
-- **Limits:** up to 4,096 dimensions per vector field; vector-index quota per partition by tier (35 GB on S1, 150 GB on S2, 300 GB on S3 for new services in most regions at the time of writing).
-- **Search features:** BM25, hybrid with RRF (k = 60), the semantic ranker (ranks the top 50 again, scores 0–4), agentic retrieval (GA in REST `2026-10-01`), and built-in access control for each document (GA in `2026-10-01`) using the `x-ms-query-source-authorization` header.
+- **Limits:** up to 4,096 dimensions per vector field. The vector-index quota per partition depends on the tier. It is 35 GB on S1, 150 GB on S2, 300 GB on S3 for new services in most regions at the time of writing.
+- **Search features:** BM25, hybrid with RRF (k = 60), and the semantic ranker (ranks the top 50 again, scores 0–4). Also agentic retrieval (GA in REST `2026-10-01`). Also built-in access control for each document (GA in `2026-10-01`) using the `x-ms-query-source-authorization` header.
 - **Best for:** the main search index of a RAG product, where hybrid search, reranking and security trimming all matter. For DocuMind, that is `contracts-v2` and `support-kb`.
 
 **Azure Cosmos DB for NoSQL**
@@ -681,12 +681,12 @@ Azure has five good places to store vectors. For a beginner overview, see [8. Ve
 
 - **pgvector 0.8.7** on PostgreSQL 13–19 (0.7.4 on 12). HNSW and IVFFlat. The HNSW limit is 2,000 dimensions for `vector`; `halfvec` allows more (4,000 per pgvector's README; check it). `sparsevec` for learned sparse vectors; `bit` with Hamming distance for binary.
 - **Iterative index scans** (from 0.8.0): `hnsw.iterative_scan` = `relaxed_order` or `strict_order` keeps scanning until enough rows pass the `WHERE` clause. This fixes filtered queries that used to return too few rows.
-- **pg_diskann** (GA, 0.6.x on PG 14–19): DiskANN as a PostgreSQL index, with operators for L2, cosine and inner product, and product quantisation (preview) for up to 16,000 dimensions.
-- **Best for:** teams whose data and transactions are already in PostgreSQL, who want vectors joined with normal filters in one SQL statement, at tens of millions of vectors on one server. You still manage connection pooling and index maintenance; see [Index types: the right tool for the question](#db-postgres-scale/h-index-types-the-right-tool-for-the-question) and [Why connections must be pooled on the server](#db-postgres-scale/h-why-connections-must-be-pooled-on-the-server).
+- **pg_diskann** (GA, 0.6.x on PG 14–19): DiskANN as a PostgreSQL index. It has operators for L2, cosine and inner product, and product quantisation (preview) for up to 16,000 dimensions.
+- **Best for:** teams whose data and transactions are already in PostgreSQL. They want vectors joined with normal filters in one SQL statement, at tens of millions of vectors on one server. You still manage connection pooling and index maintenance. See [Index types: the right tool for the question](#db-postgres-scale/h-index-types-the-right-tool-for-the-question) and [Why connections must be pooled on the server](#db-postgres-scale/h-why-connections-must-be-pooled-on-the-server).
 
 **Azure SQL Database**
 
-- **`VECTOR` type:** up to 1,998 dimensions as float32 or 3,996 as float16 (float16 GA in Azure SQL Database, SQL MI and Fabric SQL; preview in SQL Server 2025).
+- **`VECTOR` type:** up to 1,998 dimensions as float32 or 3,996 as float16. float16 is GA in Azure SQL Database, SQL MI and Fabric SQL, and preview in SQL Server 2025.
 - **DiskANN index:** `CREATE VECTOR INDEX ... WITH (METRIC = 'cosine' | 'dot' | 'euclidean', TYPE = 'DiskANN')`, GA in Azure SQL Database. The latest version supports full DML, iterative filtering, automatic choice between ANN and exact search, and built-in quantisation. Query with `SELECT TOP (N) WITH APPROXIMATE ... VECTOR_SEARCH(...)`. You must delete and create older indexes again.
 - **Limits:** at least 100 non-NULL vectors; no partitioning; no `TRUNCATE`; DacPac (a database deployment package) does not deploy vector indexes.
 - **Best for:** vectors over data that already lives in Azure SQL, using the team's T-SQL skills and security model. DocuMind's obligations tracker (deadlines taken from contracts) uses it to find duplicate obligations.
@@ -694,7 +694,7 @@ Azure has five good places to store vectors. For a beginner overview, see [8. Ve
 **Azure Managed Redis**
 
 - **Vector search** through the Search module on the Memory Optimized, Balanced and Compute Optimized tiers. **Not on Flash Optimized**, which has no Search module.
-- **Best for:** small vector sets that are used very often and must be very fast: a semantic cache (saved recent answers, found by meaning), or search within one session. APIM's `llm-semantic-cache` policies need it (or another RediSearch-compatible cache), so choose a tier that is not Flash. You pay for memory, so do not put 40 million chunks there.
+- **Best for:** small vector sets that are used very often and must be very fast. Examples are a semantic cache (saved recent answers, found by meaning), or search within one session. APIM's `llm-semantic-cache` policies need it (or another RediSearch-compatible cache), so choose a tier that is not Flash. You pay for memory, so do not put 40 million chunks there.
 
 ```mermaid
 flowchart TD
@@ -761,7 +761,7 @@ This section says when to tune these things and when the defaults are fine.
 - **The same number of dimensions does not mean they are compatible.** The schema cannot catch a wrong model. Only a model tag and a check on the query side can.
 - **ANN recall is never 100%.** With default settings it is usually in the high 0.9s. But filtered queries, many changes and data drift (slow change) lower it. Keep measuring it against exhaustive search.
 - **HNSW needs RAM.** Index memory is about vectors plus graph, multiplied by replicas. If you go over the quota, indexing fails. Queries do not just get a little slower.
-- **Limits differ by store:** 4,096 dimensions in AI Search and Cosmos DB `quantizedFlat`/`diskANN`; 505 in Cosmos `flat`; 2,000 for pgvector HNSW on `vector`; 1,998 float32 or 3,996 float16 in Azure SQL; 16,000 with pg_diskann product quantisation (preview).
+- **Limits differ by store:** 4,096 dimensions in AI Search and Cosmos DB `quantizedFlat`/`diskANN`; 505 in Cosmos `flat`. Also 2,000 for pgvector HNSW on `vector`. Also 1,998 float32 or 3,996 float16 in Azure SQL, and 16,000 with pg_diskann product quantisation (preview).
 - **Minimum sizes:** Cosmos DB `quantizedFlat` and `diskANN` need 1,000 vectors; Azure SQL's DiskANN needs 100. Below that, you're doing full scans.
 - **Policy changes mean rebuilds.** You cannot edit Cosmos DB vector policies. In AI Search, the measure and dimensions are fixed for each field. In pgvector HNSW, `m` and `ef_construction` are fixed for each index.
 - **Each store has its own scores.** AI Search's cosine score is 1 / (1 + distance). pgvector returns raw distances. Cosmos returns similarity for cosine. Never copy a score limit from one store to another.
@@ -958,7 +958,7 @@ Property names changed in `2024-11-01-preview`, so older samples do not work. Ch
 
 ### 5. C#: embeddings and a rescored query (.NET 10)
 
-This uses the OpenAI .NET library with the Azure v1 endpoint, signed in with a bearer-token policy (shape only — check the current docs for the exact helper names in your SDK version). Then it runs an Azure AI Search query that changes the oversampling.
+This uses the OpenAI .NET library with the Azure v1 endpoint, signed in with a bearer-token policy. It shows the shape only, so check the current docs for the exact helper names in your SDK version. Then it runs an Azure AI Search query that changes the oversampling.
 
 ```csharp
 using System.ClientModel.Primitives;
@@ -1057,7 +1057,7 @@ def switch(to_index: str, model_tag: str, deployment: str, dims: int, golden_rec
 
 The query service keeps this setting in memory for a short time and reloads it when it changes. Every query checks that the embedding deployment it is about to call matches `embeddingModel`. Rollback is the same call with the `previous` value.
 
-If you use AI Search index aliases instead (preview at last check), still keep the model tag next to the alias, so the query side cannot get out of step.
+You may use AI Search index aliases instead (preview at last check). Then still keep the model tag next to the alias, so the query side cannot get out of step.
 
 ### 7. PostgreSQL: pgvector HNSW, iterative scans and pg_diskann
 
@@ -1264,7 +1264,7 @@ First, I measure what quality I really need. Then, in order:
 4. Remove the returnable copy of vectors (`stored: false`).
 5. Only then add partitions.
 
-If RAM is still the limit, and I do not need AI Search's hybrid and reranking features, I can use a DiskANN-based store (Cosmos DB, pg_diskann or Azure SQL). It keeps compressed vectors in RAM and full ones on SSD.
+Suppose RAM is still the limit, and I do not need AI Search's hybrid and reranking features. Then I can use a DiskANN-based store (Cosmos DB, pg_diskann or Azure SQL). It keeps compressed vectors in RAM and full ones on SSD.
 
 **Q5. AI Search, Cosmos DB, pgvector, Azure SQL or Redis for a RAG product?**
 

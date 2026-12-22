@@ -37,11 +37,12 @@ The column names are different too (`TimeGenerated` vs `timestamp`, `OperationId
 By the end you will be able to:
 
 - Write the 33 queries in the [query library](#sre-kql/h-the-query-library), from a first count of failures to anomaly (unusual behaviour) detection and "what changed".
-- Avoid the five traps that make KQL give wrong answers: sampling without `ItemCount`, the default `join` kind, time bins that are not complete, averages instead of percentiles, and outer spans that hide inner ones.
+- Avoid the five traps that make KQL give wrong answers. They are sampling without `ItemCount` and the default `join` kind. Also time bins that are not complete, averages instead of percentiles, and outer spans that hide inner ones.
 - Connect the requests, dependencies, traces and exceptions of one checkout by **`OperationId`** (the W3C trace ID). Find the slowest *leaf* dependency per operation (the slowest call that makes no further calls).
 - Build PulsePay's two dashboards. The **exec board** (for leaders), in Azure Workbooks, answers "can merchants take money?". The **on-call board**, in Azure Managed Grafana (`amg-pulsepay`), answers "what do I do next?"
 
-> 🔗 **Deep dive:** the Services track covers the basics of correlation IDs and a first set of war-room (live incident) queries: [Step 7: KQL queries for the war room](#services-observability/h-step-7-kql-queries-for-the-war-room) and [Correlation ID, trace ID, span ID, request ID](#services-observability/h-correlation-id-trace-id-span-id-request-id-untangling-the-words). This chapter assumes you have read those, and goes much deeper. [Chapter 6](#sre-azure-monitor) explains how the telemetry gets *into* the workspace and what it costs. [Chapter 3](#sre-async-tracing) explains how traces cross queues.
+> 🔗 **Deep dive:** the Services track covers the basics of correlation IDs and a first set of war-room (live incident) queries. See [Step 7: KQL queries for the war room](#services-observability/h-step-7-kql-queries-for-the-war-room) and [Correlation ID, trace ID, span ID, request ID](#services-observability/h-correlation-id-trace-id-span-id-request-id-untangling-the-words).
+> This chapter assumes you have read those, and goes much deeper. [Chapter 6](#sre-azure-monitor) explains how the telemetry gets *into* the workspace and what it costs. [Chapter 3](#sre-async-tracing) explains how traces cross queues.
 
 ## Words you need
 
@@ -101,7 +102,8 @@ Anjali opens the on-call board in Grafana. She sees checkout success at 81% and 
 
 The team ran these steps, query by query. Every query is in the [query library](#sre-kql/h-the-query-library) with an explanation.
 
-1. **03:05, how bad, and where?** A first count of failures by service ([Query 1](#sre-kql/h-the-query-library)) and a `top-nested` breakdown ([Query 12](#sre-kql/h-the-query-library)) show that `checkout-api` returns `504` and `502` on `POST /checkout/pay`. `payments-svc` is healthy. `fraud-svc` has no failed *requests*, but its p99 has jumped from 190 ms to over 2,000 ms.
+1. **03:05, how bad, and where?** Run a first count of failures by service ([Query 1](#sre-kql/h-the-query-library)) and a `top-nested` breakdown ([Query 12](#sre-kql/h-the-query-library)). They show that `checkout-api` returns `504` and `502` on `POST /checkout/pay`.
+   `payments-svc` is healthy. `fraud-svc` has no failed *requests*, but its p99 has jumped from 190 ms to over 2,000 ms.
 2. **03:08, which dependency?** The query for the slowest dependency per operation ([Query 23](#sre-kql/h-the-query-library)) gives a clear answer. In 93% of slow checkouts, the slowest call is `checkout-api` → `fraud-svc`, and it reaches `checkout-api`'s 2-second timeout.
 3. **03:10, the outer call hides the inner one.** The outer HTTP call to `fraud-svc` *contains* everything that `fraud-svc` does. The leaf-dependency query ([Query 24](#sre-kql/h-the-query-library)) shows where the time really goes: `fraud-svc` → Cosmos DB, with **`429`** (too many requests) result codes and more and more retries.
 4. **03:12, what changed?** The "what changed" query ([Query 26](#sre-kql/h-the-query-library)) compares failures before and after 02:58 and finds the pattern: `AppVersion == "2.14.0"` on `fraud-svc`, `MerchantTier == "enterprise"`. The deployments query ([Query 28](#sre-kql/h-the-query-library)) shows that `fraud-svc` 2.14.0 was released at 23:30.
@@ -133,7 +135,8 @@ The outage used about a fifth of the month's checkout error budget (illustrative
 
 The Monday review is short and blameless (it does not blame any person). The fraud-team engineer did exactly what the canary runbook asked. The problem was the canary itself.
 
-Its traffic level and mix of merchants could not cause throttling (refusing requests) across partitions. The fixes go into the task list of [Chapter 9](#sre-postmortems-chaos): canary checks that include load, a review of the Cosmos DB partition key (the [Databases track covers hot partitions](#db-cosmos-partitioning/h-8-kql-name-the-hot-key)), and a rule loader that uses the cache first, with a short TTL (time to live).
+Its traffic level and mix of merchants could not cause throttling (refusing requests) across partitions. The fixes go into the task list of [Chapter 9](#sre-postmortems-chaos).
+They are canary checks that include load and a review of the Cosmos DB partition key (the [Databases track covers hot partitions](#db-cosmos-partitioning/h-8-kql-name-the-hot-key)). Also a rule loader that uses the cache first, with a short TTL (time to live).
 
 The review also raises two complaints. They shape the second half of this chapter.
 
@@ -503,7 +506,7 @@ There are five traps. PulsePay hit all of them in the practice sessions of month
 
 Some joins are between two big tables on a key with very many different values, such as `OperationId`. The `hint.strategy=shuffle` hint can spread this work across servers. Try it when a correct join is slow; do not add it everywhere.
 
-> **Watch out!** `lookup` is not a cheaper `join` for everything. It is made for a big fact table (events) on the left and a **small** dimension table (reference data, such as service owners or merchant tiers) on the right. Its default kind is `leftouter`. Use it for that and nothing else.
+> **Watch out!** `lookup` is not a cheaper `join` for everything. It is made for a big fact table (events) on the left and a **small** dimension table on the right. That is reference data, such as service owners or merchant tiers. Its default kind is `leftouter`. Use it for that and nothing else.
 
 **In plain English:** a join pairs rows from two tables that share a key. The kind of join decides what happens to rows without a partner, and to keys with many partners. With the wrong kind, KQL gives you a wrong number that looks right.
 
@@ -607,7 +610,7 @@ End the series at `bin(now(), 1h)`, and the 03:00 bin is left out until it is co
 
 - **Time zones.** `TimeGenerated` is in UTC. PulsePay's daily peak moves by an hour in UTC when the UK clocks change. This can look unusual for a few days after each change.
 - **Series that are mostly zero.** For a service that fails three times a week, the residual is zeros with a few ones. Every failure looks unusual. Group into bigger time periods, or skip such series.
-- **One-time events in the learning period.** The month-5 sale stays in the baseline for the next two weeks and can hide a smaller spike at the same hour. Remove known events, or raise the threshold for those days.
+- **One-time events in the learning period.** The month-5 sale stays in the baseline for the next two weeks. It can hide a smaller spike at the same hour. Remove known events, or raise the threshold for those days.
 
 > **Mini-challenge:** you run Query 19 at 14:05 with `to now()` instead of `to bin(now(), grain)`. What will the last point of the chart show, and why?
 >
@@ -675,7 +678,7 @@ Good doctors do not order every test at once. Where the comparison fails: a doct
 
 **Edge cases and exceptions:**
 
-- **Nothing changed.** If deployments and the Activity log are empty, the change is traffic (Saturday's sale), a dependency (month 6's acquirer) or time (a certificate or a quota). Check traffic volume by merchant before anything else.
+- **Nothing changed.** Deployments and the Activity log may be empty. Then the change is traffic (Saturday's sale), a dependency (month 6's acquirer) or time (a certificate or a quota). Check traffic volume by merchant before anything else.
 - **Two causes at once.** The failure tree shows two big branches. Split the work: one theory per person, each with a time limit, as [Chapter 8](#sre-incident-command/h-the-four-roles) describes.
 - **The telemetry itself is broken.** If `AppRequests` stops arriving, the funnel shows "no failures". Check how fresh the data is (`max(TimeGenerated)`) before you trust a quiet screen.
 
@@ -704,12 +707,14 @@ Here you learn when KQL is the right tool, when it isn't, and what its limits ar
 
 ### When NOT to use it
 
-- **Not for frequent alerts on simple numbers.** A log search alert that runs a KQL query every minute over `AppRequests` costs more and fires later than a metric alert or a Prometheus rule. For "p99 over 800 ms for 5 minutes", use metrics ([Chapter 5](#sre-burn-rate) shows both). Use KQL alerts when you need a join, a parse or a business detail.
+- **Not for frequent alerts on simple numbers.** A log search alert can run a KQL query every minute over `AppRequests`. It costs more and fires later than a metric alert or a Prometheus rule.
+  For "p99 over 800 ms for 5 minutes", use metrics ([Chapter 5](#sre-burn-rate) shows both). Use KQL alerts when you need a join, a parse or a business detail.
 - **Not as a reason for 100% sampling.** "We need every row or the queries are wrong" is false once you use `sum(ItemCount)`. Keeping everything so that KQL feels complete is how the large trace bill of week 3 happened ([Chapter 2](#sre-otel)).
 - **Not instead of structured telemetry** (data stored in named fields). Forensics built on `parse` over free text break silently when a log format changes. Put fields in `Properties`. Keep `parse` for services that you have not fixed yet.
 - **Not for dashboards that only look impressive.** A wall of 40 KQL tiles that nobody reads costs query time at every refresh. If a tile cannot change a decision, delete it. The exec board in this chapter has six tiles.
-- **Not to prove 99.999%.** You cannot honestly measure five nines from sampled telemetry over 30 days, and PulsePay does not need it (Sharad's sales team learned that in [Chapter 4](#sre-slos)). KQL will print `99.9993` with no problem; that does not make it true.
-- **Not on Basic or Auxiliary tables for live work.** The cheaper table plans charge for each query and support fewer query features (check the current docs for which operators work). Moving a table to **Auxiliary / Lake stops its alerts**; this is how PulsePay lost an alert in month 4 ([Chapter 6](#sre-azure-monitor)). The four App tables stay on the **Analytics** plan.
+- **Not to prove 99.999%.** You cannot honestly measure five nines from sampled telemetry over 30 days. PulsePay does not need it (Sharad's sales team learned that in [Chapter 4](#sre-slos)). KQL will print `99.9993` with no problem; that does not make it true.
+- **Not on Basic or Auxiliary tables for live work.** The cheaper table plans charge for each query and support fewer query features (check the current docs for which operators work).
+  Moving a table to **Auxiliary / Lake stops its alerts**. This is how PulsePay lost an alert in month 4 ([Chapter 6](#sre-azure-monitor)). The four App tables stay on the **Analytics** plan.
 
 ### Hard boundaries and costs
 
@@ -1010,7 +1015,7 @@ AppExceptions
 
 **What it does.** `Details` holds the chain of exceptions, each with a parsed stack (the list of code calls). Two `mv-expand` steps open the chain, then the frames (entries). Filtering on a low `level` keeps the frames closest to the point where the error was thrown.
 
-The inner property names (`parsedStack`, `method`, `level`) are **shape only — check the current docs** and one real row before you depend on them, because they depend on the SDK and language.
+The inner property names (`parsedStack`, `method`, `level`) are **shape only — check the current docs**. Also check one real row before you depend on them, because they depend on the SDK and language.
 
 **What it showed.** `merchant_rules.load_rules`, the new function in 2.14.0.
 
@@ -1207,7 +1212,8 @@ union
 >
 > <details><summary>Answer</summary>
 >
-> Build an array of labelled values per row and expand it: `base | extend Dims = pack_array(strcat("version ", AppVersion), strcat("tier ", Tier), strcat("instance ", AppRoleInstance)) | mv-expand Dimension = Dims to typeof(string) | summarize Total = sum(ItemCount), Slow = sumif(ItemCount, DurationMs > 800) by Dimension`.
+> Build an array of labelled values per row and expand it:
+> `base | extend Dims = pack_array(strcat("version ", AppVersion), strcat("tier ", Tier), strcat("instance ", AppRoleInstance)) | mv-expand Dimension = Dims to typeof(string) | summarize Total = sum(ItemCount), Slow = sumif(ItemCount, DurationMs > 800) by Dimension`.
 >
 > Each request now appears three times, once per dimension, so the totals per dimension are still correct. The query is shorter and has one place to change the limit. The cost is that `mv-expand` makes three times more rows. So it is only worth it after the base set is filtered and small, which is exactly what `materialize()` gave you.
 >
@@ -1817,7 +1823,9 @@ if (throttledPct > 1.0)
 
 These short stories show how a query or an alert can mislead you. Read each lesson before you trust a result.
 
-> **War story:** *The join that halved the outage.* During a review, an engineer counted failed calls to the card acquirer with `AppDependencies | join (AppRequests | where Success == false) on OperationId`, and reported 400 failures. The real number was more than 9,000. The default `innerunique` kind kept one dependency per operation. The review almost decided the acquirer was not involved. **Lesson:** write the join kind every time. Check any joined count against a simple count of one side.
+> **War story:** *The join that halved the outage.* During a review, an engineer counted failed calls to the card acquirer. The query was `AppDependencies | join (AppRequests | where Success == false) on OperationId`. The engineer reported 400 failures. The real number was more than 9,000.
+> The default `innerunique` kind kept one dependency per operation. The review almost decided the acquirer was not involved.
+> **Lesson:** write the join kind every time. Check any joined count against a simple count of one side.
 
 > **War story:** *The anomaly that was Tuesday.* A team put `series_decompose_anomalies` into an alert with seven days of 5-minute data and the default threshold. It fired every Tuesday at 09:00, when a large merchant sent its weekly batch of payment links. Seven days held only one weekly cycle, so the model could not learn it. **Lesson:** give anomaly detection at least two or three full repeating cycles. Raise the threshold for alerts. Keep anomalies on tickets, not pages, until they have shown they are reliable.
 

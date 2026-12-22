@@ -856,7 +856,7 @@ Systems with global strong consistency still pay agreement delay on writes.
 
 **Follow-up:** *Explain this trade-off to a product manager in one sentence.*
 
-**Answer:** "We can make every screen fully up to date everywhere at once, but every tap would be clearly slower; or we can make it fast and let a like count be a second behind, and pay the slow but exact price only when someone buys limited stock."
+**Answer:** "We can make every screen fully up to date everywhere at once, but every tap would be clearly slower. Or we can make it fast and let a like count be a second behind. Then we pay the slow but exact price only when someone buys limited stock."
 
 **Follow-up:** *When is bounded staleness better than session or strong?*
 
@@ -936,7 +936,7 @@ Then it only ever gets a rate it can handle. Bots are rejected per user, and the
 
 **Full answer:**
 
-**Why Redis:** it keeps data in memory, runs one command at a time per shard (so scripts are atomic), answers in under a millisecond, and uses TTLs to clean up.
+**Why Redis:** it keeps data in memory and runs one command at a time per shard (so scripts are atomic). It answers in under a millisecond, and uses TTLs to clean up.
 
 **A token bucket in one atomic script:**
 
@@ -1463,7 +1463,7 @@ sequenceDiagram
 2. The API checks the user, quota and type. It creates an upload record (`Pending`). It gives a **user delegation SAS** (signed with Entra ID sign-in details, not account keys) for **one blob path**, with **create/write only**, that expires soon.
 3. The client splits the file into blocks (say 8 MB). It uploads them at the same time with **Put Block**, and retries each failed block by itself.
 4. The client finishes with **Put Block List**. Before that, the blob does not exist. Unfinished blocks are deleted automatically after a while.
-5. **Event Grid** sends `BlobCreated`. The pipeline checks size and type, scans for malware (Defender for Storage can scan uploads), converts the video (FFmpeg on Container Apps jobs or Batch, because Azure Media Services was retired) and marks the record `Ready`.
+5. **Event Grid** sends `BlobCreated`. The pipeline checks size and type and scans for malware (Defender for Storage can scan uploads). It converts the video and marks the record `Ready`. It uses FFmpeg on Container Apps jobs or Batch, because Azure Media Services was retired.
 6. Users get the processed files through **Front Door**, never the raw upload.
 
 **What great candidates add:**
@@ -1600,7 +1600,7 @@ Choose by how fresh the answer must be. Usually you use both.
 | Azure | Data Factory, Databricks jobs, Fabric pipelines | Event Hubs + Stream Analytics, Databricks Structured Streaming, Fabric Real-Time Intelligence |
 
 **Main streaming ideas:**
-- **Windows** (time groups): tumbling (fixed, no overlap: views per minute), hopping (overlap: views in the last 5 minutes, updated every minute), sliding, and session (a burst of activity by one user).
+- **Windows** (time groups): tumbling (fixed, no overlap: views per minute) and hopping (overlap: views in the last 5 minutes, updated every minute). Also sliding, and session (a burst of activity by one user).
 - **Event time and processing time:** a phone with no signal in a tunnel sends events late. Group by when the event happened, not when it arrived.
 - **Watermarks:** "we believe all events up to 12:04 have arrived". This decides when a window can close.
 - **State and checkpoints:** counts in progress are saved at checkpoints, so a restart does not lose them or count them twice.
@@ -1754,6 +1754,11 @@ Replay them if they are safe and still useful, or review them with the business 
 - Daniel Abadi, "Consistency Tradeoffs in Modern Distributed Database System Design" (PACELC, 2012).
 - Marc Brooker, "Exponential Backoff and Jitter" (AWS Architecture Blog); Google, *Site Reliability Engineering*, chapters on handling overload and cascading failures.
 - RFC 9562 (UUID versions including UUIDv7).
-- Microsoft Learn: Cosmos DB partitioning, hierarchical partition keys and consistency levels; Azure SQL read scale-out and failover groups; Azure Managed Redis; Blob Storage leases, user delegation SAS and block blobs; Event Grid blob events; Defender for Storage malware scanning; Azure AI Search partitions, replicas and analyzers; Event Hubs Capture; Azure Stream Analytics windowing; .NET resilience (`Microsoft.Extensions.Http.Resilience`) and `HybridCache`.
+- Microsoft Learn:
+  Cosmos DB partitioning, hierarchical partition keys and consistency levels; Azure SQL read scale-out and failover groups;
+  Azure Managed Redis; Blob Storage leases, user delegation SAS and block blobs;
+  Event Grid blob events; Defender for Storage malware scanning;
+  Azure AI Search partitions, replicas and analyzers; Event Hubs Capture; Azure Stream Analytics windowing;
+  .NET resilience (`Microsoft.Extensions.Http.Resilience`) and `HybridCache`.
 
 **Next:** [Interview bank · Tier 3, staff and principal](#sd-interview-tier3) (Q41–Q58).

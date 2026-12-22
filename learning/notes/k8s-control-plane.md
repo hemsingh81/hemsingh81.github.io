@@ -93,7 +93,7 @@ Then the job starts to look up the email domain of every customer whose order ne
 
 Its cache and connection count grow. Its memory use goes above its own small request. At the same time, the nodes' free memory falls below the kubelet's eviction threshold (the point where it must remove pods).
 
-The kubelet must evict (remove) something. Its ranking rule surprised everyone that night: **pods using more memory than they requested go first; priority only orders pods within that group.** The batch pods are within their large requests.
+The kubelet must evict (remove) something. Its ranking rule surprised everyone that night. **Pods using more memory than they requested go first; priority only orders pods within that group.** The batch pods are within their large requests.
 
 CoreDNS has the highest priority class in the cluster, but it is over its small request. At 01:41 the kubelet evicts both CoreDNS pods.
 
@@ -901,7 +901,7 @@ Microsoft advises at least three nodes for production system pools, spread acros
 
 **Edge cases and exceptions:**
 
-- **Your own DaemonSets (one pod on every node) skip the system pool.** A log collector without a `CriticalAddonsOnly` toleration won't run on system nodes, so their logs are missing. Add the toleration to DaemonSets that must run everywhere.
+- **Your own DaemonSets (one pod on every node) skip the system pool.** A log collector without a `CriticalAddonsOnly` toleration won't run on system nodes. So their logs are missing. Add the toleration to DaemonSets that must run everywhere.
 - **The last system pool is protected.** AKS refuses to delete it or change it to user mode. To resize it, add a new system pool, move the add-ons, then remove the old one.
 
 ### Taints, tolerations and node affinity
@@ -954,7 +954,7 @@ Where this comparison fails: a `NoExecute` taint is a door guard who also remove
 >
 > <details><summary>Answer</summary>
 >
-> The message is something like `0/14 nodes are available: 3 node(s) had untolerated taint {CriticalAddonsOnly: true}, 8 node(s) didn't match Pod's node affinity/selector, 3 node(s) had untolerated taint {kubernetes.azure.com/scalesetpriority: spot}`. The batch pool is a spot pool, so its pods also need the spot toleration, exactly as `order-reconcile` has.
+> The message is something like `0/14 nodes are available: 3 node(s) had untolerated taint {CriticalAddonsOnly: true}, 8 node(s) didn't match Pod's node affinity/selector, 3 node(s) had untolerated taint {kubernetes.azure.com/scalesetpriority: spot}`. The batch pool is a spot pool. So its pods also need the spot toleration, exactly as `order-reconcile` has.
 >
 > </details>
 
@@ -1095,7 +1095,7 @@ Here you learn which features are worth using, and which add work for little gai
 ### When NOT to use it
 
 - **Don't create too many pools.** Every pool has its own surge capacity, its own upgrade, its own minimum size and its own unused space. Three to five pools is usual. One pool per team is an anti-pattern (a bad habit). Use namespaces, quotas and policy to separate teams.
-- **Don't use node affinity when a topology spread or a request would do the job.** Fixing a service to named nodes stops the scheduler from helping and breaks during upgrades.
+- **Don't use node affinity when a topology spread or a request would do the job.** When you fix a service to named nodes, the scheduler cannot help. It also breaks during upgrades.
 - **Don't treat Premium and LTS as your upgrade plan.** LTS is for workloads that really can't move (an approved vendor part, a freeze ordered by a regulator). It is not for teams that have not practised upgrading.
 - **Don't choose AKS Automatic if you need something it doesn't do yet**: Windows nodes or IPv6 under NAP, or networking and pool layouts it doesn't allow. Check the current limits before you decide.
 - **Don't write controllers that poll.** If you build an operator, use informers and watches, set sensible resync periods (full re-check times), and write status rarely.

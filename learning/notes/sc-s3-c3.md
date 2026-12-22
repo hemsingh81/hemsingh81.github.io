@@ -449,7 +449,7 @@ primary · CPU 100%   load 61   connections in use 300 of 300 via adda/sangam
 > - **It made things worse.** More threads meant more competition, longer waits, more 5 s timeouts, more instant retries, a longer queue, and so more pods. It was a loop that fed the overload it was meant to remove.
 > - **It starved the innocent.** Every new worker thread waited in the same pool as web requests. The more workers there were, the fewer connections the website got.
 > - **The rule:** scale on the thing that is limited (database CPU, pool wait time, delay in the next system). Set a maximum. Let the queue grow when the next system is full. A growing queue is information. A growing group of workers is more load.
-> - **When scaling on backlog is right:** when the workers' own CPU is the limit and the next system has spare power, such as image resizing, or video conversion with its own storage.
+> - **When scaling on backlog is right:** when the workers' own CPU is the limit and the next system has spare power. Examples are image resizing, or video conversion with its own storage.
 
 ### Red herring: the Redis hot key
 
@@ -582,8 +582,8 @@ stateDiagram-v2
 > **Reasoning and trade-offs:**
 > - **Pull makes every read ask many lists.** The average user follows 195 accounts. With pull for everyone, each of 28,000 feed reads per second asks up to 195 author lists for new posts and combines them. That is up to 5.5M list reads per second, to save 69,000 timeline writes per second. It moves the cost to the side that happens 7.5 times more often.
 > - **Hybrid puts each cost where it is small.** Most authors have few active followers, so pushing their posts is cheap. Most users follow only a few Sitaras, so pulling those lists at read time is cheap. The comedian's post costs one write. Her followers' feeds cost about six extra list reads.
-> - **The price is a second code path:** combining at read time, a sorting job, two thresholds (hysteresis), and a feed that is a bit harder to understand.
-> - **When pull-only is right:** products where each write is read only a few times (a log that is rarely read), followings are very small, or fresh data at read time matters more than read speed.
+> - **The price is a second code path:** combining at read time, a sorting job and two thresholds (hysteresis). The feed is also a bit harder to understand.
+> - **When pull-only is right:** products where each write is read only a few times (a log that is rarely read). Also when followings are very small, or fresh data at read time matters more than read speed.
 
 > **War story:** Twitter hit the same problem in 2013. According to a public talk, half of tweets reached a million followers in about 3.5 s, but the slowest 1% (p99) could take five minutes. Replies sometimes appeared before the tweets they answered. Twitter had started to merge very large accounts at read time. With fan-out on write, the slowest cases grow with follower count. The fix is to move the unusual accounts to the read path.
 

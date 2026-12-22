@@ -101,7 +101,9 @@ Ira draws three boxes on the whiteboard: India, Europe, US. "Every region serves
 
 That is this chapter.
 
-> **Production war story:** the region failing did not cause the 22-minute outage by itself. Regions do fail. The outage came from three decisions made in calm times: a standby that was mostly cold, a database failover policy that nobody had practised, and data that was never designed for two writers. **You design DR (disaster recovery) in calm times and test it in calm times, or you do not have it.**
+> **Production war story:** the region failing did not cause the 22-minute outage by itself. Regions do fail. The outage came from three decisions made in calm times. They were a standby that was mostly cold, a database failover policy that nobody had practised, and data that was never designed for two writers.
+
+> **You design DR (disaster recovery) in calm times and test it in calm times, or you do not have it.**
 
 ## The core mechanism in plain English
 
@@ -436,7 +438,7 @@ flowchart TB
 **Edge cases and exceptions:**
 
 - **Reading your own write from a replica.** Kunal posts in India. His next read is served by Europe's copy, which is a few hundred milliseconds behind. His post is not there. For a short time after a user writes, send their reads to their home region. Or use session tokens that say "at least this version".
-- **Changing home is a migration.** To move a user from India to the EU home, you copy the data, switch the writer and clean up, while following residency rules. Do it as a planned job. Never do it on the spot just because they travelled.
+- **Changing home is a migration.** To move a user from India to the EU home, you copy the data, switch the writer and clean up. Follow residency rules while you do it. Do it as a planned job. Never do it on the spot just because they travelled.
 
 > **Mini-challenge:** Kunal in Pune starts a DM conversation with a fan in Berlin. Each user's profile has a home region. Which region should own the **conversation**, and what does the Berlin fan notice?
 
@@ -473,7 +475,7 @@ Keep **both** versions, and let code (or a person) decide. "Join the two carts" 
 
 #### Strategy 3: CRDTs (conflict-free replicated data types)
 
-A CRDT is a data structure built so that **any two copies can always be merged, in any order, any number of times, and they all end up the same**. The regions do not need to talk first, and no update is lost. Maths guarantees that the copies converge (become equal).
+A CRDT is a data structure with one special property. **Any two copies can always be merged, in any order, any number of times, and they all end up the same**. The regions do not need to talk first, and no update is lost. Maths guarantees that the copies converge (become equal).
 
 The trick: do not store only "the answer". Store **enough information to build the answer again from any mix of updates**.
 
@@ -582,7 +584,7 @@ Rule: if every number in X is ≥ the matching number in Y, then X **descends fr
 
 ### Data residency and sovereignty
 
-Some data **must not leave a geography** (a country or area). EU personal data under GDPR (the EU privacy law, with rules on transfers), Indian personal data under India's DPDP Act, and contracts with large customers can all limit where data is kept.
+Some data **must not leave a geography** (a country or area). Several things can limit where data is kept. These are EU personal data under GDPR (the EU privacy law, with rules on transfers), Indian personal data under India's DPDP Act, and contracts with large customers.
 
 Ask your legal team. The rules change, and they depend on the data and the contract.
 
@@ -620,7 +622,7 @@ How to avoid it:
 | **Automatic detection, human decision** ("big red button") | People compare data loss with downtime | Slower: someone must be awake, reachable and allowed to decide | Database writer failover, anything with a risk of data loss |
 | **Fully manual** | Total control | Slow, easy to make mistakes under stress | Rare, complex failovers across many systems |
 
-PulseStream's rule after the incident: **routing fails over automatically. Data with a risk of loss fails over when a person decides, within a time limit agreed in advance.** The rule says: "If the primary is unreachable for 5 minutes and Azure confirms a regional incident, the on-call incident commander (the person in charge) forces failover. No need to ask Ira."
+PulseStream's rule after the incident: **routing fails over automatically. Data with a risk of loss fails over when a person decides, within a time limit agreed in advance.** The rule says: "Say the primary is unreachable for 5 minutes and Azure confirms a regional incident. Then the on-call incident commander (the person in charge) forces failover. No need to ask Ira."
 
 **Failback** is usually harder than failover:
 - The old primary has data that the new primary does not have (the last writes that were not copied). The new primary has everything written since.
@@ -1211,7 +1213,9 @@ This story shows why a health check must test what users really need.
 
 > **Production war story: the health check that lied.** In a drill, PulseStream turned off the West Europe database. Front Door kept sending users to West Europe for 40 minutes, because `/healthz` returned 200: the web server was fine. Users got errors on every write. The fix: `/healthz/ready` tests a cheap read **and** write through the real services behind it, with a short timeout. Also, each region checks its own services, so one shared global service cannot mark every region unhealthy at once.
 
-> **Production war story: the "last" sneakers sold twice.** Before the inventory redesign, a test with two active regions sold **the final pair** of a Drop in both India and Europe within 30 ms. Each region reduced its own copy of `stock = 1` to 0 and sent it to the other. LWW picked one value: `0`. The database looked fine. Two customers had confirmation emails for one pair of shoes. The fix: Drop inventory has a **single writer**, or is split into **a share for each region** (India gets 4,000 pairs, Europe 3,500, US 2,500, adjusted from one central place). See [Case study 2](#sd-case-flash-sale).
+> **Production war story: the "last" sneakers sold twice.** This was before the inventory redesign. A test with two active regions sold **the final pair** of a Drop in both India and Europe within 30 ms. Each region reduced its own copy of `stock = 1` to 0 and sent it to the other. LWW picked one value: `0`.
+
+> The database looked fine. Two customers had confirmation emails for one pair of shoes. The fix: Drop inventory has a **single writer**, or is split into **a share for each region**. India gets 4,000 pairs, Europe 3,500, US 2,500, adjusted from one central place. See [Case study 2](#sd-case-flash-sale).
 
 > **Production war story: a well-known public one.** In February 2017, a large cloud provider's file storage service in one large region went down for several hours. A command meant to remove a few servers removed far more than planned. Many sites that used only that region broke. Famously, this included the provider's own status page. The lessons apply to everyone: **do not let critical paths depend on one region**. Make sure your status page does not depend on the thing it reports on. Put safety limits on tools that can remove servers.
 
@@ -1220,13 +1224,15 @@ This story shows why a health check must test what users really need.
 These are common questions about regions and recovery. Answer aloud first, then compare.
 
 **Q: Active-active means zero data loss. True?**
-False. Active-active means **no standby to wake up**, so RTO is low. Data loss depends on replication. Async replication between active regions still loses the writes not yet copied when a region dies. Zero RPO needs synchronous replication (slow between regions), or a design where losing the last writes does no harm (data that is safe to repeat or can be calculated again).
+False. Active-active means **no standby to wake up**, so RTO is low. Data loss depends on replication. Async replication between active regions still loses the writes not yet copied when a region dies.
+
+Zero RPO needs synchronous replication (slow between regions). Or it needs a design where losing the last writes does no harm (data that is safe to repeat or can be calculated again).
 
 **Q: How would you keep a like counter correct when two regions accept likes at the same time?**
 Do not store one number with last-write-wins. Use a **CRDT counter**: a PN-Counter with a slot per region, merged by taking the max of each slot. Or use a store that does this for you (Azure Managed Redis active geo-replication for counters). From time to time, add up the total into your permanent record.
 
 **Q: What's split brain and how do you prevent it?**
-Two regions both believe they are the primary writer. Prevent it with **one source of truth** for who is primary, **fencing** the old primary before you promote the new one, and a **witness or quorum** in a third location for automatic decisions.
+Two regions both believe they are the primary writer. Prevent it with **one source of truth** for who is primary. Also **fence** the old primary before you promote the new one. Use a **witness or quorum** in a third location for automatic decisions.
 
 **Q: Traffic Manager or Front Door for failover?**
 Front Door for HTTP(S): it fails over for each request at the edge, without waiting for clients' DNS caches. Traffic Manager for protocols that are not HTTP, or as a backup DNS layer. Also say the trade-off: Front Door is in the data path, so your plan must cover losing it too.

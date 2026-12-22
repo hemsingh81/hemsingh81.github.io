@@ -520,7 +520,7 @@ stateDiagram-v2
   Erased --> [*]
 ```
 
-> **Watch out!** "Erased" means deleted from all of these: the index, the semantic cache, the chat memory, any summary graph built from it, and the test set if a copy was put there. DocuMind's first delete request found copies in four places. Only one of them had a way to delete. [Chapter 10](#rag-memory-security) has the full list.
+> **Watch out!** "Erased" means deleted from all of these: the index, the semantic cache and the chat memory. It also means any summary graph built from it, and the test set if a copy was put there. DocuMind's first delete request found copies in four places. Only one of them had a way to delete. [Chapter 10](#rag-memory-security) has the full list.
 
 ### Where the money went
 
@@ -649,7 +649,7 @@ Azure AI Search's semantic ranker reranks the top 50 by design.
 
 Some topics live in other parts of this site. These tables tell you where to go.
 
-This track has one main rule: **explain the RAG system once, here, and link to the basics and related topics where they already are.** When a chapter needs something that another track teaches, it repeats it in one or two sentences and links to the exact section, like this:
+This track has one main rule: **explain the RAG system once, here, and link to the basics and related topics where they already are.** A chapter may need something that another track teaches. Then it repeats it in one or two sentences and links to the exact section, like this:
 
 > 🔗 **Deep dive:** How does Entra send a user's groups inside the token (sign-in proof)? What happens when a user is in too many groups to fit? See [Security Ch 3 · Group overage and token bloat](#sec-entra-authz/h-group-overage-and-token-bloat). [Chapter 10](#rag-memory-security) uses it to find the group IDs for the access filter.
 

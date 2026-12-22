@@ -191,7 +191,7 @@ The service was over its SLO for about 43 minutes in total. This was the worst p
 
 > **Aha!** Starvation is a *waiting* problem. A starving .NET service has low CPU, normal memory and healthy dependencies, and it is still slow. If you look at CPU first, you see the one graph that says everything is fine. [Chapter 2](#net-async-memory) teaches the counters, the dump commands and the fix. The first outage in the Observability track teaches the same lesson from the monitoring side: [Observability Ch 1 · What the review found](#sre-pillars/h-what-the-review-found).
 
-> 🔗 **Deep dive:** The Solution Architect encyclopedia explains how to take a dump (a memory snapshot) of a hung .NET process and read it: [Q401 · Sync-over-async starves the checkout thread pool](#sa-m09/h-q401-sync-over-async-starves-the-checkout-thread-pool) and [Q977 · dumpasync and the 100-second reservations hang](#sa-m20/h-q977-dumpasync-and-the-100-second-reservations-hang).
+> 🔗 **Deep dive:** The Solution Architect encyclopedia explains how to take a dump (a memory snapshot) of a hung .NET process and read it. See [Q401 · Sync-over-async starves the checkout thread pool](#sa-m09/h-q401-sync-over-async-starves-the-checkout-thread-pool) and [Q977 · dumpasync and the 100-second reservations hang](#sa-m20/h-q977-dumpasync-and-the-100-second-reservations-hang).
 
 ### Tuesday afternoon: Prachi
 
@@ -214,7 +214,7 @@ She does. By January, Prachi owns the analyzer rules that show a build warning f
 Wednesday does not wait for you to finish with Tuesday.
 
 - **10:05, a retailer sees another retailer's branding.** For a few minutes, one retailer's tracking page shows another retailer's logo and return address. Harshad Vyas, the security engineer, treats it as a data incident. The cause is a lifetime bug: a singleton cache (one shared copy) in `retailer-config-api` kept hold of a scoped `DbContext` (a per-request database object). See [Chapter 3](#net-aspnetcore).
-- **11:30, 120 queries for one page.** Sumedha profiles (measures) one tracking-page request and counts **120 SQL queries**: one for the parcel, one for each scan event, and one for each event's depot. Another endpoint loads five collections with `Include`. It returns 40,000 rows to build a 30-line response. See [Chapter 4](#net-efcore).
+- **11:30, 120 queries for one page.** Sumedha profiles (measures) one tracking-page request and counts **120 SQL queries**. There is one for the parcel, one for each scan event, and one for each event's depot. Another endpoint loads five collections with `Include`. It returns 40,000 rows to build a 30-line response. See [Chapter 4](#net-efcore).
 - **16:40, the emergency fix that nobody approved.** The fix for the morning's branding leak reaches production through an old **classic release pipeline**. That pipeline still has rights to production and no approval step. It works, and that is the scary part. See [Chapter 9](#net-azure-devops).
 
 ### Thursday: three days to run it locally
@@ -704,13 +704,14 @@ Code in this track targets .NET 10 and C# 14 unless a chapter says something els
 
 Some ideas are taught elsewhere on this site. These tables show where, and what this track adds.
 
-This track has one rule above all others: **teach .NET once, here, and link to the general ideas where they are taught.** When a chapter touches something that another track already teaches, it does three things:
+This track has one rule above all others: **teach .NET once, here, and link to the general ideas where they are taught.** Sometimes a chapter touches something that another track already teaches. Then it does three things:
 
 1. It repeats the idea in one or two sentences.
 2. It teaches the .NET and Azure SDK details that only this track covers.
 3. It adds a note box with a link to the exact section, like this:
 
-> 🔗 **Deep dive:** To learn what a managed identity is and how it gets a token without a secret, see [Security Ch 4 · What a managed identity really is](#sec-managed-identity/h-what-a-managed-identity-really-is). [Chapter 6](#net-azure-sdk-identity) covers what your .NET code does with one.
+> 🔗 **Deep dive:** To learn what a managed identity is and how it gets a token without a secret, see [Security Ch 4 · What a managed identity really is](#sec-managed-identity/h-what-a-managed-identity-really-is).
+> [Chapter 6](#net-azure-sdk-identity) covers what your .NET code does with one.
 
 This shows which tracks support which parts of this one:
 

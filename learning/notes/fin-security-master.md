@@ -304,7 +304,7 @@ The same bond priced at **104.00** has a YTM of about **5.08%**, below its coupo
 
 **The everyday example:** YTM is the "total yearly rate" on a car loan advert. The main rate (the coupon) is one number. Fees and discounts paid at the start change what you really earn or pay each year. YTM folds the starting price into one yearly rate, so you can compare two bonds fairly.
 
-> **Boundary check:** YTM is true only if three things happen: you keep the bond to maturity, every payment arrives on time, and you can invest each coupon again at the same yield. If any one fails, your real return is different. For callable bonds, professionals quote **yield to worst**: the lowest yield across every date the issuer could repay. Check which yield your vendor sends before you show it.
+> **Boundary check:** YTM is true only if three things happen. You keep the bond to maturity, every payment arrives on time, and you can invest each coupon again at the same yield. If any one fails, your real return is different. For callable bonds, professionals quote **yield to worst**. This is the lowest yield across every date the issuer could repay. Check which yield your vendor sends before you show it.
 
 > **Mini-challenge:** Kaveri Power is quoted at **101.25**. Without calculating, is its YTM above or below 6.00%? And what does a customer see if the app shows the current yield instead?
 
@@ -577,7 +577,7 @@ flowchart TB
 
 #### The golden record
 
-ApexWealth's new security master has one most important rule: **every security gets an internal ID that never changes and is never used again.** Call it `SecurityId`, a surrogate key (a made-up ID with no meaning) such as `SEC-000418`. Every outside identifier, including the ticker, goes in a **cross-reference table** (lookup table) with a valid period.
+ApexWealth's new security master has one most important rule: **every security gets an internal ID that never changes and is never used again.** Call it `SecurityId`, a surrogate key such as `SEC-000418`. (A surrogate key is a made-up ID with no meaning.) Every outside identifier, including the ticker, goes in a **cross-reference table** (lookup table) with a valid period.
 
 **In plain English:** the golden record is ApexWealth's own single answer to "what is this security?". It is built from several suppliers' answers, with a note of who said what.
 
@@ -724,7 +724,7 @@ gantt
 - **A correction to a correction.** Each one adds another row. "As known at" queries still work, because they take the latest row recorded at or before the chosen moment.
 - **Whose clock is system time?** Use the database's commit (save) time, or one trusted clock. Do not use each writer's own clock. Otherwise two writers can record events in an impossible order.
 
-> **Mini-challenge:** on day 20 of month 2, an auditor asks: "On day 5 of month 2, which coupon did your system hold for Kaveri Power?" Which query answers this, and what is the answer?
+> **Mini-challenge:** on day 20 of month 2, an auditor asks a question. "On day 5 of month 2, which coupon did your system hold for Kaveri Power?" Which query answers this, and what is the answer?
 
 <details><summary>Answer</summary>
 
@@ -965,8 +965,8 @@ Always take the dates from the exchange's or issuer's notice, and check the curr
 
 **Edge cases and exceptions:**
 
-- **Ex-date after the pay date.** For large distributions, people who buy before the ex-date may be owed the new shares through a **due bill** (an IOU for shares). For a short time the position has the right but not the shares. Model that state clearly.
-- **Failed settlements across the record date.** A buy the day before the ex-date gives the buyer the right, even if settlement fails and the seller is still on the register on the record date. The dividend then moves between them as a **market claim**. So the right follows the trade, not only the register.
+- **Ex-date after the pay date.** This can happen for large distributions. People who buy before the ex-date may be owed the new shares through a **due bill** (an IOU for shares). For a short time the position has the right but not the shares. Model that state clearly.
+- **Failed settlements across the record date.** A buy the day before the ex-date gives the buyer the right. This is true even if settlement fails and the seller is still on the register on the record date. The dividend then moves between them as a **market claim**. So the right follows the trade, not only the register.
 - **Cancelled after announcement.** An issuer can withdraw an event weeks after announcing it. Anything you tested with a dry run must be undone cleanly. That is why the dry run writes to a separate shadow copy.
 
 ```mermaid
@@ -1306,7 +1306,7 @@ public static class BitemporalQuery
 }
 ```
 
-With the Kaveri Power rows, `AsOf(history, month1Date, endOfMonth1)` returns the 6.25% row (used by the month 1 valuation). `Current(history, month1Date)` returns 6.00% (used by the corrected report). In Azure SQL the same query is an index seek (a fast lookup) on `(SecurityId, ValidFrom)`, with a `RecordedAt <= @knownAt` filter and `TOP (1) … ORDER BY RecordedAt DESC`. How writers avoid clashing is in [Concurrency](#db-concurrency).
+With the Kaveri Power rows, `AsOf(history, month1Date, endOfMonth1)` returns the 6.25% row (used by the month 1 valuation). `Current(history, month1Date)` returns 6.00% (used by the corrected report). In Azure SQL the same query is an index seek (a fast lookup) on `(SecurityId, ValidFrom)`. It has a `RecordedAt <= @knownAt` filter and `TOP (1) … ORDER BY RecordedAt DESC`. How writers avoid clashing is in [Concurrency](#db-concurrency).
 
 Identifier lookup never accepts a ticker on its own:
 
@@ -1619,4 +1619,4 @@ The event stays in **Break**. It is urgent, because we hold the security and the
 - SEBI FAQ on mutual fund cut-off timings and AMFI's note on applicable NAV from 1 February 2021; reports of the SEBI (Mutual Funds) Regulations, 2026.
 - SIX ISO 4217 List One: currency minor units.
 - Microsoft Learn: temporal tables in Azure SQL Database; Azure Service Bus message sessions and duplicate detection; Azure Managed Redis; Azure Event Hubs.
-- CFA Institute curriculum material on fixed income valuation, in general terms; standard fixed-income handbooks on yield, day counts and accrued interest; Harris, *Trading and Exchanges*, for market structure.
+- CFA Institute curriculum material on fixed income valuation, in general terms. Standard fixed-income handbooks on yield, day counts and accrued interest. Harris, *Trading and Exchanges*, for market structure.

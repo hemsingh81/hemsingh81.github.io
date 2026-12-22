@@ -164,7 +164,7 @@ FROM omni.silver.orders TIMESTAMP AS OF '…quarter close…';
 - The script turned off Delta's retention safety check and ran `VACUUM … RETAIN 24 HOURS`.
 - Every nightly `MERGE` had replaced the files it touched. So the quarter close files were deleted in the first clean-up.
 
-The script did what it was asked to do: cut storage. Nothing in the platform said that keeping old versions of this table mattered for an audit. Nothing stopped a script from turning the safety check off. (Even with the 7-day default, a 24-day-old version of a table rewritten every night would have been gone.) The team rebuilds the number from bronze over three days, and the auditor accepts it with a written finding (a recorded problem).
+The script did what it was asked to do: cut storage. Nothing in the platform said that keeping old versions of this table mattered for an audit. Nothing stopped a script from turning the safety check off. (The table is rewritten every night. Even with the 7-day default, a 24-day-old version would have been gone.) The team rebuilds the number from bronze over three days. The auditor accepts it with a written finding (a recorded problem).
 
 ### Week 4: Saturday's lost sales
 
@@ -438,7 +438,7 @@ Two settings change how often these happen:
 
 ### ACID on ADLS Gen2: what the storage gives and what Delta adds
 
-**In plain English:** ACID is the set of promises a database makes: all or nothing, rules always hold, people do not see each other's half-done work, and saved means kept. A lake table gets these promises from two parts working together: the storage account and the Delta log.
+**In plain English:** ACID is the set of promises a database makes. All or nothing, rules always hold, people do not see each other's half-done work, and saved means kept. A lake table gets these promises from two parts working together: the storage account and the Delta log.
 
 Each letter of ACID comes from a different place:
 
@@ -521,7 +521,7 @@ So what do you do about audits? Three rules:
 
 Kalpana picks the clone for audit, and 14 days of undo for silver.
 
-> **Limit check:** time travel answers "what did the table say at version 418?". It does not answer "who changed row 17, and why?". `DESCRIBE HISTORY` records actions, not the old and new values of each row. If you need an audit record for each row, keep one on purpose: a change data feed (a list of row changes), or SCD Type 2 history (old versions of rows) in the table itself.
+> **Limit check:** time travel answers "what did the table say at version 418?". It does not answer "who changed row 17, and why?". `DESCRIBE HISTORY` records actions, not the old and new values of each row. You may need an audit record for each row. Then keep one on purpose. Use a change data feed (a list of row changes), or SCD Type 2 history (old versions of rows) in the table itself.
 
 **Edge cases and exceptions:**
 
@@ -950,11 +950,11 @@ Each micro-batch must be planned, scheduled and committed. This sets a minimum d
 - **Databricks:** GA since **2026-03-19**, on DBR 16.4 and above (18.1 advised). The syntax is `.trigger(realTime="5 minutes")`. The time there is the **checkpoint interval**, not a delay target. Databricks documents delays as low as about 5 ms.
 - Sources and sinks are **Kafka-like**: Kafka, Event Hubs through its Kafka connector, and (only as sources) Kinesis and Amazon MSK. **Delta is neither a source nor a sink.** `foreach` works; `foreachBatch` does not. The output mode must be `update`.
 - It is **not supported in serverless notebooks or jobs**. It is supported in Lakeflow pipelines on classic and serverless compute through pipeline settings. Lakeflow pipelines also have their own real-time mode, with a new `update_flow` decorator, in Public Preview since 2026-05-27.
-- **Open-source Spark** has it too: stateless queries (no memory between events) from 4.1, a PySpark trigger from 4.2, and stateful steps (totals, removing duplicates, `transformWithState`) from 4.3 at about 100 ms. The OSS Kafka sink is at-least-once.
+- **Open-source Spark** has it too. Stateless queries (no memory between events) come from 4.1, and a PySpark trigger from 4.2. Stateful steps (totals, removing duplicates, `transformWithState`) come from 4.3 at about 100 ms. The OSS Kafka sink is at-least-once.
 
 So real-time mode is a **Kafka-to-Kafka** (or Kafka-to-service) tool. At OmniRetail it runs one pipeline: till events come in from **Azure Event Hubs**, and low-stock signals go out to another event hub that the online shop reads. Everything that is stored in Delta stays on micro-batches.
 
-> **Watch out!** Real-time mode does not make your sink exactly-once. With an at-least-once Kafka sink, the online shop must treat "stock is zero for SKU X at store Y" as setting a state that is safe to repeat, not as subtracting one.
+> **Watch out!** Real-time mode does not make your sink exactly-once. Take an at-least-once Kafka sink. The online shop gets "stock is zero for SKU X at store Y". It must treat this as setting a state that is safe to repeat, not as subtracting one.
 
 ### Auto Loader: files in, exactly once
 
@@ -1048,7 +1048,7 @@ New in 2026:
 
 Back to week 5. Access control on storage answers "who can read this folder?". It never answers "who can read customer email addresses?", because storage does not know what a table or a column is.
 
-**In plain English:** Unity Catalog is the one place that knows every table, who owns it, who may read which columns and rows, and where its data comes from and goes. Engines ask it for access. They do not hold keys to the storage.
+**In plain English:** Unity Catalog is the one place that knows every table and who owns it. It knows who may read which columns and rows. It knows where its data comes from and goes. Engines ask it for access. They do not hold keys to the storage.
 
 **The everyday example:** **Unity Catalog** is a hotel front desk.
 
@@ -1153,7 +1153,7 @@ Kalpana's third question became one SQL query over `column_lineage`, shown in th
 >
 > For OmniRetail this means: Unity Catalog lineage for everything Databricks touches, the OneLake catalog for Fabric items, and OpenLineage events (an open lineage format) for the rest. [Chapter 8](#de-quality-governance) builds this.
 
-> 🔗 **Deep dive:** why lineage and classification matter to the business, and how they fit into the way teams work, is in [Classification and lineage: labels and the family tree](#ea-data-ai/h-classification-and-lineage-labels-and-the-family-tree) in the Enterprise Architecture track.
+> 🔗 **Deep dive:** Why do lineage and classification matter to the business, and how do they fit into the way teams work? See [Classification and lineage: labels and the family tree](#ea-data-ai/h-classification-and-lineage-labels-and-the-family-tree) in the Enterprise Architecture track.
 
 #### Catalog commits: transactions across tables
 
@@ -1197,7 +1197,7 @@ flowchart LR
 
 The facts:
 
-- Three modes: **Databricks-to-Databricks** (no tokens; also shares notebooks, volumes, models and agent skills), **Databricks-to-Open** (bearer token, a secret string, or OIDC federation, a trusted login; readable from Spark, pandas or Power BI), and servers you run yourself.
+- There are three modes. **Databricks-to-Databricks** needs no tokens and also shares notebooks, volumes, models and agent skills. **Databricks-to-Open** uses a bearer token (a secret string) or OIDC federation (a trusted login). It is readable from Spark, pandas or Power BI. The third mode is servers you run yourself.
 - You can share: Delta and managed Iceberg tables, views, materialized views, streaming tables, volumes, models and notebooks. **You cannot share tables with row filters or column masks.** So OmniRetail shares one limited view for each supplier.
 - Old open-recipient tokens issued before 2026-02-25 **expire on 2027-02-25**. Replace them now.
 
@@ -1245,13 +1245,13 @@ This section shows when Delta and streaming are the right choice, and what limit
 | ABAC | Rules on views are now checked for the session user; several features still Beta. |
 | Lineage system tables | Last 395 days only; nothing across renames or for RDDs. |
 
-> **Mini-challenge:** a product manager asks for the gold `fact_sales` table to be updated "in real time" with real-time mode, so the senior managers' dashboard is never more than a second old. What do you tell her?
+> **Mini-challenge:** a product manager asks for the gold `fact_sales` table to be updated "in real time" with real-time mode. She wants the senior managers' dashboard never to be more than a second old. What do you tell her?
 >
 > <details><summary>Answer</summary>
 >
 > Real-time mode cannot write to Delta. Its sources and sinks are Kafka-like, and Delta is neither. So `fact_sales` stays on micro-batches.
 >
-> Then ask what decision needs data that is only seconds old. If the honest answer is "none, but it would be nice", a `processingTime` stream of about a minute, or an hourly `availableNow` job, serves the dashboard for much less money.
+> Then ask what decision needs data that is only seconds old. The honest answer may be "none, but it would be nice". Then a `processingTime` stream of about a minute, or an hourly `availableNow` job, serves the dashboard for much less money.
 >
 > </details>
 
@@ -1344,7 +1344,7 @@ resource ucBlobRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 }
 ```
 
-> 🔗 **Deep dive:** the private endpoints and DNS (name lookup) that this lake needs are in [Three ways to make PaaS private, and why they're not the same thing](#az-private-endpoints-dns/h-three-ways-to-make-paas-private-and-why-they-re-not-the-same-thing).
+> 🔗 **Deep dive:** This lake needs private endpoints and DNS (name lookup). See [Three ways to make PaaS private, and why they're not the same thing](#az-private-endpoints-dns/h-three-ways-to-make-paas-private-and-why-they-re-not-the-same-thing).
 
 ### 2. From Parquet folder to a managed, clustered Delta table
 
@@ -1654,7 +1654,7 @@ Both succeed. One wins the next version number. The other finds no overlap with 
 
 </details>
 
-3. **What happens if** you run `VACUUM … RETAIN 24 HOURS` after turning off the retention check, then try to read a version from three days ago that the nightly MERGE has since rewritten?
+3. **What happens if** you turn off the retention check and run `VACUUM … RETAIN 24 HOURS`? Then you try to read a version from three days ago that the nightly MERGE has since rewritten.
 
 <details><summary>Answer</summary>
 

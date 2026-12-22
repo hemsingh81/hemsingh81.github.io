@@ -107,7 +107,7 @@ Keep the [cheat sheet](#de-cheatsheet) open while you practise. For the story be
 
 **Short answer:** In **ETL** (extract, transform, load), a separate engine changes the data *before* it reaches the target. So only the cleaned result arrives. In **ELT** (extract, load, transform), you first store the data **raw** in cheap storage.
 
-Then you transform it **inside** the target platform with SQL or Spark. ELT became the normal choice for three reasons: cloud storage is cheap, compute can grow and shrink separately from storage, and the raw copy lets you **run any transformation again without going back to the source**.
+Then you transform it **inside** the target platform with SQL or Spark. ELT became the normal choice for three reasons. Cloud storage is cheap. Compute can grow and shrink separately from storage. And the raw copy lets you **run any transformation again without going back to the source**.
 
 ETL is still useful when data must be cleaned or masked before it is allowed to arrive, or when the target is small and cannot do heavy work.
 
@@ -304,7 +304,7 @@ flowchart LR
   G --> AI["Azure AI Search<br/>chatbot index"]
 ```
 
-At OmniRetail, each layer has a fixed place: the ADLS Gen2 account `stomnilakeprod` with containers `bronze`, `silver` and `gold`, and the Unity Catalog catalog `omni` with schemas of the same names.
+At OmniRetail, each layer has a fixed place. In the ADLS Gen2 account `stomnilakeprod`, there are containers `bronze`, `silver` and `gold`. In the Unity Catalog catalog `omni`, there are schemas of the same names.
 
 | Layer | What goes in | Rules OmniRetail enforces | Who reads it |
 |---|---|---|---|
@@ -466,9 +466,9 @@ It is not a judgement on the person who built what the business needed then.
 - inserts the new ones (`WHEN NOT MATCHED`),
 - can delete target rows that the source no longer has (`WHEN NOT MATCHED BY SOURCE`).
 
-In Delta Lake it is a transaction. It finds the files with matching rows, writes new versions of them (or marks rows with deletion vectors), adds new files for inserts, and commits everything as one log entry.
+In Delta Lake it is a transaction. It finds the files with matching rows and writes new versions of them (or marks rows with deletion vectors). It adds new files for inserts. Then it commits everything as one log entry.
 
-The production problems are a source with **repeated keys**, a **full scan of the target** because no files can be skipped, and a careless `NOT MATCHED BY SOURCE DELETE` with a source that holds **only changes**.
+There are three production problems. One is a source with **repeated keys**. One is a **full scan of the target** because no files can be skipped. The third is a careless `NOT MATCHED BY SOURCE DELETE` with a source that holds **only changes**.
 
 **Full answer:**
 
@@ -563,7 +563,7 @@ But the real fix is a code review rule: use `NOT MATCHED BY SOURCE` only with a 
 **Short answer:** Slowly changing dimensions (SCD) describe what a dimension does when a value changes.
 
 - **Type 1, "overwrite"**: replace the old value and keep no history.
-- **Type 2, "add new row"**: close the current row (set an end date and `is_current = false`) and insert a new row with a **new surrogate key** (a key the warehouse makes up). So facts keep pointing to the version that was true when they happened.
+- **Type 2, "add new row"**: close the current row by setting an end date and `is_current = false`. Then insert a new row with a **new surrogate key** (a key the warehouse makes up). So facts keep pointing to the version that was true when they happened.
 - **Type 3, "add new attribute"**: keep the old value in an extra column, such as `previous_tier`. This gives one step of history.
 - **Type 0** never changes.
 
@@ -649,7 +649,7 @@ The Python function names changed with the new product name. So treat any code e
 
 **Interviewer follow-up:** *A customer changes tier twice within one daily batch. What does your MERGE do?*
 
-**Answer:** As written, the source holds one row per customer. So only the latest change stays, and the middle tier is lost. If middle states matter (they may for a loyalty audit), keep every change in the source, order by change time, and create the history rows one after another, each closing the one before.
+**Answer:** As written, the source holds one row per customer. So only the latest change stays, and the middle tier is lost. Middle states may matter (they may for a loyalty audit). Then keep every change in the source and order by change time. Create the history rows one after another, each closing the one before.
 
 Lakeflow's AUTO CDC does this with a sequencing column, which is one reason teams use it.
 
@@ -859,7 +859,7 @@ That hides the return date and changes the fact's grain.
 3. Copy rows where `col > old_watermark AND col <= new_upper_bound`.
 4. Only then move the watermark forward, in a way that is safe to retry.
 
-It breaks in four classic ways: **hard deletes cannot be seen**, **rows saved late with an older time are skipped**, **updates that do not change the column are missed**, and **time zones and clock precision** create gaps or duplicates at the edges.
+It breaks in four classic ways. **Hard deletes cannot be seen.** **Rows saved late with an older time are skipped.** **Updates that do not change the column are missed.** And **time zones and clock precision** create gaps or duplicates at the edges.
 
 **Full answer:**
 
@@ -939,7 +939,7 @@ That row is never loaded. `MIN_ACTIVE_ROWVERSION()` stops exactly this, because 
 
 **Interviewer follow-up:** *Why capture the new upper bound before the read, instead of taking `MAX(row_ver)` from the rows you just copied?*
 
-**Answer:** Because rows keep arriving while you read. If you take the maximum of what you copied, a row saved during the read with a lower value can be missing from your result but below your new watermark.
+**Answer:** Because rows keep arriving while you read. Say you take the maximum of what you copied. A row saved during the read may have a lower value. It can be missing from your result but below your new watermark.
 
 Then it is skipped for ever. Reading the limit first fixes the range: everything up to it is read now, and everything after it is read next time. With `MIN_ACTIVE_ROWVERSION()` you also stop below any transaction that is still open.
 
@@ -1037,7 +1037,7 @@ The slot keeps the WAL (change log) until the reader confirms it. So a reader th
 
 It also means the log cannot be cut until the capture job has read it, so a stuck capture job makes the log grow. It is far lighter than an hourly `SELECT *` over the whole table.
 
-I would turn it on for one table, watch CPU, log size and capture delay for a week with Umesh, and agree an alert on capture delay before we use it more widely.
+I would turn it on for one table. I would watch CPU, log size and capture delay for a week with Umesh. I would agree an alert on capture delay before we use it more widely.
 
 **Interviewer follow-up:** *The source team adds a column to `dbo.Orders`. What happens to your SQL Server CDC feed?*
 
@@ -1059,7 +1059,7 @@ In the lake, bronze accepts the new column through schema evolution (automatic s
 
 **Short answer:**
 
-- A **pipeline** is a group of **activities**: moving data (the Copy activity), transforming it (Mapping Data Flows, Databricks notebooks, stored procedures) and controlling the flow (Lookup, ForEach, If Condition, Until, Execute Pipeline, Web, Set Variable).
+- A **pipeline** is a group of **activities**. Some move data (the Copy activity). Some transform it (Mapping Data Flows, Databricks notebooks, stored procedures). Others control the flow (Lookup, ForEach, If Condition, Until, Execute Pipeline, Web, Set Variable).
 - Activities read and write **datasets**, which describe the shape and place of data.
 - Datasets connect through **linked services**, which are connection settings.
 - **Integration runtimes** are the compute that really runs the copy or sends the activity to be run.
@@ -1137,7 +1137,7 @@ This shows the shape only. A real pipeline also has the source query, the upper 
 | Self-hosted IR | On-premises data gateway |
 | Managed Airflow | Apache Airflow job (ADF's Managed Airflow takes no new instances since 2026-01-01) |
 
-> 🔗 **Deep dive:** [Chapter 3 · Azure Data Factory deep dive and choosing an orchestrator](#de-adf-orchestration) covers every component, the Fabric migration tools and when to pick Lakeflow Jobs or Airflow 3 instead.
+> 🔗 **Deep dive:** [Chapter 3 · Azure Data Factory deep dive and choosing an orchestrator](#de-adf-orchestration) covers every component and the Fabric migration tools. It also shows when to pick Lakeflow Jobs or Airflow 3 instead.
 
 **What great candidates add:**
 - **Linked services should sign in with managed identity**, not connection strings. If a secret cannot be avoided, the linked service reads it from Key Vault. See the Security track on [managed identity for data services](#sec-managed-identity/h-entra-auth-to-data-services-no-connection-strings).
@@ -1160,7 +1160,7 @@ For Azure targets (SQL, Storage, Databricks) there should be no secret at all. G
 
 **Answer:** An activity's result (Succeeded, Failed, Skipped, Completed) decides which path runs next. So a pipeline can handle a failed activity on an "on failure" path and still end as succeeded. This helps with clean-up and alerts.
 
-It is also dangerous, because a "succeeded" pipeline may have skipped half its work. The OmniRetail rule: if you catch a failure, either raise it again with a Fail activity after logging, or write the result to a run log that monitoring checks. A green pipeline must mean the data arrived.
+It is also dangerous, because a "succeeded" pipeline may have skipped half its work. This is the OmniRetail rule. If you catch a failure, log it and raise it again with a Fail activity. Or write the result to a run log that monitoring checks. A green pipeline must mean the data arrived.
 
 ---
 
@@ -1238,7 +1238,7 @@ The self-hosted IR also needs network access to the ERP. The only inbound traffi
 3. Format conversion: writing Parquet uses a lot of CPU on the self-hosted IR node.
 4. The network path to Azure.
 
-The usual fixes: add a node or use a bigger VM, turn on source partitioning, copy only changes with CDC or Change Tracking instead of full tables, and run during the ERP's quiet time agreed with Umesh.
+The usual fixes are these. Add a node or use a bigger VM. Turn on source partitioning. Copy only changes with CDC or Change Tracking instead of full tables. And run during the ERP's quiet time agreed with Umesh.
 
 ---
 ### Q13. What trigger types does ADF offer, and when would you use a tumbling window trigger instead of a schedule trigger?
@@ -1436,7 +1436,7 @@ If their changes overlap, it fails with a concurrent modification error and must
 - **do not partition tables under 1 TB**,
 - use **liquid clustering** instead of partitioning for most tables up to and beyond 100 TB.
 
-Partitioning too much (by store and date, or by customer) creates millions of tiny files and makes everything slower. Also keep three meanings separate: **table partitions** (folders on disk), **Spark partitions** (pieces of data in memory that become tasks), and **shuffle partitions** (how data is moved around for joins and totals).
+Partitioning too much (by store and date, or by customer) creates millions of tiny files and makes everything slower. Also keep three meanings separate. **Table partitions** are folders on disk. **Spark partitions** are pieces of data in memory that become tasks. **Shuffle partitions** are how data is moved around for joins and totals.
 
 **Full answer:**
 
@@ -1479,7 +1479,7 @@ ALTER TABLE omni.bronze.orders_raw CLUSTER BY AUTO;
 > 🔗 **Deep dive:** [Chapter 4 · Azure Databricks and Apache Spark internals](#de-spark-internals) explains tasks, stages and shuffles. For partitioning inside an OLTP database, see [declarative partitioning in PostgreSQL](#db-postgres-scale/h-declarative-partitioning-one-logical-table-many-physical-ones).
 
 **What great candidates add:**
-- Partition pruning works only if the filter can be pushed down to the file scan. These can all stop it: putting a function around the column (`WHERE year(sale_date) = 2026`), comparing with the wrong type, or filtering through a join on a column that is not the partition column.
+- Partition pruning works only if the filter can be pushed down to the file scan. These can all stop it. One is putting a function around the column (`WHERE year(sale_date) = 2026`). Another is comparing with the wrong type. Another is filtering through a join on a column that is not the partition column.
 - `repartition` shuffles (moves data between machines) and can raise or lower the number of partitions. `coalesce` only joins them and can leave uneven sizes. Use `coalesce` to reduce the number of output files, and `repartition` to balance by a key.
 - Delta and Unity Catalog tables do not support bucketing. So answers built on `CLUSTERED BY ... INTO n BUCKETS` are out of date here.
 
@@ -1581,7 +1581,7 @@ Spark 4's **ANSI mode** (strict SQL rules), on by default since Spark 4.0, also 
 
 **Interviewer follow-up:** *When should a rule fail the pipeline, and when should it drop or quarantine rows?*
 
-**Answer:** **Fail** when a broken rule means you cannot trust the whole batch: wrong schema, a repeated primary key in silver, far fewer rows than normal, or totals that do not match. Publishing would mislead everyone, and yesterday's correct gold is better than today's wrong one.
+**Answer:** **Fail** when a broken rule means you cannot trust the whole batch. Examples are wrong schema, a repeated primary key in silver, far fewer rows than normal, or totals that do not match. Publishing would mislead everyone. Yesterday's correct gold is better than today's wrong one.
 
 **Drop or quarantine** when the problem affects only some rows and the rest is fine: one store's broken records, an order line with a negative amount. **Warn** while you are still learning what "normal" looks like.
 
@@ -1633,7 +1633,7 @@ Any one of them would catch it. Together, it is almost impossible to miss.
 
 ## Where to go next
 
-- [Tier 2](#de-interview-tier2): metadata-driven ADF, tumbling window backfills, Spark shuffle, skew and salting, AQE, spill, OOM, small files, broadcast joins, Catalyst, the Delta log, liquid clustering, VACUUM, streaming watermarks, Auto Loader, Lakeflow pipelines, Unity Catalog, Snowflake, Fabric capacity and dbt.
+- [Tier 2](#de-interview-tier2) covers metadata-driven ADF and tumbling window backfills. It covers Spark shuffle, skew and salting, AQE, spill, OOM, small files and broadcast joins. It covers Catalyst, the Delta log, liquid clustering, VACUUM, streaming watermarks and Auto Loader. It also covers Lakeflow pipelines, Unity Catalog, Snowflake, Fabric capacity and dbt.
 - [Tier 3](#de-interview-tier3): CDC at scale, platform trade-offs, vector sync and data FinOps.
 - [The OmniRetail Data story](#de-story) and the [cheat sheet](#de-cheatsheet).
 - Chapters: [ELT and medallion](#de-elt-medallion), [connecting operational databases](#de-oltp-ingestion), [ADF and orchestration](#de-adf-orchestration), [Spark internals](#de-spark-internals), [Delta and streaming](#de-delta-streaming), [warehouses](#de-warehouse-showdown), [vector pipelines](#de-vector-pipelines), [quality, governance and FinOps](#de-quality-governance).

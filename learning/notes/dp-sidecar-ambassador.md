@@ -27,7 +27,7 @@ These three patterns are about **where code runs**, not what it does.
 
 Each one saves real work, and each has a hard limit. Sidecars cost resources on every replica (copy). Ambassadors multiply connections. Consolidation makes one failure hit more things.
 
-> **Related tracks:** [Kubernetes and AKS: Ch 3 · Pods, deployments and pod lifecycle mastery](#k8s-pod-lifecycle); [Observability and SRE: Ch 2 · OpenTelemetry end to end: SDKs, the Collector and sampling](#sre-otel).
+> **Related tracks:** [Kubernetes and AKS: Ch 3 · Pods, deployments and pod lifecycle mastery](#k8s-pod-lifecycle). Also see [Observability and SRE: Ch 2 · OpenTelemetry end to end: SDKs, the Collector and sampling](#sre-otel).
 
 ## Words you need
 
@@ -52,7 +52,7 @@ Each one saves real work, and each has a hard limit. Sidecars cost resources on 
 
 This section shows many services doing the same jobs in different ways. Compare the rows in the table to see the problem.
 
-**Year 2, a few weeks after the edge work in [Chapter 7](#dp-gateway-bff).** North-south traffic (from clients into the platform) is finally clean: one edge, one certificate, one token check. Charu Bedi, the SRE and platform lead, is proud of it for exactly nine days.
+**Year 2, a few weeks after the edge work in [Chapter 7](#dp-gateway-bff).** North-south traffic (from clients into the platform) is finally clean. There is one edge, one certificate and one token check. Charu Bedi, the SRE and platform lead, is proud of it for exactly nine days.
 
 Then she looks at **east-west** traffic: services calling services.
 
@@ -127,8 +127,8 @@ Vaibhav starts with his usual rule: "No rewrites. Nobody will move Inventory fro
 
 "Agreed," you say. "We have three separate problems. Each has a pattern, and each pattern has a sharp edge:
 
-- **Every service builds the same plumbing again, in three languages.** That is a job for a **sidecar**: one helper outside the process, per replica, that every language talks to over localhost (the same machine).
-- **Three services speak LedgerPro's protocol and fight over its sessions.** That is an **ambassador**: one protocol proxy (go-between) that owns sessions, retries and circuit breaking for LedgerPro, and nothing else.
+- **Every service builds the same plumbing again, in three languages.** That is a job for a **sidecar**. It is one helper outside the process, per replica. Every language talks to it over localhost (the same machine).
+- **Three services speak LedgerPro's protocol and fight over its sessions.** That is an **ambassador**. It is one protocol proxy (go-between) for LedgerPro, and nothing else. It owns sessions, retries and circuit breaking.
 - **Forty tiny workloads sit idle and cost money.** That is **compute resource consolidation**. In one or two places it also means admitting that a service should never have been a service.
 
 "All three can go wrong in ways that look like success in the first month. Let's look at where."
@@ -159,7 +159,9 @@ flowchart TB
   ord -.->|"no mTLS"| pri
 ```
 
-> 🔗 **Deep dive:** What a container is, how Container Apps environments, revisions and workload profiles work, and how the compute options compare, are in [Services · Ch 8 · Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment). Dapr's building blocks and pub/sub model are taught in [Messaging · Ch 9 · Dapr: the universal travel adapter](#messaging-dapr-keda/h-dapr-the-universal-travel-adapter). This chapter teaches neither again. It treats Sidecar, Ambassador and Consolidation as **design decisions** with limits.
+> 🔗 **Deep dive:** What is a container? How do Container Apps environments, revisions and workload profiles work, and how do the compute options compare? See [Services · Ch 8 · Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment).
+>
+> For Dapr's building blocks and pub/sub model, see [Messaging · Ch 9 · Dapr: the universal travel adapter](#messaging-dapr-keda/h-dapr-the-universal-travel-adapter). This chapter teaches neither again. It treats Sidecar, Ambassador and Consolidation as **design decisions** with limits.
 
 ## Pattern: Sidecar
 
@@ -241,7 +243,7 @@ This chapter uses Dapr as the sidecar, but it is one of several common kinds:
 | **Settings or secret reloader** | File-watcher helpers | Load changed settings without restarting |
 | **Ambassador** | A LedgerPro protocol proxy | Speak the protocol of one remote system (the next pattern) |
 
-> 🔗 **Deep dive:** What Dapr gives you for free, and what you lose because its API only covers what all products share, are in [Messaging · Ch 9 · What Dapr gives you for free](#messaging-dapr-keda/h-what-dapr-gives-you-for-free) and [Messaging · Ch 9 · The intersection problem: what you give up](#messaging-dapr-keda/h-the-intersection-problem-what-you-give-up). Whether a full service mesh is worth it is in [Services · Ch 7 · Do you need a service mesh?](#services-gateways/h-do-you-need-a-service-mesh).
+> 🔗 **Deep dive:** Dapr gives you some things for free. You also lose some, because its API only covers what all products share. See [Messaging · Ch 9 · What Dapr gives you for free](#messaging-dapr-keda/h-what-dapr-gives-you-for-free) and [Messaging · Ch 9 · The intersection problem: what you give up](#messaging-dapr-keda/h-the-intersection-problem-what-you-give-up). Is a full service mesh worth it? See [Services · Ch 7 · Do you need a service mesh?](#services-gateways/h-do-you-need-a-service-mesh).
 
 ### Pattern boundaries
 
@@ -255,7 +257,7 @@ This chapter uses Dapr as the sidecar, but it is one of several common kinds:
 
 **When NOT to use it:**
 
-- **One language with a good library.** If every service is .NET, then `Microsoft.Extensions.Http.Resilience`, Microsoft.Identity.Web and the Azure SDK give you retries, tokens and secrets **inside the process**: faster, cheaper, easier to debug, and testable in a unit test.
+- **One language with a good library.** Maybe every service is .NET. Then `Microsoft.Extensions.Http.Resilience`, Microsoft.Identity.Web and the Azure SDK give you retries, tokens and secrets **inside the process**. This is faster, cheaper, easier to debug, and testable in a unit test.
 - **Paths where speed is critical.** Every sidecar call adds a local step. Calling another service adds **two** (the caller's sidecar and the other service's sidecar). The cost is usually small, but never zero.
 - **Platforms without sidecars.** Azure Functions on consumption-style plans does not run your own sidecar containers. You would be fighting the platform.
 - **When you need what the sidecar hides.** If Inventory needs Service Bus sessions or replay from a Kafka position, Dapr's pub/sub API does not offer it.
@@ -382,11 +384,11 @@ Notice also that Orders and Credit (C#) are not in the secret store's scope. The
 
 > **Watch out!** If one component uses one managed identity for four apps, the four apps share that identity's permissions. For secrets, consider **one secret store component for each app**, with that app's own identity and only its own secrets. This means more YAML, but much less damage if something goes wrong.
 
-> 🔗 **Deep dive:** How to turn on Dapr for a Container App in Bicep, with app IDs, ports and role assignments, is in [Messaging · Ch 9 · 6. Dapr on Azure Container Apps](#messaging-dapr-keda/h-6-dapr-on-azure-container-apps). Managed identities for every service are in [Services · Ch 10 · Step 1: a managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service).
+> 🔗 **Deep dive:** To learn how to turn on Dapr for a Container App in Bicep, with app IDs, ports and role assignments, see [Messaging · Ch 9 · 6. Dapr on Azure Container Apps](#messaging-dapr-keda/h-6-dapr-on-azure-container-apps). For managed identities for every service, see [Services · Ch 10 · Step 1: a managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service).
 
 #### C# with the Dapr client
 
-Orders (C#) uses `DaprClient` for three things that cross language lines: calling the Node Fulfilment service, publishing events that Python Inventory reads, and keeping a small piece of state with optimistic concurrency (save only if unchanged).
+Orders (C#) uses `DaprClient` for three things that cross language lines. It calls the Node Fulfilment service and publishes events that Python Inventory reads. It also keeps a small piece of state with optimistic concurrency (save only if unchanged).
 
 ```csharp
 // Orders.Api/Program.cs (excerpt)
@@ -498,7 +500,7 @@ The Dapr resiliency format itself is shown in [Messaging · Ch 9 · 4. Resilienc
 
 The rules NexusCommerce wrote down:
 
-- **Retry only operations that are safe to repeat.** `POST` endpoints that are not safe to repeat are listed and left out of retry rules, or made safe with keys.
+- **Retry only operations that are safe to repeat.** Some `POST` endpoints are not safe to repeat. List them and leave them out of retry rules, or make them safe with keys.
 - **One retry layer on each call path.** If the sidecar retries, the app does not.
 - **Retries must be visible.** Alerts fire on the sidecar's resiliency metrics, because retries set in files happen silently by design.
 
@@ -506,7 +508,7 @@ For mTLS, Dapr encrypts traffic between sidecars for service calls, with certifi
 
 But mTLS answers "**which workload** is calling", not "**may it do this**". NexusCommerce keeps Entra tokens with app roles to check permission on sensitive endpoints such as Credit holds and Payments.
 
-> 🔗 **Deep dive:** Tokens with app roles and mTLS are compared, with why mature systems use both, in [Services · Ch 10 · Step 5: services prove who they are to each other](#services-security/h-step-5-services-prove-who-they-are-to-each-other).
+> 🔗 **Deep dive:** To compare tokens with app roles and mTLS, and to see why mature systems use both, read [Services · Ch 10 · Step 5: services prove who they are to each other](#services-security/h-step-5-services-prove-who-they-are-to-each-other).
 
 ## Pattern: Ambassador
 
@@ -517,20 +519,20 @@ An **ambassador** is a helper that talks to one remote system for you. It handle
 
 ### The core mechanics
 
-The **Ambassador** pattern puts a proxy process **next to a client** to handle everything about talking to **one particular remote service**: protocol, sessions, login, retries, circuit breaking, time limits, connection limits and telemetry. The client calls the ambassador on `localhost` with a simple API. The ambassador deals with the remote side.
+The **Ambassador** pattern puts a proxy process **next to a client**. It handles everything about talking to **one particular remote service**. This includes protocol, sessions, login, retries and circuit breaking. It also includes time limits, connection limits and telemetry. The client calls the ambassador on `localhost` with a simple API. The ambassador deals with the remote side.
 
 It is a special sidecar. A general sidecar like Dapr offers many abilities for every destination. An ambassador offers **a connection to one destination**, and knows all its odd habits well.
 
 > **Aha!** A company opens a branch in a country with very complex official paperwork. It does not train every employee in the local forms, stamps and office hours. It hires a **local agent**, an ambassador. The agent speaks the language and keeps the contacts warm (sessions). The agent knows which "no" means "try again tomorrow" and which means "never ask again". The agent stops sending people to the office when it is closed (circuit breaker). Employees just say "please file this". They never learn the procedure.
 
-Kailash's LedgerPro is exactly that country. It has SOAP messages, WS-Security headers, session tickets that expire after 20 idle minutes, four sessions for the whole integration account, a lock after five logins in ten minutes, and error codes like `E1201` that mean "never retry this".
+Kailash's LedgerPro is exactly that country. It has SOAP messages, WS-Security headers, and session tickets that expire after 20 idle minutes. It has four sessions for the whole integration account, and a lock after five logins in ten minutes. It has error codes like `E1201` that mean "never retry this".
 
 **The steps in plain English:**
 
 1. Build one small proxy with a **simple local API** (JSON over HTTP on `127.0.0.1`) for the few LedgerPro operations NexusCommerce uses.
 2. Run a copy **next to each client** that calls LedgerPro, in the same Container App or job, starting and stopping with it.
 3. Give each ambassador a clear **session budget**. All budgets added together must stay inside LedgerPro's limit.
-4. For each request: wait for a free session slot (a bulkhead), use the current session ticket again, or log in **once** if there is none (single-flight login: only one login at a time, shared by all).
+4. For each request, wait for a free session slot (a bulkhead). Then use the current session ticket again. If there is none, log in **once** (single-flight login: only one login at a time, shared by all).
 5. Send the SOAP call with a time limit. Sort the response into: success, session expired, temporary, permanent, or "stop everything".
 6. React by type: log in again and retry once, wait and retry, fail at once to the caller, or **open the circuit** and send an alert.
 7. For operations that are not safe to repeat (creating an invoice), **check before you retry**: first look the record up by NexusCommerce's own reference.
@@ -583,7 +585,7 @@ The 1,900 invoices at month-end need about 10 minutes on one session, or 5 minut
 
 > 🔗 **Deep dive:** Little's Law and quick capacity sums are in [Services · Ch 11 · Little's Law: the most useful equation you'll ever learn](#services-scale/h-little-s-law-the-most-useful-equation-you-ll-ever-learn).
 
-> **Watch out!** **Ghost sessions.** If a replica is killed without logging out, its LedgerPro session stays alive until the 20-minute idle time ends, and still counts against the limit. Many restarts in a short time can use up the budget with sessions nobody uses. The ambassador logs out on shutdown, and the budget check leaves room for one restart at a time.
+> **Watch out!** **Ghost sessions.** A replica may be killed without logging out. Then its LedgerPro session stays alive until the 20-minute idle time ends. It still counts against the limit. Many restarts in a short time can use up the budget with sessions nobody uses. The ambassador logs out on shutdown, and the budget check leaves room for one restart at a time.
 
 ### Classifying LedgerPro's answers
 
@@ -629,7 +631,7 @@ sequenceDiagram
 
 > **Aha!** LedgerPro is 15 years old and has never heard of idempotency keys. "Check, then retry" makes a safe-to-repeat operation from an unsafe one, plus a lookup by **your own** reference. It works only because the ACL always sends a unique external reference. So put that rule in the ACL's contract tests.
 
-> 🔗 **Deep dive:** Idempotency keys, and why retries without them charge customers twice, are in [Services · Ch 5 · How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works). Backoff, jitter and retry budgets are in [System Design · Ch 8 · Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets), and circuit breakers in [System Design · Ch 8 · Circuit breakers](#sd-resilience/h-circuit-breakers). [Chapter 9](#dp-resilience) treats them as separate patterns.
+> 🔗 **Deep dive:** Retries without idempotency keys charge customers twice. To learn about the keys, see [Services · Ch 5 · How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works). For backoff, jitter and retry budgets, see [System Design · Ch 8 · Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets). For circuit breakers, see [System Design · Ch 8 · Circuit breakers](#sd-resilience/h-circuit-breakers). [Chapter 9](#dp-resilience) treats them as separate patterns.
 
 The session has a life cycle that is worth drawing, because most LedgerPro incidents are a session in the wrong state:
 
@@ -653,7 +655,7 @@ stateDiagram-v2
 
 **When to use it:**
 
-- A **legacy or remote service** has a difficult protocol, fragile sessions, strict connection limits or odd errors (LedgerPro, an old mainframe gateway, a partner's mix of SFTP and SOAP).
+- A **legacy or remote service** is hard to work with. It may have a difficult protocol, fragile sessions, strict connection limits or odd errors (LedgerPro, an old mainframe gateway, a partner's mix of SFTP and SOAP).
 - **Several clients in different languages** must call it, and you want all to behave the same.
 - You **cannot or will not change the client**: a vendor app, or old code nobody wants to touch, needs resilience or login added from outside.
 - The handling of the remote protocol must **change apart** from the clients. When LedgerPro's next patch changes the format of a WS-Security value, one ambassador image changes and three callers get it.
@@ -661,7 +663,7 @@ stateDiagram-v2
 
 **When NOT to use it:**
 
-- **One caller in one language.** A typed client class with a Polly pipeline (retry and time-limit rules in .NET), an **outbound adapter** in the hexagonal sense ([Chapter 1](#dp-layered-hexagonal-clean)), does the same job inside the process with less to deploy.
+- **One caller in one language.** Use a typed client class with a Polly pipeline (retry and time-limit rules in .NET). This is an **outbound adapter** in the hexagonal sense ([Chapter 1](#dp-layered-hexagonal-clean)). It does the same job inside the process, with less to deploy.
 - **The remote system has a good SDK** that already handles sessions and retries. Do not wrap a good SDK in a proxy just to look the same everywhere.
 - **Busy paths where speed is critical.** The local step is cheap but not free, and the ambassador is one more process that can be slow.
 - **As a place for business translation.** Turning `7Z` into `InvoiceStatus.Posted` is the ACL's job. An ambassador that collects business mappings becomes a second, hidden ACL.
@@ -708,7 +710,7 @@ How is the ambassador related to similar things? This table ends most design rev
 **The steps in plain English:**
 
 1. Write the ambassador as a small ASP.NET Core app that listens only on `127.0.0.1`, with endpoints for the LedgerPro operations NexusCommerce uses.
-2. Inside it: a session manager with single-flight login, a concurrency limiter (limit on parallel calls) sized to the session budget, a Polly v8 pipeline whose retries depend on the error type, a circuit breaker and a time limit.
+2. Inside it, add a session manager with single-flight login and a concurrency limiter (limit on parallel calls) sized to the session budget. Add a Polly v8 pipeline whose retries depend on the error type, a circuit breaker and a time limit.
 3. Run it as a **second container** in each calling Container App or job. It reads LedgerPro passwords from Key Vault with a managed identity.
 4. Fix `maxReplicas` on the callers and check the budget in CI.
 5. Send LedgerPro traffic through one fixed outgoing IP address of the environment, so LedgerPro's list of allowed IPs stays short (a NAT gateway on the environment's subnet. Check the current networking options).
@@ -947,7 +949,7 @@ This pattern puts several small workloads on shared compute to reduce waste. Fir
 
 ### The core mechanics
 
-**Compute Resource Consolidation** puts several workloads into fewer compute units: one environment, one set of servers (nodes), one process, one job definition, or, at the far end, one service. The goal is to use the machines better and to have less to run: fewer things to deploy, patch, watch and pay for while idle.
+**Compute Resource Consolidation** puts several workloads into fewer compute units. The unit may be one environment, one set of servers (nodes), one process or one job definition. At the far end, it is one service. The goal is to use the machines better and to have less to run. You have fewer things to deploy, patch, watch and pay for while idle.
 
 > **Aha!** Think of a **shared commercial kitchen**. Five small food brands rent one kitchen, not five. They share the rent, the ovens, the cleaners and the health check. That is the win. But if one brand starts a fire, all five close for the day (**blast radius**). When one brand has a lunch rush, the others wait for oven space (**noisy neighbours**). Nobody puts a hospital's sterile kitchen into that shared space (**security boundary**).
 
@@ -1044,7 +1046,7 @@ Signs that two services should become one:
 
 Merging back does not mean making a big mess. The tax code became a **module** inside Pricing, with its own port and adapter ([Chapter 1](#dp-layered-hexagonal-clean)) and its own boundary rules ([Chapter 2](#dp-modular-monolith-ddd)). If it ever needs to leave again, the seam (the place to cut) is already there.
 
-> 🔗 **Deep dive:** The cost of running many small services, and how to choose where each one lives, are in [Services · Ch 8 · Total cost of ownership: the bill you don't see](#services-compute/h-total-cost-of-ownership-the-bill-you-don-t-see) and [Services · Ch 8 · The decision tree](#services-compute/h-the-decision-tree). The distributed monolith (services that still cannot change alone) as an anti-pattern is in [Chapter 13](#dp-selection-matrix).
+> 🔗 **Deep dive:** To learn the cost of running many small services, see [Services · Ch 8 · Total cost of ownership: the bill you don't see](#services-compute/h-total-cost-of-ownership-the-bill-you-don-t-see). To choose where each one lives, see [Services · Ch 8 · The decision tree](#services-compute/h-the-decision-tree). The distributed monolith means services that still cannot change alone. For this anti-pattern, see [Chapter 13](#dp-selection-matrix).
 
 ### Pattern boundaries
 
@@ -1059,10 +1061,10 @@ Merging back does not mean making a big mess. The tax code became a **module** i
 **When NOT to use it:**
 
 - **Different trust boundaries.** PayRail's webhook handles payment events. If you merge it with email bounces, the bounce code gets payment-level access and comes into payment-level audits.
-- **Different ways of scaling on shared servers.** A heavy, bursty importer next to an API that must be fast is a noisy-neighbour incident waiting for a Monday morning.
+- **Different ways of scaling on shared servers.** Put a heavy, bursty importer next to an API that must be fast. That is a noisy-neighbour incident waiting for a Monday morning.
 - **Different failure limits.** Checkout must not share a process with anything that can leak memory.
 - **Different owners or release timetables.** A shared deployable owned by two teams needs constant coordination, and in the end leads to fights.
-- **Tenants that must be kept apart.** If a large tenant's load must not affect others, you are moving to deployment stamps (full copies of the system) ([Chapter 11](#dp-geode-stamps)). That is **anti**-consolidation on purpose.
+- **Tenants that must be kept apart.** Maybe a large tenant's load must not affect others. Then you are moving to deployment stamps (full copies of the system) ([Chapter 11](#dp-geode-stamps)). That is **anti**-consolidation on purpose.
 - **Legal separation.** Data location rules or compliance areas that need separate infrastructure.
 
 **Hard boundaries and trade-offs:**
@@ -1128,7 +1130,7 @@ flowchart TB
 
 **The steps in plain English:**
 
-1. Use **one Container Apps environment** for each stage (prod, staging), with two workload profiles: **Consumption** for most things, and a **Dedicated** profile kept for the path where speed is critical.
+1. Use **one Container Apps environment** for each stage (prod, staging), with two workload profiles. Use **Consumption** for most things. Keep a **Dedicated** profile for the path where speed is critical.
 2. Turn always-on pollers and loops into **Container Apps jobs**: event-driven jobs with KEDA scale rules for queue work, and timed jobs with cron expressions for timers.
 3. Merge webhook receivers that fit together into one app, with a **concurrency limiter for each route**, so a burst from one vendor cannot block the others.
 4. Give merged workloads **separate identities** where their permissions differ.
@@ -1264,7 +1266,9 @@ stateDiagram-v2
   Alerted --> Waiting: message dead-lettered for a human
 ```
 
-> 🔗 **Deep dive:** How KEDA decides how many runs or replicas to start, and the limits that hurt at large size, are in [Messaging · Ch 9 · KEDA: a thermostat that reads the queue](#messaging-dapr-keda/h-keda-a-thermostat-that-reads-the-queue) and [Messaging · Ch 9 · 8. KEDA on Azure Container Apps](#messaging-dapr-keda/h-8-keda-on-azure-container-apps). Keeping a warm minimum versus scaling to zero is discussed in [System Design · Ch 3 · Container Apps: KEDA scale rules and a warm minimum](#sd-scaling/h-container-apps-keda-scale-rules-and-a-warm-minimum).
+> 🔗 **Deep dive:** How does KEDA decide how many runs or replicas to start, and which limits hurt at large size? See [Messaging · Ch 9 · KEDA: a thermostat that reads the queue](#messaging-dapr-keda/h-keda-a-thermostat-that-reads-the-queue) and [Messaging · Ch 9 · 8. KEDA on Azure Container Apps](#messaging-dapr-keda/h-8-keda-on-azure-container-apps).
+>
+> For a warm minimum versus scaling to zero, see [System Design · Ch 3 · Container Apps: KEDA scale rules and a warm minimum](#sd-scaling/h-container-apps-keda-scale-rules-and-a-warm-minimum).
 
 #### The importer: one job, many supplier formats
 
@@ -1411,7 +1415,7 @@ How they work with patterns from other chapters:
 | **Consolidation and Deployment stamps** ([Chapter 11](#dp-geode-stamps)) | A stamp is a consolidation unit for a group of tenants. A dedicated stamp is anti-consolidation on purpose | Putting a noisy tenant together with everyone else |
 | **Sidecar + External configuration store** ([Chapter 12](#dp-ops-security)) | Dapr's secrets and configuration building blocks sit in front of Key Vault and App Configuration | Shared identities across scoped components |
 
-> **Aha!** **An ambassador is a sidecar with one destination. An anti-corruption layer is an ambassador that also has views about meaning.** If you can say which one you are building in that way, most design review arguments end early.
+> **Aha!** **An ambassador is a sidecar with one destination. An anti-corruption layer is an ambassador that also has views about meaning.** Say which one you are building in that way. Then most design review arguments end early.
 
 The order in which NexusCommerce rolled them out, led by Charu:
 
@@ -1456,25 +1460,33 @@ These stories show what happens when a helper or a shared host is not planned.
 
 > **Production war story: the ambassador that multiplied.** *(NexusCommerce, illustrative.)* Two months after the ambassador went live, month-end came with more waiting work than usual. At 23:20 an engineer raised the `maxReplicas` of `ledger-integration` from 2 to 6 in the portal "to clear it faster". This skipped the pipeline and its budget check. Six replicas × 1 session, plus the reconciliation and payout jobs, made 8 sessions against a limit of 4. LedgerPro returned `E1201`. This time the ambassador did exactly what it was built for. It **did not retry**, opened its circuit and sent an alert. The account was not locked. But the 6 replicas sat half-idle with open circuits until Kailash scaled back down. **Lesson:** a budget checked only in CI can be skipped with one click in the portal. NexusCommerce added an Azure Policy that blocks changes to `maxReplicas` on budgeted apps outside the pipeline. It also made the ambassador **report its session count**, so the budget shows on the dashboard.
 
-> **Production war story: the import that slowed checkout.** *(NexusCommerce, illustrative.)* In the first consolidation step, the new supplier import job was put on the same Dedicated workload profile as Orders, "because the servers had spare capacity". At 09:00 on a Monday, three large suppliers uploaded catalogues at once. Ten import runs read spreadsheets at full speed on the same servers as the Orders replicas. Checkout's p99 rose from 120 ms to 900 ms for 25 minutes, and Trisha's chain opened a support ticket. **Lesson:** put batch work with batch work, and keep the critical path on its own capacity. The import job moved to the Consumption profile that afternoon. The "critical" profile got a rule: Orders, Credit and Payments only.
+> **Production war story: the import that slowed checkout.** *(NexusCommerce, illustrative.)* This was the first consolidation step. The new supplier import job was put on the same Dedicated workload profile as Orders, "because the servers had spare capacity".
+>
+> At 09:00 on a Monday, three large suppliers uploaded catalogues at once. Ten import runs read spreadsheets at full speed on the same servers as the Orders replicas. Checkout's p99 rose from 120 ms to 900 ms for 25 minutes. Trisha's chain opened a support ticket.
+>
+> **Lesson:** put batch work with batch work, and keep the critical path on its own capacity. The import job moved to the Consumption profile that afternoon. The "critical" profile got a rule: Orders, Credit and Payments only.
 
-> **Production war story: the industry's own sidecar boundary.** *(A well-known public pattern, described generally.)* A sidecar proxy in every pod made service meshes popular, and also expensive. Every pod paid CPU and memory for a proxy, and the order of start and stop caused hard-to-find failures. Two public answers followed. **Kubernetes** added built-in support for sidecar containers, so a sidecar can start before the main container and stop after it. **Istio** added an "ambient" mode that moves most of the proxy work from a sidecar per pod to a part per server, with optional proxies per service for layer-7 features. **Lesson:** even the projects that made sidecars popular have set limits on them. Check the current status and versions of both before you design around them.
+> **Production war story: the industry's own sidecar boundary.** *(A well-known public pattern, described generally.)* A sidecar proxy in every pod made service meshes popular, and also expensive. Every pod paid CPU and memory for a proxy. The order of start and stop caused hard-to-find failures.
+>
+> Two public answers followed. **Kubernetes** added built-in support for sidecar containers. So a sidecar can start before the main container and stop after it. **Istio** added an "ambient" mode. It moves most of the proxy work from a sidecar per pod to a part per server. Optional proxies per service give layer-7 features.
+>
+> **Lesson:** even the projects that made sidecars popular have set limits on them. Check the current status and versions of both before you design around them.
 
 ## Interview corner
 
 Practise these interview questions. Answer each one before you read the model answer.
 
 1. **"When would you use a sidecar instead of a shared library?"**
-   When the system uses several languages, the ability must work the same in every one, or you cannot change the application. With one language, a library is cheaper, faster and easier to debug: no extra process, no extra step, testable in a unit test. A sidecar is a library in its own process. You pay one step and one process to be free of the language. *(More in [Interview bank · Junior and mid-level](#dp-interview-junior).)*
+   Use it when the system uses several languages and the ability must work the same in every one. Also use it when you cannot change the application. With one language, a library is cheaper, faster and easier to debug. It has no extra process and no extra step, and you can test it in a unit test. A sidecar is a library in its own process. You pay one step and one process to be free of the language. *(More in [Interview bank · Junior and mid-level](#dp-interview-junior).)*
 
 2. **"What's the difference between an ambassador, a sidecar, an API gateway and an anti-corruption layer?"**
    A sidecar offers general abilities to the service next to it. An ambassador is a sidecar only for **outgoing** calls to **one** remote service, handling its protocol, sessions and errors. A gateway is a **shared, incoming** proxy at the edge. An ACL translates an outside **model** into your business language. The ambassador knows how to talk. The ACL knows what it means.
 
 3. **"Your ambassador talks to a system that allows four connections. How do you stop it exceeding that?"**
-   Treat the limit as a budget: give each caller a share of sessions, fix each caller's maximum replicas, and check the sum in CI and with policy. Inside the ambassador, use a concurrency limiter sized to its share and single-flight logins. Never retry "max sessions" errors, and log out on shutdown so dead replicas do not hold slots. If you need more speed, ask for a higher limit. Do not scale past it. *(Follow-ups in [Interview bank · Senior](#dp-interview-senior).)*
+   Treat the limit as a budget. Give each caller a share of sessions, fix each caller's maximum replicas, and check the sum in CI and with policy. Inside the ambassador, use a concurrency limiter sized to its share, and single-flight logins. Never retry "max sessions" errors. Log out on shutdown so dead replicas do not hold slots. If you need more speed, ask for a higher limit. Do not scale past it. *(Follow-ups in [Interview bank · Senior](#dp-interview-senior).)*
 
 4. **"How do you decide whether to consolidate workloads, and when would you merge two services back into one?"**
-   Merge workloads that can fail together, scale together and share permissions. Start with the free gains: delete dead workloads and turn idle loops into jobs. Merge services back when they are always deployed together, call each other a lot, share data, have one owner and no need to scale apart. Keep a module boundary when you do. Keep different trust boundaries and the critical path separate, whatever the bill says. *(Strategy questions in [Interview bank · Principal and architect](#dp-interview-principal).)*
+   Merge workloads that can fail together, scale together and share permissions. Start with the free gains: delete dead workloads and turn idle loops into jobs. Merge services back when they are always deployed together, call each other a lot and share data. They should also have one owner and no need to scale apart. Keep a module boundary when you do. Keep different trust boundaries and the critical path separate, whatever the bill says. *(Strategy questions in [Interview bank · Principal and architect](#dp-interview-principal).)*
 
 5. **"What are the limits of Dapr on Azure Container Apps?"**
    It is managed. Azure upgrades the Dapr runtime and you cannot fix a version, so you need contract tests and you must read release notes. Only GA Tier 1 and Tier 2 components are supported. You set it up with Container Apps' own component format, and some Dapr features or settings may not be offered. In return you run no control plane at all.
@@ -1526,7 +1538,7 @@ Delete dead workloads and turn idle loops into jobs. Only then think about packi
 - Microsoft Azure Architecture Center, Cloud Design Patterns: [Sidecar](https://learn.microsoft.com/en-us/azure/architecture/patterns/sidecar), [Ambassador](https://learn.microsoft.com/en-us/azure/architecture/patterns/ambassador), [Compute Resource Consolidation](https://learn.microsoft.com/en-us/azure/architecture/patterns/compute-resource-consolidation), and the [catalogue](https://learn.microsoft.com/en-us/azure/architecture/patterns/).
 - Brendan Burns and David Oppenheimer, "Design Patterns for Container-based Distributed Systems" (USENIX HotCloud, 2016), and Brendan Burns, *Designing Distributed Systems* (sidecar, ambassador and adapter patterns).
 - Dapr documentation ([docs.dapr.io](https://docs.dapr.io/)): service invocation and mTLS, pub/sub, state management and concurrency, secrets, resiliency, the .NET SDK.
-- Microsoft Learn: Dapr on Azure Container Apps (components, supported Tier 1 and Tier 2 components, managed versions), Container Apps jobs, workload profiles, multiple containers in an app, scale rules and resiliency: [learn.microsoft.com/azure/container-apps](https://learn.microsoft.com/en-us/azure/container-apps/).
+- Microsoft Learn: Dapr on Azure Container Apps (components, supported Tier 1 and Tier 2 components, managed versions). Also Container Apps jobs, workload profiles, multiple containers in an app, scale rules and resiliency: [learn.microsoft.com/azure/container-apps](https://learn.microsoft.com/en-us/azure/container-apps/).
 - KEDA documentation ([keda.sh](https://keda.sh/)): the Azure Service Bus scaler.
 - Polly documentation ([pollydocs.org](https://www.pollydocs.org/)): resilience pipelines, retry, circuit breaker, timeout and rate limiter strategies.
 - Microsoft Learn: ASP.NET Core rate-limiting middleware; Azure Service Bus .NET client; keyed services in .NET dependency injection.

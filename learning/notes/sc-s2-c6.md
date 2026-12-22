@@ -392,11 +392,11 @@ Its traffic was flat for five hours. Its retries started only after the throttli
 > **Wait, why this?** *"Why break production on purpose? We just watched a drill slow down VOD for people who never signed up for it."* — Pavitra, at the 19:40 hot wash
 >
 > **Reasoning and trade-offs** (Murali):
-> - **Only production has the forgotten paths.** The test copy of the system (staging) had no partner news sites, no SDK 1.8 in real use, and a storage account with 2% of production's load. This failure could not have happened there.
+> - **Only production has the forgotten paths.** The test copy of the system (staging) had no partner news sites and no SDK 1.8 in real use. It had a storage account with 2% of production's load. This failure could not have happened there.
 > - **The pain was limited by design.** 5% of viewers, stop rules that included "any other alert in the media path", and an undo practised twice. It cost about 2,100 failed starts over five minutes, 14% of one hour's error budget. A real CDN-A failure in the season's first match would have sent every embed on the internet to that bucket at once.
 > - **Latency and consistency.** The test did not touch data. It only moved traffic, which can be undone within one steering period.
 > - **Operational cost.** A game day needs a leader, a written card, an observer, people on call and no other big changes. It is a day of senior people's time. It is cheaper than the incident it prevents.
-> - **When the alternative wins:** testing in staging is better when you cannot limit the damage, such as anything that touches stored data, money or changes you cannot undo (a database failover with possible data loss, a change to the database structure). It is also better when the stop switch itself is not tested. Practise there first, then come to production in a small way.
+> - **When the alternative wins:** testing in staging is better when you cannot limit the damage. An example is anything that touches stored data, money or changes you cannot undo (a database failover with possible data loss, a change to the database structure). It is also better when the stop switch itself is not tested. Practise there first, then come to production in a small way.
 
 ### The root cause
 
@@ -541,7 +541,7 @@ owner: sre
 >
 > **Reasoning and trade-offs** (Murali, answering his own question for the room):
 > - **The lesson does not grow with the cohort.** At 5%, the forgotten path pushed storage from 70% to 101% of its target. At 50%, the same path would have sent about 310 Gbit/s to a 100 Gbit/s account and stopped VOD for everyone, not 2%. You learn the same thing with a tenth of the pain.
-> - **The blast radius grows only after a clean run.** First 5%, then 25% after the fix, then a whole CDN at a quiet hour, then a whole CDN at peak. Each step must earn the next one.
+> - **The blast radius grows only after a clean run.** First 5%, then 25% after the fix. Then a whole CDN at a quiet hour, then a whole CDN at peak. Each step must earn the next one.
 > - **Latency of learning.** Small groups give noisy numbers. So each step needs enough viewers for a clear result. 155,000 viewers gave stable percentiles within a minute.
 > - **Operational cost.** More steps mean more game days. That is the price of never letting a drill become the outage.
 > - **When the alternative wins:** a big cohort is better when the system has already passed smaller runs, and what you test only shows at large size. Examples are spare capacity on the other CDNs, or shield behaviour when a whole CDN's misses arrive at once. Then you go big on purpose, at a time you choose.
@@ -700,7 +700,7 @@ Peak traffic also gives the real mix: partner players on news sites, TV apps, VO
 
 The costs: real users are exposed. So the blast radius must be small, the stop rules broad, and the undo practised. Peak game days also need all senior people awake and present, which is not free.
 
-**When the alternative wins:** quiet hours are better for the first run of a new test, when you are testing the test tools themselves (the switch, the cohort choice, the automatic stop), not the system. Prove the switch works at a quiet time, then use it at peak.
+**When the alternative wins:** quiet hours are better for the first run of a new test. They are for when you are testing the test tools themselves, not the system. These tools are the switch, the cohort choice and the automatic stop. Prove the switch works at a quiet time, then use it at peak.
 
 ### Q4. Why a path inventory? Wouldn't better documentation do the same job?
 
@@ -860,7 +860,7 @@ Where this example stops working: houses do not add doors by themselves, but sys
 These are the limits of testing and path lists to remember.
 
 - **The inventory only sees paths with traffic.** A disaster backup path that is never used is invisible until the day it is needed. Such paths need test traffic, a very small number of checks, so they appear and stay tested.
-- **Stop rules must not depend on the system being tested.** If the game-day graphs had read from the same storage account that was throttling, the stop signal could have gone dark. Keep the stop switch and its signals on separate systems.
+- **Stop rules must not depend on the system being tested.** Suppose the game-day graphs had read from the same storage account that was throttling. Then the stop signal could have gone dark. Keep the stop switch and its signals on separate systems.
 - **Cohorts chosen by hash can miss whole client types.** The embeds were in the test only because the edge rule returned errors; they ignored steering completely. Check that every kind of client is included before you trust the result.
 - **Blameless isn't consequence-free.** Actions need owners and dates. A row with no owner is itself a finding.
 - **Splitting storage moves the problem.** Separate accounts stop noisy neighbours. But copying between accounts adds delay, cost and access rules. Measure the copy paths too.
@@ -885,7 +885,7 @@ Chapter 6 shows how to finish any system design interview: trade-offs, how it ca
 
 **Things to say:**
 
-1. "This is how I would prove the design works: a game day with a written expectation, a small blast radius and stop rules that include anything outside the test group."
+1. "This is how I would prove the design works. I would run a game day with a written expectation and a small blast radius. It would have stop rules that include anything outside the test group."
 2. "Every file path goes through the edge. No client talks to storage directly. Fallbacks move sideways to another CDN, never down to the origin."
 3. "I would split storage and other shared limits per kind of work, so one noisy path cannot slow the others."
 4. "I would keep a list of every path, built from DNS, CDN settings and access logs, each with an owner and an SLO."
@@ -1033,7 +1033,7 @@ Separate accounts for work with very different load patterns (VOD misses, conver
 - Find forgotten paths from data (DNS, CDN settings, access logs), not from diagrams. Every path needs an owner, an SLO and a place in the game-day plan.
 - No client path should reach storage directly. Fallbacks should move sideways to another Pathway, never down to the origin.
 - Shared limits (storage accounts, auth pools, connection pools) turn one noisy kind of work into everyone's outage. Split them.
-- The season in one line each: keep heavy work out of the request, keep the cache key correct, make repeats harmless, partition for the busiest key, treat connections as state, and own every path.
+- The season in one line each: keep heavy work out of the request, keep the cache key correct, make repeats harmless. Partition for the busiest key, treat connections as state, and own every path.
 
 ## What next?
 

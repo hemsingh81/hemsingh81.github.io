@@ -154,7 +154,7 @@ The arrows go both ways on purpose. If an enterprise architect never hears back 
 
 **Interviewer / CTO follow-up:** *If you're the enterprise architect, should you still write code?*
 
-**Answer:** Not on work that others wait for. But I must stay close enough to the code to be believed. At NexaCorp I would pair with teams on spikes (short experiments), read pull requests on the paved road (the ready-made, supported way), and sometimes build a prototype (quick trial version) for a disputed decision.
+**Answer:** Not on work that others wait for. But I must stay close enough to the code to be believed. At NexaCorp I would pair with teams on spikes (short experiments). I would read pull requests on the paved road (the ready-made, supported way). Sometimes I would build a prototype (quick trial version) for a disputed decision.
 
 The test is simple: can I still tell when a design is not realistic? If not, I have lost the right to influence it.
 
@@ -206,7 +206,7 @@ mindmap
       Paved roads
 ```
 
-To Anirudh, in one sentence: "Enterprise architecture makes sure that every pound we spend on technology changes a customer number or a risk number, and that we don't pay twice for the same thing."
+To Anirudh, in one sentence: "Enterprise architecture makes sure that every pound we spend on technology changes a customer or risk number, without paying twice for the same thing."
 
 **What great candidates add:**
 - EA is **a way to reach a goal, not the goal**. Measure it by business results (time to market, spend avoided, risks closed), never by the number of documents.
@@ -231,7 +231,7 @@ I would add one sign that is not a number: teams come to us by choice.
 
 **Interviewer / CTO follow-up:** *Kamini, the CFO, asks: "What does EA cost me, and what do I get back?"*
 
-**Answer:** Be exact and modest. "The practice is me, two architects and part of Ankita's platform time. In the first year I'll show you three things: the merge of the payment services, a plan to reduce databases and frameworks, and a view of the Azure bill as cost per transaction. Each has an owner and a range of savings that I'll report every quarter." CFOs trust named results and ranges more than ROI (return on investment) percentages.
+**Answer:** Be exact and modest. "The practice is me, two architects and part of Ankita's platform time. In the first year I'll show you three things. These are the merge of the payment services, a plan to reduce databases and frameworks, and a view of the Azure bill as cost per transaction. Each has an owner and a range of savings that I'll report every quarter." CFOs trust named results and ranges more than ROI (return on investment) percentages.
 
 **Interviewer / CTO follow-up:** *Isn't "EA as a product" just a slogan?*
 
@@ -444,7 +444,7 @@ For example, at NexaCorp "security and compliance principles win over team auton
 
 **Answer:** I ask her which principle, and for which decision. Usually the problem is not the principle. It is how it is enforced (a meeting, a form, a wait).
 
-My fix is to make the correct way the fastest way: a template, a policy that fails early in the pipeline (automatic build and release steps), and an owner who answers within a day. If a principle still slows her down and gives no benefit, I delete it.
+My fix is to make the correct way the fastest way. I give a template, a policy that fails early in the pipeline (automatic build and release steps), and an owner who answers within a day. If a principle still slows her down and gives no benefit, I delete it.
 
 ---
 
@@ -507,7 +507,7 @@ quadrantChart
 
 **Interviewer / CTO follow-up:** *The board's auditor asks whether NexaCorp "follows a recognised EA framework". What do you say?*
 
-**Answer:** "Yes. We use the TOGAF Standard, adapted. This is how we adapted it: the ADM phases match our quarterly planning, our principles follow the TOGAF format, our decisions are ADRs, and governance is mostly automatic through Azure Policy with a light review board. Here is the one-page description and the evidence." Auditors want a process that is **written down, followed and proven**, not the heaviest one.
+**Answer:** "Yes. We use the TOGAF Standard, adapted. This is how we adapted it. The ADM phases match our quarterly planning, and our principles follow the TOGAF format. Our decisions are ADRs. Governance is mostly automatic through Azure Policy with a light review board. Here is the one-page description and the evidence." Auditors want a process that is **written down, followed and proven**, not the heaviest one.
 
 **Interviewer / CTO follow-up:** *Would you send your architects on TOGAF certification?*
 
@@ -607,7 +607,7 @@ This is how I would do it at NexaCorp in month 1.
 
 **Week 2: workshops for L2.** Run two 90-minute workshops with Gayatri's product leads, operations and finance. Ask "what must we be able to do?", not "what do you do?".
 
-**Week 3: L3 only where it matters.** Go to level 3 where there is a decision to make: payments (the duplication), customer identity (AuthPilot), notifications (the build or buy argument).
+**Week 3: L3 only where it matters.** Go to level 3 where there is a decision to make. These are payments (the duplication), customer identity (AuthPilot) and notifications (the build or buy argument).
 
 **Week 4: check against reality.** Put the 14 payment microservices, the 30 databases and the 22 teams on the map. If something does not fit, then the map or the systems are wrong.
 
@@ -753,7 +753,7 @@ Read the chart in the order a senior leader would:
 
 > **The idea:** A map shows what the business can do. A stream shows the order in which that work reaches a customer.
 
-**Short answer:** A **value stream** is the chain of stages, from start to end, that gives value to a customer or stakeholder, such as "Quote to cash" or "Claim to settlement". A capability map shows *what* the business can do, as a stable structure.
+**Short answer:** A **value stream** is the chain of stages, from start to end, that gives value to a customer or stakeholder. Examples are "Quote to cash" or "Claim to settlement". A capability map shows *what* the business can do, as a stable structure.
 
 A value stream shows *how value moves* across those capabilities, in order. Use them together: the value stream shows where things are slow, and the capability map shows which ability is weak.
 
@@ -821,7 +821,7 @@ This is called the **inverse Conway manoeuvre** (using the law the other way rou
 
 NexaCorp is a very clear example of Conway's law. Two teams that rarely talked each built a payment service. The fourteen payment microservices match the way people, team changes and contractors passed through this area over three years. The code is a record of the old organisation chart.
 
-> 🔗 **Deep dive:** for Conway's law at the level of services, with SwiftBite's teams and dividing lines, see [Services · Ch 2 · Conway's Law: your architecture will copy your org chart](#services-breaking-monolith/h-conway-s-law-your-architecture-will-copy-your-org-chart).
+> 🔗 **Deep dive:** for Conway's law at the level of services, see [Services · Ch 2 · Conway's Law: your architecture will copy your org chart](#services-breaking-monolith/h-conway-s-law-your-architecture-will-copy-your-org-chart). It uses SwiftBite's teams and dividing lines.
 
 The Team Topologies words, used on NexaCorp's future design:
 
@@ -944,7 +944,9 @@ flowchart TB
   Q3 -->|"No"| NO
 ```
 
-Typical decisions that need an ADR: the choice of database or message broker, how systems are connected, build or buy, how identity (sign-in) works, where data must be stored (data residency), breaking a principle. These do not need an ADR: a new library version, a rule for variable names, a change inside the code that nobody outside sees.
+Here are typical decisions that need an ADR. They are the choice of database or message broker, how systems are connected, and build or buy. They are also how identity (sign-in) works, where data must be stored (data residency), and breaking a principle.
+
+These do not need an ADR: a new library version, a rule for variable names, a change inside the code that nobody outside sees.
 
 > 🔗 **Deep dive:** a full example of a decision record for choosing a message broker is in [Messaging · Ch 7 · The decision record](#messaging-choosing/h-the-decision-record).
 
@@ -1009,7 +1011,7 @@ A NexaCorp example. In year 2, NexaCorp grows into a second EU region and needs 
 
 The team writes **ADR-041 · Multi-region payments ledger**, which replaces ADR-014. ADR-014 gets one new line, "Superseded by ADR-041", and keeps all its first text. A new employee who reads both sees the whole story: why Azure SQL was right then, and why that changed.
 
-> 🔗 **Deep dive:** the choices about data in several regions that would lead to an ADR like ADR-041 are in [System Design · Ch 11 · Choosing a multi-region data shape](#sd-multi-region/h-choosing-a-multi-region-data-shape).
+> 🔗 **Deep dive:** some choices about data in several regions would lead to an ADR like ADR-041. To read about them, see [System Design · Ch 11 · Choosing a multi-region data shape](#sd-multi-region/h-choosing-a-multi-region-data-shape).
 
 **What great candidates add:**
 - **Rejected** ADRs are as valuable as accepted ones. They stop the same argument a third time.
@@ -1184,7 +1186,7 @@ If her teams are avoiding reviews that they should have, that is a separate, pri
 
 **Interviewer / CTO follow-up:** *Should the ARB have veto power?*
 
-**Answer:** (A veto is the power to say no and stop something.) Only for a very short list: PCI and personal data risk, and building a second copy of a shared capability. Even then, a veto should be rare and go up to Sushant within a week.
+**Answer:** (A veto is the power to say no and stop something.) Only for a very short list. It has PCI and personal data risk, and building a second copy of a shared capability. Even then, a veto should be rare and go up to Sushant within a week.
 
 For everything else, the forum advises and the team that owns the work decides. A forum that vetoes often has failed to shape decisions earlier.
 
@@ -1281,7 +1283,7 @@ The federated design I would suggest:
 
 **Interviewer / CTO follow-up:** *What if your domain architects are too junior?*
 
-**Answer:** Then the enterprise architects act as domain architects for a while, and I invest in growing them: work on decisions together, let them take turns in the review forum, and mentor them openly. Saurabh's path from senior engineer to domain architect is exactly this.
+**Answer:** Then the enterprise architects act as domain architects for a while, and I invest in growing them. We work on decisions together. They take turns in the review forum, and I mentor them openly. Saurabh's path from senior engineer to domain architect is exactly this.
 
 If I cannot yet staff a federated model, it is a goal, not how we work today.
 
@@ -1434,7 +1436,9 @@ If it does matter, the fix goes into next quarter's plan with a named owner. A c
 
 **Interviewer / CTO follow-up:** *How would you report architecture health to the board, which doesn't care about coupling?*
 
-**Answer:** (Coupling means how much parts depend on each other.) Turn every measure into speed, cost or risk. "We release payment changes in 2 days instead of 3 weeks." "Cost per transaction is down 18% (illustrative)." "No public data stores for two quarters." The scorecard stays technical inside engineering. The board sees three sentences. See [Chapter 9](#ea-exec-communication).
+**Answer:** (Coupling means how much parts depend on each other.) Turn every measure into speed, cost or risk. "We release payment changes in 2 days instead of 3 weeks." "Cost per transaction is down 18% (illustrative)." "No public data stores for two quarters."
+
+The scorecard stays technical inside engineering. The board sees three sentences. See [Chapter 9](#ea-exec-communication).
 
 ---
 

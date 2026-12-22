@@ -483,7 +483,9 @@ mindmap
 | Every human admin role is eligible (can be switched on), not always active | Attackers most want to phish permanent access |
 | Every service has its own identity and its own audience | One hacked service must not be able to pretend to be twenty services |
 
-> 🔗 **Deep dive:** The network side is built in [Azure Infrastructure Ch 3 · NSGs and ASGs: segmentation inside the spoke](#az-hub-spoke/h-nsgs-and-asgs-segmentation-inside-the-spoke), [Ch 3 · Azure Firewall: the hub's traffic cop](#az-hub-spoke/h-azure-firewall-the-hub-s-traffic-cop) and [Ch 5 · WAF rule sets: DRS 2.2 and the anomaly score](#az-load-balancing/h-waf-rule-sets-drs-2-2-and-the-anomaly-score). [Chapter 5](#sec-zero-trust) puts the layers together.
+> 🔗 **Deep dive:** The network side is built in these chapters: [Azure Infrastructure Ch 3 · NSGs and ASGs: segmentation inside the spoke](#az-hub-spoke/h-nsgs-and-asgs-segmentation-inside-the-spoke).
+
+> Also in [Ch 3 · Azure Firewall: the hub's traffic cop](#az-hub-spoke/h-azure-firewall-the-hub-s-traffic-cop) and [Ch 5 · WAF rule sets: DRS 2.2 and the anomaly score](#az-load-balancing/h-waf-rule-sets-drs-2-2-and-the-anomaly-score). [Chapter 5](#sec-zero-trust) puts the layers together.
 
 ## STRIDE threat-model template
 
@@ -767,7 +769,9 @@ Set these at the edge or in shared middleware, so that no service can forget the
 - IETF, RFC 9700 / BCP 240, "Best Current Practice for OAuth 2.0 Security", January 2025 (rfc-editor.org/rfc/rfc9700).
 - IETF, RFC 10017 / BCP 212, "OAuth 2.0 for Browser-Based Applications", August 2026 (rfc-editor.org/info/rfc10017).
 - IETF, draft-ietf-oauth-v2-1, "The OAuth 2.1 Authorization Framework", Internet-Draft (datatracker.ietf.org/doc/draft-ietf-oauth-v2-1).
-- IETF, RFC 6749 (OAuth 2.0), RFC 6750 (Bearer tokens), RFC 7636 (PKCE), RFC 8252 (native apps), RFC 8628 (device authorisation grant), RFC 8693 (token exchange), RFC 7519 (JWT), RFC 8725 (JWT best current practices), RFC 9068 (JWT access token profile), RFC 9126 (PAR) and RFC 9449 (DPoP) (datatracker.ietf.org).
+- IETF, RFC 6749 (OAuth 2.0), RFC 6750 (Bearer tokens), RFC 7636 (PKCE), RFC 8252 (native apps).
+  RFC 8628 (device authorisation grant), RFC 8693 (token exchange), RFC 7519 (JWT), RFC 8725 (JWT best current practices).
+  RFC 9068 (JWT access token profile), RFC 9126 (PAR) and RFC 9449 (DPoP) (datatracker.ietf.org).
 - OpenID Foundation, "OpenID Connect Core 1.0" and FAPI 2.0 (openid.net).
 - Microsoft Learn: Microsoft identity platform token reference, access token and refresh token lifetimes, on-behalf-of flow, Microsoft.Identity.Web (learn.microsoft.com/entra/identity-platform).
 - Microsoft Learn: Continuous Access Evaluation (learn.microsoft.com/entra/identity/conditional-access/concept-continuous-access-evaluation).

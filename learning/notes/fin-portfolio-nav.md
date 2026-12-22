@@ -46,7 +46,7 @@ Selling part of a lot must split the lot, not close it.
 Key facts to remember:
 
 - **NAV per unit = (market value of assets − liabilities, including accrued fees) / units outstanding**, struck (calculated and fixed) at the valuation point. Liabilities are what the fund owes. This is industry practice, not a quote from one rulebook.
-- In India, the NAV for a purchase depends on when the money is **realised** (received) before the cut-off: **3:00 p.m.** for most schemes, **1:30 p.m.** for liquid and overnight funds. Check whether the SEBI (Mutual Funds) Regulations, 2026 changed them.
+- In India, the NAV for a purchase depends on when the money is **realised** (received) before the cut-off. The cut-off is **3:00 p.m.** for most schemes and **1:30 p.m.** for liquid and overnight funds. Check whether the SEBI (Mutual Funds) Regulations, 2026 changed them.
 - **GIPS 2020** (global rules for reporting performance) requires **time-weighted returns** for composites (groups of similar portfolios) and pooled funds. It allows money-weighted returns only in narrow cases.
 - **US lot relief** (choosing which lot is sold): specific identification if you tell the broker which one, otherwise FIFO (first in, first out). **UK:** shares bought the same day, then those bought in the next 30 days, then the **section 104 pool** at average cost.
 
@@ -256,7 +256,7 @@ Here you follow how a fund is priced, from the shared pot to the final number. Y
 - You count everything in the pot, subtract the unpaid food bill, and divide by the tokens already given out.
 - If the pot is worth $440 and there are 40 tokens, each token is worth $11.00, and $100 buys 9.0909 tokens.
 
-That is a NAV, and the tokens are **units** (in the US often called **shares** of the fund). One simple rule keeps it fair: **everyone who joins or leaves on the same day pays or receives the same price per unit, and that price must show the pot at one agreed moment.**
+That is a NAV, and the tokens are **units** (in the US often called **shares** of the fund). One simple rule keeps it fair. **Everyone who joins or leaves on the same day pays or receives the same price per unit. That price must show the pot at one agreed moment.**
 
 | Term | Plain English | Apex Balanced Growth Fund, day 120 |
 |---|---|---|
@@ -489,7 +489,7 @@ Do lot changes one at a time per account, or use optimistic concurrency (detect 
 
 Refused the sale. The lots cover only 50 shares, so a 60-share sale cannot be done. The engine in this chapter raises the error "exceeds holding", which alerts a person.
 
-A forgiving engine that sold 50 and ignored the rest would have issued a tax statement for 50 shares on a 60-share sale, and passed the problem further on. That first loud error was the cheapest moment to find the S1 bug, two months before Venkatesh's check did.
+Think of a forgiving engine that sold 50 and ignored the rest. It would have issued a tax statement for 50 shares on a 60-share sale. It would have passed the problem further on. That first loud error was the cheapest moment to find the S1 bug. It came two months before Venkatesh's check did.
 
 </details>
 
@@ -1034,7 +1034,7 @@ A steady 20 metres is low tracking error. Swinging from 200 metres ahead to 100 
 
 A benchmark has its own rules (rebalancing, dividends, FX timing) that the fund must copy before the gap means anything.
 
-A **benchmark** answers "what if you had just bought the market?". The Apex Balanced Growth Fund uses a mix, rebalanced (reset to these shares) monthly: **45% S&P 500, 20% NIFTY 50 (in USD) and 35% a broad US investment-grade bond index** (illustrative).
+A **benchmark** answers "what if you had just bought the market?". The Apex Balanced Growth Fund uses a mix, rebalanced (reset to these shares) monthly. It is **45% S&P 500, 20% NIFTY 50 (in USD) and 35% a broad US investment-grade bond index** (illustrative).
 
 The fund's return minus the benchmark's return is the **active return**. How much that difference moves around is the **tracking error**: the standard deviation (typical spread) of active returns, annualised.
 
@@ -1059,7 +1059,7 @@ Eight weeks after the crisis, Ambika Sawant, the quant (maths specialist) and ri
 | Annualised active return | 0.0675% × 52 | 3.51% |
 | Information ratio | 3.51% / 1.19% | 2.95 |
 
-Ambika's note under the table mattered more than the table: "Eight weeks is far too short to judge skill; an information ratio near 3 over eight weeks is noise." (The information ratio is active return divided by tracking error.) Tracking error is a **risk** measure.
+Ambika's note under the table mattered more than the table. It said: "Eight weeks is far too short to judge skill; an information ratio near 3 over eight weeks is noise." (The information ratio is active return divided by tracking error.) Tracking error is a **risk** measure.
 
 [Chapter 6](#fin-rebalancing-risk) builds the others: volatility, beta, Sharpe, drawdown and VaR.
 
@@ -1777,7 +1777,7 @@ Accrual MGMT_FEE missing for 28/05/2026.
 
 Design points:
 
-- **divide, don't multiply**, for a rate quoted as rupees per dollar, and store the quote direction with the rate, because a rate used the wrong way round is a common 100% error;
+- **divide, don't multiply**, for a rate quoted as rupees per dollar. Store the quote direction with the rate, because a rate used the wrong way round is a common 100% error;
 - the **FX tolerance (allowed time difference) is a policy value** (five minutes here), not an engineering choice;
 - there are **no silent fallbacks**: if the official rate is missing, a person approves another source and the run records it.
 
@@ -1887,7 +1887,7 @@ The code says so, rather than returning a confident wrong number.
 - [ ] A versioned service calculates returns; the app shows "your money-weighted return" and "fund time-weighted return", each with a one-line explanation.
 - [ ] Short-period returns are never annualised in customer or marketing screens.
 - [ ] Published NAVs, order records and lot sales are kept in locked WORM storage.
-- [ ] Alerts fire on run time, input arrival times and blocked runs before the 18:00 deadline (dashboards and alerts are covered in the [Observability and SRE track](#sre-story)).
+- [ ] Alerts fire on run time, input arrival times and blocked runs before the 18:00 deadline. Dashboards and alerts are covered in the [Observability and SRE track](#sre-story).
 
 ## War stories
 
@@ -1897,7 +1897,7 @@ These stories show how a fund's numbers can go wrong. Look for the check or habi
 
 > **War story:** *The lot that sold twice.* Before the repeat guard existed, a sister system retried after a database timeout and applied the same partial sale twice. The position was still right, because positions came from trades. But the lots now showed 60 fewer shares, and a gain appeared on two tax statements. The daily lots-vs-positions check found it the next morning. **Lesson:** every money write needs an idempotency key. The database uniqueness rule on `(disposal_id, lot_id)` is the last defence when the application forgets.
 
-> **War story:** *A public example of timing abuse.* In 2003, US regulators found widespread **late trading** and **market timing** (rapid in-and-out trading on old prices) in mutual funds. Some middle firms had placed orders after the 16:00 cut-off at that day's price. Some funds had let favoured clients trade quickly in and out of funds with foreign securities that had old prices. The enforcement actions led to tighter rules on order receipt times and wider use of **fair value pricing** for foreign holdings (see the SEC's materials on late trading and market timing). **Lesson:** a cut-off is not a convenience. It is the line between a fair fund and money moving to whoever sees the news first. The timestamp on every order is evidence.
+> **War story:** *A public example of timing abuse.* In 2003, US regulators found widespread abuse in mutual funds: **late trading** and **market timing** (rapid in-and-out trading on old prices). Some middle firms had placed orders after the 16:00 cut-off at that day's price. Some funds had foreign securities with old prices. They had let favoured clients trade quickly in and out of them. The enforcement actions led to tighter rules on order receipt times. They also led to wider use of **fair value pricing** for foreign holdings (see the SEC's materials on late trading and market timing). **Lesson:** a cut-off is not a convenience. It is the line between a fair fund and money moving to whoever sees the news first. The timestamp on every order is evidence.
 
 ## Interview corner
 
@@ -2011,7 +2011,7 @@ It depends on the fund's home country rules and documents, so the board decides.
 - UCITS Directive 2009/65/EC, [chapter IX, section 2](https://www.legislation.gov.uk/eudr/2009/65/chapter/IX/section/2/adopted) and the [consolidated text on EUR-Lex](https://eur-lex.europa.eu/eli/dir/2009/65/2026-04-16/eng).
 - SEBI: [FAQ on mutual funds, including cut-off timings](https://www.sebi.gov.in/sebi_data/faqfiles/sep-2024/1727242783639.pdf); AMFI: [applicable NAV rule from 1 February 2021](https://www.amfiindia.com/Themes/Theme1/downloads/NewRuleonApplicableNAVeffectivefromFebruary12021.pdf).
 - CFA Institute: [GIPS Standards for Firms, 2020](https://www.gipsstandards.org/wp-content/uploads/2021/03/2020_gips_standards_firms.pdf) and the [GIPS Standards Handbook for Firms](https://www.gipsstandards.org/wp-content/uploads/2021/04/gips-standards-handbook-firms.pdf).
-- SEC: [T+1 settlement FAQ](https://www.sec.gov/exams/educationhelpguidesfaqs/t1-faq); the Investment Company Act forward-pricing rule (Rule 22c-1) and the SEC's 2003–2004 materials on late trading and market timing (check the current text on sec.gov).
+- SEC: [T+1 settlement FAQ](https://www.sec.gov/exams/educationhelpguidesfaqs/t1-faq). Also the Investment Company Act forward-pricing rule (Rule 22c-1). Also the SEC's 2003–2004 materials on late trading and market timing (check the current text on sec.gov).
 - Microsoft Learn: [Ledger overview for Azure SQL](https://learn.microsoft.com/en-us/sql/relational-databases/security/ledger/ledger-overview) and [automatic digest storage](https://learn.microsoft.com/en-us/sql/relational-databases/security/ledger/ledger-how-to-enable-automatic-digest-storage).
 - Microsoft Learn: [Immutable storage for Azure Blob Storage](https://learn.microsoft.com/en-us/azure/storage/blobs/immutable-storage-overview) and [SEC 17a-4 compliance offering](https://learn.microsoft.com/en-us/compliance/regulatory/offering-sec-docs).
 - Microsoft Learn: [Azure confidential ledger overview](https://learn.microsoft.com/en-us/azure/confidential-ledger/overview), [Service Bus duplicate detection](https://learn.microsoft.com/en-us/azure/service-bus-messaging/duplicate-detection) and [Event Hubs overview](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-about).

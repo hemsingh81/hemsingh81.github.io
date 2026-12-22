@@ -126,7 +126,7 @@ Chapter 4's layout-aware parsing (reading a page and keeping its structure) is i
 
 **It's slow.** On a normal afternoon, the support copilot's p95 end-to-end latency (full wait) is **15 seconds**. Satish's agents should finish each call in 6 minutes. They wait 15 seconds, three or four times a call, while the customer hears silence. So they quietly stopped using it.
 
-**It's expensive.** The CFO (finance chief) sends the month-10 invoice to Pradyumna with one line: "Is this right?" The monthly AI bill went from **£18,000** in month 1 to **£54,000** in month 10 (illustrative figures).
+**It's expensive.** The CFO (finance chief) sends the month-10 invoice to Pradyumna with one line: "Is this right?" The monthly AI bill was **£18,000** in month 1. It was **£54,000** in month 10 (illustrative figures).
 
 Questions per working day grew about six times in that period, from about 20,000 to about 120,000. So growth explains part of it. But nobody can say which tenants, features and calls use the money, or why so much of it gives nothing back.
 
@@ -284,7 +284,7 @@ Gitanjali Sathe tests all three on 300 questions with known answers, about manua
 
 #### A real-life worked example: bolt 6 through all three options
 
-A contact-centre agent asks: "What's the torque value next to bolt 6 on the DM-400 pump housing?" The answer, 12 Nm, is printed next to an arrow in an exploded-view drawing.
+A contact-centre agent asks: "What's the torque value next to bolt 6 on the DM-400 pump housing?" The answer is 12 Nm. It is printed next to an arrow in an exploded-view drawing.
 
 | Option | What happens | Outcome |
 |---|---|---|
@@ -816,7 +816,7 @@ These are the rules. [Retries done right: backoff, jitter and budgets](#sd-resil
 2. When it isn't there, use **exponential backoff with full jitter**. Wait a random time between 0 and `min(cap, base × 2^attempt)`. The longest wait doubles each try, up to a cap. The randomness spreads clients out.
 3. **Limit the tries and the total time.** Two or three retries, and never past the user's deadline. A support agent won't wait 41 seconds. Fail fast, show "busy, try again" and offer keyword search instead.
 4. **Retry budgets.** Allow retries only while they are under, for example, 10% of requests in the last minute. When everything is failing, retrying everything makes it worse.
-5. **Don't wait for a huge `Retry-After`.** Microsoft Learn warns that Azure OpenAI 429s can carry a very large `Retry-After` (for example a day, when a quota is used up). Treat more than a few seconds as "this backend is out". **Fail over**, don't wait.
+5. **Don't wait for a huge `Retry-After`.** Microsoft Learn warns that Azure OpenAI 429s can carry a very large `Retry-After`. It can be a day, for example, when a quota is used up. If it is more than a few seconds, treat it as "this backend is out". **Fail over**, don't wait.
 6. **Retry in one layer only.** If APIM, the SDK and your code each try three times, one call becomes 27 calls.
 
 > **Watch out!** With streamed answers, don't retry after the user has seen the first token, or the answer starts again. Retry freely before the first token. After it, show the error and let the user try again.
@@ -1727,7 +1727,7 @@ These stories show small changes that cost money or leaked data.
 > [!TIP]
 > Put changing values, such as the current time, at the end of the prompt. This keeps the start the same, so it can be cached.
 
-> **War story:** *The time line that cost £4,000 a month.* A team added "Current UTC time: 2026-…T09:14:07Z" as the first line of the system prompt, so the model could answer "is the office open?". Their cached share of input tokens fell from 70% to 0% in one night. Their bill rose by about a fifth. Nobody connected the two for three weeks, because nothing logged `cached_tokens`. **Lesson:** put changing values at the end of the prompt. Measure the cached share and set an alert on it.
+> **War story:** *The time line that cost £4,000 a month.* A team wanted the model to answer "is the office open?". So they added "Current UTC time: 2026-…T09:14:07Z" as the first line of the system prompt. Their cached share of input tokens fell from 70% to 0% in one night. Their bill rose by about a fifth. Nobody connected the two for three weeks, because nothing logged `cached_tokens`. **Lesson:** put changing values at the end of the prompt. Measure the cached share and set an alert on it.
 
 > **War story:** *The cache that knew too much.* A knowledge assistant added a semantic cache keyed only on the question text. In one tenant, an HR manager asked about "the redundancy process for the Leeds team" (redundancy: losing a job when the role ends). The answer used a restricted HR folder. Two days later, a team lead in Leeds asked "what's the redundancy process for Leeds?". They got the cached answer, which quoted documents they couldn't open. The links returned 403, and that is how it was found. **Lesson:** a cache hit skips security trimming. Put the caller's access level in the key, or don't cache answers built on restricted sources.
 

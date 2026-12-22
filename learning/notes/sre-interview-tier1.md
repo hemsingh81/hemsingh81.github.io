@@ -19,7 +19,8 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is part 1 of the Observability and SRE interview question bank: **Q1–Q16, the basics**. Every SRE or platform interview starts here, and many candidates make mistakes here. The interviewer wants to know one thing: **when production breaks at 3 a.m., can you find out what is wrong from the outside, using signals that you designed on purpose?**
+This is part 1 of the Observability and SRE interview question bank: **Q1–Q16, the basics**. Every SRE or platform interview starts here, and many candidates make mistakes here.
+The interviewer wants to know one thing. **When production breaks at 3 a.m., can you find out what is wrong from the outside, using signals that you designed on purpose?**
 
 Each question gives you:
 
@@ -37,7 +38,9 @@ The questions cover:
 - **KQL basics:** `where`, `summarize` and `bin`, and `percentile`;
 - **alerting and incidents:** the RED and USE methods, health checks vs SLIs, what makes a good alert, and incident severity.
 
-> **Aha!** In Tier 1, the strongest answers always link **a signal** to **a user**. "We track CPU" gets no points. This gets points: "CPU fell to 18% during the blackout while about half of card checkouts failed. So CPU told us nothing about the merchant's customer, and we now page on the checkout success ratio instead." Every signal describes either what a user felt or a machine. Say which.
+> **Aha!** In Tier 1, the strongest answers always link **a signal** to **a user**. "We track CPU" gets no points.
+> This gets points: "CPU fell to 18% during the blackout while about half of card checkouts failed. So CPU told us nothing about the merchant's customer. We now page on the checkout success ratio instead."
+> Every signal describes either what a user felt or a machine. Say which.
 
 ## How to use this tier
 
@@ -110,7 +113,8 @@ Anjali Wagh, the on-call engineer, already got **400 Slack alerts a night**. Sha
 
 > **The idea:** Monitoring answers questions you prepared before anything broke. Observability is how well you can answer new questions from the data the system already sends, without new code.
 
-**Short answer:** **Monitoring** watches for failures that you expected. You decide the questions in advance (is CPU high? is the error rate over 5%?) and build dashboards and alerts for them. **Observability** is a property of the system: how well you can answer **new** questions about what is happening inside it from the data it sends out, without releasing new code.
+**Short answer:** **Monitoring** watches for failures that you expected. You decide the questions in advance (is CPU high? is the error rate over 5%?). Then you build dashboards and alerts for them.
+**Observability** is a property of the system. It means how well you can answer **new** questions about what is happening inside it. You use the data it sends out, without releasing new code.
 
 Monitoring handles problems you knew could happen. Observability handles problems you did not expect. You need both, and observability makes it cheap to add monitoring.
 
@@ -173,7 +177,7 @@ The failure is in the logic (settings, a dependency, a certificate, a quota), no
 
 **Answer:** No, but stop **paging** on it. CPU, memory and saturation (how full something is) are causes, not symptoms. They belong on a diagnosis dashboard that you open after a symptom alert fires, and in capacity planning tickets.
 
-They should page only when they show that users will soon be harmed and nothing else will warn you, for example a disk that will be full in two hours.
+They should page only when they show that users will soon be harmed and nothing else will warn you. One example is a disk that will be full in two hours.
 
 ---
 
@@ -241,7 +245,7 @@ The fastest way to tell them apart is `AppDependencies` for that `OperationId`. 
 
 **Interviewer follow-up:** *Aparna asks why you can't just derive everything from logs and drop metrics, to save a product.*
 
-**Answer:** You can create metrics from logs, but you pay for every byte of every event to get a number that you could count inside the program for almost nothing. A counter for "checkouts by result" costs a few time series.
+**Answer:** You can create metrics from logs. But you pay for every byte of every event to get a number. You could count that number inside the program for almost nothing. A counter for "checkouts by result" costs a few time series.
 
 The same number from logs costs millions of rows a day. Metrics also stay correct with sampling. If you keep 10% of traces, counts from them must be re-weighted, but a counter inside the program is exact.
 
@@ -265,7 +269,7 @@ In week 1, PulsePay's logs looked like this:
 2026-01-14 02:14:07 ERROR Payment failed for order 99321 merchant 4411, err=timeout calling fraud
 ```
 
-To count failures by merchant tier, someone wrote a regex (text pattern), ran it over 40 GB, and got the wrong answer, because three services wrote the message in different ways. After the fix, the same event from `payments-svc` looks like this:
+Someone wanted to count failures by merchant tier. They wrote a regex (text pattern), ran it over 40 GB, and got the wrong answer. Three services wrote the message in different ways. After the fix, the same event from `payments-svc` looks like this:
 
 ```csharp
 // Message template: the placeholders become fields, not just text
@@ -303,7 +307,7 @@ The rules that PulsePay chose:
 **What great candidates add:**
 - Interpolated messages are a hidden **cardinality** problem. Every message text is different, so a tool that groups by message stops working, and pattern features cannot group them.
 - Use logging **scopes** (or OpenTelemetry resource and span attributes) for context that applies to many lines, such as `MerchantTier`, instead of repeating it in every call.
-- Remove sensitive data in two places: in code (never give the PAN to the logger) and in the pipeline (a Collector processor or a DCR transformation that hides anything that looks like a card number). One layer will fail one day.
+- Remove sensitive data in two places. One is in code (never give the PAN to the logger). The other is in the pipeline (a Collector processor or a DCR transformation that hides anything that looks like a card number). One layer will fail one day.
 
 **Red flags:**
 - "We log the full request body for debugging." (At a payment company, this is a card data (PCI) incident waiting to happen.)
@@ -466,14 +470,15 @@ Fix the first with a rule that business failures set the span status and an `err
 
 **Answer:** An event is a note with a time inside a span, with no length of its own: "retry attempt 2", "cache miss", "fraud score 0.82 returned". Use an event when the thing is instant or too small to need its own timing.
 
-Use a child span when it takes real time that you want to see on the waterfall (the timeline view), such as a SQL call or a call to another service. Exceptions are recorded as events (`exception`) on the span where they were thrown.
+Use a child span when something takes real time that you want to see on the waterfall (the timeline view). Examples are a SQL call or a call to another service. Exceptions are recorded as events (`exception`) on the span where they were thrown.
 
 ---
 ### Q6. What is the `traceparent` header, and what does each part mean?
 
 > **The idea:** Services need a common way to say "this call belongs to that trace". `traceparent` is that standard header, sent from one service to the next.
 
-**Short answer:** `traceparent` is the **W3C Trace Context** header that carries a trace from one service to the next. It has four parts separated by dashes: **version** (`00`), the 32-character hex **trace ID**, the 16-character hex **parent ID** (the caller's span ID) and the 2-character hex **trace flags**, where `01` means "sampled".
+**Short answer:** `traceparent` is the **W3C Trace Context** header. It carries a trace from one service to the next. It has four parts separated by dashes.
+They are **version** (`00`), the 32-character hex **trace ID**, and the 16-character hex **parent ID** (the caller's span ID). The last is the 2-character hex **trace flags**, where `01` means "sampled".
 
 Example: `00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`. Its partner **`tracestate`** carries data for particular vendors, and the separate **`baggage`** header carries the application's own name-value pairs.
 
@@ -619,7 +624,7 @@ Direct OTLP ingestion into Azure Monitor is generally available, so the Collecto
 
 **What great candidates add:**
 - `memory_limiter` goes **first** in the list of processors, and `batch` near the end. Then the Collector drops some load before it runs out of memory.
-- Agent and gateway: a Collector as a DaemonSet on each node (a short network hop, host details) sends to a gateway Deployment (central rules, tail sampling, passwords in one place).
+- Agent and gateway: run a Collector as a DaemonSet on each node (a short network hop, host details). It sends to a gateway Deployment (central rules, tail sampling, passwords in one place).
 - You do not *need* a Collector to start: an SDK can send straight to Azure Monitor. You add one when you need central removal of sensitive data, several back ends, tail sampling, or to keep back end passwords out of 40 services.
 
 **Red flags:**
@@ -696,7 +701,7 @@ flowchart LR
 > 🔗 **Deep dive:** [Chapter 4 · SLIs, SLOs, SLAs and error budgets](#sre-slos) builds all of PulsePay's SLOs. The Messaging track shows [SLOs for a messaging system](#messaging-operations/h-slos-for-a-messaging-system).
 
 **What great candidates add:**
-- Measure the SLI as close to the user as you can: edge (Front Door) logs or data from the user's device, not only server spans, because a server that is down writes no spans at all.
+- Measure the SLI as close to the user as you can. Use edge (Front Door) logs or data from the user's device, not only server spans. A server that is down writes no spans at all.
 - An SLO should be a little better than what users need, and about what you can already reach. Setting 99.99% because it sounds good only means an error budget that is always empty.
 - It does not make sense for your SLA to be higher than the combined SLAs of your dependencies. The Azure track shows [the composite SLA maths](#az-bcdr/h-composite-slas-the-maths-every-architect-must-do-by-hand).
 
@@ -709,7 +714,7 @@ flowchart LR
 
 **Answer:** By the definition above, no. PulsePay works correctly, and the declines are the bank's answer. But merchants are losing sales, and they will call.
 
-This is why you also watch a **business** signal (approval rate by card scheme and issuing bank) with its own alert, and run the incident process for harm that you do not own. Messages to customers still matter.
+This is why you also watch a **business** signal (approval rate by card scheme and issuing bank) with its own alert. Also run the incident process for harm that you do not own. Messages to customers still matter.
 
 An SLO is not the only reason to open an incident.
 
@@ -758,12 +763,13 @@ pie showData
 
 That 1.5% of requests made up about half of all the time that shoppers spent waiting (607,500 of 1,200,000 ms).
 
-**Fan-out makes the slow tail everyone's problem.** (Fan-out means calling many services at once.) A checkout page that calls 10 services at the same time waits for the slowest one. If each service has a 1% chance of a slow answer, the chance that **at least one** is slow is 1 − 0.99¹⁰ ≈ **9.6%**. Your p99 becomes the page's p90.
+**Fan-out makes the slow tail everyone's problem.** (Fan-out means calling many services at once.) A checkout page that calls 10 services at the same time waits for the slowest one.
+Say each service has a 1% chance of a slow answer. The chance that **at least one** is slow is 1 − 0.99¹⁰ ≈ **9.6%**. Your p99 becomes the page's p90.
 
 **What great candidates add:**
 - You **cannot average percentiles**: the average of five pods' p99 values is not the service's p99. Combine histograms (bucket counts) or digests, then calculate the percentile.
 - Percentiles need enough data. With 100 requests in a 5-minute bin, p99 is just the single slowest request, so it jumps around. Use longer periods, or an SLI of "share under the limit", for services with little traffic.
-- For SLOs, "99% of requests under 800 ms" (a ratio) is usually better than "p99 under 800 ms" (a percentile), because ratios can be added across time periods and give you an error budget directly.
+- For SLOs, "99% of requests under 800 ms" (a ratio) is usually better than "p99 under 800 ms" (a percentile). Ratios can be added across time periods and give you an error budget directly.
 
 **Red flags:**
 - "Average latency is our main KPI."
@@ -848,7 +854,7 @@ flowchart LR
 
 **Interviewer follow-up:** *At 3 a.m., on day 29, you have used 95% of the budget and a fix for a small bug is ready. Release now or wait?*
 
-**Answer:** Usually wait until morning. The budget is not the only reason: a release at 3 a.m., with a tired on-call engineer and 5% of budget left, has much risk and little gain for a small bug.
+**Answer:** Usually wait until morning. The budget is not the only reason. Releasing at 3 a.m., with a tired on-call engineer and 5% of budget left, is risky. There is little gain for a small bug.
 
 If the bug causes errors that use budget, the answer changes: the fix *saves* budget, so release it with a canary and a rollback ready. The budget tells you how much risk you can accept.
 
@@ -919,7 +925,7 @@ A total outage can look like a quiet time. Use `make-series` (Tier 2) to fill ga
 **What great candidates add:**
 - How you define "failed" matters more than the syntax. `Success == false` follows the SDK's rule (usually 5xx and some 4xx). For an SLI you may want your own clear rule: `toint(ResultCode) >= 500 or toint(ResultCode) == 429`. Note that `ResultCode` is a **string** (text).
 - `bin()` uses fixed limits, so 5-minute bins start at :00, :05 and so on, whenever you run the query. The first and last bins of the range are usually not complete. Ignore them, or cut them with `where TimeGenerated < bin(now(), 5m)`.
-- Know both table designs: workspace-based tables (`AppRequests` with `DurationMs`, `AppRoleName`, `OperationId`) and the classic Application Insights design (`requests` with `duration`, `cloud_RoleName`, `operation_Id`), which you still see in older queries and docs.
+- Know both table designs. Workspace-based tables use `AppRequests` with `DurationMs`, `AppRoleName` and `OperationId`. The classic Application Insights design uses `requests` with `duration`, `cloud_RoleName` and `operation_Id`. You still see the classic one in older queries and docs.
 
 **Red flags:**
 - No time filter, or the time filter at the end.
@@ -1023,7 +1029,7 @@ flowchart TB
 
 **Answer:** Two things.
 
-- **Volume**: if there were 30 requests in that bin, the "p99" is one request, maybe a health probe or a merchant's batch job with a very large body.
+- **Volume**: say there were 30 requests in that bin. Then the "p99" is one request, maybe a health probe or a merchant's batch job with a very large body.
 - **What the slow requests are**: filter `DurationMs > 5000` and look at the route, the caller and the result code. Long admin exports or a replay of webhooks can run on the same service without being checkout traffic.
 
 If it is a few unusual requests, make a ticket, not a page. If the 12 seconds is real checkout traffic, the ratio SLI will be moving too.
@@ -1156,11 +1162,12 @@ sequenceDiagram
 
 The fix is not "make the health check deeper". A liveness probe that calls the card acquirer or the database restarts every pod when that dependency has a short problem. This turns a partial outage into a total one. The fix is to keep probes simple and honest, and alert on the SLI.
 
-> 🔗 **Deep dive:** the Kubernetes track explains [probes as three questions with three consequences](#k8s-pod-lifecycle/h-probes-three-questions-three-consequences) and [why a liveness probe that checks the database takes the whole cluster down](#k8s-pod-lifecycle).
+> 🔗 **Deep dive:** the Kubernetes track explains [probes as three questions with three consequences](#k8s-pod-lifecycle/h-probes-three-questions-three-consequences).
+> It also explains [why a liveness probe that checks the database takes the whole cluster down](#k8s-pod-lifecycle).
 
 **What great candidates add:**
-- **Synthetic checks** (automatic fake user tests) are between the two: a scripted test checkout every minute from outside (Application Insights standard availability tests, or a small job behind Front Door). It is a health signal from outside that catches edge and DNS failures that server SLIs miss.
-- A readiness probe can be a little deeper than a liveness probe: "I've loaded my config and filled my cache" is a fair readiness test; "my database is up" usually is not.
+- **Synthetic checks** (automatic fake user tests) are between the two. A scripted test checkout runs every minute from outside. Use Application Insights standard availability tests, or a small job behind Front Door. It is a health signal from outside that catches edge and DNS failures that server SLIs miss.
+- A readiness probe can be a little deeper than a liveness probe. "I've loaded my config and filled my cache" is a fair readiness test. "My database is up" usually is not.
 - Health endpoints are also a security risk: do not show dependency details or versions to the public.
 
 **Red flags:**
@@ -1203,9 +1210,10 @@ Everything else should be a ticket, a dashboard, or deleted. Page on symptoms, n
 
 The comparison: an alert is a fire alarm. A good one sounds when there is a fire and tells you which floor. A bad one sounds every time someone makes toast. After a week everyone ignores it, including on the night of a real fire.
 
-PulsePay in month 3 had **400 Slack alerts a night**: CPU over 80%, single pod restarts, a jump in 4xx errors from one merchant's broken system, disk at 70%. Anjali muted the channel to sleep.
+PulsePay in month 3 had **400 Slack alerts a night**. They were CPU over 80%, single pod restarts, disk at 70%, and a jump in 4xx errors from one merchant's broken system. Anjali muted the channel to sleep.
 
-In the same week, a slow **2% error leak** on checkout ran for three days, because the only error alert used a fixed limit of "over 5% for 10 minutes". On a 99.9% SLO, a 2% error rate uses the budget 20 times faster than is safe: the whole month's budget would be gone in about a day and a half. Nobody was paged.
+In the same week, a slow **2% error leak** on checkout ran for three days. The only error alert used a fixed limit of "over 5% for 10 minutes".
+On a 99.9% SLO, a 2% error rate uses the budget 20 times faster than is safe. The whole month's budget would be gone in about a day and a half. Nobody was paged.
 
 The test that every alert must pass:
 
@@ -1371,8 +1379,12 @@ Put any remaining fix work into tickets with owners, and close the incident. The
 - [Tier 2](#sre-interview-tier2): sampling, burn rates, cardinality, Log Analytics cost and incident command.
 - [Tier 3](#sre-interview-tier3): multi-region observability, chaos and live outage forensics.
 - [The PulsePay story](#sre-story) and [the SRE and KQL cheat sheet](#sre-cheatsheet).
-- Chapters: [monitoring vs observability](#sre-pillars), [OpenTelemetry end to end](#sre-otel), [tracing across async boundaries](#sre-async-tracing), [SLIs, SLOs and error budgets](#sre-slos), [burn-rate alerting](#sre-burn-rate), [Azure Monitor architecture and cost](#sre-azure-monitor), [KQL for production forensics](#sre-kql), [incident command](#sre-incident-command), [postmortems and chaos](#sre-postmortems-chaos).
-- Related tracks: [Services: observability and correlation IDs](#services-observability), [Kubernetes: pod lifecycle and probes](#k8s-pod-lifecycle), [Messaging: operations and 3 AM stories](#messaging-operations), [Azure: zones, BCDR and composite SLAs](#az-bcdr), [Design Patterns: resilience](#dp-resilience), [LLMOps: telemetry, tracing and drift](#llmops-telemetry).
+- Chapters: [monitoring vs observability](#sre-pillars), [OpenTelemetry end to end](#sre-otel), [tracing across async boundaries](#sre-async-tracing),
+  [SLIs, SLOs and error budgets](#sre-slos), [burn-rate alerting](#sre-burn-rate), [Azure Monitor architecture and cost](#sre-azure-monitor),
+  [KQL for production forensics](#sre-kql), [incident command](#sre-incident-command), [postmortems and chaos](#sre-postmortems-chaos).
+- Related tracks: [Services: observability and correlation IDs](#services-observability), [Kubernetes: pod lifecycle and probes](#k8s-pod-lifecycle),
+  [Messaging: operations and 3 AM stories](#messaging-operations), [Azure: zones, BCDR and composite SLAs](#az-bcdr),
+  [Design Patterns: resilience](#dp-resilience), [LLMOps: telemetry, tracing and drift](#llmops-telemetry).
 
 ## Summary
 

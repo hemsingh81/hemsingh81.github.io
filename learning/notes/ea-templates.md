@@ -558,7 +558,7 @@ Assumptions: [volumes, growth, salary rate, price increases]. Sensitivity (what 
 
 Sensitivity: if message volume grows three times, NotifyHub's tiered licence (price levels) could reach the cost of building by year 4. Set a review when volume is 2× the forecast.
 
-> 🔗 **Deep dive:** For an honest way to price infrastructure options in a scorecard, see [Messaging · Ch 7 · Choosing a broker — The honest cost method](#messaging-choosing/h-the-honest-cost-method).
+> 🔗 **Deep dive:** You can price infrastructure options in a scorecard in an honest way. See [Messaging · Ch 7 · Choosing a broker — The honest cost method](#messaging-choosing/h-the-honest-cost-method).
 
 ### 10. Vendor exit plan
 
@@ -694,7 +694,7 @@ Attendees: [architects, platform, 3–5 rotating engineers]   Time: 90 minutes
 | Cloud cost grows slower than revenue | Cost per active policy, illustrative £0.83 → £0.70 | Tagging standard; reservations review | FinOps lead | Medium |
 | Fewer front-end stacks to secure | Frameworks used by new work: 5 → 1 | Radar: React Adopt, others Hold | Platform | High |
 
-**Not doing this quarter:** splitting the ledger by bounded context (business area) (TD-031); a new API gateway; any AI feature that uses customer data before the AI use policy is approved.
+**Not doing this quarter:** splitting the ledger by bounded context (business area) (TD-031). No new API gateway. No AI feature that uses customer data before the AI use policy is approved.
 
 ### 14. Modernisation wave plan
 
@@ -715,7 +715,7 @@ Attendees: [architects, platform, 3–5 rotating engineers]   Time: 90 minutes
 | 2 | Year 2, quarter 1 | Shop and café rules | Strangler fig | EU rules can be added without LedgerOne releases | Same, for retail |
 | 3 | Year 2, quarter 2 | Remaining rules; LedgerOne read-only | Strangler fig, then archive | Licence and hosting removed | LedgerOne switched off; data archived for 7 years |
 
-> 🔗 **Deep dive:** The migration patterns are explained in detail in [Design Patterns · Ch 6 · Strangler fig, branch by abstraction and ACL — How these patterns combine](#dp-strangler-acl/h-how-these-patterns-combine).
+> 🔗 **Deep dive:** The migration patterns are explained in detail in one place. See [Design Patterns · Ch 6 · Strangler fig, branch by abstraction and ACL — How these patterns combine](#dp-strangler-acl/h-how-these-patterns-combine).
 
 ## Cloud economics
 
@@ -855,7 +855,7 @@ These templates record new rules, technical debt, risks and design reviews.
 | TD-027 | No contract tests between quotes and pricing | Prudent-inadvertent | 3 incidents last quarter, \~40 hours each | 3 weeks | Next incident or quarter 4 | Quotes |
 | TD-031 | Ledger is one large shared database | Prudent-deliberate (ADR-0007) | Schema changes need 3 teams to coordinate | 2–3 quarters | When a 4th team needs to write to it | Policy Core |
 
-> **Aha!** The interest column is what gets money for fixing debt. Kamini Sarin can approve this in a minute: "TD-027 costs about 120 engineer-hours a quarter in incidents, and fixing it costs about 120 hours once." She cannot act on "We should add contract tests".
+> **Aha!** The interest column is what gets money for fixing debt. Kamini Sarin can approve this in a minute: "TD-027 costs about 120 engineer-hours a quarter in incidents. Fixing it costs about 120 hours once." She cannot act on "We should add contract tests".
 
 ### 20. Risk register entry
 
@@ -1210,7 +1210,7 @@ The template is wrong, not the teams. Measure use, not obedience.
 - Gartner's TIME model for application portfolio rationalisation (Tolerate, Invest, Migrate, Eliminate), described generally.
 - Simon Wardley, Wardley Maps, on commodity vs differentiating capabilities.
 - FinOps Foundation (finops.org): the FinOps Framework and FOCUS.
-- Microsoft Learn: Cloud Adoption Framework, Well-Architected Framework, Azure Landing Zones, Cost Management (cost allocation rules, budgets), the FinOps toolkit, Azure Policy (tag and storage built-in policies), Microsoft Purview.
+- Microsoft Learn: Cloud Adoption Framework, Well-Architected Framework and Azure Landing Zones. Also Cost Management (cost allocation rules, budgets) and the FinOps toolkit. Also Azure Policy (tag and storage built-in policies) and Microsoft Purview.
 - Martin Fowler, "Technical Debt Quadrant" (2009).
 - Barbara Minto, *The Minto Pyramid Principle*.
 - Amazon's narrative memo practice, described generally from public accounts.

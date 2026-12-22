@@ -1428,7 +1428,7 @@ flowchart TB
 
 > **Mini-challenge 1:** Write the same AirPure summary call in three ways: curl, Chat Completions and the Responses API. Compare the JSON that comes back. Where does each one put the token usage?
 
-> **Mini-challenge 2:** Cause every `finish_reason` you can, on purpose: `stop`, `length` (very small cap), `tool_calls` (offer a tool) and a 400 error (a setting that a reasoning model does not support). Make your `read_slip` function return a clear reason code for each.
+> **Mini-challenge 2:** Cause every `finish_reason` you can, on purpose. Try `stop`, `length` (very small cap) and `tool_calls` (offer a tool). Also try a 400 error (a setting that a reasoning model does not support). Make your `read_slip` function return a clear reason code for each.
 
 > **Mini-challenge 3:** Stream a reply with `include_usage` and print the token counts from the last chunk. Then send a long, fixed system prompt (over 1,024 tokens) twice in a row and watch `cached_tokens` change.
 

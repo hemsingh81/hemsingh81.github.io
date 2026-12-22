@@ -28,7 +28,7 @@ The sort order decides *which* reads. And keeping it updated costs something on 
 In SQL Server and Azure SQL Database:
 
 - The **clustered index** is the table itself, stored as a B+ tree (a sorted tree of pages) in key order ([Chapter 1](#db-storage-internals) showed the pages). Choose a key that is **narrow (short), unique, static (never changes) and always increasing**.
-- A **non-clustered index** is a separate B+ tree. Its bottom rows hold the key, any `INCLUDE` columns and a pointer back to the clustered row. If the query needs a column the index does not have, the engine does a **key lookup** for each row: one extra search of the clustered tree per row.
+- A **non-clustered index** is a separate B+ tree. Its bottom rows hold the key, any `INCLUDE` columns and a pointer back to the clustered row. A query may need a column the index does not have. Then the engine does a **key lookup** for each row. That is one extra search of the clustered tree per row.
 - **Composite column order** (the order of columns in a multi-column index) decides what the index can seek (jump straight) to. Put **equality** columns first, then the **range** column, then columns used for **ordering**. A predicate (filter condition) that puts the column inside a function, like `YEAR(OrderDate) = 2026`, is **not SARGable**: the engine cannot seek on it.
 - A **covering index** holds every column the query needs, usually through `INCLUDE`, so there are no lookups.
 - A **filtered index** indexes only the rows that match a `WHERE` condition. It is small and cheap to keep updated, but only some query forms can use it.
@@ -317,7 +317,7 @@ quadrantChart
 
 *Sequential is much better than random. Narrow is a bit better than wide. ShopScale's rule became: a `bigint` clustered key inside the database, and a GUID or ULID as the public ID in a non-clustered unique index.*
 
-> 🔗 **Deep dive:** the trade-offs of ID systems used across many servers (UUIDs, Snowflake IDs, ranges from a sequence) are in [Part A: giving everything a unique name](#sd-coordination/h-part-a-giving-everything-a-unique-name) and [Unique IDs](#sd-coordination/h-unique-ids). Here we only care how the bytes sort.
+> 🔗 **Deep dive:** Some ID systems are used across many servers: UUIDs, Snowflake IDs and ranges from a sequence. Their trade-offs are in [Part A: giving everything a unique name](#sd-coordination/h-part-a-giving-everything-a-unique-name) and [Unique IDs](#sd-coordination/h-unique-ids). Here we only care how the bytes sort.
 
 ### Composite column order: what an index can seek on
 
@@ -405,7 +405,7 @@ Changes that ShopScale made:
 
 [Chapter 3](#db-execution-plans) starts with exactly that bug in Vasant's checkout search.
 
-> **Mini-challenge:** an index exists on `dbo.Orders (MerchantId, Status, OrderDate)`. Which of these can seek on all three columns? (a) `MerchantId = 40017 AND Status = 'Paid' AND OrderDate >= @from`; (b) `MerchantId = 40017 AND OrderDate >= @from`; (c) `Status = 'Paid' AND OrderDate >= @from`; (d) `MerchantId = 40017 AND Status IN ('Paid','Packed') AND OrderDate >= @from`.
+> **Mini-challenge:** an index exists on `dbo.Orders (MerchantId, Status, OrderDate)`. Which of these can seek on all three columns? (a) `MerchantId = 40017 AND Status = 'Paid' AND OrderDate >= @from`. (b) `MerchantId = 40017 AND OrderDate >= @from`. (c) `Status = 'Paid' AND OrderDate >= @from`. (d) `MerchantId = 40017 AND Status IN ('Paid','Packed') AND OrderDate >= @from`.
 
 <details><summary>Answer</summary>
 
@@ -427,7 +427,7 @@ You can cover a query by putting columns in the **key** or in **`INCLUDE`**:
 | Cost of changes | Updating a key column moves the index row | Updating an included column changes the leaf row where it is |
 | Use for | Filtering and ordering | Columns that are only returned |
 
-The rule: **key columns are for finding and sorting; included columns only carry data.** If a column is only returned, putting it in the key makes the middle pages bigger for no gain. It also makes updates to that column cost more.
+The rule: **key columns are for finding and sorting; included columns only carry data.** Some columns are only returned. Putting one in the key makes the middle pages bigger for no gain. It also makes updates to that column cost more.
 
 ```mermaid
 flowchart TB
@@ -1139,7 +1139,7 @@ In Azure SQL Database, I leave automatic index creation off on databases with ma
 4. **Clustered keys: short, unique, static, always increasing.** Keep GUIDs as non-clustered public IDs, and know how your engine sorts UUID bytes.
 5. **Filtered indexes for busy parts, columnstore for analysis**, each with traps: fixed values for the first; delta stores and indexes shared with replicas for the second.
 6. **Check write cost as seriously as reads.** Use usage stats over a full business cycle. Merge before you add, and measure insert time and log size for every change.
-7. **PostgreSQL and Cosmos DB use the same ideas in other ways**: partial and expression indexes plus HOT-aware updates in PostgreSQL, and "everything is indexed until you exclude it" in Cosmos DB.
+7. **PostgreSQL and Cosmos DB use the same ideas in other ways.** PostgreSQL has partial and expression indexes, plus HOT-aware updates. In Cosmos DB, "everything is indexed until you exclude it".
 
 ## Check your knowledge
 

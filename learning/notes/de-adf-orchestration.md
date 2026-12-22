@@ -244,7 +244,7 @@ The planes are the **integration runtimes**: the machines that really connect to
 This split explains most of what ADF does:
 
 - **The factory** (the control plane, the managing part) stores pipeline definitions. It checks triggers. It runs the decision logic (If, ForEach, Until). It records every run and shows monitoring. It is an Azure service in one region that you never patch.
-- **The integration runtime** (the data plane, the working part) does anything that touches data: Copy, Lookup, Script, Stored Procedure, Mapping Data Flows, and sending work to outside compute such as Azure Databricks.
+- **The integration runtime** (the data plane, the working part) does anything that touches data. This means Copy, Lookup, Script, Stored Procedure and Mapping Data Flows. It also sends work to outside compute such as Azure Databricks.
 - **External compute** (outside processing power) does the heavy data changes: a Databricks notebook, a Fabric notebook, a stored procedure in Azure SQL. ADF calls it and waits.
 
 Where the example is wrong: a control tower can talk to any plane in its area. ADF can only give work to a runtime that is online and asking for work. If the plane never calls the tower, the tower just waits. That is exactly what happened at 02:14.
@@ -412,7 +412,7 @@ Nothing here is special to this one table.
 
 ### The key activities, one by one
 
-**In plain English:** activities are the actions of a pipeline: read a list, loop over it, choose a path, call another pipeline, call a web address, wait, copy, run SQL. Eight actions are enough for almost any loading framework. Each has one habit that surprises people.
+**In plain English:** activities are the actions of a pipeline. They can read a list, loop over it, choose a path or call another pipeline. They can call a web address, wait, copy or run SQL. Eight actions are enough for almost any loading framework. Each has one habit that surprises people.
 
 **The everyday example:** a recipe card. "For each guest, if they are vegetarian, use the other pan. Keep stirring until it is thick." The card never touches food.
 
@@ -448,7 +448,7 @@ An Until with no Wait loops very fast and uses up paid activity runs.
 **Copy.** It moves data from source to sink through an integration runtime. These settings matter for large data:
 
 - **Source query.** Never use `SELECT *` on production. Name the columns and set a start and end for the watermark ([Chapter 2](#de-oltp-ingestion)).
-- **Partitioned reads.** For big tables, Copy can split the read into parts, by a range column or by the table's partitions, and read the parts in parallel (`partitionOption`). The copy is faster, but the source gets much more load.
+- **Partitioned reads.** For big tables, Copy can split the read into parts. It splits by a range column or by the table's partitions. It reads the parts in parallel (`partitionOption`). The copy is faster, but the source gets much more load.
 - **Data Integration Units (DIUs)** (units of copy power) on the Azure and Managed VNet IR, and **parallel copies**: more speed, more cost, more load on the source.
 - **Fault tolerance**: skip bad rows and log them, or fail. For bronze, OmniRetail chooses to fail. A row that cannot be read means the agreed data format is broken. It is not something to ignore ([Chapter 8](#de-quality-governance)).
 - **Output**: `rowsRead`, `rowsCopied`, `copyDuration`, speed and errors. Later activities can read all of these as `@activity('Copy_ToBronze').output`.
@@ -482,9 +482,9 @@ The benefit is not a smaller bill. Counts are illustrative.
 
 **Edge cases and exceptions:**
 
-- **A ForEach over an empty list succeeds.** If the Lookup returns no rows (every table turned off, or a wrong batch group name), the ForEach does nothing and the master reports Succeeded. Add an If Condition on `@greater(length(activity('Lookup_ControlTable').output.value), 0)`. Make it fail the run when a batch group is empty and should not be.
+- **A ForEach over an empty list succeeds.** The Lookup may return no rows, because every table is turned off or the batch group name is wrong. Then the ForEach does nothing and the master reports Succeeded. Add an If Condition on `@greater(length(activity('Lookup_ControlTable').output.value), 0)`. Make it fail the run when a batch group is empty and should not be.
 - **ForEach turns do not run in order** when `isSequential` is false, even if the list is sorted by priority. Priority decides who *starts* first, not who finishes first.
-- **Activity retries and trigger retries add up.** A Copy with `retry: 2` inside a window whose trigger `retryPolicy` is 2 can run up to nine times for one window. Let only one layer do retries.
+- **Activity retries and trigger retries add up.** Take a Copy with `retry: 2` inside a window whose trigger `retryPolicy` is 2. It can run up to nine times for one window. Let only one layer do retries.
 
 ### Dependency conditions: how a pipeline decides it failed
 
@@ -637,7 +637,7 @@ Umesh's worst case is 6 ERP queries at once. All numbers are OmniRetail's settin
 
 The on-premises ERP cannot accept an Entra token. So the password of its read-only login is kept in **Key Vault**, and the linked service points to the secret by name. The SHIR gets it through the factory during the run.
 
-> 🔗 **Deep dive:** why a managed identity is better than a connection string, and how tokens reach the service, is explained in [What a managed identity really is](#sec-managed-identity/h-what-a-managed-identity-really-is) in the Security and Identity track.
+> 🔗 **Deep dive:** See [What a managed identity really is](#sec-managed-identity/h-what-a-managed-identity-really-is) in the Security and Identity track. It explains why a managed identity is better than a connection string. It also explains how tokens reach the service.
 
 ### Triggers: schedule, tumbling window and storage event
 
@@ -816,10 +816,10 @@ Where the example is wrong: moving companies charge per job. ADF charges per act
 
 ADF with the metadata-driven pattern is worth using when:
 
-- **You move data from many structured sources into a lake or warehouse.** A control table is made for hundreds of tables that load the same way (full or incremental, Parquet into bronze).
+- **You move data from many structured sources into a lake or warehouse.** A control table is made for hundreds of tables that load the same way. They load full or incremental, as Parquet into bronze.
 - **Sources are behind firewalls or private endpoints.** The Self-Hosted and Managed VNet runtimes connect without incoming firewall rules.
 - **You need a large set of ready-made connectors:** SaaS APIs, SFTP, Oracle, SAP, other clouds.
-- **The team works mainly on Azure and wants a managed service.** Monitoring, retries, alerts and RBAC (access by role) are built in, and Git and ARM deployment come free.
+- **The team works mainly on Azure and wants a managed service.** Monitoring, retries, alerts and RBAC (access by role) are built in. Git and ARM deployment come free.
 
 **A worked example: three requests in one week.** In month 2 you get three requests.
 
@@ -832,7 +832,7 @@ ADF with the metadata-driven pattern is worth using when:
 - **Heavy transformation.** Big joins, SCD2 merges and deduplication belong in Spark or SQL. Use ADF to call them, not to be them.
 - **Delays under a minute, or streaming.** ADF is a batch tool (it works in groups, on a schedule). For data only seconds old, use CDC into Event Hubs, then Structured Streaming or Fabric Eventstreams ([Chapter 5](#de-delta-streaming)).
 - **New work on Fabric.** Microsoft recommends Fabric Data Factory for new work. If OneLake is your lake and Fabric is your platform, start there (see the comparison below).
-- **DAGs written as code, with many tests.** A Python team that wants local development and asset lineage (where data came from) will be happier with Airflow 3 or Dagster.
+- **DAGs written as code, with many tests.** A Python team that wants local development and asset lineage (where data came from) has other options. It will be happier with Airflow 3 or Dagster.
 - **Pipelines that are all Databricks.** Say every step is a notebook, a SQL task or a Lakeflow pipeline. Lakeflow Jobs can run them directly, with table-update and file-arrival triggers. Adding ADF only adds one more step.
 
 > **Limit check:** "do not use ADF for heavy data changes" does not mean ADF cannot *start* them. It is fine to call a Databricks job from ADF when it is one step in a longer flow that ADF already runs. The bad pattern is the opposite: rewriting a Spark job's logic as ADF activities.
@@ -1955,7 +1955,7 @@ ADFActivityRun
 
 > **Key idea:** **any one** of the three layers would have caught Monday's problem. The first needed the Fail activity. The second needed an owner column. The third needed only the SLA. Freshness alerts are very cheap protection in data engineering, because they catch failures that never show as failures.
 
-The full topic of observability (seeing what a system is doing) is covered in the [Observability and SRE track](#sre-story): SLOs (service level objectives, targets) for data and error budgets for pipelines.
+Observability means seeing what a system is doing. The full topic is in the [Observability and SRE track](#sre-story). It covers SLOs (service level objectives, targets) for data and error budgets for pipelines.
 
 ### 9. Triggers: hourly, nightly, backfill and file arrival
 
@@ -2232,7 +2232,7 @@ The service connection uses **workload identity federation** (login by trust, wi
 
 Shape only — the script's file name and parameters, and the generated parameter names, depend on your factory. Check the current docs. A custom parameter file in the repository, `arm-template-parameters-definition.json`, controls which properties become ARM parameters (URLs, server names, Key Vault names).
 
-> 🔗 **Deep dive:** how ARM deployments, Bicep and deployment stacks work, and how to run pipelines with no secrets using federated credentials, are explained in [Bicep: a better pen for ARM](#az-iac/h-bicep-a-better-pen-for-arm) and [Secretless CI/CD with workload identity federation](#az-iac/h-secretless-ci-cd-with-workload-identity-federation) in the Azure Infrastructure track.
+> 🔗 **Deep dive:** For how ARM deployments, Bicep and deployment stacks work, see [Bicep: a better pen for ARM](#az-iac/h-bicep-a-better-pen-for-arm). To run pipelines with no secrets using federated credentials, see [Secretless CI/CD with workload identity federation](#az-iac/h-secretless-ci-cd-with-workload-identity-federation). Both are in the Azure Infrastructure track.
 
 ### 11. The same framework on Fabric Data Factory
 
@@ -2264,7 +2264,7 @@ unpublish_all_orphan_items(workspace)   # remove items deleted from Git
 
 - [ ] Every source table is one row in `etl.ingestion_control`, with a load pattern, a clear column list, an owner, an SLA and a batch group.
 - [ ] One master pipeline for each parallel level, one child pipeline for each source type, no pipelines per table.
-- [ ] Watermarks are read before the copy, limited to `> old AND <= new`, and moved only by `etl.advance_watermark` on success, in the same transaction as the run log.
+- [ ] Read watermarks before the copy, and limit them to `> old AND <= new`. Move them only with `etl.advance_watermark` on success, in the same transaction as the run log.
 - [ ] Bronze paths include the window end, and reruns delete and rewrite the window folder.
 - [ ] Every failure path ends in a **Fail** activity. No "log only" ends.
 - [ ] Azure Monitor alerts on failed runs. Owners are told by name. A freshness check compares each table with its SLA.

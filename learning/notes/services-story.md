@@ -46,7 +46,9 @@ It does this through **one story**:
 | Trade-off | You get one good thing and give up another |
 | On-call | The person who must answer alerts, even at night |
 
-> **Related tracks:** [Kubernetes and AKS: The CloudCart story and cross-link map](#k8s-story); [Observability and SRE: The PulsePay story and cross-link map](#sre-story); [Azure Services Field Guide: The HorizonCloud story and Azure service map](#azs-story).
+> **Related tracks:** [Kubernetes and AKS: The CloudCart story and cross-link map](#k8s-story);
+> [Observability and SRE: The PulsePay story and cross-link map](#sre-story);
+> [Azure Services Field Guide: The HorizonCloud story and Azure service map](#azs-story).
 
 ## Launch day
 

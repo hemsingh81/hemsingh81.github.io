@@ -179,7 +179,7 @@ flowchart LR
 
 > **Boundary check:** An outbox makes **one** service tell the truth: saved data and sent message match. A saga makes **several** services agree, after some time. Two-phase commit makes them agree at once, by locking. It almost never works across cloud services.
 
-> 🔗 **Deep dive:** The outbox mechanics are already covered in detail in [Messaging · Ch 3 · The dual-write trap and the outbox — Why distributed transactions will not save you](#messaging-outbox/h-why-distributed-transactions-will-not-save-you).
+> 🔗 **Deep dive:** The outbox mechanics are already covered in detail. See [Messaging · Ch 3 · The dual-write trap and the outbox — Why distributed transactions will not save you](#messaging-outbox/h-why-distributed-transactions-will-not-save-you).
 
 ### CQRS vs event sourcing
 
@@ -243,7 +243,7 @@ flowchart LR
 
 > **Boundary check:** The gateway serves **everyone** at the edge. A BFF serves **one experience** at the edge. A mesh serves the **services** inside. If your BFF calculates prices, it has crossed its boundary.
 
-> 🔗 **Deep dive:** Gateway and BFF basics are already covered in detail in [Services · Ch 7 · Gateways, APIs and discovery — What a gateway must not do](#services-gateways/h-what-a-gateway-must-not-do).
+> 🔗 **Deep dive:** Gateway and BFF basics are already covered in detail. See [Services · Ch 7 · Gateways, APIs and discovery — What a gateway must not do](#services-gateways/h-what-a-gateway-must-not-do).
 
 ### Sidecar vs ambassador vs library
 
@@ -318,7 +318,7 @@ flowchart LR
 >
 > A breaker without a timeout still lets a 30-second ShipWise use up all your threads.
 
-> 🔗 **Deep dive:** Backoff, jitter and retry budgets are already covered in detail in [System Design · Ch 8 · Rate limiting and fault tolerance — Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets).
+> 🔗 **Deep dive:** Backoff, jitter and retry budgets are already covered in detail. See [System Design · Ch 8 · Rate limiting and fault tolerance — Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets).
 
 ### Sharding vs partitioning vs index table
 
@@ -330,7 +330,7 @@ flowchart LR
 
 > **Boundary check:** In Cosmos DB you choose the **logical** partition key. Cosmos DB manages the **physical** partitions. So it does the technical work of sharding for you, except the one choice that matters. An index table does not fix a bad shard key. It only makes one certain query cheap.
 
-> 🔗 **Deep dive:** Shard keys and hotspots are already covered in detail in [System Design · Ch 4 · Replication, partitioning and sharding — Choosing a shard key](#sd-replication-sharding/h-choosing-a-shard-key).
+> 🔗 **Deep dive:** Shard keys and hotspots are already covered in detail. See [System Design · Ch 4 · Replication, partitioning and sharding — Choosing a shard key](#sd-replication-sharding/h-choosing-a-shard-key).
 
 ### Geode vs deployment stamps vs active-active
 
@@ -507,7 +507,7 @@ flowchart TB
   seam --> sf
 ```
 
-> 🔗 **Deep dive:** Characterisation tests with agents are already covered in detail in [Agentic SDLC · Ch 13 · Agents on legacy codebases — Step 2: characterisation tests before any change](#agentic-legacy/h-step-2-characterisation-tests-before-any-change).
+> 🔗 **Deep dive:** Characterisation tests with agents are already covered in detail. See [Agentic SDLC · Ch 13 · Agents on legacy codebases — Step 2: characterisation tests before any change](#agentic-legacy/h-step-2-characterisation-tests-before-any-change).
 
 ### 5. Edge choices
 
@@ -585,7 +585,7 @@ flowchart TB
   st --> fdr
 ```
 
-> 🔗 **Deep dive:** RTO, RPO and the DR strategies are already covered in detail in [System Design · Ch 11 · Multi-region and disaster recovery — The DR ladder: five strategies from cheap to bulletproof](#sd-multi-region/h-the-dr-ladder-five-strategies-from-cheap-to-bulletproof).
+> 🔗 **Deep dive:** RTO, RPO and the DR strategies are already covered in detail. See [System Design · Ch 11 · Multi-region and disaster recovery — The DR ladder: five strategies from cheap to bulletproof](#sd-multi-region/h-the-dr-ladder-five-strategies-from-cheap-to-bulletproof).
 
 ## Complexity budget
 
@@ -730,7 +730,7 @@ Decision:         <accepted, rejected or deferred, by whom, when>
 
 - Microsoft Azure Architecture Center, "Cloud design patterns" catalogue and the individual pattern pages (learn.microsoft.com/azure/architecture/patterns).
 - Microsoft Learn, "Build resilient HTTP apps" for `Microsoft.Extensions.Http.Resilience`, and the Polly v8 documentation (pollydocs.org).
-- Microsoft Learn: Azure Durable Functions and the Durable Task Scheduler; Azure Service Bus; Azure Cosmos DB partitioning, change feed and multi-region writes; Azure Front Door; Azure API Management policies; Blob Storage user delegation SAS; Azure App Configuration; Dapr on Azure Container Apps (learn.microsoft.com).
+- Microsoft Learn (learn.microsoft.com): Azure Durable Functions and the Durable Task Scheduler, and Azure Service Bus. Also Azure Cosmos DB partitioning, change feed and multi-region writes. Also Azure Front Door, Azure API Management policies and Blob Storage user delegation SAS. Also Azure App Configuration and Dapr on Azure Container Apps.
 - Dapr documentation (docs.dapr.io).
 - Martin Fowler, bliki: "StranglerFigApplication", "BranchByAbstraction", "CQRS", "EventSourcing", "BoundedContext" (martinfowler.com/bliki).
 - Eric Evans, *Domain-Driven Design* (Addison-Wesley, 2003); Vaughn Vernon, *Implementing Domain-Driven Design* (Addison-Wesley, 2013).

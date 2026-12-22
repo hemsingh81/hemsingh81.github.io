@@ -232,7 +232,7 @@ The real win is in the new column: caching becomes a paved-road module. The *nex
 - **A new area arrives at once.** A bought company brings its own technology and habits. Give it a change plan with dates. Do not demand that it follows your rules at once.
 - **A team that really needs to leave the road.** Some PCI DSS work (card data security) cannot use the standard template. That is allowed. The team records why in an ADR and pays the extra running cost. If three teams leave for the same reason, the road needs a new option.
 
-> **Mini-challenge:** Gayatri says, "If teams can build what they like on the paved road, what stops them building two payment services again?" Which of the three tools catches that, and why can't the other two?
+> **Mini-challenge:** Gayatri has a question. "If teams can build what they like on the paved road, what stops them building two payment services again?" Which of the three tools catches that, and why can't the other two?
 
 <details><summary>Answer</summary>
 
@@ -390,7 +390,7 @@ Look where the guardrails are: at the end, for *everybody*, on every path. That 
 The "review triggers" (things that require a review) are a short, published list. At NexaCorp you start with six:
 
 1. a new **data store technology** that is not on the approved list;
-2. anything that brings **cardholder data** (card numbers and related data) or **special category personal data** (sensitive data such as health) into a new component (PCI DSS and GDPR scope);
+2. anything that brings **cardholder data** or **special category personal data** into a new component (PCI DSS and GDPR scope). Cardholder data means card numbers and related data. Special category means sensitive data such as health;
 3. a new **outside SaaS** that stores customer data;
 4. a new **runtime platform** (system that runs code; for example, a second Kubernetes distribution);
 5. a change that creates a **new connection to LedgerOne**, the old main system;
@@ -398,7 +398,7 @@ The "review triggers" (things that require a review) are a short, published list
 
 Everything else is the team's decision, recorded in an ADR. Chapter 3 is about ADRs and RFCs: see [Chapter 3 · Architecture decision records and RFC culture](#ea-adr-rfc).
 
-> 🔗 **Deep dive:** The platform side of the paved road, what goes in it and how to measure its use, is in [Agentic SDLC · Ch 9 · The paved road](#agentic-enterprise/h-the-paved-road). The set-up of a golden-path team is in [Services · Principal interview · Q50 · platform team and golden paths](#services-interview-principal/h-q50-how-would-you-set-up-a-platform-team-and-golden-paths-for-40-engineers).
+> 🔗 **Deep dive:** This is the platform side of the paved road: what goes in it and how to measure its use. See [Agentic SDLC · Ch 9 · The paved road](#agentic-enterprise/h-the-paved-road). For the set-up of a golden-path team, see [Services · Principal interview · Q50 · platform team and golden paths](#services-interview-principal/h-q50-how-would-you-set-up-a-platform-team-and-golden-paths-for-40-engineers).
 
 > **Ivory tower alert:** If your list of review triggers grows past about ten items, you have rebuilt the old ARB with extra steps. Every trigger needs an owner who can say in one sentence what goes wrong without it. If nobody can, delete it.
 
@@ -518,7 +518,7 @@ The diagram does not show the most important thing: **speed**. TOGAF never said 
 
 Your NexaCorp version runs the full loop once a quarter for the whole company, and many small versions for single decisions.
 
-> **Watch out!** The most common TOGAF failure is using the ADM as a waterfall (strict steps in order): finishing phase B before anyone may think about phase D. Modern teams move back and forth between phases all the time. The value of the ADM is as a **checklist of questions**, not a list of approvals.
+> **Watch out!** The most common TOGAF failure is using the ADM as a waterfall (strict steps in order). People finish phase B before anyone may think about phase D. Modern teams move back and forth between phases all the time. The value of the ADM is as a **checklist of questions**, not a list of approvals.
 
 **Worked example: the ADM in one week.** In week 2 you use the loop as a checklist to fix the hidden storage account from the war stories below. Each phase gets one line, not one document.
 
@@ -751,7 +751,7 @@ The one thing you require is the guardrails. Its subscriptions go under NexaCorp
 
 ### Measuring EA value
 
-In week 3, Kamini Sarin asks you in a corridor: "What is the return on an EA team?" If you cannot answer, your team will be cut in the next bad year, and it will deserve it.
+In week 3, Kamini Sarin asks you in a corridor: "What is the return on an EA team?" Suppose you cannot answer. Then your team will be cut in the next bad year, and it will deserve it.
 
 **In plain English:** EA is worth its cost only if teams get good answers faster and the company stops wasting money. So measure those results, not how busy the architects look.
 
@@ -776,7 +776,7 @@ Three notes on this table.
 
 **Third, do not claim too much.** DORA metrics improve for many reasons. Use them to check health, not to show off.
 
-> 🔗 **Deep dive:** The business case for unit economics, such as cost per order, and how to put a number on cloud waste are in [Services · Ch 11 · FinOps: cost per order is the number that matters](#services-scale/h-10-finops-cost-per-order-is-the-number-that-matters). NexaCorp's own version is [Chapter 6](#ea-finops).
+> 🔗 **Deep dive:** [Services · Ch 11 · FinOps: cost per order is the number that matters](#services-scale/h-10-finops-cost-per-order-is-the-number-that-matters) covers two things. It gives the business case for unit economics, such as cost per order. It also shows how to put a number on cloud waste. NexaCorp's own version is [Chapter 6](#ea-finops).
 
 This is how decision support should feel to a team, once it works. The whole exchange takes five working days.
 
@@ -900,9 +900,9 @@ Not every company needs an enterprise architect. These signs tell you it is time
 
 Use this rule:
 
-> **Automate it if you can, pave it if you can't, review it only if it is big, new or hard to undo, and measure everything by how fast teams get a good answer.**
+> **Automate it if you can. Pave it if you can't. Review it only if it is big, new or hard to undo. Measure everything by how fast teams get a good answer.**
 
-For the operating model: **embedded below about 100 engineers, federated from about 100 to a few thousand, centralised only as a temporary reset with an end date written in the charter.**
+For the operating model: **use embedded below about 100 engineers. Use federated from about 100 to a few thousand. Use centralised only as a temporary reset, with an end date written in the charter.**
 
 ## Templates and artefacts
 
@@ -1121,7 +1121,7 @@ timeline
     Days 61 to 90 : One-page payments options for CEO and CFO : Tag policy set to deny : Charter v1.0 and first metrics : Team retrospective
 ```
 
-> **Try this Monday:** Before you write any principle, send one question to every team lead: *"What architecture decision are you waiting for right now, and since when?"* The answers show you where to start better than any method.
+> **Try this Monday:** Do this before you write any principle. Send one question to every team lead: *"What architecture decision are you waiting for right now, and since when?"* The answers show you where to start better than any method.
 
 ## The Microsoft and Azure ecosystem
 
@@ -1199,7 +1199,7 @@ Running audit first shows you exactly which accounts those are.
 
 </details>
 
-> 🔗 **Deep dive:** How to manage many team subscriptions with management groups and policy without slowing anyone is in [Services · Principal interview · Q54 · thirty teams want their own subscriptions](#services-interview-principal/h-q54-thirty-teams-each-want-their-own-azure-subscriptions-how-do-you-govern-that-without-slowing-them-down). Policy guardrails for services are in [Services · Ch 10 · Step 9: guardrails at scale with governance](#services-security/h-step-9-guardrails-at-scale-with-governance).
+> 🔗 **Deep dive:** Management groups and policy let you manage many team subscriptions without slowing anyone. See [Services · Principal interview · Q54 · thirty teams want their own subscriptions](#services-interview-principal/h-q54-thirty-teams-each-want-their-own-azure-subscriptions-how-do-you-govern-that-without-slowing-them-down). For policy guardrails for services, see [Services · Ch 10 · Step 9: guardrails at scale with governance](#services-security/h-step-9-guardrails-at-scale-with-governance).
 
 **Where the Well-Architected Framework fits.** WAF helps an EA team that wants to support teams, because teams can check quality *by themselves*. Do not review a team's design. Ask them to run the right Well-Architected assessment and bring the two worst findings to office hours.
 
@@ -1227,9 +1227,9 @@ Read how a long, correct document cost a year because nobody owned the first ste
 
 > 🔗 **Deep dive:** When NexaCorp finally chooses a broker, the technical comparison is in [Messaging · Ch 7 · Choosing a broker — The five questions, in order](#messaging-choosing/h-the-five-questions-in-order). The EA decision is about *how many* brokers and *who owns the platform*. The messaging track covers *which one*.
 
-> **War story: the review queue that created the risk it should prevent.** One hidden subscription from week 1 was made by a team that had waited seven weeks for an ARB meeting about using Azure Blob Storage (file storage) for document uploads. They needed it for a partner launch. So they made a pay-as-you-go subscription and a storage account that anyone could read, "temporarily". It held scanned identity documents of small-business owners for four months. Nobody meant harm. The control process simply made the unsafe way faster than the safe way. **Lesson:** judge your rules by the risk they really remove, not the risk they claim to manage. A policy that blocks public storage everywhere would have stopped this at once.
+> **War story: the review queue that created the risk it should prevent.** One hidden subscription from week 1 was made by one team. They had waited seven weeks for an ARB meeting about using Azure Blob Storage (file storage) for document uploads. They needed it for a partner launch. So they made a pay-as-you-go subscription and, "temporarily", a storage account that anyone could read. For four months, it held scanned identity documents of small-business owners. Nobody meant harm. The control process simply made the unsafe way faster than the safe way. **Lesson:** judge your rules by the risk they really remove, not the risk they claim to manage. A policy that blocks public storage everywhere would have stopped this at once.
 
-> **War story: the architect who said yes too fast.** In month 2, you want to prove you are not the ivory tower. In office hours, you approve a team's request to use a new document database "for this one service". Three weeks later, two more teams point to your approval as an example. You have set a standard by accident. **Lesson:** helping teams does not mean always saying yes. Some decisions look local but set an example for others, such as a new data store technology. That is exactly why review triggers exist. The fix was simple and made you humble: an ADR saying the decision applies to one service only, and a tech radar entry ([Chapter 5](#ea-tech-strategy)) marking the technology as *Assess*, not *Adopt*.
+> **War story: the architect who said yes too fast.** In month 2, you want to prove you are not the ivory tower. In office hours, a team asks to use a new document database "for this one service". You approve it. Three weeks later, two more teams point to your approval as an example. You have set a standard by accident. **Lesson:** helping teams does not mean always saying yes. Some decisions look local but set an example for others. A new data store technology is one example. That is exactly why review triggers exist. The fix was simple and made you humble. You wrote an ADR saying the decision applies to one service only. You also added a tech radar entry ([Chapter 5](#ea-tech-strategy)) marking the technology as *Assess*, not *Adopt*.
 
 ## Interview corner
 
@@ -1347,5 +1347,5 @@ They keep running, marked non-compliant, until someone repairs them.
 - DORA research and reports, dora.dev.
 - Michael Nygard, "Documenting Architecture Decisions" (2011), and adr.github.io.
 - Thoughtworks Technology Radar, thoughtworks.com/radar.
-- Microsoft Learn: Cloud Adoption Framework for Azure; Azure Well-Architected Framework; Azure Landing Zones; Azure Policy documentation and built-in definitions; Microsoft Defender for Cloud regulatory compliance; Microsoft Purview; Azure Cost Management and the FinOps toolkit.
+- Microsoft Learn: Cloud Adoption Framework for Azure; Azure Well-Architected Framework; Azure Landing Zones. Also Azure Policy documentation and built-in definitions, and Microsoft Defender for Cloud regulatory compliance. Also Microsoft Purview, and Azure Cost Management and the FinOps toolkit.
 - SAP LeanIX and Ardoq product documentation (check current features).

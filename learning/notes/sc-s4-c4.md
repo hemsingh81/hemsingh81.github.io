@@ -603,8 +603,8 @@ At 3.1 µs, one core can handle 1 ÷ 3.1 µs ≈ 322,000 msgs/s. Tonight's 112,0
 > - **The gateway does not own the book.** A cancel is a request. Until the one writer of that book handles it, any order ahead of it in the queue can still fill the order.
 > - **"Microseconds on a normal day" is not a promise.** A p99 of 110 µs became 10.8 s tonight. A design that is correct only when the system is fast is wrong during a rush, and that is when people cancel most.
 > - **Honest status messages are cheap.** "Cancel requested", then "Cancelled" or "Too late, filled", usually within about 3 ms. The spinner was a screen design problem, not a correctness problem.
-> - **There is a well-known public example.** In May 2012, during the opening auction for Facebook shares, Nasdaq let cancels arrive while it was still calculating the opening price. Each cancel failed a check and forced a new calculation, and the system went round in a loop. More than 30,000 orders were stuck for over two hours.
-> - **When another choice is better:** when the gateway really is the owner. A stop order held at the gateway (or on the user's device) and never sent to the engine can be cancelled there, truthfully, because no one else can change it.
+> - **There is a well-known public example.** In May 2012, Nasdaq ran the opening auction for Facebook shares. It let cancels arrive while it was still calculating the opening price. Each cancel failed a check and forced a new calculation, and the system went round in a loop. More than 30,000 orders were stuck for over two hours.
+> - **When another choice is better:** when the gateway really is the owner. An example is a stop order held at the gateway (or on the user's device) and never sent to the engine. It can be cancelled there, truthfully, because no one else can change it.
 
 The new cancel handler:
 
@@ -669,7 +669,7 @@ ON CONFLICT (trade_id) DO NOTHING
 RETURNING trade_id;        -- no row returned: already applied, skip the ledger entries
 ```
 
-`tvara-clearing`, `tvara-settle` (T+1 stocks, which complete the next day, and crypto wallet moves), `tvara-wallet`, `tvara-notify` and `tvara-surveil` (only on the stream that never loses data) use the same method.
+`tvara-clearing`, `tvara-settle` (T+1 stocks, which complete the next day, and crypto wallet moves), `tvara-wallet`, `tvara-notify` and `tvara-surveil` use the same method. `tvara-surveil` does so only on the stream that never loses data.
 
 There are two balances, and they are different on purpose:
 
@@ -788,7 +788,7 @@ Kafka gives each later service:
 - saved history, so it can replay;
 - partitions by account.
 
-It also lets a slow consumer (tonight, the ledger) fall behind safely. The costs are one more system, a second copy of the data, and consumers that must be safe to repeat, because Kafka may deliver a message more than once. [Consumers, consumer groups and offsets](#messaging-kafka/h-consumers-consumer-groups-and-offsets) explains how it works.
+It also lets a slow consumer (tonight, the ledger) fall behind safely. The costs are one more system and a second copy of the data. Consumers must also be safe to repeat, because Kafka may deliver a message more than once. [Consumers, consumer groups and offsets](#messaging-kafka/h-consumers-consumer-groups-and-offsets) explains how it works.
 
 **Another choice is better** with one or two consumers in the same data centre. Reading the journal directly has fewer parts that can break.
 
@@ -1069,7 +1069,7 @@ So **ρ = 0.305, about 31%**. It meets the 50% target easily. Note that the 20,0
 
 </details>
 
-8. **Quick calculation: what is the journal volume per day at an average of 35,000 inputs a second with 128-byte records, and what is the monthly compressed archive at 4:1?**
+8. **Quick calculation: take an average of 35,000 inputs a second with 128-byte records.** What is the journal volume per day, and what is the monthly compressed archive at 4:1?
 
 <details><summary>Answer</summary>
 

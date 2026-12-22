@@ -32,7 +32,9 @@ Each one needs a different fix, and each fix costs more than one-shot RAG (one s
 - **Budget** every loop: maximum hops (search steps), tool calls, tokens and seconds.
 - **Use GraphRAG** (Edge and others, arXiv 2404.16130; `graphrag` 3.3.0) only for understanding the whole document set. It uses an LLM to take out entities (things) and relationships, groups them into communities, and writes community summaries in advance. This makes global questions answerable. It also makes indexing 10 to 1,000 times more expensive than embedding (one to three orders of magnitude).
 
-> 🔗 **Deep dive:** the beginner tour of these patterns is in [RAG patterns: every type](#azure-rag-patterns), especially [Part 5: RAG that thinks, agentic RAG](#azure-rag-patterns/h-part-5-rag-that-thinks-agentic-rag), [Part 6: RAG that checks itself](#azure-rag-patterns/h-part-6-rag-that-checks-itself-corrective-rag-and-self-rag) and [Part 7: GraphRAG](#azure-rag-patterns/h-part-7-rag-that-sees-the-whole-forest-graphrag). Agent security (prompt injection through found content, too much agency, tool control) belongs to the Agentic SDLC track's [Agent security and the threat model](#agentic-security). This chapter is about the search engineering in between.
+> 🔗 **Deep dive:** the beginner tour of these patterns is in [RAG patterns: every type](#azure-rag-patterns). See especially [Part 5: RAG that thinks, agentic RAG](#azure-rag-patterns/h-part-5-rag-that-thinks-agentic-rag).
+> Also see [Part 6: RAG that checks itself](#azure-rag-patterns/h-part-6-rag-that-checks-itself-corrective-rag-and-self-rag) and [Part 7: GraphRAG](#azure-rag-patterns/h-part-7-rag-that-sees-the-whole-forest-graphrag).
+> Agent security belongs to the Agentic SDLC track's [Agent security and the threat model](#agentic-security). It covers prompt injection through found content, too much agency and tool control. This chapter is about the search engineering in between.
 
 ## Words you need
 
@@ -67,7 +69,7 @@ It goes above 15 seconds for the third day in a row.
 
 After month 6, search is good. Recall@5 on the golden set (test questions with known answers) is 0.88. **Sushma Karve**'s contract-analysis customers start to ask harder questions, and the one-search pipeline cannot answer them.
 
-A customer's legal team asks: "For every supplier on our 2024 master agreement, is the liability cap in their 2026 amendment lower than the cap in the original?" For each supplier, that needs the original cap, the amendment, and a comparison.
+A customer's legal team asks a question. "For every supplier on our 2024 master agreement, is the liability cap in their 2026 amendment lower than the cap in the original?" For each supplier, that needs the original cap, the amendment, and a comparison.
 
 To handle questions like this, **Nilesh Bapat** puts the search inside a tool-calling loop. The model can call `search_contracts` as many times as it likes. It works. But it takes **15 seconds at p95**, sometimes 40. The model searches one supplier at a time, reads every result again, and sometimes runs the same search twice.
 
@@ -194,7 +196,7 @@ DocuMind's routes:
 Three rules make routing safe:
 
 1. **Routes are a fixed list (an enum), checked in code.** The model picks from the list. Anything else goes to `single`.
-2. **Text-to-SQL never writes SQL against raw tables with a powerful login.** It runs as a read-only role over prepared views, with row-level security per tenant, a time limit and a row limit. In [Chapter 9](#rag-tool-calling), DocuMind's Text-to-SQL writes a dangerous query, and the full defences are there. Do not release this route before you read it.
+2. **Text-to-SQL never writes SQL against raw tables with a powerful login.** It runs as a read-only role over prepared views. It has row-level security per tenant, a time limit and a row limit. In [Chapter 9](#rag-tool-calling), DocuMind's Text-to-SQL writes a dangerous query, and the full defences are there. Do not release this route before you read it.
 3. **Web search is off unless a tenant turns it on, and it is never mixed silently with private documents.** Answers that use web results must say so. On Azure, web search is usually a tool in Foundry Agent Service or a remote web knowledge source in agentic retrieval. Availability, data rules and regions differ, so check the current docs before you turn it on for EU and UK customers.
 
 **In plain English:** a router is like a person at reception. It reads the question and sends it to the right desk before anyone does expensive work.
@@ -225,7 +227,7 @@ Five router calls at 200–400 ms each, and only one question takes the expensiv
 - **Follow-ups that keep a route.** "And for Northwind?" after a `single` question needs the earlier route and filters. Pass the last few turns (the code below passes four) and put follow-ups in the golden set.
 - **Router failure or refusal.** Use `single`, never `multi`. The safe default is the cheap one.
 
-> **Mini-challenge:** a user asks: "List every contract where Northwind Freight is the supplier, and tell me which ones leave data-protection liability uncapped." Which route should handle it, and what goes wrong if the router picks `single`?
+> **Mini-challenge:** a user asks: "List every contract where Northwind Freight is the supplier, and tell me which ones leave data-protection liability uncapped." Which route should handle it? What goes wrong if the router picks `single`?
 
 <details><summary>Answer</summary>
 
@@ -267,7 +269,7 @@ The model chose a value; your code decided what the value meant.
 
 You could build the plan-and-split loop yourself, and section 5 of the code part shows how. But Azure AI Search, now **Foundry IQ (Azure AI Search)**, has it built in as **agentic retrieval**.
 
-**In plain English:** agentic retrieval is one search request that makes its own plan. A model cuts your question into smaller searches, runs them at the same time, and returns one joined, ranked set of evidence with a log of what it did.
+**In plain English:** agentic retrieval is one search request that makes its own plan. A model cuts your question into smaller searches and runs them at the same time. It returns one joined, ranked set of evidence with a log of what it did.
 
 **An everyday picture:** a head chef in a restaurant kitchen. A table orders six dishes. The chef does not cook them one by one.
 
@@ -325,8 +327,8 @@ sequenceDiagram
 
 **GA and preview, exactly.**
 
-- **GA in `2026-10-01`:** knowledge bases and knowledge sources; `minimal`, `low` and `medium` effort; planning and answer writing by a model; citations; streaming over SSE (the answer arrives piece by piece); settings for sources on each request; and CORS (browser access rules) for knowledge bases.
-- **Still preview (`2026-11-01-preview`):** the "Microsoft Retriever 1" planning model, named knowledge-base tools, extra GPT-6 model IDs for the knowledge base, file loading in the background, and sending the knowledge base's model calls through APIM.
+- **GA in `2026-10-01`:** knowledge bases and knowledge sources; `minimal`, `low` and `medium` effort. Also planning and answer writing by a model; citations; and streaming over SSE (the answer arrives piece by piece). Also settings for sources on each request, and CORS (browser access rules) for knowledge bases.
+- **Still preview (`2026-11-01-preview`):** the "Microsoft Retriever 1" planning model and named knowledge-base tools. Also extra GPT-6 model IDs for the knowledge base, file loading in the background, and sending the knowledge base's model calls through APIM.
 
 Design production on the GA features.
 
@@ -347,7 +349,7 @@ Three more details matter for DocuMind:
 
 The lesson went straight into the design. A list of contracts is an exact set, so it now comes from SQL over the contract data. Only the clause searches go to the knowledge base.
 
-> **Where this stops:** one retrieve call is limited by its effort level and `maxRuntimeInSeconds`, but it is still **one plan**. The planner cannot read the results and plan again in the same call. If the second step depends on what the first one found ("find the clause the amendment refers to, then read that clause"), you need a second call or your own loop. Also, it only searches. It never decides if the evidence is good enough.
+> **Where this stops:** one retrieve call is limited by its effort level and `maxRuntimeInSeconds`, but it is still **one plan**. The planner cannot read the results and plan again in the same call. The second step may depend on what the first one found. An example is "find the clause the amendment refers to, then read that clause". Then you need a second call or your own loop. Also, it only searches. It never decides if the evidence is good enough.
 
 **Edge cases and exceptions:**
 
@@ -379,7 +381,7 @@ In the paper, a small **retrieval evaluator** (a judge model) scores how relevan
 - **Incorrect** (nothing is relevant): throw the documents away and **search somewhere else**. In the paper, that is a web search with a rewritten query.
 - **Ambiguous** (in between): use **both** the cleaned documents and the other search.
 
-It is like a junior lawyer who brings a pile of files. Before writing the memo, a good senior lawyer looks through them and says "these three are the right files, these two are about another client, go back and find the real contract".
+It is like a junior lawyer who brings a pile of files. Before writing the memo, a good senior lawyer looks through them. They say "these three are the right files, these two are about another client, go back and find the real contract".
 
 CRAG makes that check a step in the pipeline. It does not hope that the model notices.
 
@@ -390,7 +392,7 @@ That is why the middle band below asks a question that checks the company, and w
 **Changing CRAG for private documents.** DocuMind cannot use the public web for a customer's contract, and should not. So the "incorrect" branch becomes:
 
 1. **Rewrite and try once more**, with different words. If the router added filters, loosen them (wider date range, no document-type filter).
-2. If that also fails, **say clearly that you did not find it**: say what was searched and not found ("I couldn't find an agreement with a counterparty named Norrvik in your workspace"). A clear "not found" is a useful answer. A believable answer from the wrong contract is a legal risk.
+2. If that also fails, **say clearly that you did not find it**. Say what was searched and not found ("I couldn't find an agreement with a counterparty named Norrvik in your workspace"). A clear "not found" is a useful answer. A believable answer from the wrong contract is a legal risk.
 
 **The cheap judge you already have.** CRAG's judge is a trained model. DocuMind already gets a relevance score for free: the semantic ranker's `@search.rerankerScore` (0–4) from [Chapter 7](#rag-hybrid-rerank). So the judge becomes a two-level check:
 
@@ -625,10 +627,10 @@ The answer: "I compared 14 of the 17 suppliers; the amendments for 3 weren't fou
 **Edge cases and exceptions:**
 
 - **Estimated and real tokens.** The C# budget counts 4,000 for each search, whatever comes back. Count the tokens really returned, or one large result set passes under the estimate.
-- **A budget shared by mistake.** If the budget object is registered as a singleton (one shared copy) in dependency injection, the first few requests of the day use everyone's limit. Make a new one for each request, as the code does.
+- **A budget shared by mistake.** The budget object may be registered as a singleton (one shared copy) in dependency injection. Then the first few requests of the day use everyone's limit. Make a new one for each request, as the code does.
 - **Tool calls at the same time.** If the framework runs several tool calls at once, a simple `++` counter can let two calls pass the last place. Use an atomic (thread-safe) counter when you turn this on.
 
-> **Mini-challenge:** with the same budget (8 calls, 16,000 tokens, 4,000 per search, 500 per list), what is the largest number of searches that can succeed if the agent never calls the list tool, and which limit stops the next one?
+> **Mini-challenge:** use the same budget (8 calls, 16,000 tokens, 4,000 per search, 500 per list). The agent never calls the list tool. What is the largest number of searches that can succeed, and which limit stops the next one?
 
 <details><summary>Answer</summary>
 
@@ -638,7 +640,7 @@ Four. Four searches use exactly 16,000 tokens, which is not over the limit. The 
 
 ### GraphRAG: answering questions about the whole corpus
 
-Jayashree's "top five themes" question needs a different kind of index. **GraphRAG** comes from "From Local to Global: A Graph RAG Approach to Query-Focused Summarization" by Darren Edge, Ha Trinh, Newman Cheng, Joshua Bradley, Alex Chao and colleagues at Microsoft (arXiv 2404.16130).
+Jayashree's "top five themes" question needs a different kind of index. **GraphRAG** comes from "From Local to Global: A Graph RAG Approach to Query-Focused Summarization". Its authors are Darren Edge, Ha Trinh, Newman Cheng, Joshua Bradley, Alex Chao and colleagues at Microsoft (arXiv 2404.16130).
 
 The open-source library is `graphrag`, at **version 3.3.0** (released 2026-10-08) as of December 2026.
 
@@ -668,11 +670,11 @@ flowchart TB
 Step by step:
 
 1. **Text units.** Documents are cut into chunks (the library's default chunk size has changed between versions; check the current defaults).
-2. **Finding entities and relationships.** For each text unit, an LLM takes out **entities** (organisations, people, places, contract types, duties, and any types you set) with descriptions, and **relationships** between them with descriptions and strengths. For contracts: "Northwind Freight" `--supplier of-->` "Customer"; "Liability cap" `--set by-->` "Clause 14.2".
+2. **Finding entities and relationships.** For each text unit, an LLM takes out **entities** with descriptions. These are organisations, people, places, contract types, duties, and any types you set. It also takes out **relationships** between them with descriptions and strengths. For contracts: "Northwind Freight" `--supplier of-->` "Customer"; "Liability cap" `--set by-->` "Clause 14.2".
 3. **Gleanings** (second looks). The library can ask the model again: "many entities were missed, add them". Each pass is another LLM call per text unit. It finds more and roughly doubles the cost of this step.
 4. **Joining descriptions.** The same entity appears in many text units with different descriptions. An LLM joins them into one description per entity and per relationship.
 5. **Community detection.** The **Leiden** algorithm groups the graph into **communities**: groups of entities with many links between them. It works in levels. Level 0 has a few wide communities, and deeper levels split them into many narrow ones.
-6. **Community reports.** For every community at every level, an LLM writes a **report**: a title, a summary, main findings and an importance rating, based on the entities, relationships and claims inside it.
+6. **Community reports.** An LLM writes a **report** for every community at every level. It has a title, a summary, main findings and an importance rating. It is based on the entities, relationships and claims inside the community.
 7. **Embeddings.** Entity descriptions, text units and community reports are embedded for the local and DRIFT search modes.
 
 **A real example.** Three clauses from three contracts, as the pipeline sees them (example data):
@@ -696,7 +698,7 @@ Community A's report might say "sub-processor terms vary between prior approval 
 
 The library offers four search methods: **Global**, **Local**, **DRIFT** and **Basic**.
 
-- **Global search** answers questions about all the documents with **map-reduce over community reports** (split the work, then combine). It picks one level, splits that level's reports into groups, and asks the LLM to take main points with importance scores from each group at the same time (map). Then it ranks the points and asks the LLM to write a final answer from the best ones (reduce). It never looks at the original chunks.
+- **Global search** answers questions about all the documents with **map-reduce over community reports** (split the work, then combine). It picks one level and splits that level's reports into groups. It asks the LLM to take main points with importance scores from each group at the same time (map). Then it ranks the points and asks the LLM to write a final answer from the best ones (reduce). It never looks at the original chunks.
 - **Local search** answers questions about **specific entities**. It finds the entities closest to the question (by embedding their descriptions). Then it collects their relationships, nearby entities, the source text units and the related community reports, and puts them into one context window.
 - **DRIFT search** (announced by Microsoft Research in November 2024, included in the library) combines the two. It starts with an overview from the most relevant community reports. It writes follow-up questions from that overview, answers them with local search, and joins everything into one answer. Use it for questions that are wide but tied to something, such as "How do our suppliers' liability terms differ, and which suppliers are outliers?"
 - **Basic search** is normal vector RAG over the text units, included for comparison.
@@ -746,7 +748,7 @@ sequenceDiagram
 
 *Global search reads summaries, not documents. That is why it can answer a question about everything, and why its answer is only as good as the summaries.*
 
-For Jayashree's question, global search returns themes such as "data-protection obligations tightened in 2025–26 amendments", "liability caps tied to annual fees", "service credits replacing termination rights" and "sub-processor approval rules". Each has the community reports behind it.
+For Jayashree's question, global search returns themes. Examples are "data-protection obligations tightened in 2025–26 amendments" and "liability caps tied to annual fees". Others are "service credits replacing termination rights" and "sub-processor approval rules". Each has the community reports behind it.
 
 Mrunal checks the themes against some contracts and agrees with four of the five. The fifth mixes two different ideas, a known weakness of making summaries of summaries.
 
@@ -778,13 +780,13 @@ pie title Illustrative GraphRAG indexing tokens, about 1.59 billion
 
 *Gleaning alone costs more than the first pass. It is the first setting to turn down in a pilot.*
 
-Changing tokens into money, at **example** rates of £1 per million input tokens and £4 per million output tokens for a small model (not a price list; use your own rates):
+Now change tokens into money. Use **example** rates for a small model: £1 per million input tokens and £4 per million output tokens. This is not a price list; use your own rates:
 
 - About 1.36 billion input tokens and 0.23 billion output tokens comes to about **£2,300 for each full index build** on a small model.
 - On a model ten times the price, about **£23,000 per build**.
 - Embedding the same documents for vector RAG, at an example £0.10 per million tokens: about **£12.50**.
 
-And time: at an example quota of 2 million tokens per minute, 1.59 billion tokens takes about **13 hours** of non-stop work, if nothing is slowed down by limits.
+And time: take an example quota of 2 million tokens per minute. Then 1.59 billion tokens takes about **13 hours** of non-stop work, if nothing is slowed down by limits.
 
 The first build is not the only cost:
 
@@ -799,7 +801,7 @@ The first build is not the only cost:
 - its prompts are tuned for contract entities;
 - results are cached (saved) by index version.
 
-Global search results are calculated in advance for a fixed set of questions ("top themes", "unusual terms", "obligations by counterparty") and shown on an insights page with links into the contracts. A few named users per tenant may ask free global questions, with a rate limit.
+Global search results are calculated in advance for a fixed set of questions ("top themes", "unusual terms", "obligations by counterparty"). They are shown on an insights page with links into the contracts. A few named users per tenant may ask free global questions, with a rate limit.
 
 > **Where this stops:** the cost grows with the document set **and** with the number of rebuilds. Suppose one tenant held all 10,000 contracts. A weekly full rebuild would be 52 builds a year, about £120,000 at the example small-model rates, before any query cost. That is why updating in parts, a small model and a measured pilot come before any promise.
 
@@ -826,7 +828,7 @@ Measure how many on the 5% pilot before you decide.
 - **You need exact quotes.** Community reports are rewordings of rewordings. Legal answers must cite the clause, not a summary of a group.
 - **Permissions differ inside the document set** and you cannot afford a graph for each permission group.
 - **Your entity types are unclear.** If you cannot say which entities and relationships matter, extraction makes a noisy graph, and the summaries are noisy too.
-- **The budget cannot pay for rebuilds.** A pilot on 5% of the documents, with the real prompts, shows you the real cost per million tokens of source text before you commit.
+- **The budget cannot pay for rebuilds.** Before you commit, run a pilot on 5% of the documents, with the real prompts. It shows you the real cost per million tokens of source text.
 
 #### LazyGraphRAG and RAPTOR: cheaper alternatives to know
 
@@ -872,7 +874,7 @@ This section says when these extra steps pay off. Most simple questions don't ne
 - **Agentic retrieval (plan and split)** when many questions compare, list then check, or follow references across documents. Start with Foundry IQ knowledge bases at `low` effort before you write your own loop.
 - **CRAG-style grading on every route.** With the reranker as the first grader, it costs almost nothing on the usual path. It turns silent failures into clear "not found" answers.
 - **Self-RAG-style groundedness checks** where a wrong statement is expensive: legal, financial, medical, and anything a customer acts on.
-- **GraphRAG** for planned, whole-collection analysis over a stable, clearly defined set of documents inside one permission group, where the questions are known in advance and the answers can be cached.
+- **GraphRAG** for planned, whole-collection analysis. The set of documents must be stable, clearly defined and inside one permission group. The questions are known in advance and the answers can be cached.
 
 ### When NOT to use it
 
@@ -908,7 +910,8 @@ Then a hybrid search for the fix, filtered by firmware version. The router keeps
 | Cross-tenant leak in summaries | One customer's terms in another's answer | Shared graph across tenants | One graph per tenant and permission boundary |
 | Prompt injection through found text | Agent follows instructions found in a document | Found content treated as instructions | Spotlighting (mark document text), Prompt Shields for documents, tools with only the needed rights; see the Agentic SDLC security chapter |
 
-> **Watch out!** An agent that can search **and** act is a much bigger target for prompt injection than one-shot RAG, because found text can steer the next tool call. The defences (treat found content as data, limit tools, ask approval before changes) are covered in [Prompt injection: when data becomes instructions](#agentic-security/h-prompt-injection-when-data-becomes-instructions) and [LLM01 Prompt Injection](#sec-owasp-llm/h-llm01-prompt-injection). Do not invent them again here. Use them.
+> **Watch out!** An agent that can search **and** act is a much bigger target for prompt injection than one-shot RAG. This is because found text can steer the next tool call. The defences are to treat found content as data, limit tools and ask approval before changes. They are covered in [Prompt injection: when data becomes instructions](#agentic-security/h-prompt-injection-when-data-becomes-instructions)
+> and [LLM01 Prompt Injection](#sec-owasp-llm/h-llm01-prompt-injection). Do not invent them again here. Use them.
 
 ## Architecture decision matrix
 
@@ -1316,7 +1319,7 @@ Before the first full build, run the whole pipeline on a 5% sample. Record total
 - [ ] Every route grades evidence: reranker score first, a fast LLM grader only for the middle band.
 - [ ] "Not found" is a normal result with its own template, measure and weekly sample review.
 - [ ] High-risk routes run a groundedness check on the final answer before returning it.
-- [ ] Budgets for rounds, tool calls, context tokens and real time are forced by code, with detection of repeated calls and a framework step limit as a backup.
+- [ ] Code forces budgets for rounds, tool calls, context tokens and real time. It detects repeated calls, and a framework step limit is a backup.
 - [ ] The knowledge base activity log and every agent step are traced (OpenTelemetry) with the request ID.
 - [ ] Web search is turned on per tenant, shown in answers, and never used as the backup for private-document questions.
 - [ ] GraphRAG, if used, is one graph per tenant and permission group, built by a batch job, with costs measured on a 5% pilot.

@@ -40,7 +40,9 @@ This chapter follows VaultPay's **instant payouts** feature. It starts at "we sh
 - a **complete, filled-out threat model** with 25 threats, owners, remaining risk and a review date;
 - a **blank template** you can copy into your own repository.
 
-> 🔗 **Deep dive:** threat modelling for AI agents (prompt injection, the lethal trifecta, excessive agency) is covered in Agentic SDLC: [Start with a threat model, not a settings file](#agentic-security/h-start-with-a-threat-model-not-a-settings-file). For LLM applications, see [Chapter 8](#sec-owasp-llm). Where accepted risks go after the session is covered in Enterprise Architecture: [Risk management: deciding which risks to keep, on purpose](#ea-governance/h-risk-management-deciding-which-risks-to-keep-on-purpose).
+> 🔗 **Deep dive:** Agentic SDLC covers threat modelling for AI agents (prompt injection, the lethal trifecta, excessive agency). See [Start with a threat model, not a settings file](#agentic-security/h-start-with-a-threat-model-not-a-settings-file).
+> For LLM applications, see [Chapter 8](#sec-owasp-llm).
+> Where do accepted risks go after the session? Enterprise Architecture covers this: [Risk management: deciding which risks to keep, on purpose](#ea-governance/h-risk-management-deciding-which-risks-to-keep-on-purpose).
 
 ## Words you need
 
@@ -220,7 +222,7 @@ gantt
 
 Five minutes. Write three lists on the whiteboard:
 
-- **In scope:** what is being built or changed. For instant payouts: the payout request, the management of the bank account (beneficiary) that it depends on, the payout adapter, the partner webhook, and the ops console's "release held payout" action.
+- **In scope:** what is being built or changed. For instant payouts, this means the payout request and the management of the bank account (beneficiary) it depends on. It also means the payout adapter, the partner webhook, and the ops console's "release held payout" action.
 - **Out of scope** (modelled elsewhere): merchant sign-up and KYB (checking a business), card acquiring, the inside of the general ledger.
 - **Assets:** what an attacker wants, or what you can't afford to lose. Money (merchant balances, VaultPay's float), bank details, the partner credentials, the audit trail, and availability of payouts.
 
@@ -303,7 +305,8 @@ flowchart LR
 
 **Trust boundaries are where the threats gather.** Every arrow that crosses a boundary box (DF1, DF2, DF8, DF9, DF11) needs extra attention. Inside a boundary, parts share a trust level. Across one, something must be checked. A boundary with no check on it is a finding, even before STRIDE starts.
 
-**The everyday analogy:** a hospital floor plan with the badge-controlled doors marked in red. Corridors are data flows, wards are processes, the pharmacy store is a data store, and every red door is a trust boundary where someone must check who comes through. The picture has a limit: a floor plan shows space, not time. A DFD will not tell you that the webhook can arrive before the payout row is saved. The sequence walk in the next section is for that.
+**The everyday analogy:** a hospital floor plan with the badge-controlled doors marked in red. Corridors are data flows, wards are processes and the pharmacy store is a data store. Every red door is a trust boundary where someone must check who comes through.
+The picture has a limit: a floor plan shows space, not time. A DFD will not tell you that the webhook can arrive before the payout row is saved. The sequence walk in the next section is for that.
 
 **A worked example: the arrow nobody drew.** The design document showed the payout adapter talking to the partner. While drawing, Keshav asked: "Where does the adapter get its client certificate?" That added DF13, the read from Key Vault.
 
@@ -318,7 +321,7 @@ The question "who else can read that key?" became T12. One arrow gave one threat
 
 > **Boundary check:** a DFD is not a deployment diagram. It does not show regions, replicas or subnets, and it should not. Draw at the level where trust changes. If you pass about 15 elements, you are modelling too much at once.
 
-> **Mini-challenge:** Keshav suggests removing TB2 from the diagram: "The BFF and API Management are ours, so why is there a boundary between them and the payments spoke?" What would you lose?
+> **Mini-challenge:** Keshav suggests removing TB2 from the diagram. He says: "The BFF and API Management are ours, so why is there a boundary between them and the payments spoke?" What would you lose?
 >
 > <details><summary>Answer</summary>
 >
@@ -608,7 +611,8 @@ And the talk it forces ("why do you think that is a 4?") is the useful part.
 
 **The everyday analogy:** a triage nurse in a hospital emergency room. The nurse does not diagnose. They sort patients, in about a minute each, using a simple shared scale. The scale is not exact, but it is used the same way every time. The short talk catches the patient who looks fine but is not. Scoring is triage for threats.
 
-**A worked example: scoring T07 aloud.** Revati starts with a likelihood of 2: "You would need two requests in the same millisecond." Keshav disagrees: "A script sends 50 at once without trying. That is a known pattern, and the tools are free." The room agrees on 4.
+**A worked example: scoring T07 aloud.** Revati starts with a likelihood of 2: "You would need two requests in the same millisecond." Keshav disagrees: "A script sends 50 at once without trying. That is a known pattern, and the tools are free."
+The room agrees on 4.
 
 Impact is 4. A merchant with £1,000 can take out £2,000, but the daily limit caps how far one account can go. R = 16, High.
 
@@ -856,7 +860,7 @@ This is VaultPay's definition of a **significant change**. Such a change needs a
 
 ### How to choose: one rule
 
-**Model before you build. Model what crosses a trust boundary. Stop at one hour. A small model with owners is better than a complete model without them.** If you have time for only one thing, draw the DFD and ask the six STRIDE questions at every arrow that crosses a boundary.
+**Model before you build. Model what crosses a trust boundary. Stop at one hour. A small model with owners is better than a complete model without them.** You may have time for only one thing. Then draw the DFD and ask the six STRIDE questions at every arrow that crosses a boundary.
 
 > **Mini-challenge:** three changes arrive in the same week. Which need a threat model before the release calendar? (a) Renaming "Instant payout" to "Pay me now" in the app. (b) Letting finance users, not only owners, add a beneficiary. (c) Raising the daily limit for instant payouts to a higher value for large merchants.
 >
@@ -898,7 +902,7 @@ This is the model as it is in VaultPay's repository at `docs/threat-models/insta
 
 #### 2. Scope
 
-**In scope:** payout request (web and mobile through the BFF), beneficiary (bank account) add and change, Payouts API, Risk service call, Ledger reservation and settlement, Service Bus payout queue, Payout adapter, partner webhook receiver, ops console "release held payout" and "change payout limit" actions.
+**In scope:** payout request (web and mobile through the BFF), and beneficiary (bank account) add and change. Also the Payouts API, Risk service call, Ledger reservation and settlement, and Service Bus payout queue. Also the Payout adapter, partner webhook receiver, and ops console "release held payout" and "change payout limit" actions.
 
 **Out of scope (modelled elsewhere):** merchant sign-up and KYB (onboarding model), card acquiring (processor-hosted), Ledger internals (ledger model), the edge platform (platform model: Front Door, APIM, hub firewall).
 
@@ -1354,7 +1358,8 @@ INSERT dbo.Payouts (PayoutId, MerchantId, IdempotencyKey, AmountMinor, Status)
 VALUES (@PayoutId, @MerchantId, @IdempotencyKey, @AmountMinor, 'Reserved');
 ```
 
-If the insert fails on the unique index, the transaction undoes the reservation, and the API returns the first payout for that idempotency key. (`SET XACT_ABORT ON` matters here. Without it, a unique key error ends only the statement, and the reservation would stay unless the caller rolls back.) The general pattern is in Services: [How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works).
+If the insert fails on the unique index, the transaction undoes the reservation. The API then returns the first payout for that idempotency key.
+(`SET XACT_ABORT ON` matters here. Without it, a unique key error ends only the statement. The reservation would stay unless the caller rolls back.) The general pattern is in Services: [How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works).
 
 **The everyday analogy:** a cinema ticket desk that checks the seat is free and sells it in one action. If two people ask for seat F7 at the same moment, one gets it and the other hears "sold out". Nobody is told "it is free" and then turned away at the door.
 
@@ -1476,7 +1481,7 @@ Before joining VaultPay, Mukund had seen a large retailer's threat modelling pro
 
 The documents went into a SharePoint library. A year later, an auditor asked how many of the Highs had been fixed. Nobody knew, because none had owners or tickets, and half no longer matched the architecture.
 
-The programme was stopped as "too expensive for the value". Mukund brought this lesson to VaultPay: **the unit of threat modelling is the mitigation with an owner, not the number of threats.** A session that produces five fixes with owners has done its job. A document with 140 threats and no owners has not.
+The programme was stopped as "too expensive for the value". Mukund brought this lesson to VaultPay. **The unit of threat modelling is the mitigation with an owner, not the number of threats.** A session that produces five fixes with owners has done its job. A document with 140 threats and no owners has not.
 
 ### The webhook probe
 
@@ -1488,7 +1493,8 @@ Before the threat model, that endpoint accepted any well-formed JSON, and a "fai
 
 But T02's fix took two days of work. The other way was to find out at great cost.
 
-> **War story:** The most useful sentence in a threat modelling session often comes from the product manager, not the engineers. At VaultPay, it was "Wait, can they really change the bank account and pay out in the same minute?" Engineers had built both features correctly, in different sprints, for different reasons. Only the person who knew what a fraudster *wanted* saw the two together.
+> **War story:** The most useful sentence in a threat modelling session often comes from the product manager, not the engineers. At VaultPay, it was "Wait, can they really change the bank account and pay out in the same minute?"
+> Engineers had built both features correctly, in different sprints, for different reasons. Only the person who knew what a fraudster *wanted* saw the two together.
 
 ## Interview corner
 

@@ -25,7 +25,8 @@ These 18 questions (Q41 to Q58) are what a principal security architect, a staff
 
 They are scenario questions. There is no single right answer, but some answers are clearly better than others. The difference is almost always **judgement**: what you choose not to build, what you do first, and how you would know you were wrong.
 
-Every answer uses **VaultPay**, the fintech (financial technology company) from this track. It has an Angular single-page app, React admin tools, iOS and Android apps and 20 .NET microservices on Azure. It faces a SOC 2 Type II and a PCI DSS audit, and has had three incidents: a leaked secret, a BOLA data leak and a messy identity setup.
+Every answer uses **VaultPay**, the fintech (financial technology company) from this track. It has an Angular single-page app, React admin tools, iOS and Android apps and 20 .NET microservices on Azure.
+It faces a SOC 2 Type II and a PCI DSS audit. It has had three incidents: a leaked secret, a BOLA data leak and a messy identity setup.
 
 The questions are grouped into five parts:
 
@@ -539,7 +540,7 @@ sequenceDiagram
 If it is missing, the API returns a **claims challenge**, so the client signs in again with that context. The check is on the server. Hiding a button on screen proves nothing.
 
 **What great candidates add:**
-- **Change the refresh token at each use, and detect reuse**: if an old refresh token is used again, assume it was stolen and cancel all tokens from that chain.
+- **Change the refresh token at each use, and detect reuse**. If an old refresh token is used again, assume it was stolen. Cancel all tokens from that chain.
 - Continuous Access Evaluation (CAE, near-instant token cancelling) works for Microsoft services and clients that support it. For VaultPay's own APIs, the cancelled-session cache does the same job. Check current CAE support for custom APIs.
 - Tell the user when a new device signs in or bank details change. Then the user helps detect attacks.
 
@@ -620,7 +621,7 @@ For the **on-premises settlement server**, Azure Arc gives it a system-assigned 
 Register it as the credential on an app registration. It is still a credential, but nobody can copy it off the machine, and that is what matters.
 
 **What great candidates add:**
-- They make **"zero client secrets"** a target you can measure: an Azure Policy, or a report from Microsoft Graph of app registrations with password credentials, moving towards zero.
+- They make **"zero client secrets"** a target you can measure. Use an Azure Policy, or a Microsoft Graph report of app registrations with password credentials. The number should move towards zero.
 - They name the trust that remains. Whoever can deploy to the namespace, edit the federated credential or run code on the VM gets the identity. So the real question becomes **who can access the deployment system**.
 - In production they prefer `ManagedIdentityCredential` (or `WorkloadIdentityCredential`) to `DefaultAzureCredential`. Then a stray environment variable or a developer credential cannot change which identity is used.
 
@@ -804,7 +805,8 @@ Anything you find makes the incident bigger: "what did they do with it?" Payouts
 
 Keep token lives short. And the review after the incident asks why the key could be exported in the first place.
 
-> **War story:** In 2023 an attack group Microsoft calls Storm-0558 used a stolen Microsoft signing key for consumer accounts to create fake tokens. Some company mailboxes accepted them, because of a checking flaw that let a consumer key sign company tokens. The US Cyber Safety Review Board's 2024 report on it is required reading. The lessons apply widely: keep signing keys in hardware, give each key exactly one purpose, make checking systems test the issuer and the key's purpose strictly; and keep enough logs to hunt.
+> **War story:** In 2023 an attack group used a stolen Microsoft signing key for consumer accounts. Microsoft calls the group Storm-0558. It used the key to create fake tokens. Some company mailboxes accepted them. A checking flaw let a consumer key sign company tokens.
+> The US Cyber Safety Review Board's 2024 report on it is required reading. The lessons apply widely. Keep signing keys in hardware. Give each key exactly one purpose. Make checking systems test the issuer and the key's purpose strictly. Keep enough logs to hunt.
 
 **What great candidates add:**
 - If the stolen key is **Microsoft's** (Entra's signing keys), VaultPay cannot change it. Its job is to check tokens strictly (issuer, `tid`, audience, signing key from the right settings address). Then a key for another purpose is not accepted, and to keep logs long enough to hunt.
@@ -830,7 +832,7 @@ If logs do not cover the whole risk period, I would say so. Legal and communicat
 - every API call costs a lookup (or a cache, which brings back old data);
 - cancelling becomes easy, which is really valuable.
 
-For VaultPay's partner API at its volume, this is a reasonable balance: short-lived tokens that carry their own data, a key held in an HSM, and a kill switch at the gateway. For very sensitive actions, adding the lookup at the gateway makes sense.
+For VaultPay's partner API at its volume, this is a reasonable balance. It has short-lived tokens that carry their own data, a key held in an HSM, and a kill switch at the gateway. For very sensitive actions, adding the lookup at the gateway makes sense.
 
 ---
 
@@ -1218,7 +1220,7 @@ But if the attacker can run code or control headers, the protection is gone. The
 **What great candidates add:**
 - SSRF is now part of **A01 Broken Access Control** in the OWASP Top 10:2025 . It is still **API7** in the API Security Top 10 2023. They name both, briefly.
 - **Blind SSRF** (no response comes back) still lets attackers scan internal ports by measuring time, and hit internal addresses that change things. Hiding the output is not enough on its own.
-- They look for the same pattern elsewhere: registering webhook URLs, PDF makers that load outside resources, URL previews, SVG image processing, XML external entities, and "import from URL" features in admin tools.
+- They look for the same pattern elsewhere. Examples: registering webhook URLs, PDF makers that load outside resources, URL previews and SVG image processing. Also XML external entities, and "import from URL" features in admin tools.
 
 **Red flags:**
 - A block list of text such as "localhost" and "169.254".
@@ -1233,7 +1235,7 @@ So a second lookup cannot change the target. The sender also lives in a separate
 
 **Interviewer / CISO follow-up:** *Where would you look for SSRF in the AI expense assistant?*
 
-**Answer:** Anywhere the model can cause a download: a "look up this supplier's website" tool, a browsing tool, opening links in receipts, image URLs in model output that the app displays. Tools that download must use the same isolated download service.
+**Answer:** Anywhere the model can cause a download. Examples: a "look up this supplier's website" tool, a browsing tool, or opening links in receipts. Also image URLs in model output that the app displays. Tools that download must use the same isolated download service.
 
 And the model must never choose any URL it likes for tools that carry an identity. That leads to Q53.
 
@@ -1314,7 +1316,7 @@ sequenceDiagram
 
 **Answer:** Make confirmation match the impact.
 
-- Refunds under a small limit, to the original payment method, for an expense the user is looking at now, and within a daily maximum: one tap to confirm in the app, without step-up.
+- Some refunds need only one tap to confirm in the app, without step-up. The refund is under a small limit, goes to the original payment method, and is for an expense the user is looking at now. It is also within a daily maximum.
 - Refunds above the limit, to a different target, or many at once: step-up required.
 - Policy changes: always admin review.
 
@@ -1375,7 +1377,7 @@ flowchart TB
   DC["On-premises AD and sync server<br/>tier 0"] -->|"syncs identities"| CA
 ```
 
-**The hybrid identity bridge is tier 0.** Whoever controls the on-premises domain controllers, or the server running Entra Connect Sync (or the agents for Cloud Sync), has great power. They can often take over cloud identities too. A sync server holds very powerful credentials for both directories. So treat these servers like domain controllers:
+**The hybrid identity bridge is tier 0.** Some people control the on-premises domain controllers, or the server running Entra Connect Sync (or the agents for Cloud Sync). They have great power. They can often take over cloud identities too. A sync server holds very powerful credentials for both directories. So treat these servers like domain controllers:
 
 - no internet browsing;
 - administer them only from special locked-down computers;
@@ -1419,7 +1421,7 @@ The network detail is in the Azure Infrastructure track's [hub-and-spoke chapter
 
 **What great candidates add:**
 - They say what they will **not** do yet: for example, no service mesh mTLS everywhere in phase 1 when managed identity already proves which service is calling.
-- Results you can measure: share of sign-ins with phishing-resistant MFA, number of permanent admins, number of apps still reachable only by VPN, number of public addresses on data stores.
+- Results you can measure: share of sign-ins with phishing-resistant MFA, and number of permanent admins. Also the number of apps still reachable only by VPN, and public addresses on data stores.
 - Old protocols: the settlement server may use NTLM or Kerberos. Private Access can carry these, but the server itself still needs patches or isolation, because Zero Trust does not fix an unpatched machine.
 
 **Red flags:**
@@ -1454,7 +1456,8 @@ The scope shrinks from 20 services to a few.
 
 **Full answer:**
 
-PCI DSS scope is the **cardholder data environment** (CDE: systems that store, process or send card data or sensitive authentication data) **plus** systems that are connected to it or can affect its security. With a flat network and shared admin accounts, everything can affect it, so everything is in scope. That is VaultPay today.
+PCI DSS scope is the **cardholder data environment** (CDE). These are systems that store, process or send card data or sensitive authentication data. Scope is the CDE **plus** systems that are connected to it or can affect its security.
+With a flat network and shared admin accounts, everything can affect it. So everything is in scope. That is VaultPay today.
 
 **Step 1: find how data flows.** Where does a card number enter, where does it go, where is it stored? VaultPay found four paths:
 
@@ -1593,7 +1596,8 @@ sequenceDiagram
 
 **Important judgement calls:**
 
-- **Did the bad code run at build time or at run time?** Was it in an install script (affects build machines) or in the library's normal code (affects running services)? The answer decides which identities to treat as stolen. NuGet packages cannot run any install script they like, as npm `postinstall` can. But MSBuild targets in a package can run during the build, and normal code runs with the service's identity. Assume both until analysis shows otherwise.
+- **Did the bad code run at build time or at run time?** Was it in an install script (affects build machines)? Or in the library's normal code (affects running services)? The answer decides which identities to treat as stolen.
+  NuGet packages cannot run any install script they like, as npm `postinstall` can. But MSBuild targets in a package can run during the build. Normal code runs with the service's identity. Assume both until analysis shows otherwise.
 - **Roll back or roll forward?** Going back to the previous signed image digest is fast and safe if that version did not contain the bad code. Admission control that requires signatures means a rollback can only deploy images VaultPay built.
 - **List first, then change all credentials in one batch.** Not one secret at a time.
 - **Hunt.** For the receipts-worker's managed identity: Entra sign-ins from unexpected IP addresses, unusual Key Vault reads, storage access volume. Also check outgoing connections from the pods. (Azure Firewall logs show attempts to reach unknown hosts, which the allowed list should have blocked.)
@@ -1788,7 +1792,7 @@ What VaultPay's review found (a typical mix):
 | G3 | Any VaultPay data going to the startup's systems | F3 fixed: card numbers masked before storage, existing data deleted or turned into tokens; data processing agreement (DPA) and data flow review done |
 | G4 | Startup code running in VaultPay's environment | Rebuilt through VaultPay's pipeline: SBOM, signing, scanning, managed identities |
 
-**Days 13 to 14: report back.** One page for the deal team (what this means for price, promises in the contract and timing), a detailed report for engineering; and risk list entries for Mukund. Findings that affect the deal terms (F3 and F4) go to legal at once, not at the end.
+**Days 13 to 14: report back.** Write one page for the deal team: what this means for price, promises in the contract and timing. Write a detailed report for engineering. Add risk list entries for Mukund. Findings that affect the deal terms (F3 and F4) go to legal at once, not at the end.
 
 ```mermaid
 quadrantChart

@@ -20,7 +20,7 @@ After reading this page, you'll be able to:
 
 This is part 2 of the .NET & Azure interview questions: **Q19–Q38**.
 
-[Tier 1](#net-interview-tier1) asked "do you know how C#, async, ASP.NET Core and EF Core work?" Tier 2 asks what a hiring panel for a senior or lead role really cares about: **can you keep a .NET service fast, stable and safely released when real traffic arrives?**
+[Tier 1](#net-interview-tier1) asked "do you know how C#, async, ASP.NET Core and EF Core work?" Tier 2 asks what a hiring panel for a senior or lead role really cares about. **Can you keep a .NET service fast, stable and safely released when real traffic arrives?**
 
 Every full answer is set at ParcelPath. This is a UK parcel-tracking and delivery-booking platform. You joined it as principal engineer on Tuesday 1 December 2026. Peak week starts on Tuesday 15 December. At the busiest time:
 
@@ -40,7 +40,7 @@ The questions cover:
 >
 > "We used async" scores little.
 >
-> This scores well, because it shows you saw it happen and know why: "The tracking API held 400 pool threads blocked in `.Result` while the pool added a thread or two a second, so the p99 climbed in steps to 14 s with CPU at 18%".
+> This scores well, because it shows you saw it happen and know why. "The tracking API held 400 pool threads blocked in `.Result`. The pool added only a thread or two a second. So the p99 climbed in steps to 14 s with CPU at 18%".
 
 ## How to use this tier
 
@@ -149,7 +149,7 @@ sequenceDiagram
 1. **Every request blocks one pool thread** while the carrier call is running.
 2. **The continuation that would finish the call also needs a pool thread.** Under load there is none, so it waits behind the blocked threads.
 3. **The pool starts small.** The minimum is the processor count. In a container, this is the CPU limit rounded up. A 1-vCPU Container Apps replica starts with very few threads.
-4. **Past the minimum, adding threads is slow.** The starvation tutorial on Learn shows the count rising by about one or two threads a second, once it is past a few times the number of cores. Each step in the p99 is one round of waiting while the pool catches up.
+4. **Past the minimum, adding threads is slow.** Learn has a starvation tutorial. It shows that past a few times the number of cores, the count rises by about one or two threads a second. Each step in the p99 is one round of waiting while the pool catches up.
 5. **Adding replicas does not help much.** Each new replica has its own small pool. It gets its share of the burst at once and starves the same way. CPU-based scaling never starts at 18%.
 
 **How you prove it** (Sumedha Bhosle ran this on a staging replica):
@@ -205,7 +205,7 @@ With a bigger burst you starve again, only later. It is emergency help for the d
 
 **Answer:** First, look for an async option or a newer version. If there is none, keep it apart:
 
-- run the blocking calls on a small, limited set of their own threads (or a separate worker behind a queue), so they cannot use up the request pool;
+- run the blocking calls on a small, limited set of their own threads (or a separate worker behind a queue). Then they cannot use up the request pool;
 - limit how many run at once with a `SemaphoreSlim`;
 - put a timeout around it.
 
@@ -449,7 +449,7 @@ flowchart TB
 </PropertyGroup>
 ```
 
-> 🔗 **Deep dive:** for how containers work here (cgroups, CFS throttling, why a CPU limit can slow you even on an idle node), see [Kubernetes: .NET in containers, GC settings that matter](#k8s-pod-lifecycle/h-net-in-containers-gc-settings-that-matter). Turning DATAS off and sizing to the node is [SA Q426](#sa-m09/h-q426-disabling-datas-sizes-the-gc-to-the-node). DATAS vs Server GC for latency during bursts is [SA Q427](#sa-m09/h-q427-datas-versus-server-gc-for-burst-latency).
+> 🔗 **Deep dive:** to see how containers work here (cgroups, CFS throttling, why a CPU limit can slow you even on an idle node), read [Kubernetes: .NET in containers, GC settings that matter](#k8s-pod-lifecycle/h-net-in-containers-gc-settings-that-matter). Turning DATAS off and sizing to the node is [SA Q426](#sa-m09/h-q426-disabling-datas-sizes-the-gc-to-the-node). DATAS vs Server GC for latency during bursts is [SA Q427](#sa-m09/h-q427-datas-versus-server-gc-for-burst-latency).
 
 **What great candidates add:**
 - A restart for out-of-memory with a small managed heap usually means native memory, not the GC ([SA Q428](#sa-m09/h-q428-oomkilled-with-a-small-managed-heap)).
@@ -837,7 +837,7 @@ The tracking endpoint does not wait the full 2 s. It calls the carrier with its 
 
 **One handler per client.** ParcelPath's service defaults added the standard handler to every client through `ConfigureHttpClientDefaults`. Then one team added another handler to its own client. So its calls went through **two** retry layers. Learn's advice is to add one resilience handler and not stack them. Use `RemoveAllResilienceHandlers()` before you add your own.
 
-> 🔗 **Deep dive:** the patterns (timeout, retry with jitter, circuit breaker, bulkhead and Polly's ordering rule) are taught in [Design Patterns: the order inside one pipeline](#dp-resilience/h-the-order-inside-one-pipeline-polly-s-rule) and [Services: Polly v8 with Microsoft.Extensions.Http.Resilience](#services-resilience/h-step-5-polly-v8-resilience-with-microsoft-extensions-http-resilience). The ParcelPath chapter is [Ch 5 · HttpClient, resilience and caching](#net-http-resilience).
+> 🔗 **Deep dive:** the patterns are timeout, retry with jitter, circuit breaker, bulkhead and Polly's ordering rule. See [Design Patterns: the order inside one pipeline](#dp-resilience/h-the-order-inside-one-pipeline-polly-s-rule). Also see [Services: Polly v8 with Microsoft.Extensions.Http.Resilience](#services-resilience/h-step-5-polly-v8-resilience-with-microsoft-extensions-http-resilience). The ParcelPath chapter is [Ch 5 · HttpClient, resilience and caching](#net-http-resilience).
 
 **What great candidates add:**
 - The **hedging handler** (`AddStandardHedgingHandler`) sends a second try at the same time when the first is slow. This is great for reads that are safe to repeat, against replicas. Never use it for writes.
@@ -1066,7 +1066,7 @@ Creating clients or credentials for every request causes slow requests, many sho
 
 **Full answer:**
 
-The 40-second start-up in your first week came from an old service principal (app sign-in account) environment variable that someone had left behind (Q30; the full story is in [Ch 6](#net-azure-sdk-identity)). While fixing it, the team also saw how booking-api built its clients:
+The 40-second start-up in your first week came from an old environment variable for a service principal (app sign-in account). Someone had left it behind (Q30; the full story is in [Ch 6](#net-azure-sdk-identity)). While fixing it, the team also saw how booking-api built its clients:
 
 ```csharp
 // Before: per-request clients and credentials
@@ -1221,7 +1221,7 @@ One constructor version of `DefaultAzureCredential` can require the variable to 
 - An Azure Policy and a pipeline check that fail if `AZURE_CLIENT_SECRET` appears in any Container App's environment.
 - An alert from Entra sign-in logs for service principals, when a production app registration signs in with a client secret.
 
-> 🔗 **Deep dive:** the security side (how to detect it, audit evidence, why developer credentials in production mean a service uses a person's access) is [Security Q30: the pitfalls of DefaultAzureCredential](#sec-interview-tier2/h-q30-what-are-the-pitfalls-of-defaultazurecredential-in-production) and [DefaultAzureCredential vs ManagedIdentityCredential](#sec-managed-identity/h-defaultazurecredential-vs-managedidentitycredential). Do not teach managed identity basics again in a .NET interview. Show the code path and the guardrail.
+> 🔗 **Deep dive:** for the security side, see [Security Q30: the pitfalls of DefaultAzureCredential](#sec-interview-tier2/h-q30-what-are-the-pitfalls-of-defaultazurecredential-in-production) and [DefaultAzureCredential vs ManagedIdentityCredential](#sec-managed-identity/h-defaultazurecredential-vs-managedidentitycredential). It covers how to detect it and the audit evidence. It covers why developer credentials in production mean a service uses a person's access. Do not teach managed identity basics again in a .NET interview. Show the code path and the guardrail.
 
 **What great candidates add:**
 - One Container App can have several user-assigned identities. Then, without a client ID, it is not clear which one to use. Always pass it.
@@ -1796,7 +1796,7 @@ There is no separate classic pipeline "for emergencies".
 
 > **Watch out!** Approvals and checks are a feature of YAML pipelines. A check on a service connection may not protect an old classic release that uses the same connection. Classic releases have their own approval settings. Do not assume. Check the current docs, then remove the classic path instead of depending on it.
 
-> 🔗 **Deep dive:** the pipeline threat model (who can change what, and how you limit the damage from a hacked step) is [Security: STRIDE for the build pipeline](#sec-devsecops/h-template-2-stride-threat-model-for-the-build-pipeline). The full ParcelPath walk-through is [Ch 9 · Azure DevOps multi-stage YAML pipelines](#net-azure-devops).
+> 🔗 **Deep dive:** the pipeline threat model is about who can change what, and how you limit the damage from a hacked step. See [Security: STRIDE for the build pipeline](#sec-devsecops/h-template-2-stride-threat-model-for-the-build-pipeline). The full ParcelPath walk-through is [Ch 9 · Azure DevOps multi-stage YAML pipelines](#net-azure-devops).
 
 **What great candidates add:**
 - Build once, and deploy the **same digest** everywhere. If you build again for each environment, production runs something that staging never tested.
@@ -1868,7 +1868,7 @@ This is what the trust looks like, in outline. The exact issuer and subject are 
 - **Checks on the production service connection** (Q35). Federation removes **leaked secrets**, not **misuse of the pipeline**. Anyone who can run a job with the connection gets the token.
 - **Conversion is tracked**: a list of every connection and its issuer, with a date to convert before the 2027 peak and well before 1 July 2027.
 
-> 🔗 **Deep dive:** federation itself (issuers, subjects, why a subject that covers a whole branch is dangerous, the GitHub and AKS versions) is taught in [Security: workload identity federation](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else) and [Security Q31](#sec-interview-tier2/h-q31-what-is-workload-identity-federation-and-how-does-it-remove-secrets-from-github-actions-and-aks). The infrastructure side is in [Azure: Bicep vs Terraform](#az-iac).
+> 🔗 **Deep dive:** federation itself is taught in [Security: workload identity federation](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else) and [Security Q31](#sec-interview-tier2/h-q31-what-is-workload-identity-federation-and-how-does-it-remove-secrets-from-github-actions-and-aks). This covers issuers, subjects, the GitHub and AKS versions, and why a subject that covers a whole branch is dangerous. The infrastructure side is in [Azure: Bicep vs Terraform](#az-iac).
 
 **What great candidates add:**
 - Put the federated credential on a **user-assigned managed identity** created in IaC (infrastructure as code). Nobody can add a secret to it later.
@@ -1993,10 +1993,10 @@ public sealed class TimelineTests(TrackingApiFixture fx) : IClassFixture<Trackin
 
 > **Watch out!** A SQL Server container is not Azure SQL Database. It is close enough for query translation, migrations and most behaviour, but features and defaults can differ. Keep a small set of smoke tests against a real Azure SQL Database in staging.
 
-> 🔗 **Deep dive:** the full ParcelPath test strategy (test pyramid, xUnit v3, MSTest and Microsoft.Testing.Platform, contract tests, gates) is [Ch 10 · Testing and quality gates for .NET services](#net-testing). Testing message consumers is in [Messaging: schemas, testing and migration](#messaging-schemas).
+> 🔗 **Deep dive:** see [Ch 10 · Testing and quality gates for .NET services](#net-testing) for the full ParcelPath test strategy. It covers the test pyramid, xUnit v3, MSTest and Microsoft.Testing.Platform, contract tests and gates. Testing message consumers is in [Messaging: schemas, testing and migration](#messaging-schemas).
 
 **What great candidates add:**
-- Integration tests also catch **DI lifetime** mistakes (a singleton that keeps a scoped `DbContext`), if you turn on scope validation in the test host, as Development does by default.
+- Integration tests also catch **DI lifetime** mistakes (a singleton that keeps a scoped `DbContext`). For this, turn on scope validation in the test host, as Development does by default.
 - Run the AOT services' tests against the published AOT build (Q33).
 - Count SQL commands per endpoint in tests, so N+1 does not come back (Q23).
 
@@ -2137,8 +2137,8 @@ Do not run "down" migrations blindly in production. Most real rollbacks are fixe
 - [Tier 1](#net-interview-tier1): C#, async, ASP.NET Core and EF Core basics.
 - [Tier 3](#net-interview-tier3): principal-level situations with .NET at large scale.
 - [Cheat sheet and .NET on Azure decision matrix](#net-cheatsheet) and [the ParcelPath story](#net-story).
-- Chapters: [what's new in .NET 10 and C# 14](#net-modern-dotnet), [async, threads and memory](#net-async-memory), [ASP.NET Core](#net-aspnetcore), [EF Core 10](#net-efcore), [HttpClient, resilience and caching](#net-http-resilience), [Azure SDK and identity](#net-azure-sdk-identity), [containers and Native AOT](#net-hosting-aot), [Aspire](#net-aspire), [Azure DevOps pipelines](#net-azure-devops), [testing](#net-testing).
-- Related tracks: [Security Tier 2](#sec-interview-tier2), [System Design Tier 2](#sd-interview-tier2), [Design Patterns: resilience](#dp-resilience), [Databases: schema migrations](#db-schema-migrations), [Kubernetes: AKS vs Container Apps](#k8s-aks-vs-aca), and the Solution Architect answers on [.NET runtime](#sa-m09), [web APIs and data access](#sa-m10) and [caching](#sa-m11).
+- Chapters: [what's new in .NET 10 and C# 14](#net-modern-dotnet), [async, threads and memory](#net-async-memory), [ASP.NET Core](#net-aspnetcore), [EF Core 10](#net-efcore). Also [HttpClient, resilience and caching](#net-http-resilience), [Azure SDK and identity](#net-azure-sdk-identity), [containers and Native AOT](#net-hosting-aot). Also [Aspire](#net-aspire), [Azure DevOps pipelines](#net-azure-devops), [testing](#net-testing).
+- Related tracks: [Security Tier 2](#sec-interview-tier2), [System Design Tier 2](#sd-interview-tier2), [Design Patterns: resilience](#dp-resilience). Also [Databases: schema migrations](#db-schema-migrations) and [Kubernetes: AKS vs Container Apps](#k8s-aks-vs-aca). Also the Solution Architect answers on [.NET runtime](#sa-m09), [web APIs and data access](#sa-m10) and [caching](#sa-m11).
 
 ## Summary
 

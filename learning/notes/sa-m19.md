@@ -30,7 +30,17 @@ This page holds the full answers to Module 19 of the [Solution Architect Intervi
 
 **All 50 answers are here: Q901–Q950.** The next module continues in [Module 20 answers](#sa-m20). The titles are also listed in [Index Part 4](#sa-index-4/h-module-19-zero-trust-security-compliance-devsecops-q901-q950).
 
-Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency), [Module 10 answers](#sa-m10) (.NET web APIs and data access), [Module 11 answers](#sa-m11) (caching and distributed state), [Module 12 answers](#sa-m12) (Azure SQL and SQL Server), [Module 13 answers](#sa-m13) (PostgreSQL at scale), [Module 14 answers](#sa-m14) (NoSQL and globally distributed databases), [Module 15 answers](#sa-m15) (cloud data warehouses, Snowflake and analytics), [Module 16 answers](#sa-m16) (vector databases and hybrid search), [Module 17 answers](#sa-m17) (data engineering and lakehouse pipelines) and [Module 18 answers](#sa-m18) (identity protocols).
+Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid).
+
+[Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming).
+
+[Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency).
+
+[Module 10 answers](#sa-m10) (.NET web APIs and data access), [Module 11 answers](#sa-m11) (caching and distributed state), [Module 12 answers](#sa-m12) (Azure SQL and SQL Server).
+
+[Module 13 answers](#sa-m13) (PostgreSQL at scale), [Module 14 answers](#sa-m14) (NoSQL and globally distributed databases), [Module 15 answers](#sa-m15) (cloud data warehouses, Snowflake and analytics).
+
+[Module 16 answers](#sa-m16) (vector databases and hybrid search), [Module 17 answers](#sa-m17) (data engineering and lakehouse pipelines) and [Module 18 answers](#sa-m18) (identity protocols).
 
 Product behaviour, defaults, limits, versions and dates were checked in December 2026. The checks used Microsoft Learn and the documents of HashiCorp, Flux, Argo and other projects. The pages used are listed under Sources.
 
@@ -562,7 +572,7 @@ Each one rules out a different option.
 **Now the throughput maths, using RSA-2048 sign:**
 
 - **Premium.** The limit is 2,000 HSM-key operations per 10 seconds per vault, which is 200 a second. The subscription limit is five times the per-vault limit, so about 1,000 a second per subscription. To reach 8,000 a second you would need about 40 vaults across 8 subscriptions. That is not a real design.
-- **Managed HSM.** Learn's test result is about 900 signs a second per instance with one partition (a slice of the HSM), and up to three times that with all three.
+- **Managed HSM.** Learn's test result is about 900 signs a second per instance with one partition (a slice of the HSM). With all three, it is up to three times that.
   - With two partitions, plan for roughly 1,800 a second. So 8,000 needs **5 instances**.
   - With only one partition guaranteed, you need **9**.
   - The limit is 5 instances per subscription per region.
@@ -574,7 +584,7 @@ Each one rules out a different option.
 **2. Production architectural fix**
 
 1. **Reduce HSM calls before you buy hardware.** If the app encrypts card data, use envelope encryption. The HSM encrypts (wraps) data keys. The app does the AES encryption with a short-lived, cached data key. Learn's scaling advice recommends this two-level design. Call the HSM only when something really must be signed with a hardware key.
-2. **For the 8,000 signs a second, choose Azure Cloud HSM** when the signers run on VMs or AKS and can use PKCS#11, JCE, OpenSSL or CNG (standard crypto interfaces). The keys never leave hardware the customer controls. The cluster spreads load across three HSMs. Size it by load test: start one cluster, measure, and add clusters per region if needed.
+2. **For the 8,000 signs a second, choose Azure Cloud HSM** when the signers run on VMs or AKS. They must be able to use PKCS#11, JCE, OpenSSL or CNG (standard crypto interfaces). The keys never leave hardware the customer controls. The cluster spreads load across three HSMs. Size it by load test: start one cluster, measure, and add clusters per region if needed.
 3. **Use Managed HSM for customer-managed keys in Azure platform services** (Storage, SQL TDE, disks). Cloud HSM does not work with Azure platform services. So most processors end up running both.
 4. **Disaster recovery for each:**
    - **Cloud HSM:** back up to your own storage account through a managed identity. Then restore into a cluster that is not yet activated, in any region. Recovery across regions is **manual**, and the endpoint changes.
@@ -921,7 +931,7 @@ az keyvault key restore --vault-name kv-claims-cmk \
 4. **Bring the services back.**
    - **Storage:** it works again once the key can be reached.
    - **SQL:** run *Retry existing key*, then *Validate key*. This check needs the **original** key. A new version will not work. Then check failover groups, pool membership and retention policies again. Learn warns these can be lost.
-5. **If no copy exists, the data protected by that key is gone.** So are the SQL point-in-time, geo and long-term retention backups, because each backup needs the key it was made with. What survives is anything kept outside that key:
+5. **If no copy exists, the data protected by that key is gone.** So are the SQL point-in-time, geo and long-term retention backups. This is because each backup needs the key it was made with. What survives is anything kept outside that key:
    - long-term retention backups made **before** the switch to CMK;
    - vaulted blob backups, which Azure Backup copies into its own Backup vault storage (check how that vault is encrypted);
    - BACPAC (database export) files, and copies in a downstream lake or warehouse.
@@ -1490,7 +1500,7 @@ The steps, in order:
 2. **Make the scope smaller with a route-level policy.** Exclusions apply to everything the policy covers. On 27 October 2026, Microsoft announced GA of WAF policies at profile, domain and route level on Front Door Premium. The most specific one wins. Give `/api/bets/*` its own policy, so the exclusion cannot affect login or account routes.
 3. **Close the real injection path in the app, not at the WAF.** Prove that the bet service uses only parameterised queries (input is never pasted into SQL). Static code scan (SAST) rules and code-owner review of data-access code give that proof. Check `teamName` against the list of matches. Better still, ignore it and look up the name from `selectionId` on the server.
 4. **Then remove the need.** Change the client so it sends only IDs. Delete the exclusion when the old client version is gone.
-5. **Use custom rules to allow only expected requests, not to skip checks.** For example, block requests to the bets route that are not `application/json`, or whose body is larger than expected. Never add an Allow rule for the route.
+5. **Use custom rules to allow only expected requests, not to skip checks.** For example, block requests to the bets route that are not `application/json`. Also block those whose body is larger than expected. Never add an Allow rule for the route.
 6. **Regression test.** Replay cleaned copies of blocked requests against a staging policy. Also run the security team's DAST suite (live attack tests) there, to show that the other fields on the route are still checked.
 
 ```bicep
@@ -1581,7 +1591,7 @@ AzureDiagnostics
 **2. Production architectural fix**
 
 1. **Give `/apply` its own per-URI WAF policy.** Application Gateway can attach a WAF policy to a path rule, and the most specific policy wins. Then tuning cannot weaken the login or admin paths.
-2. **Add per-rule exclusions only for the rules that add points.** For each repeating combination, exclude the exact multipart field from the rule IDs that fire on it, for example `RequestArgValues` `Equals` `coverLetter`. Per-rule exclusions need CRS (Core Rule Set) 3.2 or later, and DRS 2.2 meets this. Learn is clear: do not exclude the anomaly-scoring rule instead of the rules that add points.
+2. **Add per-rule exclusions only for the rules that add points.** Take each repeating combination. Exclude the exact multipart field from the rule IDs that fire on it, for example `RequestArgValues` `Equals` `coverLetter`. Per-rule exclusions need CRS (Core Rule Set) 3.2 or later, and DRS 2.2 meets this. Learn is clear: do not exclude the anomaly-scoring rule instead of the rules that add points.
 3. **Stay in Prevention mode the whole time.** Measure each change by the drop in blocked requests on `/apply`. Check that the same rules still fire on other fields.
 4. **Keep files away from the WAF. This is the lasting fix.**
    - The application form sends a small JSON.
@@ -1914,7 +1924,7 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Set a fixed UDP threshold where it helps.** DDoS Protection **custom policies** let you set detection thresholds for inbound UDP, TCP and TCP SYN, in packets per second (pps). UDP accepts 20,000 to 200,000 pps. Setting one turns off auto-tuning for that protocol only.
+1. **Set a fixed UDP threshold where it helps.** DDoS Protection has **custom policies**. They let you set detection thresholds for inbound UDP, TCP and TCP SYN, in packets per second (pps). UDP accepts 20,000 to 200,000 pps. Setting one turns off auto-tuning for that protocol only.
    - Choose the size from data taken in normal times (telemetry, in preview). Use the highest value per IP on match nights plus spare room.
    - Remember the cost of raising it. More attack traffic reaches the VM before mitigation starts, so its network card (NIC) and CPU must handle it.
    - The link does not follow a replaced IP, so automate linking it again.
@@ -2044,7 +2054,7 @@ Autoscale did exactly what it was told. It added instances when load rose, and t
 
 **How to prove it:**
 
-- Put these side by side over time: Front Door `Request count` and WAF logs by rule, App Service instance count, SQL `sessions_count` and `workers_percent`, and app 5xx errors.
+- Put these side by side over time: Front Door `Request count` and WAF logs by rule, and App Service instance count. Add SQL `sessions_count` and `workers_percent`, and app 5xx errors.
 - Check `cacheStatus` in `FrontDoorAccessLog`. It shows what share of traffic to your servers could have been cached.
 
 ```mermaid
@@ -2851,7 +2861,7 @@ Every service also sends some data out for security operations, network transit 
 
 **2. Production architectural fix**
 
-1. **List data flows, not resources.** For each service, record the type of data, where it is stored and processed, which EUDB exception applies, and the legal basis for any transfer. This becomes an appendix to the DPIA (privacy risk assessment).
+1. **List data flows, not resources.** For each service, record the type of data and where it is stored and processed. Also record which EUDB exception applies, and the legal basis for any transfer. This becomes an appendix to the DPIA (privacy risk assessment).
 2. **Change the design where a flow is excluded:**
    - Replace Front Door with a regional Application Gateway WAF and DDoS Network Protection in EU regions. Or keep Front Door only for public content with no personal data, with caching off for personal data.
    - Use ZRS or LRS backup vaults (copies stay in one region), or GRS only where the paired region is inside the boundary.
@@ -3475,7 +3485,7 @@ sequenceDiagram
 **2. Production architectural fix**
 
 1. **Stop the fight now.** Add `ignoreDifferences` for `/spec/replicas` on that Deployment, plus the sync option `RespectIgnoreDifferences=true`. Without the option, Argo CD uses the rule only when comparing, and the next sync for any reason, such as a new image tag, still applies 3. With it, Argo CD copies the live value into the desired state before applying. It works only on resources that already exist.
-2. **Remove `replicas` from Git, carefully.** The HPA documents warn that removing the field can drop the Deployment to its default of 1, because the last-applied record still owns it. For client-side apply, edit the last-applied configuration first. For server-side apply, follow the Kubernetes guide on moving field ownership. Practise the change in staging under load.
+2. **Remove `replicas` from Git, carefully.** The HPA documents warn that removing the field can drop the Deployment to its default of 1. This is because the last-applied record still owns it. For client-side apply, edit the last-applied configuration first. For server-side apply, follow the Kubernetes guide on moving field ownership. Practise the change in staging under load.
 3. **Set the HPA for peaks.** Put `minReplicas` and a scale-up `behavior` policy in Git, so a cold start or restart never begins from 3 at 20:00.
 4. **Write down who owns what.** Each field has one writer:
 
@@ -3629,7 +3639,7 @@ The same 7 failures out of 7, measured for that scheme alone, is a 100% failure 
 
 Two more gaps made it worse:
 
-- **The check looked at HTTP, not the result.** If the API accepts a refund and the acquirer (card-processing bank) rejects it later through a callback, the canary sees a 202 (accepted) and a fast response. The real failure appears minutes later in another service.
+- **The check looked at HTTP, not the result.** The API may accept a refund that the acquirer (card-processing bank) rejects later through a callback. Then the canary sees a 202 (accepted) and a fast response. The real failure appears minutes later in another service.
 - **Production had no alert per card scheme either.** That is why it took six hours, not 30 minutes.
 
 **How to prove it:** replay the canary time window from the metrics store, split by `scheme` and by version. For each scheme, the jump in failures is clear. All together, it is not.
@@ -3862,7 +3872,9 @@ public sealed class BookingWorker(ServiceBusProcessor proc, IColour colour) : Ba
 The three methods answer different questions. So "which one" really means "what are we allowed to change this week". In deadline week, a bad release costs the most and a new feature is worth the least.
 
 - **Blue-green** swaps the whole set of services. Rollback is one routing change, but you pay for a second full copy of the servers. The database is shared, so its structure must suit both colours. Filings in progress (with several steps), background consumers and caches all cross the switch.
-- **Mesh canary** sends a small share of traffic to v2 through weighted routes. (A service mesh is a layer that controls traffic between services.) On AKS that is the Istio-based mesh add-on plus a controller such as Argo Rollouts, which changes weights on an Istio `VirtualService`. Extra capacity is small and rollback is a weight change. But canary filers make **real submissions**. A per-request split breaks a filing that spans several pages, unless routing keeps each filer on one version (sticky).
+- **Mesh canary** sends a small share of traffic to v2 through weighted routes. (A service mesh is a layer that controls traffic between services.) On AKS that is the Istio-based mesh add-on plus a controller such as Argo Rollouts. The controller changes weights on an Istio `VirtualService`.
+
+Extra capacity is small and rollback is a weight change. But canary filers make **real submissions**. A per-request split breaks a filing that spans several pages. To avoid this, routing must keep each filer on one version (sticky).
 - **Dark launch behind flags** releases the code switched off. It costs no extra capacity, and rollback is a flag change, not a deployment. In the App Configuration .NET provider, feature flags refresh every 30 seconds by default, and you can change this. The risk moves into the code itself. Both paths run in one program, and "hidden" code can still write data.
 
 **How to decide with evidence:**

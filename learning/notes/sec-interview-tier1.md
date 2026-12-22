@@ -284,7 +284,7 @@ stateDiagram-v2
   Expired --> [*]
 ```
 
-> **Aha!** "Stateless JWTs" (no server data) are only stateless until your auditor asks "how do you remove access within 15 minutes of someone leaving?" Then you need either short lifetimes plus a refresh that keeps state, or a cancellation check. You have built a session again. That is fine. Just do it on purpose.
+> **Aha!** "Stateless JWTs" (no server data) are stateless only for a while. Then your auditor asks "how do you remove access within 15 minutes of someone leaving?" Now you need one of two things. Short lifetimes plus a refresh that keeps state, or a cancellation check. You have built a session again. That is fine. Just do it on purpose.
 
 > 🔗 **Frontend implementation:** cookie sessions with Angular's HTTP client are in [Angular: HTTP, interceptors and security](#ng-http/h-how-it-works-in-plain-english). The React BFF version is in [React security](#react-security/h-how-it-works-in-plain-english).
 
@@ -953,7 +953,7 @@ A secret is sent to Entra on every request and must exist in readable form where
 
 > **The idea:** OAuth gives an app permission to call an API. OpenID Connect adds a standard way to learn who signed in.
 
-**Short answer:** **OAuth 2.0 is for passing on permission.** It gives a client an access token to call an API, and says nothing standard about *who the user is*. **OpenID Connect (OIDC)** is an **identity layer on top of OAuth 2.0**.
+**Short answer:** **OAuth 2.0 is for passing on permission.** It gives a client an access token to call an API. It says nothing standard about *who the user is*. **OpenID Connect (OIDC)** is an **identity layer on top of OAuth 2.0**.
 
 Ask for the `openid` scope and you also get an **ID token**, a signed JWT that tells the client who signed in, when and how. It also gives a standard **UserInfo** endpoint and a **discovery** document.
 
@@ -984,7 +984,7 @@ sequenceDiagram
 | **Discovery** | RFC 8414 metadata | `/.well-known/openid-configuration` |
 | **Spec** | RFC 6749 and friends | OpenID Connect Core 1.0 (openid.net) |
 
-**Why using OAuth for sign-in was dangerous before OIDC.** Apps used to "log in with OAuth" by calling a profile API with the access token and trusting the answer. The trap: an access token issued to **a different app** works just as well.
+**Why using OAuth for sign-in was dangerous before OIDC.** Apps used to "log in with OAuth" like this. They called a profile API with the access token and trusted the answer. The trap: an access token issued to **a different app** works just as well.
 
 An attacker builds a harmless-looking quiz app, collects users' access tokens, and shows one to your app's sign-in endpoint. Your app signs the attacker in as the victim. The ID token's `aud` (your client ID) and `nonce` close this hole.
 
@@ -1145,7 +1145,7 @@ var signature = Convert.ToHexString(hmac.ComputeHash(signed));
 
 **What great candidates add:**
 - General hashes (SHA-256) are built to be **fast**. Password hashes (Argon2id, bcrypt, scrypt, PBKDF2) are built to be **slow and use a lot of memory**. Never use a fast hash for passwords.
-- Encryption keys belong in **Key Vault** or Managed HSM, with **envelope encryption**: a data key encrypts the data, and a second key in the vault encrypts the data key.
+- Encryption keys belong in **Key Vault** or Managed HSM, with **envelope encryption**. A data key encrypts the data. A second key in the vault encrypts the data key.
 - "Hashing" a value with few possibilities, such as a card number or phone number, does not make it anonymous. An attacker can try every possible input. Use tokenisation (replace it with a random stand-in) or a hash with a key.
 
 **Red flags:**
@@ -1239,7 +1239,8 @@ byte[] hash = argon2.GetBytes(32);
 // so you can raise parameters later and re-hash on the next successful login.
 ```
 
-> **Auditor's view:** PCI DSS v4.0.1 expects stored passwords to be made unreadable with strong cryptography. Its requirements with a later start date (31 March 2025) made sign-in rules stricter. When the QSA (the PCI assessor) found MD5, the first question was not "which algorithm now?" It was "how many accounts, and when will the old table be gone?" Have the number and the date.
+> **Auditor's view:** PCI DSS v4.0.1 expects stored passwords to be made unreadable with strong cryptography. It has requirements with a later start date (31 March 2025). These made sign-in rules stricter.
+> The QSA (the PCI assessor) found MD5. The first question was not "which algorithm now?" It was "how many accounts, and when will the old table be gone?" Have the number and the date.
 
 **What great candidates add:**
 - Store the **settings together with the hash** (PHC string format). Then you can raise the cost over time and re-hash at sign-in without the user noticing.
@@ -1669,7 +1670,8 @@ The last one matters at VaultPay.
 
 **VaultPay's month-3 crisis** (Chapter 5): TLS ended at the old Application Gateway (a web load balancer). Traffic to the backends then ran as **plain HTTP** across one open virtual network, "because it's internal". The fix was encryption all the way.
 
-Front Door ends the client's TLS connection and **encrypts again** to the backend over Private Link (a private network path; Front Door Premium, and check which backend types support it). Services talk HTTPS to each other, with HSTS (a rule that the browser must use HTTPS) on every public host.
+Front Door ends the client's TLS connection. It then **encrypts again** to the backend over Private Link. This is a private network path. It needs Front Door Premium, and check which backend types support it.
+Services talk HTTPS to each other. Every public host uses HSTS (a rule that the browser must use HTTPS).
 
 ```mermaid
 flowchart LR
@@ -1683,7 +1685,8 @@ flowchart LR
 Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
 ```
 
-> **Auditor's view:** PCI DSS v4.0.1 requires strong cryptography for card data over open, public networks, and a list of trusted keys and certificates. Usha's evidence includes the TLS policy on Front Door and APIM (TLS 1.2 minimum, 1.3 preferred); the certificate list in Key Vault with expiry alerts, and the HSTS setup.
+> **Auditor's view:** PCI DSS v4.0.1 requires strong cryptography for card data over open, public networks. It also requires a list of trusted keys and certificates.
+> Usha's evidence includes the TLS policy on Front Door and APIM (TLS 1.2 minimum, 1.3 preferred). It also includes the certificate list in Key Vault with expiry alerts, and the HSTS setup.
 
 > 🔗 **Deep dive:** [Chapter 5 · Zero Trust network and application architecture](#sec-zero-trust) covers private endpoints, WAF and mTLS. The front-door choices are in [Azure: global and regional load balancing](#az-load-balancing). The path of a request from DNS to TLS is in [System Design Q1](#sd-interview-tier1).
 

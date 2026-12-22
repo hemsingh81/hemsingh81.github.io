@@ -32,7 +32,7 @@ There is a risk. When AI can act, it can also act **wrongly**. So you will learn
 - how to build agents on Azure (Microsoft Agent Framework, Semantic Kernel, Foundry Agent Service, Copilot Studio);
 - how to keep strict limits on them.
 
-> **Related tracks:** [RAG and LLM Applications: Ch 9 · Tool calling, MCP and structured workflows](#rag-tool-calling); [LLMOps and AI Evaluation: Ch 5 · Evaluating autonomous agents and tool-use workflows](#llmops-agent-eval).
+> **Related tracks:** Read [RAG and LLM Applications: Ch 9 · Tool calling, MCP and structured workflows](#rag-tool-calling). Also read [LLMOps and AI Evaluation: Ch 5 · Evaluating autonomous agents and tool-use workflows](#llmops-agent-eval).
 
 ## Words you need
 
@@ -890,7 +890,7 @@ A chat with no scope (limit on topics) gets asked about *everything*: poems, hom
 
 Off-topic requests get a **fixed** answer from a small classifier. They never reach the big, expensive model.
 
-**A worked example:** Priya asks "Where's my AirPure 300?", then "And the other one?" Step 2 rewrites that into a full question about her other order, using the thread. Step 3 looks it up, only within her session.
+**A worked example:** Priya asks "Where's my AirPure 300?", then "And the other one?" Step 2 uses the thread to rewrite that into a full question about her other order. Step 3 looks it up, only within her session.
 
 > **Boundary check:** a small classifier makes mistakes with unusual wording. "My cat chewed the power cable" is on-topic. Review a sample of `off_topic` labels every week, and always give one click to reach a person.
 
@@ -989,7 +989,7 @@ These are common mistakes with agents. Each row shows what goes wrong and what t
 
 </details>
 
-> **Mini-challenge 4 · Choose the builder:** For each one, choose Copilot Studio or pro-code and say why: (a) an HR leave-policy bot in Teams; (b) a customer chat that gives refunds; (c) a sales assistant that reads the CRM (customer database) and writes email drafts for review.
+> **Mini-challenge 4 · Choose the builder:** For each one, choose Copilot Studio or pro-code and say why. (a) An HR leave-policy bot in Teams. (b) A customer chat that gives refunds. (c) A sales assistant that reads the CRM (customer database) and writes email drafts for review.
 
 <details><summary>Answer</summary>
 

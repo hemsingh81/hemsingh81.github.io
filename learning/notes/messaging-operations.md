@@ -224,7 +224,7 @@ flowchart TB
   J -->|"no"| L["At the ceiling<br/>faster handler or<br/>more partitions"]
 ```
 
-> **Watch out!** **Scale on lag or queue depth, never on CPU.** A worker waiting on a slow payment API uses almost no CPU while its backlog grows to a million. CPU-based autoscaling fails without any sign, exactly when you need it.
+> **Watch out!** **Scale on lag or queue depth, never on CPU.** A worker that waits on a slow payment API uses almost no CPU. Meanwhile, its backlog grows to a million. CPU-based autoscaling fails without any sign, exactly when you need it.
 
 **The everyday example:** supermarket tills.
 
@@ -239,10 +239,10 @@ Opening more tills only fixes the first one.
 
 **Edge cases and exceptions:**
 
-- **Stuck that looks slow.** In a Service Bus lock-expiry storm (incident A1), the position moves because messages keep being delivered again, and each one is processed several times. The sign is a rising `DeliveryCount`, not the shape of the backlog.
+- **Stuck that looks slow.** In a Service Bus lock-expiry storm (incident A1), messages keep being delivered again. So the position moves, and each one is processed several times. The sign is a rising `DeliveryCount`, not the shape of the backlog.
 - **Dead that looks healthy.** RabbitMQ's `consumer_timeout` can cancel a consumer while the pod still shows `Ready` (incident R6). "Are consumers connected?" is the only honest check.
 
-> **Mini-challenge:** two readings of the `recs-projector` group, 30 seconds apart: partition 0 lag is 12 then 12, partition 1 lag is 40 then 38, partition 2 lag is 950,000 then 1,010,000. Members connected: 3. Which shape is it, and what do you do first?
+> **Mini-challenge:** here are two readings of the `recs-projector` group, 30 seconds apart. Partition 0 lag is 12 then 12. Partition 1 lag is 40 then 38. Partition 2 lag is 950,000 then 1,010,000. Members connected: 3. Which shape is it, and what do you do first?
 >
 > <details><summary>Answer</summary>
 >
@@ -323,7 +323,7 @@ With 3-day retention, old files are deleted as fast as new ones arrive, and disk
 **Edge cases and exceptions:**
 
 - **Plan for one broker down.** With six brokers, losing one moves its partition leaders to the other five. Each gets about 20% more load, at the worst possible time. Peak capacity must survive N−1 (one fewer).
-- **Replays count as peaks.** A replay reads at full speed and may also write a new read model (a copy of data built for reading) at full speed. Put replays into the capacity plan like traffic.
+- **Replays count as peaks.** A replay reads at full speed. It may also write a new read model (a copy of data built for reading) at full speed. Put replays into the capacity plan like traffic.
 
 ### SLOs for a messaging system
 
@@ -378,7 +378,11 @@ Waking someone up is costly. Do it only when a person must act **now**. P1 is th
 - **Pages nobody can act on.** An alert for a fault on Azure's side (`ServerErrors`) with no failover option only wakes someone to watch. Send it to a ticket and subscribe to Service Health, unless your runbook has a real action.
 - **Alert floods.** One broker failure can fire lag, DLQ, throttling and consumer alerts together. Group related alerts, so the on-call person gets one page with context, not forty.
 
-> **Mini-challenge:** give a level to each: (a) a DLQ on the analytics subscription has 3 messages; (b) payments time to drain is 25 minutes, for 10 minutes; (c) RabbitMQ memory is at 72% of watermark; (d) Kafka offline partitions = 2.
+> **Mini-challenge:** give a level to each:
+> (a) a DLQ on the analytics subscription has 3 messages;
+> (b) payments time to drain is 25 minutes, for 10 minutes;
+> (c) RabbitMQ memory is at 72% of watermark;
+> (d) Kafka offline partitions = 2.
 >
 > <details><summary>Answer</summary>
 >
@@ -1304,7 +1308,7 @@ sequenceDiagram
 
 ### 10. Security operations, briefly
 
-- **Entra ID everywhere.** Use managed identities with only the rights they need: `Azure Service Bus Data Sender` for producers, `Data Receiver` for consumers, `Data Owner` only for the monitoring and setup identities. **Turn off local (SAS key, shared password) login** on namespaces where nothing needs it.
+- **Entra ID everywhere.** Use managed identities with only the rights they need. Use `Azure Service Bus Data Sender` for producers and `Data Receiver` for consumers. Use `Data Owner` only for the monitoring and setup identities. **Turn off local (SAS key, shared password) login** on namespaces where nothing needs it.
 - **Change (rotate) the secrets you cannot remove.** Kafka SASL passwords and TLS certificates expire. A certificate change is exactly what silently broke replication in incident K8. So end every change by asking "is data still arriving?".
 - **Private endpoints** (private network addresses) for namespaces and the Kafka cluster. No public network access in production.
 - **RuntimeAuditLogs** (Service Bus) answer "who sent, received or deleted this?" afterwards. Turn them on in advance, like everything else.
@@ -1512,10 +1516,10 @@ The full answer is in the [production bank](#messaging-interview-production).
 Metadata only: queues, topics, rules and settings. Waiting messages are lost on failover. Geo-Replication on Premium copies data too. In both cases, state the RPO honestly and keep an outbox. See the [principal bank](#messaging-interview-principal).
 
 **Q: What is backpressure, and how does each broker apply it?**
-Kafka mostly does not apply it: lag and disk grow, and producers notice only when their local buffer is full. Service Bus throttles, and rejects at queue or topic limits. RabbitMQ blocks **all** publishers in the cluster at its memory or disk watermark. That is why every queue should have a limit.
+Kafka mostly does not apply it. Lag and disk grow, and producers notice only when their local buffer is full. Service Bus throttles, and rejects at queue or topic limits. RabbitMQ blocks **all** publishers in the cluster at its memory or disk watermark. That is why every queue should have a limit.
 
 **Q: Which five alerts would you add on day one?**
-DLQ > 0; the everything-stopped signal per broker; consumers == 0 with backlog; replication lag measured as data arriving; setting checks in CI. Then time-to-drain and disk-days-remaining.
+These are: DLQ > 0; the everything-stopped signal per broker; consumers == 0 with backlog. Also replication lag measured as data arriving, and setting checks in CI. Then add time-to-drain and disk-days-remaining.
 
 ## Check your understanding
 

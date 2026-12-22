@@ -1302,7 +1302,7 @@ Use SSE if only the server talks. It is simpler, plain HTTP, and reconnects by i
 To avoid TCP's in-order delivery (head-of-line blocking), and to join the transport and TLS handshakes into one. QUIC adds reliability again, separately for each stream, on top of UDP. Connection IDs let a connection continue after the network changes.
 
 **Q: How would you migrate a site to a new IP with zero downtime?**
-Put a global front door in front (Front Door, reached through an alias or CNAME record), so your public DNS record never changes. If you must change DNS:
+Put a global front door in front, so your public DNS record never changes. This is Front Door, reached through an alias or CNAME record. If you must change DNS:
 
 1. Lower the TTL early.
 2. Keep both servers running during the change.
@@ -1376,8 +1376,12 @@ Front Door. It is a proxy, so it ends TLS near users, caches, runs the WAF and s
 
 - Jeff Dean, "Numbers Everyone Should Know" (latency figures), and the updated "Latency numbers every programmer should know" tables.
 - Ilya Grigorik, *High Performance Browser Networking* (O'Reilly, free online): TCP, TLS, HTTP/2, WebSockets and SSE in depth.
-- RFC 8446 (TLS 1.3), RFC 9000 (QUIC), RFC 9114 (HTTP/3), RFC 9113 (HTTP/2), RFC 6455 (WebSockets), the WHATWG HTML standard (Server-Sent Events), RFC 6928 (initial congestion window), RFC 9111 (HTTP caching).
+- RFC 8446 (TLS 1.3), RFC 9000 (QUIC), RFC 9114 (HTTP/3), RFC 9113 (HTTP/2), RFC 6455 (WebSockets).
+  The WHATWG HTML standard (Server-Sent Events), RFC 6928 (initial congestion window), RFC 9111 (HTTP caching).
 - Martin Kleppmann, *Designing Data-Intensive Applications* (O'Reilly).
 - Alex Xu, *System Design Interview*, volumes 1 and 2.
-- Microsoft Learn: "What is Azure DNS?", "Alias records overview", "What is Azure Front Door?", "Caching with Azure Front Door", "Azure Front Door (classic) retirement FAQ", "Traffic Manager routing methods", "What is Azure Web PubSub service?", "What is Azure SignalR Service?", "Use IHttpClientFactory to implement resilient HTTP requests".
+- Microsoft Learn:
+  "What is Azure DNS?", "Alias records overview", "What is Azure Front Door?", "Caching with Azure Front Door",
+  "Azure Front Door (classic) retirement FAQ", "Traffic Manager routing methods",
+  "What is Azure Web PubSub service?", "What is Azure SignalR Service?", "Use IHttpClientFactory to implement resilient HTTP requests".
 - Azure Architecture Center: "Load-balancing options" and "Choose a real-time messaging service".

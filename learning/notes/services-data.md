@@ -27,7 +27,9 @@ On Azure this means:
 - cache with care;
 - accept **eventual consistency** (data agrees a little later) where the business can live with it.
 
-> **Related tracks:** [Databases in Depth: The ShopScale story and cross-link map](#db-story); [Databases in Depth: Ch 4 · Concurrency, isolation levels, locking and deadlocks](#db-concurrency); [Databases in Depth: Ch 7 · Thinking in NoSQL: Cosmos DB partitioning and RU economics](#db-cosmos-partitioning).
+> **Related tracks:** [Databases in Depth: The ShopScale story and cross-link map](#db-story);
+> [Databases in Depth: Ch 4 · Concurrency, isolation levels, locking and deadlocks](#db-concurrency);
+> [Databases in Depth: Ch 7 · Thinking in NoSQL: Cosmos DB partitioning and RU economics](#db-cosmos-partitioning).
 
 ## Words you need
 
@@ -167,7 +169,7 @@ When Promotions owns its data, Ordering cannot read `promotions.Coupons` any mor
 2. **Keep a local copy:** Promotions publishes `CouponCreated`, `CouponUpdated` and `CouponExpired` events. Ordering keeps a small table of active coupons and updates it from these events. It is fast and independent, but a little old.
 3. **Move the job:** maybe checking a coupon belongs **inside** Promotions. Ordering only asks "price this cart" and gets the final discount back. This is often the best answer: **put the behaviour where the data is.**
 
-> **Aha!** When you want to "just read their table", ask: **is this logic in the wrong service?** Very often, the need to share data shows that a job is in the wrong place.
+> **Aha!** When you want to "just read their table", ask: **is this logic in the wrong service?** Very often, when you need to share data, a job is in the wrong place.
 
 **The three choices when Promotions is down at 19:30 on a Friday:**
 
@@ -221,7 +223,7 @@ SwiftBite's services have very different kinds of data:
 
 The hardest question about data in microservices is: **"How do I answer a question that needs data from several services?"**
 
-The Partner Portal needs a screen: "Today's orders for Spice Route Kitchen, with the rider name and the customer's rating." This data comes from **Ordering**, **Delivery** and **Customer Accounts**.
+The Partner Portal needs a screen. It shows "Today's orders for Spice Route Kitchen, with the rider name and the customer's rating." This data comes from **Ordering**, **Delivery** and **Customer Accounts**.
 
 | Pattern | How it works | Freshness | Coupling | Best for |
 |---|---|---|---|---|
@@ -351,7 +353,8 @@ SwiftBite's decision: use **event sourcing only for the Payments ledger**. There
 
 ### Caching: the cheapest speed-up, and the easiest way to show wrong data
 
-> **Aha!** Phil Karlton said: "There are only two hard things in computer science: cache invalidation and naming things." (Cache invalidation means knowing when to remove old copies.) A cache is like a **printed menu** at the door, so customers do not need to ask the chef. It is fast. But when the chef changes a price, someone must print the menu again.
+> **Aha!** Phil Karlton said: "There are only two hard things in computer science: cache invalidation and naming things." (Cache invalidation means knowing when to remove old copies.)
+> A cache is like a **printed menu** at the door, so customers do not need to ask the chef. It is fast. But when the chef changes a price, someone must print the menu again.
 
 The example is not perfect. The menu at the door is one copy. A real cache has many copies, one on each server for in-memory caches, and each must be updated.
 
@@ -375,7 +378,7 @@ With jitter on the TTL, the popular keys do not all expire in the same second at
 **Edge cases and exceptions:**
 
 - **Caching "not found".** A request for a restaurant that does not exist yet finds nothing every time and hits the database every time. Cache the "not found" answer for a short time too. Without that, one wrong link can put heavy load on you.
-- **Removal before the new data can be read.** If `MenuUpdated` is published before the new menu is readable everywhere, a reload can fill the cache with the old version again. Publish after the save is committed (the outbox). Include a version number, so you can find old reloads.
+- **Removal before the new data can be read.** Say `MenuUpdated` is published before the new menu is readable everywhere. A reload can then fill the cache with the old version again. Publish after the save is committed (the outbox). Include a version number, so you can find old reloads.
 
 > **Boundary check:** a cache makes reads cheaper, not correct. Never charge money, check permissions or limit stock from a cached value without checking with the owner.
 
@@ -542,7 +545,7 @@ Sometimes one key value is very large (a restaurant chain with millions of items
 **Edge cases and exceptions:**
 
 - **One logical partition has a size limit.** All data for one key value must fit in one logical partition (check the current limit in the docs). A very large chain under one `restaurantId` is where hierarchical keys help ([Databases in Depth · Ch 7 — Hierarchical partition keys](#db-cosmos-partitioning/h-hierarchical-partition-keys)).
-- **Queries without the key.** A query that does not filter on the partition key goes to every partition and costs more request units (the Cosmos DB cost measure). "All orders for Ananya" on a container keyed by `restaurantId` is like this. Give it its own view.
+- **Queries without the key.** A query may not filter on the partition key. It then goes to every partition and costs more request units (the Cosmos DB cost measure). "All orders for Ananya" on a container keyed by `restaurantId` is like this. Give it its own view.
 
 ### Code: CQRS on Azure, end to end
 
@@ -881,7 +884,7 @@ Practise explaining data ownership and how to query across services.
 2. **How do you query data that is in three services?** API composition for small, live results. CQRS read models built from events for busy or complex views. Local copies for a few reference fields.
 3. **What is the difference between CQRS and event sourcing?** CQRS separates the read model and the write model. Event sourcing saves changes as a list of events that you only add to. You can use either one without the other. More in [Interview bank · Senior](#services-interview-senior).
 4. **How would you choose a Cosmos DB partition key?** Many different values, storage and load spread evenly, and the most common queries inside one partition. Test it with realistic load.
-5. **How do you move data out of a monolith without downtime?** Stream the changes out (outbox or CDC), backfill in an idempotent way, verify, switch reads, switch writes to one owner, then clean up. Do not do dual writes from application code. See [Interview bank · Principal and architect](#services-interview-principal).
+5. **How do you move data out of a monolith without downtime?** Stream the changes out (outbox or CDC), backfill in an idempotent way and verify. Then switch reads, switch writes to one owner, and clean up. Do not do dual writes from application code. See [Interview bank · Principal and architect](#services-interview-principal).
 
 ## Check your understanding
 
@@ -955,7 +958,8 @@ With dual writes, the two stores slowly differ, without any sign, each time one 
 ## Sources
 
 - Microsoft Learn, Azure Architecture Center: "Data considerations for microservices", "Database-per-microservice", "CQRS pattern", "Event Sourcing pattern", "Cache-Aside pattern", "Materialized View pattern", "Transactional Outbox pattern with Azure Cosmos DB".
-- Microsoft Learn: "Partitioning and horizontal scaling in Azure Cosmos DB", "Hierarchical partition keys", "Consistency levels in Azure Cosmos DB", "Change feed in Azure Cosmos DB", "Time to Live in Azure Cosmos DB".
+- Microsoft Learn: "Partitioning and horizontal scaling in Azure Cosmos DB", "Hierarchical partition keys" and "Consistency levels in Azure Cosmos DB".
+  Also "Change feed in Azure Cosmos DB" and "Time to Live in Azure Cosmos DB".
 - Microsoft Learn: "Azure SQL Database Hyperscale named replicas", "Elastic pools", "Change data capture in Azure SQL Database".
 - Microsoft Learn: "What is Azure Managed Redis?" and the Azure Cache for Redis retirement guidance.
 - Microsoft Learn: "HybridCache library in ASP.NET Core".

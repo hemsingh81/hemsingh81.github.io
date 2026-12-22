@@ -448,12 +448,12 @@ Interest maths:
 
 **2. Production architectural fix**
 
-1. **Decide the principle, then the key.** Write an architecture decision: *the ledger is sharded by a hash of account ID; customer, branch and product views are built as read models.* The link between customers and accounts lives in a customer service (party service), keyed by customer, with a list of account IDs. That is where the 7% of joint accounts are modelled correctly, as many-to-many.
+1. **Decide the principle, then the key.** Write an architecture decision: *the ledger is sharded by a hash of account ID; customer, branch and product views are built as read models.* A customer service (party service) holds the link between customers and accounts. It is keyed by customer, with a list of account IDs. That is where you model the 7% of joint accounts correctly, as many-to-many.
 2. **Make the key ready for the future:**
    - hash into a fixed number of logical buckets, for example 4,096, and map buckets to real shards. Ten years of growth means moving buckets, not re-hashing 40 million accounts;
    - make the account ID unchangeable and globally unique; never work out the shard from a branch code;
    - for huge business customers, allow sub-accounts under one parent, so no single account carries a company's whole flow.
-3. **Measure how often work crosses shards.** A transfer between two accounts on different shards needs a saga (a chain of steps with undo actions) or an internal clearing account, not a distributed transaction. Count them: if internal transfers are 15% of entries (illustrative), that is the price of the account key. Design the saga once, in the shared platform, not 30 times.
+3. **Measure how often work crosses shards.** A transfer between two accounts on different shards cannot use a distributed transaction. It needs a saga (a chain of steps with undo actions) or an internal clearing account. Count them: if internal transfers are 15% of entries (illustrative), that is the price of the account key. Design the saga once, in the shared platform, not 30 times.
 4. **End the argument with evidence.** Build a test tool in 2 weeks that replays a made-up day shaped like production, at 2 times peak, against each key. Use real patterns of account activity, joint ownership and branch size:
 
 | Measure | Pass rule (illustrative) |
@@ -532,7 +532,7 @@ Nobody decided this. 120 teams each made their own choice, with no standard, no 
    - have at least 10 times more different values than the expected number of physical partitions;
    - keep every forecast logical partition below 10 GB and 5,000 RU/s at peak (half the hard limits);
    - never be a field with few values (`/country`, `/status`, `/type`, dates). The only exception is as the first level of a layered key that ends in a field with many values.
-3. **Check it in the release pipeline, not in a meeting.** Code that creates a container (infrastructure as code) must include a short sheet: top queries, expected requests per second and the key. A pipeline rule rejects banned keys. The platform team reviews exceptions within 48 hours.
+3. **Check it in the release pipeline, not in a meeting.** Code that creates a container (infrastructure as code) must include a short sheet. It lists top queries, expected requests per second and the key. A pipeline rule rejects banned keys. The platform team reviews exceptions within 48 hours.
 4. **Show the money.** Each month, show each team its Cosmos DB cost per business transaction and its cross-partition RU share. Teams fix what they can see.
 5. **Offer teams cheap fixes, easiest first:**
    - add the partition key to queries that already know it (days);
@@ -570,7 +570,7 @@ The top 15 containers usually hold most of the waste. Pay for them as one progra
 
 **Edge cases and exceptions:**
 
-- **Queries that look targeted but are not.** A filter that wraps the key in a function, such as `LOWER(c.customerId) = @id`, can hide the value from routing, so the query goes everywhere. Check the query metrics for partitions visited, not just the text of the `WHERE` clause.
+- **Queries that look targeted but are not.** A filter may wrap the key in a function, such as `LOWER(c.customerId) = @id`. This can hide the value from routing, so the query goes everywhere. Check the query metrics for partitions visited, not just the text of the `WHERE` clause.
 - **Change feed readers after a key change.** Services downstream read the old container's change feed with their own leases. At the switch, they must start on the new container. So make readers safe to repeat, and replay from a known point rather than risk missing data.
 
 #### Follow-up question and quick answer
@@ -720,7 +720,7 @@ flowchart LR
 - Every shard checks ownership by version and returns one standard "moved" error.
 - Maps are published only through the platform API. A new shard is registered, load-tested and then filled by moving buckets, never by hand edits.
 - Fail-static is required: a client must keep working if the management service is down for 24 hours.
-- Targets published per shard: routing adds under 1 ms at p99; a new map reaches everyone in under 60 s; no request-path calls between clouds for single-shard requests.
+- Targets published per shard: routing adds under 1 ms at p99. A new map reaches everyone in under 60 s. Single-shard requests make no request-path calls between clouds.
 - The platform architecture board owns the standard. Success is measured as directory calls per request (target near zero), shared-fate incidents (target zero) and bytes sent between clouds per request.
 
 **3. Key trade-offs**
@@ -745,7 +745,7 @@ It must be a copied store that is read locally, with its own target, never one s
 
 > **Follow-up:** Why not just run three copies of the directory in each cloud behind a load balancer?
 >
-> **Quick answer:** That makes it more available, but every request still waits for a network step, and a bad release of the directory still takes everything down at once. The aim is to remove the directory from the request path. Then its failure makes data older, not the system unavailable.
+> **Quick answer:** That makes it more available. But every request still waits for a network step, and a bad release of the directory still takes everything down at once. The aim is to remove the directory from the request path. Then its failure makes data older, not the system unavailable.
 
 > 🔗 **Go deeper:** [Consistent hashing, step by step](#sd-replication-sharding/h-consistent-hashing-step-by-step) · [Rebalancing strategies](#sd-replication-sharding/h-rebalancing-strategies)
 
@@ -785,7 +785,7 @@ The regulator's need is about **keeping data and being able to get it back**. It
 
 **2. Production architectural fix**
 
-1. **Split the table by trade date.** Use one partition per day for the current month, and one per month before that, with every index **aligned** to the same split. Moving a whole partition (switching) then only changes metadata. Learn limits SQL Server and Azure SQL to 15,000 partitions per table. It warns against many hundreds or thousands without testing. So seven years by month (84) plus days for the open month is safe.
+1. **Split the table by trade date.** Use one partition per day for the current month, and one per month before that. **Align** every index to the same split. Then moving a whole partition (switching) only changes metadata. Learn limits SQL Server and Azure SQL to 15,000 partitions per table. It warns against many hundreds or thousands without testing. So seven years by month (84) plus days for the open month is safe.
 2. **Store by age (tiering):**
 
 | Tier | Age | Store | Shape |
@@ -897,7 +897,7 @@ So one round trip between regions is about 10 to 13 ms at the median. **That is 
 **2. Production architectural fix**
 
 1. **Keep leaders in the switch's region.** Set a leader preference for the ledger's ranges to UK South. This removes the first step and usually saves 10 to 15 ms by itself.
-2. **One range and one round for each authorisation.** Design the data so the money hold and balance change are in one row, or in rows the database keeps on the same range. Keep extra indexes off the busy write path. Test that each authorisation uses the engine's fast single-range commit.
+2. **One range and one round for each authorisation.** Design the data so the money hold and balance change are in one row. Or use rows that the database keeps on the same range. Keep extra indexes off the busy write path. Test that each authorisation uses the engine's fast single-range commit.
 3. **Place five copies as 2-2-1.** Two in UK South (separate zones), two in France Central and one in West Europe. A majority is 3: the leader, its UK South partner (about 1 to 2 ms) and the **fastest of three remote copies**. A commit then needs one round trip between regions, and the p99 is the best of three paths, not one.
 
 | Placement | Expected commit p99 (illustrative) | Region loss | Failure you accept |
@@ -1343,7 +1343,7 @@ Lag does not create a new kind of error. It makes every error bigger, in line wi
      - Azure SQL: a time stamp compared with the copy's heartbeat.
    - It uses a copy only if the copy has passed the fence **and** its heartbeat age is inside the class budget. Otherwise it reads the primary.
    - A circuit breaker (an automatic stop switch) limits this fallback. If more than 20% (illustrative) of reads fall back, Class 2 reads are served from cache. This stops them all from hitting the primary at once.
-4. **Platform teams publish lag targets (SLOs).** For example, p99 heartbeat lag of 2 s or less up to a stated write rate, and 10 s during announced batch times. Each team finds that write-rate limit with a load test, and alerts at half the budget. A missed target uses up the error budget (the allowed amount of failure), like any availability target.
+4. **Platform teams publish lag targets (SLOs).** For example, p99 heartbeat lag of 2 s or less up to a stated write rate, and 10 s during announced batch times. Each team finds that write-rate limit with a load test, and alerts at half the budget. A missed target uses up the error budget (the allowed amount of failure). This works like any availability target.
 5. **Set the rules:**
    - The architecture review asks for a data class on every new read path.
    - Connection strings for copies are given out only through the library's configuration. So a direct connection to a copy is reported as a rule breach.
@@ -1439,7 +1439,7 @@ sequenceDiagram
    - **Fully synchronous database copying** (wait for the far copy before every commit): this is today's design, and it fails on throughput.
    - **Cosmos DB with strong consistency:** this level allows only one write region for a multi-region account. Learn gives write time at p99 as twice the round trip between the two farthest regions, plus 10 ms. It only works with a third region that is closer.
    - **Synchronous journal plus background database copy:** copy a small journal of instructions synchronously, and replay it after failover. Event Hubs geo-replication has a synchronous mode (check the current docs). This has more moving parts.
-6. **Present it as a decision table.** For each option show: measured p99 commit time, peak transfers a second at 1.3x load, RPO for **confirmed** payments, tested RTO (time to recover), running cost, and the failure you accept. The regulator gets the drill results and the steps for checking unclear items. The board signs what risk it accepts: "RPO 0 for confirmed payments; unclear items checked within N minutes."
+6. **Present it as a decision table.** For each option show measured p99 commit time and peak transfers a second at 1.3x load. Also show RPO for **confirmed** payments, tested RTO (time to recover), running cost, and the failure you accept. The regulator gets the drill results and the steps for checking unclear items. The board signs what risk it accepts: "RPO 0 for confirmed payments; unclear items checked within N minutes."
 
 **3. Key trade-offs**
 
@@ -1516,7 +1516,7 @@ So a replica that is only 17% too slow builds tens of seconds of lag, because th
 
 **A temporary design for correct feeds. It does not wait for the lag fix.**
 
-1. **Lay recent graph changes over the replica data.** On every follow, unfollow and block, the graph service also writes a small change record. It goes to an overlay store (a small store of recent changes) in the same Azure region: Azure Managed Redis, or a Cosmos DB container with TTL (automatic expiry).
+1. **Lay recent graph changes over the replica data.** On every follow, unfollow and block, the graph service also writes a small change record. It goes to an overlay store (a small store of recent changes) in the same Azure region. This can be Azure Managed Redis, or a Cosmos DB container with TTL (automatic expiry).
    - Keep each record for longer than the worst lag: 10 minutes (illustrative).
    - The feed builder reads the replica, then applies the overlay for the viewer.
    - For each pair of users, the newest overlay record wins over the replica. So an unfollow hides the post at once, and a refollow shows it again.
@@ -1658,7 +1658,7 @@ That is how a timeline went from 9 ms to 160 ms ([Q14](#perf-m01/h-q14-cross-reg
 
 Use EACH_QUORUM only for the small class of data that must be visible in every region, such as blocks.
 
-**Standard 2 is a timer, and timers fail with no warning at peak.** With lag at 25 seconds, any read between 10 and 25 seconds after a write can return old data. Approve a fence instead: keep the write's LSN (its position in the log), and read a replica only after it has replayed past that position ([Q11](#perf-m01/h-q11-notification-opens-a-post-the-replica-lacks), [Q15](#perf-m01/h-q15-enterprise-staleness-budget-for-60-teams)).
+**Standard 2 is a timer, and timers fail with no warning at peak.** With lag at 25 seconds, any read between 10 and 25 seconds after a write can return old data. Approve a fence instead. Keep the write's LSN (its position in the log). Read a replica only after it has replayed past that position ([Q11](#perf-m01/h-q11-notification-opens-a-post-the-replica-lacks), [Q15](#perf-m01/h-q15-enterprise-staleness-budget-for-60-teams)).
 
 Then make each platform publish a lag target for each class of data, with an alert.
 
@@ -1844,7 +1844,7 @@ RETURNING balance;
 
 **Edge cases and exceptions:**
 
-- **Session settings under transaction pooling.** A plain `SET lock_timeout` from the app stays on the server connection, and the next client that borrows it gets the same value. Use the role-level setting shown above, or `SET LOCAL` inside the transaction.
+- **Session settings under transaction pooling.** A plain `SET lock_timeout` from the app stays on the server connection. The next client that borrows it gets the same value. Use the role-level setting shown above, or `SET LOCAL` inside the transaction.
 - **A debit larger than any single part.** A salary of 50,000 is rejected when every part holds 40,000, even though the total is 400,000 (illustrative). Send large debits down a separate path that locks several parts in a fixed order. Or keep one part for large items.
 
 #### Follow-up question and quick answer
@@ -2089,7 +2089,7 @@ RETURNING slot_id;
 
    Correct results no longer depend on it, so its speed does not matter.
 4. **Release early on clear signals.** Release the hold when the shopper removes the item, the payment fails, or the session ends. Send a release event, so the unit returns at once, not at expiry.
-5. **Be honest on screen.** When free stock is 0 but slots are held, show "All remaining items are in shoppers' baskets: check back in a few minutes", and offer a notify-me option. That is not "sold out".
+5. **Be honest on screen.** When free stock is 0 but slots are held, do not say "sold out". Show "All remaining items are in shoppers' baskets: check back in a few minutes", and offer a notify-me option.
 6. **Safety rule.** Alert when held stock stays above 15% for five minutes (illustrative). Hold length becomes a setting for each sale. The sales team owns it and sets it from purchase data.
 
 **3. Key trade-offs**
@@ -2207,7 +2207,7 @@ About 1% of today's calls need the central service at all.
 **Edge cases and exceptions:**
 
 - **An offline till reconnects.** It sends hours of sales at once, and the store's stock can go negative. Read negative stock as a sign that the shelf held more than the system knew. Slow down the replay, and mark the SKU-location for a count.
-- **Stock moves back and forth across the scarce limit.** A return lifts a SKU-location from 4 to 5 units, a sale drops it back, and it changes tier every minute. Use two different limits (hysteresis): enter the scarce tier at 5, and leave it only at 8 (illustrative).
+- **Stock moves back and forth across the scarce limit.** A return lifts a SKU-location from 4 to 5 units, a sale drops it back, and it changes tier every minute. Use two different limits (hysteresis). Enter the scarce tier at 5, and leave it only at 8 (illustrative).
 
 #### Follow-up question and quick answer
 
@@ -2278,7 +2278,7 @@ flowchart LR
    - Store `(post_id, user_id)` in a likes table with a unique key. That is insert-only, with no busy row.
    - Work out the count with the same adding-up process.
    - The user's own like shows at once on their device, and the server confirms it through the unique key.
-5. **Use approximate counts where you do not promise exact ones.** Count unique viewers with HyperLogLog sketches (a tiny summary that estimates distinct items), about 1% error (illustrative, depends on settings). Displays round the number ("1.2M"), which also hides small delays.
+5. **Use approximate counts where you do not promise exact ones.** Count unique viewers with HyperLogLog sketches, about 1% error (illustrative, depends on settings). A sketch is a tiny summary that estimates distinct items. Displays round the number ("1.2M"), which also hides small delays.
 6. **Promise the creator this:**
    - The live counter updates within about 2 s, and is approximate while live.
    - Analytics totals are exact and final within 5 minutes.
@@ -2299,7 +2299,7 @@ flowchart LR
 
 **Edge cases and exceptions:**
 
-- **All of the viral post's events go to one partition.** Keying by post ID sends every view of the busy clip to a single Event Hubs partition, which has its own throughput limit (check the current docs). For views, add a small random part (salt) to the key. Then the aggregator adds up across partitions for each post.
+- **All of the viral post's events go to one partition.** Say you key by post ID. Then every view of the busy clip goes to a single Event Hubs partition, which has its own throughput limit (check the current docs). For views, add a small random part (salt) to the key. Then the aggregator adds up across partitions for each post.
 - **An unlike arrives before its like is counted.** The count drops to -1 for a second. Work out likes from added and removed rows in the likes table, and never show less than 0.
 
 #### Follow-up question and quick answer
@@ -2375,7 +2375,7 @@ flowchart TB
    - **Tier B, exact after a short time:** events carry an idempotency key (a unique ID that stops double counting) into Event Hubs. An aggregator applies changes for each key to Cosmos DB with Patch `incr`. Exact within 30 s, no double counts on replay, and who liked what is kept as unique facts.
    - **Tier C, rate limits:** token buckets (each caller gets a refilling supply of permits) in Azure Managed Redis. Decision p99 under 2 ms. Each limit states whether to allow or block on failure (fail-open or fail-closed).
    - **Tier D, money:** not a platform API. An **approved ledger pattern**: double-entry, postings safe to repeat, an all-or-nothing check on the spending side, and a background path for the busy receiver that catches up ([Q27](#perf-m01/h-q27-live-stream-gifts-flood-one-streamer-wallet)). It ships as a sample implementation with tests. Finance and audit review each team that adopts it.
-2. **The pattern library covers the rest.** It explains the thinking behind each tier, the bad patterns (counter columns on content rows, read-change-write balances, increases that are not safe to repeat), and notes for each of the four databases in use, for teams that cannot move yet.
+2. **The pattern library covers the rest.** It explains the thinking behind each tier and the bad patterns. Examples are counter columns on content rows, read-change-write balances, and increases that are not safe to repeat. It also has notes for each of the four databases in use, for teams that cannot move yet.
 3. **Funding and return.** Pay for the platform centrally for a year. Then charge per million operations for each tier, with Tier A cheapest. Build the case from incident cost: five incidents × (lost revenue + engineering hours + creator trust). Add the repeated build work across 12 apps. Compare with a platform team of about six engineers (illustrative).
 4. **Governance:**
    - The architecture review asks one question of every new design: "Is this a counter or a balance? Which tier?"
@@ -2727,7 +2727,7 @@ The 40-second delay has the same cause. Search is the 11th consumer in a queue t
 | Recommendations, email, feeds, sitemap | Leave out sold-out items | Minutes |
 
 2. **Send state changes, not every decrease.** The inventory service sends `AvailabilityChanged` only when a SKU (product code) crosses a limit: in stock, low, sold out, back in stock. A SKU that sells 10,000 units in the sale sends about three events, not 10,000. This one change removes almost all the extra writes.
-3. **Add availability at read time for search.** The search index keeps the slowly changing fields. The search API takes the top 48 results and gets their availability state in one call from a small, fast store (a Redis hash, or Cosmos DB `ReadMany` on an availability container). What the shopper sees is now about a second old, however far behind the index is. The index still gets the sold-out change as a small update, so the "in stock only" filter catches up within seconds.
+3. **Add availability at read time for search.** The search index keeps the slowly changing fields. The search API takes the top 48 results. It gets their availability state in one call from a small, fast store. This can be a Redis hash, or Cosmos DB `ReadMany` on an availability container. What the shopper sees is now about a second old, however far behind the index is. The index still gets the sold-out change as a small update. So the "in stock only" filter catches up within seconds.
 4. **Write less for each update.** Use patch operations on the one field that changed, not full replaces. Combine changes for each SKU within a second, so only the last value is written.
 5. **Protect checkout's capacity.** Move read models to their own container or account with their own RU/s. Where they must share, turn on priority-based execution and mark projector writes as low priority. Learn says it is best effort with no SLA (promise). So treat it as a soft protection, not a guarantee.
 6. **Publish a freshness target (SLO) for each read model** (for example, label state p99 under 5 seconds). Measure it from the event time to the visible time.
@@ -2989,7 +2989,7 @@ The spread in freshness is the clue. From two seconds to six hours means each te
 
 2. **The catalogue team publishes one contract.** One `ProductChanged` stream with a versioned data format. Every read model reads it. No read model may copy from another.
 3. **Run the shared read models as a product.** A catalogue platform team owns the first four types, with published targets (SLOs) for freshness and p99. Sales channel teams become users of it. A field they need is added to the shared model, not built as a new copy.
-4. **Control new read models.** The architecture review asks two questions: "why can't an existing type serve this?" and "what is the cost per 1,000 catalogue changes and per million reads?" Record every approved read model with its owner, target and cost tag.
+4. **Control new read models.** The architecture review asks two questions. "Why can't an existing type serve this?" And "what is the cost per 1,000 catalogue changes and per million reads?" Record every approved read model with its owner, target and cost tag.
 
 **The case for cost against speed:**
 
@@ -3066,7 +3066,7 @@ The fix is to make the **write itself** reject a repeat, so you never need to as
 **2. Production architectural fix**
 
 1. **Choose the key so one owner sees all of a post's events in order.** Partition the source stream by `postId`. Then each post's events arrive on one partition, in sequence-number order.
-2. **Store a watermark (the highest position applied) on the count document, and write with a condition.** The count document holds `count` and `lastSeq`, the highest source sequence number applied. Apply each change with a patch whose filter condition says `lastSeq` is below the event's sequence number. A replayed event fails the condition. It costs one cheap rejected write and is skipped. One write, no read.
+2. **Store a watermark (the highest position applied) on the count document, and write with a condition.** The count document holds `count` and `lastSeq`, the highest source sequence number applied. Apply each change with a patch. Its filter condition says `lastSeq` is below the event's sequence number. A replayed event fails the condition. It costs one cheap rejected write and is skipped. One write, no read.
 3. **Add up each batch.** The processor receives events in batches.
    - Group by post, add up the changes, and apply one conditional patch for each post.
    - The patch increases the count by the total and sets `lastSeq` to the highest number in the batch.
@@ -3161,7 +3161,7 @@ One-hour duties exist already. For example, the EU law on terrorist content, 202
 | Physical removal from all read models and search | 30 minutes |
 
 5. **Make every surface confirm.** Each owning team sends `RemovalApplied` (content ID, surface, region, time) when done. A tracker matches confirmations to decisions, and pages the owning team when any surface passes its target.
-6. **Prove it all the time.** Every five minutes, a separate test tool posts a test item (a canary) in each region, orders its removal and checks all 16 surfaces. That gives a measured result even on quiet days.
+6. **Prove it all the time.** Every five minutes, a separate test tool posts a test item (a canary) in each region. It orders its removal and checks all 16 surfaces. That gives a measured result even on quiet days.
 
 ```mermaid
 flowchart LR
@@ -3262,7 +3262,7 @@ A read replica would separate the two kinds of work, which is good. But it does 
 
 Do both, in order. The replica stops the harm quickly; search is the real fix.
 
-1. **This week: separate the two kinds of work.** Point search at a readable secondary with `ApplicationIntent=ReadOnly`, where your tier offers one (check the current docs for your service tier). Cache filter counts for the 1,000 most common queries for 60 seconds. Checkout recovers at once.
+1. **This week: separate the two kinds of work.** Point search at a readable secondary with `ApplicationIntent=ReadOnly`, where your tier offers one. (Check the current docs for your service tier.) Cache filter counts for the 1,000 most common queries for 60 seconds. Checkout recovers at once.
 2. **Move search to Azure AI Search.** An inverted index (a map from each word to the products with it) does the text match. One request returns all 14 filter counts through the `facets` setting:
 
 ```json
@@ -3306,7 +3306,7 @@ Show both as cost per 1,000 searches at peak. At this size, the second store usu
 
 - **Pushes out of order.** Two workers updating one SKU can finish in the wrong order, and `mergeOrUpload` keeps whichever arrives last. Key the relay by SKU, so one worker owns each SKU.
 - **Removed products that stay.** An outbox that sends only inserts and updates never removes a withdrawn product. Send clear delete messages, and include deletes in the matching check.
-- **Filter counts that are slightly wrong.** Learn notes that counts can be inaccurate when `count` is below the number of different values, because each shard (part of the index) reports only its top N. Ask for more values than you show, and accept a little extra delay.
+- **Filter counts that are slightly wrong.** Learn notes that counts can be inaccurate when `count` is below the number of different values. This is because each shard (part of the index) reports only its top N. Ask for more values than you show, and accept a little extra delay.
 
 #### Follow-up question and quick answer
 
@@ -3358,7 +3358,7 @@ Group the features by how fast they change. Then fetch each group in the cheap w
 | Velocity (recent counts) | Payments in the last 1 or 10 minutes | Every authorisation | Counters next to the vector |
 
 1. **Prepare one feature vector for each card.** Pack the roughly 170 slow-changing features into one small binary value, keyed by card token, in Azure Managed Redis. Now it is one `GET`, instead of a Cosmos DB read plus a SQL query.
-2. **Keep the velocity counters next to it.** Store the counters in the same cache under the same hash tag (which forces keys onto one slot), for example `{card123}:vec` and `{card123}:vel`. Then one pipelined round trip gets both.
+2. **Keep the velocity counters next to it.** Store the counters in the same cache under the same hash tag, for example `{card123}:vec` and `{card123}:vel`. (A hash tag forces keys onto one slot.) Then one pipelined round trip gets both.
 3. **Keep features fresh with streams, and correct them with batches.**
    - Profile changes arrive through change data capture within minutes.
    - Totals are updated bit by bit from the authorisation stream within seconds. A nightly batch calculates them again from the ledger and overwrites any differences.
@@ -3374,7 +3374,7 @@ Group the features by how fast they change. Then fetch each group in the cheap w
 | Rules and decision | 3 ms |
 | Spare | 5 ms |
 
-5. **Hedge the one remaining call.** If the fetch has not returned by its p95 time, send the same request to a second copy, such as a cache in another zone, and take the first answer. This adds a few per cent of load and shortens the slow tail. Check whether your tier allows reads from replicas (copies).
+5. **Hedge the one remaining call.** The fetch may not return by its p95 time. Then send the same request to a second copy, such as a cache in another zone, and take the first answer. This adds a few per cent of load and shortens the slow tail. Check whether your tier allows reads from replicas (copies).
 6. **Reduce, never stall.** Give the fetch a strict 8 ms timeout. If it fails, score with average values for all customers plus stricter rules, and mark the decision for review. Never let slow features hold up the authorisation.
 
 **3. Key trade-offs**
@@ -3392,7 +3392,7 @@ The prepared vector wins because it removes the many calls instead of managing t
 **Edge cases and exceptions:**
 
 - **Brand new cards and tokens.** A card issued minutes ago has no vector. That miss is expected. Score it with averages for similar new cards plus "new card" features, and do not count it in the old-data alert.
-- **Payments at the same moment.** In card-testing attacks (criminals trying stolen cards), two authorisations can read the counter before either updates it, and both see "first in a minute". Increase the counter in one step when the request arrives, and score with the returned value.
+- **Payments at the same moment.** In card-testing attacks, criminals try stolen cards. Two authorisations can read the counter before either updates it, and both see "first in a minute". Increase the counter in one step when the request arrives, and score with the returned value.
 - **Training and serving differ.** Stream totals and the nightly batch can disagree at the edges (late transactions, reversals). Record the vector used with each decision, and train the model on those records.
 
 #### Follow-up question and quick answer
@@ -3413,7 +3413,7 @@ The prepared vector wins because it removes the many calls instead of managing t
 
 **In plain English:** "people you may know" is calculated live by following billions of connections on the main database. Two steps takes almost a second, three fails. Members updating their profiles feel the slowdown too.
 
-**The everyday analogy:** at a railway enquiry desk, every "where can I get with one change?" sends the clerk through the national timetable by hand while the ticket queue grows. A better way is to print "connections from here" leaflets overnight, and update one when a new service starts.
+**The everyday analogy:** think of a railway enquiry desk. For every "where can I get with one change?", the clerk goes through the national timetable by hand. Meanwhile the ticket queue grows. A better way is to print "connections from here" leaflets overnight. You update one when a new service starts.
 
 Where the comparison stops working: timetables change rarely, and for everyone. A social network's connections change all the time, for each person. So overnight leaflets are most out of date for the most active members.
 
@@ -3552,7 +3552,7 @@ flowchart LR
 
 **Edge cases and exceptions:**
 
-- **The stream is down but the API is not.** If Event Hubs cannot be reached and the local buffer is full, you must block requests or lose audit records. Decide for each client. Banking may require blocking; media may accept saving to disk and sending later with the original request IDs.
+- **The stream is down but the API is not.** Say Event Hubs cannot be reached and the local buffer is full. Then you must block requests or lose audit records. Decide for each client. Banking may require blocking. Media may accept saving to disk and sending later with the original request IDs.
 - **Duplicates on replay.** Retries can send a record twice, and loading will not always remove it. Query with "one per request ID", and compare the number of different request IDs during the move.
 - **Clock differences between API servers.** Records from different machines arrive out of time order. Store both the sending time and the arrival time, and search a slightly wider window than asked.
 
@@ -3591,7 +3591,7 @@ Estates like this usually have a long tail. Three or four engines hold most inst
 **How to prove it:**
 
 - Build a list of all databases from Azure Resource Graph, the other cloud's asset list and the on-premises CMDB (asset database).
-- Join it to 24 months of incident records. For each engine, work out the number of instances, the number that are critical to payments, incidents, the typical (median) time to find the cause, and the number of engineers who closed an incident on it.
+- Join it to 24 months of incident records. For each engine, work out the number of instances and the number that are critical to payments. Also work out incidents, the typical (median) time to find the cause, and the number of engineers who closed an incident on it.
 - Put a chart of **time to find the cause for each engine** next to **engineers for each engine**. That is the slide for the board.
 
 **Worked example:** say (illustrative) four engines hold 2,000 of the 2,300 instances, and the other ten hold 300. The three engines with one expert are among those ten. Last year's five payment incidents then split two and three:
@@ -3650,7 +3650,7 @@ For each instance, the long tail is about ten times riskier, yet it is only abou
 - **Migration work is real and can be seen. The risk it removes cannot be seen** until there is an incident. Present it as risk reduction, priced in minutes of missed target.
 - **Special needs**, such as time-series, graph or in-memory trading stores, may still deserve an exception.
 
-**Where this stops working:** a workload's p99 may depend on the inner design of a special engine (for example a very fast in-memory store for pricing, working in microseconds), and no strategic engine meets the target in a load test. Then a paid-for, well-staffed exception is better than merging.
+**Where this stops working:** a workload's p99 may depend on the inner design of a special engine. An example is a very fast in-memory store for pricing, working in microseconds. No strategic engine may meet the target in a load test. Then a paid-for, well-staffed exception is better than merging.
 
 **Edge cases and exceptions:**
 
@@ -3781,7 +3781,7 @@ At four million writes a second, the deciding numbers are:
 - which consistency levels are used;
 - the cost per million operations at peak.
 
-**How to prove it:** from today's cluster, get write and read rates for each table, the sizes of partitions (especially the top 0.01%), the consistency level each query uses, and current p99 and p99.9 for each operation.
+**How to prove it:** from today's cluster, get write and read rates for each table. Also get the sizes of partitions (especially the top 0.01%), the consistency level each query uses, and current p99 and p99.9 for each operation.
 
 **Worked example:**
 
@@ -4001,7 +4001,7 @@ sequenceDiagram
 
 **Failure handling:** if the sequencer region is down, messages wait in the senders' local logs. The conversation switches to a backup sequencer region, starting from the last saved sequence number. A message confirmed locally is never lost; it may arrive late.
 
-**How to prove it worked:** measure p99 time to the first tick for each sender region, p99 from send to delivered, and the share of ordering that crosses regions (expected well below 18% after conversations have homes). A duplicate counter should stay at zero.
+**How to prove it worked:** measure p99 time to the first tick for each sender region and p99 from send to delivered. Also measure the share of ordering that crosses regions. Expect this to be well below 18% after conversations have homes. A duplicate counter should stay at zero.
 
 **3. Key trade-offs**
 
@@ -4052,7 +4052,7 @@ So 310 ms at p99 per call is what you would expect. With three calls **one after
 Check three other suspects too, because fixing one may leave another:
 
 - **A cache in the wrong region.** If the Sydney app servers use a Redis instance in North Europe, every cache hit still crosses the world.
-- **Session tokens from writes.** The same client may also write (baskets, wish lists). Then, with Session consistency (you see your own writes), reads in Australia may wait for, or fall back to, the write region when the local copy has not caught up. Check the SDK diagnostics before you assume.
+- **Session tokens from writes.** The same client may also write (baskets, wish lists). Session consistency means you see your own writes. Then reads in Australia may wait for, or fall back to, the write region when the local copy has not caught up. Check the SDK diagnostics before you assume.
 - **Brazil:** the same wrong setting almost certainly applies there.
 
 **How to prove it:** log `CosmosDiagnostics` for slow requests. They list the regions contacted. Also split Cosmos DB's total requests metric by region; Australia East will show almost no reads.
@@ -4090,7 +4090,7 @@ var client = await CosmosClient.CreateAndInitializeAsync(
 - **Calls at the same time** make more requests at once and RU (request unit) spikes. Combining calls is cheaper than running them side by side.
 - **Each read region** is billed for RU/s and storage.
 
-**Where this stops working:** the page may need data that is only current in the write region, for example live stock for the last unit, or an account with Strong consistency. Local copies cannot serve that. Keep that one call remote and make it the only remote call.
+**Where this stops working:** the page may need data that is only current in the write region. Examples are live stock for the last unit, or an account with Strong consistency. Local copies cannot serve that. Keep that one call remote and make it the only remote call.
 
 **Edge cases and exceptions:**
 
@@ -4107,7 +4107,7 @@ var client = await CosmosClient.CreateAndInitializeAsync(
 
 ### Q46. Pre-trade credit check pays a transatlantic trip
 
-> **Scenario.** A broker's smart order router in UK South must check each client's position and credit limit before it sends orders to markets in London, Frankfurt and New York. The position store exists only in UK South. So every New York order pays an extra 75 ms round trip and misses trades. Do you copy positions, give each market its own slice of credit, or move the checks next to the markets? How do you stop a client going over their total limit?
+> **Scenario.** A broker has a smart order router in UK South. It must check each client's position and credit limit before it sends orders to markets in London, Frankfurt and New York. The position store exists only in UK South. So every New York order pays an extra 75 ms round trip and misses trades. Do you copy positions, give each market its own slice of credit, or move the checks next to the markets? How do you stop a client going over their total limit?
 
 > **The idea:** A limit checked in one far place makes every order pay the distance. Giving each market a slice of the limit lets it check locally.
 
@@ -4151,12 +4151,12 @@ Compare the options by what they do to the rule:
 | A credit slice for each market | Local | **No,** if slices are taken from the limit in one safe step |
 | Move the check next to the market | Local | Depends on the data the check uses: copies break the rule, slices keep it |
 
-Copies work only when spare credit is far bigger than the most that could be added while the copy is behind: delay × order rate × largest order size. That is rarely true for active clients near their limits. So use **slices**, and run the check next to the markets:
+While a copy is behind, orders can use up credit. The most they can add is delay × order rate × largest order size. Copies work only when spare credit is far bigger than that. This is rarely true for active clients near their limits. So use **slices**, and run the check next to the markets:
 
 1. **Split each client's limit into slices,** one for each market region plus a spare central pool, held in UK South. The rule that always holds: London slice + Frankfurt slice + New York slice + pool = total limit.
 2. **Check locally, in one safe step.** A risk check service sits next to each market gateway. It keeps its slices in memory and records them in a local durable log. An order takes from the local slice in microseconds to a few milliseconds. If the slice cannot cover it, the order is rejected or waits for a top-up.
-3. **Top up before you need it.** When a slice falls below a low mark (illustrative: 20% of its amount), the local service asks the UK South allocator for more, in the background. The allocator moves credit from the pool or from unused slices. It divides credit according to each client's recent mix of markets.
-4. **Borrow while waiting only when you must.** If an order is bigger than the local slice, but the client has enough total credit, the order waits for one borrow from UK South: 75 ms, but only for rare large orders.
+3. **Top up before you need it.** A slice may fall below a low mark (illustrative: 20% of its amount). Then the local service asks the UK South allocator for more, in the background. The allocator moves credit from the pool or from unused slices. It divides credit according to each client's recent mix of markets.
+4. **Borrow while waiting only when you must.** An order may be bigger than the local slice, while the client still has enough total credit. Then the order waits for one borrow from UK South: 75 ms, but only for rare large orders.
 5. **Send trade results back.** Completed trades (fills) and cancels release or use up credit in the local slice first. Then they are sent to UK South, where the official position is rebuilt.
 
 **Failure behaviour:** if the link across the Atlantic fails, New York keeps trading within its slice, so the risk is limited to that slice. If New York is lost, treat its slice as fully used until it is checked against the market's own trade copies. Never give it out again without checking.
@@ -4179,7 +4179,7 @@ Copies work only when spare credit is far bigger than the most that could be add
 **Edge cases and exceptions:**
 
 - **Changes and fills race each other.** Changing an order to a bigger size must take only the difference, in one safe step. A fill arriving during a cancel can release credit twice. Keep credit records by order ID with a small set of states, and release only when the order reaches a final state.
-- **Large orders split across markets.** A large order covering London and New York can be approved part by part, then stop halfway when one slice runs out, leaving half an order done. Reserve credit for the whole order first, from the pool if no single slice covers it, then split it.
+- **Large orders split across markets.** A large order can cover London and New York. You might approve it part by part, then stop halfway when one slice runs out. That leaves half an order done. Reserve credit for the whole order first, then split it. Use the pool if no single slice covers it.
 
 #### Follow-up question and quick answer
 
@@ -4243,7 +4243,7 @@ A forced failover may lose writes not yet copied (Learn gives an RPO, meaning po
 - After a forced failover, match reservations against the payment provider and the warehouse's picking system, to find writes lost in the RPO window.
 - Consider per-partition automatic failover (PPAF) for single-write accounts. Learn describes it as failing over single partitions. Check the current docs for availability.
 
-**How to prove it:** North Europe checkout p99 before and after grouping; remote calls per checkout (target: zero after ownership); and a game day showing that losing West Europe stops only the warehouses West Europe owns.
+**How to prove it:** measure North Europe checkout p99 before and after grouping. Count remote calls per checkout (target: zero after ownership). Run a game day showing that losing West Europe stops only the warehouses West Europe owns.
 
 **3. Key trade-offs**
 
@@ -4291,7 +4291,7 @@ Two limits clash. The model's best signals are **global**: "this card was used i
 
 The way out is to notice that the law limits **which data leaves**, not which knowledge arrives. Most cross-country signals can reach the local scorer as features calculated elsewhere, with no local raw data leaving. The exact rules differ by country, so every data flow below needs that country's legal approval.
 
-**How to prove the cost of today's gap:** compare the fraud loss rate (basis points of volume; 100 basis points = 1%) and the false alarm rate in the three markets with similar markets on the full model. That gap, in money, pays for the local systems.
+**How to prove the cost of today's gap:** compare the fraud loss rate and the false alarm rate in the three markets with similar markets on the full model. The loss rate is in basis points of volume (100 basis points = 1%). That gap, in money, pays for the local systems.
 
 **Worked example:** the limit is 50 ms for everything. Central scoring adds 140 ms of travel before a single feature is read. That is 2.8 times the whole limit. Even a model that answered in no time would miss by 90 ms. Only moving the scoring closes that gap.
 
@@ -4338,7 +4338,7 @@ The way out is to notice that the law limits **which data leaves**, not which kn
 
 > **Follow-up:** The regulator asks how you know the local model is as good as the global one. What do you show?
 >
-> **Quick answer:** A monthly comparison report: for each market, detection rate, false alarm rate and fraud basis points against the global model, plus the feature table for that release and the test run inside the country. Where the agreed gap was passed, show the action taken and its date.
+> **Quick answer:** A monthly comparison report. For each market, it shows detection rate, false alarm rate and fraud basis points against the global model. It adds the feature table for that release and the test run inside the country. Where the agreed gap was passed, show the action taken and its date.
 
 > 🔗 **Go deeper:** [Data residency and sovereignty](#sd-multi-region/h-data-residency-and-sovereignty) · [Q37. Fraud features spread across three stores](#perf-m01/h-q37-fraud-features-spread-across-three-stores)
 
@@ -4377,7 +4377,7 @@ The design mistake is treating "the graph" as one kind of data for residency. Sp
 1. **Store personal data where the person lives.** EU users' profiles, follow links, private content and activity history live in EU regions. Other users live in their home regions.
 2. **Copy public content to every region.** Public posts from creators outside the EU are copied into a public content store in each region. Celebrity posts are pushed in advance (written into a regional cache). Posts from less popular creators are read when needed, from the local copy.
 3. **Build each feed in one region.** An EU feed needs: the EU user's links (EU), public posts of those they follow (EU copy), and ranking features (EU). Nothing crosses the Atlantic during the request. So p99 falls to single-region figures (illustrative: 100–150 ms including ranking).
-4. **Decide EU public content with the DPO.** Either copy EU creators' public posts to other regions under the approved transfer basis, with a transfer impact assessment (a risk review). Or show them to non-EU viewers from the EU, and accept the extra delay for those views.
+4. **Decide EU public content with the DPO.** One option is to copy EU creators' public posts to other regions under the approved transfer basis, with a transfer impact assessment (a risk review). The other is to show them to non-EU viewers from the EU, and accept the extra delay for those views.
 5. **Edge caching rules:**
    - Cache only public content that is the same for everyone (public post media, small preview images, fixed files).
    - Personal feeds, profiles of private accounts and anything after sign-in carry `Cache-Control: private, no-store`, on routes with caching turned off.
@@ -4542,7 +4542,7 @@ The cost problem is separate. Mainframe charges usually follow peak use. Digital
 **2. Production architectural fix**
 
 1. **Capture changes at the source.** Change data capture that reads the core's database logs sends postings and balance changes to Event Hubs (Kafka endpoint) in Azure. The core is not changed; the capture tool only reads its logs.
-2. **Build read copies shaped for the screens.** A projector (copy builder) keeps, for each customer, one account summary document (balances, last 50 transactions, pending items) in Cosmos DB, copied to both Azure regions. One screen becomes one or two local reads.
+2. **Build read copies shaped for the screens.** A projector (copy builder) keeps one account summary document for each customer (balances, last 50 transactions, pending items). It stores it in Cosmos DB, copied to both Azure regions. One screen becomes one or two local reads.
 3. **Keep writes on the mainframe.** Payments and transfers still go to the core and wait for its answer. After a write, the digital service adds the transaction to the read copy as **pending**. So users see their payment at once (they read their own writes). The change event later replaces it with the posted version.
 4. **Set how old data may be for each journey, and show it:**
 
@@ -4574,7 +4574,7 @@ flowchart LR
 **The cost case,** per 1,000 screen views, before and after:
 
 - **Mainframe:** read transactions removed from the peak period, priced at the bank's internal rate. The saving is real only if digital reads drive the peak. The capacity reports prove that.
-- **Network and delay:** twelve crossings become zero for reads, and screen p99 falls to the level of local reads (illustrative: from over 150 ms to under 30 ms).
+- **Network and delay:** for reads, twelve crossings become zero. Screen p99 falls to the level of local reads (illustrative: from over 150 ms to under 30 ms).
 - **Added cost:** capture tools, Event Hubs, Cosmos DB RU/s in two regions, projector compute and the daily check job.
 
 **Who decides:** the CIO and CFO together, because cost moves from the mainframe budget to the cloud budget. The owners of operational resilience (keeping services running) and outsourcing rules must agree the copy's role: it is a read copy, and the core stays the official record.
@@ -4630,9 +4630,9 @@ Residency makes it urgent. One global account copies everything to every region.
 
 **2. Production architectural fix**
 
-1. **Keep content where it was made.** Each user's content lives in an account for their home region or country: one write region, plus one paired read region for disaster recovery. The two new markets get accounts inside the country, with no copies outside it.
+1. **Keep content where it was made.** Each user's content lives in an account for their home region or country. It has one write region, plus one paired read region for disaster recovery. The two new markets get accounts inside the country, with no copies outside it.
 2. **Keep a small global index.** A global container maps each content ID to its home region, with a popularity score. It is tiny compared with the content, so copying it everywhere is cheap.
-3. **Copy popular content only, not all of it.** When views from other regions pass a limit (illustrative: 1,000 views from outside the home region in 10 minutes), a promoter service copies the clip's details into a global "popular" container that is copied to all regions. The video files themselves already go through the CDN. Markets that must keep data inside the country are left out, unless local law allows it.
+3. **Copy popular content only, not all of it.** A clip may pass a limit of views from other regions (illustrative: 1,000 views from outside the home region in 10 minutes). Then a promoter service copies its details into a global "popular" container that is copied to all regions. The video files themselves already go through the CDN. Leave out markets that must keep data inside the country, unless local law allows it.
 4. **Redesign trending around totals.** Each region counts views and reactions locally. Every 10 to 30 seconds it sends **totals**, such as top-K lists (the top items) and count sketches (small approximate counters), to a global trending service. That service merges them and sends the global trending list back to every region. View counts are not personal data, so they can move where content cannot.
 5. **Make duets point to the original, not copy it.** A duet stores a reference to the original (content ID and home region) in the duet maker's home account. Creating a duet fetches the original once from the other region (illustrative: 100–250 ms, fine while creating). If the duet becomes popular, promotion carries both pieces. The original creator is told through an event between regions.
 6. **Move in stages:**

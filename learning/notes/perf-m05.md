@@ -803,7 +803,7 @@ That is the number for the board. Show it as cores avoided, and their yearly cos
    - Link statements to endpoints using OpenTelemetry (a tracing standard) database spans, which carry the service and route.
    - Note that `pg_stat_statements` groups by statement shape. So two services that send the same SQL share one row. Traces separate them.
 2. **Hold a weekly review of the top statements.** It takes thirty minutes, with one DBA (database administrator) and the owners of the top 20. Each statement gets a named owner team, a helper DBA and a target. The list is public, sorted by total time, and changes as fixes arrive.
-3. **Set query limits (budgets) for each endpoint.** For the 30 busiest endpoints, agree a maximum per request for statements and database milliseconds (for example, product page: 6 statements, 8 ms, illustrative). Enforce this in two places:
+3. **Set query limits (budgets) for each endpoint.** For the 30 busiest endpoints, agree a maximum per request for statements and database milliseconds. For example, a product page gets 6 statements, 8 ms (illustrative). Enforce this in two places:
    - In integration tests, count commands with the ORM's interceptor or statistics. Fail the build if it goes over the limit.
    - In production, count statements per request from traces, and alert on the trend.
 4. **Require query plan evidence in each pull request.**
@@ -1596,7 +1596,7 @@ JFR (Java Flight Recorder) is Java's built-in performance recorder.
    - Limited by pool or CPU: fix that first.
    - Pinned: upgrade first.
 4. **Release in groups.** Turn on a setting for each service (for Spring Boot, the virtual-threads property; shape only - check the current docs). Send 5% of traffic to it first (canary). Compare p99, throughput per pod and pool waiting with the baseline. Continue only if it passes.
-5. **Add the safety limits that virtual threads remove.** The 200-thread limit also protected other systems by accident. Replace it with clear limits: a semaphore for each other system, sized by Little's law; a maximum wait for a pool connection; and rejecting extra load at the entry point.
+5. **Add the safety limits that virtual threads remove.** The 200-thread limit also protected other systems by accident. Replace it with clear limits. Use a semaphore for each other system, sized by Little's law. Set a maximum wait for a pool connection. Reject extra load at the entry point.
 6. **Measure the return on investment (ROI).** Count pods needed at peak before and after, for each service, times the server cost. That is the saving the board reports.
 
 **3. Key trade-offs**
@@ -1675,7 +1675,7 @@ Batch alone wants 900 of the 1,200 sessions. Balance checks need only 120. But t
    - Only the gateway sees the real total, so it decides who gets in. It uses a semaphore (a counter of free slots) for each class, and rejects class 3 first.
    - Each client pool is sized to the service's share divided by its number of copies. So it fails fast locally instead of waiting at the gateway.
    - If the gateway is Azure API Management, `limit-concurrency` can count by a class header. But Microsoft Learn says the enforced count is approximate, and lower with several capacity units. Treat it as a soft limit. Keep the real limit in the gateway that holds the CICS sessions.
-4. **Fail fast for customer calls.** Give balance checks a short maximum wait (for example 200 ms, illustrative) and a backup: a recent balance from a cache or read copy, clearly shown with its time.
+4. **Fail fast for customer calls.** Give balance checks a short maximum wait (for example 200 ms, illustrative). Also give them a backup: a recent balance from a cache or read copy, clearly shown with its time.
 5. **Plan the budget as more services move to the cloud.** Each new service must state its expected rate and time held. The platform team adds this to the capacity model. When the forecast passes 80% of 1,200, the board gets the options:
    - Move reads away from the mainframe (cache, or copying changes from its log).
    - Hold sessions for less time (fewer calls for each transaction).
@@ -1721,7 +1721,7 @@ flowchart LR
 
 ### Q226. Sixty thousand connections into twelve PostgreSQL clusters
 
-> **Scenario.** A social network's 2,000 microservice pods, owned by 30 teams, open about 60,000 connections to 12 PostgreSQL clusters, though fewer than 3,000 are busy at any time. Memory per connection and contention inside the servers now show in p99, and every scale-out adds more. Do you run a central group of poolers, use each server's built-in pooler, or set connection limits per service? What delay, failure types and ownership does each add?
+> **Scenario.** A social network has 2,000 microservice pods, owned by 30 teams. They open about 60,000 connections to 12 PostgreSQL clusters, though fewer than 3,000 are busy at any time. Memory per connection and contention inside the servers now show in p99, and every scale-out adds more. Do you run a central group of poolers, use each server's built-in pooler, or set connection limits per service? What delay, failure types and ownership does each add?
 
 > **The idea:** Each database connection costs memory, even when idle. A pooler lets many clients share a few connections.
 
@@ -1768,7 +1768,7 @@ An important detail: the built-in PgBouncer (a connection pooler) on Azure Datab
    - It adds very little delay, because there is no extra network step.
 
    Raise `max_client_conn` to fit. Set `default_pool_size` from what each service really uses (it is for each user and database pair, default 50). With one role for each service, each role gets its own pool. 30 roles × 50 is up to 1,500 server connections for each database. So remember this multiplication when you set the default, and keep the role limits as the hard maximum.
-3. **Know its limits.** Microsoft Learn says it uses one thread and is not supported on the Burstable tier. It restarts with the server, and can become a single point of failure. Some clusters open so many connections that one PgBouncer process is full. For these, run a **central group of poolers**: several PgBouncer copies for each cluster behind a load balancer on AKS or virtual machines, owned by the data platform team.
+3. **Know its limits.** Microsoft Learn says it uses one thread and is not supported on the Burstable tier. It restarts with the server, and can become a single point of failure. Some clusters open so many connections that one PgBouncer process is full. For these, run a **central group of poolers**. This means several PgBouncer copies for each cluster, behind a load balancer on AKS or virtual machines. The data platform team owns them.
 4. **Fix what transaction pooling breaks.** Session settings do not last between transactions: `SET`, advisory locks, `LISTEN`, temporary tables and named prepared statements. Turn on `max_prepared_statements` for prepared statements at protocol level. Block session features in the shared platform library.
 5. **Rules and ownership.** The data platform team owns the poolers, role templates and limits. Service teams own their pool sizes. A review every three months compares each role's limit with its real active peak.
 
@@ -1854,7 +1854,7 @@ So the allocation rate (new memory per second) rises and clean-ups run more ofte
 
 **How to measure honestly:**
 
-1. Record the market data of a busy session. Replay it at 1x and 2x speed against three builds: G1 with a larger young area, generational ZGC (another collector), and code that allocates little on the busy path, running on G1.
+1. Record the market data of a busy session. Replay it at 1x and 2x speed against three builds. The first is G1 with a larger young area. The second is generational ZGC (another collector). The third is code that allocates little on the busy path, running on G1.
 2. Measure the time from price tick to quote with a histogram that counts correctly. Record from the planned arrival time, not from when the engine got to it (this avoids coordinated omission).
 3. Compare with GC logs (`-Xlog:gc*,safepoint`) and JFR (Java Flight Recorder) allocation samples. Then you know the allocation for each quote, not only pause times. Include time-to-safepoint, because a pause also includes the time to stop every thread.
 
@@ -2231,7 +2231,7 @@ Cutting memory requests by 40% removes about 48 nodes. CPU use moves to a health
 **2. Production architectural fix**
 
 1. **Measure for four weeks, including a peak event.**
-   - For each service, record: memory in use at p99, live heap after full GC (from GC logs or runtime metrics), the share of CPU used by GC, and p99 delay.
+   - For each service, record memory in use at p99 and the live heap after full GC (from GC logs or runtime metrics). Also record the share of CPU used by GC, and p99 delay.
    - VPA (Vertical Pod Autoscaler, which suggests request sizes) in `Off` mode gives advice for .NET services on AKS.
    - But Microsoft Learn says **VPA does not support JVM workloads** (it cannot see real memory use well). It keeps only eight days of history, and is advised for up to 1,000 pods per cluster.
    - For Java, use the live sets from GC logs.
@@ -2239,7 +2239,7 @@ Cutting memory requests by 40% removes about 48 nodes. CPU use moves to a health
    - **.NET:** run .NET 10. There, DATAS is on by default with Server GC (since .NET 9) and sizes the heap to the live data. The hard heap limit is already 75% of the container limit by default. Services still on .NET 8, whose support ended in November 2026, get the upgrade and the saving together.
    - **Java:** set `MaxRAMPercentage` yourself from a measured budget (heap plus non-heap). Limit metaspace and direct memory. Use a collector that gives unused memory back to the operating system when the service is quiet.
    - **Requests:** memory request = measured p99 memory in use + 15-25% spare (illustrative). For JVMs, set the limit equal to the request.
-3. **Release in groups with an undo rule.** Test five services across both runtimes first. Then do groups of five to eight teams. Each change goes through a canary (a small share of traffic first) with checks: no OOM (out of memory) kills, p99 within 5% of the baseline, and GC CPU under an agreed share.
+3. **Release in groups with an undo rule.** Test five services across both runtimes first. Then do groups of five to eight teams. Each change goes through a canary (a small share of traffic first) with checks. There must be no OOM (out of memory) kills. p99 must stay within 5% of the baseline, and GC CPU under an agreed share.
 4. **Then pack the nodes again.** When requests fall, combine node pools (groups of nodes). Some services really need a lot of memory. Move them to a memory-rich pool. Esv6 sizes have 8 GiB per vCPU, against 4 GiB for Dsv6. So a memory-heavy pod pays for less idle CPU.
 5. **Fund and manage it.** FinOps (the cloud cost team) reports node-hours saved for each group, using AKS cost analysis by namespace. Teams see their own cost report (showback). The platform team owns the base images and checks. The architecture board sets the standard. Each service owner approves their canary.
 
@@ -2270,7 +2270,7 @@ Cutting memory requests by 40% removes about 48 nodes. CPU use moves to a health
 
 ### Q232. Timeline service spends 18 percent CPU in GC
 
-> **Scenario.** A social network's timeline service creates about 300 MB of new objects a second per pod, mostly from reading Protobuf messages and immediately copying them into reply objects. It spends 18% of its CPU on garbage collection, and Gen2 collections match its p99.9 jumps to 600 ms. Do you reuse buffers, read fields only when needed, make messages smaller or just add pods? How would you make memory use per request a tracked speed budget, not a one-time fix?
+> **Scenario.** A social network's timeline service creates about 300 MB of new objects a second per pod. Most come from reading Protobuf messages and immediately copying them into reply objects. It spends 18% of its CPU on garbage collection, and Gen2 collections match its p99.9 jumps to 600 ms. Do you reuse buffers, read fields only when needed, make messages smaller or just add pods? How would you make memory use per request a tracked speed budget, not a one-time fix?
 
 > **The idea:** Creating many short-lived objects costs CPU to clean them up. Reduce what each request allocates.
 
@@ -2467,7 +2467,7 @@ The spread is usually uneven, and a few services cause most kills. Find them bef
 **2. Production architectural fix**
 
 1. **Make it clear who caused every kill (weeks 1-4).**
-   - Join three sources into one table, one row per event: the container's last stop reason (`OOMKilled`) from kube-state-metrics or Container insights, pod eviction events with their reason, and node kernel logs for system OOM.
+   - Join three sources into one table, one row per event. The first is the container's last stop reason (`OOMKilled`) from kube-state-metrics or Container insights. The others are pod eviction events with their reason, and node kernel logs for system OOM.
    - Add the owner label, namespace, node, and memory in use against the limit just before the kill.
    - Require an owner label on every workload through an admission policy (a check when something is deployed).
 2. **Set rules by type of workload.**
@@ -2862,7 +2862,7 @@ None of these weakens the standard. Every confirmed posting is still saved in tw
 
 **Predicting the next 20 systems (owned by the architecture review board, run by the platform team):**
 
-- **Sort** each system by its commit pattern, using a week of monitoring data: commits per second, average commit delay, sessions waiting on commit, and commits per business transaction.
+- **Sort** each system by its commit pattern, using a week of monitoring data. Look at commits per second, average commit delay, sessions waiting on commit, and commits per business transaction.
 - **Score** the risk with the formula above. A system whose sessions spend more than about a third of their time waiting on commit is "red" (illustrative limit).
 - **Measure, do not guess:** before the change, replay the system's peak load on a test copy, with zone-redundant HA on and off. Record the difference.
 - **Fund the fix before the rule applies:** red systems get engineering time for batching in the same quarter as the change. Success means no system loses more than 10% of peak throughput (illustrative) at go-live.
@@ -3219,7 +3219,7 @@ sequenceDiagram
 **2. Production architectural fix**
 
 1. **Group commit (do this first).** The writer adds every waiting transaction, does one fsync, then confirms all of them. No timer is needed. The batch is "whatever arrived during the last flush". So delay stays near one flush at low load, and batches grow only with load. Durability (data safety) does not change: nothing is confirmed before it is on disk.
-2. **Split the journal (sharding) when one writer is near its limit.** Divide by account or shop (merchant) hash across three writers, each with its own journal file and disk. Throughput grows with the number of writers. The costs:
+2. **Split the journal (sharding) when one writer is near its limit.** Divide by account or shop (merchant) hash across three writers. Each writer has its own journal file and disk. Throughput grows with the number of writers. The costs:
    - Order is guaranteed only within one shard (part).
    - An action across shards (a transfer between two shards) needs a linking record.
 3. **Change the storage only with evidence.** A shorter flush delay raises the limit in proportion. Premium SSD v2 and Ultra Disk are designed for delays under 1 ms. Local NVMe (a disk inside the server) is faster still, but on Azure VMs it is **temporary**. Microsoft Learn says its data is lost if the VM is released (deallocated). It is acceptable only if safety comes from copies, as below.
@@ -3643,7 +3643,7 @@ The table has a **fixed maximum size**. When it is full, the kernel drops packet
 **Edge cases and exceptions:**
 
 - **Long idle WebSockets and timeouts.** The kernel keeps entries for open TCP connections for a long time (days by default). So idle viewers keep their entries. But if the Azure Load Balancer idle timeout is shorter than your ping interval, it resets connections and fills the table with reconnects. Send WebSocket pings more often than that timeout.
-- **Node upgrades act like planned premieres.** A node image upgrade drains a node and forces 1.5 million reconnects onto the others, whose tables may already be nearly full. Add extra spare nodes (surge) and drain one node at a time when traffic is low.
+- **Node upgrades act like planned premieres.** A node image upgrade drains a node. This forces 1.5 million reconnects onto the others, whose tables may already be nearly full. Add extra spare nodes (surge) and drain one node at a time when traffic is low.
 - **DNS side effect.** A full conntrack table also drops DNS packets from pods on that node. So other services stall for 5 seconds. Watch DNS errors on gateway nodes as an early warning.
 
 #### Follow-up question and quick answer
@@ -3796,12 +3796,12 @@ The large image uses about 88 s before the app starts. This matches the 95 s med
 
 The platform team owns the standard, and the architecture board approves it.
 
-1. **A start-time target (SLO) for each tier.** Tier 1 services that scale automatically on the sale path: from scheduled to Ready on a new node, p90 at most 30 s. Tier 2: 60 s. Peak plans use the *measured* p90, never the target.
+1. **A start-time target (SLO) for each tier.** Take Tier 1 services that scale automatically on the sale path. From scheduled to Ready on a new node, their p90 is at most 30 s. Tier 2: 60 s. Peak plans use the *measured* p90, never the target.
 2. **Image size limits.** Tier 1 at most 300 MB compressed, and Tier 2 at most 800 MB (illustrative, so set them from your data). Anything bigger needs an exception with an end date.
 3. **Approved base images,** updated with security patches every week. For .NET, use chiseled images such as `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled`. These are very small (distroless), do not run as root and have no shell. Offer matching Java and Node bases.
 4. **No test tools or models in production images.** Multi-stage builds (build in one image, copy the result into a small one) remove SDKs (developer kits) and test tools. Models move to Blob Storage with a cache on each node, or ship as a separate versioned file.
 5. **Where the registry (image store) lives.** Use Premium Azure Container Registry, copied to every cluster region, behind a Private Endpoint. Try **Artifact Streaming** for large images, so AKS downloads only the layers needed to start. Microsoft Learn's limits: Premium ACR, Linux node pools, pulls **by tag only**, and no `imagePullSecrets`.
-6. **Download in advance and keep spare capacity.** Use ephemeral OS disks on new pools, and a DaemonSet (one pod on every node) that pre-downloads Tier 1 images on sale pools. Size node auto-provisioning (NAP) or spare placeholder capacity from the measured start time.
+6. **Download in advance and keep spare capacity.** Use ephemeral OS disks on new pools. On sale pools, use a DaemonSet (one pod on every node) that pre-downloads Tier 1 images. Size node auto-provisioning (NAP) or spare placeholder capacity from the measured start time.
 
 **Measuring compliance across teams:**
 
@@ -3857,7 +3857,7 @@ Success means the share of Tier 1 services that meet 30 s p90, and the spare cap
 
 **Level:** Solution Architect · **Domain:** Social networks
 
-**In plain English:** each time the team releases a new version of the feed ranking service, the new copies take their full share of users before they finish loading what they need. For two minutes, one user in twelve gets a feed in date order instead of one chosen for them. Each release costs user interest (engagement).
+**In plain English:** the team releases a new version of the feed ranking service. Each time, the new copies take their full share of users before they finish loading what they need. For two minutes, one user in twelve gets a feed in date order instead of one chosen for them. Each release costs user interest (engagement).
 
 **The everyday analogy:** a restaurant puts a new chef to work in the Friday rush as soon as he ties his apron. He gets his fair share of orders. His work area is not prepared, so every dish waits while he chops onions.
 
@@ -3994,7 +3994,7 @@ PCI means PCI DSS, the card data security standard.
 
 The two objections must be separated.
 
-- **p99** is a problem of the node and shared parts: competing for CPU and CPU limit pauses, memory speed, shared ingress, CoreDNS (cluster DNS) and conntrack (the kernel's connection list). Separate, tainted node pools (other pods blocked) inside a shared cluster remove most of it.
+- **p99** is a problem of the node and shared parts. These include competing for CPU and CPU limit pauses, memory speed, shared ingress, CoreDNS (cluster DNS) and conntrack (the kernel's connection list). Separate, tainted node pools (other pods blocked) inside a shared cluster remove most of it.
 - **Audit scope** is a different question. Microsoft Learn's AKS advice for PCI DSS 4.0.1 gives both options:
   - Separate clusters for parts inside and outside the audit scope (more cost and work).
   - One shared cluster with separate node pools, so in-scope and out-of-scope pods never share a server.
@@ -4089,7 +4089,7 @@ This natural test would have found the cause in hours.
 
 1. **Build a platform speed test set (benchmark suite).**
    - **Small tests:** CPU loops, thread switches, memory allocation, `fsync` (save to disk) delay, pod-to-pod request and reply delay over TCP, TLS handshakes and DNS lookups.
-   - **Reference workloads:** five or six typical services (a .NET API, a Java service, a gRPC call, a Redis-heavy path, a queue reader) driven by a fixed replayed load. Record p50, p99 and CPU per request.
+   - **Reference workloads:** five or six typical services, driven by a fixed replayed load. Examples are a .NET API, a Java service, a gRPC call, a Redis-heavy path and a queue reader. Record p50, p99 and CPU per request.
 2. **Compare old and new on the same hardware (A/B).**
    - Two node pools with the same VM size in one cluster, one for each image.
    - Run them in turn, and repeat each at least five times.
@@ -4131,7 +4131,7 @@ flowchart LR
 **Edge cases and exceptions:**
 
 - **Mixed images confuse the comparison.** During a stage, one service can run on both images, and pods may be spread unevenly across zones. Compare per node, not per cluster, and check that zones are balanced.
-- **Platform-started upgrades skip your checks.** Microsoft Learn says a cluster left on a Kubernetes version that is no longer supported is upgraded directly by AKS after a waiting period. This happens outside Fleet control and maintenance windows. Keep every cluster on a supported version.
+- **Platform-started upgrades skip your checks.** Microsoft Learn describes a cluster left on a Kubernetes version that is no longer supported. AKS upgrades it directly after a waiting period. This happens outside Fleet control and maintenance windows. Keep every cluster on a supported version.
 - **Teams make up for it without knowing.** Autoscalers add pods when CPU per request rises. So p99 may hardly move while cost does. Check CPU per request too.
 
 #### Follow-up question and quick answer
@@ -4150,7 +4150,7 @@ flowchart LR
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
-**In plain English:** each server in the cluster has one small disk that everything shares: the operating system, the software being downloaded, and the logs that every app writes. In a sale, all of them write at once, and the disk reaches its speed limit. The server's own management agent freezes. The platform then decides the server is dead and takes checkout off it.
+**In plain English:** each server in the cluster has one small disk that everything shares. It holds the operating system, the software being downloaded, and the logs that every app writes. In a sale, all of them write at once, and the disk reaches its speed limit. The server's own management agent freezes. The platform then decides the server is dead and takes checkout off it.
 
 **The everyday analogy:** a town with a market has one narrow bridge. It carries delivery trucks (image downloads), rubbish trucks (logs) and the ambulance (the kubelet). On market day, the trucks queue end to end and the ambulance cannot pass. So the town is declared cut off.
 
@@ -4167,7 +4167,7 @@ The operating system (OS) disk has four writers and one speed limit. By default,
 - `emptyDir` volumes (temporary pod storage);
 - pod logs.
 
-Microsoft Learn says the default managed OS disk for a node with 1 to 7 vCPUs is a P10: 500 IOPS (reads and writes per second) and 100 MB/s. Premium SSDs of P20 and smaller can burst (go faster for a short time) to 3,500 IOPS and 170 MB/s, but only for up to 30 minutes on saved credits.
+Microsoft Learn gives the default managed OS disk for a node with 1 to 7 vCPUs. It is a P10: 500 IOPS (reads and writes per second) and 100 MB/s. Premium SSDs of P20 and smaller can burst (go faster for a short time) to 3,500 IOPS and 170 MB/s. This lasts only up to 30 minutes on saved credits.
 
 A sale lasts longer than the credits. So the disk drops to its normal speed at the worst moment.
 
@@ -4340,15 +4340,15 @@ There is a second, less obvious problem: **do 12 replicas even give eight times 
 
 ### Q254. Twenty-two facets push category search to 900 ms
 
-> **Scenario.** An electronics marketplace's category pages send each search with 22 facets (filters with counts), including brand, seller and colour fields with tens of thousands of different values. Category search p95 is 900 ms against a 250 ms target. Profiling shows that counting facets takes most of the time, especially for wide queries that match millions of products. Do you remove or delay facets, limit facet counts, calculate counts for top categories in advance or change the index design? How do you measure the effect on sales?
+> **Scenario.** An electronics marketplace's category pages send each search with 22 facets (filters with counts). These include brand, seller and colour fields with tens of thousands of different values. Category search p95 is 900 ms against a 250 ms target. Profiling shows that counting facets takes most of the time, especially for wide queries that match millions of products. Do you remove or delay facets, limit facet counts, calculate counts for top categories in advance or change the index design? How do you measure the effect on sales?
 
 > **The idea:** Each filter count is calculated for every search. Ask only for the counts the page really shows.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
-**In plain English:** each time a shopper opens a category page, the search engine counts products in 22 different ways (by brand, seller, colour and so on) before it shows a single result. On wide categories it counts millions of products, so the page takes almost a second. Most shoppers only ever look at a few of those filters.
+**In plain English:** a shopper opens a category page. Before it shows a single result, the search engine counts products in 22 different ways (by brand, seller, colour and so on). On wide categories it counts millions of products, so the page takes almost a second. Most shoppers only ever look at a few of those filters.
 
-**The everyday analogy:** a supermarket checkout worker also counts the items in every trolley by brand, colour, country of origin and 19 other headings, for a survey nobody reads. Small baskets are fine. A large family's trolley holds up the whole queue.
+**The everyday analogy:** a supermarket checkout worker also counts the items in every trolley. They count by brand, colour, country of origin and 19 other headings, for a survey nobody reads. Small baskets are fine. A large family's trolley holds up the whole queue.
 
 The comparison fails in one way. The search engine can count different shelves at the same time. So adding more counters (partitions) helps with a big trolley, which a shop survey would not allow.
 
@@ -4681,7 +4681,7 @@ var results = winner == vec
 
 - Build a scored set (judged set) of a few thousand real queries for each length group.
 - Track NDCG@10 (a quality score for the top 10 results) offline for each change.
-- Online, run an A/B test (old and new side by side) with search success measures: clicks on the first results, watch time from search, how often users rewrite the query, and how often nobody clicks.
+- Online, run an A/B test (old and new side by side) with search success measures. Use clicks on the first results, watch time from search, how often users rewrite the query, and how often nobody clicks.
 - Report by length group. A gain for long queries can hide a loss for short ones.
 
 **3. Key trade-offs**
@@ -4849,13 +4849,13 @@ Suppose descriptive queries are 20% of traffic, plus 5% that are unclear. Then t
 **2. Production architectural fix**
 
 1. **Set one group policy, run by the search platform as a shared query router.**
-   - **No rerank:** product code patterns (a regex, a text pattern, for each brand), exact brand or product line names (from a word list), and queries of one or two tokens (words).
+   - **No rerank:** product code patterns, exact brand or product line names, and queries of one or two tokens (words). A code pattern is a regex (a text pattern) for each brand. The names come from a word list.
    - **Rerank:** four or more tokens, or natural sentences.
    - **Middle group:** rerank only when the top search scores are close (an unclear result). Skip when one result is clearly first.
    - **Depth:** rerank the top 20 to 50 candidates, not hundreds. Measure where the gains stop.
-2. **Make it the default, and allow exceptions only with evidence.** A brand may rerank more, but only with an A/B result that shows a sales gain (conversion) for the extra query types. It pays for the extra calls.
+2. **Make it the default, and allow exceptions only with evidence.** A brand may rerank more, but only with an A/B result. It must show a sales gain (conversion) for the extra query types. The brand pays for the extra calls.
 3. **Charge by type of search.** Publish a price list per 1,000 searches: keyword, hybrid and reranked. Show costs to brands for one quarter (showback), then bill them (chargeback). Brands see the cost of their choices, so the platform team is not the one saying no.
-4. **Know how your reranker is billed.** With the semantic ranker in Azure AI Search, Microsoft Learn says charges apply only to semantic queries with a search text that is not empty. So routing cuts the bill directly. A self-hosted cross-encoder costs GPU (graphics processor) seconds. Routing lets you make the GPU pool smaller.
+4. **Know how your reranker is billed.** This is about the semantic ranker in Azure AI Search. Microsoft Learn says charges apply only to semantic queries with a search text that is not empty. So routing cuts the bill directly. A self-hosted cross-encoder costs GPU (graphics processor) seconds. Routing lets you make the GPU pool smaller.
 5. **Prove it pays.**
    - Keep two comparison groups (holdouts): 5% of traffic always reranks and 5% never does. The other 90% uses the policy.
    - For each type of query, compare money per 1,000 searches and p95.
@@ -4948,7 +4948,7 @@ flowchart LR
 **Showing the cost is worth it:**
 
 - **Value of speed:** for a small group of EU users, add 200 ms to recommendation calls on purpose for two weeks. Measure how much less they use the app. That gives a value for each millisecond, which turns the Asian and American delay into money.
-- **Recall** (how many of the right items are found): offline, replay requests and compare the top k results of the regional part plus cache against the full index. Target, say, 97% (illustrative).
+- **Recall** (how many of the right items are found): offline, replay requests. Compare the top k results of the regional part plus cache against the full index. Target, say, 97% (illustrative).
 - **Cost per 1,000 recommendation calls** for each option: full copies, regional part plus cache, and today.
 
 The product team, data platform team and data protection officer decide together. The enterprise architecture (EA) function publishes the standard for search tiers (global full tier, regional part tier, edge cache), so other teams reuse it.

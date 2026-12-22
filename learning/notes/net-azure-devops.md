@@ -36,7 +36,7 @@ The parts, from code to production:
    - **self-hosted** (yours to patch and secure).
 7. **Secrets** that must exist come from **variable groups linked to Key Vault**. Masking (hiding values in logs) is only a best effort, not a protection. It does not hide parts of a value, encoded forms or pieces of structured secrets.
 
-ParcelPath's rule after this chapter: **no person and no pipeline edit can put code in production.** Only one thing can: a run of the approved template, from a protected branch. The run goes through an environment whose checks the platform team owns.
+ParcelPath's rule after this chapter: **no person and no pipeline edit can put code in production.** Only one thing can: a run of the approved template, from a protected branch. The run goes through an environment, and the platform team owns its checks.
 
 It uses a federated identity limited to one resource group. Emergency changes use the same path, only faster, never a side door.
 
@@ -148,7 +148,7 @@ You, Tushar and **Harshad Vyas**, the security engineer, spent the evening worki
 3. **The freeze did not stop anything.** No check anywhere knew the dates or the "fixes only" rule. Even on the YAML services, the same push would have been stopped only where an environment happened to have an approval.
 4. **It was a near miss, not a success.** ParcelPath's wiki page about hotfixes said "branch from the last release tag". The developer happened to branch from `main`. If they had followed the wiki, the build would have used the 14 November tag. It would have silently removed three weeks of changes, through a path with no gate.
 
-At Thursday's review, **Prachi Naik** asked the question that everyone was thinking: "If I had been asked to ship that fix, I would have used the fast lane too. It's in the wiki. How were they supposed to know?" She was right.
+At Thursday's review, **Prachi Naik** asked the question that everyone was thinking. "If I had been asked to ship that fix, I would have used the fast lane too. It's in the wiki. How were they supposed to know?" She was right.
 
 The developer had followed a path that the system offered. The solution was to stop offering it.
 
@@ -301,7 +301,7 @@ Each deployment job records which run, which commit and which artefact reached t
 
 **Special cases:**
 
-- **A typing mistake can create a new environment.** When a YAML pipeline names an environment that does not exist, Azure Pipelines can create it automatically, with no checks. (This depends on the user's permissions; check the current docs). `trackng-prod` would be a twin with no gate. `service.v1` builds environment names from a fixed list. The required template check on the service connection still blocks a deployment that did not come through the template.
+- **A typing mistake can create a new environment.** A YAML pipeline may name an environment that does not exist. Then Azure Pipelines can create it automatically, with no checks. (This depends on the user's permissions; check the current docs). `trackng-prod` would be a twin with no gate. `service.v1` builds environment names from a fixed list. The required template check on the service connection still blocks a deployment that did not come through the template.
 
 ### Strategies: runOnce, rolling and canary
 
@@ -358,7 +358,7 @@ So `smoke.yml` compares the canary's error *rate* with the stable revision's rat
 
 **Special cases:**
 
-- **Single revision mode defeats the canary.** The new revision replaces the old one as soon as it is ready, and the traffic commands fail or do nothing useful. Check for multiple revision mode in `preDeploy` and fail the job if it is off.
+- **Single revision mode defeats the canary.** The new revision replaces the old one as soon as it is ready. The traffic commands then fail or do nothing useful. In `preDeploy`, check for multiple revision mode, and fail the job if it is off.
 - **Cancelled is not the same as failed.** `on: failure` runs when a hook fails. If someone cancels a run during a canary, do not assume the rollback ran. Check the traffic split after any cancelled production run (check the current docs for how hooks behave on cancellation).
 - **Traffic is uneven.** A phone notification to millions sends a wave of lookups within a minute. A canary judged in the quiet minute before the wave learns little. So watch long enough to include normal traffic.
 
@@ -422,7 +422,7 @@ You name the repository, the ref and the template path. When a stage uses that r
 **Special cases:**
 
 - **The check must follow template upgrades.** When `v1.5.0` is released, services that move to it fail the check until it accepts the new ref. Plan each release in steps: first allow the new tag together with the old one. (Check the current docs for listing more than one template.) Then move the services, then remove the old tag.
-- **Put the check where the credential is.** A check only on the environment does not stop a hand-written job that uses the production service connection outside any environment. ParcelPath puts the check on the connection and the pool, because a deployment cannot work without them.
+- **Put the check where the credential is.** A hand-written job can use the production service connection outside any environment. A check only on the environment does not stop it. ParcelPath puts the check on the connection and the pool, because a deployment cannot work without them.
 
 ### Protected resources: who owns the gate
 
@@ -492,7 +492,7 @@ What each check is for:
 - **Approvals.** Named users or groups. One member of a group is enough. You can **stop people who started a run from approving it**, and add **instructions** and a **timeout**. Approvers can also **defer** (move) an approval to a later time. The list of approvers is fixed when the checks start.
 - **Branch control.** A list of allowed branches, separated by commas, in full form (`refs/heads/main,refs/heads/release/*`). It can also require that the branch is **protected** (has at least one branch policy), and decide what happens when protection status is unknown. It checks the branch of every repository resource in the run. So a pipeline cannot bring in code from an unprotected repository unnoticed.
 - **Business hours.** The stage waits for a time window. If the stage has not started when the window ends (because another check holds it), the check is withdrawn and checked again the next day.
-- **Invoke Azure Function** and **Invoke REST API.** Your own logic, called with a body you define (which may include pipeline variables), with a rule for what counts as success in the response. For simple yes-or-no checks, run them synchronously with a "time between evaluations". For long workflows, run them asynchronously with a callback (the service calls back when done). ParcelPath's **freeze check** is an Azure Function.
+- **Invoke Azure Function** and **Invoke REST API.** These call your own logic with a body that you define (which may include pipeline variables). You set a rule for what counts as success in the response. For simple yes-or-no checks, run them synchronously with a "time between evaluations". For long workflows, run them asynchronously with a callback (the service calls back when done). ParcelPath's **freeze check** is an Azure Function.
 - **Query Azure Monitor alerts.** Passes only if none of the chosen alert rules is active. It is useful before a production stage: do not deploy during an incident.
 - **Required template** and **evaluate artifact** (rules for container images), both static.
 - **Exclusive lock.** One run at a time for each resource. See the next section.
@@ -1508,8 +1508,8 @@ Masking replaces the exact registered value, which here is the whole JSON docume
 - Microsoft Learn: [Deployment jobs](https://learn.microsoft.com/azure/devops/pipelines/process/deployment-jobs), [Create and target environments](https://learn.microsoft.com/azure/devops/pipelines/process/environments) and [Pipeline deployment approvals and checks](https://learn.microsoft.com/azure/devops/pipelines/process/approvals)
 - Microsoft Learn: [Templates for security](https://learn.microsoft.com/azure/devops/pipelines/security/templates), [Template usage reference](https://learn.microsoft.com/azure/devops/pipelines/process/templates) and [Protected resources](https://learn.microsoft.com/azure/devops/pipelines/security/resources)
 - Microsoft Learn: [Invoke Azure Function and REST API checks](https://learn.microsoft.com/azure/devops/pipelines/process/invoke-checks)
-- Microsoft Learn: [Connect to Azure with an Azure Resource Manager service connection](https://learn.microsoft.com/azure/devops/pipelines/library/connect-to-azure), [Set a Resource Manager workload identity service connection](https://learn.microsoft.com/azure/devops/pipelines/release/configure-workload-identity) and [Convert service connections from the Azure DevOps issuer to the Microsoft Entra issuer](https://learn.microsoft.com/azure/devops/pipelines/release/convert-service-connections)
-- Azure DevOps Blog: [Retirement of the Azure DevOps issuer in workload identity federation service connections](https://devblogs.microsoft.com/devops/retirement-of-azure-devops-issuer-in-workload-identity-federation-service-connections/) (22 June 2026) and [Workload identity federation for Azure deployments is now generally available](https://devblogs.microsoft.com/devops/workload-identity-federation-for-azure-deployments-is-now-generally-available/) (February 2024)
+- Microsoft Learn: [Connect to Azure with an Azure Resource Manager service connection](https://learn.microsoft.com/azure/devops/pipelines/library/connect-to-azure). Also [Set a Resource Manager workload identity service connection](https://learn.microsoft.com/azure/devops/pipelines/release/configure-workload-identity). Also [Convert service connections from the Azure DevOps issuer to the Microsoft Entra issuer](https://learn.microsoft.com/azure/devops/pipelines/release/convert-service-connections)
+- Azure DevOps Blog: [Retirement of the Azure DevOps issuer in workload identity federation service connections](https://devblogs.microsoft.com/devops/retirement-of-azure-devops-issuer-in-workload-identity-federation-service-connections/) (22 June 2026). Also [Workload identity federation for Azure deployments is now generally available](https://devblogs.microsoft.com/devops/workload-identity-federation-for-azure-deployments-is-now-generally-available/) (February 2024)
 - Microsoft Learn: [Managed DevOps Pools overview](https://learn.microsoft.com/azure/devops/managed-devops-pools/overview)
 - Microsoft Learn: [Set secret variables](https://learn.microsoft.com/azure/devops/pipelines/process/set-secret-variables) and [Link a variable group to secrets in Azure Key Vault](https://learn.microsoft.com/azure/devops/pipelines/library/link-variable-groups-to-key-vaults)
 - Microsoft Learn: [Cache NuGet packages](https://learn.microsoft.com/azure/devops/pipelines/artifacts/caching-nuget) and [Migration guide from VSTest to Microsoft.Testing.Platform](https://learn.microsoft.com/dotnet/core/testing/migrating-vstest-microsoft-testing-platform)

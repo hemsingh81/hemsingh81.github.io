@@ -36,7 +36,8 @@ Key facts to remember (as of December 2026):
 - The **semantic ranker** ranks only the **top 50** results again. It returns `@search.rerankerScore` from **0 to 4**. Its query rewrite feature (up to 10 versions) is still **preview**.
 - **Cohere Rerank v4.0** (`-pro` and `-fast`) is GA and sold by Azure in Foundry. v5 is preview.
 
-> 🔗 **Deep dive:** if BM25, HNSW, hybrid search or the semantic ranker are new to you, first read [Semantic search and vector stores](#azure-semantic-search) in the Azure AI Playbook. It is the beginner start. This chapter goes deeper. The list of query change patterns is in [Part 1: Fix the question before you search](#azure-rag-patterns/h-part-1-fix-the-question-before-you-search-pre-retrieval).
+> 🔗 **Deep dive:** are BM25, HNSW, hybrid search or the semantic ranker new to you? Then first read [Semantic search and vector stores](#azure-semantic-search) in the Azure AI Playbook. It is the beginner start.
+> This chapter goes deeper. The list of query change patterns is in [Part 1: Fix the question before you search](#azure-rag-patterns/h-part-1-fix-the-question-before-you-search-pre-retrieval).
 
 ## Words you need
 
@@ -73,7 +74,7 @@ The bot never found `KB-1187`. By 15:00, 37 tickets have followed the bot's advi
 
 At 15:20 Satish stops the bot for sync questions. He walks to Gitanjali's desk with two windows open side by side. On the left is the bot's answer, with links to three real articles.
 
-On the right is `KB-1187`, with the bold warning first. "Every citation checks out," he says. "It just never opened the one page that mattered." One of the 11 customers had written a week of field reports offline on a laptop, on trains, and now has nothing left.
+On the right is `KB-1187`, with the bold warning first. "Every citation checks out," he says. "It just never opened the one page that mattered." One of the 11 customers had written a week of field reports offline on a laptop, on trains. Now that customer has nothing left.
 
 ### Tuesday: the room
 
@@ -569,7 +570,7 @@ It helps when a question can be described with different words. For example, a l
 
 The cost grows with each version. Five versions means five embedding calls and five search calls. It also means five times the semantic ranker work if you rerank each.
 
-The way to keep it cheap is to **join first, rerank once**: join the five lists with RRF in your own code, remove copies, and send one set of 50 to the reranker.
+The way to keep it cheap is to **join first, rerank once**. Join the five lists with RRF in your own code, remove copies, and send one set of 50 to the reranker.
 
 ```mermaid
 flowchart TB
@@ -592,7 +593,7 @@ flowchart TB
 
 **HyDE** comes from "Precise Zero-Shot Dense Retrieval without Relevance Labels" by Luyu Gao, Xueguang Ma, Jimmy Lin and Jamie Callan (arXiv 2212.10496). The idea: a question and its answer do not look alike. "What happens if a customer terminates early?" is short and a question.
 
-The clause that answers it is long and a statement: "In the event that the Customer terminates this Agreement prior to the end of the Initial Term, the Customer shall pay…". Their vectors are not as close as you would hope.
+The clause that answers it is long, and it is a statement. It says: "In the event that the Customer terminates this Agreement prior to the end of the Initial Term, the Customer shall pay…". The two vectors are not as close as you would hope.
 
 HyDE asks an LLM to **write a pretend answer** first, without searching. Then it embeds that pretend answer and searches with it. The pretend answer may have wrong facts, and that is fine.
 
@@ -611,7 +612,7 @@ Where it hurts:
 
 #### Step-back prompting
 
-**Step-back prompting** (Huaixiu Steven Zheng and colleagues at Google DeepMind, "Take a Step Back: Evoking Reasoning via Abstraction in Large Language Models", arXiv 2310.06117; this source was not part of the track's fact check, so check the details) asks the model to first write a more **general** question.
+**Step-back prompting** asks the model to first write a more **general** question. It is by Huaixiu Steven Zheng and colleagues at Google DeepMind. The paper is "Take a Step Back: Evoking Reasoning via Abstraction in Large Language Models" (arXiv 2310.06117). This source was not part of the track's fact check, so check the details.
 
 Then it uses both. For search, you search with both the exact question and the general question.
 
@@ -939,7 +940,7 @@ Read it the way Anand did. The biggest single jump in recall@5 came from the rer
 
 > **Try this yourself:** take 20 questions from your own logs, label the correct chunk for each, and calculate recall@5 and MRR for vector-only and hybrid. If your data has any codes, you will see the difference in one afternoon.
 
-Sixty questions is enough to see a 10-point change. It is not enough to see a 2-point change. The [LLMOps and AI Evaluation track](#llmops-story) covers the next steps: a larger evaluation set with versions, scoring of the final answers (not only search) with LLM judges, and blocking releases in CI if quality drops.
+Sixty questions is enough to see a 10-point change. It is not enough to see a 2-point change. The [LLMOps and AI Evaluation track](#llmops-story) covers the next steps. These are a larger evaluation set with versions, and scoring of the final answers (not only search) with LLM judges. It also covers blocking releases in CI if quality drops.
 
 **A real example.** Five of the 60 questions, scored for one setup, hybrid plus the semantic ranker (ranks of the first correct chunk; example data):
 
@@ -988,7 +989,7 @@ This section says when each extra step helps and when it only adds waiting time.
 - **Do not add a reranker to fix a recall problem.** If recall@50 is low, the reranker has nothing to move up. Fix the first stage (analyzers, hybrid, chunking) first.
 - **Do not use HyDE for code, number or date queries.** The pretend answer invents the details that matter most.
 - **Do not run multi-query on every request** "just in case". It multiplies embedding, search and token costs. On DocuMind's support route it added 500 ms with no gain they could measure.
-- **Do not rerank very small result sets.** If a filter leaves 6 chunks (the clauses of one contract, for example), send all 6 to the LLM, or rerank only to order them. A cross-encoder cannot add recall.
+- **Do not rerank very small result sets.** Say a filter leaves 6 chunks, such as the clauses of one contract. Send all 6 to the LLM, or rerank only to order them. A cross-encoder cannot add recall.
 - **Do not rewrite queries with a reasoning model** on the main path. A small, fast model with structured output is enough. If you spend reasoning effort anywhere, spend it when writing the answer.
 - **Do not use keyword search alone** because "it found the code". On DocuMind's golden set, vector-only and BM25-only had similar MRR for opposite reasons. Neither one is the answer.
 
@@ -1167,7 +1168,7 @@ public static partial class Identifiers
 
 ### 3. The hybrid query with the semantic ranker
 
-**Python.** One request: text over `content`, `title` and `codes`; one vector query with k = 50; a filter; the semantic ranker; and the top 5 kept by reranker score.
+**Python.** It is one request. It has a text search over `content`, `title` and `codes`, and one vector query with k = 50. It also has a filter and the semantic ranker. It keeps the top 5 by reranker score.
 
 ```python
 import os
@@ -1568,7 +1569,7 @@ The model writes a believable passage with an invented or general fix, and the s
 ## Key takeaways
 
 1. **Vector search finds meaning. BM25 finds words.** Codes, SKUs, clause numbers and short forms need the words.
-2. **BM25 gives more points for rare words (IDF), and repeated words add less each time (TF with k1 and b).** That is why one rare code token can decide a ranking.
+2. **BM25 gives more points for rare words (IDF).** Repeated words add less each time (TF with k1 and b). That is why one rare code token can decide a ranking.
 3. **Analyzers decide what a word is.** Give codes their own field with an analyzer that keeps them whole.
 4. **Hybrid search with RRF (k = 60) is the default.** It joins ranks, not scores, and it helps recall.
 5. **Rerank the top 50 to choose the top 5.** The semantic ranker (0–4) or Cohere Rerank v4.0 gives the precision that joining cannot.
@@ -1585,7 +1586,7 @@ The model writes a believable passage with an invented or general fix, and the s
 
 - Gordon V. Cormack, Charles L. A. Clarke, Stefan Büttcher: [Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods](http://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf), SIGIR 2009, pp. 758–759, DOI 10.1145/1571941.1572114
 - Luyu Gao, Xueguang Ma, Jimmy Lin, Jamie Callan: [Precise Zero-Shot Dense Retrieval without Relevance Labels](https://arxiv.org/abs/2212.10496) (HyDE), arXiv 2212.10496
-- Huaixiu Steven Zheng and others: [Take a Step Back: Evoking Reasoning via Abstraction in Large Language Models](https://arxiv.org/abs/2310.06117), arXiv 2310.06117 (not part of this track's fact check; verify details)
+- Huaixiu Steven Zheng and others: [Take a Step Back: Evoking Reasoning via Abstraction in Large Language Models](https://arxiv.org/abs/2310.06117), arXiv 2310.06117. (This is not part of this track's fact check. Verify the details.)
 - Thibault Formal, Benjamin Piwowarski, Stéphane Clinchant: [SPLADE: Sparse Lexical and Expansion Model for First Stage Ranking](https://arxiv.org/abs/2107.05720), arXiv 2107.05720
 - Omar Khattab, Matei Zaharia: [ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT](https://arxiv.org/abs/2004.12832), arXiv 2004.12832
 - Nelson F. Liu and others: [Lost in the Middle: How Language Models Use Long Contexts](https://arxiv.org/abs/2307.03172), arXiv 2307.03172

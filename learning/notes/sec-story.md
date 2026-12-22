@@ -168,7 +168,7 @@ You draw VaultPay's systems as you understand them after four days. The drawing 
 
 > 1. **Identity, not secrets.** If a human can read a credential (password or key), assume it will leak. Services prove who they are with managed identities and federation, not with keys in files.
 > 2. **Authorise every object, not just every endpoint.** A valid token answers "who are you?". It never answers "may you see invoice 10442?". The code must ask that question every time.
-> 3. **Evidence, not promises.** Every control we add must leave proof that an auditor can test months later: a policy, a log, a pipeline gate (a check that can stop a build).
+> 3. **Evidence, not promises.** Every control we add must leave proof that an auditor can test months later. This could be a policy, a log or a pipeline gate (a check that can stop a build).
 
 Mukund adds a fourth line in the corner, in smaller letters: **Blameless, but not consequence-free.** "Keshav did not cause this," he says. "We did, because we let it be possible. The consequence is that we make it impossible."
 
@@ -217,7 +217,7 @@ Before this track, security content on this site was in a dozen places:
 
 Each one is right for its context. Each one explains OAuth in a slightly different way.
 
-VaultPay's code looked like that too: twenty services with twenty slightly different ideas of a valid token. The fix for both is the same. **Explain the protocol once, in one place, and let each implementation link to it.** This track owns the *why* and the *which*: which flow, which token, which identity, which threat.
+VaultPay's code looked like that too. Twenty services had twenty slightly different ideas of a valid token. The fix for both is the same. **Explain the protocol once, in one place, and let each implementation link to it.** This track owns the *why* and the *which*: which flow, which token, which identity, which threat.
 
 The other tracks own the *how* in their framework, and this page tells you where.
 
@@ -501,7 +501,7 @@ Check the current docs before you build.
 
 Some security code is built in other tracks of this site. These tables show where it is, and what this track explains.
 
-This track has one most important rule: **explain security once, here, and link to the code where it is.** When a chapter touches something that another track already builds, it does three things:
+This track has one most important rule: **explain security once, here, and link to the code where it is.** Sometimes a chapter touches something that another track already builds. Then it does three things:
 
 1. It explains the protocol, the threat and the decision.
 2. It does not write the framework code again.

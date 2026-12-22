@@ -277,7 +277,7 @@ All three passed SwiftLaunch's gates.
 | Lock-in risk | 8 | 4 | 4 | 3 |
 | **Weighted total** | **100** | **82.8** | **80.0** | **70.8** |
 
-How A's total works: (8×4 + 8×5 + 12×4 + 6×3 + 2×2 + 2×2 + 2×1 + 4×3 + 18×4 + 20×5 + 10×5 + 8×4) ÷ 5 = 414 ÷ 5 = **82.8**.
+This is how A's total works: (8×4 + 8×5 + 12×4 + 6×3 + 2×2 + 2×2 + 2×1 + 4×3 + 18×4 + 20×5 + 10×5 + 8×4) ÷ 5 = 414 ÷ 5 = **82.8**.
 
 **The reasons, in Pranav's words:**
 
@@ -287,7 +287,7 @@ How A's total works: (8×4 + 8×5 + 12×4 + 6×3 + 2×2 + 2×2 + 2×1 + 4×3 + 1
 - **C scored lowest on context and governance.** SwiftLaunch's rules are in Claude Code files (`CLAUDE.md`, settings, hooks, skills). The Copilot coding agent has its own way to give instructions and settings (check GitHub's docs). So the team would keep two sets. It stays an option for very small issues.
 - **Decision: use A now, keep B ready.** We recorded it as a one-page ADR (Architecture Decision Record).
 
-> **Aha!** When two totals are within about five points, the scorecard tells you something important: **with your weights, the options are equal.** Break the tie on **how easy it is to undo** and **how fast you get value**, not on a decimal.
+> **Aha!** When two totals are within about five points, the scorecard tells you something important: **with your weights, the options are equal.** Do not use a decimal to break the tie. Use **how easy it is to undo** and **how fast you get value**.
 
 **Testing how much the weights matter.** Weights show a situation, and situations change. Suppose SwiftLaunch gets its first large customer (Chapter 9). Pranav changes the weights:
 
@@ -369,7 +369,7 @@ quadrantChart
 - **P passes every gate and is best on every control criterion.** Prompts stay in Azure. Entra signs in people and pipelines. APIM gives token limits and team billing. Azure Monitor keeps the audit records. Spend counts towards the MACC.
 - **P loses a point on ecosystem.** Azure-hosted deployments do not accept the Files API, code execution, API Agent Skills or programmatic tool calling. Managed Agents is not offered on Foundry. None of this stops Claude Code itself.
 - **"Hosted on Azure" does not end the contract work.** Anthropic still runs the model and is an independent data processor. So Rekha and Shalini also approved Anthropic's terms.
-- **Q is technically strong but fails the bank's gates.** It is the backup if a future need justifies an exception to the rules (for example, Fable 5.2 outside preview).
+- **Q is technically strong but fails the bank's gates.** It is the backup if a future need justifies an exception to the rules. An example is Fable 5.2 outside preview.
 - **R and S** score lower on governance. Their controls are outside ApexBank's managed settings and gateway. S is also not ZDR-eligible unless you host it.
 - **Rekha's conditions for approval:** fix model deployments to named versions (no automatic updates). Add them to the list of models. Run an eval suite on every model or settings change ([Chapter 12](#agentic-evals)).
 - **Shalini's conditions:** access only through the gateway, managed settings with bypass mode off, and MCP servers allowed by a central list ([Chapter 9](#agentic-enterprise)).

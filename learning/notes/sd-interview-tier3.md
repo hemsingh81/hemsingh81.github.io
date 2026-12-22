@@ -389,7 +389,7 @@ flowchart TB
 - Moving back as soon as the region looks healthy.
 
 **Follow-up:** *The other regions do not have enough capacity: your quota limits you to 70% of what you need.*
-This is why capacity for a lost region must be arranged **before**: ask for more quota before big events, reserve capacity for important VM sizes, and size regions as N+1 for the main paths. During the incident, reduce load:
+This is why capacity for a lost region must be arranged **before**. Ask for more quota before big events and reserve capacity for important VM sizes. Size regions as N+1 for the main paths. During the incident, reduce load:
 - a waiting queue for the Drop;
 - turn off features that are not essential;
 - lower video bitrates (saves bandwidth and CPU);
@@ -412,7 +412,7 @@ Game days. Chaos Studio can create zone and dependency faults, and you can block
 2. Compare with **changes** (deploys, configuration, traffic mix, versions of other services).
 3. Follow **slow traces** (the path of single requests), not averages, along the slowest chain of calls.
 
-The usual causes are: queues when a resource is nearly full, thread-pool starvation (no free threads), connection pools, GC pauses, fewer cache hits, retries, and fan-out tail amplification (one request calling many, so slow cases add up).
+The usual causes are queues when a resource is nearly full, and thread-pool starvation (no free threads). Others are connection pools, GC pauses, fewer cache hits and retries. Another is fan-out tail amplification (one request calling many, so slow cases add up).
 
 **Full answer:**
 
@@ -447,7 +447,7 @@ Split the measure by region, zone, endpoint, app version and type of customer. "
 
 Most slowdowns match a change. Feature flags and slow rollouts make this easy, because you can compare groups of users.
 
-**Step 3: follow the slow requests.** In Application Insights (or any OpenTelemetry tool), take the slowest 1% of feed requests and look at their **end-to-end transactions** (the whole path). Ask: where does the time go on the **critical path** (the chain that decides the total time)?
+**Step 3: follow the slow requests.** In Application Insights (or any OpenTelemetry tool), take the slowest 1% of feed requests. Look at their **end-to-end transactions** (the whole path). Ask: where does the time go on the **critical path** (the chain that decides the total time)?
 
 A slow step in a parallel branch outside this path does not matter.
 
@@ -495,7 +495,7 @@ So a "1 in 100" problem in each backend becomes a problem for most feed requests
 Head-based sampling decides at the start of a request, before you know it will be slow. Switch to **tail-based sampling**: decide after the request ends. Keep all errors and all slow requests, and sample the rest, for example in an OpenTelemetry Collector layer. Also use **exemplars**: link each range in the delay chart to example trace IDs, so the slow range points straight to a slow trace.
 
 **Follow-up:** *The slowdown appears in only one availability zone.*
-Something in that zone is different: a noisy neighbour on shared machines, a damaged network path, a service instance that only lives there, or a cache node that restarted empty. Compare measures for each zone. Short term: move traffic out of the zone at the load balancer. Long term: find the difference and fix it.
+Something in that zone is different. It may be a noisy neighbour on shared machines, a damaged network path, or a service instance that only lives there. Or a cache node that restarted empty. Compare measures for each zone. Short term: move traffic out of the zone at the load balancer. Long term: find the difference and fix it.
 
 **Follow-up:** *Nothing changed. No deploys, no configuration. Delay still doubled.*
 Then the **outside world** changed:
@@ -616,7 +616,7 @@ flowchart TB
 
 1. **Routing layer.** One library or service decides "where does user X live?" At first the answer is always "the old database". This is the seam (the place where you can switch).
 2. **Backfill.** Copy a consistent snapshot into the new shards.
-3. **CDC.** Send every change from the old database to the shards (Azure SQL change data capture or change tracking into Event Hubs through Debezium, or a managed migration service). The old database is still the source of truth.
+3. **CDC.** Send every change from the old database to the shards. Use Azure SQL change data capture or change tracking into Event Hubs through Debezium, or a managed migration service. The old database is still the source of truth.
 4. **Shadow reads.** For some requests, read from both and compare. Log every difference. Fix until there are almost none.
 5. **Move reads**, one group of users at a time.
 6. **Move writes**, one group at a time. For each group: block writes very briefly (milliseconds to seconds), wait for CDC to catch up, change the routing table, and allow writes again. The shards are now the source of truth for that group.
@@ -678,7 +678,7 @@ Then fix the bug, check again with shadow reads, and retry. Without reverse repl
 3. Add spare capacity for peaks and for losing a zone or region.
 4. Track **unit costs** (per 1,000 DAU, per order, per video minute).
 
-For a video app, **egress bandwidth** (data sent out) usually costs far more than compute. Control costs with tags, showback (showing each team its costs), budgets, alerts for unusual spending, reservations for the steady part, autoscaling for peaks and cheaper storage levels for old data.
+For a video app, **egress bandwidth** (data sent out) usually costs far more than compute. Control costs with tags, showback (showing each team its costs), budgets and alerts for unusual spending. Also use reservations for the steady part, autoscaling for peaks and cheaper storage levels for old data.
 
 **Full answer:**
 
@@ -748,12 +748,12 @@ These matter more than saving on API servers.
 
 **Follow-up:** *The CFO says the cloud bill doubled last month. What do you do in the first week?*
 - **Day 1:** split the increase by service, team and tag. Usually 2–3 items cause it.
-- **Day 2:** compare with changes: a new feature, debug logging left on, a longer keeping period, a job that does not stop, traffic between regions from a wrongly set replica.
+- **Day 2:** compare with changes: a new feature, debug logging left on, a longer keeping period. Also a job that does not stop, or traffic between regions from a wrongly set replica.
 - **Days 3–5:** quick wins: stop the runaway job, fix the keeping period, choose correct sizes.
 - **End of week:** a written report, plus protections so it cannot happen again without notice (budgets, alerts, cost section in design review).
 
 **Follow-up:** *How do you forecast capacity for a huge Drop?*
-Use the history of similar Drops: peak users at the same time per follower of the creator, how many buy, requests per buyer. Then:
+Use the history of similar Drops. Look at peak users at the same time per follower of the creator, how many buy, and requests per buyer. Then:
 1. multiply by the creator's audience;
 2. add a safety factor;
 3. load test that number;
@@ -834,7 +834,7 @@ Reads add them all up (and cache the total). In Cosmos DB, the same idea spreads
 Fix the **key**, not the ring.
 - **Reads:** copy the hot key to several shards using suffixes, and put an in-process L1 cache in front. Then the shard sees only a small part of the load.
 - **Writes:** split them (sharded counters, buckets you only add to).
-- If one item is truly enormous, **separate** it. Move only that key range to its own shard (most systems can split one range or place a key on a chosen node), or give that node more weight.
+- If one item is truly enormous, **separate** it. Move only that key range to its own shard, or give that node more weight. Most systems can split one range or place a key on a chosen node.
 
 The other 99.99% of keys never move.
 
@@ -911,7 +911,9 @@ It depends on the cost of a duplicate.
 Even better, keep the record of processed IDs in the **same database** as the business write. Then it cannot be "down" on its own.
 
 **Follow-up:** *You cannot take back an email. How do you avoid sending the order confirmation twice?*
-Record "confirmation sent for order X" **before** you call the email provider, using an idempotency key made from the order ID (if the provider supports one). If the call fails and you do not know the result, you can retry (risk: a duplicate) or not (risk: nothing sent). For a confirmation email, a rare duplicate is acceptable, so retry. For a "your payout of ₹50,000 is on its way" message, check the status with the provider before sending again.
+Record "confirmation sent for order X" **before** you call the email provider. Use an idempotency key made from the order ID (if the provider supports one). If the call fails and you do not know the result, you can retry (risk: a duplicate) or not (risk: nothing sent).
+
+For a confirmation email, a rare duplicate is acceptable, so retry. For a "your payout of ₹50,000 is on its way" message, check the status with the provider before sending again.
 
 ### Q51. PulseStream operates in the EU, India and the US. How do you design for data residency and sovereignty?
 
@@ -1079,7 +1081,7 @@ Test how the router fails in game days.
 
 ## Part B · Full system design rounds
 
-Each round below is written as a strong candidate would run a 45-minute interview: **requirements → estimates → API → data model → architecture → deep dives → failure modes → trade-offs → Azure mapping → growth plan**. The [45-minute framework page](#sd-interview-framework) explains the timing.
+Each round below is written as a strong candidate would run a 45-minute interview. The order is: **requirements → estimates → API → data model → architecture → deep dives → failure modes → trade-offs → Azure mapping → growth plan**. The [45-minute framework page](#sd-interview-framework) explains the timing.
 
 ### Q53. Design a distributed key-value store, Dynamo-style.
 
@@ -1102,7 +1104,7 @@ Each round below is written as a strong candidate would run a 45-minute intervie
 PulseStream needs a store for session data, carts, user settings and presence (who is online). It needs simple `get(key)` and `put(key, value)`, very high traffic, and writes that always work.
 
 - **Functional** (what it does): `get`, `put`, `delete`; values up to 1 MB (most around 1 KB); optional TTL.
-- **Non-functional** (how well it does it): always accepts writes (leans AP), p99 under 10 ms inside a region, scales out, survives a zone failure, consistency chosen per request.
+- **Non-functional** (how well it does it): always accepts writes (leans AP), p99 under 10 ms inside a region, scales out. It also survives a zone failure, with consistency chosen per request.
 
 #### Capacity estimates (illustrative)
 
@@ -1235,7 +1237,7 @@ Write a **tombstone** (a delete mark with a version) instead of removing the dat
 #### Requirements
 
 - **Functional:** get and set with TTL for profiles, post details and feed pieces; remove them when data changes.
-- **Non-functional:** p99 under 2 ms inside a region; 95%+ of requests found in cache; survive loss of a server or zone; after writes, data is old for a few seconds at most.
+- **Non-functional:** p99 under 2 ms inside a region and 95%+ of requests found in cache. Survive loss of a server or zone. After writes, data is old for a few seconds at most.
 
 #### Capacity estimates (illustrative)
 
@@ -1346,7 +1348,7 @@ Strictly control **cardinality** (the number of different series). Or buy it: Az
 #### Requirements
 
 - **Functional:** take in metrics (counters, gauges, histograms) with labels; queries with totals and averages; dashboards; alert rules with notifications.
-- **Non-functional:** take in 5M points per second; queries on recent data under 1 s; keep full detail for 15 days, 1-minute data for 90 days and 1-hour data for 2 years; alerts must work even when the main system is weak.
+- **Non-functional:** take in 5M points per second; queries on recent data under 1 s. Keep full detail for 15 days, 1-minute data for 90 days and 1-hour data for 2 years. Alerts must work even when the main system is weak.
 
 #### Capacity estimates
 
@@ -1688,7 +1690,7 @@ The prefix "anu" is already cached and served from memory, so the load is fine. 
 Add a fuzzy layer. Collect common misspellings from logs in advance (searches quickly followed by a corrected search). Or, when an exact prefix gives few results, compare with a smaller set of top words that differ by only a few letters (edit distance).
 
 **Follow-up:** *How do you support Hindi typed in English letters, and also Devanagari?*
-During the build, convert both forms to one shared key (for example, "anushka" and "अनुष्का" point to the same entry). Store the display forms separately. Return suggestions in the script the user is typing.
+During the build, convert both forms to one shared key. For example, "anushka" and "अनुष्का" point to the same entry. Store the display forms separately. Return suggestions in the script the user is typing.
 
 ### Q58. Design PulseStream's payment ledger: purchases, creator payouts, refunds and fees, with double-entry accounting and reconciliation.
 
@@ -1708,7 +1710,7 @@ During the build, convert both forms to one shared key (for example, "anushka" a
 #### Requirements
 
 - **Functional:** record purchases, fees, creator earnings, payouts, refunds and chargebacks (the bank takes money back); show balances; produce statements and audit history.
-- **Non-functional:** never lose or create money; full history for audit (who, what, when, why); safe to repeat; strong consistency; changes to history can be detected; survive Drop bursts.
+- **Non-functional:** never lose or create money; full history for audit (who, what, when, why). Safe to repeat and strong consistency; changes to history can be detected; survive Drop bursts.
 
 #### Capacity estimates
 
@@ -1837,7 +1839,7 @@ In both cases the user gets a clear message. This is why checkout saves a **pend
 Record the refund as a transaction that takes money from Anushka's creator payable account. That account can go **below zero**. Her next payouts cover it (the negative balance carries forward), as the creator terms say. The ledger shows exactly what happened, in order, with no edits.
 
 **Follow-up:** *Finance says the books are wrong by ₹4,312 at the end of the month.*
-Run reconciliation in smaller and smaller parts: by day, then by account, then by transaction type, until you find the exact transactions. Entries never change and every transaction balances. So the difference must be a **missing or extra transaction** compared with an outside source, not hidden damage. This makes the search much smaller.
+Run reconciliation in smaller and smaller parts until you find the exact transactions. Go by day, then by account, then by transaction type. Entries never change and every transaction balances. So the difference must be a **missing or extra transaction** compared with an outside source, not hidden damage. This makes the search much smaller.
 
 ---
 
@@ -1909,4 +1911,6 @@ Want to learn more about the Azure side? Add [gateways](#services-gateways), [sc
 - Daniel Abadi, "Consistency Tradeoffs in Modern Distributed Database System Design" (PACELC, 2012).
 - Betsy Beyer et al., *Site Reliability Engineering* (Google): SLOs, incident management, monitoring.
 - AWS Builders' Library, "Workload isolation using shuffle-sharding".
-- Microsoft Learn: Azure Architecture Center, *Deployment Stamps pattern*; Cosmos DB *conflict resolution* and *consistency levels*; Azure SQL Database *ledger overview*; Azure Monitor *managed service for Prometheus*; Azure Front Door *health probes and routing*; Azure Well-Architected Framework *cost optimisation*; Azure Chaos Studio; Azure Load Testing.
+- Microsoft Learn: Azure Architecture Center, *Deployment Stamps pattern*; Cosmos DB *conflict resolution* and *consistency levels*.
+  Azure SQL Database *ledger overview*; Azure Monitor *managed service for Prometheus*; Azure Front Door *health probes and routing*.
+  Azure Well-Architected Framework *cost optimisation*; Azure Chaos Studio; Azure Load Testing.

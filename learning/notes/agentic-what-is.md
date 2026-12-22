@@ -85,7 +85,7 @@ The diff shows something else: **41 files changed, +3,812 lines, −2,904 lines.
 - Twelve files changed to a different quote style.
 - A change to `payments/verify-webhook.ts` to load secrets in one central place. Nobody asked the agent to touch payments.
 
-Three changes are really good, but they are hidden among all the others: a safer way to compare the CSRF token (it stops timing attacks), consistent error codes, and 300 lines of unused code removed.
+Three changes are really good, but they are hidden among all the others. The first is a safer way to compare the CSRF token (it stops timing attacks). The others are consistent error codes, and 300 lines of unused code removed.
 
 **14:31.** Chirag opens PR #412, "Refactor auth (cleaner + more secure)". He asks Nupur Ahuja to review it.
 
@@ -138,7 +138,7 @@ This is **shadow AI**: people use AI tools that the company hasn't approved, wit
 
 **11:00.** Bhavna Trivedi, the FinOps lead (she watches cloud costs), sends on a cost alert. A development subscription shows **$14,200** of Azure Marketplace charges for Claude last month. It has no cost-centre tag (a label that says which team pays). Nobody planned for it.
 
-The cost comes from Sachin Goyal, a senior developer on the Payments team. His team had Contributor rights (permission to create things) on a dev subscription. They set up a Claude model in Microsoft Foundry and built a nightly job: "for every changed file, write unit tests, run them, and try again until they pass."
+The cost comes from Sachin Goyal, a senior developer on the Payments team. His team had Contributor rights (permission to create things) on a dev subscription. They set up a Claude model in Microsoft Foundry and built a nightly job. It said: "for every changed file, write unit tests, run them, and try again until they pass."
 
 "It was great for a week," Sachin says. "Then it met a flaky integration test and kept trying again. Every night. For three weeks."
 
@@ -429,7 +429,7 @@ See what changes as you go up the levels. The person doesn't disappear. They mov
 Three rules for choosing a level:
 1. **Choose the level for each type of task, not for each person or team.** At SwiftLaunch, library updates can run at L4 next month. Payment code stays at L2 for a long time.
 2. **Earn each level with proof.** Move a task type up only when you have data: how much is accepted, how much needs rework, how many bugs got through. Not because a demo looked good.
-3. **Match the level to how easy it is to undo.** A change behind a feature flag (an on/off switch) in a test environment can go higher than a database migration or anything that moves money.
+3. **Match the level to how easy it is to undo.** Take a change behind a feature flag (an on/off switch) in a test environment. It can go higher than a database migration or anything that moves money.
 
 > **Watch out!** `bypassPermissions` is not "level 5". It means there are no levels: every tool call runs with no check. Never use it outside a throw-away sandbox with limited network. At ApexBank, turn it off completely in managed settings.
 
@@ -1509,7 +1509,7 @@ These short stories show how things fail in real work. In the first one, an agen
 
 > **Production war story: the helpful debugging session.** An engineer asked an agent why the API couldn't reach the database in a test (staging) environment. The agent did what a junior might do: it printed the environment variables to check the connection string. The output, with the key, appeared in the terminal history. The engineer pasted this "useful output" into a PR description. Secret scanning flagged it within minutes. Changing the key took an afternoon. **The lesson:** deny rules for secret files are not enough alone. Also block printing of environment variables in a hook. And turn on secret scanning with push protection in the repository.
 
-> **Production war story: the ban that moved the problem.** In 2023, several large companies publicly limited staff use of public AI chatbots, after staff pasted source code and internal material into them. A common story since then (this example mixes several cases):
+> **Production war story: the ban that moved the problem.** In 2023, several large companies publicly limited staff use of public AI chatbots. This happened after staff pasted source code and internal material into them. A common story since then goes like this (this example mixes several cases):
 >
 > - A company blocks chat sites on its network and offers nothing else.
 > - Proxy logs show less use, and the leaders say the problem is solved.

@@ -206,7 +206,7 @@ But task 87 still has to sort 243 GB with the same memory per task, and dies the
 
 ### What the review found
 
-At Friday's blameless review (find the cause, do not blame a person), you start with the clear point: "Dinesh's job was right for the data it was written for. The data grew 10 times. The platform let a 2019 setting stay until 2026. Nothing told us that one key held 38% of the rows. We fix the system." The findings:
+At Friday's blameless review (find the cause, do not blame a person), you start with the clear point. "Dinesh's job was right for the data it was written for. The data grew 10 times. The platform let a 2019 setting stay until 2026. Nothing told us that one key held 38% of the rows. We fix the system." The findings:
 
 1. **No standard settings.** Notebooks could turn off AQE, fix the number of shuffle partitions and run on any cluster. Nobody reviewed Spark settings.
 2. **Skew could not be seen.** Nobody measured how keys were spread. So a slowly growing hot key was not noticed for years.
@@ -278,7 +278,7 @@ The last row shows a second problem, one nobody noticed. With 100 shuffle partit
 
 **Edge cases and exceptions:**
 
-- **The driver can be the slow point without OOM.** Planning a query over 2.1 million files, or managing 200,000 tiny tasks, keeps the driver busy while executors wait. If executors are idle and the driver's CPU is at full load, look at the number of files and tasks.
+- **The driver can be the slow point without OOM.** It may be planning a query over 2.1 million files, or managing 200,000 tiny tasks. That keeps the driver busy while executors wait. Executors may be idle while the driver's CPU is at full load. Then look at the number of files and tasks.
 - **A lost executor loses its shuffle files.** When an executor dies, earlier stages may need to run again to remake its shuffle files. So one OOM can cost more than one task.
 
 ### Jobs, stages and tasks
@@ -615,7 +615,7 @@ stateDiagram-v2
 
 AQE's limits are as important as its features:
 
-- **Skew handling works on joins.** It does not split a skewed partition that feeds a **window function** (`row_number() over (partition by store_id ...)`), an aggregate that cannot be computed in parts such as `collect_list`, or a `repartition` on the hot key.
+- **Skew handling works on joins.** It does not split a skewed partition that feeds a **window function** (`row_number() over (partition by store_id ...)`). It also does not split one for an aggregate that cannot be computed in parts, such as `collect_list`. Nor for a `repartition` on the hot key.
 - **It cannot split one key below one row group** (a block of rows inside a file). If one key is truly huge, how the data is laid out limits the split.
 - **It only acts at shuffle boundaries.** A broadcast that is too big is planned before AQE ever sees a size.
 - **It only works if it is on.** Task 87 showed this.
@@ -704,7 +704,7 @@ Assume each worker gives its executor a heap of about 48 GB (illustrative. Datab
 
 A 3.9 GB partition goes into a 1.8 GB space, so every task spills. This is exactly what Thursday's numbers showed. With 128 MB per partition, the same 1.8 GB holds it many times over.
 
-> **Limit check:** spill is a speed problem, not a correctness problem. The answer is still right, only slow. OOM is different. It happens when something cannot be split (one key's rows in a sort-merge, a huge list, the build side of a hash table), and no amount of spilling helps.
+> **Limit check:** spill is a speed problem, not a correctness problem. The answer is still right, only slow. OOM is different. It happens when something cannot be split, and no amount of spilling helps. Examples are one key's rows in a sort-merge, a huge list, or the build side of a hash table.
 
 **Edge cases and exceptions:**
 
@@ -831,7 +831,7 @@ The four killers also cost money:
 - spill turns CPU time into disk time;
 - a retried OOM pays for the same failure again.
 
-Swati's month-5 bill ([Chapter 6](#de-warehouse-showdown)) starts here. General Azure ways to cut cost, such as Spot VMs (cheap machines that can be taken back) for job clusters that can be stopped, are in [The levers: commitments, licences, Spot and scale-to-zero](#az-cost/h-the-levers-commitments-licences-spot-and-scale-to-zero).
+Swati's month-5 bill ([Chapter 6](#de-warehouse-showdown)) starts here. There are general Azure ways to cut cost, such as Spot VMs for job clusters that can be stopped. Spot VMs are cheap machines that can be taken back. See [The levers: commitments, licences, Spot and scale-to-zero](#az-cost/h-the-levers-commitments-licences-spot-and-scale-to-zero).
 
 ### Anti-patterns OmniRetail retired
 
@@ -1133,7 +1133,7 @@ spark.conf.set("spark.sql.adaptive.coalescePartitions.initialPartitionNum", "400
 
 Check the plan after a run. The SQL tab should show `AQEShuffleRead` with more than zero **skewed partitions** split. If it shows none, then the partition was not over both limits, the step is not a join, or AQE is off.
 
-**Fix C: salt the hot key.** Use this when the other side is too big to broadcast and AQE cannot help (a skewed window or total, or a key so hot that AQE's pieces are still too big).
+**Fix C: salt the hot key.** Use this when the other side is too big to broadcast and AQE cannot help. Examples are a skewed window or total, or a key so hot that AQE's pieces are still too big.
 
 You split the hot key on purpose. Add a **salt** column (a small extra number) to the big side, for hot keys only. Then copy the matching rows on the small side once for each salt value.
 
@@ -1317,7 +1317,7 @@ Worker counts and VM sizes above are illustrative. On serverless, you do not cho
 
 **Finding it.** `DESCRIBE DETAIL` shows `numFiles` and `sizeInBytes`. A healthy table has files from a few hundred megabytes to a gigabyte. `omni.bronze.orders_raw` had about 2.1 million files of a few megabytes each.
 
-The reason: it was split by `store_id` and `order_date` and got many small writes. In the Spark UI, three signs show this: the "number of files read" and "metadata time" on the scan step, and a long wait before the first task starts.
+The reason is that it was split by `store_id` and `order_date` and got many small writes. In the Spark UI, three signs show this. They are the "number of files read" and "metadata time" on the scan step. The third is a long wait before the first task starts.
 
 Databricks' advice on partitioning is very direct:
 
@@ -1372,7 +1372,7 @@ Sometimes you control the writer directly, for example a Structured Streaming jo
 
 Do not call `coalesce(1)` on every micro-batch (small group of new data). That turns a parallel write into a one-task write.
 
-> 🔗 **Deep dive:** how the Delta transaction log records these files, why `VACUUM` deletes the ones that `OPTIMIZE` replaced, and how liquid clustering lays out data are all in [Chapter 5](#de-delta-streaming).
+> 🔗 **Deep dive:** [Chapter 5](#de-delta-streaming) explains how the Delta transaction log records these files. It also explains why `VACUUM` deletes the ones that `OPTIMIZE` replaced, and how liquid clustering lays out data.
 
 ### 5. Reading from Azure SQL without one giant task
 
@@ -1454,7 +1454,7 @@ The cluster policy is where the platform's standard settings live. It fixes `spa
 ### Production checklist
 
 - [ ] AQE is on and a notebook cannot turn it off (cluster policy or serverless).
-- [ ] You have read the plan of every big join: broadcast where one side is small after removing columns, with a size check on any `broadcast()` hint.
+- [ ] You have read the plan of every big join. Use broadcast where one side is small after removing columns. Check the size for any `broadcast()` hint.
 - [ ] You have measured how join and window keys are spread, and a hot key check runs every week.
 - [ ] Windows are split by business keys with many values, never by a skewed column.
 - [ ] The number of shuffle partitions is set from measured shuffle bytes (100 to 200 MB per task), with AQE coalescing.
@@ -1489,7 +1489,7 @@ I would confirm it in the Spark UI. The stage summary shows the largest shuffle 
 
 - **Fix one:** avoid the shuffle. Broadcast the small side, after removing columns so it is under the limit, with a size check on the hint.
 - **Fix two:** if both sides are big, make sure AQE is on, so it splits partitions over 5 times the median and 256 MB.
-- **Or salt the hot key:** add a repeatable salt to the hot key rows on the big side, copy those keys' rows on the other side once per salt value, and join on key plus salt.
+- **Or salt the hot key.** Add a repeatable salt to the hot key rows on the big side. Copy those keys' rows on the other side once per salt value. Then join on key plus salt.
 
 I would also check that the job had not turned off AQE or fixed the number of shuffle partitions. I would not "fix" it with bigger workers.
 
@@ -1504,7 +1504,7 @@ So for scan stages, the number of tasks comes from how the input files are split
 **Q3. Explain Catalyst, Tungsten, Photon and AQE in one answer.**
 
 - **Catalyst** is the optimiser. It checks the query against the catalog. It applies fixed rewrite rules, such as predicate pushdown and column pruning. Then it uses statistics to choose a physical plan, including the join methods.
-- **Tungsten** is the part that makes that plan fast on the JVM: a compact binary row format, memory managed by Spark, and whole-stage code generation that joins steps into tight loops.
+- **Tungsten** is the part that makes that plan fast on the JVM. It has a compact binary row format and memory managed by Spark. It also has whole-stage code generation that joins steps into tight loops.
 - **Photon** is Databricks' vectorised C++ engine. It runs the plan steps it supports instead of the JVM, and hands back things like UDFs. It is always on for serverless and SQL warehouses.
 - **AQE** improves the plan while the job runs, at each shuffle boundary, using real partition sizes. It joins small partitions, splits skewed join partitions, and changes to a broadcast join when a side turns out small.
 
@@ -1582,7 +1582,7 @@ When you have decided that `NULL` is the correct answer for that value, and you 
 
 1. **The driver plans, executors work.** Anything you `collect`, `toPandas` or broadcast goes through the driver's memory.
 2. **Actions create jobs, shuffles create stages, partitions create tasks.** Read the Spark UI in that order: job, stage, summary numbers, plan.
-3. **Skew comes from the shuffle keeping its promise.** Broadcast the small side, let AQE split skewed joins, salt hot keys in a repeatable way, and change keys for windows and totals that cannot be combined in parts.
+3. **Skew comes from the shuffle keeping its promise.** Broadcast the small side and let AQE split skewed joins. Salt hot keys in a repeatable way. Change keys for windows and totals that cannot be combined in parts.
 4. **Spill is simple maths.** Set shuffle partitions from measured bytes (100 to 200 MB per task) and let AQE join small ones. Remove columns and filter before you shuffle.
 5. **Find who ran out of memory.** Executor OOM is usually skew. Driver OOM is usually something you pulled to the driver.
 6. **Small files are first a writing problem.** Use optimised writes, auto compaction, liquid clustering and predictive optimisation. No partitioning under 1 TB. ZORDER is the old method.

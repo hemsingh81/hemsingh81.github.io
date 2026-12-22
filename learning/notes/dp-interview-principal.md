@@ -54,7 +54,7 @@ flowchart TB
   F --> G["7 · How we'd know<br/>metrics, fitness functions, revisit triggers"]
 ```
 
-The **boundary sentence** is the habit that makes principal answers different: end every pattern choice with *"…and it stops working when ___."* For example: *"Choreography for the reactions after the order, and it stops working when a second team needs to know whether the whole flow finished."*
+The **boundary sentence** is the habit that makes principal answers different. End every pattern choice with *"…and it stops working when ___."* For example: *"Choreography for the reactions after the order. It stops working when a second team needs to know whether the whole flow finished."*
 
 > **Aha!** Interviewers at this level rarely ask "what is a saga?". They ask "your saga is stuck for three days; what now?". Every follow-up on this page is like that, so practise answering out loud.
 
@@ -144,7 +144,7 @@ People can move because the options are familiar, not because there is only one.
 
 **Interviewer follow-up:** *You must cut operational complexity by 30% in two quarters. What goes first?*
 
-**Answer:** Patterns used outside their limit, because removing them costs little and gives the most back: read models on simple CRUD screens, event sourcing on the catalogue admin, double retry layers, and services that are always deployed together.
+**Answer:** Start with patterns used outside their limit. Removing them costs little and gives the most back. Examples are read models on simple CRUD screens, event sourcing on the catalogue admin, and double retry layers. Another is services that are always deployed together.
 
 I would rank them by complexity points removed per week of work. I would measure on-call alerts and lead time before and after, and keep each removal behind a flag until it is proven.
 
@@ -369,7 +369,7 @@ sequenceDiagram
 
 The fallback is rate-limited, so a projection outage cannot flood the write model. The estimator of the change feed processor gives the delay for each partition. If the delay is over its limit, the portal shows a banner and does not silently show old data.
 
-> 🔗 **Deep dive:** Session tokens and causal consistency are already explained in detail in [System Design · Ch 7 · CAP, PACELC and consistency models — Session tokens across stateless servers](#sd-consistency/h-session-tokens-across-stateless-servers).
+> 🔗 **Deep dive:** To learn about session tokens and causal consistency in detail, see [System Design · Ch 7 · CAP, PACELC and consistency models — Session tokens across stateless servers](#sd-consistency/h-session-tokens-across-stateless-servers).
 
 **What great candidates add:**
 - "Consistency is a user experience decision": the product team approves the table.
@@ -527,7 +527,7 @@ Every switch has a condition to meet, signed by Himani: the difference is below 
 
 The dotted line is **legacy mimic**: while finance keeps LedgerPro as the official records, the new service writes results *back* through the ACL, so old reports keep working.
 
-> 🔗 **Deep dive:** Tests that record old behaviour (characterisation tests) are already explained in detail in [Agentic SDLC · Ch 13 · Agents on legacy codebases — Step 2: characterisation tests before any change](#agentic-legacy/h-step-2-characterisation-tests-before-any-change). Strangler basics are in [Services · Senior Q22](#services-interview-senior/h-q22-walk-me-through-executing-a-strangler-fig-migration).
+> 🔗 **Deep dive:** Characterisation tests are tests that record old behaviour. To learn about them in detail, see [Agentic SDLC · Ch 13 · Agents on legacy codebases — Step 2: characterisation tests before any change](#agentic-legacy/h-step-2-characterisation-tests-before-any-change). For strangler basics, see [Services · Senior Q22](#services-interview-senior/h-q22-walk-me-through-executing-a-strangler-fig-migration).
 
 **What great candidates add:**
 - **Transitional architecture**: code built to be thrown away, with a budget and a date like any other work.
@@ -574,7 +574,7 @@ Each client team owns its own BFF. Business logic belongs to none of these layer
 
 **Full answer:**
 
-The mess in year 2 had two causes: a central team that handled every route change by ticket, and a "mobile BFF" owned by a backend team that served every client. The fix is ownership, written down:
+The mess in year 2 had two causes. A central team handled every route change by ticket. A "mobile BFF" owned by a backend team served every client. The fix is ownership, written down:
 
 | Asset | Owner | Changes through |
 |---|---|---|
@@ -698,7 +698,7 @@ One checked limit shapes the plan: on Container Apps, Azure upgrades the managed
 
 **Interviewer follow-up:** *When would you move from Container Apps to AKS with a mesh?*
 
-**Answer:** When you need things that Container Apps does not give you: detailed traffic rules between many services, setups with several clusters, or special mesh features that your security team requires. Also only when you have a platform team large enough to run it. Without that team, the mesh becomes the outage.
+**Answer:** Use it when you need things that Container Apps does not give you. Examples are detailed traffic rules between many services, setups with several clusters, or special mesh features your security team requires. Also use it only when your platform team is large enough to run it. Without that team, the mesh becomes the outage.
 
 **Go deeper:** [Chapter 8](#dp-sidecar-ambassador) · [Messaging · Principal Q51](#messaging-interview-principal/h-q51-when-would-putting-dapr-in-front-of-your-broker-be-a-mistake) · [Services · Ch 7 · Do you need a service mesh?](#services-gateways/h-do-you-need-a-service-mesh)
 
@@ -777,7 +777,7 @@ The order matters: total timeout outermost, then retry, then breaker, then the t
 | Booking queue consumer | Delivery count 5, rescheduled with backoff, then dead-letter | The broker owns the slow outer loop |
 | Fleet | Retry budget: retries ≤ 10% of ShipWise calls per minute | Stops a slow period becoming an outage |
 
-> 🔗 **Deep dive:** Retry budgets are already explained in detail in [Messaging · Ch 8 · Poison messages, DLQs and sagas — Retry budgets: the multiplication nobody does](#messaging-failures/h-retry-budgets-the-multiplication-nobody-does), and the basics in [System Design · Ch 8 · Rate limiting and fault tolerance — Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets).
+> 🔗 **Deep dive:** To learn about retry budgets in detail, see [Messaging · Ch 8 · Poison messages, DLQs and sagas — Retry budgets: the multiplication nobody does](#messaging-failures/h-retry-budgets-the-multiplication-nobody-does). For the basics, see [System Design · Ch 8 · Rate limiting and fault tolerance — Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets).
 
 **What great candidates add:**
 - **Passing the deadline on**: each step gets "time left", not a fixed timeout.
@@ -850,7 +850,7 @@ The claim check has four rules at NexusCommerce:
 3. **Identity inside, not SAS**: consumers read with managed identities limited to the container. The SAS was only for the supplier's upload: write-only, 15 minutes.
 4. **Untrusted bytes stay in quarantine**: a separate storage account, and nothing reads them before the scan result.
 
-> 🔗 **Deep dive:** Direct uploads to blob storage are already explained in detail in [System Design · Ch 10 · Blobs, search and data pipelines — Part A: big files belong in blob storage, not in your API](#sd-data-pipelines/h-part-a-big-files-belong-in-blob-storage-not-in-your-api).
+> 🔗 **Deep dive:** To learn about direct uploads to blob storage in detail, see [System Design · Ch 10 · Blobs, search and data pipelines — Part A: big files belong in blob storage, not in your API](#sd-data-pipelines/h-part-a-big-files-belong-in-blob-storage-not-in-your-api).
 
 **What great candidates add:**
 - Blob index tags plus lifecycle rules to delete orphan files (files nothing points to) automatically.
@@ -915,7 +915,7 @@ flowchart TB
 
 Routing uses a small **stamp directory** (which buyer has which home stamp). It is cached at the edge, and the home stamp is also carried as a token claim. Stamps are created from one versioned Bicep template and deployed in waves: one test stamp (canary) first, then the rest.
 
-> 🔗 **Deep dive:** Choosing how data is shaped across regions is already explained in detail in [System Design · Ch 11 · Multi-region and disaster recovery — Choosing a multi-region data shape](#sd-multi-region/h-choosing-a-multi-region-data-shape).
+> 🔗 **Deep dive:** How do you choose the shape of data across regions? For a detailed answer, see [System Design · Ch 11 · Multi-region and disaster recovery — Choosing a multi-region data shape](#sd-multi-region/h-choosing-a-multi-region-data-shape).
 
 **What great candidates add:**
 - **Static stability**: stamps keep working if the global layer fails.
@@ -983,7 +983,7 @@ Rate limits use the tenant claim in the token as the key, never the IP address, 
 
 Cosmos DB uses hierarchical keys so one tenant's writes spread across physical partitions. For throughput per type of work, look at the throughput control options of the SDK (check the current docs).
 
-> 🔗 **Deep dive:** Patterns for many tenants are already explained in detail in [Services · Principal Q52](#services-interview-principal/h-q52-swiftbite-wants-to-offer-a-white-label-ordering-platform-to-restaurant-chains-which-multi-tenancy-pattern-would-you-choose), and hot keys in [System Design · Ch 4 · Hot-key fixes](#sd-replication-sharding/h-hot-key-fixes).
+> 🔗 **Deep dive:** To learn about patterns for many tenants in detail, see [Services · Principal Q52](#services-interview-principal/h-q52-swiftbite-wants-to-offer-a-white-label-ordering-platform-to-restaurant-chains-which-multi-tenancy-pattern-would-you-choose). For hot keys, see [System Design · Ch 4 · Hot-key fixes](#sd-replication-sharding/h-hot-key-fixes).
 
 **What great candidates add:**
 - A **promotion calendar** with key customers, so capacity is added before known busy times.
@@ -1052,9 +1052,9 @@ flowchart TB
   ID -.->|"tokens"| EUS
 ```
 
-Enforce it, do not only write it down: Azure Policy with allowed locations for each subscription, a data flow map kept as code next to the infrastructure, and a test that fails the pipeline if an EU resource gets a copy outside the EU.
+Enforce it. Do not only write it down. Use Azure Policy with allowed locations for each subscription. Keep a data flow map as code next to the infrastructure. Add a test that fails the pipeline if an EU resource gets a copy outside the EU.
 
-> 🔗 **Deep dive:** Residency and sovereignty are already explained in detail in [System Design · Ch 11 · Multi-region and disaster recovery — Data residency and sovereignty](#sd-multi-region/h-data-residency-and-sovereignty) and [System Design · Tier 3 Q51](#sd-interview-tier3/h-q51-pulsestream-operates-in-the-eu-india-and-the-us-how-do-you-design-for-data-residency-and-sovereignty).
+> 🔗 **Deep dive:** To learn about residency and sovereignty in detail, see [System Design · Ch 11 · Multi-region and disaster recovery — Data residency and sovereignty](#sd-multi-region/h-data-residency-and-sovereignty). Also see [System Design · Tier 3 Q51](#sd-interview-tier3/h-q51-pulsestream-operates-in-the-eu-india-and-the-us-how-do-you-design-for-data-residency-and-sovereignty).
 
 **What great candidates add:**
 - The hidden copies: traces with order data, cache dumps, support exports, AI prompts.
@@ -1068,7 +1068,7 @@ Enforce it, do not only write it down: Azure Policy with allowed locations for e
 
 **Interviewer follow-up:** *How do you give the EU stamp disaster recovery without leaving the EU?*
 
-**Answer:** Pair it with a second region in the same world area, and check that every service copies its data only inside it: storage redundancy options, Cosmos DB regions, Service Bus geo-recovery and backups. The default region pairs are not always what residency needs, so choose them on purpose and test the failover.
+**Answer:** Pair it with a second region in the same world area. Check that every service copies its data only inside that area. Look at storage redundancy options, Cosmos DB regions, Service Bus geo-recovery and backups. The default region pairs do not always meet residency needs. So choose them on purpose and test the failover.
 
 **Interviewer follow-up:** *The global fraud model wants EU order data to improve its accuracy.*
 
@@ -1123,7 +1123,7 @@ stateDiagram-v2
 
 App Configuration supports replicas and snapshots. Check the current docs for the details. NexusCommerce uses a replica in each world area. It also builds a snapshot of required keys into each release, so a new replica can start even if the store cannot be reached.
 
-> 🔗 **Deep dive:** Feature flag basics are already explained in detail in [Services · Ch 9 · Zero-downtime deployments — Strategy 5: Feature flags, the remote control for your code](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code).
+> 🔗 **Deep dive:** To learn feature flag basics in detail, see [Services · Ch 9 · Zero-downtime deployments — Strategy 5: Feature flags, the remote control for your code](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code).
 
 **What great candidates add:**
 - Kill switches are **tested** on practice days. A kill switch that was never tested is only a hope.
@@ -1188,7 +1188,7 @@ flowchart LR
 
 Federated identity means that buyers' staff sign in with their company account and receive tokens issued by NexusCommerce, so services trust one issuer. Uploads go through quarantine before anything reads them.
 
-> 🔗 **Deep dive:** Zero trust and managed identities are already explained in detail in [Services · Ch 10 · Security, secrets and governance — Zero trust in three principles](#services-security/h-zero-trust-in-three-principles) and [Services · Principal Q53](#services-interview-principal/h-q53-design-zero-trust-security-for-swiftbite-s-100-services).
+> 🔗 **Deep dive:** To learn about zero trust and managed identities in detail, see [Services · Ch 10 · Security, secrets and governance — Zero trust in three principles](#services-security/h-zero-trust-in-three-principles). Also see [Services · Principal Q53](#services-interview-principal/h-q53-design-zero-trust-security-for-swiftbite-s-100-services).
 
 **What great candidates add:**
 - A threat model for each layer, and **bypass tests** in CI: try every backend URL directly and expect it to fail.
@@ -1315,7 +1315,7 @@ The plan, one group at a time:
 
 Keep them apart when they really need different scaling, legal zones, technology or protection from each other's failures.
 
-Merge with the strangler fig in reverse: build the combined service, send traffic to it, move the data under one owner, keep outside contracts the same, and only then delete the old services.
+Merge with the strangler fig in reverse. First build the combined service and send traffic to it. Move the data under one owner, and keep outside contracts the same. Only then delete the old services.
 
 **Full answer:**
 
@@ -1361,7 +1361,7 @@ This is a known move, not a failure. Segment's engineers wrote in public in 2018
 
 **Interviewer follow-up:** *Merging would put two teams on one deployable. Is that a problem?*
 
-**Answer:** It can be. Either move ownership so one team owns the merged service, or keep the modules owned separately, with code owners for each folder, a shared release schedule and strong tests. If the two teams cannot agree how often to release, that is proof the services should not merge.
+**Answer:** It can be. One option is to move ownership so one team owns the merged service. Another is to keep the modules owned separately. Then use code owners for each folder, a shared release schedule and strong tests. Maybe the two teams cannot agree how often to release. That is proof the services should not merge.
 
 **Interviewer follow-up:** *One service uses Azure SQL Database, the other Cosmos DB. Do you migrate one store?*
 
@@ -1369,7 +1369,7 @@ This is a known move, not a failure. Segment's engineers wrote in public in 2018
 
 **Interviewer follow-up:** *Two years from now, how do you stop the merged service becoming a big ball of mud?*
 
-**Answer:** Keep the module boundaries as fitness functions in CI, publish each module's internal API, review module dependencies in the ARB's check every three months, and keep the option to take a module out when its runtime needs become really different.
+**Answer:** Keep the module boundaries as fitness functions in CI. Publish each module's internal API. Review module dependencies in the ARB's check every three months. Keep the option to take a module out when its runtime needs become really different.
 
 **Go deeper:** [Chapter 2](#dp-modular-monolith-ddd) · [Services · Ch 2 · The middle path: the modular monolith](#services-breaking-monolith/h-the-middle-path-the-modular-monolith) · [System Design · Tier 3 Q52](#sd-interview-tier3/h-q52-when-would-you-say-no-to-microservices-for-a-new-pulsestream-product-and-when-would-you-use-a-cell-based-architecture)
 
@@ -1381,7 +1381,7 @@ This is a known move, not a failure. Segment's engineers wrote in public in 2018
 
 > **The idea:** A review should start from the problem, not from the patterns. Each pattern must show why it is needed. A smaller design that meets the same goals is better.
 
-The situation: the Fulfilment team proposes *"An event-sourced, CQRS, choreographed fulfilment flow across nine new services, with multi-region writes so APAC buyers get fast updates."* You have 45 minutes.
+The situation: the Fulfilment team makes a proposal. It is *"An event-sourced, CQRS, choreographed fulfilment flow across nine new services, with multi-region writes so APAC buyers get fast updates."* You have 45 minutes.
 
 **Short answer:** Start with the problem. Say the problem again in numbers. Test each pattern against its trigger (reason to use it) and limit.
 
@@ -1391,7 +1391,7 @@ Be firm about the design and generous to the people.
 
 **Full answer:**
 
-**Minutes 0–10: the problem.** You ask what hurts today. The answers: status updates on fulfilment reach APAC buyers 20 minutes late; support cannot see where a shipment is stuck; ShipWise and the warehouse system both need the same order details.
+**Minutes 0–10: the problem.** You ask what hurts today. These are the answers. Status updates on fulfilment reach APAC buyers 20 minutes late. Support cannot see where a shipment is stuck. ShipWise and the warehouse system both need the same order details.
 
 Those are the real requirements: fresh data for APAC, a view from start to end, and reliable hand-overs.
 

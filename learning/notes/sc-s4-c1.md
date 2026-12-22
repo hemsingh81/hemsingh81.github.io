@@ -499,7 +499,7 @@ The every-minute check job is like a smoke alarm. It warns you, but it does not 
 
 ### Phase B · The permanent fix
 
-Hari asked for two weeks and a whiteboard. At the top, Sahana wrote the question she had been asking herself since 11:24: **"Who decides the order?"** Under it the team listed the MVP's answers: the thread scheduler, PostgreSQL's lock manager, two VM clocks and an ORM (a library that maps code objects to database rows).
+Hari asked for two weeks and a whiteboard. At the top, Sahana wrote the question she had been asking herself since 11:24: **"Who decides the order?"** Under it the team listed the MVP's answers. They were the thread scheduler, PostgreSQL's lock manager, two VM clocks and an ORM (a library that maps code objects to database rows).
 
 Four things were deciding, and nobody had chosen any of them.
 
@@ -601,7 +601,9 @@ Repeated rows hit `ON CONFLICT DO NOTHING` and are ignored. Matching no longer h
 >
 > **Reasoning and trade-offs:**
 > - **Matching was not what made the eight threads slow.** The 35 ms was spent on trips to the database and waiting for locks. Comparing prices and reducing quantities takes only microseconds.
-> - **One thread that does no I/O (disk or network work) on its main path is fast.** LMAX (a London trading company) described its single thread for business logic handling about 6 million orders a second in a 2011 test. That is an old figure, not a promise. The point is how large it is. In Tvara's own test run, one match took 40 µs at p99. That is about 25,000 orders a second per thread, even for the slowest cases.
+> - **One thread that does no I/O (disk or network work) on its main path is fast.** LMAX is a London trading company. It described its single thread for business logic handling about 6 million orders a second in a 2011 test. That is an old figure, not a promise. The point is how large it is.
+
+> In Tvara's own test run, one match took 40 µs at p99. That is about 25,000 orders a second per thread, even for the slowest cases.
 > - **To grow, split the books into shards. Never share one book.** Four shards today, more CPU cores later. Each book still has exactly one writer.
 > - **The cost:** one very busy stock can fill up its shard. A stuck thread stops every stock on it. Both problems come back later this season.
 > - **When the other choice is better:** when each request needs heavy work that does not depend on other requests, such as pricing a thousand separate quotes. Matching against one shared book is not like that.
@@ -1039,7 +1041,7 @@ The loss depends on where the price goes after the bug. That is why venues halt 
 
 ## What next?
 
-- **Next:** [Chapter 2 · The Slow Reader](#sc-s4-c2). Dhara starts sending prices, the TV adverts start, repeated price requests overload the API, and the new WebSocket gateway (a server that pushes live updates) meets one customer who reads very slowly.
+- **Next:** [Chapter 2 · The Slow Reader](#sc-s4-c2). Dhara starts sending prices, the TV adverts start, and repeated price requests overload the API. The new WebSocket gateway (a server that pushes live updates) meets one customer who reads very slowly.
 - **Deep dive:**
   - [Determinism: why one thread beats many](#fin-matching-engine/h-determinism-why-one-thread-beats-many)
   - [Replay: proving the day was fair](#fin-matching-engine/h-4-replay-proving-the-day-was-fair)

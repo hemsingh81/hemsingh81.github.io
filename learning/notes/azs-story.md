@@ -161,7 +161,7 @@ You draw HorizonCloud's estate as you understand it after four days. Then you wr
 > 2. **Every production service has a standard.** Before production, the team writes down tier, network, identity, scaling, backup and cost. It uses the same six-point blueprint every time.
 > 3. **Private by default, identities not keys, an owner and a budget on everything.** No anonymous access. No secrets that people can read. No resource without a tag (label) that says who owns it.
 
-Rasika adds a fourth line in the corner: **and a retirement date column.** Several of Mangesh's choices were reasonable defaults two years ago and are on a retirement list today.
+Rasika adds a fourth line in the corner: **and a retirement date column.** Several of Mangesh's choices were reasonable defaults two years ago. Today they are on a retirement list.
 
 Pushpa asks only one question. "I promised investors three products by month 6. Does this slow us down?"
 
@@ -441,7 +441,7 @@ sequenceDiagram
   Note over API,PW: No secrets anywhere. Every hop uses a managed identity.
 ```
 
-Every arrow on that diagram is a decision that this track makes once: the edge, the compute plan, the database tier, the message broker, the way out to the internet and the identity.
+This track makes each decision for every arrow on that diagram once. They are the edge, the compute plan, the database tier and the message broker. They are also the way out to the internet and the identity.
 
 ### Mangesh's experience, as he'd score it
 
@@ -849,7 +849,7 @@ This track has one main rule: **wide coverage here, deep detail there.** Sometim
 2. It repeats the deep idea in one or two sentences. It does not teach it again.
 3. It ends the service section with a note that links to the exact detailed section, like this:
 
-> 🔗 **Deep dive:** How SNAT ports run out, and why NAT Gateway fixes it, is explained in [Azure Infrastructure Ch 3 · Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access).
+> 🔗 **Deep dive:** How do SNAT ports run out, and why does NAT Gateway fix it? Read [Azure Infrastructure Ch 3 · Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access).
 
 This table shows which tracks support which chapters:
 

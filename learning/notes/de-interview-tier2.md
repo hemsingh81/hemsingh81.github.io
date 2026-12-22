@@ -19,7 +19,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is part 2 of the Data Engineering and Data Platforms interview bank: **Q17–Q38**. Tier 1 asked "do you know how a pipeline loads data correctly?" Tier 2 asks a harder question: **can you run a data platform at large scale, and fix it when it is slow, costly or wrong?** These questions show the difference between senior engineers who have read a Spark UI at 3 a.m. and those who have only read about Spark.
+This is part 2 of the Data Engineering and Data Platforms interview bank: **Q17–Q38**. Tier 1 asked "do you know how a pipeline loads data correctly?" Tier 2 asks a harder question: **can you run a data platform at large scale, and fix it when it is slow, costly or wrong?** Some senior engineers have read a Spark UI at 3 a.m. Others have only read about Spark. These questions show the difference.
 
 The questions cover:
 
@@ -29,7 +29,7 @@ The questions cover:
 - governance: Unity Catalog, ABAC and lineage now that Purview data governance is retiring;
 - warehouses and transformation: Snowflake micro-partitions and Snowpipe, warehouse size, Fabric capacity, and dbt incremental models.
 
-> **Aha!** In Tier 2, every good answer names **evidence** and **a lever** (the thing you change). Evidence is what you saw: the Spark UI task summary, the query profile, the capacity numbers, `DESCRIBE HISTORY`. The lever is the exact setting or rewrite that changes it. "Spark is slow, so we added nodes" scores little. "The stage's largest task read 243 GB of shuffle while the middle task read 3.9 GB, so it was skew on one key, and we salted that key" scores well.
+> **Aha!** In Tier 2, every good answer names **evidence** and **a lever** (the thing you change). Evidence is what you saw: the Spark UI task summary, the query profile, the capacity numbers, `DESCRIBE HISTORY`. The lever is the exact setting or rewrite that changes it. "Spark is slow, so we added nodes" scores little. Here is an answer that scores well. "The stage's largest task read 243 GB of shuffle while the middle task read 3.9 GB. So it was skew on one key, and we salted that key."
 
 ## How to use this tier
 
@@ -96,7 +96,7 @@ Keep the [cheat sheet](#de-cheatsheet) open, especially the four Spark killers a
 
 > **The idea:** When many pipelines differ only in names, put the names in a table. One pipeline reads the table and does the work for each row.
 
-**Short answer:** Replace 500 copies of the same logic with **one pipeline with parameters, driven by a control table**. `etl.ingestion_control` has one row per source table: source name and object, load pattern (`full`, `watermark`, `change_tracking`, `cdc` or `logical_replication`), key and watermark columns, target table, integration runtime, batch group, priority, owner and an `enabled` flag. A main pipeline then:
+**Short answer:** Replace 500 copies of the same logic with **one pipeline with parameters, driven by a control table**. `etl.ingestion_control` has one row per source table. It holds the source name and object, and the load pattern (`full`, `watermark`, `change_tracking`, `cdc` or `logical_replication`). It holds key and watermark columns, target table and integration runtime. It also holds batch group, priority, owner and an `enabled` flag. A main pipeline then:
 
 1. **looks up** the rows,
 2. uses a **ForEach** to run them in parallel, with a limit,
@@ -187,7 +187,7 @@ When a source truly needs special logic, it gets its own pipeline and an `enable
 **Answer:**
 
 1. They open a pull request with one `INSERT` into `etl.ingestion_control` (owner, load pattern, key and watermark columns, batch group) and, if needed, a data contract file.
-2. CI checks the row against rules: a watermark column for watermark loads, key columns for any load that is not full, and a target table name that follows the naming standard.
+2. CI checks the row against rules. Watermark loads need a watermark column. Any load that is not full needs key columns. The target table name must follow the naming standard.
 3. CI does a test copy of the first 1,000 rows in the test environment.
 4. After approval, the release runs the migration in production.
 
@@ -268,7 +268,7 @@ If many failed for one reason, I fix that first, then re-run in small groups at 
 **Answer:** Yes. The options, easiest for him first:
 
 - If bronze already has the raw history, rebuild silver and gold only in the lake.
-- If not, take a one-time copy from a readable secondary, or restore the database to a point in time on a separate server, and backfill from that copy.
+- If not, use a one-time copy and backfill from it. Take it from a readable secondary, or restore the database to a point in time on a separate server.
 - For the on-premises ERP, restore a database backup to a staging server for the same purpose.
 
 The rule: history comes from a copy, live changes come from CDC, and production only serves the CDC reader.
@@ -362,7 +362,7 @@ AQE can join small partitions afterwards, but it cannot split large ones (except
 
 This is the question as it is asked in interviews for staff-level data engineers, word for word:
 
-> *"Your Databricks job processes 5TB of daily orders from Azure SQL into Delta Lake, and 99 out of 100 Spark tasks finish in 2 minutes while 1 single task hangs for 45 minutes and crashes with OutOfMemory. Diagnose the exact root cause and walk through two ways to fix it in PySpark."*
+> *"Your Databricks job processes 5TB of daily orders from Azure SQL into Delta Lake. Then 99 out of 100 Spark tasks finish in 2 minutes. But 1 single task hangs for 45 minutes and crashes with OutOfMemory. Diagnose the exact root cause and walk through two ways to fix it in PySpark."*
 
 **Short answer:** The exact root cause is **data skew on a shuffle key** (one key has far more rows than others). Hash partitioning sends **every row with the same key to the same partition**. At OmniRetail, one key, **`ONL-001`** (the virtual store that records every **online** order, the "mega-store"), has about 38% of order lines.
 
@@ -578,7 +578,7 @@ In this job, `dim_store` has only about 600 rows. But its store map shapes and o
 
 If you select only the columns the job uses (about 6 MB), the simplest version is to **broadcast it for everyone**: `lines.join(F.broadcast(stores), "store_id")`. With no shuffle on `store_id`, there is nothing to skew. The clear hint shows the decision, and keeps it working when statistics are missing or wrong after a long chain of steps.
 
-The split-and-union form matters when the other side is **too big to broadcast as a whole**, such as a stock snapshot per store with millions of rows, but the rows for the hot keys are small enough.
+The split-and-union form matters when the other side is **too big to broadcast as a whole**. An example is a stock snapshot per store with millions of rows. But the rows for the hot keys are small enough.
 
 For the window, Fix 2 goes with the same "finer key plus offsets" rewrite. Or you run the hot store's running total as a separate job over its own partitions.
 
@@ -606,7 +606,7 @@ The stage went from failing after 45 minutes to about 6 minutes. The job now fin
 
 **Answer:** From the data, not by habit. Divide the hot key's size by the partition size you want. `ONL-001` had about 243 GB of shuffle data.
 
-At about 128 MB per task, that means about 2,000 salt groups, which is too many to copy the small side cheaply. So in practice you combine steps: select only the needed columns first (often 5x to 10x smaller), filter early, pick a modest number of groups, and accept bigger tasks.
+At about 128 MB per task, that means about 2,000 salt groups. That is too many to copy the small side cheaply. So in practice you combine steps. Select only the needed columns first (often 5x to 10x smaller) and filter early. Pick a modest number of groups, and accept bigger tasks.
 
 OmniRetail chose 32, about 8 GB per task. Its high-memory executors handle that without OOM once spill is under control. Then check the new task spread in the Spark UI and adjust.
 
@@ -687,7 +687,7 @@ df.explain(mode="formatted")   # look for "AdaptiveSparkPlan isFinalPlan=true",
 
 **Interviewer follow-up:** *A job got slower after an upgrade, and the plan now shows a broadcast join where it used to show a sort-merge join. What happened, and what do you do?*
 
-**Answer:** AQE saw a small side during the run and changed to a broadcast. That usually helps. But if the "small" side is close to the limit, sending it to every executor can cost more than the shuffle it saved, or strain driver and executor memory.
+**Answer:** AQE saw a small side during the run and changed to a broadcast. That usually helps. But the "small" side may be close to the limit. Then sending it to every executor can cost more than the shuffle it saved. It can also strain driver and executor memory.
 
 I would compare the stage times of both plans. Then I would lower the AQE broadcast limit, add a `MERGE` or `SHUFFLE_HASH` join hint on that join, or fix wrong statistics. I would not turn AQE off everywhere because of one join.
 
@@ -822,7 +822,7 @@ spark.conf.set("spark.sql.execution.arrow.maxRecordsPerBatch", "5000")
 
 **Interviewer follow-up:** *The driver OOMs during a simple join between a 2 TB fact and a 3 GB table. Why?*
 
-**Answer:** Something made Spark broadcast the 3 GB side: a `broadcast()` hint, a raised `autoBroadcastJoinThreshold`, or AQE seeing a small size after a filter that was wrong because statistics were old. To broadcast, the driver collects the table and builds the copy, so a few gigabytes can use up its memory.
+**Answer:** Something made Spark broadcast the 3 GB side. It could be a `broadcast()` hint or a raised `autoBroadcastJoinThreshold`. Or statistics were old, so AQE saw a wrong small size after a filter. To broadcast, the driver collects the table and builds the copy. So a few gigabytes can use up its memory.
 
 Remove the hint or lower the limit for that query, and update the table statistics. If the join must be fast, filter the 3 GB side first or cluster both tables on the join key.
 
@@ -963,7 +963,7 @@ joined.explain()                                          # expect BroadcastHash
 
 **Answer:** Whether the broadcast side is really small, and how long it takes to *calculate*, not only to send. Often the small side is the result of a costly query that takes minutes. The time limit (`spark.sql.broadcastTimeout`, 300 seconds by default) ends while the driver waits.
 
-Fixes: save the small side into a table first, so the broadcast is only a read; make it smaller with filters; or, if it is not really small, remove the hint and let Spark use a shuffle join.
+There are three fixes. Save the small side into a table first, so the broadcast is only a read. Or make it smaller with filters. Or, if it is not really small, remove the hint and let Spark use a shuffle join.
 
 **Interviewer follow-up:** *Would you broadcast `silver.dim_customer`, with 40 million rows?*
 
@@ -1061,7 +1061,7 @@ Rewrite it with built-in functions on the raw column (`order_ts >= '2026-12-01' 
 
 **Interviewer follow-up:** *What is whole-stage code generation, in one sentence, and when does it switch off?*
 
-**Answer:** It joins a chain of steps in one stage (scan, filter, select, part total) into one generated Java function that processes rows in a fast loop without extra calls between steps. It is turned off for steps that do not support codegen, for very wide tables or generated methods that are too big for internal limits, and for parts of plans that call Python UDFs.
+**Answer:** It joins a chain of steps in one stage (scan, filter, select, part total) into one generated Java function. That function processes rows in a fast loop without extra calls between steps. It is turned off for steps that do not support codegen. It is also off for very wide tables or generated methods that are too big for internal limits. And it is off for parts of plans that call Python UDFs.
 
 The plan marks codegen stages with a star and a stage number.
 
@@ -1307,7 +1307,7 @@ With 7 days of retention, the files are gone after about a week. With 30 days, t
 
 **Interviewer follow-up:** *Can you recover the auditor's quarter-end view after VACUUM has run?*
 
-**Answer:** Not from that table. You can rebuild it from an earlier source that still has history: bronze raw data with load times, CDC history, or the source system's own backups or temporal (history) tables.
+**Answer:** Not from that table. You can rebuild it from an earlier source that still has history. Examples are bronze raw data with load times, CDC history, or the source system's own backups or temporal (history) tables.
 
 Then compare it with finance's records. This is slow and needs approval. That is exactly why audit history should be a table you design, not a side effect of time travel.
 
@@ -1324,7 +1324,7 @@ With several streams, the shared watermark uses the **minimum** by default. For 
 
 **Full answer:**
 
-The comparison: a post office counting letters by postmark date. It cannot close Monday's count at midnight, because Monday's letters keep arriving on Tuesday. So it says: "We wait 30 minutes after the latest postmark we have seen, then close the count for anything before that." A Monday letter that arrives on Thursday is either added silently or put aside. You cannot rely on which.
+The comparison is a post office counting letters by postmark date. It cannot close Monday's count at midnight, because Monday's letters keep arriving on Tuesday. So it sets a rule. "We wait 30 minutes after the latest postmark we have seen, then close the count for anything before that." A Monday letter that arrives on Thursday is either added silently or put aside. You cannot rely on which.
 
 **OmniRetail's month-4 problem:** shop tills send sales events through Azure Event Hubs to the "store pulse" dashboard, which shows sales per store per 15 minutes. One Saturday, 14 shops in the north of England lost their network for three hours.
 
@@ -1382,7 +1382,7 @@ It also added an hourly job that calculates the last 48 hours of windows again f
 
 **What great candidates add:**
 - Watermarks only matter for operations that **keep state**: window totals, stream-to-stream joins, de-duplication and custom state. A simple filter-and-write stream does not need one.
-- **Event Hubs can deliver an event more than once.** So remove duplicates by event ID within the watermark (`dropDuplicatesWithinWatermark`, DBR 13.3 LTS and later), rather than keeping every ID for ever.
+- **Event Hubs can deliver an event more than once.** So remove duplicates by event ID within the watermark (`dropDuplicatesWithinWatermark`, DBR 13.3 LTS and later). Do not keep every ID for ever.
 - With **multiple streams**, the default rule (`min`) means the slowest stream holds the watermark back. `max` gives results sooner but drops data from the slow stream.
 
 **Red flags:**
@@ -1577,7 +1577,7 @@ This processes all input from the source again, so the source must still have it
 
 - one naming system (`catalog.schema.object`) across workspaces,
 - access control with `GRANT`,
-- **ABAC** (access rules based on tags) with governed tags, row filters and column masks (GA 2026-04-28, with a breaking change: policies on views now run as the **session user**),
+- **ABAC** (access rules based on tags) with governed tags, row filters and column masks (GA 2026-04-28). It has a breaking change: policies on views now run as the **session user**,
 - **managed tables** with predictive optimization,
 - storage access through **storage credentials** backed by managed identities,
 - automatic **column-level lineage**,
@@ -1832,7 +1832,7 @@ Most failures are permissions or event filters, not Snowpipe.
 
 **Short answer:** Choose size for **how hard the queries are**. Add more clusters for **many users at once**. And **stop paying when idle**.
 
-- A bigger Snowflake warehouse (each size roughly doubles compute and credit rate; check the docs) helps big joins and queries that **spill to remote storage** (run out of memory and use slow storage). **Multi-cluster** warehouses handle queues.
+- A bigger Snowflake warehouse helps big joins and queries that **spill to remote storage** (run out of memory and use slow storage). Each size roughly doubles compute and credit rate (check the docs). **Multi-cluster** warehouses handle queues.
 - Databricks SQL warehouses (always Photon) have a size and a minimum and maximum **cluster count**. **Serverless** is recommended.
 - To control cost, use **short auto-suspend**, **statement timeouts**, **budgets or resource monitors**, **separate tagged warehouses per type of work**, and **query tuning first**. A query that skips data on a Small warehouse beats a full scan on an XL.
 
@@ -1885,7 +1885,7 @@ ALTER WAREHOUSE BI_WH SET RESOURCE_MONITOR = bi_monthly;
 > 🔗 **Deep dive:** [Chapter 6](#de-warehouse-showdown) tells the $60K story in full, and the cost "why" is in [Azure cost optimisation architecture](#az-cost) and [FinOps and cloud economics](#ea-finops).
 
 **What great candidates add:**
-- **Bigger can be cheaper.** If an XL finishes a heavy job in a quarter of the time a Medium takes, it costs about the same and is free sooner. Measure cost per query, not size.
+- **Bigger can be cheaper.** Say an XL finishes a heavy job in a quarter of the time a Medium takes. Then it costs about the same and is free sooner. Measure cost per query, not size.
 - **Spill to remote storage** in Snowflake's profile is the usual sign that a query needs a larger size (or a better query). A queue is the sign that it needs more clusters.
 
 **Red flags:**
@@ -1903,7 +1903,7 @@ Or keep a minimum running only during the morning, on a schedule. Also check tha
 
 **Answer:** Use automatic limits, not emails asking people to be careful. Limit who can create warehouses. Use policies that set a maximum size and a maximum auto-stop.
 
-Require cost tags. Send an alert for any warehouse that runs longer than N hours with no queries, using the billing and query history system tables (or Snowflake's resource monitors and account usage views). Then make the right way easy: a self-service request that creates a correctly set up warehouse in minutes.
+Require cost tags. Send an alert for any warehouse that runs longer than N hours with no queries. Use the billing and query history system tables, or Snowflake's resource monitors and account usage views. Then make the right way easy. Offer a self-service request that creates a correctly set up warehouse in minutes.
 
 ---
 
@@ -1994,7 +1994,7 @@ And while paused, nothing runs: no refreshes, no pipelines, and mirroring copyin
 - set a **`unique_key`** for upserts (update or insert),
 - choose an **`incremental_strategy`** that your adapter supports (`append`, `merge`, `delete+insert`, `insert_overwrite`, `microbatch`).
 
-`on_schema_change` handles new columns, and `--full-refresh` rebuilds everything. The usual bugs are **late data** missed by a strict `>` filter, **duplicate keys** in the batch, **schema drift** (columns changing over time), and logic changes that affect only new rows.
+`on_schema_change` handles new columns, and `--full-refresh` rebuilds everything. These are the usual bugs. A strict `>` filter misses **late data**. The batch has **duplicate keys**. There is **schema drift** (columns changing over time). Or logic changes affect only new rows.
 
 **Full answer:**
 
@@ -2107,11 +2107,11 @@ They cannot share a Python environment, and the licence matters to the buying te
 
 ## Where to go next
 
-- [Tier 1](#de-interview-tier1): ETL vs ELT, batch vs streaming, medallion, idempotency, MERGE, SCD, star schemas, watermark loads, CDC basics, ADF components, integration runtimes, triggers, Parquet vs Delta, partitioning and data quality.
+- [Tier 1](#de-interview-tier1) covers ETL vs ELT, batch vs streaming, medallion, idempotency and MERGE. It covers SCD, star schemas, watermark loads, CDC basics and ADF components. It also covers integration runtimes, triggers, Parquet vs Delta, partitioning and data quality.
 - [Tier 3](#de-interview-tier3): CDC at scale, platform trade-offs, vector sync and data FinOps.
 - [The OmniRetail Data story](#de-story) and the [cheat sheet](#de-cheatsheet).
 - Chapters: [ELT and medallion](#de-elt-medallion), [connecting operational databases](#de-oltp-ingestion), [ADF and orchestration](#de-adf-orchestration), [Spark internals](#de-spark-internals), [Delta and streaming](#de-delta-streaming), [warehouses](#de-warehouse-showdown), [vector pipelines](#de-vector-pipelines), [quality, governance and FinOps](#de-quality-governance).
-- Related tracks: [System Design: data pipelines](#sd-data-pipelines), [Messaging: Kafka and Event Hubs](#messaging-kafka), [Messaging: delivery and idempotency](#messaging-delivery), [Databases: execution plans](#db-execution-plans), [Enterprise Architecture: data and AI governance](#ea-data-ai), [Enterprise Architecture: FinOps](#ea-finops), [Azure: cost optimisation](#az-cost), [Security: managed identities](#sec-managed-identity).
+- Related tracks: [System Design: data pipelines](#sd-data-pipelines). [Messaging: Kafka and Event Hubs](#messaging-kafka). [Messaging: delivery and idempotency](#messaging-delivery). [Databases: execution plans](#db-execution-plans). [Enterprise Architecture: data and AI governance](#ea-data-ai). [Enterprise Architecture: FinOps](#ea-finops). [Azure: cost optimisation](#az-cost). [Security: managed identities](#sec-managed-identity).
 
 ## Summary
 

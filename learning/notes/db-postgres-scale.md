@@ -21,7 +21,7 @@ After reading this page, you'll be able to:
 
 This section introduces the three limits and their fixes.
 
-In [Chapter 5](#db-postgres-mvcc) you learned that every PostgreSQL connection is a whole operating-system process. This chapter is about what happens when the rest of your system forgets that. It also covers two other limits that a growing PostgreSQL database reaches: queries that the default index type cannot help, and tables too big to manage as one piece.
+In [Chapter 5](#db-postgres-mvcc) you learned that every PostgreSQL connection is a whole operating-system process. This chapter is about what happens when the rest of your system forgets that. It also covers two other limits that a growing PostgreSQL database reaches. One is queries that the default index type cannot help. The other is tables too big to manage as one piece.
 
 1. **Connections are limited. They are not free.** Application pods (running copies of a service) are added automatically, and each has its own pool of connections. Together they can open far more connections than the server allows. The server answers `FATAL: sorry, too many clients already`. The fix is a **server-side pooler** (a connection sharer next to the database).
    - Azure Database for PostgreSQL flexible server has **PgBouncer built in**, on **port 6432**.
@@ -35,7 +35,7 @@ In [Chapter 5](#db-postgres-mvcc) you learned that every PostgreSQL connection i
 
    PostgreSQL 18 added **skip scan** to B-tree. So an index on several columns can help even when the query does not filter on its first column.
 3. **`EXPLAIN (ANALYZE, BUFFERS)` is how you prove it.** Read it from the inside out, compare estimated rows with actual rows, and count buffers (pages read), not milliseconds. From PostgreSQL 18, `EXPLAIN ANALYZE` includes buffer counts by default.
-4. **Partition the data that you delete as it gets old.** Declarative partitioning (splitting a table into parts) by time turns a billion-row `DELETE` into a `DROP TABLE` that takes milliseconds. **Partition pruning** means queries touch only the parts they need.
+4. **Partition the data that you delete as it gets old.** Declarative partitioning means splitting a table into parts. With partitions by time, a billion-row `DELETE` becomes a `DROP TABLE` that takes milliseconds. **Partition pruning** means queries touch only the parts they need.
 5. **Scale reads first, then scale out.** Read replicas (read-only copies) take reports and read traffic off the primary. When one server cannot take the writes, **elastic clusters** (managed Citus on flexible server) shard (split) tables across several servers. That is a big step with real costs, so it comes last.
 
 > 🔗 **Deep dive:** the System Design track covers replication and sharding in general, including [Azure Database for PostgreSQL](#sd-replication-sharding/h-azure-database-for-postgresql) and [choosing a shard key](#sd-replication-sharding/h-choosing-a-shard-key). The Services track explains why automatic scaling of compute must have limits that protect the database, in [Autoscale every compute tier with limits that protect the database](#services-scale/h-1-autoscale-every-compute-tier-with-limits-that-protect-the-database). This chapter looks at the same problems from inside PostgreSQL.
@@ -130,7 +130,7 @@ pie title The 1000 connection slots at 19.10
 
 Of the 146 active connections, 91 are running the same statement. It is a new feature, released the week before by the risk team. It is an internal search.
 
-Fraud analysts use it to find ledger entries by details stored in the `metadata` JSONB column, such as which acquiring bank processed the payment and which risk checks it triggered.
+Fraud analysts use it to find ledger entries by details stored in the `metadata` JSONB column. Examples are which acquiring bank processed the payment and which risk checks it triggered.
 
 ```sql
 SELECT entry_id, merchant_id, amount, created_at
@@ -393,7 +393,7 @@ Nobody wrote a bug in step 3. The setting was left behind in step 1, and the poo
 
 - **`SET LOCAL` needs a real transaction.** Outside `BEGIN` it only gives a warning and changes nothing. So a driver in autocommit mode loses the setting without telling you.
 - **Write the schema name in shared code.** `ledger.entries`, not `entries`, makes a wrong `search_path` harmless.
-- **Npgsql's reset does not reach the right server process.** `DISCARD ALL` on close resets the backend Npgsql last used, which the pooler may already have given to someone else. So use `No Reset On Close=true`, and keep no session state at all.
+- **Npgsql's reset does not reach the right server process.** `DISCARD ALL` on close resets the backend Npgsql last used. The pooler may already have given that backend to someone else. So use `No Reset On Close=true`, and keep no session state at all.
 
 > **Mini-challenge:** a settlement job on port 6432 runs `SELECT pg_advisory_lock(42)` so that only one pod settles at a time. It does its work in several transactions, then calls `pg_advisory_unlock(42)`. What goes wrong?
 >
@@ -409,7 +409,7 @@ Nobody wrote a bug in step 3. The setting was left behind in step 1, and the poo
 
 ### Sizing the pool
 
-**In plain English:** sizing a pool means three separate choices: how many clients may connect, how many real connections each pool may use, and how long a client may wait for one.
+**In plain English:** sizing a pool means three separate choices. You choose how many clients may connect and how many real connections each pool may use. You also choose how long a client may wait for one.
 
 **The everyday comparison:** a bank branch. The doors let in up to 5,000 customers (`max_client_conn`). 40 counter staff serve current accounts (`default_pool_size`). Anyone who has waited 10 seconds is told to come back later (`query_wait_timeout`).
 
@@ -492,7 +492,7 @@ This is the default, and still the right answer for most columns.
 - Since version 11, PostgreSQL B-trees can have `INCLUDE` columns for covering indexes.
 - Since version 13, **deduplication** stores repeated keys once. So indexes on columns with few different values are much smaller.
 
-The classic rule for a B-tree on several columns is "leftmost first". An index on `(merchant_id, created_at)` helps `WHERE merchant_id = 40017 AND created_at > ...`, but not `WHERE created_at > ...` alone. **PostgreSQL 18 relaxes that with skip scan.** If the first column has **few different values**, the planner can treat the index as one small index for each of those values, and search each in turn.
+The classic rule for a B-tree on several columns is "leftmost first". An index on `(merchant_id, created_at)` helps `WHERE merchant_id = 40017 AND created_at > ...`. It does not help `WHERE created_at > ...` alone. **PostgreSQL 18 relaxes that with skip scan.** The first column may have **few different values**. Then the planner can treat the index as one small index for each of those values, and search each in turn.
 
 ```mermaid
 flowchart LR
@@ -515,7 +515,7 @@ On `merchant_id`, with 90,000 different merchants, it would be 90,000 searches, 
 
 #### GIN: the index at the back of the book
 
-A **GIN** (generalised inverted index) stores, for every **key** found inside a value, a sorted list of the rows that contain it. What counts as a "key" depends on the operator class (the set of operations the index supports): items of an array, words of a text document, or keys and values inside a JSONB document.
+A **GIN** (generalised inverted index) stores a sorted list of rows for every **key** found inside a value. The list shows the rows that contain that key. What counts as a "key" depends on the operator class (the set of operations the index supports). It can be items of an array, words of a text document, or keys and values inside a JSONB document.
 
 ```mermaid
 flowchart LR
@@ -563,7 +563,7 @@ GIN also powers **full-text search** (`tsvector @@ tsquery`). With the `pg_trgm`
 
 #### GiST: overlap, containment and nearness
 
-A **GiST** (generalised search tree) is a balanced tree. Each inner node holds a **summary of the area** of everything below it, such as a box, a range or a signature. It answers "does this overlap, contain, or sit near that?" PostgreSQL uses it to index shapes, PostGIS maps, range types, and nearest-neighbour searches (`ORDER BY location <-> point LIMIT 10`).
+A **GiST** (generalised search tree) is a balanced tree. Each inner node holds a **summary of the area** of everything below it, such as a box, a range or a signature. It answers "does this overlap, contain, or sit near that?" PostgreSQL uses it to index shapes, PostGIS maps and range types. It also uses it for nearest-neighbour searches (`ORDER BY location <-> point LIMIT 10`).
 
 Its most useful feature for a payments system is the **exclusion constraint**: a rule that no two rows may overlap. ShopScale's payout schedule for merchants must never have two payout periods that overlap for one merchant:
 
@@ -707,7 +707,7 @@ quadrantChart
 **Edge cases and exceptions:**
 
 - **Two single-column indexes can work together.** PostgreSQL can combine two indexes with `BitmapAnd`, so you do not always need an index on both columns. It is slower than a good combined index, but it may save an index on a table with many writes.
-- **An index on `metadata` only helps operators on `metadata` itself.** A condition on `metadata->'risk'->'flags'` is an expression, so a GIN index on the whole column cannot help it. Write it as a "contains" check on the column.
+- **An index on `metadata` only helps operators on `metadata` itself.** A condition on `metadata->'risk'->'flags'` is an expression. So a GIN index on the whole column cannot help it. Write it as a "contains" check on the column.
 - **A concurrent build waits for old transactions.** `CREATE INDEX CONCURRENTLY` waits for every transaction that might not see the new index. So one idle-in-transaction session can stop it for hours. Check `pg_stat_activity` first.
 
 > **Mini-challenge:** the original search used `metadata->'risk'->'flags' ? '3ds_challenge'`. Kamala builds a GIN `jsonb_path_ops` index on `metadata`. Does that condition use it?
@@ -781,7 +781,7 @@ How to read it, step by step, from the inside out:
 5. **`Buffers: shared hit=40211 read=7824006`.** About 7.8 million pages were **read** from outside shared buffers. That is about 60 GB: the whole table. With `track_io_timing` on, `I/O Timings` shows that 31.9 of the 48 seconds were spent waiting for those reads. Buffers on a parent step **include** those of its child steps.
 6. **`Planning Time` vs `Execution Time`.** Planning was very short here. On tables with many partitions, watch planning time. That is where too many partitions show up.
 
-After the fix (the query rewritten to use `@>` for the risk flags, an expression index on the acquirer and the time column, and a GIN `jsonb_path_ops` index on `metadata`):
+The fix had three parts. The query was rewritten to use `@>` for the risk flags. An expression index was added on the acquirer and the time column. A GIN `jsonb_path_ops` index was added on `metadata`. After the fix:
 
 ```text
 Limit  (actual time=2.811..13.904 rows=50 loops=1)
@@ -1051,7 +1051,7 @@ Illustrative. A merchant updates their payout bank account in the portal:
 | 10:00:00.150 | Replica, 500 ms behind | The page reloads from the replica and shows the *old* account |
 | 10:00:05 | Primary | The worried merchant edits it again and raises a support ticket |
 
-The fix is routing. For a few seconds after a write, that merchant's reads go to the primary (or, on PostgreSQL 19, the replica waits for the write's LSN, its position in the log). Dashboards that accept a minute of delay never need this.
+The fix is routing. For a few seconds after a write, that merchant's reads go to the primary. On PostgreSQL 19, the replica can instead wait for the write's LSN, its position in the log. Dashboards that accept a minute of delay never need this.
 
 > **Check the limits:** a replica takes over reads, not writes. Every write still goes to the primary, and the replica must apply all of it. If the primary is limited by writes, adding replicas changes nothing.
 
@@ -1225,9 +1225,9 @@ Here you see the same problem in SQL Server, PostgreSQL and Cosmos DB side by si
 How to read it:
 
 - **Each engine runs out of something different.** SQL Server and Azure SQL run out of worker threads and log throughput (how fast the log can be written). PostgreSQL runs out of connection places first. Cosmos DB runs out of RU/s on a busy partition ([Chapter 7](#db-cosmos-partitioning)). A good architect knows which limit comes next for each engine in use.
-- **PostgreSQL's many index types are its great strength.** SQL Server is stronger at analytics on one engine, thanks to columnstore. PostgreSQL's GIN, GiST and BRIN answer document, range and time-series questions that SQL Server handles with workarounds. **Gangadhar Shenoy**'s favourite comparison: a BRIN index on a month of 170 million rows is much smaller than a megabyte, while the same B-tree, in either engine, is gigabytes. It only works because the data arrives in order.
+- **PostgreSQL's many index types are its great strength.** SQL Server is stronger at analytics on one engine, thanks to columnstore. PostgreSQL's GIN, GiST and BRIN answer document, range and time-series questions. SQL Server handles these with workarounds. **Gangadhar Shenoy** has a favourite comparison. A BRIN index on a month of 170 million rows is much smaller than a megabyte. The same B-tree, in either engine, is gigabytes. It only works because the data arrives in order.
 - **Partitioning means the same thing everywhere, with different tools.** SQL Server's sliding window uses `ALTER TABLE ... SWITCH` to move a partition out just by changing records. PostgreSQL uses `DETACH` and `DROP`. Cosmos DB partitions everything for you, by a key you cannot easily change. That is why [Chapter 7](#db-cosmos-partitioning) is about choosing it well.
-- **Cosmos DB has no pooling problem**, but it needs the same care in another form: create the client once per application (a singleton, only one copy), never per request.
+- **Cosmos DB has no pooling problem**, but it needs the same care in another form. Create the client once per application (a singleton, only one copy), never per request.
 
 > **Mini-challenge:** a team that is used to "open a connection per request" creates a new `CosmosClient` for each request in the cart service. What happens at campaign scale?
 >
@@ -1422,7 +1422,7 @@ CALL events.maintain_page_view_partitions();
 
 The procedure uses a plain `DETACH`, because `DETACH ... CONCURRENTLY` cannot run inside a procedure's transaction block. For the very largest partitions, run the concurrent form from a script instead.
 
-Run the procedure every day with the `pg_cron` extension (add it to the allowed list and check the docs for which database it must run in on flexible server). Alert if next month's partition does not exist by the 20th.
+Run the procedure every day with the `pg_cron` extension. Add it to the allowed list. Check the docs for which database it must run in on flexible server. Alert if next month's partition does not exist by the 20th.
 
 The `pg_partman` extension does the same job with more options, if it is on your server's list of supported extensions.
 
@@ -1518,7 +1518,7 @@ Change it to `@>`, or add an expression B-tree on `(metadata->>'acquirer')` if t
 
 **Q4. How would you handle a 2-billion-row events table that's queried by recent time and deleted after 13 months?**
 
-1. Range-partition it by month on the event time, with a BRIN index on the time column in each partition, because data is only added and is stored in order.
+1. Range-partition it by month on the event time. Put a BRIN index on the time column in each partition, because data is only added and is stored in order.
 2. Queries about recent time then prune to one or two partitions.
 3. Removing old data becomes `DETACH PARTITION CONCURRENTLY` and `DROP TABLE`, instead of a huge `DELETE` that bloats everything.
 4. To move it while live, attach the existing table as one old partition, using a validated check constraint so no scan is needed. Send new rows to monthly partitions and let the old partition expire.
@@ -1526,7 +1526,7 @@ Change it to `@>`, or add an expression B-tree on `(metadata->>'acquirer')` if t
 
 **Q5. When would you choose BRIN over B-tree?**
 
-When the table is very large, the column follows the order rows were inserted (check that `pg_stats.correlation` is close to 1), and queries ask for ranges, such as time windows on an events table that only gets new rows.
+Use it when the table is very large and the column follows the order rows were inserted. Check that `pg_stats.correlation` is close to 1. Queries should also ask for ranges, such as time windows on an events table that only gets new rows.
 
 BRIN is tiny and almost free to maintain. But it is lossy (not exact), so every match is checked again, and it is useless on columns whose values are spread all over the table. For single-row lookups or random columns, use B-tree.
 

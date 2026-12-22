@@ -203,7 +203,7 @@ In the layered version, the business layer *depends on* the data layer, so datab
 | **Extra setup** | Lowest | Medium | Highest. Easy to overdo. |
 | **Good fit** | CRUD screens, small apps | Apps with real rules and several outside systems | The same, when the team wants clear rings |
 
-> **Aha!** Hexagonal and clean are close relatives, not enemies. In a real .NET solution they usually look the same: a `Domain` project, an `Application` project with ports and use cases, an `Infrastructure` project with adapters, and a thin `Api` project.
+> **Aha!** Hexagonal and clean are close relatives, not enemies. In a real .NET solution they usually look the same. You have a `Domain` project and an `Application` project with ports and use cases. You also have an `Infrastructure` project with adapters, and a thin `Api` project.
 
 > **Boundary check:** for a catalogue admin screen that is 95% CRUD, layered is fine. Hexagonal is worth it where the rules are rich (pricing, credit) or the outside systems change often (PayRail, LedgerPro).
 
@@ -578,7 +578,7 @@ public sealed class Order : AggregateRoot
 }
 ```
 
-Vaughn Vernon's rules keep aggregates healthy: make them **small**, refer to other aggregates **by ID**, change **one aggregate per transaction**, and use **optimistic concurrency** (a row version or ETag, to detect that someone else changed it).
+Vaughn Vernon's rules keep aggregates healthy. Make them **small**. Refer to other aggregates **by ID**. Change **one aggregate per transaction**. Use **optimistic concurrency** (a row version or ETag, to detect that someone else changed it).
 
 Now the interesting case. "An order must not go over the buyer's available credit" covers both `Order` *and* `CreditAccount`. It is **not** an order invariant. It is enforced by reserving credit as a checkout step, while the order waits in a "pending credit" state.
 
@@ -614,7 +614,9 @@ Now the interesting case. "An order must not go over the buyer's available credi
 
 Entities keep their identity when they change (order `ORD-1042` is the same order after you add a line). Value objects do not: change the amount and it is a *different* value.
 
-NexusCommerce's early code passed `decimal price` and `string` codes everywhere. This caused three real bugs: a supplier price in EUR was added to a GBP total, a quantity of 7 was accepted for a pack size of 6, and a 3-letter LedgerPro customer code was passed where a buyer GUID was expected.
+NexusCommerce's early code passed `decimal price` and `string` codes everywhere. This caused three real bugs:
+
+A supplier price in EUR was added to a GBP total. A quantity of 7 was accepted for a pack size of 6. A 3-letter LedgerPro customer code was passed where a buyer GUID was expected.
 
 Value objects catch these when the object is created or when the code is compiled:
 
@@ -711,7 +713,7 @@ public sealed record OrderConfirmedV1(Guid OrderId, Guid BuyerId, decimal Total,
 
 You do not need a library to send domain events. A small dispatcher that finds handlers in DI is enough. (MediatR moved to a commercial licence in 2025, so check the licence terms if your team uses it.)
 
-> 🔗 **Deep dive:** Why the integration event goes through an outbox is explained in detail in [Messaging · Ch 3 · The dual-write trap and the outbox — The insight: make it one write](#messaging-outbox/h-the-insight-make-it-one-write).
+> 🔗 **Deep dive:** Why does the integration event go through an outbox? For a detailed answer, see [Messaging · Ch 3 · The dual-write trap and the outbox — The insight: make it one write](#messaging-outbox/h-the-insight-make-it-one-write).
 
 **What great candidates add:**
 - Commands and events are different: `ReserveStock` can be refused, but `StockReserved` has already happened.
@@ -850,7 +852,7 @@ There are two styles of coordination. **Choreography**: services react to each o
 
 > **Watch out!** A saga gives up the **I** (isolation) in ACID: other requests can see the half-done state. That is why orders stay in a visible "Pending" state.
 
-> 🔗 **Deep dive:** Saga basics are already explained in detail in [Services · Ch 5 · Idempotency, retries and sagas — The Saga pattern](#services-resilience/h-the-saga-pattern) and [Messaging · Ch 8 · Poison messages, DLQs and sagas — Choreography vs orchestration](#messaging-failures/h-choreography-vs-orchestration). Pivot transactions and ways to handle missing isolation are in [Chapter 3](#dp-saga).
+> 🔗 **Deep dive:** To learn saga basics in detail, see [Services · Ch 5 · Idempotency, retries and sagas — The Saga pattern](#services-resilience/h-the-saga-pattern). Also see [Messaging · Ch 8 · Poison messages, DLQs and sagas — Choreography vs orchestration](#messaging-failures/h-choreography-vs-orchestration). For pivot transactions and ways to handle missing isolation, see [Chapter 3](#dp-saga).
 
 **What great candidates add:**
 - The order of steps matters: easy-to-undo steps first, and the hard-to-undo step (taking payment) as late as possible.
@@ -935,13 +937,13 @@ The [senior bank](#dp-interview-senior) goes deep into this.
 
 > **The idea:** Instead of saving only the latest value, you save every change. You can then rebuild the current state and also see the past.
 
-**Short answer:** **Event sourcing** stores the state of an object as a **list of events that you only add to** (`CreditLimitRaised`, `CreditHeld`, `CreditReleased`) and does not overwrite the current state. The current state is rebuilt by replaying the events.
+**Short answer:** **Event sourcing** stores the state of an object as a **list of events that you only add to** (`CreditLimitRaised`, `CreditHeld`, `CreditReleased`). It does not overwrite the current state. You rebuild the current state by replaying the events.
 
 You get a perfect audit record and "what was true on 14 March?". The cost is harder querying, versioning and tooling.
 
 **Full answer:**
 
-After an auditor's visit, Himani asked: "Show me every change to Trisha's chain's credit limit in two years, who made it and why." The `CreditAccounts` table had one `CreditLimit` column that was overwritten on every change. The history was lost.
+After an auditor's visit, Himani asked about Trisha's chain's credit limit: "Show me every change in two years, who made it and why." The `CreditAccounts` table had one `CreditLimit` column. Every change overwrote it. The history was lost.
 
 With event sourcing, the stream of events *is* the record:
 
@@ -984,7 +986,7 @@ public sealed class CreditAccount
 
 To handle a command: load and replay the stream, check the rules, then add new events with an **expected version**, so another writer cannot slip in between. Projections (read copies) listen to the new events and update read models (this is where CQRS comes in).
 
-On Azure, common stores are Cosmos DB (partitioned by stream ID, with the change feed driving projections), Marten on PostgreSQL, or EventStoreDB, now branded KurrentDB (check the current name and licence).
+On Azure, there are common stores. One is Cosmos DB, partitioned by stream ID, with the change feed driving projections. Others are Marten on PostgreSQL, or EventStoreDB, now branded KurrentDB (check the current name and licence).
 
 > **Watch out!** Someone suggested "event-source everything", including catalogue admin screens. Nobody has ever asked what a product description said last Tuesday. Event sourcing is for areas where **history is the business**: credit, payments, ledgers (account books).
 
@@ -1053,11 +1055,11 @@ services.AddHttpClient<ShipWiseClient>(c => c.BaseAddress = new Uri(config["Ship
     .AddStandardResilienceHandler(); // rate limiter, total timeout, retry, circuit breaker, attempt timeout
 ```
 
-The other half of the fix was a **fallback** (a plan B): when the breaker is open, checkout says "delivery date confirmed by email" and the order still goes through.
+The other half of the fix was a **fallback** (a plan B). When the breaker is open, checkout says "delivery date confirmed by email". The order still goes through.
 
 > **Aha!** Retries handle *short-lived* failures. Ten minutes of downtime is not short-lived. That is the breaker's job.
 
-> 🔗 **Deep dive:** Backoff and jitter are already explained in detail in [System Design · Ch 8 · Rate limiting and fault tolerance — Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets), and breakers in [Services · Ch 5 · Idempotency, retries and sagas — Circuit breakers: the fuse box](#services-resilience/h-circuit-breakers-the-fuse-box). The order of the pipeline and tuning are in [Chapter 9](#dp-resilience).
+> 🔗 **Deep dive:** To learn about backoff and jitter in detail, see [System Design · Ch 8 · Rate limiting and fault tolerance — Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets). For breakers, see [Services · Ch 5 · Idempotency, retries and sagas — Circuit breakers: the fuse box](#services-resilience/h-circuit-breakers-the-fuse-box). For the order of the pipeline and tuning, see [Chapter 9](#dp-resilience).
 
 **What great candidates add:**
 - Retry only **short-lived** errors (408, 429, 5xx, connection failures). Retry only operations that are **safe to repeat**, or that carry an idempotency key. Follow `Retry-After`.
@@ -1103,7 +1105,7 @@ Trisha's buying system calls `POST /orders`, sometimes times out, and tries agai
 
 Where you can, prefer operations that are **idempotent by nature**: "set reserved quantity for order 1042 to 12" is safe to repeat. "Add 12 to reserved stock" is not.
 
-> 🔗 **Deep dive:** Already explained in detail in [Services · Ch 5 · Idempotency, retries and sagas — How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works) and, for consumers, [Messaging · Ch 2 · Delivery, ordering and idempotency — Idempotency: making repeats harmless](#messaging-delivery/h-idempotency-making-repeats-harmless).
+> 🔗 **Deep dive:** This is already explained in detail in [Services · Ch 5 · Idempotency, retries and sagas — How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works). For consumers, see [Messaging · Ch 2 · Delivery, ordering and idempotency — Idempotency: making repeats harmless](#messaging-delivery/h-idempotency-making-repeats-harmless).
 
 **What great candidates add:**
 - Save the key **in the same transaction** as the business change, with a unique constraint.
@@ -1161,7 +1163,7 @@ With the buyer BFF, the order summary is **one** call. The BFF calls many servic
 
 > **Boundary check:** a gateway that calculates discounts has become a "smart pipe" and one team's bottleneck. The gateway enforces *rules*. The BFF puts *views* together. Business rules stay in services.
 
-> 🔗 **Deep dive:** Already explained in detail in [Services · Ch 7 · Gateways, APIs and discovery — Backend for Frontend: a concierge for each kind of guest](#services-gateways/h-backend-for-frontend-a-concierge-for-each-kind-of-guest). Aggregation, offloading and partial failures are in [Chapter 7](#dp-gateway-bff).
+> 🔗 **Deep dive:** This is already explained in detail in [Services · Ch 7 · Gateways, APIs and discovery — Backend for Frontend: a concierge for each kind of guest](#services-gateways/h-backend-for-frontend-a-concierge-for-each-kind-of-guest). For aggregation, offloading and partial failures, see [Chapter 7](#dp-gateway-bff).
 
 **What great candidates add:**
 - One BFF per *kind of experience*: if iOS and Android show the same screens, one mobile BFF serves both.
@@ -1239,7 +1241,7 @@ app.MapPost("/suppliers/{supplierId:guid}/catalogue-uploads", async (
 
 A user delegation SAS is signed with Microsoft Entra credentials, not the storage account key. So the API never needs that key.
 
-> 🔗 **Deep dive:** Already explained in detail in [Messaging · Ch 4 · Azure Service Bus — Big messages: the claim-check pattern](#messaging-service-bus/h-big-messages-the-claim-check-pattern) and [System Design · Ch 10 · Blobs, search and data pipelines — Issuing a user delegation SAS in C#](#sd-data-pipelines/h-issuing-a-user-delegation-sas-in-c). Both patterns, plus async request-reply, are in [Chapter 10](#dp-claim-check-async).
+> 🔗 **Deep dive:** This is already explained in detail. See [Messaging · Ch 4 · Azure Service Bus — Big messages: the claim-check pattern](#messaging-service-bus/h-big-messages-the-claim-check-pattern). Also see [System Design · Ch 10 · Blobs, search and data pipelines — Issuing a user delegation SAS in C#](#sd-data-pipelines/h-issuing-a-user-delegation-sas-in-c). For both patterns, plus async request-reply, see [Chapter 10](#dp-claim-check-async).
 
 **What great candidates add:**
 - Do not trust uploads: scan them before the importer sees them. (Defender for Storage offers malware scanning; check the current feature names.) This is the quarantine pattern from [Chapter 12](#dp-ops-security).
@@ -1255,7 +1257,7 @@ A user delegation SAS is signed with Microsoft Entra credentials, not the storag
 
 **Interviewer follow-up:** *Isn't handing clients a SAS a security risk?*
 
-**Answer:** It is less risky than passing everything through your API, if it is very limited: one blob, the fewest permissions, short expiry, HTTPS only, and only for a caller who is signed in and allowed. The valet key opens the car door, not the house.
+**Answer:** It is less risky than passing everything through your API, if it is very limited. Allow one blob, the fewest permissions, short expiry and HTTPS only. Allow only a caller who is signed in and allowed. The valet key opens the car door, not the house.
 
 ---
 
@@ -1271,7 +1273,7 @@ A user delegation SAS is signed with Microsoft Entra credentials, not the storag
 
 **Full answer:**
 
-A security audit in year 3 said it plainly: "There is no health endpoint for the load balancer." Front Door was sending traffic to instances that had started but could not reach the database yet.
+A security audit in year 3 said it plainly: "There is no health endpoint for the load balancer." Some instances had started but could not reach the database yet. Front Door was sending traffic to them.
 
 ```csharp
 // Nexus.Api/Program.cs
@@ -1293,7 +1295,7 @@ app.MapHealthChecks("/health/ready", new() { Predicate = c => c.Tags.Contains("r
 
 > **Watch out!** Suppose readiness checks a **shared** dependency (one Azure SQL Database behind every instance). A short problem then makes *every* instance "not ready" at once, and the load balancer has nowhere to send traffic. You have turned a partial problem into a total outage.
 
-> 🔗 **Deep dive:** Already explained in detail in [Services · Ch 4 · Observability and correlation IDs — Step 9: health checks, liveness vs readiness](#services-observability/h-step-9-health-checks-liveness-vs-readiness) and [System Design · Ch 2 · Load balancers, proxies and gateways — Code: readiness that doesn't take everyone down](#sd-load-balancing/h-code-readiness-that-doesn-t-take-everyone-down). The pattern, with gatekeeper and external configuration, is in [Chapter 12](#dp-ops-security).
+> 🔗 **Deep dive:** This is already explained in detail. See [Services · Ch 4 · Observability and correlation IDs — Step 9: health checks, liveness vs readiness](#services-observability/h-step-9-health-checks-liveness-vs-readiness). Also see [System Design · Ch 2 · Load balancers, proxies and gateways — Code: readiness that doesn't take everyone down](#sd-load-balancing/h-code-readiness-that-doesn-t-take-everyone-down). For the pattern, with gatekeeper and external configuration, see [Chapter 12](#dp-ops-security).
 
 **What great candidates add:**
 - Keep detailed health reports off the public internet. Cache check results for a few seconds, so probes do not become load.
@@ -1352,7 +1354,7 @@ You can undo every step: if the new credit notes go wrong, the facade sends traf
 
 > **Boundary check:** the strangler fig needs a seam (a point where you can catch the calls). If there is no seam (for example a batch job reading a shared file), make one first, or use branch by abstraction inside the code.
 
-> 🔗 **Deep dive:** Already explained in detail in [Services · Ch 2 · Breaking the monolith — Step 4: the Strangler Fig pattern](#services-breaking-monolith/h-step-4-the-strangler-fig-pattern) and [Services · Interview · Senior — Q22. Walk me through executing a Strangler Fig migration.](#services-interview-senior/h-q22-walk-me-through-executing-a-strangler-fig-migration). AI-assisted modernisation is in [Agentic SDLC · Ch 13 · Agents on legacy codebases — Step 3: strangler-fig modernisation](#agentic-legacy/h-step-3-strangler-fig-modernisation-from-net-framework-4-8-to-modern-net). The NexusCommerce version, with branch by abstraction and the anti-corruption layer, is [Chapter 6](#dp-strangler-acl).
+> 🔗 **Deep dive:** This is already explained in detail. See [Services · Ch 2 · Breaking the monolith — Step 4: the Strangler Fig pattern](#services-breaking-monolith/h-step-4-the-strangler-fig-pattern). Also see [Services · Interview · Senior — Q22. Walk me through executing a Strangler Fig migration.](#services-interview-senior/h-q22-walk-me-through-executing-a-strangler-fig-migration). For AI-assisted modernisation, see [Agentic SDLC · Ch 13 · Agents on legacy codebases — Step 3: strangler-fig modernisation](#agentic-legacy/h-step-3-strangler-fig-modernisation-from-net-framework-4-8-to-modern-net). For the NexusCommerce version, with branch by abstraction and the anti-corruption layer, see [Chapter 6](#dp-strangler-acl).
 
 **What great candidates add:**
 - The facade is on the path of every request, so it must be simple and always available.
@@ -1408,7 +1410,7 @@ Do not take the most tangled, important piece first. Also do not take one so sma
 - Martin Fowler's bliki: CQRS, EventSourcing, StranglerFigApplication, BoundedContext (martinfowler.com).
 - Hector Garcia-Molina and Kenneth Salem, "Sagas" (ACM SIGMOD, 1987); Chris Richardson, *Microservices Patterns* (Manning, 2018) and microservices.io.
 - Michael Nygard, *Release It!* (2nd edition, 2018).
-- Microsoft Azure Architecture Center, Cloud Design Patterns catalogue: Saga, CQRS, Event Sourcing, Retry, Circuit Breaker, Backends for Frontends, Claim Check, Valet Key, Health Endpoint Monitoring, Strangler Fig (learn.microsoft.com/azure/architecture/patterns).
+- Microsoft Azure Architecture Center, Cloud Design Patterns catalogue. It includes: Saga, CQRS, Event Sourcing, Retry, Circuit Breaker, Backends for Frontends. It also includes: Claim Check, Valet Key, Health Endpoint Monitoring, Strangler Fig (learn.microsoft.com/azure/architecture/patterns).
 - Microsoft Learn: Microsoft.Extensions.Http.Resilience; ASP.NET Core health checks; dependency injection in .NET; EF Core owned and complex types; Blob Storage user delegation SAS. Polly documentation (pollydocs.org); NetArchTest.
 
 **Next:** [Interview bank · Senior](#dp-interview-senior) (Q19–Q40).

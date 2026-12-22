@@ -137,7 +137,7 @@ In 1968, Melvin Conway saw that organisations tend to design systems that copy h
 
 Think of a restaurant kitchen:
 - **Today:** nine chefs, one table, one fridge with no labels. Someone uses the pastry chef's butter for garlic bread.
-- **A kitchen with stations (a modular monolith: one app with clear parts inside):** each chef owns a **station**, the shared store has **labelled shelves** with rules, and every plate still leaves through **one window**.
+- **A kitchen with stations (a modular monolith: one app with clear parts inside):** each chef owns a **station**. The shared store has **labelled shelves** with rules. Every plate still leaves through **one window**.
 - **Micro-frontends:** nine **food trucks** side by side. Great for the cooks. The customer queues nine times and gets nine different napkins.
 
 The fix has a name: the **inverse Conway manoeuvre** (turning Conway's law around). Choose team boundaries on purpose, draw code boundaries along the same lines, and let a tool enforce them.
@@ -172,7 +172,7 @@ QuickCart's problem was not the monorepo. It was a monorepo **with no boundaries
 
 **Edge cases and exceptions:**
 
-- **Code you must share outside the company.** A library that partners install from npm, or open source code, still needs a published package, a changelog and semantic versions. You can keep it in the monorepo, but release it as a separate repo would.
+- **Code you must share outside the company.** Some code is open source, or a library that partners install from npm. It still needs a published package, a changelog and semantic versions. You can keep it in the monorepo, but release it as a separate repo would.
 - **Very large repositories.** With hundreds of thousands of files, plain `git clone` and `git status` get slow. Sparse checkout and partial clone help. QuickCart is nowhere near that size.
 - **Access you cannot share.** A contractor may be allowed to see Admin but not Checkout's payment code. One repository makes that hard. Move that code out, or accept the weaker control on purpose.
 
@@ -264,7 +264,7 @@ Every library also gets a **scope**: the team or domain that owns it (`scope:che
 
 <details><summary>Answer</summary>
 
-As written, it is a **feature** component, because it fetches data. A cleaner split: put the HTTP call in `checkout/data-access`, put the date formatting in a **util** function, and make the component **ui**, which takes the estimate as an input. Then Admin can reuse the formatter without touching Checkout's API.
+As written, it is a **feature** component, because it fetches data. Here is a cleaner split. Put the HTTP call in `checkout/data-access`. Put the date formatting in a **util** function. Make the component **ui**, which takes the estimate as an input. Then Admin can reuse the formatter without touching Checkout's API.
 
 </details>
 
@@ -480,7 +480,7 @@ There are five ways to join frontends together: packages at build time, federati
 
 An import map is a JSON object that the browser understands by itself: "when code imports `@angular/core`, fetch it from *this* URL". If everyone uses the same entry, Angular loads **once**.
 
-**The everyday analogy:** a hotel desk with one printed list of addresses. Every guest who asks for "the station" is sent to the same station, so nobody goes to a different one. The example is not perfect: if two guests insist on different stations (versions that do not fit), the desk must refuse one (`strictVersion`) or quietly send them to two places (a second copy).
+**The everyday analogy:** a hotel desk with one printed list of addresses. Every guest who asks for "the station" is sent to the same station, so nobody goes to a different one. The example is not perfect. Two guests may insist on different stations (versions that do not fit). Then the desk must refuse one (`strictVersion`) or quietly send them to two places (a second copy).
 
 1. **Build.** Each project has a `federation.config.js` that lists what it **exposes** (a remote's routes) and what it **shares**. The build creates normal bundles plus `remoteEntry.json`, which describes the exposed modules and shared package versions.
 2. **Start-up.** The shell's `main.ts` calls `initFederation('federation.manifest.json')` **before** it starts Angular. The manifest links remote names to `remoteEntry.json` URLs.
@@ -519,7 +519,7 @@ The **manifest** is plain JSON, so each environment gets its own without a new b
 
 - **A cached `remoteEntry.json`.** If a CDN saves this file, the shell keeps loading last week's Checkout after a release. Worse, the file may point at chunks that no longer exist. Serve it with `no-cache`, and keep old hashed chunks for a while after each release.
 - **Packages that should not be shared.** `shareAll` also tries to share packages for Node only or tests only. Put them in `skip`, and check the build's shared list once for each upgrade.
-- **Content Security Policy** (rules on what the page may run). The shell adds an import map while running, so a strict CSP must allow it (a nonce or hash, depending on how your version adds it; check the README). Test the joined app under the production CSP, not a looser staging one.
+- **Content Security Policy** (rules on what the page may run). The shell adds an import map while running, so a strict CSP must allow it. Use a nonce or hash, depending on how your version adds it; check the README. Test the joined app under the production CSP, not a looser staging one.
 
 ### Module Federation, Angular Elements, iframes and edge composition
 
@@ -531,7 +531,7 @@ Choose it if you already use webpack or Rspack, or have React remotes that use M
 
 **Angular Elements** (`@angular/elements`) wraps a component as a **custom element**: a real browser tag like `<qc-mini-cart>`. Inputs become properties and attributes with dashes (`itemCount` becomes `item-count`). Outputs become DOM `CustomEvent`s with the value in `event.detail`.
 
-It is best when the **host is not Angular**. Marketing's CMS pages want the live mini-cart, and [Chapter 17](#ng-migration) puts Angular 22 parts into NorthStar's old website. It is weak as the main way to put Angular inside Angular: each element bundle usually includes **its own copy of Angular**, attributes are strings, and the host owns the URL.
+It is best when the **host is not Angular**. Marketing's CMS pages want the live mini-cart, and [Chapter 17](#ng-migration) puts Angular 22 parts into NorthStar's old website. It is weak as the main way to put Angular inside Angular. Each element bundle usually includes **its own copy of Angular**, attributes are strings, and the host owns the URL.
 
 Signal inputs and outputs work with Elements in current versions. Check the Elements guide if you use an older release.
 
@@ -774,7 +774,7 @@ Stay a library. Every row of the table points that way. The problem is CI time (
 > **How to choose:**
 >
 > 1. Start with a **modular monolith in Nx**.
-> 2. Move a domain to a **remote** only when it has a different release rhythm **and** an owner for the whole of it **and** someone owns the shell and shared dependencies.
+> 2. Move a domain to a **remote** only when it meets all these rules. It has a different release rhythm, **and** an owner for the whole of it. **And** someone owns the shell and shared dependencies.
 > 3. Use **Native Federation** on the esbuild builder, or **Module Federation via Nx** if you use webpack or Rspack.
 > 4. Use **Elements** for hosts that are not Angular, **iframes** for untrusted screens and **edge composition** for splits by whole path.
 > 5. Every year, ask if each remote is still worth having.
@@ -1451,7 +1451,7 @@ The CLI creates file names with a hash. So publish the element in a **versioned 
 
 This incident shows how two copies of one library can break injection.
 
-> **Production war story:** **One token, two identities.** In week 19, Aditi's E2E run on staging failed on the first checkout page: `NullInjectorError: No provider for InjectionToken SESSION_CONTEXT`, although the shell clearly provided it. The Checkout remote had an older hand-written `share({...})` list that left out `@quickcart/shared/contracts`. So it loaded its **own** copy of the library, and with it a second token object. Injection tokens match by **identity**, not by name ([Chapter 4](#ng-di)'s lesson in a new form).
+> **Production war story:** **One token, two identities.** In week 19, Aditi's E2E run on staging failed on the first checkout page. The error was `NullInjectorError: No provider for InjectionToken SESSION_CONTEXT`, although the shell clearly provided it. The Checkout remote had an older hand-written `share({...})` list that left out `@quickcart/shared/contracts`. So it loaded its **own** copy of the library, and with it a second token object. Injection tokens match by **identity**, not by name ([Chapter 4](#ng-di)'s lesson in a new form).
 >
 > Fix: `shareAll` in both configs, plus a start-up check in the shell that logs an error if the contracts library is run twice. In federation, "shared" is a fact **while running**: check the network tab, not only the config.
 
@@ -1469,13 +1469,13 @@ Practise these answers. Start by saying where code lives and how it is released.
 A monorepo is where code **lives** (one repository). A monolith is how it is **released** (one unit). QuickCart runs a monorepo with one shell and two remotes that are released on their own. More in [Interview bank, Tier 3](#ng-interview-tier3).
 
 **Q: How does `nx affected` decide what to run, and what can make it wrong?**
-It compares the base and head commits, links changed files to projects, and walks the graph to every project that depends on them. It goes wrong when a dependency cannot be seen in imports (JSON read while running, generated code, environment variables). Then declare implicit dependencies or task inputs. More in [Tier 3](#ng-interview-tier3).
+It compares the base and head commits and links changed files to projects. Then it walks the graph to every project that depends on them. It goes wrong when a dependency cannot be seen in imports (JSON read while running, generated code, environment variables). Then declare implicit dependencies or task inputs. More in [Tier 3](#ng-interview-tier3).
 
 **Q: Managers want micro-frontends "because builds are slow". What do you say?**
 Slow builds are a build problem. Fix it with affected and caching, then measure. Micro-frontends solve release coupling and team freedom. Their costs are version skew, files downloaded twice, look drifting apart and failures while running. Start with a modular monolith, and move one domain out when it needs its own release rhythm. Practise it in [Live coding and frontend system design](#ng-interview-practical).
 
 **Q: Why must Angular be a singleton in Native Federation, and what does `strictVersion` do?**
-Two copies of `@angular/core` mean two separate worlds of dependency injection and change detection, so tokens and services do not match. `singleton` asks for one copy while running. `strictVersion` makes a version difference fail loudly and not load a second copy. More in [Tier 3](#ng-interview-tier3).
+Two copies of `@angular/core` mean two separate worlds of dependency injection and change detection. So tokens and services do not match. `singleton` asks for one copy while running. `strictVersion` makes a version difference fail loudly and not load a second copy. More in [Tier 3](#ng-interview-tier3).
 
 **Q: How should two micro-frontends communicate?**
 Use the URL first. Then versioned DOM custom events. Then a very small shared library of contracts and read-only signals that the shell provides. Never a shared store that can be changed. Signals background is in [Tier 2](#ng-interview-tier2).

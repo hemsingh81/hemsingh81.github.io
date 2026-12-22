@@ -748,7 +748,7 @@ The modern **application builder**, `@angular/build:application`, is the default
 
 - **esbuild** builds the bundles. It is written in Go and uses many CPU cores at once.
 - **Vite** runs `ng serve`. The dev server prepares your dependencies once and serves your code as native ES modules (the browser's own module format).
-- **Hot module replacement (HMR)** puts changed styles and templates into the open page without a full reload, in recent versions (check the build guide for what your version covers).
+- **Hot module replacement (HMR)** puts changed styles and templates into the open page without a full reload. This works in recent versions (check the build guide for what your version covers).
 - The same builder does **SSR and prerendering** when you add them.
 
 QuickCart's numbers after the change (illustrative, measured on Riya's laptop):
@@ -1543,7 +1543,7 @@ Practise saying these answers out loud. Start with the main point, then give the
 Locality. An NgModule decided what a component could use, from a different file. This caused "not a known element" and "pipe not found" errors far from the cause, confusing tests and providers loaded early by mistake. Standalone components list their own `imports`. This matches Ivy's locality principle, makes lazy loading simpler with `loadComponent`, and shows the bundler each dependency clearly. More in [Tier 1](#ng-interview-tier1).
 
 **Q: What does `strictTemplates` actually do?**
-It checks types in templates as strictly as in TypeScript code: input binding types, `$event` types, null and undefined access, pipe arguments and type narrowing in `@if`. The compiler creates type-check blocks (hidden TypeScript that copies the template) and runs TypeScript on them.
+It checks types in templates as strictly as in TypeScript code. This covers input binding types, `$event` types, null and undefined access, pipe arguments and type narrowing in `@if`. The compiler creates type-check blocks (hidden TypeScript that copies the template). Then it runs TypeScript on them.
 
 **Q: Walk me through what happens when an Angular app boots.**
 `bootstrapApplication(App, appConfig)` builds the root environment injector from `appConfig.providers`. It creates and draws the root component. Then the router runs the first navigation and lazy-loads the matching page. With SSR, `provideClientHydration()` reuses the server's DOM instead of drawing it again.

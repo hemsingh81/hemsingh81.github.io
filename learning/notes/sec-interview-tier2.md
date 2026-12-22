@@ -19,7 +19,8 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is part 2 of the Security and Identity interview bank: **Q19–Q40**. Tier 1 asked "do you know what a token is and how the classic web attacks work?" Tier 2 asks a harder question: **can you design and defend a real system?** These questions show whether a senior engineer has built identity and API security in production, or has only read about it.
+This is part 2 of the Security and Identity interview bank: **Q19–Q40**. Tier 1 asked "do you know what a token is and how the classic web attacks work?" Tier 2 asks a harder question: **can you design and defend a real system?**
+These questions test senior engineers. They show if you have built identity and API security in production, or only read about it.
 
 The questions cover:
 
@@ -303,7 +304,8 @@ flowchart TB
   Q2 -->|"no, direct calls needed"| TM["Token-mediating backend<br/>refresh token server side<br/>access token in memory"]
 ```
 
-The key point interviewers want: **"XSS can steal it" and "XSS can use it" are different.** A successful XSS can always act as the user while the tab is open, whatever you do. Storage decides whether the attacker **leaves with a credential** that works from their own computer for hours or months.
+The key point interviewers want: **"XSS can steal it" and "XSS can use it" are different.** A successful XSS can always act as the user while the tab is open. You cannot stop that.
+Storage decides one thing. Can the attacker **leave with a credential** that works from their own computer for hours or months?
 
 A stolen refresh token from `localStorage` is a breach that lasts months. A random session cookie that scripts cannot read stops working when the user closes the tab or the session is cancelled.
 
@@ -553,7 +555,7 @@ stateDiagram-v2
 
 **At VaultPay:** the web app uses a **BFF**. So its refresh tokens never leave the server, and are used with a client assertion (signed proof). The **mobile apps** are public clients. They rely on:
 
-- the identity provider's handling of refresh tokens (Entra issues a new refresh token each time one is used; check the current docs for what happens when an older one is reused, and do not assume strict reuse detection);
+- how the identity provider handles refresh tokens. Entra issues a new refresh token each time one is used. Check the current docs for what happens when an older one is reused. Do not assume strict reuse detection;
 - secure storage on the device;
 - cancelling sessions on the server, from the merchant console.
 
@@ -690,7 +692,7 @@ Microsoft.Identity.Web has helpers for this. The error codes are specific to Ent
 
 **Interviewer / CISO follow-up:** *When is client credentials, not OBO, the right choice from payouts to ledger?*
 
-**Answer:** When **no user** is behind the action: the nightly settlement batch (paying out what is owed), a planned retry of failed payouts; or a handler processing a queue message long after the user left.
+**Answer:** When **no user** is behind the action. Examples are the nightly settlement batch (paying out what is owed) and a planned retry of failed payouts. Another is a handler that processes a queue message long after the user left.
 
 Then the service acts as itself with an app role such as `Ledger.Settle`, given only to that service, and the ledger logs the service identity. The rule: if a person's click caused it, carry the person (OBO).
 
@@ -705,7 +707,8 @@ If a timer or a queue caused it, use the service's own identity. Carry the origi
 **Short answer:**
 
 - **Entra ID (workforce tenant)** is for **your own employees** and their apps. Invited partners use B2B collaboration (guest accounts).
-- **Entra External ID in an external tenant** is Microsoft's **CIAM** (customer identity) product, for **customers**: self-service sign-up, social sign-in providers, branded pages and very large numbers of users. It replaces **Azure AD B2C**, which stopped being sold on **1 May 2025**. B2C is supported until **at least May 2030**, with no new features.
+- **Entra External ID in an external tenant** is Microsoft's **CIAM** (customer identity) product. It is for **customers**: self-service sign-up, social sign-in providers, branded pages and very large numbers of users.
+  It replaces **Azure AD B2C**, which stopped being sold on **1 May 2025**. B2C is supported until **at least May 2030**, with no new features.
 
 VaultPay should keep staff in the workforce tenant, put merchants and their users in an **external tenant**. It should add partner engineers as B2B guests in the workforce tenant.
 
@@ -754,7 +757,7 @@ flowchart TB
 - moving users (password hashes cannot be exported, so move each user at their first sign-in, or ask everyone to reset);
 - changing every app's authority address from `*.b2clogin.com` to the External ID one (`*.ciamlogin.com`; check the current docs).
 
-**B2B in the staff tenant, or a separate external tenant?** Partners who need **internal** tools are **B2B guests** in the staff tenant, controlled by access reviews and cross-tenant access settings. Examples are an outsourced support team using the admin tool, or Usha's outside auditors reading evidence.
+**B2B in the staff tenant, or a separate external tenant?** Some partners need **internal** tools. They are **B2B guests** in the staff tenant. Access reviews and cross-tenant access settings control them. Examples are an outsourced support team that uses the admin tool, or Usha's outside auditors reading evidence.
 
 **Customers** go to the external tenant. Mixing them is how VaultPay got into this.
 
@@ -906,7 +909,8 @@ Each API that holds merchant data maps `tid` to a merchant and limits every quer
 
 **Short answer:** Prefer **app roles**. The **application** defines them. They appear in the `roles` claim only for that app, have clear names (`Merchant.Admin`) and can be given to users, groups or apps.
 
-**Group claims** put group **object IDs** (long random IDs) in the token for every group the user is in. That covers the whole directory and is hard to read. It also hits the **overage limit**: above **200 groups** in a JWT, Entra leaves the groups out and adds an overage marker, so the app must ask Microsoft Graph.
+**Group claims** put group **object IDs** (long random IDs) in the token. There is one for every group the user is in. That covers the whole directory and is hard to read.
+It also hits the **overage limit**. Above **200 groups** in a JWT, Entra leaves the groups out and adds an overage marker. Then the app must ask Microsoft Graph.
 
 Give groups **the** app roles to get both benefits: groups for management, roles in the token.
 
@@ -996,7 +1000,7 @@ When `groups` is missing and the marker is there, call Microsoft Graph (`/me/tra
 
 > **The idea:** One checks rules when a token is issued. The other lets some services react to changes before that token expires.
 
-**Short answer:** **Conditional Access (CA)** is Entra's rules engine at **sign-in and token issue**: "**if** this user, app, location, device state and risk, **then** block, or allow with conditions". Conditions can be MFA, a company-approved device, a sign-in strength or session limits.
+**Short answer:** **Conditional Access (CA)** is Entra's rules engine at **sign-in and token issue**. It says: "**if** this user, app, location, device state and risk, **then** block, or allow with conditions". Conditions can be MFA, a company-approved device, a sign-in strength or session limits.
 
 It runs when tokens are issued. So a one-hour access token carries the old decision for up to an hour.
 
@@ -1181,7 +1185,8 @@ resource kvSecretsUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 
 **Interviewer / CISO follow-up:** *When would you still choose system-assigned?*
 
-**Answer:** For infrastructure needs of one resource, where tying the identity to the resource is the point. Examples: an Azure SQL server's identity for reading its TDE key (database encryption key); a storage account's identity for customer-managed keys; or a one-off Function that blue-green releases will never recreate.
+**Answer:** For infrastructure needs of one resource, where tying the identity to the resource is the point. Examples:
+an Azure SQL server's identity for reading its TDE key (database encryption key). A storage account's identity for customer-managed keys. A one-off Function that blue-green releases will never recreate.
 
 When the resource goes, its permissions go too, which is the safest clean-up.
 
@@ -1613,7 +1618,7 @@ They should not have at all. Examples: a merchant calls an admin endpoint, a vie
 - **BOLA** is "right function, **wrong object**" (my invoice endpoint, your invoice).
 - **BFLA** is "**wrong function**" (an admin-only action).
 
-The fix: **deny by default** on every endpoint and HTTP method, role checks based on checked tokens; separate APIs or route groups for admin functions; and a list of all endpoints so none is forgotten.
+The fix is **deny by default** on every endpoint and HTTP method. Check roles based on checked tokens. Use separate APIs or route groups for admin functions. Keep a list of all endpoints so none is forgotten.
 
 **Full answer:**
 
@@ -1676,7 +1681,7 @@ Also add an **endpoint and role table test**. It lists every registered endpoint
 **Answer:** Three guards.
 
 1. A **fallback policy** that requires sign-in. So if someone forgets, the result is "any signed-in user", not "anonymous".
-2. An **architecture test** that fails if any endpoint lacks both of these: a clearly named policy (beyond the fallback), and an explicit `AllowAnonymous` with a comment giving the reason.
+2. An **architecture test** that fails if any endpoint lacks both of these. One is a clearly named policy (beyond the fallback). The other is an explicit `AllowAnonymous` with a comment giving the reason.
 3. The **endpoint and role table test** above.
 
 Together, "remember to add the attribute" becomes "the build will not pass until you decide".
@@ -1801,7 +1806,8 @@ The server is **inside** your network. So it can reach things the attacker canno
 
 IMDS requires the `Metadata: true` header and rejects requests with `X-Forwarded-For`. That stops simple SSRF. But a download feature that lets the attacker set headers gets past it. SSRF is **API7** in the OWASP API Security Top 10 2023, and is part of **A01 Broken Access Control** in the OWASP Top 10:2025.
 
-The fixes: do not download any URL a user gives (let them **upload** instead), use strict allowed lists; block private and link-local (local-only) addresses **after the DNS name is looked up**; allow no redirects; use a separate outgoing path; and give **no powerful identity** on the download service.
+The fixes: do not download any URL a user gives. Let them **upload** instead. Use strict allowed lists. Block private and link-local (local-only) addresses **after the DNS name is looked up**.
+Allow no redirects. Use a separate outgoing path. Give **no powerful identity** to the download service.
 
 **Full answer:**
 
@@ -2024,7 +2030,7 @@ If the JWKS does not contain it and the tokens claim to be from your issuer, som
 
 > **The idea:** A Content Security Policy tells the browser which scripts may run. Test it in report-only mode before you enforce it.
 
-**Short answer:** A **strict CSP based on a nonce** (a one-time random value): `script-src 'nonce-{random}' 'strict-dynamic'`, `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'` (or a named allowed list), plus an address that receives violation reports.
+**Short answer:** A **strict CSP based on a nonce** (a one-time random value). It has `script-src 'nonce-{random}' 'strict-dynamic'`, `object-src 'none'` and `base-uri 'none'`. It also has `frame-ancestors 'none'` (or a named allowed list). Add an address that receives violation reports.
 
 A script only runs if it carries this response's **nonce** (or is loaded by a script that did). So injected inline scripts and event handlers do not run. Add **Trusted Types** (`require-trusted-types-for 'script'`) to block dangerous places for DOM XSS.
 
@@ -2123,7 +2129,7 @@ So can DOM XSS that reuses trusted scripts, and bugs in the app's own trusted co
 **Short answer:** Limit requests in **layers**, counting by the **right key**:
 
 - **Azure Front Door WAF** rate rules for rough per-IP floods at the edge.
-- **Azure API Management** policies for limits per **client**, per **merchant** and per **user**: `rate-limit-by-key` for short bursts, `quota-by-key` for daily or monthly totals, keyed on a claim from the **checked** token. Return **429** with `Retry-After` (when to try again).
+- **Azure API Management** policies for limits per **client**, per **merchant** and per **user**. Use `rate-limit-by-key` for short bursts and `quota-by-key` for daily or monthly totals. Key them on a claim from the **checked** token. Return **429** with `Retry-After` (when to try again).
 - **Limits inside the service** for costly or sensitive operations (payouts, sending one-time codes, sign-in).
 
 This covers OWASP API **API4 Unrestricted Resource Consumption** and **API6 Unrestricted Access to Sensitive Business Flows**. Limits are a business decision as much as a technical one. They belong in the API product definition.
@@ -2372,7 +2378,9 @@ The useful point for the interview: STRIDE types overlap. The value is in the fi
 - [Tier 3](#sec-interview-tier3): principal and architect scenarios, breach response and audit design.
 - [Cheat sheet and OAuth flow decision matrix](#sec-cheatsheet).
 - Chapters: [tokens](#sec-tokens), [OAuth flows](#sec-oauth-flows), [Entra and authorisation](#sec-entra-authz), [eliminating secrets](#sec-managed-identity), [Zero Trust](#sec-zero-trust), [threat modelling](#sec-threat-modeling), [OWASP web and API](#sec-owasp-web-api), [OWASP for LLMs](#sec-owasp-llm), [secure SDLC](#sec-devsecops).
-- Related tracks: [Services: security, secrets and governance](#services-security), [Services: gateways](#services-gateways), [Design Patterns: gatekeeper and federated identity](#dp-ops-security), [Azure: Policy and RBAC](#az-governance-policy), [Azure: hub-and-spoke](#az-hub-spoke), [Agentic SDLC: agent security](#agentic-security), [Azure AI: production-ready](#azure-production).
+- Related tracks: [Services: security, secrets and governance](#services-security), [Services: gateways](#services-gateways),
+  [Design Patterns: gatekeeper and federated identity](#dp-ops-security), [Azure: Policy and RBAC](#az-governance-policy), [Azure: hub-and-spoke](#az-hub-spoke),
+  [Agentic SDLC: agent security](#agentic-security), [Azure AI: production-ready](#azure-production).
 
 ## Summary
 

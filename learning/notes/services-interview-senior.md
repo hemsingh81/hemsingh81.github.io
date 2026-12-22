@@ -289,7 +289,8 @@ In an analytics store. It is filled by change data capture or events into a lake
 
 > **The idea:** Writing data and reading it often need different shapes. CQRS uses a separate model for each, which adds work, so the need must be real.
 
-**Short answer:** Command Query Responsibility Segregation (CQRS) separates the model that **changes** data (commands, checks, business rules) from the model that **reads** it (queries, ready-made views shaped for screens). It is worth it when there are far more reads than writes, or reads need a very different shape or store. It is too much for simple create-read-update-delete (CRUD) apps.
+**Short answer:** Command Query Responsibility Segregation (CQRS) separates two models. One **changes** data (commands, checks, business rules). The other **reads** it (queries, ready-made views shaped for screens).
+It is worth it when there are far more reads than writes, or reads need a very different shape or store. It is too much for simple create-read-update-delete (CRUD) apps.
 
 **Full answer:**
 
@@ -385,7 +386,7 @@ sequenceDiagram
   Note over C: Stale until the TTL expires
 ```
 
-Now the cache holds old data until the TTL ends. Ways to reduce this: keep a TTL as a safety net (never infinite); store a version with the value and only overwrite it with a newer one; or use a short lease or lock when filling the cache after a write.
+Now the cache holds old data until the TTL ends. There are ways to reduce this. Keep a TTL as a safety net (never infinite). Store a version with the value and only overwrite it with a newer one. Or use a short lease or lock when filling the cache after a write.
 
 **Follow-up:** *"How do you invalidate in-memory (L1) caches across 30 instances?"*
 
@@ -611,7 +612,7 @@ WHERE SentAt IS NULL
 ORDER BY Id;
 ```
 
-It publishes each one with `MessageId = OutboxMessage.Id` (so Service Bus duplicate detection can catch some repeats) and `SessionId = AggregateId` (to keep the order of messages for one order). Then it sets `SentAt`.
+It publishes each one with `MessageId = OutboxMessage.Id` and `SessionId = AggregateId`. The first lets Service Bus duplicate detection catch some repeats. The second keeps the order of messages for one order. Then it sets `SentAt`.
 
 | Relay option | How | Notes |
 |---|---|---|
@@ -870,7 +871,8 @@ Yes. Delivery is at-least-once, and Event Grid tries again if your endpoint is s
 
 **Follow-up:** *"How do you handle 50,000 rider GPS pings per second?"*
 
-Use Event Hubs with enough partitions and capacity. Use the rider ID as partition key (this keeps order for each rider). Consumers process in batches and **downsample**: the tracking service keeps only the newest location of each rider in Redis or Cosmos DB, while Capture saves the raw stream for analysis. Do not write every signal to a transactional database.
+Use Event Hubs with enough partitions and capacity. Use the rider ID as partition key (this keeps order for each rider). Consumers process in batches and **downsample**.
+The tracking service keeps only the newest location of each rider in Redis or Cosmos DB. Capture saves the raw stream for analysis. Do not write every signal to a transactional database.
 
 **What great candidates add:**
 - Service Bus Premium gives steady performance, separation and private networking for large systems.

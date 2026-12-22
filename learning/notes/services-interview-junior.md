@@ -56,7 +56,8 @@ flowchart TB
   C --> D --> T --> F
 ```
 
-> **Aha!** Step 4 is where a junior becomes mid-level. Almost every candidate can describe the path where everything works. Very few say, without being asked, "if this call times out, the user might be charged twice, so I would add an idempotency key (a key that makes repeats safe)." Say this without being asked and you are one level higher.
+> **Aha!** Step 4 is where a junior becomes mid-level. Almost every candidate can describe the path where everything works.
+> Very few say this without being asked: "if this call times out, the user might be charged twice. So I would add an idempotency key (a key that makes repeats safe)." Say this without being asked and you are one level higher.
 
 ### How to practise
 
@@ -82,7 +83,7 @@ flowchart TB
 
 **Short answer:** A monolith is one app that you deploy (release) as a whole, with all the features, usually with one shared database. Microservices split the system into small services. Each one is deployed on its own and owns its data.
 
-Start with a well-organised monolith. Move to services when the single app becomes the thing that slows you down: the team is too big, parts need very different scaling, or people are afraid to deploy.
+Start with a well-organised monolith. Move to services when the single app becomes the thing that slows you down. The team is too big, parts need very different scaling, or people are afraid to deploy.
 
 **Full answer:**
 
@@ -113,11 +114,11 @@ There is a middle way that most companies should try first: the **modular monoli
 - builds take very long;
 - one part has special legal or security rules (Payments and card data).
 
-**Signs to stay as you are:** a small team, a business area you do not understand yet, and no CI/CD (automatic build and release), automation or observability (ability to see what happens inside). Microservices without these become a distributed monolith: all the problems of both.
+**Signs to stay as you are:** a small team and a business area you do not understand yet. Also no CI/CD (automatic build and release), automation or observability (ability to see what happens inside). Microservices without these become a distributed monolith: all the problems of both.
 
 **Follow-up:** *"Your startup has five developers. The CEO read a blog post and wants microservices. What do you say?"*
 
-I would say: "Let's get the *benefit* without the *extra cost*." Build a modular monolith with clear module borders, one deploy, good CI/CD, tests and Application Insights from day one. Define the borders (Ordering, Catalog, Payments), so it is cheap to take one out later.
+I would say: "Let's get the *benefit* without the *extra cost*." Build a modular monolith with clear module borders and one deploy. Add good CI/CD, tests and Application Insights from day one. Define the borders (Ordering, Catalog, Payments), so it is cheap to take one out later.
 
 Then agree when to think again. Examples: more than three teams, one module with ten times the load of the others, or release conflicts every week. Five developers who run 15 services spend their week on infrastructure, not features.
 
@@ -880,11 +881,11 @@ Here is a small part of an APIM policy that checks the token and limits the requ
 | **API Management** | The API product layer: sign-in, keys, usage limits, changing requests, versions, developer website |
 | **Load balancer / Application Gateway** | Spreads traffic over copies in one region (Layer 4 or Layer 7, network or HTTP level) |
 
-The Azure Architecture Center names three gateway jobs: **routing** (one address, many services), **offloading** (sign-in, TLS and rate limits in one place) and **aggregation** (joining several calls into one).
+The Azure Architecture Center names three gateway jobs. They are **routing** (one address, many services) and **offloading** (sign-in, TLS and rate limits in one place). The third is **aggregation** (joining several calls into one).
 
 **Follow-up:** *"Isn't the gateway a single point of failure?"*
 
-It is one *logical* entry point, so you make several physical copies of it: APIM with several units across availability zones (and several regions on Premium), behind Front Door. Keep it stateless and keep business logic out of it. Then it is easy to scale and hard to break.
+It is one *logical* entry point, so you make several physical copies of it. Use APIM with several units across availability zones (and several regions on Premium), behind Front Door. Keep it stateless and keep business logic out of it. Then it is easy to scale and hard to break.
 
 **Follow-up:** *"What's the difference between an API gateway and a Backend for Frontend?"*
 
@@ -1273,7 +1274,7 @@ On cricket-final night ([Chapter 11](#services-scale)), SwiftBite's Catalog serv
 | **Code requirements** | None | Stateless: sessions, files and locks kept outside the copy |
 | **Azure examples** | App Service tier, Azure SQL vCores | App Service instance count, Container Apps replicas, AKS pods and nodes |
 
-To scale out, an app must be **stateless**: no sessions in memory (use tokens or Redis), no local files (use Blob Storage), and no locks in memory (use the database or a distributed lock).
+To scale out, an app must be **stateless**. Keep no sessions in memory (use tokens or Redis) and no local files (use Blob Storage). Keep no locks in memory (use the database or a distributed lock).
 
 Here is a Container Apps scale rule that adds copies based on the number of HTTP requests at the same time:
 

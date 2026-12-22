@@ -54,7 +54,7 @@ The most important decisions, in one list:
 | Records you must keep | Immutable (WORM, cannot be changed) storage with a retention policy for a set time. Lock it only after a test. |
 | VM disks | Premium SSD for OS disks. Premium SSD v2 for most data disks. Ultra Disk only for the very fastest needs. |
 
-Remember these two rules before you read more. **Premium SSD v2 cannot be an OS disk.** And every blob tier below Hot has a **minimum stay**: 30 days for Cool, 90 for Cold and 180 for Archive. If you move or delete a blob earlier, you still pay for the rest of that time.
+Remember these two rules before you read more. **Premium SSD v2 cannot be an OS disk.** And every blob tier below Hot has a **minimum stay**. It is 30 days for Cool, 90 for Cold and 180 for Archive. If you move or delete a blob earlier, you still pay for the rest of that time.
 
 > 🔗 **Deep dive:** this chapter is the list of services. For copy calculations, zones and recovery targets, see [Ch 7 · Zones, BCDR and composite SLAs](#az-bcdr). For Private Endpoint DNS, see [Ch 4 · Private endpoints and the DNS trap](#az-private-endpoints-dns). For how managed identity works inside, see [Ch 4 · Managed identities and Key Vault](#sec-managed-identity).
 
@@ -269,7 +269,7 @@ Only then does she start a customer-managed failover. After it, the account usua
 - **Changing redundancy takes time.** Some changes move data while the account stays live, and can take hours or days. Others need you to copy the data. Check the current conversion table before you promise a date.
 - **GZRS and Archive do not work together.** That is why the Learn video account uses GRS. The invoice archive uses GZRS, so it never uses the Archive tier.
 
-> 🔗 **Deep dive:** for the full redundancy decision, Last Sync Time, customer-managed failover and how RPO and RTO (time to recover) shape the design, see [RPO and RTO: two numbers that design everything](#az-bcdr/h-rpo-and-rto-two-numbers-that-design-everything). See also the interview answer [Q9 on storage account types and redundancy](#az-interview-tier1/h-q9-which-storage-account-types-and-redundancy-options-are-there-and-how-do-you-choose).
+> 🔗 **Deep dive:** See [RPO and RTO: two numbers that design everything](#az-bcdr/h-rpo-and-rto-two-numbers-that-design-everything). It covers the full redundancy decision, Last Sync Time and customer-managed failover. It also shows how RPO and RTO (time to recover) shape the design. See also the interview answer [Q9 on storage account types and redundancy](#az-interview-tier1/h-q9-which-storage-account-types-and-redundancy-options-are-there-and-how-do-you-choose).
 
 ### The account baseline every HorizonCloud account must meet
 
@@ -315,7 +315,7 @@ If you add Data Lake work later, you also need a `dfs` endpoint. If you forget o
 - **Use `CanNotDelete`, not `ReadOnly`.** A `ReadOnly` lock also blocks actions that are sent as POST requests, such as listing keys. This breaks tools in unexpected ways.
 - **A policy that fixes old accounts can break old apps.** A `modify` policy can turn off public network access on an existing account. Then any client without a Private Endpoint is cut off. First audit (report only), then fix the clients, then enforce.
 
-> 🔗 **Deep dive:** for the story of a storage account open to the public, and how a landing zone prevents it, see [Week 1: the storage account with a public front door](#az-hierarchy-alz/h-week-1-the-storage-account-with-a-public-front-door).
+> 🔗 **Deep dive:** A storage account can be left open to the public. A landing zone prevents this. For the story, see [Week 1: the storage account with a public front door](#az-hierarchy-alz/h-week-1-the-storage-account-with-a-public-front-door).
 
 #### Worked example: one account becomes three
 
@@ -582,7 +582,7 @@ sequenceDiagram
 
 > **Watch out!** Edge caching and a SAS token for each user work against each other.
 >
-> - If Front Door caches a video and ignores the query string, the next person who asks for that path gets the cached copy **without** a valid SAS.
+> - Front Door may cache a video and ignore the query string. Then the next person who asks for that path gets the cached copy **without** a valid SAS.
 > - If it caches with the query string, each learner's unique SAS misses the cache.
 >
 > Turn caching off on routes protected by SAS. Or check access at the edge with a token method. The networking chapter, [Chapter 2](#azs-networking), compares the options.
@@ -773,11 +773,11 @@ In month 6, a Horizon Learn company customer asks for 300 courses to be converte
 
 Standard-priority rehydration of thousands of large files takes most of the weekend. The rehydration and read charges for this one request are easy to see on the next bill.
 
-Nothing broke. The design worked as written. The lesson is now in the runbook: **Archive is a locked vault, not a shelf.** Any business process that might need archived data quickly gets a stated waiting time. Jeevan must also approve the cost before anyone promises a date.
+Nothing broke. The design worked as written. The lesson is now in the runbook: **Archive is a locked vault, not a shelf.** Some business processes might need archived data quickly. Each one gets a stated waiting time. Jeevan must also approve the cost before anyone promises a date.
 
 > **Interview tip:** someone asks, "How would you cut a storage bill?" A strong answer starts with **how the data is used**, not with tiers. Measure what is read and when (last-access tracking, `StorageRead` logs). Then write lifecycle rules that respect the minimum stays.
 
-**Interview check.** *A blob moved to Cool is deleted after 12 days. What do you pay?* In one line: you pay Cool storage for the 12 days you used, plus an early-deletion charge for the other 18 days of the 30-day minimum.
+**Interview check.** *A blob moved to Cool is deleted after 12 days. What do you pay?* In one line: you pay Cool storage for the 12 days you used. You also pay an early-deletion charge for the other 18 days of the 30-day minimum.
 
 > **Mini-challenge:** A teammate suggests a simpler rule for a new container: `tierToCool` 30 days after creation, `tierToCold` at 45, and `tierToArchive` at 120. Find the early-deletion problems and fix the days.
 >
@@ -792,7 +792,7 @@ Nothing broke. The design worked as written. The lesson is now in the runbook: *
 >
 > </details>
 
-> 🔗 **Deep dive:** for WORM audit logs in regulated finance, and immutable storage as infrastructure code, see [WORM audit logs: the tape nobody can rewind](#fin-compliance/h-worm-audit-logs-the-tape-nobody-can-rewind) and [Immutable storage, as infrastructure](#fin-compliance/h-4-immutable-storage-as-infrastructure). For tiers and lifecycle as an interview answer, see [Q10 on blob access tiers and lifecycle management](#az-interview-tier1/h-q10-explain-blob-access-tiers-and-lifecycle-management). For Data Lake Storage as the base of a medallion lakehouse (data kept in raw, cleaned and final layers), see [Ch 1 · ETL vs ELT and the medallion architecture](#de-elt-medallion).
+> 🔗 **Deep dive:** For WORM audit logs in regulated finance, see [WORM audit logs: the tape nobody can rewind](#fin-compliance/h-worm-audit-logs-the-tape-nobody-can-rewind). For immutable storage as infrastructure code, see [Immutable storage, as infrastructure](#fin-compliance/h-4-immutable-storage-as-infrastructure). For tiers and lifecycle as an interview answer, see [Q10 on blob access tiers and lifecycle management](#az-interview-tier1/h-q10-explain-blob-access-tiers-and-lifecycle-management). Data Lake Storage can be the base of a medallion lakehouse (data kept in raw, cleaned and final layers). For this, see [Ch 1 · ETL vs ELT and the medallion architecture](#de-elt-medallion).
 
 ### Azure Files
 
@@ -821,7 +821,7 @@ Key facts about the service:
 
 - **Protocols.** SMB (use 3.x and disable older versions) and NFS 4.1. A share is **either** SMB **or** NFS, never both. NFS shares need the **premium** (SSD) file storage account kind, and you reach them over a private network only.
 - **Disk types.** SSD (premium) shares for work that needs low delay. HDD (standard) shares for general file storage. Standard shares have had their own access tiers (transaction optimised, hot and cool). Microsoft has also added a **provisioned** billing model, where you set capacity, IOPS and throughput separately. The billing options have changed more than once. Check the current docs for the model your region and account kind offer.
-- **Identity for SMB.** Shares can check who a user is with **Active Directory Domain Services** (your own Windows domain), **Microsoft Entra Domain Services**, or **Microsoft Entra Kerberos** for users who exist in both places. Permissions on the share are Azure RBAC roles such as **Storage File Data SMB Share Contributor**. Permissions on files and folders are Windows ACLs (permission lists), as on any file server.
+- **Identity for SMB.** Shares can check who a user is in three ways. You can use **Active Directory Domain Services** (your own Windows domain) or **Microsoft Entra Domain Services**. You can also use **Microsoft Entra Kerberos** for users who exist in both places. Permissions on the share are Azure RBAC roles such as **Storage File Data SMB Share Contributor**. Permissions on files and folders are Windows ACLs (permission lists), as on any file server.
 - **Data protection.** Share snapshots (copies at a point in time), soft delete for shares, and Azure Backup for file shares.
 - **Redundancy.** LRS, ZRS, GRS and GZRS, where the share type allows them. **Azure Files does not support RA-GRS or RA-GZRS.** So you cannot read from the second region before a failover.
 
@@ -837,7 +837,7 @@ So an office server with a 2 TB disk can serve a 20 TB share. A new branch offic
 Use Azure Files when:
 
 - an application needs **file system behaviour** (open, lock, seek, rename) and you cannot rewrite it to use HTTP;
-- several VMs or containers need the **same files** at the same time, such as shared settings, a CMS (content management system) media folder, or AKS persistent volumes (disks for containers) with `ReadWriteMany` access;
+- several VMs or containers need the **same files** at the same time. Examples are shared settings and a CMS (content management system) media folder. Another is AKS persistent volumes (disks for containers) with `ReadWriteMany` access;
 - you are **closing a file server** and users must keep their mapped drives (Azure File Sync);
 - you need **home directories** (personal folders) or **FSLogix profile containers** (stored user profiles) for Azure Virtual Desktop.
 
@@ -846,7 +846,7 @@ Do not use it when:
 - your own code saves and reads whole files by name. Use **Blob Storage**. It is cheaper per GB, and has lifecycle tiers down to Archive.
 - you need **block-level** storage (a raw disk) for a database or a VM file system. Use a **managed disk** or **Elastic SAN**.
 - you need very fast file access for HPC (large scientific computing) with thousands of clients. Look at **Azure Managed Lustre** or **Azure NetApp Files**.
-- you need a company-grade **NAS** (file storage server) with very low delay NFS for SAP or Oracle, copies of volumes to another region, and mature snapshots at large scale. **Azure NetApp Files** is built for that.
+- you need a company-grade **NAS** (file storage server) with very low delay NFS for SAP or Oracle. You also need copies of volumes to another region, and mature snapshots at large scale. **Azure NetApp Files** is built for that.
 
 **Compare the similar services.**
 
@@ -1022,7 +1022,7 @@ The fix is simple. Back up the **cloud share** with Azure Backup. Remove file-le
 >
 > </details>
 
-> 🔗 **Deep dive:** for private access to file shares from your own building, including the DNS forwarding needed for `privatelink.file.core.windows.net`, see [Ch 4 · Private endpoints and the DNS trap](#az-private-endpoints-dns) and the hub-spoke chapter [Ch 3 · Hub-and-spoke, Virtual WAN and hybrid](#az-hub-spoke).
+> 🔗 **Deep dive:** You may need private access to file shares from your own building. This includes DNS forwarding for `privatelink.file.core.windows.net`. See [Ch 4 · Private endpoints and the DNS trap](#az-private-endpoints-dns). Also see the hub-spoke chapter [Ch 3 · Hub-and-spoke, Virtual WAN and hybrid](#az-hub-spoke).
 
 ### Azure Queue Storage
 
@@ -1055,7 +1055,7 @@ Its limits come from that simplicity:
 
 Use Queue Storage when:
 
-- you need a **work queue** for background jobs where order does not matter and doing a job twice does no harm: making thumbnails, resizing images, sending a welcome email, indexing a document again;
+- you need a **work queue** for background jobs. Here, order does not matter and doing a job twice does no harm. Examples are making thumbnails, resizing images, sending a welcome email, and indexing a document again;
 - you want the cheapest possible buffer between the web servers and the workers;
 - the job already sits next to blobs in the same account, and **Event Grid** can put blob events straight into the queue.
 
@@ -1185,7 +1185,7 @@ Then a new release of a consumer cut the visibility timeout to 30 seconds, while
 
 The queue did exactly what the docs say. Payment events moved to Service Bus with duplicate detection and sessions. Every handler got an idempotency key (an ID used to spot repeats). Mangesh wrote the incident review himself. It is now the team's best explanation of at-least-once delivery.
 
-**Interview check.** *When is Queue Storage a better choice than Service Bus?* In one line: for cheap, high-volume background work that is safe to repeat, needs no order, and needs no dead-letter queue, pub-sub, sessions or transactions.
+**Interview check.** *When is Queue Storage a better choice than Service Bus?* In one line: for cheap, high-volume background work that is safe to repeat. The work needs no order. It also needs no dead-letter queue, pub-sub, sessions or transactions.
 
 > **Mini-challenge:** A video conversion job takes up to 40 minutes. The queue's visibility timeout is 10 minutes, and three VMs take jobs from it. What happens to a 40-minute job, and how do you fix it?
 >
@@ -1355,7 +1355,7 @@ Table Storage did nothing wrong. The key matched the report, not the most common
 >
 > </details>
 
-> 🔗 **Deep dive:** for how partition keys behave at large scale (true for Cosmos DB for Table and for the NoSQL API), see [Ch 7 · Cosmos DB partitioning and RU economics](#db-cosmos-partitioning). For Cosmos DB as a service, see [Chapter 4](#azs-databases).
+> 🔗 **Deep dive:** See [Ch 7 · Cosmos DB partitioning and RU economics](#db-cosmos-partitioning). It shows how partition keys behave at large scale. This is true for Cosmos DB for Table and for the NoSQL API. For Cosmos DB as a service, see [Chapter 4](#azs-databases).
 
 ## Block storage for virtual machines
 
@@ -1379,7 +1379,7 @@ Every VM can have three kinds of disk:
 - zero or more **data disks**, for application data, databases and logs;
 - on many VM sizes, a **temporary disk** on the physical server. It is fast, but its data is **lost** when the VM is moved or deallocated (shut down and released). Never put anything there that you cannot lose.
 
-**The everyday analogy:** choosing drives for a work computer. A cheap spinning disk for old files, a standard SSD for daily work, a premium SSD for the database, and a very fast company-grade drive set for a few special machines. In Azure you can change your mind later. Also, the **VM itself** has a speed limit on how fast it can talk to its disks.
+**The everyday analogy:** choosing drives for a work computer. You use a cheap spinning disk for old files and a standard SSD for daily work. You use a premium SSD for the database. A few special machines get a very fast company-grade drive set. In Azure you can change your mind later. Also, the **VM itself** has a speed limit on how fast it can talk to its disks.
 
 Where this comparison stops working: a desktop drive is a box next to the processor. A managed disk is reached over Azure's storage network. So its delay depends on the disk type and that path. Only the temporary disk is really local. That is why it is fast, and why its data disappears.
 
@@ -1393,7 +1393,7 @@ The five disk types, from slowest and cheapest to fastest and most expensive:
 | **Premium SSD v2** | SSD. **Any size**, with **IOPS and throughput set separately** from size. | **No** | Production databases and data disks that need tuned speed, with delay of about under a millisecond |
 | **Ultra Disk** | The top SSD. Size, IOPS and throughput are set separately and can change while running. | No (data disks only) | SAP HANA, top-level databases, transaction logs with the strictest delay needs |
 
-The most important fact in that table, and a key fact for this track: **Premium SSD v2 cannot be an OS disk.** Also, you usually attach it to **zonal** VMs (VMs placed in one zone) in regions with availability zones.
+This is the most important fact in that table, and a key fact for this track: **Premium SSD v2 cannot be an OS disk.** Also, you usually attach it to **zonal** VMs (VMs placed in one zone) in regions with availability zones.
 
 This is the problem Mangesh had. Premium SSD v2 is the right disk for the transcoder's **temporary data disk**. Premium SSD is still the right OS disk.
 
@@ -1417,7 +1417,7 @@ Other things to know:
 Use managed disks when:
 
 - you run **VMs** (or VM scale sets) and they need block storage that keeps data;
-- a workload needs a **file system or a raw block device**, such as a database you run yourself, a search index or a licensed appliance (a ready-made product);
+- a workload needs a **file system or a raw block device**. Examples are a database you run yourself, a search index or a licensed appliance (a ready-made product);
 - AKS pods (containers) need a **`ReadWriteOnce`** persistent volume, meaning one node writes it (the Azure Disk CSI driver).
 
 Do not use them when:
@@ -1747,7 +1747,7 @@ The SAN was fine. The server was not set up as the docs describe, with multipath
 
 The lesson: **block storage over a network is only as fast as the settings on the server that connects.** Put these settings in the VM image, not on a wiki page.
 
-**Interview check.** *When would you choose Elastic SAN over managed disks?* In one line: when many servers are busy at different times, so one SAN bought for the combined peak costs less than a disk per VM sized for its own peak. Or when you move a SAN-based system to Azure.
+**Interview check.** *When would you choose Elastic SAN over managed disks?* In one line: when many servers are busy at different times. You buy one SAN for the combined peak. That costs less than a disk per VM sized for its own peak. Or choose it when you move a SAN-based system to Azure.
 
 > **Mini-challenge:** In month 3, Mangesh suggests moving the temporary disks of the video conversion servers to Elastic SAN, "because sharing is cheaper". Is he right?
 >

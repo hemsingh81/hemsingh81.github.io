@@ -68,7 +68,9 @@ Messages were HTTP POSTs into SQL, and the app asked for new ones every 3 second
 The last month was difficult:
 
 - **Polling overloaded the API.** 10 million open apps × one request every 3 seconds = **3.3 million requests per second**. Almost all got the answer "nothing new".
-- **Messages arrived in the wrong order.** Kunal in Pune sent "Can you ship to Pune?" and then "Never mind, I'll collect it." The seller saw them in the opposite order. The seller replied "Sure, shipping today!". The two messages went to different servers. Their clocks were 400 ms apart, and the app sorted by server time.
+- **Messages arrived in the wrong order.** Kunal in Pune sent "Can you ship to Pune?" and then "Never mind, I'll collect it." The seller saw them in the opposite order. The seller replied "Sure, shipping today!".
+
+  The two messages went to different servers. Their clocks were 400 ms apart, and the app sorted by server time.
 - **Duplicates.** On a bad train connection, Kunal's app sent again a message that had already worked. The seller got "Yes, I'll take it" **three times** and shipped three items.
 - **"Online" was wrong.** A gateway server crashed. For 10 minutes, 80,000 users showed as online when they were not. Then they all changed to offline and back online at once when they reconnected. This caused a **presence storm**: 160,000 status changes sent to their friends.
 
@@ -502,7 +504,7 @@ The live packet was lost. The message was not.
 
 **Edge cases and exceptions:**
 
-- **An idle timeout shorter than the ping interval.** If any proxy, NAT or load balancer on the way closes quiet connections in under 30 seconds, they die without any error. Check the idle timeout at every step (check the current docs), and keep the ping well below the shortest one.
+- **An idle timeout shorter than the ping interval.** A proxy, NAT or load balancer on the way may close quiet connections in under 30 seconds. Then they die without any error. Check the idle timeout at every step (check the current docs), and keep the ping well below the shortest one.
 - **Networks that block WebSockets.** Some company proxies remove the upgrade request (the step that turns HTTP into a WebSocket). For those clients, use long polling or SSE instead ([Chapter 1](#sd-networking/h-real-time-polling-long-polling-sse-websockets-and-webtransport)).
 - **A user with 40 devices.** If `conn:{userId}` has no limit, every delivery is copied 40 times. Limit devices per user, and remove old entries.
 

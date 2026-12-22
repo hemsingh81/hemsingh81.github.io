@@ -175,7 +175,7 @@ It also gives less value to results lower in the list.
 | 5 | 0 | 0 | 2.585 | 0.000 |
 
 - DCG@5 = 3.000 + 4.417 + 0 + 0.431 + 0 = **7.847**
-- Ideal order is 3, 2, 1, 0, 0: IDCG@5 = 7 / 1.000 + 3 / 1.585 + 1 / 2.000 = 7.000 + 1.893 + 0.500 = **9.393**
+- Ideal order is 3, 2, 1, 0, 0. So: IDCG@5 = 7 / 1.000 + 3 / 1.585 + 1 / 2.000 = 7.000 + 1.893 + 0.500 = **9.393**
 - NDCG@5 = 7.847 / 9.393 = **0.835**
 
 The best chunk is at position 2, not 1. This loses 16.5% of the ideal score. A reranker is made to fix this.
@@ -205,7 +205,7 @@ There are two common ways to define it:
 - Pass rate = cases scoring 4 or above / total = 8 / 10 = **80%**, which fails the "at least 90%" rule
 - Result: **gate fails**. Two of ten customers got an answer with very little support.
 
-**Worked example 2: faithfulness.** Pulse Assist answers: "The Platinum card has no annual fee (1), no foreign transaction fee (2), a $25 late fee (3), free replacement cards (4) and 3% cash back on travel (5)." The found context supports claims 1 to 4. Nothing in it mentions cash back.
+**Worked example 2: faithfulness.** Pulse Assist gives an answer. "The Platinum card has no annual fee (1), no foreign transaction fee (2), a $25 late fee (3), free replacement cards (4) and 3% cash back on travel (5)." The found context supports claims 1 to 4. Nothing in it mentions cash back.
 
 - Faithfulness = 4 / 5 = **0.80**
 
@@ -219,7 +219,7 @@ There are two common ways to define it:
 
 **Worked example.** Fifty cases scored for Relevance: 30 score 5, 12 score 4, 6 score 3 and 2 score 2.
 
-- Mean Relevance = (30 × 5 + 12 × 4 + 6 × 3 + 2 × 2) / 50 = (150 + 48 + 18 + 4) / 50 = 220 / 50 = **4.40**, which passes
+- Mean Relevance = (30 × 5 + 12 × 4 + 6 × 3 + 2 × 2) / 50 = (150 + 48 + 18 + 4) / 50. That is 220 / 50 = **4.40**, which passes
 
 ### The RAG triad
 

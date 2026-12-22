@@ -26,7 +26,7 @@ In this chapter, the AirPure Support Copilot learns to see, hear and read docume
 - when a general model is not enough and you need a **custom model** (from Azure Machine Learning or fine-tuning);
 - which Azure service fits which job. This is the most important part, because choosing the wrong one is the most common (and most expensive) mistake here.
 
-> **Related tracks:** [RAG and LLM Applications: Ch 4 · Data ingestion and layout-aware parsing](#rag-ingestion); [RAG and LLM Applications: Ch 11 · Multimodal RAG, latency engineering and production resilience](#rag-multimodal-latency).
+> **Related tracks:** Read [RAG and LLM Applications: Ch 4 · Data ingestion and layout-aware parsing](#rag-ingestion). Also read [RAG and LLM Applications: Ch 11 · Multimodal RAG, latency engineering and production resilience](#rag-multimodal-latency).
 
 ## Words you need
 
@@ -99,7 +99,7 @@ Code accepts the first two and sends the total to Sameer. Only then does a chat 
 
 > **Boundary check:** specialists do only what they were built for. A prebuilt (ready-made) invoice model does not know your warranty rules. A chat model does not give calibrated confidence scores (scores that match how often it is right). When neither fits, change your design. Do not force one of them to do the job.
 
-> **Mini-challenge:** for each job, choose generalist, specialist or both: (a) read the total from 30,000 supplier invoices a month; (b) decide if a customer's photo shows wrong use or a factory fault; (c) check that the serial number of a returned unit matches the order.
+> **Mini-challenge:** for each job, choose generalist, specialist or both. (a) Read the total from 30,000 supplier invoices a month. (b) Decide if a customer's photo shows wrong use or a factory fault. (c) Check that the serial number of a returned unit matches the order.
 
 <details><summary>Answer</summary>
 
@@ -761,7 +761,7 @@ These mistakes are common with images, audio and scans. Several of them put peop
 
 > **Mini-challenge 2 · Specialist versus generalist:** Take ten photos of product labels. Read the serial numbers with AI Vision OCR, and also with a multimodal LLM. Count the exact matches. Which one won, and by how much?
 
-> **Mini-challenge 3 · Right-size it:** You get 50,000 tickets a day and need a priority label. Sketch two designs: (a) a large chat model on every ticket; (b) a classic ML model in Azure ML, with a chat model only for cases where it is not sure. Which numbers would you collect to choose between them?
+> **Mini-challenge 3 · Right-size it:** You get 50,000 tickets a day and need a priority label. Sketch two designs. (a) A large chat model on every ticket. (b) A classic ML model in Azure ML, with a chat model only for cases where it is not sure. Which numbers would you collect to choose between them?
 
 > **Mini-challenge 4 · Privacy first:** Run a call transcript through AI Language PII detection. What did it find? What did it miss? If your rules say AirPure order numbers are sensitive, add a regex layer for them.
 

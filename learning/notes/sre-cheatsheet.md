@@ -1009,7 +1009,7 @@ AppRequests
 | render anomalychart with (anomalycolumns = flags)
 ```
 
-`series_decompose_anomalies(Series, Threshold = 1.5, Seasonality = -1 for auto-detect, Trend = 'avg' or 'linefit' or 'none', Test_points = 0, AD_method = 'ctukey' or 'tukey', Seasonality_threshold = 0.6)` returns the anomaly flag (+1, −1 or 0), a score and the baseline.
+The call is `series_decompose_anomalies(Series, Threshold = 1.5, Seasonality = -1 for auto-detect, Trend = 'avg' or 'linefit' or 'none', Test_points = 0, AD_method = 'ctukey' or 'tukey', Seasonality_threshold = 0.6)`. It returns the anomaly flag (+1, −1 or 0), a score and the baseline.
 
 **26 · A slow leak: is the error rate climbing steadily?**
 
@@ -1379,7 +1379,8 @@ sequenceDiagram
 | Toil (repeated manual work) as a share of the SRE team's time | Under half, checked monthly | Above half for two months: stop new work and automate |
 | Handover | A written note at every shift change: open incidents, silenced alerts, risky deploys | A handover happens without a note |
 
-> 🔗 **Deep dive:** [Agentic SDLC Ch 7 · Part 3: the on-call SRE agent](#agentic-deploy-sre/h-part-3-the-on-call-sre-agent) explains how an AI agent can take the first look at a page, and how that compares with Azure SRE Agent.
+> 🔗 **Deep dive:** see [Agentic SDLC Ch 7 · Part 3: the on-call SRE agent](#agentic-deploy-sre/h-part-3-the-on-call-sre-agent).
+> It explains how an AI agent can take the first look at a page. It also compares this with Azure SRE Agent.
 
 ## The postmortem skeleton
 
@@ -1510,7 +1511,8 @@ flowchart LR
 | Fire your alerts on purpose | If the burn-rate page did not fire during a planned failure, it will not fire during a real one |
 | One fault at a time, until the team is experienced | Several faults together are for experienced teams with good observability |
 
-> 🔗 **Deep dive:** To see how to build the resilience patterns that these faults test, read [Design Patterns Ch 9 · Proving it: metrics, Azure Load Testing and Chaos Studio](#dp-resilience/h-proving-it-metrics-azure-load-testing-and-chaos-studio) and [System Design Ch 11 · DR drills and game days](#sd-multi-region/h-dr-drills-and-game-days).
+> 🔗 **Deep dive:** these faults test the resilience patterns. To see how to build them, read [Design Patterns Ch 9 · Proving it: metrics, Azure Load Testing and Chaos Studio](#dp-resilience/h-proving-it-metrics-azure-load-testing-and-chaos-studio).
+> Also read [System Design Ch 11 · DR drills and game days](#sd-multi-region/h-dr-drills-and-game-days).
 
 ## Rules of thumb
 

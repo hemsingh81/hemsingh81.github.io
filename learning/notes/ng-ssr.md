@@ -114,7 +114,7 @@ journey
 - The "order in the next 2 hours for same-day dispatch" banner chooses its `@if` branch from `new Date().getHours()`. The server uses UTC time, and Asha's phone does not.
 - An outside company's review box rewrites its own DOM as soon as it loads.
 
-**Wednesday 11:00.** Naina Oberoi, the CTO (technology head), asks her usual question: "What does it cost? We are adding servers to what used to be plain files." Hema Wadhwa, the CFO (finance head), adds hers: "And the EU launch campaign is paying for links that preview as a blank card."
+**Wednesday 11:00.** Naina Oberoi, the CTO (technology head), asks her usual question. "What does it cost? We are adding servers to what used to be plain files." Hema Wadhwa, the CFO (finance head), adds hers. "And the EU launch campaign is paying for links that preview as a blank card."
 
 Riya Malhotra draws three boxes on the whiteboard:
 1. **What HTML do we send for each route?**
@@ -1598,7 +1598,7 @@ This incident shows how a tool that shrinks HTML can break hydration.
 
 > **Production war story: the CDN that ate the comments.** This is a well-known public pattern. A team turns on their CDN's "auto-minify HTML" (shrink HTML) feature to save a few kilobytes. Overnight, hydration fails on every page, with errors that do not happen on their own machines. The shrinking tool removed HTML comments, and Angular uses comment nodes as markers for views and containers in server-rendered HTML. The Angular hydration guide warns about exactly this. QuickCart's rule came from reading that page: anything that rewrites HTML between `server.ts` and the browser must leave comments alone.
 
-> **Production war story: "Hi Manoj" for everyone.** In the second week of the SSR release, the header's mini-cart was rendered on the server on product pages for a short time, using the shopper's session cookie. Front Door saved product pages for 60 seconds. For about four minutes, until the change was rolled back, every newly saved page greeted later visitors as the person whose visit had filled the cache.
+> **Production war story: "Hi Manoj" for everyone.** This was in the second week of the SSR release. For a short time, the server rendered the header's mini-cart on product pages, using the shopper's session cookie. Front Door saved product pages for 60 seconds. The team rolled the change back after about four minutes. Until then, every newly saved page greeted later visitors by name. It used the name of the person whose visit had filled the cache.
 >
 > Harish was one of a few hundred shoppers who saw "Hi Manoj · 3 items" in the header of a saved headphones page. No order data leaked, because the cart API checked the session itself. But Pallavi Shah and the security team still wrote a full incident report.
 >

@@ -138,7 +138,7 @@ Modern chat models are made in about three stages. You do not need the maths, bu
 
 Some newer models are **reasoning models**. Before they write the answer, they write hidden "thinking" tokens. They try ideas, check their work and go back.
 
-They are much better at logic with several steps. For example: "Is this order inside the return window, given the delivery date, the policy's exceptions and the fact that it is a replacement?" But they are slower and cost more, because you also pay for the thinking tokens.
+They are much better at logic with several steps. Here is an example. "Is this order inside the return window? Look at the delivery date, the policy's exceptions and the fact that it is a replacement." But they are slower and cost more, because you also pay for the thinking tokens.
 
 > **Real-world scenario:** AirPure's ticket form is simple extraction: find the order number, pick a priority. A fast chat model does it in a second or two. A harder question is: "Can this customer get a free replacement, given these three overlapping policies?" A reasoning model helps here. **Use each model for what it does best.** You do not hire a lawyer to read out a phone number.
 
@@ -803,7 +803,7 @@ Hallucinations are most likely when:
 
 > **Real-world scenario:** an early ticket reader once returned order number `A-55812` for a ticket that said `A-55821`. Two digits were swapped. The format was perfect and the answer was completely wrong. The system required a **quote** for every value. So the check `"order #A-55812" in ticket` failed, and the value was removed before any person saw it. **That one line of code is worth more than any change to the prompt.**
 
-> **Aha!** You cannot *stop* a model from ever hallucinating. You **design a system that catches hallucinations**: ask for evidence, check the evidence in code, base answers on documents you found, and let the model say "I don't know". This is the theme of the whole playbook.
+> **Aha!** You cannot *stop* a model from ever hallucinating. You **design a system that catches hallucinations**. Ask for evidence and check the evidence in code. Base answers on documents you found. Let the model say "I don't know". This is the theme of the whole playbook.
 
 > **Boundary check:** a quote check catches **invented** values, not values in the **wrong place**. Say the model copies "March 3rd" correctly, but saves it as the delivery date. It is really the order date. The check passes. Rules for each field in code, and human review, cover this gap.
 
@@ -851,7 +851,7 @@ flowchart TB
 
 > **Boundary check:** every step adds something you must run: an index to keep up to date, tools that change data, agent loops that can run without stopping. If you cannot name the measured failure that a step fixes, do not add it.
 
-> **Mini-challenge:** what is the lowest step for (a) labelling each ticket with one of five issue types, (b) "can I use the AirPure 300 in a bathroom?", (c) opening a replacement inside the 30-day window?
+> **Mini-challenge:** what is the lowest step for each of these? (a) Labelling each ticket with one of five issue types. (b) "Can I use the AirPure 300 in a bathroom?" (c) Opening a replacement inside the 30-day window.
 
 <details><summary>Answer</summary>
 
@@ -932,7 +932,7 @@ Hidden thinking used all the allowed output tokens. Raise the limit, lower the r
 | **Hallucination** | Smooth, sure and false; you catch it with evidence, grounding and checks in code |
 | **The ladder** | Prompt → tools → RAG → workflows and agents → fine-tuning; climb only as high as you need |
 
-> **Go deeper:** [Calling the model](#azure-api-calls) for every request and response field · [Prompt engineering and optimization](#azure-prompt-engineering) for every prompting technique · [Tokens and cost engineering](#azure-tokens-cost) for the full bill · [Embeddings in depth](#azure-embeddings) for every embedding option · [Choosing and customising models](#azure-models) for models and fine-tuning.
+> **Go deeper:** See [Calling the model](#azure-api-calls) for every request and response field. See [Prompt engineering and optimization](#azure-prompt-engineering) for every prompting technique. See [Tokens and cost engineering](#azure-tokens-cost) for the full bill. See [Embeddings in depth](#azure-embeddings) for every embedding option. See [Choosing and customising models](#azure-models) for models and fine-tuning.
 
 ## Mini-challenges
 

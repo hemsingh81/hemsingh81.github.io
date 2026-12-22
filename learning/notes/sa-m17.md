@@ -28,7 +28,19 @@ This page has the full answers to Module 17 of the [Solution Architect Interview
 - CDC (change data capture), Debezium and streaming.
 - Governance, security and medallion design (bronze, silver and gold layers).
 
-**All 50 answers are here: Q801–Q850.** The next module is in [Module 18 answers](#sa-m18). The titles are also listed in [Index Part 4](#sa-index-4/h-module-17-data-engineering-etl-lakehouse-pipelines-q801-q850). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency), [Module 10 answers](#sa-m10) (.NET web APIs and data access), [Module 11 answers](#sa-m11) (caching and distributed state), [Module 12 answers](#sa-m12) (Azure SQL and SQL Server), [Module 13 answers](#sa-m13) (PostgreSQL at scale), [Module 14 answers](#sa-m14) (NoSQL and globally distributed databases), [Module 15 answers](#sa-m15) (cloud data warehouses, Snowflake and analytics) and [Module 16 answers](#sa-m16) (vector databases and hybrid search).
+**All 50 answers are here: Q801–Q850.** The next module is in [Module 18 answers](#sa-m18). The titles are also listed in [Index Part 4](#sa-index-4/h-module-17-data-engineering-etl-lakehouse-pipelines-q801-q850).
+
+Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid).
+
+[Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming).
+
+[Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency).
+
+[Module 10 answers](#sa-m10) (.NET web APIs and data access), [Module 11 answers](#sa-m11) (caching and distributed state), [Module 12 answers](#sa-m12) (Azure SQL and SQL Server).
+
+[Module 13 answers](#sa-m13) (PostgreSQL at scale), [Module 14 answers](#sa-m14) (NoSQL and globally distributed databases), [Module 15 answers](#sa-m15) (cloud data warehouses, Snowflake and analytics).
+
+[Module 16 answers](#sa-m16) (vector databases and hybrid search).
 
 We checked product behaviour, defaults, limits, versions and retirement dates in December 2026. We used Microsoft Learn and the documents for Azure Databricks, Delta Lake, Apache Spark and Debezium. The pages we used are listed under Sources.
 
@@ -197,7 +209,11 @@ Choose one supported 64-bit build. Test it and keep that exact version.
    - Plan the heap against the machine's RAM and the node's concurrent jobs limit. Then load-test the widest table.
 3. **Build one standard machine image (golden image).**
    - Build it with Azure VM Image Builder or Packer.
-   - Include: a fixed IR installer (MSI) version, a fixed JDK version, the VC++ 2010 redistributable if you write ORC, the environment variables, a power plan with no hibernate, and proxy and firewall settings.
+   - Include these items:
+     a fixed IR installer (MSI) version and a fixed JDK version,
+     the VC++ 2010 redistributable if you write ORC,
+     the environment variables and a power plan with no hibernate,
+     and proxy and firewall settings.
    - End the image build with a simple test (smoke test).
 4. **Register new machines with code.**
    - At first start, a script reads the IR authentication key from Key Vault. It uses the VM's managed identity (an Azure login with no password).
@@ -297,7 +313,7 @@ flowchart TB
    - Microsoft Learn notes that an ADF managed VNet leaves all outbound ports open. So you need another control to stop data being sent out.
 4. **Make the rule impossible to break.**
    - **A check in the build (CI gate) on the published ARM template.** Fail the build if any linked service has no `connectVia`. Fail it if any Managed IR has location `AutoResolve` or anything other than UK South. Fail it if a data flow activity has no IR.
-   - **Built-in Azure Policy rules:** a list of allowed linked-service types, "public network access should be disabled", "should use private link", Allowed locations for the factory, and the preview allowed-domains policy for outbound traffic. That last one blocks traffic, but reports no compliance while in preview.
+   - **Built-in Azure Policy rules:** a list of allowed linked-service types, "public network access should be disabled" and "should use private link". Also Allowed locations for the factory, and the preview allowed-domains policy for outbound traffic. That last one blocks traffic, but reports no compliance while in preview.
    - **A custom policy on IR location**, only if a policy alias (a name Azure Policy can check) exists for that property. Check with `Get-AzPolicyAlias`.
 5. **Proof.** A scheduled KQL (query language) report alerts on any non-UK value. Keep the monthly export for auditors.
 
@@ -314,14 +330,14 @@ ADFActivityRun
 
 - **With a fixed location you lose "closest to the sink"** for destinations outside the UK. An EU pipeline needs its own IR.
 - **A new factory** means you must move triggers, credentials and managed private endpoints, and plan a switch-over time.
-- **A managed VNet IR starts more slowly.** A TTL (time to live: keep the machines warm) hides this, but you pay for the reserved compute during the TTL.
+- **A managed VNet IR starts more slowly.** A TTL (time to live: keep the machines warm) hides this. But you pay for the reserved compute during the TTL.
 - **Policy cannot check values that are worked out at run time.** A linked service with run-time parameters can get past a fixed check. So the KQL report stays as your last safety net.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** One pipeline writes to an online CRM product (SaaS). ADF cannot find its region. Does the fixed UK South IR make that copy compliant?
 >
-> **Quick answer:** It fixes where ADF processes the data, which is UK South. The data is still stored wherever the CRM account is hosted. Where it stays for that step depends on the SaaS contract and the region of your account, so record the CRM supplier as a separate processor in your data map.
+> **Quick answer:** It fixes where ADF processes the data, which is UK South. The data is still stored wherever the CRM account is hosted. Where it stays for that step depends on the SaaS contract and the region of your account. So record the CRM supplier as a separate processor in your data map.
 
 > 🔗 **Go deeper:** [Q309. EU residency across Global, Data Zone and regional](#sa-m07/h-q309-eu-residency-across-global-data-zone-and-regional) · [Integration runtimes: Azure, Self-Hosted and Managed VNet](#de-adf-orchestration/h-integration-runtimes-azure-self-hosted-and-managed-vnet) · [Anatomy of a private endpoint](#az-private-endpoints-dns/h-anatomy-of-a-private-endpoint)
 
@@ -402,7 +418,7 @@ You pay for TTL. Each chain of flows run one after another ends with one idle pe
 
 > **Follow-up:** Later the team makes the ForEach run in parallel to go faster. Do you keep the TTL?
 >
-> **Quick answer:** No, not on that IR. A cluster runs only one job at a time, so parallel flows start their own clusters anyway, and Microsoft Learn warns that a TTL then leaves warm clusters that nobody uses. Use one IR with a TTL for the one-at-a-time chain and a separate IR without a TTL for parallel bursts.
+> **Quick answer:** No, not on that IR. A cluster runs only one job at a time, so parallel flows start their own clusters anyway. Microsoft Learn warns that a TTL then leaves warm clusters that nobody uses. Use one IR with a TTL for the one-at-a-time chain. Use a separate IR without a TTL for parallel bursts.
 
 > 🔗 **Go deeper:** [Control flow vs data flow](#de-adf-orchestration/h-control-flow-vs-data-flow) · [The key activities, one by one](#de-adf-orchestration/h-the-key-activities-one-by-one) · [Hard boundaries and costs](#de-adf-orchestration/h-hard-boundaries-and-costs)
 
@@ -750,7 +766,7 @@ WHERE h.trading_day = @d;
 
 **The start date created all the work.** Microsoft Learn gives this formula: M = (now − startTime) / window size. Two years of hourly windows is about 2 × 365 × 24 = **17,520 windows**, all due at once.
 
-They run oldest first. **All past windows run before any future window.** So if the backfill (loading past data) uses the same trigger as the live hourly load, live loads wait behind all the old ones.
+They run oldest first. **All past windows run before any future window.** The backfill (loading past data) may use the same trigger as the live hourly load. If so, live loads wait behind all the old ones.
 
 **`maxConcurrency` (runs at the same time) set how much damage happened.** It must be set, from 1 to 50. At 50, the trigger starts 50 pipeline runs together.
 
@@ -1055,7 +1071,7 @@ Record each of these as an accepted risk, or keep that work in ADF.
 **3. Key trade-offs**
 
 - **You now own the network.** Subnet, NSG (network security group), DNS and scaling are your job. In ADF's managed VNet, Microsoft did this.
-- **The gateway has limits:** 1,000 data sources per user per gateway, a fixed region, no OAuth2 token refresh for dataflows, and capacity used for the time it is running.
+- **The gateway has limits:** 1,000 data sources per user per gateway, a fixed region, and no OAuth2 token refresh for dataflows. Capacity is also used for the time it is running.
 - **Outbound protection is all or nothing for a workspace.** A workspace with unsupported items cannot turn it on. Put sensitive pipelines in their own workspace.
 - **Choose differently:** if the auditor requires a managed private endpoint for each source on every step, keep those pipelines in ADF. Look again when Fabric has the same features.
 
@@ -1162,7 +1178,7 @@ Update-DataGatewayClusterMember -GatewayClusterId $clusterId -CheckStatus
 
 > **Follow-up:** Can you put the gateway VMs in a scale set, add them at night and remove them in the morning?
 >
-> **Quick answer:** Each member must register with the cluster's recovery key, and the service may send work to members that are offline, so adding and removing machines often is risky. Keep a fixed set sized for the peak plus one spare (N+1). Add a second cluster instead of turning members on and off.
+> **Quick answer:** Each member must register with the cluster's recovery key. The service may also send work to members that are offline. So adding and removing machines often is risky. Keep a fixed set sized for the peak plus one spare (N+1). Add a second cluster instead of turning members on and off.
 
 > 🔗 **Go deeper:** [Integration runtimes: Azure, Self-Hosted and Managed VNet](#de-adf-orchestration/h-integration-runtimes-azure-self-hosted-and-managed-vnet) · [Hard boundaries and costs](#de-adf-orchestration/h-hard-boundaries-and-costs)
 
@@ -1403,7 +1419,7 @@ If ad hoc demand is steady all day, reserved capacity costs less than pay-as-you
 
 > **Follow-up:** Why not just turn on capacity overage?
 >
-> **Quick answer:** Overage is generally available and on by default on new capacities, with a 25% rolling 24-hour limit, so check whether it is already on and billing you without anyone noticing. It charges a higher price for extra use instead of throttling, but it does not separate Spark from the reports: you pay to hide the problem. Keep it as an emergency buffer, not as the design.
+> **Quick answer:** Overage is generally available and on by default on new capacities, with a 25% rolling 24-hour limit. So check whether it is already on and billing you without anyone noticing. It charges a higher price for extra use instead of throttling. But it does not separate Spark from the reports: you pay to hide the problem. Keep it as an emergency buffer, not as the design.
 
 > 🔗 **Go deeper:** [Fabric capacity: F SKUs, bursting, smoothing and throttling](#de-warehouse-showdown/h-fabric-capacity-f-skus-bursting-smoothing-and-throttling) · [9. Fabric: a BI-only capacity and a T-SQL mart](#de-warehouse-showdown/h-9-fabric-a-bi-only-capacity-and-a-t-sql-mart) · [Q742. Paused capacity leaves Monday mirror stale](#sa-m15/h-q742-paused-capacity-leaves-monday-mirror-stale)
 
@@ -1679,7 +1695,7 @@ The Fabric Spark rewrite was fast because of V-Order and Fabric's file and row g
 3. **Load only changes.** Read the Databricks gold tables through the shortcut, preferably with change data feed. Add rows or `MERGE` into the report table. Prefer designs that **mostly add rows**, because overwriting destroys incremental framing.
 4. **Do not let two engines maintain one table.** Running Fabric `OPTIMIZE` on the Databricks table through a writable shortcut gives two writers at the same time. Databricks predictive optimisation would also undo the layout. One table needs one maintainer.
 5. **Guardrails.**
-   - Run Delta Analyzer checks in the build (CI): row group size range, V-Order, and file count against the Direct Lake limit for your SKU (5,000 files and row groups per table on F64 and F128).
+   - Run Delta Analyzer checks in the build (CI). Check the row group size range and V-Order. Also check file count against the Direct Lake limit for your SKU (5,000 files and row groups per table on F64 and F128).
    - Use Direct Lake on OneLake, which fails instead of silently switching to a slower method.
    - Run compaction weekly, not every night.
 
@@ -1759,7 +1775,7 @@ Even then, two jobs that update the *same trip row* still conflict. That is exac
    - Retry at the job level with a random wait (jitter), not in a fast loop.
    - Turn on deletion vectors, once every reader supports them, so OPTIMIZE stops colliding with the MERGEs. Never run ZORDER on this table: MERGE plus `OPTIMIZE ZORDER BY` can conflict even with row-level concurrency.
 2. **Lasting fix: one writer.**
-   - Change the six streams into one event shape, join them with `unionByName`, and reduce each micro-batch to one row per `trip_id` with the latest value of each field.
+   - Change the six streams into one event shape and join them with `unionByName`. Then reduce each micro-batch to one row per `trip_id` with the latest value of each field.
    - Run **one MERGE per micro-batch** from one checkpoint (saved position). A single writer cannot conflict with itself.
    - To limit the damage from one bad source, let each source only add rows (blind append) to a `trip_events` bronze table. Plain INSERTs never conflict under the default WriteSerializable isolation level. The single MERGE stream then reads that table.
 3. **Change the layout for more room.** Move the table to liquid clustering (see [Q822](#sa-m17/h-q822-device-by-hour-partitions-to-liquid-clustering)). Then row-level concurrency lets the few other writers, such as GDPR deletes and backfills, work at the same time on different rows.
@@ -1803,7 +1819,7 @@ def upsert(latest, batch_id):
 
 > **Follow-up:** Why not make the six jobs take turns with an external lock, such as a blob lease?
 >
-> **Quick answer:** A lock held for a whole MERGE gives you one writer at a time, with more ways to fail: the lease can expire during a commit, and the slowest job may never get a turn. You pay the cost of working one at a time, without the gain of putting six streams into one MERGE. Build the single writer on purpose instead.
+> **Quick answer:** A lock held for a whole MERGE gives you one writer at a time, with more ways to fail. The lease can expire during a commit, and the slowest job may never get a turn. You pay the cost of working one at a time. You don't get the gain of putting six streams into one MERGE. Build the single writer on purpose instead.
 
 > 🔗 **Go deeper:** [Optimistic concurrency: how two writers agree](#de-delta-streaming/h-optimistic-concurrency-how-two-writers-agree) · [Deletion vectors](#de-delta-streaming/h-deletion-vectors-crossing-out-a-line-instead-of-reprinting-the-book) · [Idempotency patterns](#de-cheatsheet/h-idempotency-patterns)
 
@@ -1854,7 +1870,7 @@ Three costs follow:
    - Create `telemetry_lc` with `CLUSTER BY`.
    - Copy old data from `VERSION AS OF V` with INSERTs of one day at a time. Above the size limits, they cluster the data as they write.
    - Copy new commits with a stream that reads the old table from `startingVersion` V+1. This works when data is only added. Use the change data feed if MERGEs also write to the table.
-   - To switch over, pause ingestion for a few minutes, let the copy stream finish, swap names with `ALTER TABLE … RENAME TO`, and restart ingestion on the new table.
+   - To switch over, pause ingestion for a few minutes and let the copy stream finish. Then swap names with `ALTER TABLE … RENAME TO`, and restart ingestion on the new table.
 5. **Guardrail.**
    - Require a review for any `PARTITIONED BY` on tables under 1 TB.
    - Alert when `sizeInBytes / numFiles` falls below a set minimum.
@@ -2069,7 +2085,7 @@ Each group is half right.
 - A Unity Catalog **managed** Delta table, on Databricks Runtime 15.4 LTS or above.
 - **Predictive optimization turned on.**
 
-It reads the table's query history. It changes keys only when the expected saving from skipping files is bigger than the clustering cost. Microsoft Learn lists when it may choose **no keys at all**: the table is too small, the layout already works well, queries are rare, or the jobs use older runtimes.
+It reads the table's query history. It changes keys only when the expected saving from skipping files is bigger than the clustering cost. Microsoft Learn lists when it may choose **no keys at all**. The table is too small, the layout already works well, queries are rare, or the jobs use older runtimes.
 
 So "AUTO everywhere" does nothing on external tables, without any message, and little on tables that are rarely used.
 
@@ -2180,7 +2196,7 @@ GROUP BY ALL ORDER BY dashboard, wk;
 3. **Stop the partner reading storage files directly.**
    - Offer OpenSharing, or Unity Catalog's Iceberg REST catalog, which hands out short-term credentials (credential vending).
    - Otherwise require a connector built on Delta Kernel. The Kernel-based Flink connector is still new, so read its release notes before you depend on it.
-4. **Treat feature changes like a release.** For every shared table, keep a list of consumers (engine, connector version and access method), taken from Unity Catalog lineage and audit logs. Practise each upgrade on a clone, and point each consumer at it:
+4. **Treat feature changes like a release.** For every shared table, keep a list of consumers (engine, connector version and access method). Take it from Unity Catalog lineage and audit logs. Practise each upgrade on a clone, and point each consumer at it:
 
 ```sql
 -- shape only: rehearse the upgrade on a clone, not the shared table
@@ -2355,7 +2371,7 @@ CREATE OR REPLACE TABLE loyalty_bkp.silver.points_daily
 
 > **Follow-up:** Could the engineer have lowered the cost safely?
 >
-> **Quick answer:** Yes. They could use `VACUUM … DRY RUN` to see how much space it would free, compact the small files, and lower retention to what the slowest reader really needs, through the table setting. On a table that changes a lot, most "storage cost" is dead rows and small files, not old versions.
+> **Quick answer:** Yes. They could use `VACUUM … DRY RUN` to see how much space it would free. They could compact the small files. They could also lower retention, through the table setting, to what the slowest reader really needs. On a table that changes a lot, most "storage cost" is dead rows and small files, not old versions.
 
 > 🔗 **Go deeper:** [Time travel and the two retention clocks](#de-delta-streaming/h-time-travel-and-the-two-retention-clocks) · [Retention, time travel and VACUUM](#de-cheatsheet/h-retention-time-travel-and-vacuum) · [Recovering from an UPDATE without a WHERE clause](#sa-m15/h-q714-recovering-from-an-update-without-a-where-clause)
 
@@ -2718,7 +2734,7 @@ Serverless compute runs in a network area that Databricks manages (the serverles
 - **Public NAT IPs** (shared public addresses) to everything else. They are published as regional address ranges in `ip-ranges.json`. Updates can be published every 30 days, new IPs can start being used 60 days later, and the old "stable IPs" list is being removed.
 - **Private endpoints** created through a network connectivity configuration (NCC, the settings for serverless networking). These point to Azure resources, such as Azure SQL or storage, not directly to a machine on your premises.
 
-So the network team is right. The default path means allowing changing address ranges for the whole platform, not only your account, into a validated system (formally approved for regulated use) that is not on the internet anyway.
+So the network team is right. The default path means allowing changing address ranges for the whole platform, not only your account. It allows them into a validated system (formally approved for regulated use) that is not on the internet anyway.
 
 What is missing is a private path that you own, from the serverless area into your central (hub) network.
 
@@ -2773,7 +2789,7 @@ Azure Databricks also charges network costs when serverless connects to your res
 
 > **Follow-up:** Quality assurance will not accept a preview feature on a validated system. What now?
 >
-> **Quick answer:** Use the Private Link service pattern for the validated jobs, or keep those jobs on classic compute inside your VNet, and write the choice in the validation plan. Watch for the gateway to become generally available. The NCC and network policy stay the same, so changing later only changes the route, not the design.
+> **Quick answer:** Use the Private Link service pattern for the validated jobs, or keep those jobs on classic compute inside your VNet. Write the choice in the validation plan. Watch for the gateway to become generally available. The NCC and network policy stay the same. So changing later only changes the route, not the design.
 
 > 🔗 **Go deeper:** [Q117. Recovering caller identity behind Private Link service](#sa-m03/h-q117-recovering-caller-identity-behind-private-link-service) · [Azure to on-premises: the outbound endpoint and rulesets](#az-private-endpoints-dns/h-azure-to-on-premises-the-outbound-endpoint-and-rulesets) · [Unity Catalog: one front desk for every table](#de-delta-streaming/h-unity-catalog-one-front-desk-for-every-table)
 
@@ -2808,7 +2824,7 @@ The real task is to put each layer where a failure costs the least, and to know 
 **2. Production architectural fix**
 
 1. **Divide by layer:**
-   - **Bronze (raw) and silver (cleaned): Lakeflow pipelines.** Use Auto Loader (picks up new files), AUTO CDC for SCD Type 2 with few `track_history` columns, and expectations with a quarantine table (for bad rows). Hand-written MERGE for history is what causes the failures in Q831.
+   - **Bronze (raw) and silver (cleaned): Lakeflow pipelines.** Use Auto Loader (picks up new files), and AUTO CDC for SCD Type 2 with few `track_history` columns. Use expectations with a quarantine table (for bad rows). Hand-written MERGE for history is what causes the failures in Q831.
    - **Gold (report tables): dbt** on a SQL warehouse. Actuaries (insurance risk experts) and analysts own the models, with `unique` and relationship tests, contracts and documentation.
    - **Notebook jobs: keep them for what they do well.** That means preparing machine learning (ML) inputs, API calls and operations tasks.
    - **One orchestrator** (scheduler). Lakeflow Jobs runs the pipeline task, then the dbt task, then notebooks, with one view of data history and alerts.
@@ -3093,7 +3109,7 @@ EXEC sys.sp_cdc_start_job @job_type = N'cleanup';
 
 > **Follow-up:** The database administrator (DBA) refuses 10 days, because change tables already use 400 GB. Now what?
 >
-> **Quick answer:** Work out the size: daily change volume × number of days, on a separate filegroup. Reduce the volume with `@captured_column_list` in a new capture instance. If that is still not enough, keep retention shorter and rely on operations instead: an alert that calls someone when 50% of the time is left, and a rule that no connector may stay down longer than that.
+> **Quick answer:** Work out the size: daily change volume × number of days, on a separate filegroup. Reduce the volume with `@captured_column_list` in a new capture instance. If that is still not enough, keep retention shorter and rely on operations instead. Set an alert that calls someone when 50% of the time is left. Set a rule that no connector may stay down longer than that.
 
 > 🔗 **Go deeper:** [SQL Server CDC: reading the transaction log](#de-oltp-ingestion/h-sql-server-cdc-reading-the-transaction-log) · [Retention, log growth and the cost to OLTP](#de-oltp-ingestion/h-retention-log-growth-and-the-cost-to-oltp) · [4. T-SQL: watch CDC and Change Tracking health](#de-oltp-ingestion/h-4-t-sql-watch-cdc-and-change-tracking-health)
 
@@ -3303,7 +3319,7 @@ Kafka Connect's offsets topic and the SQL Server schema history hold positions a
 
 **2. Production architectural fix**
 
-1. **Agree the goal with the data protection officer (DPO) first.** For each column, decide: remove it, replace it with a code (pseudonymise), or keep it on a restricted path. Agree what proof you will give.
+1. **Agree the goal with the data protection officer (DPO) first.** For each column, decide what to do. Remove it, replace it with a code (pseudonymise), or keep it on a restricted path. Agree what proof you will give.
    - A salted hash (scrambled code) of a national insurance number is still personal data. It is pseudonymised, not anonymous.
 2. **Stop it at the source.**
    - Create a new capture instance with a `@captured_column_list` that leaves out the address lines and the raw number. Follow the Q838 procedure.
@@ -3414,7 +3430,7 @@ flowchart LR
 **3. Key trade-offs**
 
 - **Two tools** means two places to monitor. But each table has one owner, and most tables use the generally available path.
-- **Copy job SCD2 is in preview and records one version per run.** If you run more often for finer history, you pay for more runs and put more load on the gateway.
+- **Copy job SCD2 is in preview and records one version per run.** Running more often gives finer history. But you pay for more runs and put more load on the gateway.
 - **Debezium** gives the most accurate history and needs no gateway. The price is a Java service, offset storage, key routing and MERGE code that you own.
 - **DeltaFlow** fails today on network access, login method and ordering. Look again when it is generally available.
 
@@ -3631,7 +3647,7 @@ GROUP BY ALL ORDER BY d;
 
 **2. Production architectural fix**
 
-1. **Make the restart automatic.** Run each stream as a Lakeflow Jobs task with retries, or inside a Lakeflow pipeline, which also manages schema locations and checkpoints (check how its update retries handle the restart). Then an added column costs one retry, not a night call.
+1. **Make the restart automatic.** Run each stream as a Lakeflow Jobs task with retries, or inside a Lakeflow pipeline. The pipeline also manages schema locations and checkpoints (check how its update retries handle the restart). Then an added column costs one retry, not a night call.
 2. **Choose a mode for each type of feed, and record it in a feed list (registry):**
    - **Open marketplace feeds** (extra optional fields): `addNewColumns` with retries. Add an alert on schema location changes that tells the feed's owner a column arrived.
    - **Many small feeds that you do not trust:** `rescue`. The stream never stops. Add a column to the schema only after a review.
@@ -3667,7 +3683,7 @@ GROUP BY ALL ORDER BY d;
 
 > **Follow-up:** Why not let `cloudFiles.inferColumnTypes` guess every type, and skip the hints?
 >
-> **Quick answer:** The guess is made from a sample, by default 50 GB or 1,000 files, and then kept, so one strange file can choose the type for ever. Hints state the contract clearly. Then wrong values go to rescued data, where your alert can see them.
+> **Quick answer:** The guess is made from a sample, by default 50 GB or 1,000 files, and then kept. So one strange file can choose the type for ever. Hints state the contract clearly. Then wrong values go to rescued data, where your alert can see them.
 
 > 🔗 **Go deeper:** [Auto Loader: files in, exactly once](#de-delta-streaming/h-auto-loader-files-in-exactly-once) · [Schema drift: three kinds, three responses](#de-quality-governance/h-schema-drift-three-kinds-three-responses) · [Quarantine: let good data flow, hold bad data for a human](#de-quality-governance/h-quarantine-let-good-data-flow-hold-bad-data-for-a-human)
 
@@ -3685,7 +3701,7 @@ These cases are about who can see data, how it is deleted and how its quality is
 
 **1. Root cause / core challenge**
 
-ABAC (attribute-based access control, rules based on tags) became generally available on **2026-04-28**. The release note warns of a breaking change. When a user queries a view or function over ABAC-protected tables, row filters and column masks are now checked with the identity of the **user who runs the query**, not the owner.
+ABAC (attribute-based access control, rules based on tags) became generally available on **2026-04-28**. The release note warns of a breaking change. It applies when a user queries a view or function over ABAC-protected tables. Row filters and column masks are now checked with the identity of the **user who runs the query**, not the owner.
 
 Two identities are now involved:
 
@@ -3990,7 +4006,7 @@ The Microsoft Learn overview of Fabric governance lists no business glossary, cr
 
 > **Follow-up:** The safety regulator asks for column-level lineage from the signalling feed to a published punctuality (on time) figure that crosses both platforms. How do you answer after Purview is gone?
 >
-> **Quick answer:** Join two lineage graphs at a named handover point: Unity Catalog system tables give column lineage up to the gold table, and Fabric lineage covers the mirrored catalog through to the semantic model and report. The data contract names the handover table, so the proof is two queries plus one contract, not a screenshot.
+> **Quick answer:** Join two lineage graphs at a named handover point. Unity Catalog system tables give column lineage up to the gold table. Fabric lineage covers the mirrored catalog through to the semantic model and report. The data contract names the handover table. So the proof is two queries plus one contract, not a screenshot.
 
 > 🔗 **Go deeper:** [Purview data governance is retiring](#de-quality-governance/h-purview-data-governance-is-retiring-what-it-means-and-where-to-move) · [Lineage and catalogue options](#de-quality-governance/h-lineage-and-catalogue-options) · [Classification and lineage: labels and the family tree](#ea-data-ai/h-classification-and-lineage-labels-and-the-family-tree)
 

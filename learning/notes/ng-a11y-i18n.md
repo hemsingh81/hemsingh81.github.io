@@ -289,7 +289,7 @@ tabindex:       -1          0           -1
 
 > **Aha!** The best roving tabindex is one you do not write. Plain radio buttons with the same `name` already give you one Tab stop and arrow key movement. QuickCart's shoe size picker became styled `<input type="radio">` elements and lost 80 lines of custom keyboard code.
 
-**A worked example: Gopal's order status filters.** Admin's order screen has a toolbar of six status chips (small buttons: New, Picking, Packed, Shipped, Delayed, Returned) and then the orders table. Before roving tabindex, every chip was a Tab stop:
+**A worked example: Gopal's order status filters.** Admin's order screen has a toolbar of six status chips (small buttons) and then the orders table. The chips are New, Picking, Packed, Shipped, Delayed and Returned. Before roving tabindex, every chip was a Tab stop:
 
 | Gopal wants to reach | Tab presses before | Tab presses after |
 |---|---|---|
@@ -315,7 +315,7 @@ Over a ten-hour shift, that saves hundreds of key presses.
 
 The fix: give every route a `title` (Angular writes it to `document.title`). After each navigation, when the view has rendered, move focus to the main heading with `tabindex="-1"`. Skip the first navigation, because the browser handles the first load.
 
-**Dialogs.** A modal has four jobs: move focus *in*, keep Tab going round *inside* (a **focus trap**), close on Escape, and put focus *back* on the button that opened it. The plain `<dialog>` element opened with `showModal()` does most of this. The page behind cannot be used, Escape closes it, and focus moves in. The CDK's `Dialog` service (`@angular/cdk/dialog`) adds Angular support. It traps focus, puts it back on close and sets `role="dialog"` and `aria-modal`.
+**Dialogs.** A modal has four jobs. Move focus *in*. Keep Tab going round *inside* (a **focus trap**). Close on Escape. Put focus *back* on the button that opened it. The plain `<dialog>` element opened with `showModal()` does most of this. The page behind cannot be used, Escape closes it, and focus moves in. The CDK's `Dialog` service (`@angular/cdk/dialog`) adds Angular support. It traps focus, puts it back on close and sets `role="dialog"` and `aria-modal`.
 
 ```mermaid
 sequenceDiagram
@@ -521,7 +521,7 @@ Automatic checks find only part of the problem. A tool can tell that an image ha
 1. **Lint** (a code checker). angular-eslint's template accessibility rules catch the `<div (click)>` before review. Examples are `alt-text`, `click-events-have-key-events`, `interactive-supports-focus` and `label-has-associated-control`. Check its docs for the current list.
 2. **Component tests** search by **role and name**, the way a screen reader finds things: `getByRole('combobox', { name: 'Delivery country' })`. If a test cannot find it by role, a blind shopper cannot either. [Chapter 14](#ng-testing) goes deep.
 3. **Page scans.** `@axe-core/playwright` runs Deque's axe-core rules on real pages, set for WCAG A and AA.
-4. **People.** Before every major release: keyboard only, 200% and 400% zoom, Windows contrast themes, and screen readers (**NVDA** with Firefox or Chrome, **VoiceOver** with Safari on macOS and iOS, **TalkBack** on Android). Twice a year QuickCart pays disabled shoppers to test the app. Nothing else finds the problems that pass the rules but are tiring to use.
+4. **People.** Before every major release, test with keyboard only, 200% and 400% zoom, and Windows contrast themes. Use screen readers: **NVDA** with Firefox or Chrome, **VoiceOver** with Safari on macOS and iOS, and **TalkBack** on Android. Twice a year QuickCart pays disabled shoppers to test the app. Nothing else finds the problems that pass the rules but are tiring to use.
 
 **A worked example: which layer would have caught the audit's findings?**
 
@@ -538,7 +538,7 @@ Four of the six needed a person. Tool sellers' own studies say automatic checks 
 
 > **Boundary check:** a green axe run means "no rule fired", not "accessible". It also only checks the states your test opened. The dialog, the error, the empty cart and every language each need their own scan. Automate what a rule can catch, so people spend time on what only people can judge.
 
-> 🔗 **Deep dive:** where these scans sit in the pipeline, and how they block a release, is in [Ch 14 · Testing strategy — Visual regression and accessibility checks](#ng-testing/h-visual-regression-and-accessibility-checks).
+> 🔗 **Deep dive:** where do these scans sit in the pipeline, and how do they block a release? See [Ch 14 · Testing strategy — Visual regression and accessibility checks](#ng-testing/h-visual-regression-and-accessibility-checks).
 
 ### Design systems: tokens, theming and one Button
 
@@ -602,7 +602,7 @@ The link stays `#1d4ed8` on the slate-900 background. That is about 2.7:1, far b
 
 </details>
 
-A **shared component library** puts one version of each control in one place: a `ui` library that Storefront, Checkout and Admin all import ([Chapter 15](#ng-micro-frontends) makes it a proper monorepo library). Shreya's rules for it:
+A **shared component library** puts one version of each control in one place. It is a `ui` library that Storefront, Checkout and Admin all import. [Chapter 15](#ng-micro-frontends) makes it a proper monorepo library. Shreya's rules for it:
 
 - **Improve plain elements. Do not wrap them.** The Button's selector is `button[qcButton], a[qcButton]`. So `<button qcButton>` keeps focus, Enter and Space, `disabled` and form submit. A `<qc-button>` wrapper would hide the real button inside, break `type="submit"` and confuse every test.
 - **Variants (versions) are signal inputs. Styling uses host classes**, set through the `host` property.
@@ -728,7 +728,7 @@ Exact symbols and spaces come from CLDR and can change between versions. Test wi
 
 ### Runtime i18n: when Transloco is the better fit
 
-Runtime libraries such as **Transloco** (a community project) work the opposite way: one build, translation files (usually JSON) downloaded while running, and keys in templates such as `{{ 'cart.title' | transloco }}`.
+Runtime libraries such as **Transloco** (a community project) work the opposite way. There is one build. Translation files (usually JSON) are downloaded while running. Templates use keys, such as `{{ 'cart.title' | transloco }}`.
 
 They are good when:
 
@@ -1566,7 +1566,7 @@ export class ZonedDatePipe implements PipeTransform {
 **Edge cases and exceptions:**
 
 - **Absolute file paths.** `<img src="/assets/logo.svg">` ignores the `/de/` base href and only works by luck. Use relative paths so each locale finds its own copy.
-- **Everything for each locale.** Each locale folder needs its own server bundle for SSR, its own service worker scope and its own entry in the Front Door cache rules. Adding Japanese is a build setting. Running it is an operations change.
+- **Everything for each locale.** Each locale folder needs its own server bundle for SSR and its own service worker scope. It also needs its own entry in the Front Door cache rules. Adding Japanese is a build setting. Running it is an operations change.
 
 ```bash
 ng add @angular/localize            # adds the $localize global and its types

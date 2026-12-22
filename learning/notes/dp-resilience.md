@@ -21,7 +21,7 @@ After reading this page, you'll be able to:
 
 A slow dependency (a system you call) is more dangerous than a dead one. A dead one fails fast. A slow one quietly takes your threads, connections and patience until you have none left.
 
-This chapter turns six small patterns (timeout, retry with backoff and jitter, circuit breaker, bulkhead, fallback and hedging) into one pipeline around every remote call, in a chosen order. It also shows, for each pattern, the exact point where it stops helping and starts hurting.
+This chapter turns six small patterns into one pipeline around every remote call, in a chosen order. The patterns are timeout, retry with backoff and jitter, circuit breaker, bulkhead, fallback and hedging. It also shows where each pattern stops helping and starts hurting.
 
 > **Related tracks:** [Observability and SRE: Ch 5 · Multi-window, multi-burn-rate alerting](#sre-burn-rate); [Observability and SRE: Ch 9 · Blameless postmortems and chaos engineering](#sre-postmortems-chaos).
 
@@ -213,7 +213,7 @@ A **timeout** is the longest time you are willing to wait. Set it first, because
 
 **In plain English:** a timeout is a promise to yourself: "I will wait this long, and not a millisecond more. Then I will free what I am holding and decide what to do next."
 
-**An everyday example:** you are at a bus stop. A sensible person decides at the start: "If bus 42 is not here in ten minutes, I will take a taxi." Without that decision, you may stand there all afternoon, and everyone waiting behind you stands there too.
+**An everyday example:** you are at a bus stop. A sensible person decides at the start: "If bus 42 is not here in ten minutes, I will take a taxi." Without that decision, you may stand there all afternoon. Everyone waiting behind you stands there too.
 
 The timeout is the ten minutes. The taxi is your fallback.
 
@@ -256,7 +256,7 @@ flowchart LR
 
 In the upside-down set, the buyer gave up at 15 seconds, but the server kept a thread busy for up to 300 seconds for them. This is **zombie work**: effort on a request that nobody is waiting for.
 
-> 🔗 **Deep dive:** The basics of choosing a timeout from the p99 and passing deadlines on are in [System Design · Ch 8 · Rate limiting and fault tolerance — Timeouts and deadline propagation](#sd-resilience/h-timeouts-and-deadline-propagation) and [Services · Ch 5 · Idempotency, retries and sagas — Timeouts and deadlines](#services-resilience/h-timeouts-and-deadlines). This chapter looks at where timeouts live and how they work with the other patterns.
+> 🔗 **Deep dive:** To learn how to choose a timeout from the p99 and pass deadlines on, see [System Design · Ch 8 · Rate limiting and fault tolerance — Timeouts and deadline propagation](#sd-resilience/h-timeouts-and-deadline-propagation). Also see [Services · Ch 5 · Idempotency, retries and sagas — Timeouts and deadlines](#services-resilience/h-timeouts-and-deadlines). This chapter looks at where timeouts live and how they work with the other patterns.
 
 #### Why the timeout didn't save the thread pool
 
@@ -400,9 +400,9 @@ A retry tries a failed call again. **Backoff** means waiting longer each time. *
 
 The **growing** wait is exponential backoff. The **random** part is jitter. Giving up is the retry limit. If the station could say "only one in ten callers may call again", that would be a **retry budget**.
 
-The formula, full jitter and the basic "retry this, not that" table are already well covered on this site. So here they are in one sentence: wait a random time between zero and `min(cap, base × 2^attempt)`, retry only transient failures, and only operations that are idempotent or carry an idempotency key.
+This site already covers the formula, full jitter and the basic "retry this, not that" table well. So here they are in short. Wait a random time between zero and `min(cap, base × 2^attempt)`. Retry only transient failures. Retry only operations that are idempotent or carry an idempotency key.
 
-> 🔗 **Deep dive:** This is explained in detail in [System Design · Ch 8 · Rate limiting and fault tolerance — Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets). How retrying everywhere multiplies is in [Services · Ch 5 · Idempotency, retries and sagas — Retries done right](#services-resilience/h-retries-done-right).
+> 🔗 **Deep dive:** For a detailed guide, see [System Design · Ch 8 · Rate limiting and fault tolerance — Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets). To see how retrying everywhere multiplies, read [Services · Ch 5 · Idempotency, retries and sagas — Retries done right](#services-resilience/h-retries-done-right).
 
 This chapter goes three levels deeper. **Retry budgets** that you can really build. **Idempotency boundaries** that decide where a retry may live. And **retry storms**, a failure that lasts after its cause has gone.
 
@@ -435,7 +435,7 @@ For ShipWise, the three operations are of three different kinds:
 
 **The rule:** retry the **smallest unit that you can prove is idempotent**, at the layer that **owns the key**. For booking a shipment, that is not the HTTP call alone. It is the step "book shipment for parcel group C of order O", whose idempotency key is built from `O` and `C`. Retrying the HTTP call without the key could book two trucks. Retrying the whole saga step with the key is safe at any layer that passes the key on.
 
-> 🔗 **Deep dive:** How an idempotency key works from start to end is in [Services · Ch 5 · Idempotency, retries and sagas — How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works). The rules for choosing keys are in [Messaging · Ch 2 · Delivery, ordering and idempotency — The rules for idempotency keys](#messaging-delivery/h-the-rules-for-idempotency-keys).
+> 🔗 **Deep dive:** To learn how an idempotency key works from start to end, see [Services · Ch 5 · Idempotency, retries and sagas — How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works). For the rules for choosing keys, see [Messaging · Ch 2 · Delivery, ordering and idempotency — The rules for idempotency keys](#messaging-delivery/h-the-rules-for-idempotency-keys).
 
 #### Deeper 3: retry storms outlive their cause
 
@@ -490,7 +490,7 @@ sequenceDiagram
     Note over S: ShipWise sees at most about 1.1x normal traffic
 ```
 
-> 🔗 **Deep dive:** The maths of retries multiplying across layers is in [Messaging · Ch 8 · Poison messages, DLQs and sagas — Retry budgets: the multiplication nobody does](#messaging-failures/h-retry-budgets-the-multiplication-nobody-does) and [System Design · Ch 8 · Rate limiting and fault tolerance — How bad is a retry storm?](#sd-resilience/h-how-bad-is-a-retry-storm).
+> 🔗 **Deep dive:** For the maths of retries multiplying across layers, see [Messaging · Ch 8 · Poison messages, DLQs and sagas — Retry budgets: the multiplication nobody does](#messaging-failures/h-retry-budgets-the-multiplication-nobody-does). Also see [System Design · Ch 8 · Rate limiting and fault tolerance — How bad is a retry storm?](#sd-resilience/h-how-bad-is-a-retry-storm).
 
 **The retry steps NexusCommerce chose, in plain words:**
 
@@ -678,7 +678,7 @@ public async Task HandleAsync(BookShipment command, CancellationToken ct)
 
 The booking client's pipeline has timeouts and a circuit breaker, but **no retry strategy**. The broker delivering again, with a delay and a dead-letter queue (for messages that keep failing), already does that job.
 
-> 🔗 **Deep dive:** How the broker does the retry job, with delayed retry and dead-lettering, is in [Messaging · Ch 8 · Poison messages, DLQs and sagas — The three-tier retry pattern](#messaging-failures/h-the-three-tier-retry-pattern).
+> 🔗 **Deep dive:** The broker can do the retry job, with delayed retry and dead-lettering. To see how, read [Messaging · Ch 8 · Poison messages, DLQs and sagas — The three-tier retry pattern](#messaging-failures/h-the-three-tier-retry-pattern).
 
 Azure SDK clients already retry. Set them up **once** and do not wrap them in Polly:
 
@@ -709,7 +709,7 @@ Also add a consumer circuit breaker that **pauses** the processor while TaxCalc 
 
 </details>
 
-> 🔗 **Deep dive:** The consumer breaker that pauses the processor is built in [Messaging · Ch 8 · Poison messages, DLQs and sagas — Circuit breakers for consumers: pause, don't burn](#messaging-failures/h-circuit-breakers-for-consumers-pause-don-t-burn).
+> 🔗 **Deep dive:** To see how the consumer breaker that pauses the processor is built, read [Messaging · Ch 8 · Poison messages, DLQs and sagas — Circuit breakers for consumers: pause, don't burn](#messaging-failures/h-circuit-breakers-for-consumers-pause-don-t-burn).
 
 ## Pattern: Circuit Breaker
 
@@ -760,7 +760,7 @@ stateDiagram-v2
     end note
 ```
 
-> 🔗 **Deep dive:** The basic three states and a tuning table are in [System Design · Ch 8 · Rate limiting and fault tolerance — Circuit breakers](#sd-resilience/h-circuit-breakers) and [Services · Ch 5 · Idempotency, retries and sagas — Circuit breakers: the fuse box](#services-resilience/h-circuit-breakers-the-fuse-box). Here we look at sampling windows, the scope for each dependency, and breakers that never close.
+> 🔗 **Deep dive:** For the basic three states and a tuning table, see [System Design · Ch 8 · Rate limiting and fault tolerance — Circuit breakers](#sd-resilience/h-circuit-breakers). Also see [Services · Ch 5 · Idempotency, retries and sagas — Circuit breakers: the fuse box](#services-resilience/h-circuit-breakers-the-fuse-box). Here we look at sampling windows, the scope for each dependency, and breakers that never close.
 
 #### Sampling windows, and the maths of many replicas
 
@@ -816,7 +816,9 @@ These are the classic ways a breaker behaves badly:
 | **Never opens** | Minimum throughput is higher than the traffic per replica | Set it per replica, not for all replicas |
 | **Opens for healthy endpoints** | One breaker shared by endpoints or hosts | Give each failure domain its own breaker |
 
-> **Production war story:** the classic "breaker that never closed", where one slow test call kept opening the breaker again for 40 minutes, is told in [System Design · Ch 8 · Rate limiting and fault tolerance — Production war stories](#sd-resilience/h-production-war-stories). NexusCommerce read it the week after the incident, so every test call now has its own, more generous timeout.
+> **Production war story:** this is the classic "breaker that never closed". One slow test call kept opening the breaker again for 40 minutes. For the story, see [System Design · Ch 8 · Rate limiting and fault tolerance — Production war stories](#sd-resilience/h-production-war-stories).
+>
+> NexusCommerce read it the week after the incident. So every test call now has its own, more generous timeout.
 
 ### Pattern boundaries
 
@@ -954,7 +956,9 @@ builder.Services.AddHttpClient<SupplierStockClient>()
 
 At 09:00 on Monday, traffic jumps and new replicas start. There are two likely causes. **Cold connections:** the first calls from new replicas pay for DNS, TCP and TLS set-up, and some go over the 1.2-second attempt timeout.
 
-Or a **burst** that for a moment goes over ShipWise's agreed rate limit, returning `429`s that the breaker counts. Compare the times the breaker opened with replica start times and with `429` counts. Fixes: open connections before they are needed at start-up, keep `PooledConnectionLifetime` reasonable, give new replicas a slightly longer attempt timeout, and decide whether `429` should count for the breaker or be handled only by the retry with `Retry-After`.
+Or there may be a **burst** that for a moment goes over ShipWise's agreed rate limit. It returns `429`s that the breaker counts. Compare the times the breaker opened with replica start times and with `429` counts.
+
+Fixes: open connections before they are needed at start-up. Keep `PooledConnectionLifetime` reasonable. Give new replicas a slightly longer attempt timeout. Decide whether `429` should count for the breaker, or be handled only by the retry with `Retry-After`.
 
 </details>
 
@@ -1028,7 +1032,7 @@ Two bulkheads fix this, at two levels:
 - **At the API:** each buyer gets a fair number of checkout requests at once, split by buyer, with more for larger contract levels. A buyer over their share gets `429` with `Retry-After`, and everyone else is not affected.
 - **In the pipeline:** bulk EDI orders go to their **own Service Bus queue**, processed by their **own** container app with its own scale limit. So they can never use more than their share of workers or database connections.
 
-> 🔗 **Deep dive:** Limiting methods per key (token bucket, sliding window) and where to use them are in [System Design · Ch 8 · Rate limiting and fault tolerance — What to limit by](#sd-resilience/h-what-to-limit-by). A per-customer bulkhead is the **concurrency** version of a per-customer rate limit. It limits how much is in progress, not how much arrives per second.
+> 🔗 **Deep dive:** For limiting methods per key (token bucket, sliding window) and where to use them, see [System Design · Ch 8 · Rate limiting and fault tolerance — What to limit by](#sd-resilience/h-what-to-limit-by). A per-customer bulkhead is the **concurrency** version of a per-customer rate limit. It limits how much is in progress, not how much arrives per second.
 
 ### Pattern boundaries
 
@@ -1164,9 +1168,9 @@ resource ediBulkWorker 'Microsoft.App/containerApps@2024-03-01' = {
 }
 ```
 
-> **Watch out!** Before you copy the Bicep, check the current Container Apps API version and the metadata names of the KEDA Service Bus scaler (and how managed identity is set up for scale rules). The shape stays the same. The property names change from time to time.
+> **Watch out!** Before you copy the Bicep, check the current Container Apps API version. Also check the metadata names of the KEDA Service Bus scaler, and how managed identity is set up for scale rules. The shape stays the same. The property names change from time to time.
 
-> 🔗 **Deep dive:** How KEDA scales consumers from queue length, and where the real limits are, is in [Messaging · Ch 9 · Dapr, KEDA and cloud-native consumers — KEDA: a thermostat that reads the queue](#messaging-dapr-keda/h-keda-a-thermostat-that-reads-the-queue).
+> 🔗 **Deep dive:** To learn how KEDA scales consumers from queue length, and where the real limits are, see [Messaging · Ch 9 · Dapr, KEDA and cloud-native consumers — KEDA: a thermostat that reads the queue](#messaging-dapr-keda/h-keda-a-thermostat-that-reads-the-queue).
 
 ## Pattern: Fallback
 
@@ -1174,7 +1178,7 @@ A fallback is what you show or do when the call fails. It must be honest, so use
 
 ### The core mechanics
 
-**In plain English:** a fallback is the answer you give when the real answer is not available: a cached value, a default, a smaller feature, or a clear "not right now". The people who own the business meaning decide it **in advance**. The code does not invent it at 10:07.
+**In plain English:** a fallback is the answer you give when the real answer is not available. It may be a cached value, a default, a smaller feature, or a clear "not right now". The people who own the business meaning decide it **in advance**. The code does not invent it at 10:07.
 
 **An everyday example:** a restaurant whose card machine is broken. Good ones have a plan ("cash, or we take your number and charge you tomorrow") and tell you before you order. Bad ones find the problem when you pay and make something up.
 
@@ -1217,7 +1221,7 @@ For freight prices, Lavanya Kamath's rule is exact: "Use the **contract rate car
 
 ### Azure and C# implementation
 
-**The plan:** a fallback at business level around the HTTP pipeline, using Polly v8's fallback strategy so that it fits with the rest. The rate card is cached in memory and refreshed from **App Configuration** (it changes a few times a year), so the fallback needs **no** remote dependency at the moment it is used. A feature flag forces the fallback for game days.
+**The plan:** add a fallback at business level around the HTTP pipeline. Use Polly v8's fallback strategy so that it fits with the rest. Cache the rate card in memory and refresh it from **App Configuration** (it changes a few times a year). So the fallback needs **no** remote dependency at the moment it is used. A feature flag forces the fallback for game days.
 
 ```csharp
 // Shipping/ShippingQuoteService.cs: the fallback lives where the business meaning lives
@@ -1270,7 +1274,7 @@ builder.Services.AddResiliencePipeline<string, ShippingQuote>("shipping-quote", 
 
 > **Watch out!** `ConsignmentKey` must be the same key object in both places. In real code, put it in a small shared static class. What matters is the place: the fallback wraps the business call and returns a **labelled** `ShippingQuote`. An HTTP handler should not invent a `200 OK` that every caller would take for ShipWise's answer.
 
-> 🔗 **Deep dive:** Choosing reduced modes feature by feature is in [System Design · Ch 8 · Rate limiting and fault tolerance — Graceful degradation and fallbacks](#sd-resilience/h-graceful-degradation-and-fallbacks) and [Services · Ch 11 · Scale, reliability and cost — 9. Graceful degradation: bend, don't break](#services-scale/h-9-graceful-degradation-bend-don-t-break).
+> 🔗 **Deep dive:** To learn how to choose reduced modes feature by feature, see [System Design · Ch 8 · Rate limiting and fault tolerance — Graceful degradation and fallbacks](#sd-resilience/h-graceful-degradation-and-fallbacks). Also see [Services · Ch 11 · Scale, reliability and cost — 9. Graceful degradation: bend, don't break](#services-scale/h-9-graceful-degradation-bend-don-t-break).
 
 ## Pattern: Hedging
 
@@ -1302,7 +1306,7 @@ sequenceDiagram
     Note over O,N: About 5 percent of calls ever send a second copy
 ```
 
-> 🔗 **Deep dive:** The maths of slow tails behind hedging ("The Tail at Scale") is in [System Design · Ch 8 · Rate limiting and fault tolerance — Hedged requests: taming tail latency](#sd-resilience/h-hedged-requests-taming-tail-latency).
+> 🔗 **Deep dive:** For the maths of slow tails behind hedging ("The Tail at Scale"), see [System Design · Ch 8 · Rate limiting and fault tolerance — Hedged requests: taming tail latency](#sd-resilience/h-hedged-requests-taming-tail-latency).
 
 ### Pattern boundaries
 
@@ -1401,7 +1405,7 @@ What goes wrong with the wrong order:
 
 > **Aha!** The order in the standard resilience handler (rate limiter, total timeout, retry, circuit breaker, attempt timeout) follows the same thinking. NexusCommerce's own pipeline only moves the limiter inside the total timeout and adds a business-level fallback on top. When you are not sure, start from the standard order and give a reason for every change.
 
-> 🔗 **Deep dive:** The standard handler, its default order and the picture of boxes inside boxes are in [Services · Ch 5 · Idempotency, retries and sagas — Step 5: Polly v8 resilience with Microsoft.Extensions.Http.Resilience](#services-resilience/h-step-5-polly-v8-resilience-with-microsoft-extensions-http-resilience). A worked pipeline for a payment company is in [System Design · Ch 8 · Rate limiting and fault tolerance — Calls to PaySetu: the resilience pipeline](#sd-resilience/h-calls-to-paysetu-the-resilience-pipeline).
+> 🔗 **Deep dive:** For the standard handler, its default order and the picture of boxes inside boxes, see [Services · Ch 5 · Idempotency, retries and sagas — Step 5: Polly v8 resilience with Microsoft.Extensions.Http.Resilience](#services-resilience/h-step-5-polly-v8-resilience-with-microsoft-extensions-http-resilience). For a worked pipeline for a payment company, see [System Design · Ch 8 · Rate limiting and fault tolerance — Calls to PaySetu: the resilience pipeline](#sd-resilience/h-calls-to-paysetu-the-resilience-pipeline).
 
 ### The whole ShipWise pipeline in one place
 
@@ -1512,7 +1516,7 @@ flowchart LR
     ORD -.->|"internal calls only"| DAPR["Dapr sidecar<br/>its retries, Polly's turned off"]
 ```
 
-> 🔗 **Deep dive:** Where rate limits belong across edge, gateway and service is in [System Design · Ch 8 · Rate limiting and fault tolerance — Where to limit: three layers](#sd-resilience/h-where-to-limit-three-layers). Sidecars and their resiliency rules are in [Chapter 8](#dp-sidecar-ambassador) of this track.
+> 🔗 **Deep dive:** To learn where rate limits belong across edge, gateway and service, see [System Design · Ch 8 · Rate limiting and fault tolerance — Where to limit: three layers](#sd-resilience/h-where-to-limit-three-layers). For sidecars and their resiliency rules, see [Chapter 8](#dp-sidecar-ambassador) of this track.
 
 ### Double retries: the multiplication audit
 
@@ -1607,7 +1611,7 @@ if (injectChaos)
 }
 ```
 
-- **In the infrastructure**, **Azure Chaos Studio** runs experiments against the resources it supports. For example, it can block outgoing traffic from the Orders subnet to the simulator with a network security group rule fault, or restart the Azure Managed Redis cache behind other fallbacks. Check Chaos Studio's fault list for what each resource type supports. The list grows over time.
+- **In the infrastructure**, **Azure Chaos Studio** runs experiments against the resources it supports. For example, a network security group rule fault can block outgoing traffic from the Orders subnet to the simulator. It can also restart the Azure Managed Redis cache behind other fallbacks. Check Chaos Studio's fault list for what each resource type supports. The list grows over time.
 
 ```mermaid
 flowchart LR
@@ -1629,7 +1633,7 @@ The pass rules, agreed with Darshan and Lavanya:
 4. The p95 of order history and catalogue search **does not move** (the bulkheads work).
 5. No replica restarts (the probes do not depend on ShipWise).
 
-> 🔗 **Deep dive:** How to set up Azure Load Testing and Chaos Studio experiments in general is in [Services · Ch 11 · Scale, reliability and cost — 7. Load testing with Azure Load Testing](#services-scale/h-7-load-testing-with-azure-load-testing) and [8. Chaos engineering with Azure Chaos Studio](#services-scale/h-8-chaos-engineering-with-azure-chaos-studio).
+> 🔗 **Deep dive:** To learn how to set up Azure Load Testing and Chaos Studio experiments in general, see [Services · Ch 11 · Scale, reliability and cost — 7. Load testing with Azure Load Testing](#services-scale/h-7-load-testing-with-azure-load-testing) and [8. Chaos engineering with Azure Chaos Studio](#services-scale/h-8-chaos-engineering-with-azure-chaos-studio).
 
 ### Where to start, if you can only do one thing this week
 
@@ -1671,7 +1675,7 @@ flowchart TB
 - **With sidecars ([Chapter 8](#dp-sidecar-ambassador)):** Dapr's resiliency rules and Polly do the same job. Choose one for each call path.
 - **With asynchronous request-reply ([Chapter 10](#dp-claim-check-async)):** when the work itself takes minutes, no timeout tuning will help. Change the way you talk to it.
 - **With deployment stamps ([Chapter 11](#dp-geode-stamps)):** a stamp is a bulkhead as big as a whole platform.
-- **With health endpoints and external configuration ([Chapter 12](#dp-ops-security)):** probes report your own health, not your dependencies', and limits live in configuration so you can change them without a deployment.
+- **With health endpoints and external configuration ([Chapter 12](#dp-ops-security)):** probes report your own health, not your dependencies'. Limits live in configuration, so you can change them without a deployment.
 
 ## Production guardrails
 
@@ -1680,7 +1684,7 @@ Check this list before you trust your settings.
 - [ ] Every remote call is **async all the way**, with a `CancellationToken` passed to the bottom. No `.Result`, `.Wait()` or `.GetAwaiter().GetResult()` on request paths.
 - [ ] Every dependency has its **own** typed or named `HttpClient`, its own connection pool, and its own resilience pipeline.
 - [ ] Each pipeline has an **attempt timeout** based on the healthy p99.9 and a **total timeout** based on the caller's budget. Outer timeouts are always longer than inner ones, all the way to the browser.
-- [ ] Retries happen at **one** layer per call path, only for transient errors, only inside an **idempotency boundary**, with exponential backoff, jitter, `Retry-After` support, a limit **and a budget**.
+- [ ] Retries happen at **one** layer per call path, only for transient errors, only inside an **idempotency boundary**. Use exponential backoff, jitter, `Retry-After` support, a limit **and a budget**.
 - [ ] The built-in retries of Azure SDK clients are set once and **never** wrapped in another retry.
 - [ ] Each failure domain (dependency, endpoint group, or host) has its own **circuit breaker**, counting only "the dependency is sick" results.
 - [ ] Each dependency has a **bulkhead**: a concurrency limiter with no queue, sized with Little's Law at peak, with rejections counted.
@@ -1688,7 +1692,7 @@ Check this list before you trust your settings.
 - [ ] Every fallback has a **business owner**, is **labelled** in responses, has no remote dependency of its own, and is tested in game days.
 - [ ] Hedging, if used, is only on reads that are safe to repeat, limited to one extra try, and counted against the retry budget.
 - [ ] Liveness and readiness probes **do not** depend on outside dependencies or breaker state.
-- [ ] Retries, breaker changes, rejections and fallbacks are visible in **Application Insights**, with alerts on "breaker open for 2 minutes" and "rejections while the breaker is closed".
+- [ ] You can see retries, breaker changes, rejections and fallbacks in **Application Insights**. There are alerts on "breaker open for 2 minutes" and "rejections while the breaker is closed".
 - [ ] A **retry check of the whole path** is repeated whenever a gateway, sidecar or SDK is added.
 - [ ] A load test with added faults runs before every release of a service that touches checkout.
 
@@ -1696,11 +1700,23 @@ Check this list before you trust your settings.
 
 These stories show resilience settings that caused trouble.
 
-> **Production war story: the bulkhead sized on a quiet week.** Two months after the fix, someone tidying the settings cut the ShipWise compartment from 24 to 8 slots per replica, based on August traffic. On the first day of the autumn trade show, the number of price calls doubled. ShipWise was perfectly healthy, but **14% of quotes** came back as estimates, because the compartment was full. Lavanya saw it first: "Why are so many quotes estimates today?" **Fix:** sizes are now calculated with Little's Law at the **peak** of the last 90 days, with 3× spare. An alert fires when bulkhead rejections are over 1% while the breaker is closed. That almost always means "compartment too small", not "ShipWise sick".
+> **Production war story: the bulkhead sized on a quiet week.** Two months after the fix, someone tidied the settings. They cut the ShipWise compartment from 24 to 8 slots per replica, based on August traffic.
+>
+> On the first day of the autumn trade show, the number of price calls doubled. ShipWise was perfectly healthy. But **14% of quotes** came back as estimates, because the compartment was full. Lavanya saw it first: "Why are so many quotes estimates today?"
+>
+> **Fix:** sizes are now calculated with Little's Law at the **peak** of the last 90 days, with 3× spare. An alert fires when bulkhead rejections are over 1% while the breaker is closed. That almost always means "compartment too small", not "ShipWise sick".
 
-> **Production war story: the fallback that lied.** Before Lavanya's rate card rule, someone made a well-meant change: a cache fallback. "If ShipWise fails, use again the last quote we got for the same route", keyed by the starting and ending postcode. The key ignored the **weight group**. During four days of on-and-off ShipWise trouble, pallets of paint were priced like one small parcel. About 1,900 orders were charged too little for freight. The quotes looked like live ShipWise answers, so nobody noticed until the invoices were checked. Himani's question at the review was short: "Why did the system tell buyers something it did not know?" **Fix:** fallbacks come from the contract rate card, by weight group, are labelled as estimates, and have their own dashboard.
+> **Production war story: the fallback that lied.** Before Lavanya's rate card rule, someone made a well-meant change: a cache fallback. "If ShipWise fails, use again the last quote we got for the same route". The key was the starting and ending postcode. The key ignored the **weight group**.
+>
+> ShipWise had on-and-off trouble for four days. During that time, pallets of paint were priced like one small parcel. About 1,900 orders were charged too little for freight. The quotes looked like live ShipWise answers. So nobody noticed until the invoices were checked.
+>
+> Himani's question at the review was short: "Why did the system tell buyers something it did not know?" **Fix:** fallbacks come from the contract rate card, by weight group. They are labelled as estimates and have their own dashboard.
 
-> **Production war story: two pipelines, one client.** NexusCommerce started using a shared "service defaults" project. It added the standard resilience handler to every `HttpClient` through `ConfigureHttpClientDefaults`. Then the ShipWise client added its own handler on top. So there were two pipelines, one on the other: up to 3 × 3 = 9 tries per quote, two breakers with different limits, and a 30-second default total timeout outside the carefully chosen 4-second one. The slowdown load test found it before production: the simulator saw 2.6× normal traffic, not 1.1×. **Fix:** remove inherited handlers before adding your own, and add a check at start-up that logs every client's resilience handlers, so a stack of them is easy to see.
+> **Production war story: two pipelines, one client.** NexusCommerce started using a shared "service defaults" project. It added the standard resilience handler to every `HttpClient` through `ConfigureHttpClientDefaults`. Then the ShipWise client added its own handler on top.
+>
+> So there were two pipelines, one on the other. There were up to 3 × 3 = 9 tries per quote and two breakers with different limits. A 30-second default total timeout sat outside the carefully chosen 4-second one. The slowdown load test found it before production. The simulator saw 2.6× normal traffic, not 1.1×.
+>
+> **Fix:** remove inherited handlers before adding your own. Add a check at start-up that logs every client's resilience handlers, so a stack of them is easy to see.
 
 ## Interview corner
 
@@ -1710,7 +1726,7 @@ Practise these interview questions aloud, then compare your answers.
 2. **In what order do you put timeout, retry, circuit breaker and bulkhead in a Polly v8 pipeline, and why?** The first strategy added is the outermost. The order is: fallback (business), total timeout, concurrency limiter, retry, circuit breaker, attempt timeout. The breaker inside the retry sees every try. The attempt timeout inside the breaker counts as a failure. The total timeout outside the retry limits the whole operation. The limiter outside the retry counts logical calls and does not retry rejections. See the [senior bank](#dp-interview-senior).
 3. **How do you stop retries multiplying across layers?** Check the whole path. Choose one retry layer for each call path (usually the closest to the dependency, or the broker for async work). Turn the others off clearly (gateway rules, SDK defaults, sidecars, inherited handlers). Add a retry budget, so even that one layer cannot add more than about 10% load.
 4. **Should circuit breaker state be shared across replicas?** Usually not. A breaker per replica with limits per replica is simpler and has no extra dependency. Sharing state through a cache makes your protection depend on one more network call. Replicas with little traffic rely on timeouts and bulkheads instead. The trade-offs are in the [principal bank](#dp-interview-principal).
-5. **Design resilience for a vendor API on the checkout path that limits your rate and sometimes takes 30 seconds.** Move it off the critical path where possible (book later, in a saga step). For what must stay in the request: async code, its own client, attempt and total timeouts, a bulkhead with no queue sized with Little's Law, a budgeted retry that obeys `Retry-After`, a breaker per endpoint, and an honest fallback that the business owns. Prove it with a slowdown load test and added faults.
+5. **Design resilience for a vendor API on the checkout path that limits your rate and sometimes takes 30 seconds.** Move it off the critical path where possible (book later, in a saga step). Some work must stay in the request. For that, use async code, its own client, and attempt and total timeouts. Add a bulkhead with no queue, sized with Little's Law. Add a budgeted retry that obeys `Retry-After`, and a breaker per endpoint. Add an honest fallback that the business owns. Prove it with a slowdown load test and added faults.
 
 ## Key takeaways
 

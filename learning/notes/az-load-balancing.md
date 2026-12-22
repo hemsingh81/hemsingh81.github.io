@@ -136,7 +136,7 @@ flowchart LR
 
 *The month-4 "quick fix": three routing steps, three WAF policies, a database in another region, and the original gap still open.*
 
-Madhuri shows the diagram in the design review and asks one question: "Which of these boxes is really doing the global load balancing?" Nobody can give a clear answer.
+Madhuri shows the diagram in the design review. She asks one question: "Which of these boxes is really doing the global load balancing?" Nobody can give a clear answer.
 
 - Front Door sends traffic to a Traffic Manager hostname, and Traffic Manager routes by DNS.
 - Front Door looks up that name from its own edge sites, not from the user's DNS server.
@@ -211,7 +211,7 @@ The analogy is not exact in one way: you do not choose the desk. DNS chooses it,
 
 How it works inside:
 
-- **DNS picks the POP (unicast routing).** Front Door's DNS answers for your endpoint hostname, and for any custom domain that points to it with a CNAME (DNS alias). The answer is the address of one nearby, healthy POP. It uses the client's IP, or the DNS server's IP when no client subnet is sent. Until May 2026 every POP shared the same addresses (anycast) and BGP (internet routing) picked. Now DNS picks.
+- **DNS picks the POP (unicast routing).** Front Door's DNS answers for your endpoint hostname. It also answers for any custom domain that points to it with a CNAME (DNS alias). The answer is the address of one nearby, healthy POP. It uses the client's IP, or the DNS server's IP when no client subnet is sent. Until May 2026 every POP shared the same addresses (anycast) and BGP (internet routing) picked. Now DNS picks.
 - **TCP and TLS stop at the edge.** The TCP and TLS handshakes (setup messages) finish at the POP, a few milliseconds from the user. The POP keeps open, long-lived connections to your origins over Microsoft's main network. ShipTrack's map makes many small calls. For apps like that, this alone removes most of the EU delay.
 - **WAF at the edge.** The WAF policy runs in the POP. So attacks are dropped before they cross Microsoft's network.
 - **Caching and compression.** Static files can be cached at the POP. Dynamic API calls are passed through, not cached.
@@ -635,7 +635,7 @@ Exclude only the matched rule IDs, on the `query` field only. Test this in Detec
 
 </details>
 
-> 🔗 **Workload deep dive:** a Front Door WAF rate-limit custom rule (a limit on requests per client) is built step by step in [Edge: Front Door WAF rate-limit rule](#sd-resilience/h-edge-front-door-waf-rate-limit-rule).
+> 🔗 **Workload deep dive:** to build a Front Door WAF rate-limit custom rule (a limit on requests per client) step by step, read one page. It is [Edge: Front Door WAF rate-limit rule](#sd-resilience/h-edge-front-door-waf-rate-limit-rule).
 
 ### Putting the four together
 
@@ -696,7 +696,7 @@ This section says when to use each service and lists the limits.
 - **Do not put Traffic Manager in front of Front Door "for routing".** Front Door already routes globally. The only good reason is a planned DNS-level way out, with a tested runbook.
 - **Do not put Front Door behind Traffic Manager behind Front Door.** If you cannot explain which layer makes the routing decision, you have too many layers.
 - **Do not use Application Gateway only to end TLS for one App Service.** App Service does TLS itself. Front Door can reach App Service privately. The gateway adds cost and work for no gain.
-- **Do not run two WAFs on the same request.** The exception: you can write down what the second one catches that the first does not (more on this below).
+- **Do not run two WAFs on the same request.** There is one exception. You can write down what the second one catches that the first does not (more on this below).
 - **Do not use Front Door for internal-only apps.** If the users are on the company network, use an internal Application Gateway over ExpressRoute. It is simpler and keeps the traffic away from the internet edge.
 - **Do not use Load Balancer for HTTP routing.** It cannot see paths or host names. You would end up building your own reverse proxy on VMs behind it.
 
@@ -1577,7 +1577,7 @@ These stories show how a traffic setup can fail. Look at what each check was rea
 > - The App Service still had public network access on and no access restrictions.
 > - A scanner found the `azurewebsites.net` hostname in certificate transparency logs (public lists of certificates). It went straight past the WAF.
 >
-> The fix took one afternoon: a Private Link origin, `publicNetworkAccess` disabled, and an Azure Policy in `deny` mode on the landing zone so it could not happen again. Closing the audit finding took three months.
+> The fix took one afternoon. It was a Private Link origin, `publicNetworkAccess` disabled, and an Azure Policy in `deny` mode on the landing zone so it could not happen again. Closing the audit finding took three months.
 
 > **War story:** *Two WAFs, two truths.* This is AetherCorp's own month-4 incident.
 >

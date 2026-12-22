@@ -30,7 +30,15 @@ This page has the full answers to Module 12 of the [Solution Architect Interview
 
 **All 50 answers are here: Q551–Q600.** The next module continues in [Module 13 answers](#sa-m13). The titles are also listed in [Index Part 3](#sa-index-3/h-module-12-relational-databases-azure-sql-sql-server-at-scale-q551-q600).
 
-Earlier modules are: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency), [Module 10 answers](#sa-m10) (.NET web APIs and data access) and [Module 11 answers](#sa-m11) (caching and distributed state).
+Earlier modules are:
+
+[Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid).
+
+[Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming).
+
+[Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency).
+
+[Module 10 answers](#sa-m10) (.NET web APIs and data access) and [Module 11 answers](#sa-m11) (caching and distributed state).
 
 We checked product behaviour, tiers, limits, versions and retirement dates against Microsoft Learn in December 2026. The pages we used are listed under Sources.
 
@@ -3563,7 +3571,7 @@ How to prove it:
 
 **2. Production architectural fix**
 
-1. **Fix the link, then remove sysadmin (in the same change).** Create the login on every replica with the *same SID* as on the primary, or link the user again with `ALTER USER ... WITH LOGIN`. Then remove the app login from sysadmin. Change the app's password if it was shared during the incident.
+1. **Fix the link, then remove sysadmin (in the same change).** Create the login on every replica with the *same SID* as on the primary. Or link the user again with `ALTER USER ... WITH LOGIN`. Then remove the app login from sysadmin. Change the app's password if it was shared during the incident.
 2. **Use a contained availability group (SQL Server 2022 and later).** It has its own `master` and `msdb`, named after the group (for example `AgQuotes_master`). Logins, users, permissions and Agent jobs created through the **listener** (the group's shared connection name) are copied with the group. Its jobs run only on the primary. Check these points before you commit:
    - Apps must connect through the listener, or to a database in the group. If they connect to the server name, they use the server's own `master` again.
    - Learn says a contained AG is **not a security boundary**. It keeps settings the same. It does not separate users.
@@ -3776,7 +3784,11 @@ Zone redundancy handles the failure of one zone, with an RPO of 0 in Learn's tab
 Two ideas in the plan are out of date.
 
 - **The tool is gone.** Azure DMS (classic) stopped supporting SQL Server moves on 15 March 2026. So the migration plan has no tool to do the work.
-- **There is no separate "CU9 preview" to choose.** On Learn, extending an availability group to MI *is* the Managed Instance link (a live copy link from SQL Server to MI). It runs in **multiple-database link mode**. It was in preview from September 2026 and became GA (generally available) in November 2026. Learn lists **SQL Server 2025 CU11** (or 2022 CU28) as the lowest build, on Enterprise or Developer edition only. CU means cumulative update. I can find no CU9 build or CU9 preview for this on Learn. So the real choice is between the link's two GA modes, not between a preview and a proven product.
+- **There is no separate "CU9 preview" to choose.** On Learn, extending an availability group to MI *is* the Managed Instance link. This is a live copy link from SQL Server to MI. It runs in **multiple-database link mode**.
+
+It was in preview from September 2026 and became GA (generally available) in November 2026. Learn lists **SQL Server 2025 CU11** (or 2022 CU28) as the lowest build, on Enterprise or Developer edition only. CU means cumulative update.
+
+I can find no CU9 build or CU9 preview for this on Learn. So the real choice is between the link's two GA modes, not between a preview and a proven product.
 
 Both modes build a distributed availability group (a link between two groups) between SQL Server and MI. These limits really decide the DR (disaster recovery) design:
 
@@ -4044,7 +4056,7 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **First keep the evidence from the fraud period.** Restore a copy for investigators to a point in time, export the audit logs and keep the LTR backups for that period. Ledger cannot tell you anything about it.
+1. **First keep the evidence from the fraud period.** For investigators, restore a copy to a point in time. Also export the audit logs and keep the LTR backups for that period. Ledger cannot tell you anything about it.
 2. **Create a ledger table and move the data into it.**
    - Payouts change status. So use an **updatable** ledger table. Or keep an append-only (add rows only) table of payout events, plus an updatable status table.
    - Copy the data with `sys.sp_copy_data_in_batches`. It uses small transactions, so verification can still run in parallel. Then swap the table names in a planned window.

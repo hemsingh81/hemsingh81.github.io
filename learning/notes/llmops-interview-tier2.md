@@ -510,7 +510,7 @@ Compare with the current production baseline. Apply fixed minimums and regressio
 
 **Full answer:**
 
-A CI eval gate is like an aircraft **pre-flight checklist**: short checks before every move, a full inspection before each long flight, and a deep service on a schedule.
+A CI eval gate is like an aircraft **pre-flight checklist**. It has short checks before every move, a full inspection before each long flight, and a deep service on a schedule.
 
 **FinPulse, month 4:** a model upgrade broke 30% of production answers. A prompt edit was also merged with no eval gate. Nobody meant harm. Nothing in the pipeline knew that a prompt or model version change needed testing.
 
@@ -1131,7 +1131,8 @@ flowchart LR
 **Why weighting matters.** Say the judged pass rates on one day were: ordinary 92%, high-risk 88%, thumbs-down 55%, new-topic 70%.
 
 - **Unweighted** average over the 1,509 judged conversations: (0.92 × 459 + 0.88 × 250 + 0.55 × 600 + 0.70 × 200) ÷ 1,509 = 1,112.3 ÷ 1,509 = **73.7%**. That looks like a crisis. It is mostly because you chose to judge every unhappy conversation.
-- **Weighted** by each group's real traffic: (0.92 × 45,900 + 0.88 × 2,500 + 0.55 × 600 + 0.70 × 1,000) ÷ 50,000 = 45,458 ÷ 50,000 = **90.9%**. That is the true production pass rate.
+- **Weighted** by each group's real traffic: (0.92 × 45,900 + 0.88 × 2,500 + 0.55 × 600 + 0.70 × 1,000) ÷ 50,000 = 45,458 ÷ 50,000 = **90.9%**.
+  That is the true production pass rate.
 
 Both numbers are useful. Use the weighted one for trends and targets (SLOs). Use the group ones to find problems. Never put the unweighted one on a dashboard for executives.
 
@@ -1139,7 +1140,7 @@ Both numbers are useful. Use the weighted one for trends and targets (SLOs). Use
 
 Mukesh alerts on the **7-day** rolling value for slow drift (slow change). He alerts on the **daily** high-risk group for sharp drops.
 
-**On Azure:** Foundry's monitoring after release includes **continuous evaluation** on sampled production traffic, scheduled evaluation, scheduled red teaming and Azure Monitor alerts; check the current docs for sampling settings and cost. For custom groups like FinPulse's, a small job reads traces from Application Insights and submits evaluation runs.
+**On Azure:** Foundry monitors your app after release. This includes **continuous evaluation** on sampled production traffic and scheduled evaluation. It also includes scheduled red teaming and Azure Monitor alerts. Check the current docs for sampling settings and cost. For custom groups like FinPulse's, a small job reads traces from Application Insights and submits evaluation runs.
 
 **What great candidates add:**
 - Evaluation **costs money**. FinPulse's plan is about 1,500 conversations × 4 evaluators a day. At a few thousand judge tokens each, that is millions of judge tokens daily. Plan the budget with Rohini. Use a cheaper judge for routine groups if its kappa stays good.
@@ -1314,9 +1315,9 @@ flowchart TB
   Q3 -->|"used it, but<br/>missed the point"| IN["Prompt or intent issue:<br/>wrong question answered"]
 ```
 
-**Step 1. Find the missing metrics.** Add to the online dashboard: Relevance (or RAGAS Response Relevancy), Response Completeness against expected facts, and the abstention rate (how often it says it cannot help). Groundedness alone rewards silence.
+**Step 1. Find the missing metrics.** Add these to the online dashboard. First, Relevance (or RAGAS Response Relevancy). Second, Response Completeness against expected facts. Third, the abstention rate (how often it says it cannot help). Groundedness alone rewards silence.
 
-**Step 2. Split the failures by where the fact was.** For each of the 140 cases, Lata's annotators marked if the fact needed for a good answer was in the retrieved chunks:
+**Step 2. Split the failures by where the fact was.** A good answer needs a certain fact. Lata's annotators checked each of the 140 cases. They marked if that fact was in the retrieved chunks:
 
 | Where was the needed fact? | Cases | Diagnosis |
 |---|---|---|
@@ -1330,7 +1331,7 @@ flowchart TB
 
 - **Oracle-context test:** replace retrieval with Lata's correct passages for the 140 cases and keep the prompt. Relevance rose from 2.6 to 3.9. So most of the problem came before the prompt. But not all of it: 43 cases still refused.
 - **Prompt ablation (remove one part and see):** keep retrieval the same. Remove the month-2 instruction "only answer when the context fully supports every detail; otherwise say you can't help". Replace it with "answer what the context supports, say clearly which part you can't confirm, and point to the policy page". Abstention on the 43 prompt cases fell from 100% to 21%, and their groundedness stayed above 4.5.
-- **Chunking sweep:** split the fee documents again so each table chunk keeps its section heading (and, where the RAG track's guidance supports it, a short context line at the start). Context recall on the 58 chunking cases rose from 0.31 to 0.84.
+- **Chunking sweep:** split the fee documents again, so each table chunk keeps its section heading. Where the RAG track's guidance supports it, also add a short context line at the start. Context recall on the 58 chunking cases rose from 0.31 to 0.84.
 
 > 🔗 **Deep dive:** chunking methods, keeping headings and context lines belong to the RAG track: see its [chunking chapter](#rag-chunking). [Chapter 3 · Evaluating RAG](#llmops-rag-eval) covers the evaluation side, including context recall.
 
@@ -1548,7 +1549,7 @@ FinPulse's `general-policy` route hits 31% overall in month 9, mostly from retai
 
 In Azure API Management:
 
-- `llm-token-limit` sets two limits for each `counter-key`: a **tokens-per-minute** rate (HTTP 429 when passed), and a **token quota** (total allowed) per hour, day, week, month or year (HTTP 403 when used up);
+- `llm-token-limit` sets two limits for each `counter-key`. The first is a **tokens-per-minute** rate (HTTP 429 when passed). The second is a **token quota** (total allowed) per hour, day, week, month or year (HTTP 403 when used up);
 - `llm-emit-token-metric` sends token counts with your own labels (up to five) to Azure Monitor, for chargeback (billing each team) and alerts.
 
 Limits alone are not enough. Also add:
@@ -1652,7 +1653,7 @@ Blocking a premium partner with no warning works technically and fails commercia
 - Send easy ones to a **small, cheap model**. Send hard or high-risk ones to a stronger model.
 - **Test each route separately** on its own part of the golden set.
 
-You can build your own cascade (try cheap first, then move up): a classifier, or a small model that passes the question up when its confidence or a check fails. Or use a managed router such as Foundry's **model router**, which picks a model per request in Balanced, Quality or Cost mode.
+You can build your own cascade (try cheap first, then move up). Use a classifier, or a small model that passes the question up when its confidence or a check fails. Or use a managed router such as Foundry's **model router**. It picks a model for each request in Balanced, Quality or Cost mode.
 
 Measure how often it routes wrongly. Always send high-risk intents to the strong model. Record on every trace which model really answered.
 
@@ -1673,7 +1674,7 @@ flowchart LR
   L --> A
 ```
 
-**The small model:** a current small GPT-5.x or GPT-6.x version, or a Phi model in Foundry; check the Foundry catalogue for what is available and current in your region. Do not choose from a public ranking. Choose from your own golden slice.
+**The small model:** use a current small GPT-5.x or GPT-6.x version, or a Phi model in Foundry. Check the Foundry catalogue for what is available and current in your region. Do not choose from a public ranking. Choose from your own golden slice.
 
 **Worked economics** (illustrative per-request costs, 1 million requests a month):
 
@@ -1879,7 +1880,7 @@ The standalone API (called on its own) takes one `userPrompt` and up to **five**
 
 Uploaded documents are treated only as data. The agent cannot change anything because of instructions found in them.
 
-> 🔗 **Deep dive:** how direct and indirect injection work is in the Security track's [LLM01 Prompt Injection](#sec-owasp-llm/h-llm01-prompt-injection) and the Agentic SDLC track's [prompt injection: when data becomes instructions](#agentic-security/h-prompt-injection-when-data-becomes-instructions). The beginner set-up is in the Azure AI Playbook's [Prompt Shields guard](#azure-production/h-guard-4-prompt-shields-the-injection-bouncer). [Chapter 8](#llmops-guardrails) covers the production design.
+> 🔗 **Deep dive:** the Security track explains how direct and indirect injection work, in [LLM01 Prompt Injection](#sec-owasp-llm/h-llm01-prompt-injection). The Agentic SDLC track has [prompt injection: when data becomes instructions](#agentic-security/h-prompt-injection-when-data-becomes-instructions). The beginner set-up is in the Azure AI Playbook's [Prompt Shields guard](#azure-production/h-guard-4-prompt-shields-the-injection-bouncer). [Chapter 8](#llmops-guardrails) covers the production design.
 
 **What great candidates add:**
 - **Measure it.** Prompt Shields has false positives and misses. "Ignore my last message, I meant Gold not Platinum" can look like an attack. FinPulse keeps a safe set and an attack set in the golden data and tracks both rates for each release.
@@ -2033,11 +2034,11 @@ A new public attack method also starts an extra run.
 
 ## Where to go next
 
-- [Tier 1](#llmops-interview-tier1): LLMOps vs MLOps, non-determinism, golden sets, retrieval metrics, the RAG triad, offline vs online evaluation, prompt versioning, thresholds, TTFT and TPOT, synthetic data, contamination and basic guardrails.
+- [Tier 1](#llmops-interview-tier1): LLMOps vs MLOps, non-determinism, golden sets, retrieval metrics and the RAG triad. Also offline vs online evaluation, prompt versioning and thresholds. Also TTFT and TPOT, synthetic data, contamination and basic guardrails.
 - [Tier 3](#llmops-interview-tier3): agent evaluation, red-team programmes, AI FinOps at scale and global compliance.
 - [The FinPulse AI story](#llmops-story) and the [cheat sheet](#llmops-cheatsheet).
 - Chapters: [LLM-as-a-judge](#llmops-llm-judge), [CI/CD gates](#llmops-cicd-gates), [telemetry and drift](#llmops-telemetry), [guardrails and red teaming](#llmops-guardrails), [AI FinOps and semantic caching](#llmops-finops), [evaluating RAG](#llmops-rag-eval), [agent evaluation](#llmops-agent-eval), [governance](#llmops-governance).
-- Related tracks: [RAG: chunking](#rag-chunking) and [hybrid search and reranking](#rag-hybrid-rerank), [Services: observability](#services-observability), [Services: zero-downtime deployments](#services-deployments), [System Design: caching](#sd-caching), [Azure AI Playbook: tokens and cost](#azure-tokens-cost), [Security: OWASP Top 10 for LLMs](#sec-owasp-llm), [Agentic SDLC: evaluating agents](#agentic-evals), [Enterprise Architecture: data and AI governance](#ea-data-ai).
+- Related tracks: [RAG: chunking](#rag-chunking) and [hybrid search and reranking](#rag-hybrid-rerank). [Services: observability](#services-observability) and [Services: zero-downtime deployments](#services-deployments). [System Design: caching](#sd-caching), [Azure AI Playbook: tokens and cost](#azure-tokens-cost) and [Security: OWASP Top 10 for LLMs](#sec-owasp-llm). [Agentic SDLC: evaluating agents](#agentic-evals) and [Enterprise Architecture: data and AI governance](#ea-data-ai).
 
 ## Summary
 

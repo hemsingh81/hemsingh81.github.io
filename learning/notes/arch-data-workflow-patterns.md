@@ -72,11 +72,11 @@ Ganesh Mirajkar, who wrote most of `booking-api`, goes quiet. Sudhir Karnik, the
 
 Pournima Lele, the junior developer, asks what everyone is thinking. "Why can't we just wrap the whole booking in one database transaction, like we did in the monolith?"
 
-"Because the seat lives in Cosmos DB, the order in Azure SQL, the payment with the card payment partner, and the ticket is made by a worker," says Sudhir. "No transaction spans all four. Four problems, four patterns."
+Sudhir says: "Because the seat lives in Cosmos DB, the order in Azure SQL, the payment with the card payment partner, and a worker makes the ticket." Then he adds: "No transaction spans all four. Four problems, four patterns."
 
 Ganesh finally speaks. "In the monolith (one big application), one `SaveChanges` did all of it: order, seat, ticket row. If anything failed, everything rolled back, and nobody ever saw half a booking."
 
-"Exactly," says Sudhir. "The single database quietly did two big jobs for us without being asked: it kept the steps of a booking together, and it kept the data and its side effects together. When we split it, we lost both. And we grew, so now we also need a cache and a cloakroom. Four jobs, four patterns, all done on purpose this time."
+"Exactly," says Sudhir. "The single database quietly did two big jobs for us without being asked. It kept the steps of a booking together. It also kept the data and its side effects together. When we split it, we lost both. And we grew, so now we also need a cache and a cloakroom. Four jobs, four patterns, all done on purpose this time."
 
 He writes on the whiteboard:
 
@@ -532,7 +532,7 @@ The top half is the Monsoon Beats bug. The bottom half is the fix.
   - Second, every consumer is **idempotent**. `tickets-worker` keeps a small "inbox" table of message ids it has already handled and skips repeats.
   - Use both. The first is cheap. The second is your real guarantee.
 - **Service Bus is down for five minutes.** Nothing is lost. Bookings still save, and `Outbox` rows collect. The relay retries with backoff (waiting longer each time), and when the broker returns, the waiting rows are sent. Fans get their tickets a few minutes late. Rajendra watches one number: the **age of the oldest unsent row**, with an alert at 60 seconds (illustrative).
-- **Two relays run at once** (for example, two replicas of `booking-api`). Both might take the same rows. Either run only one relay as the leader (one replica holds a lease, a temporary lock, for example a Blob Storage lease), or make each relay lock the rows it takes so the others skip them. In SQL Server that is `UPDLOCK, READPAST`. The safety nets above still catch duplicates, but you do not want to send everything twice.
+- **Two relays run at once** (for example, two replicas of `booking-api`). Both might take the same rows. One fix is to run only one relay as the leader. One replica holds a lease, a temporary lock, for example a Blob Storage lease. The other fix is to make each relay lock the rows it takes, so the others skip them. In SQL Server that is `UPDLOCK, READPAST`. The safety nets above still catch duplicates, but you do not want to send everything twice.
 
 **Edge cases and exceptions:**
 
@@ -631,7 +631,7 @@ Pournima suggests the obvious fix. "Publish first, then save?" Sudhir draws the 
 
 "Swapping the order just swaps which bug you get," he says. "We need the two writes to become one write."
 
-**The choice.** The team looks at three kinds of relay: a background loop in `booking-api`, the Azure SQL trigger for Azure Functions, and change data capture (reading changes from the database) with Debezium. Ganesh likes the background loop because it is plain C# that the whole team can read.
+**The choice.** The team looks at three kinds of relay. These are a background loop in `booking-api`, the Azure SQL trigger for Azure Functions, and change data capture (reading changes from the database) with Debezium. Ganesh likes the background loop because it is plain C# that the whole team can read.
 
 Rajendra asks for one condition: a dashboard tile and an alert for the oldest unsent row in the outbox. They agree to look at the choice again if the relay ever becomes too slow.
 
@@ -646,7 +646,7 @@ Rupali asks if the mobile app needs to change. It does not. The outbox is comple
 | Duplicates that reached a consumer and were skipped by its inbox | not measured | 2 |
 | Normal delay from commit to message on the topic | instant (when it worked) | under 1 second at the 99th percentile (99 out of 100 cases) |
 
-**A slowdown example: the 40 seconds nobody noticed.** This is what the relay's dashboard showed when Service Bus throttled (limited the speed) at 10:02 (numbers illustrative, apart from the 3,100 rows from the review).
+**A slowdown example: the 40 seconds nobody noticed.** Service Bus throttled (limited the speed) at 10:02. This is what the relay's dashboard showed. (The numbers are illustrative, apart from the 3,100 rows from the review.)
 
 | Time | New bookings saved | Rows sent | Unsent rows | Oldest unsent row |
 |---|---|---|---|---|
@@ -759,7 +759,7 @@ A fan opens the venue and price page for event 877, the Holi Colour Run in a cit
 1. The app calls `GET /events/877` through API Management to `catalogue-api`.
 2. `catalogue-api` asks Redis for the key `catalogue:event:877:v1`. On a **hit**, it returns the value at once, in about a millisecond.
 3. On a **miss**, `catalogue-api` reads the event, venue and price bands from its database.
-4. It writes the result to Redis with a TTL of 10 minutes plus a random 0–2 minutes (the **jitter**; more on that below), then returns it to the fan.
+4. It writes the result to Redis with a TTL of 10 minutes plus a random 0–2 minutes (the **jitter**; more on that below). Then it returns the result to the fan.
 
 ```text
  (1) GET /events/877
@@ -809,7 +809,7 @@ sequenceDiagram
 
 The reader got the old row just before the update, and wrote it into the cache just after the delete. Nothing is broken; it is only timing. The old value then stays until its TTL ends.
 
-This is the main reason prices have a 60-second TTL: the TTL is the **only** thing that limits this race. There are stronger fixes (delete the key again a second or two after the write, or store a version number with the value and never overwrite a newer one).
+This is the main reason prices have a 60-second TTL. The TTL is the **only** thing that limits this race. There are stronger fixes. You can delete the key again a second or two after the write. Or you can store a version number with the value and never overwrite a newer one.
 
 But for MelaPass's prices, a short TTL plus "never charge from the cache" was enough.
 
@@ -854,7 +854,7 @@ The fix has four parts, and MelaPass uses all of them.
 **Edge cases and exceptions:**
 
 - **Misses that never become hits.** A bot asking for events 1 to 1,000,000 that do not exist misses every time, and every miss hits the database. Cache "not found" too, for a short time (say 30 seconds), and let the WAF rate limit handle the bot.
-- **One key, too busy.** On drop morning, one event key can get tens of thousands of reads a second, all on one Redis shard (one slice of Redis). A small cache inside the app (HybridCache's local layer, lasting a few seconds) takes most of that load off Redis.
+- **One key, too busy.** On drop morning, one event key can get tens of thousands of reads a second, all on one Redis shard (one slice of Redis). A small cache inside the app takes most of that load off Redis. This is HybridCache's local layer, lasting a few seconds.
 - **A deploy changes the shape.** New code adds a field to `EventDetails`, but the cache still holds values written by the old code. Change the version in the key (`:v1` to `:v2`) whenever the cached shape changes. Then old and new code never read each other's values.
 - **Memory fills up.** When Redis runs out of memory, it removes keys by its eviction (removal) rules. Then the hit ratio (share of reads found in the cache) drops, and it looks like a bug. Watch evictions as well as the hit ratio. Size Redis for the data used in the busiest hour.
 
@@ -946,7 +946,7 @@ Sudhir answered with a picture. "A bigger database is like getting a second frid
 
 Rupali asked for one thing for the mobile app: small responses. So the cached value became a small, phone-friendly shape instead of the full database row. This cut the data size by about 60%.
 
-**A lesson on the way.** In the first week, Milind changed an early-bird price band from £35 to £40 at 09:50, ten minutes before the Holi Colour Run went on sale.
+**A lesson on the way.** In the first week, Milind changed an early-bird price band from £35 to £40. He did this at 09:50, ten minutes before the Holi Colour Run went on sale.
 
 - The delete code had a bug and did not delete the key.
 - For eight minutes, the page showed £35.
@@ -1057,7 +1057,7 @@ Even where large messages are allowed, they are a bad fit. Every retry, every re
 A big arena joins MelaPass. Its seat map is a 14 MB JSON file: 25,000 seats with positions, price zones, accessibility tags and view notes. This is how it flows now:
 
 1. Venue staff open the venue portal and ask `catalogue-api` for an upload link.
-2. `catalogue-api` returns a **short-lived SAS link** (a shared access signature). It is a URL that allows one upload to one blob name for 15 minutes, signed with a user delegation key (a key tied to an Entra ID identity). This is the **valet key** pattern (a limited key, like the one you give a parking attendant). The big file never passes through `catalogue-api`.
+2. `catalogue-api` returns a **short-lived SAS link** (a shared access signature). It is a URL that allows one upload to one blob name for 15 minutes. It is signed with a user delegation key (a key tied to an Entra ID identity). This is the **valet key** pattern (a limited key, like the one you give a parking attendant). The big file never passes through `catalogue-api`.
 3. The venue's browser uploads the file straight to Blob Storage as `seat-maps/42/v7.json`. Every new version gets a **new name**; old versions are never overwritten.
 4. When the upload finishes, the storage account's **Event Grid system topic** raises a `BlobCreated` event. The event carries the blob's URL, size and ETag (a version fingerprint), but not the file. This is the claim check, and Azure writes it for you.
 5. Event Grid pushes the event to two subscribers:
@@ -1109,11 +1109,11 @@ Message with a claim check:
   the 14 MB file waits in Blob Storage
 ```
 
-If you send your own Service Bus message instead of using Event Grid, the body is just that small reference: the URL, the version, the size and, if possible, a hash (a short fingerprint) so the receiver can check the downloaded file.
+You can send your own Service Bus message instead of using Event Grid. Then the body is just that small reference. It holds the URL, the version and the size. If possible, it also holds a hash (a short fingerprint), so the receiver can check the downloaded file.
 
 **When something goes wrong:**
 
-- **The blob is gone when the receiver arrives.** A lifecycle rule deleted old seat maps after 7 days, but a receiver was down for longer, or the version was replaced. Fixes:
+- **The blob is gone when the receiver arrives.** A lifecycle rule deleted old seat maps after 7 days, but a receiver was down for longer. Or the version was replaced. Fixes:
   - never overwrite (new name per version);
   - keep blobs longer than your longest possible message delay (MelaPass keeps seat maps for 400 days, illustrative);
   - have receivers treat "blob not found" as a clear, logged error, not a crash loop.
@@ -1187,7 +1187,7 @@ public async Task Run([EventGridTrigger] EventGridEvent evt)
 
 Ganesh tried compressing the file (gzip) first. His second idea was to cut the 14 MB file into 60 messages of about 240 KB each, and join them again on the other side. It fits the size limit. It is still a bad choice:
 
-- **Joining the parts is a new system.** The receiver must collect all 60 parts, in any order, keep them somewhere, and know when it has all of them.
+- **Joining the parts is a new system.** The receiver must collect all 60 parts, in any order, and keep them somewhere. It must also know when it has all of them.
 - **Partial failure is normal.** Part 37 is dead-lettered. Now 59 parts are waiting, and someone must decide to wait, send again, or give up.
 - **Nothing gets smaller.** Every resend and every subscriber still moves the parts, and the queue is still blocked for small, urgent messages.
 
@@ -1385,7 +1385,7 @@ These links are optional. They explain each pattern in stricter detail.
 - [System Design: Distributed caching](#sd-caching): where to cache, ways it fails, sizing, and keeping a cache the same as the database.
 - [Design Patterns: Claim check, async request-reply and valet key](#dp-claim-check-async): the three large-file patterns together.
 - [Azure Services Field Guide: Azure Managed Redis](#azs-databases/h-azure-managed-redis) and [Azure Service Bus](#azs-integration/h-azure-service-bus): production settings for the two services this chapter uses most.
-- In this track: [Chapter 3](#arch-event-driven) for the `OrderPlaced` fan-out, [Chapter 4](#arch-serverless) for Durable Functions basics, [Chapter 5](#arch-cqrs) for the read model, [Chapter 7](#arch-resilience) for retries and circuit breakers, [Chapter 9](#arch-change-scale-patterns) for what happens in year two, and [the decision matrix](#arch-decision-matrix) to compare every pattern.
+- In this track, see [Chapter 3](#arch-event-driven) for the `OrderPlaced` fan-out, [Chapter 4](#arch-serverless) for Durable Functions basics and [Chapter 5](#arch-cqrs) for the read model. See [Chapter 7](#arch-resilience) for retries and circuit breakers, and [Chapter 9](#arch-change-scale-patterns) for what happens in year two. Use [the decision matrix](#arch-decision-matrix) to compare every pattern.
 
 ## Next steps
 

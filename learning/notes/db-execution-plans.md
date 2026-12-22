@@ -137,7 +137,7 @@ The optimiser did exactly the right thing for merchant 40017. It estimated about
 
 So it chose a **parallel scan** (many CPU threads) of `dbo.Orders`, a **hash join** to `dbo.OrderLines` and a **hash aggregate**, with a large memory grant. For merchant 40017, that is a good plan.
 
-Then it saved the plan. At 07:00, a florist with 14 open orders asked the same question and got the plan built for a giant: a parallel scan across hundreds of millions of rows to find 14. This happened four thousand times a minute.
+Then it saved the plan. At 07:00, a florist with 14 open orders asked the same question. It got the plan built for a giant. That plan is a parallel scan across hundreds of millions of rows to find 14. This happened four thousand times a minute.
 
 > **Aha!** Parameter sniffing is not a bug. It is what makes saving plans useful: build once with real values, reuse many times. It becomes a problem only when the data is **skewed** (very uneven), so different values need different plans. ShopScale's data is very skewed, because online marketplaces always are.
 
@@ -186,7 +186,7 @@ What he finds:
 
 The goals for the rest of month 2:
 
-> **What Prakash wants written down:** checkout under 300 ms at p95 for every merchant, from the florist to merchant 40017, and no plan change can break it; and a way to see the next performance killer before it wakes Rukmini at 07:12.
+> **What Prakash wants written down:** checkout must take under 300 ms at p95 for every merchant, from the florist to merchant 40017. No plan change can break it. He also wants a way to see the next performance killer before it wakes Rukmini at 07:12.
 
 ```mermaid
 flowchart LR
@@ -239,7 +239,7 @@ A few facts matter for everything that follows:
 - **Cost-based.** The optimiser gives each possible plan a **cost**, built from estimated CPU and IO. That cost is a model, not a measurement.
 - **Estimates decide everything.** The estimated rows coming out of each step (its **cardinality**) decide the join type, join order, parallelism and the **memory grant**. One wrong estimate damages every decision above it.
 - **Plans are saved by query text and settings.** A query with parameters gets one plan, reused for every value. That is why 4,000 runs a minute are cheap.
-- **Saved plans are thrown away** in these cases: the table design changes, statistics they used are updated, memory runs short, a failover or restart happens, or someone runs `DBCC FREEPROCCACHE` or `sp_recompile`. Each time, a different parameter value gets a new chance to be sniffed.
+- **Saved plans are thrown away** in these cases. The table design changes, or statistics they used are updated. Memory runs short, or a failover or restart happens. Or someone runs `DBCC FREEPROCCACHE` or `sp_recompile`. Each time, a different parameter value gets a new chance to be sniffed.
 
 > **Aha!** ShopScale's incident started with a *good* event: statistics were updated. New statistics cancelled the plan, and the new build happened to see merchant 40017's value first. Updating statistics does not only change estimates. It also changes which caller gets to choose the plan.
 
@@ -321,10 +321,10 @@ flowchart RL
 
 Now ask four questions about each step:
 
-1. **Estimated or actual rows: do they match?** Point at the step, or look at the "Actual Number of Rows for All Executions" and "Estimated Number of Rows Per Execution" properties. A difference of 10 times or more is a clue. A difference of 100 times or more is usually the main cause. Watch the words **per execution**. A seek on the inner side of nested loops estimates rows *per run*. So compare it with actual rows divided by **Number of Executions**.
+1. **Estimated or actual rows: do they match?** Point at the step. Or look at the "Actual Number of Rows for All Executions" and "Estimated Number of Rows Per Execution" properties. A difference of 10 times or more is a clue. A difference of 100 times or more is usually the main cause. Watch the words **per execution**. A seek on the inner side of nested loops estimates rows *per run*. So compare it with actual rows divided by **Number of Executions**.
 2. **How many times did it run?** "Number of Executions" on the inner side of a nested loop equals the number of rows from the outer side. A key lookup that ran 612,000 times means 612,000 random page reads.
 3. **Seek or scan, and with what condition?** Look at the **Seek Predicates**: the part of the filter the index can jump to. Then look at the **Predicate**: a leftover filter checked on every returned row. A seek with a weak seek predicate and a strong leftover predicate is really a scan.
-4. **Any warnings?** A yellow triangle or red exclamation mark on a step, or on the `SELECT` step, means one of these: an implicit conversion that affects row estimates or seeks, a spill to tempdb, a missing join condition, too much or too little memory grant, or no statistics.
+4. **Any warnings?** Look for a yellow triangle or red exclamation mark on a step, or on the `SELECT` step. It means one of these. It can be an implicit conversion that affects row estimates or seeks, or a spill to tempdb. It can be a missing join condition, too much or too little memory grant, or no statistics.
 
 #### Worked example: the four questions on the forced plan
 
@@ -502,7 +502,7 @@ Three facts make sniffing worse than it looks:
 
 **Edge cases and exceptions:**
 
-- **Branches in a procedure.** A stored procedure is built as a whole on its first call, including branches that call did not use, all with the sniffed values. A branch written for "no merchant given" gets planned with whatever merchant arrived first. Put such branches into separate procedures.
+- **Branches in a procedure.** A stored procedure is built as a whole on its first call. This includes branches that call did not use, all with the sniffed values. A branch written for "no merchant given" gets planned with whatever merchant arrived first. Put such branches into separate procedures.
 - **Primary and secondary disagree.** A readable secondary has its own plan cache. So the same query can be sniffed for the florist on one replica and for 40017 on the other. "Fast on the replica, slow on the primary" is often this.
 - **ORMs sniff too.** EF Core sends captured variables as parameters, so its queries are sniffed like any others. Putting a value into the SQL text as a constant (EF Core 8 added `EF.Constant`) removes sniffing but gives one plan per value.
 
@@ -582,7 +582,7 @@ What you need to know:
 - You can see the variants in Query Store (`sys.query_store_query_variant` links variants to their parent query). So your monitoring must group by parent query. If not, the "one query" seems to disappear and several new ones appear.
 - Each variant can still be sniffed *inside* its range. PSP reduces sniffing; it does not remove it.
 
-At ShopScale, raising the compatibility level to 160 gave the checkout search two variants: one for merchant 40017 and the few dozen other large merchants, and one for everyone else.
+At ShopScale, they raised the compatibility level to 160. This gave the checkout search two variants. One was for merchant 40017 and the few dozen other large merchants. The other was for everyone else.
 
 #### 2. OPPO (SQL Server 2025)
 
@@ -867,7 +867,7 @@ So the memory grant was too small and the plan spilled. The fixes are:
 
 - every query's **text** and **shape** (by query hash, a fingerprint);
 - every **plan** it has used, with the plan XML;
-- **run statistics** per plan per time period: number of runs, time, CPU, logical and physical reads, memory grant and row counts, with averages, minimums, maximums and standard deviations (spread);
+- **run statistics** per plan per time period. These are number of runs, time, CPU, logical and physical reads, memory grant and row counts. They come with averages, minimums, maximums and standard deviations (spread);
 - **wait statistics** per plan per period, grouped into types (CPU, lock, buffer IO, memory and so on);
 - **hints**, **forced plans** and **query variants** for PSP.
 
@@ -1591,7 +1591,7 @@ After five custom plans, PostgreSQL may switch a prepared statement to a generic
 1. **Read the actual plan from right to left, and compare estimated and actual rows on every step.** The biggest difference is usually the main cause. Ignore cost percentages until the rows make sense.
 2. **Seek or scan is about rows read and rows returned**, not about the step's name.
 3. **Nested loops for few rows, hash for many unsorted rows, merge for many sorted rows.** A wrong join almost always comes from a wrong estimate.
-4. **Parameter sniffing is reusing a plan on skewed data.** Prove it in Query Store, then fix it in this order: better index, PSP (compatibility 160+), OPPO (SQL Server 2025), Query Store hints, `OPTIMIZE FOR` or `RECOMPILE`, plan guides last.
+4. **Parameter sniffing is reusing a plan on skewed data.** Prove it in Query Store. Then fix it in this order: better index, PSP (compatibility 160+), OPPO (SQL Server 2025), Query Store hints, `OPTIMIZE FOR` or `RECOMPILE`. Use plan guides last.
 5. **The conversion must never happen on the column.** Tell the ORM the truth about `varchar` columns.
 6. **Keep the column plain** in conditions; move the calculation to the parameter.
 7. **Statistics drive estimates.** Know the dynamic limit, own the sample rate on big tables and watch always-increasing keys.
@@ -1620,4 +1620,4 @@ After five custom plans, PostgreSQL may switch a prepared statement to a generic
 - PostgreSQL documentation: [Using EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html), [Statistics used by the planner](https://www.postgresql.org/docs/current/planner-stats.html), [pg_stat_statements](https://www.postgresql.org/docs/current/pgstatstatements.html), [auto_explain](https://www.postgresql.org/docs/current/auto-explain.html) and [plan_cache_mode](https://www.postgresql.org/docs/current/runtime-config-query.html)
 - PostgreSQL: [PostgreSQL 18 released](https://www.postgresql.org/about/news/postgresql-18-released-3142/) and [PostgreSQL 19 released](https://www.postgresql.org/about/news/postgresql-19-released-3449/)
 - Azure Cosmos DB docs: [Query metrics](https://learn.microsoft.com/azure/cosmos-db/nosql/query-metrics) and [Index metrics](https://learn.microsoft.com/azure/cosmos-db/nosql/index-metrics)
-- Books and posts: Grant Fritchey, *SQL Server Execution Plans* (Redgate, free e-book); Markus Winand, *Use The Index, Luke*; Alex Petrov, *Database Internals* (O'Reilly, 2019); Martin Kleppmann, *Designing Data-Intensive Applications* (O'Reilly, 2017); Brent Ozar's and Erik Darling's posts on parameter sniffing, in general terms
+- Books and posts: Grant Fritchey, *SQL Server Execution Plans* (Redgate, free e-book). Markus Winand, *Use The Index, Luke*. Alex Petrov, *Database Internals* (O'Reilly, 2019). Martin Kleppmann, *Designing Data-Intensive Applications* (O'Reilly, 2017). Also Brent Ozar's and Erik Darling's posts on parameter sniffing, in general terms

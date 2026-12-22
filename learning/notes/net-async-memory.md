@@ -77,7 +77,7 @@ At 12:10 on your first day, a graph on Sumedha's second screen showed a number t
 
 Two hours earlier, the change that caused it looked like the smallest and most helpful change of the week.
 
-You joined ParcelPath on Tuesday 1 December, two weeks before peak week. **Shirish Kamble**, the CTO, gave you the tour in one sentence: "Peak starts on the 15th, and `tracking-api` is the page that the whole country refreshes." [The ParcelPath story](#net-story) tells the full first week. This chapter studies its first incident in detail.
+You joined ParcelPath on Tuesday 1 December, two weeks before peak week. **Shirish Kamble**, the CTO, gave you the tour in one sentence. "Peak starts on the 15th, and `tracking-api` is the page that the whole country refreshes." [The ParcelPath story](#net-story) tells the full first week. This chapter studies its first incident in detail.
 
 `tracking-api` is an ASP.NET Core minimal API on **.NET 10**, running on Azure Container Apps. Retailers use it in their "where is my parcel?" pages, and mobile apps call it after every push notification. At the highest point of peak, it answers about **9 million lookups an hour** (illustrative), about **2,500 a second**. Its p99 target is **300 ms**.
 
@@ -166,7 +166,7 @@ The deployment history showed only one change since the morning. At **12:31**, *
 
 Knowing the cause is not the same as understanding it. That afternoon, you and Sumedha decided to measure how it happened, so you could test the fix against it.
 
-**Yatin Shirodkar**, the test and quality lead, recreated lunch time in the load-test environment. He used one replica with **0.5 vCPU and 1 Gi**, its share of the 11:55 traffic, and a fake carrier that answered in 240 ms, with some slower answers.
+**Yatin Shirodkar**, the test and quality lead, recreated lunch time in the load-test environment. He used one replica with **0.5 vCPU and 1 Gi**. It got its share of the 11:55 traffic. A fake carrier answered in 240 ms, with some slower answers.
 
 Tushar ran the same image on his machine with `--cpus=0.5 --memory=1g` and connected the diagnostic tools through a shared diagnostic port. Within two minutes, `dotnet-counters` showed the same thing Sumedha had seen:
 
@@ -279,7 +279,7 @@ sequenceDiagram
 
 ### How the pool adds threads
 
-**In plain English:** the pool keeps a small number of threads ready and adds more only slowly, because extra threads use memory and CPU time even when they do nothing. This is a good thing until something blocks.
+**In plain English:** the pool keeps a small number of threads ready and adds more only slowly. This is because extra threads use memory and CPU time even when they do nothing. This is a good thing until something blocks.
 
 **An everyday comparison:** an agency sends extra cooks one at a time, about one second apart, however long the queue at the door is. That is sensible on a normal evening. On a night when every cook is stuck waiting, the queue grows much faster than the agency sends help.
 
@@ -287,7 +287,7 @@ The comparison is not perfect: the agency has a fast lane. When it sees a cook b
 
 The pool's rules, from Learn's threading configuration and starvation tutorial:
 
-- **The minimum is the processor count.** Below the minimum, the pool creates threads when needed, with no delay. `Environment.ProcessorCount` is the number of processors the process may use: the server's cores, reduced by CPU affinity (which cores it may use) and by a CPU limit **rounded up**. A 0.5 vCPU replica sees 1. A 2 vCPU replica sees 2.
+- **The minimum is the processor count.** Below the minimum, the pool creates threads when needed, with no delay. `Environment.ProcessorCount` is the number of processors the process may use. It is the server's cores, reduced by CPU affinity (which cores it may use). It is also reduced by a CPU limit **rounded up**. A 0.5 vCPU replica sees 1. A 2 vCPU replica sees 2.
 - **Above the minimum it is slow on purpose.** Starvation detection adds threads slowly. Learn's tutorial shows the count rising quickly to 2–3 times the core count, then by **1–2 threads a second**.
 - **Hill climbing** adjusts the thread count for the most work done when the pool is not starving. It moves the count up and down a little and keeps the changes that help.
 - **The blocking rule** (since .NET 6) adds threads faster when a worker blocks while waiting for a task, which is exactly the sync-over-async case. It adds threads with no delay up to a multiple of the processor count above the minimum. Then it adds a growing delay for each thread, up to `MaxDelayMs`.
@@ -330,7 +330,7 @@ These are the settings, all on Learn's threading configuration page:
 | `...Blocking.DelayStepMs`, `...MaxDelayMs` | runtimeconfig | The growing delay after that |
 | `System.Threading.DefaultStackSize` | runtimeconfig, .NET 10 | Stack size for threads the runtime creates |
 
-> **Watch out!** Raising `MinThreads` hides the problem. It does not fix it. It gives you more threads to block, and costs memory, thread switching and GC work. ParcelPath set a minimum of 16 for peak week only, with a dated ticket to remove it, *after* the code was fixed. Setting it to 500 instead of fixing the code is how teams end up with 900 threads and an OOMKill (the container is stopped for using too much memory).
+> **Watch out!** Raising `MinThreads` hides the problem. It does not fix it. It gives you more threads to block, and costs memory, thread switching and GC work. ParcelPath set a minimum of 16 for peak week only, *after* the code was fixed, with a dated ticket to remove it. Some teams set it to 500 and do not fix the code. That is how they end up with 900 threads and an OOMKill (the container is stopped for using too much memory).
 
 ### Sync-over-async, and its cousins
 
@@ -343,7 +343,7 @@ Sync-over-async is any synchronous wait for async work that has not finished:
 - `task.Result`, `task.Wait()`, `task.GetAwaiter().GetResult()`, `Task.WaitAll(...)`.
 - A synchronous wrapper inside a library, such as a `Get()` method that calls `GetAsync().Result`. You get the problem without seeing it ([One SDK that deadlocks on Framework and starves on Core](#sa-m09/h-q403-one-sdk-that-deadlocks-on-framework-and-starves-on-core)).
 - `Task.Run(() => SomethingSync()).Result`: this moves the blocking to a different pool thread and costs a second thread too ([Task.Run and 2,000 threads for a sync MES port](#sa-m09/h-q407-task-run-and-2-000-threads-for-a-sync-mes-port)).
-- A lazy initialiser (set up on first use) that makes the first caller block on a network call, such as getting a token ([Lazy token fetch stalls new App Service instances](#sa-m09/h-q402-lazy-token-fetch-stalls-new-app-service-instances)).
+- A lazy initialiser (set up on first use) that makes the first caller block on a network call, such as getting a token. See [Lazy token fetch stalls new App Service instances](#sa-m09/h-q402-lazy-token-fetch-stalls-new-app-service-instances).
 
 Some related problems block a pool thread on something other than a task:
 
@@ -392,7 +392,7 @@ An example: the same delivery-window call written in three ways, with 90 request
 
 The comparison is not perfect: a bookmark is free. The first time a method really pauses, its state is copied to the heap, which costs a small memory allocation.
 
-When you write an `async` method, the C# compiler rewrites it as a **state machine**: a struct with a `MoveNext()` method, fields for your local variables, and a number that remembers which `await` it reached.
+When you write an `async` method, the C# compiler rewrites it as a **state machine**. This is a struct with a `MoveNext()` method and fields for your local variables. It also has a number that remembers which `await` it reached.
 
 This is what happens at an `await`:
 
@@ -418,7 +418,7 @@ stateDiagram-v2
 
 *While the method is Suspended, it holds no thread at all. That is the whole point.*
 
-So the async version of the delivery-window enricher needs a thread only for the microseconds of CPU work before and after the call. With carrier calls at 240 ms and 90 requests a second, the replica needs about **90 × 0.003 s of CPU ≈ 0.3 of a core** (illustrative), not 22 blocked threads.
+So the async version of the delivery-window enricher needs a thread only briefly. It needs it for the microseconds of CPU work before and after the call. Carrier calls take 240 ms and there are 90 requests a second. The replica needs about **90 × 0.003 s of CPU ≈ 0.3 of a core** (illustrative), not 22 blocked threads.
 
 That stays true when the carrier slows to several seconds.
 
@@ -560,7 +560,7 @@ Without the budget, the same request would have waited 1.8 s for the carrier's a
 - **Budgets fire late on a starved pool**, as the kitchen section explains. They protect you from slow services, not from your own blocking.
 - **A token that is checked only at the start does little.** Loops that use a lot of CPU should call `ct.ThrowIfCancellationRequested()` from time to time. If not, a cancelled request keeps a core busy to the end.
 
-> **Boundary check:** a budget limits how long *you* wait. It does not limit the other service's work, it does not make a slow service fast, and alone it does not stop you calling a service that is already failing. A circuit breaker does that, in Ch 5.
+> **Boundary check:** a budget limits how long *you* wait. It does not limit the other service's work, and it does not make a slow service fast. Alone, it does not stop you calling a service that is already failing. A circuit breaker does that, in Ch 5.
 
 ### Concurrency limits inside a process
 
@@ -610,7 +610,7 @@ These are the choices that matter:
   
   Which one to use is a business decision, not a technical one ([Full mode for billable usage events](#sa-m09/h-q442-full-mode-for-billable-usage-events)).
 - **`SingleReader` and `SingleWriter`** allow faster code, but only if they are true ([SingleReader broken by four parallel readers](#sa-m09/h-q444-singlereader-broken-by-four-parallel-readers)).
-- **You must see when the consumer stops.** If the reading `BackgroundService` throws and stops, the bounded channel fills up and every writer waits for ever ([Dead channel consumer hangs every writer](#sa-m09/h-q443-dead-channel-consumer-hangs-every-writer)).
+- **You must see when the consumer stops.** Say the reading `BackgroundService` throws and stops. The bounded channel fills up and every writer waits for ever ([Dead channel consumer hangs every writer](#sa-m09/h-q443-dead-channel-consumer-hangs-every-writer)).
 - **Channels with priority.** .NET 9 added `Channel.CreateUnboundedPrioritized`, which reads items in priority order. It has no size limit, so put another limit in front of it.
 
 Backpressure only works if it reaches the real producer. Carriers send bursts of scan events to `carrier-gateway`, which puts them on Service Bus for `scan-ingest-worker`. When the bounded channel is full, the carrier gets an HTTP **503 with `Retry-After`**, so it slows down. Backpressure between services is covered in [Backpressure](#sd-resilience/h-backpressure).
@@ -641,7 +641,7 @@ Nothing that was confirmed was lost, and memory never grew past 2,000 envelopes.
 
 **Edge cases and exceptions:**
 
-- **Giving up does not undo a write.** If a carrier's request is cancelled after its scan entered the buffer, the scan is still published, and the carrier's retry publishes it again. So `scan-ingest-worker` must handle a repeat safely, using the carrier's scan ID as the key ([Messaging · Ch 2 · Delivery, ordering and idempotency](#messaging-delivery)).
+- **Giving up does not undo a write.** A carrier's request may be cancelled after its scan entered the buffer. The scan is still published, and the carrier's retry publishes it again. So `scan-ingest-worker` must handle a repeat safely, using the carrier's scan ID as the key ([Messaging · Ch 2 · Delivery, ordering and idempotency](#messaging-delivery)).
 - **One scan that is too big fails the whole batch.** `TryAddMessage` returns `false`, the batch throws, and all 100 senders get a 503, again on every retry. Reject oversized scans at the endpoint, or send them alone.
 - **Shutdown with items in the buffer.** At `SIGTERM` (the stop signal) the publisher's token fires and it stops reading. Requests that are still waiting are cancelled, so their carriers retry on another replica. Nothing confirmed is lost, as long as you confirm only after Service Bus accepts it.
 
@@ -649,7 +649,7 @@ Nothing that was confirmed was lost, and memory never grew past 2,000 envelopes.
 
 ### Span, Memory and ArrayPool
 
-**In plain English:** these types let you work on parts of memory that already exists, or borrow memory and give it back, instead of creating new arrays and strings for every request.
+**In plain English:** these types let you work on parts of memory that already exists. They also let you borrow memory and give it back. So you do not create new arrays and strings for every request.
 
 **An everyday comparison:** a `Span<T>` is a window onto a shelf, not a copy of the shelf. `ArrayPool<T>` is a box rental company: you borrow boxes, use them and return them. If they held someone's letters, you empty them first. The comparison is not perfect: a rental company checks returned boxes. The pool checks nothing. If you return one twice, or keep using it after returning it, two users share it and nobody is told.
 
@@ -662,15 +662,15 @@ Allocation is not free on a busy path. Every allocation brings the next gen0 GC 
 ParcelPath puts these rules in its review checklists:
 
 - **Return every rented array exactly once**, in `finally`. Returning twice hands the same array to two callers.
-- **Never return an array while something still uses it**, such as a write that has not finished and holds a slice ([Returning a rented array while its slice is in flight](#sa-m09/h-q437-returning-a-rented-array-while-its-slice-is-in-flight)).
+- **Never return an array while something still uses it.** An example is a write that has not finished and holds a slice ([Returning a rented array while its slice is in flight](#sa-m09/h-q437-returning-a-rented-array-while-its-slice-is-in-flight)).
 - **Clear it when you return it, if it held personal data**: `Return(array, clearArray: true)`. If not, the next user can read the previous customer's address ([Rented buffers leak contract text between tenants](#sa-m09/h-q436-rented-buffers-leak-contract-text-between-tenants)). This was Harshad's rule for the label-printing Functions app.
 - **Set the size of `stackalloc` from a fixed number, never from input.** A stack overflow kills the process and cannot be caught ([Stackalloc sized from an untrusted length field](#sa-m09/h-q438-stackalloc-sized-from-an-untrusted-length-field)).
 
-**C# 14** makes spans easier to use. Arrays, `Span<T>` and `ReadOnlySpan<T>` now convert to each other directly, so span methods and generic methods work on arrays without casts. The .NET 10 JIT can also put some small objects and arrays on the stack if they never leave the method (check the current docs for the exact cases). Both reduce allocations without code changes. Neither one replaces measuring.
+**C# 14** makes spans easier to use. Arrays, `Span<T>` and `ReadOnlySpan<T>` now convert to each other directly. So span methods and generic methods work on arrays without casts. The .NET 10 JIT can also put some small objects and arrays on the stack. They must never leave the method (check the current docs for the exact cases). Both reduce allocations without code changes. Neither one replaces measuring.
 
 **Edge cases and exceptions:**
 
-- **`Rent` gives you at least what you asked for.** If you write or send `rented.Length` bytes instead of the length you wrote, you send the previous user's leftover data. That is the label war story below.
+- **`Rent` gives you at least what you asked for.** Say you write or send `rented.Length` bytes, not the length you wrote. Then you send the previous user's leftover data. That is the label war story below.
 - **`stackalloc` in a loop makes the stack grow.** Stack memory is freed when the method returns, not at the end of each loop turn. Allocate once, before the loop.
 - **Pooling very large or very rare buffers helps little.** The pool is best for buffers of similar size that you need often. For a large buffer used once, a normal allocation or a stream is simpler and just as fast.
 
@@ -723,7 +723,7 @@ This is what DATAS changes, from Learn:
 - **It sizes the heap to the app.** The gen0 budget is limited by the size of long-lived data. So the heap stays about in line with the live data, not with the machine's number of cores.
 - **It starts with one heap** and adds heaps when GC cost rises. During a sudden jump in load, threads that need memory can wait for a few GCs until the number of heaps catches up.
 - **It aims at a cost target.** The Throughput Cost Percentage (TCP: the share of time spent on GC) is **2%** by default. `System.GC.DTargetTCP` changes it. .NET 10 adds `DGen0GrowthPercent`, `DGen0GrowthMinFactor` and `DGen0GrowthMaxFactor` to tune the gen0 budget.
-- **The trade-off**: on Learn's TechEmpower tests, **2–3% lower peak RPS (requests per second) for over 80% less working set** (memory in use), with many more gen0 and gen1 GCs.
+- **The trade-off**: this is from Learn's TechEmpower tests. You get **2–3% lower peak RPS (requests per second) for over 80% less working set** (memory in use), with many more gen0 and gen1 GCs.
 - **Turn it off** with `System.GC.DynamicAdaptationMode = 0` (or `DOTNET_GCDynamicAdaptationMode=0`, MSBuild `GarbageCollectionAdaptationMode`). Setting `GCHeapCount` also turns it off. Do this only after measuring, one service at a time.
 
 This means for ParcelPath:
@@ -738,7 +738,7 @@ A deeper look at the choice for each service (tuned DATAS, classic Server GC or 
 
 ### Containers: what .NET reads from the cgroup
 
-**In plain English:** when a .NET process starts in a container, it reads the container's CPU and memory limits and sets the size of the thread pool and the GC from them. When you choose the limits, you choose how the runtime behaves.
+**In plain English:** a .NET process starts in a container. It reads the container's CPU and memory limits. From them, it sets the size of the thread pool and the GC. When you choose the limits, you choose how the runtime behaves.
 
 **An everyday comparison:** you move into an empty flat. You measure the rooms on the first day and buy furniture to fit. The comparison is not perfect: .NET measures only once, at start-up.
 
@@ -747,8 +747,8 @@ On Container Apps that is fine, because a size change creates a new revision and
 .NET knows that it is in a container and makes its decisions from the container's limits. The Kubernetes side (requests, limits, CFS throttling, the OOM killer) is taught in [.NET in containers: GC settings that matter](#k8s-pod-lifecycle/h-net-in-containers-gc-settings-that-matter) and [OOMKilled: what the kernel sees](#k8s-pod-lifecycle/h-oomkilled-what-the-kernel-sees). In short:
 
 - **CPU limit → `Environment.ProcessorCount`**, rounded up. This sets the thread pool's minimum and, with Server GC, the maximum number of heaps. With no CPU limit, the process sees every core on the host. `DOTNET_PROCESSOR_COUNT` replaces the value.
-- **Memory limit → GC heap hard limit.** With a memory limit and no other setting, the heap hard limit is the larger of **20 MB or 75% of the limit**. The other 25% is for everything the GC does not manage: thread stacks, native memory (TLS, sockets, SQL client buffers), compiled code and the runtime.
-- **The GC limit protects only the GC heap.** If the managed (.NET) heap reaches it, you get an `OutOfMemoryException` that you can log. If native memory or stacks push the whole *process* over the container limit, the Linux kernel kills it, with no exception and no dump ([OOMKilled with a small managed heap](#sa-m09/h-q428-oomkilled-with-a-small-managed-heap)).
+- **Memory limit → GC heap hard limit.** Say you set a memory limit and no other setting. The heap hard limit is the larger of **20 MB or 75% of the limit**. The other 25% is for everything the GC does not manage. This is thread stacks, native memory (TLS, sockets, SQL client buffers), compiled code and the runtime.
+- **The GC limit protects only the GC heap.** If the managed (.NET) heap reaches it, you get an `OutOfMemoryException` that you can log. Native memory or stacks may push the whole *process* over the container limit. Then the Linux kernel kills it, with no exception and no dump ([OOMKilled with a small managed heap](#sa-m09/h-q428-oomkilled-with-a-small-managed-heap)).
 
 On **Azure Container Apps**, the CPU and memory that you choose for a container become its limits. The consumption profile offers fixed pairs of CPU and memory. Check the current list for your workload profile. ParcelPath's lesson from 1 December is about what the runtime does with these numbers:
 
@@ -828,7 +828,7 @@ Not every tool here fits every job. This section says when to use async and `Val
 >
 > <details><summary>Answer</summary>
 >
-> Not as asked. Threads are fine: an awaited call holds none. But the p99 target is 300 ms. On a slow-carrier day, every lookup for that carrier would wait up to 2 seconds. So the target fails for exactly the parcels that people are worried about. The number of requests in progress per replica also rises (Little's law: 85 a second × 2 s is about 170), and so does the number of open connections to the carrier. Suggest a design change instead. Refresh delivery windows in the background when scan events arrive, and cache them with their age. When the live call misses its budget, show the cached window ("as of 10 minutes ago"). Devika gets a window on almost every lookup, and the request path keeps its 250 ms budget.
+> Not as asked. Threads are fine: an awaited call holds none. But the p99 target is 300 ms. On a slow-carrier day, every lookup for that carrier would wait up to 2 seconds. So the target fails for exactly the parcels that people are worried about. The number of requests in progress per replica also rises (Little's law: 85 a second × 2 s is about 170). So does the number of open connections to the carrier. Suggest a design change instead. Refresh delivery windows in the background when scan events arrive, and cache them with their age. When the live call misses its budget, show the cached window ("as of 10 minutes ago"). Devika gets a window on almost every lookup, and the request path keeps its 250 ms budget.
 >
 > </details>
 
@@ -907,7 +907,7 @@ When the problem is a hang (nothing responds) and not a slowdown, a dump answers
 **Using the tools with a chiseled container.** On 1 December Sumedha could open a console on a replica, because `tracking-api` still ran on a large SDK-based image. After it moves to a chiseled (very small) image ([Ch 7](#net-hosting-aot)), there is no shell to enter. So plan to connect from outside:
 
 - **Repeat the problem with the same limits** (`--cpus`, `--memory`) in a test environment. Start the app with `DOTNET_DiagnosticPorts` pointing at a socket on a shared volume (disk). This is how ParcelPath measured the problem on the afternoon of 1 December.
-- **Run dotnet-monitor as a sidecar** that shares a volume with the app, with rules that collect data when a counter crosses a limit. On Container Apps, a sidecar container and a shared temporary volume do the job of a native sidecar on AKS (shape only — check the current Container Apps docs). The AKS version is in [Evidence before an OOMKill in chiseled pods](#sa-m20/h-q980-evidence-before-an-oomkill-in-chiseled-pods).
+- **Run dotnet-monitor as a sidecar** that shares a volume with the app. Give it rules that collect data when a counter crosses a limit. On Container Apps, a sidecar container and a shared temporary volume do the job of a native sidecar on AKS. This is shape only — check the current Container Apps docs. The AKS version is in [Evidence before an OOMKill in chiseled pods](#sa-m20/h-q980-evidence-before-an-oomkill-in-chiseled-pods).
 - **Export the metrics all the time**, so most incidents do not need a tool at all (implementation 6, below).
 
 ### KQL: request time versus dependency time
@@ -1012,7 +1012,7 @@ pie title tracking-api replica memory at peak, 4 GiB limit, MiB, illustrative
 >
 > Third, **costs per replica**: four times the replicas means four times the connection pools, caches, warm-up work and probes, and more connections to Azure SQL and Redis.
 >
-> If a burst load test with a slow `carrier-gateway` passes at 0.5 vCPU with a thread pool queue of zero, it is a valid way to save money. If it does not, the 2 vCPU size is paying for safety, not only for CPU. This decision in general is covered in [Two-vCPU or eight-vCPU pods for a .NET API](#sa-m09/h-q435-two-vcpu-or-eight-vcpu-pods-for-a-net-api).
+> Run a burst load test with a slow `carrier-gateway` at 0.5 vCPU. If it passes with a thread pool queue of zero, it is a valid way to save money. If it does not, the 2 vCPU size is paying for safety, not only for CPU. For this decision in general, see [Two-vCPU or eight-vCPU pods for a .NET API](#sa-m09/h-q435-two-vcpu-or-eight-vcpu-pods-for-a-net-api).
 >
 > </details>
 
@@ -1423,7 +1423,7 @@ dotnet_diagnostic.CA2007.severity = none
 
 The `VSTHRD` rules come from the `Microsoft.VisualStudio.Threading.Analyzers` package (shape only — check the current rule list and severities). With `TreatWarningsAsErrors` in the pipeline, Prachi's delivery-window change would have failed the build, with a message that explained why.
 
-That is a much kinder teacher than a 14-second lunch time. The pipeline side, and the burst load test as a release gate, are in Ch 9 and Ch 10: [Azure DevOps multi-stage YAML pipelines](#net-azure-devops) and [Testing and quality gates for .NET services](#net-testing).
+That is a much kinder teacher than a 14-second lunch time. Ch 9 and Ch 10 cover the pipeline side, and the burst load test as a release gate. See [Azure DevOps multi-stage YAML pipelines](#net-azure-devops) and [Testing and quality gates for .NET services](#net-testing).
 
 ### Production checklist
 
@@ -1449,7 +1449,7 @@ These short stories show what goes wrong when the ideas in this chapter are miss
 
 > **War story:** *The 14-second Tuesday.* This is ParcelPath's own, on your first day. One `.GetAwaiter().GetResult()` on a carrier ETA call, inside a synchronous interface, tested with finished tasks and never load-tested. At lunch time there were about 4 million lookups an hour. Each 0.5 vCPU replica started with one worker thread and needed dozens. p99 rose in steps to 14 s at 12:10, with CPU at 18%. Scaling from 12 to 30 replicas only added more starving replicas, and the probes on the starved pool restarted them. `dotnet-counters` showed the cause at 12:27, a rollback at 12:31 ended it, and `dotnet-stack` proved how it happened that afternoon. **Lesson:** treat "p99 up, CPU low" as starvation until you prove it is not. Make interfaces async, size replicas for the runtime, and export the queue length.
 
-> **War story:** *The minimum that filled the container.* A team at another company fixed a starvation incident by setting `MinThreads` to 1,000, and moved on. Two years later, the service ran 700 threads all the time, its memory had slowly grown to the container limit, and a deployment that added a native library pushed it over. Every pod was OOMKilled within an hour. The first blocking call was still there. **Lesson:** a minimum on the thread pool is only a temporary patch. Set a date to remove it, and fix the blocking code behind it.
+> **War story:** *The minimum that filled the container.* A team at another company fixed a starvation incident by setting `MinThreads` to 1,000, and moved on. Two years later, the service ran 700 threads all the time. Its memory had slowly grown to the container limit. Then a deployment that added a native library pushed it over. Every pod was OOMKilled within an hour. The first blocking call was still there. **Lesson:** a minimum on the thread pool is only a temporary patch. Set a date to remove it, and fix the blocking code behind it.
 
 > **War story:** *The address on someone else's label.* A label service borrowed buffers from `ArrayPool<byte>.Shared` and returned them without clearing them. A bug wrote fewer bytes than it reported. So the end of the previous label, with another customer's address, was sent to a printer. **Lesson:** a pooled buffer is shared memory. Keep track of the length you wrote, and clear buffers with personal data when you return them.
 
@@ -1497,7 +1497,7 @@ Almost always bounded. An unbounded channel turns a slow consumer into memory wi
 
 `Wait` gives backpressure. It is right when the producer can slow down or be told to retry, as when ParcelPath's carrier webhooks get 503 with `Retry-After`. `DropOldest` or `DropNewest` suit data where only the latest value matters, such as positions or telemetry.
 
-Nothing that has been confirmed or billed may be dropped. I would also make sure that a failed consumer stops the host or raises an alert, because a dead consumer with a full bounded channel makes every writer hang.
+Nothing that has been confirmed or billed may be dropped. I would also make sure that a failed consumer stops the host or raises an alert. This is because a dead consumer with a full bounded channel makes every writer hang.
 
 **Q6. A container is OOMKilled but the managed heap is well under its limit. What's happening?**
 
@@ -1505,7 +1505,7 @@ The GC's heap hard limit, by default 75% of the container limit, covers only the
 
 If these grow, usually with more requests at once, the process passes the container limit. The kernel kills it, with no exception and no dump. I would compare `dotnet.process.memory.working_set` with `dotnet.gc.last_collection.memory.committed_size` to see the part that is not GC.
 
-I would limit the number of requests at once, plan the 25% on purpose, and collect evidence from outside the container before the limit is reached, for example with a dotnet-monitor sidecar.
+I would limit the number of requests at once and plan the 25% on purpose. I would collect evidence from outside the container before the limit is reached, for example with a dotnet-monitor sidecar.
 
 **Q7. What is DATAS, and when would you turn it off?**
 
@@ -1513,9 +1513,9 @@ Dynamic Adaptation To Application Sizes. It is a Server GC mode, on by default s
 
 So the heap follows the app, not the machine's cores. Learn's tests show 2–3% lower peak throughput for over 80% less working set.
 
-I would keep it on for most services in containers. For a service where latency matters, with traffic bursts and its own spare memory, I would first tune it (a lower target TCP, larger gen0 growth in .NET 10).
+I would keep it on for most services in containers. Take a service where latency matters, with traffic bursts and its own spare memory. There, I would first tune it (a lower target TCP, larger gen0 growth in .NET 10).
 
-Only if p99 in bursts still misses the SLO would I change that one service to classic Server GC, with a memory limit and a limited number of heaps. I would never turn it off for all services to get a better test score.
+If p99 in bursts still misses the SLO, I would change that one service to classic Server GC. I would set a memory limit and a limited number of heaps. I would never turn it off for all services to get a better test score.
 
 ## Check your understanding
 

@@ -21,7 +21,7 @@ After reading this page, you'll be able to:
 
 Tier 1 checked that you know what ELT, a medallion layer and an SCD2 dimension are. Tier 2 checked that you can drive ADF from metadata (control data in a table), fix a skewed Spark join and choose a warehouse.
 
-Tier 3 checks whether **a company can trust you with its whole data platform**: its change streams, its choice of vendors, the data its AI reads, its bill and its worst morning.
+Tier 3 checks whether **a company can trust you with its whole data platform**. That means its change streams, its choice of vendors and the data its AI reads. It also means its bill and its worst morning.
 
 These 18 questions (Q39 to Q56) come in the final round for a principal data platform architect, a staff data engineer or a head of data engineering. The Chief Data Officer or a finance partner is often in the room.
 
@@ -39,7 +39,7 @@ Every answer uses **OmniRetail Data**, the data team from this track. OmniRetail
 - an on-premises SQL Server ERP (business system) in a distribution centre,
 - a few SaaS data feeds.
 
-You saw its crises in the chapters: the 6:00 AM crash, the `SELECT *` that locked tables, 500 hand-written pipelines, the 45-minute skewed task, the corrupt Parquet folder, the **$60K/month** compute bill, the chatbot that quotes yesterday's prices, and the `price` column that changed from dollars to cents without warning.
+You saw its crises in the chapters. There was the 6:00 AM crash and the `SELECT *` that locked tables. There were 500 hand-written pipelines, the 45-minute skewed task and the corrupt Parquet folder. There was the **$60K/month** compute bill and the chatbot that quotes yesterday's prices. And the `price` column changed from dollars to cents without warning.
 
 The questions are grouped into four parts:
 
@@ -83,7 +83,7 @@ flowchart TB
 
 Interviewers at this level usually look for four things:
 
-1. **How it works, not sales words:** when you say "exactly-once" or "incremental", can you name the key, the version column, the log and the checkpoint that make it true?
+1. **How it works, not sales words.** When you say "exactly-once" or "incremental", can you name the key, the version column, the log and the checkpoint that make it true?
 2. **Depth when asked:** when the interviewer pushes on one part, can you go down to the LSN (log position), the replication slot, the Delta commit, the capacity unit?
 3. **Being practical:** did you order the work so the biggest risk or cost is handled first, and did you avoid adding more than needed?
 4. **Communication:** could both Bharat and a new junior engineer follow you?
@@ -102,7 +102,7 @@ Each question below has a **Short answer**, a **Full answer** with OmniRetail di
 
 **Short answer:** Do not build one method 500 times. **Group the tables into tiers** by how fresh they must be, how much they change and how rows are deleted. Then run three lanes, all driven by one control table (`etl.ingestion_control`):
 
-- **Hot lane** (a few dozen tables, such as orders, order lines, inventory and prices): log-based CDC (reading changes from the database log), Debezium into Azure Event Hubs, and Lakeflow pipelines into Delta. Delay of minutes.
+- **Hot lane**: a few dozen tables, such as orders, order lines, inventory and prices. It uses log-based CDC (reading changes from the database log). Debezium feeds Azure Event Hubs, and Lakeflow pipelines load Delta. The delay is minutes.
 - **Managed lane** (most tables): Fabric mirroring, Lakeflow Connect or a Fabric Copy job in CDC mode.
 - **Query lane** (tables where CDC cannot be turned on, logs that only grow, SaaS): watermarks (remember the last value read).
 
@@ -202,7 +202,7 @@ SQL Server's CDC cleanup job deletes change rows after a set time (about three d
 
 **What great candidates add:**
 
-- They put the DBA's worries first and give Umesh **numbers to watch**: log growth per hour, slot lag in bytes, capture job delay, and an off switch (drop the slot) with a written way to take the snapshot again.
+- They put the DBA's worries first and give Umesh **numbers to watch**. These are log growth per hour, slot lag in bytes and capture job delay. They also give an off switch (drop the slot) with a written way to take the snapshot again.
 - They make the control table the main product: lane, keys, ordering column, SLA (promised freshness), owner, contract link, PII (personal data) flag. Adding table 501 is a pull request, not a project.
 - They notice that the managed options keep changing. Lakeflow Connect's query-based database connectors became GA in May 2026, and a PostgreSQL CDC pipeline reached Beta in November 2026. Fabric Copy job CDC became GA in September 2026. Check the "build it yourself" lane again every six months.
 
@@ -341,7 +341,7 @@ dp.create_auto_cdc_flow(          # shape only — check the current docs
 )
 ```
 
-**Gold.** `gold.fact_sales` is rebuilt so that running it again gives the same result: by MERGE on the order line key, or by a `replaceWhere` overwrite of the affected dates. So a retry by the orchestrator gives the same answer. That is the [Chapter 1](#de-elt-medallion) fix for the retry that loaded a day of sales twice.
+**Gold.** `gold.fact_sales` is rebuilt so that running it again gives the same result. Use MERGE on the order line key, or a `replaceWhere` overwrite of the affected dates. So a retry by the orchestrator gives the same answer. That is the [Chapter 1](#de-elt-medallion) fix for the retry that loaded a day of sales twice.
 
 **Proof.** "Exactly-once" is a claim; matching totals is the proof:
 
@@ -361,7 +361,7 @@ A nightly job writes order counts and amount totals per date from the source, si
 
 - They separate two guarantees. Inside Delta, the checkpoint plus transaction log gives exactly-once processing *into* Delta. From end to end, you also need the version check, because the source side is at-least-once.
 - They mention `txnAppId` and `txnVersion` for **appends** inside `foreachBatch`. A new checkpoint needs a new `txnAppId`, or Delta will skip batches it thinks it has already seen.
-- They run a **failure test** (chaos test): in a test environment, stop the Debezium task and the Spark driver in the middle of a batch, and show that the totals still match.
+- They run a **failure test** (chaos test). In a test environment, they stop the Debezium task and the Spark driver in the middle of a batch. Then they show that the totals still match.
 
 **Red flags:**
 
@@ -467,7 +467,7 @@ def prices_clean():
 **What great candidates add:**
 
 - They know SQL Server's limit of two capture instances, and that it makes adding a column an **operations task**, not only a schema change.
-- They move checks **earlier**: a contract check in the sender's CI pipeline fails the ERP team's pull request when a contracted column changes type or unit, before any data moves.
+- They move checks **earlier**. A contract check runs in the sender's CI pipeline. It fails the ERP team's pull request when a contracted column changes type or unit, before any data moves.
 - They clearly separate **schema drift** (can be found from metadata) and **meaning drift** (can only be found from values).
 
 **Red flags:**
@@ -506,7 +506,7 @@ Gold totals without personal data are kept. A ledger (record book) notes each st
 
 Kalpana Bhonsle, the privacy lead, states the requirement:
 
-- reply without unnecessary delay and within the legal time limit (under UK GDPR, one month, longer in some cases; the DPO, the data protection officer, confirms the exact duty),
+- reply without unnecessary delay and within the legal time limit. Under UK GDPR, this is one month, longer in some cases. The DPO, the data protection officer, confirms the exact duty,
 - erase or anonymise personal data unless there is a lawful reason to keep it,
 - and be able to prove it.
 
@@ -724,7 +724,7 @@ Run each on the candidates for two weeks, with each vendor's best-practice setti
 
 **Interviewer follow-up:** *The CFO wants one TCO number. What do you give him?*
 
-**Answer:** A range for each workload from the bake-off, plus the costs that vendors do not show: migration work, retraining, running two platforms during the move, and doing governance twice. I would show cost per 1,000 orders processed and cost per dashboard refresh.
+**Answer:** A range for each workload from the bake-off, plus the costs that vendors do not show. These are migration work, retraining, running two platforms during the move, and doing governance twice. I would show cost per 1,000 orders processed and cost per dashboard refresh.
 
 Finance can compare these with revenue. This is better than one yearly number that only looks exact.
 
@@ -1067,7 +1067,7 @@ Send embedding calls and index writes in batches, within service limits. Keep wi
 
 **Full answer:**
 
-The [Chapter 7](#de-vector-pipelines) crisis had three signs: every night everything was embedded again (cost and HTTP 429 "too many requests" errors), the chatbot quoted yesterday's prices, and deleted products still appeared in answers. Full rebuilds cause the first. Missing deletes cause the third. Q49 deals with the second.
+The [Chapter 7](#de-vector-pipelines) crisis had three signs. Every night everything was embedded again (cost and HTTP 429 "too many requests" errors). The chatbot quoted yesterday's prices. And deleted products still appeared in answers. Full rebuilds cause the first. Missing deletes cause the third. Q49 deals with the second.
 
 First, measure the change. Illustrative numbers for a typical OmniRetail day, from [Chapter 7](#de-vector-pipelines):
 
@@ -1192,7 +1192,7 @@ A pipeline that pushes from Delta lets us control what triggers embedding, and t
 
 - **Fast-changing facts** (price, stock) are in the index only as **filter fields** (`price_usd`, `price_gbp`, `in_stock`). A `merge` with no embedding call updates them, visible within 5 minutes for 99% of changes. So filters such as "tents under $200 in stock" are right.
 - The bot never **quotes** them from the index. It finds products in the index, then checks price and stock with a tool call to the pricing API or a fast data store.
-- **Slower content** has its own SLAs: new products searchable within 30 minutes, description edits embedded again within 60 minutes, and deleted products gone within 15 minutes (5 for safety recalls).
+- **Slower content** has its own SLAs. New products must be searchable within 30 minutes. Description edits must be embedded again within 60 minutes. Deleted products must be gone within 15 minutes (5 for safety recalls).
 
 Measure freshness from start to end with test updates (canaries). Show an "as of" time where it matters. When the live source is not available, fail safely.
 
@@ -1218,7 +1218,7 @@ sequenceDiagram
   Bot-->>U: 39.99, 4 left in size 9, price checked just now
 ```
 
-The fast data store can be a Lakebase synced table (a Unity Catalog table copied into managed Postgres for fast reads; Lakebase is GA on Azure Databricks), the pricing API itself, or a cache in front of it that expires quickly.
+The fast data store can be a Lakebase synced table, the pricing API itself, or a cache in front of it that expires quickly. A Lakebase synced table is a Unity Catalog table copied into managed Postgres for fast reads. Lakebase is GA on Azure Databricks.
 
 The rule: the model is told, in its instructions and its tool definition, that the **tool result is the only valid source for price and stock**.
 
@@ -1440,7 +1440,7 @@ If the receipts were written, each step is a simple lookup, not an investigation
 
 > **The idea:** You can't cut a cost you can't explain. First link each cost to a job and an owner.
 
-**Short answer:** **Share out the cost before you cut it.** Get usage data at the most detailed level the platform gives you (Databricks billing system tables, Azure Cost Management exports, the Fabric Capacity Metrics app).
+**Short answer:** **Share out the cost before you cut it.** Get usage data at the most detailed level the platform gives you. Examples are Databricks billing system tables, Azure Cost Management exports and the Fabric Capacity Metrics app.
 
 Link every line to a workload and an owner using tags, job IDs and warehouse IDs, and sort by spend. Then find **how** each top item wastes money. At OmniRetail, six lines explained all of it:
 
@@ -1526,7 +1526,7 @@ The pruning fixes need testing, because they change how queries run. The full de
 
 **Interviewer follow-up:** *Engineers say the new cluster policies slow them down. What do you do?*
 
-**Answer:** Make the normal way the cheap way: job templates and Declarative Automation Bundles (earlier Databricks Asset Bundles) that already use job compute with the right tags, so following the rules takes no effort. Offer a quick process for exceptions, with an end date.
+**Answer:** Make the normal way the cheap way. Offer job templates and Declarative Automation Bundles (earlier Databricks Asset Bundles) that already use job compute with the right tags. Then following the rules takes no effort. Offer a quick process for exceptions, with an end date.
 
 If a rule causes real trouble for a good reason, change the rule. Rules that everyone gets around are worse than none.
 
@@ -1643,7 +1643,7 @@ The first three products:
 
 **Measure from the user side.** Freshness means the table was **ready for users**, shown by a ready flag that the pipeline writes after its checks pass. It is not the time the job started. Completeness compares with control totals from the source (Q40).
 
-Correctness counts only **blocking** checks. All of these feed one `ops.slo_events` table: Lakeflow pipeline expectations (`expect_or_fail`), Fabric materialized lake view constraints (`ON MISMATCH FAIL`), dbt tests and Databricks data quality monitoring (finds unusual freshness and completeness).
+Correctness counts only **blocking** checks. All of these feed one `ops.slo_events` table. They are Lakeflow pipeline expectations (`expect_or_fail`) and Fabric materialized lake view constraints (`ON MISMATCH FAIL`). They are also dbt tests and Databricks data quality monitoring (finds unusual freshness and completeness).
 
 **Alert on deadlines, not failures.** Airflow 3 replaced SLAs with Deadline Alerts. Lakeflow Jobs and ADF have their own alerts for long runs. The alert that matters is "fact_sales will not be checked by 06:30", sent early enough to act. It is not "a task failed", because a retry may succeed.
 
@@ -1664,7 +1664,7 @@ The wider SLO method is covered in the [Observability and SRE track](#sre-story)
 
 **Interviewer follow-up:** *The budget for `fact_sales` is spent in February. Sales wants a new metric next week. What happens?*
 
-**Answer:** The rule says reliability first, and Bharat agreed it early. So the new metric waits, unless he makes an exception. In practice, I would show why the days were late and the plan to fix it, estimate when the budget recovers, and offer the metric as a separate table with no SLO, if it does not touch the critical path.
+**Answer:** The rule says reliability first, and Bharat agreed it early. So the new metric waits, unless he makes an exception. In practice, I would show why the days were late and the plan to fix it. I would estimate when the budget recovers. I would also offer the metric as a separate table with no SLO, if it does not touch the critical path.
 
 **Interviewer follow-up:** *Why 99% and not 99.9%?*
 
@@ -1684,7 +1684,7 @@ The wider SLO method is covered in the [Observability and SRE track](#sre-story)
 - no freshness or "as of" note on the dashboard,
 - a runbook (instructions for fixing) that said "rerun from step 1".
 
-Actions, each with an owner and a date: loads safe to repeat, a ready flag that the dashboard checks, an urgent page when a deadline is at risk, a freshness banner on the dashboard, and a new runbook. Then follow up until every action is done.
+Give each action an owner and a date. The actions are loads safe to repeat, a ready flag that the dashboard checks and an urgent page when a deadline is at risk. Also a freshness banner on the dashboard and a new runbook. Then follow up until every action is done.
 
 **Full answer:**
 
@@ -1785,7 +1785,7 @@ Run it once or five times; the day's result is the same.
 
 **Interviewer follow-up:** *How do you know the actions worked?*
 
-**Answer:** The SLO from Q54 measures it: how often data is checked by 06:30, and no difference in totals. Also run a practice day (game day): in a test environment, stop the job in the middle of loading, let the on-call person follow the runbook, and confirm the result is correct and the dashboard shows the right banner.
+**Answer:** The SLO from Q54 measures it. It shows how often data is checked by 06:30, and that there is no difference in totals. Also run a practice day (game day). In a test environment, stop the job in the middle of loading. Let the on-call person follow the runbook. Confirm the result is correct and the dashboard shows the right banner.
 
 ---
 
@@ -1938,7 +1938,7 @@ At principal level, the questions you ask are also judged:
 | 8 | [Tier 1](#de-interview-tier1) and [Tier 2](#de-interview-tier2) | Rapid-fire, one minute per answer |
 | 9 | This page | Q55 as a full mock postmortem with a friend playing Bharat |
 
-Related tracks: the Databases track for [CDC and migrations](#db-cloud-migrations), the Messaging track for [delivery semantics](#messaging-delivery), Enterprise Architecture for [data governance](#ea-data-ai) and [FinOps](#ea-finops), and Security for [managed identity](#sec-managed-identity), which every pipeline in this page should use instead of secrets.
+Related tracks: see the Databases track for [CDC and migrations](#db-cloud-migrations) and the Messaging track for [delivery semantics](#messaging-delivery). See Enterprise Architecture for [data governance](#ea-data-ai) and [FinOps](#ea-finops). See Security for [managed identity](#sec-managed-identity). Every pipeline in this page should use it instead of secrets.
 
 ## Summary
 

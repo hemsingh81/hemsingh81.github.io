@@ -23,7 +23,7 @@ This is the top level of the interview bank.
 
 - Questions 1 to 20 ([Junior and mid-level](#services-interview-junior)) test if you know the tools.
 - Questions 21 to 40 ([Senior](#services-interview-senior)) test if you can design with them.
-- **Questions 41 to 60 test if a company can trust you with its architecture**: the money, the risk, the teams and the decisions that nobody else wants to make.
+- **Questions 41 to 60 test if a company can trust you with its architecture**. This means the money, the risk, the teams and the decisions that nobody else wants to make.
 
 Every question has a short answer, a full answer, what great candidates add, red flags (warning signs), and the hard follow-ups that a real principal interviewer will ask. The last three are full system-design rounds, based on SwiftBite at 10 million users.
 
@@ -137,7 +137,8 @@ Build only what makes SwiftBite win, such as dispatch and pricing logic. To deci
 
 **Full answer:**
 
-Here is the trap. Dev's team needs a saga orchestrator (workflow coordinator) for checkout. Someone says: "It is only a state machine and a table. I can build it in two sprints (short work periods)." Two years later, SwiftBite owns a home-made workflow engine with its own retry logic, its own bugs, its own on-call list and one engineer who understands it.
+Here is the trap. Dev's team needs a saga orchestrator (workflow coordinator) for checkout. Someone says: "It is only a state machine and a table. I can build it in two sprints (short work periods)."
+Two years later, SwiftBite owns a home-made workflow engine. It has its own retry logic, its own bugs, its own on-call list and one engineer who understands it.
 
 I use a simple table to score it:
 
@@ -193,7 +194,7 @@ Not all debt is bad. Maya's shortcuts in year 1 helped SwiftBite reach the marke
 | No contract tests on the Partner API | "Small" changes broke partners twice | Medium | 2 weeks | Partner Portal team |
 | .NET version two major versions behind on Notifications | Security fixes stop soon | High (deadline) | 1 week | Notifications team |
 
-**Step 2: order by cost of delay.** Think of it as an "interest rate": how much does this debt cost us **every month** in incidents, slow delivery or cloud bills? Fix the highest first.
+**Step 2: order by cost of delay.** Think of it as an "interest rate". How much does this debt cost us **every month** in incidents, slow delivery or cloud bills? Fix the highest first.
 
 **Step 3: pay for it.** There are three models, each with trade-offs:
 
@@ -214,12 +215,14 @@ Each step has a measure (incidents, how often you deploy, cost per order).
 
 > **Aha!** Senior leaders do not pay for "refactoring" (cleaning code). They pay for **"two fewer outages a quarter"** and **"new partners added in days, not weeks"**. Put debt in those words.
 
-**What great candidates add:** they mention the DORA metrics as the scoreboard: how often you deploy, time from code to production, share of changes that fail, and time to recover. They also separate debt taken on purpose (a known shortcut with a plan) from debt that happened by accident.
+**What great candidates add:** they mention the DORA metrics as the scoreboard. These are how often you deploy, time from code to production, share of changes that fail, and time to recover.
+They also separate debt taken on purpose (a known shortcut with a plan) from debt that happened by accident.
 
 **Red flags:** "We will rewrite it from zero." Or "we will fix debt when we have time" (you never will).
 
 **Follow-up:** The CEO wants features, not debt work. How do you win that argument?
-Do not argue in engineering words. Show last quarter's incidents and their cost in lost orders, and show how long the last five features took. Suggest a small test that everyone can see: "Give us four weeks on the Promotions database and we expect no schema incidents next quarter." Then report back honestly, whatever happens.
+Do not argue in engineering words. Show last quarter's incidents and their cost in lost orders. Show how long the last five features took.
+Suggest a small test that everyone can see: "Give us four weeks on the Promotions database and we expect no schema incidents next quarter." Then report back honestly, whatever happens.
 
 **Follow-up:** How do you stop new debt from piling up while you pay down the old?
 "Definition of done" includes tests, telemetry and documents. ADRs record planned shortcuts with an end date. And the platform team's golden paths (ready-made recommended ways) make the right way the easy way (see Q50).
@@ -323,7 +326,7 @@ For the cart, I would store items as a map (key and value list) and merge them. 
 
 > **Production war story:** During a failover drill, SwiftBite found that uses of promo codes were stored in a container with many writers. A code meant for the "first 1,000 orders" was used 1,140 times across two regions. Fix: using a code became an idempotent action with one writer, in the Promotions service's home region. Some things must never have many writers: **counters with limits, money, and stock you cannot oversell**.
 
-**What great candidates add:** they mention testing failover often (game days), the cost (about double the compute, plus copying), and that services must be **stateless and idempotent** for active-active to work. They refer to the Azure Well-Architected guidance for mission-critical systems.
+**What great candidates add:** they mention testing failover often (game days) and the cost (about double the compute, plus copying). They say services must be **stateless and idempotent** for active-active to work. They refer to the Azure Well-Architected guidance for mission-critical systems.
 
 **Red flags:** letting every region write everything. Or forgetting that SQL has one writer, and pretending failover is instant and loses nothing.
 
@@ -331,7 +334,8 @@ For the cart, I would store items as a map (key and value list) and merge them. 
 If services are stateless, and the order write is idempotent with a key made on the phone, nothing breaks. Region B sends the same command again, and the idempotency key stops a copy. If session data is kept in one region's memory, checkout breaks. So: no user data fixed in memory, carts in copied storage, and payments protected by an idempotency key.
 
 **Follow-up:** How do you know a region is "down" enough to fail over?
-Front Door health checks call a deep health address that tests the important dependencies, plus an alert based on the SLO (checkout errors and delay). For data, the decision to fail over Azure SQL is usually **customer-managed** (you start a planned or forced failover), not fully automatic, because a forced failover can lose recent writes. Write the runbook, and practise it.
+Front Door health checks call a deep health address that tests the important dependencies. Add an alert based on the SLO (checkout errors and delay).
+For data, the decision to fail over Azure SQL is usually **customer-managed**. This means you start a planned or forced failover; it is not fully automatic. The reason is that a forced failover can lose recent writes. Write the runbook, and practise it.
 
 **Follow-up:** What does active-active cost, and how do you justify it?
 About twice the normal compute, plus data moved and copied between regions. Justify it with the cost of downtime: lost orders per minute at peak, refunds and damage to the brand. If one hour of dinner-peak downtime a year costs more than the second region, the region pays for itself.
@@ -521,7 +525,7 @@ Cricket-final night at SwiftBite ([Chapter 11](#services-scale)). Orders are fai
 
 **What I do:**
 1. **Ask what changed.** Most incidents follow a change: a release, a setting change, a traffic jump, a dependency.
-2. **Suggest fixes, ordered by safety and speed:** roll back the last release, turn off the feature flag, drop less important load (pause promotions, switch off suggestions), fail over, add more copies.
+2. **Suggest fixes, ordered by safety and speed.** Roll back the last release, turn off the feature flag or drop less important load (pause promotions, switch off suggestions). Then fail over or add more copies.
 3. **Protect the most important path:** "Turn off the suggestions box and partner reports; keep checkout and tracking alive."
 4. **Think about side effects:** "If we restart all Ordering copies at once, the cache is empty and the database gets a stampede. Restart in small groups."
 5. **Write down the decisions** with times, for the review.
@@ -685,7 +689,7 @@ For SwiftBite I would use a **mix**. Small chains share one stamp. Large busines
 
 **Key design rules:**
 - **The tenant comes from the identity**, never from a request value that the client can change. A token claim (from Entra ID or Entra External ID) points to a tenant.
-- **Separate tenants in more than one layer**: filters in the app, plus database features such as row-level security in Azure SQL, plus a partition key for each tenant in Cosmos DB.
+- **Separate tenants in more than one layer**. Use filters in the app and database features such as row-level security in Azure SQL. Also use a partition key for each tenant in Cosmos DB.
 - **Noisy-neighbour protection**: rate limits for each tenant in APIM (`rate-limit-by-key` using the tenant ID), quotas for each tenant, and separate queues for big tenants.
 - **Cost for each tenant**: tag stamps; for shared tenants, measure use (orders, API calls) so you can charge them.
 - **Adding a tenant as code**: one pipeline creates the tenant's settings and identity and, for stamps, its infrastructure.
@@ -712,7 +716,7 @@ Make each change work with old and new code (expand, then contract). Run them th
 
 **Short answer:** Zero trust means "never trust, always check". No service is trusted only because it is "inside the network". Every call is authenticated (who is it?) and authorised (may it?), with identities that have the smallest rights, and no secrets.
 
-On Azure: managed identities everywhere, Entra ID tokens between services, private endpoints for data, separated networks, Key Vault only where secrets cannot be avoided, and constant watching with Defender for Cloud.
+On Azure: use managed identities everywhere and Entra ID tokens between services. Use private endpoints for data and separated networks. Use Key Vault only where secrets cannot be avoided. Watch constantly with Defender for Cloud.
 
 **Full answer:**
 
@@ -747,7 +751,7 @@ flowchart TB
 4. **Rules are enforced**, not hoped for: Azure Policy blocks public network access on data services and requires private endpoints (see Q54).
 5. **Secrets that must exist** (outside API keys such as PayFlow's) are kept in Key Vault, read with a managed identity, and changed regularly.
 
-**What great candidates add:** a service mesh with mutual TLS (for example the Istio-based add-on on AKS) as an **extra** layer for encryption and rules, not a replacement for token checks. And they say zero trust is a journey with stages, not a product you buy.
+**What great candidates add:** a service mesh with mutual TLS (for example the Istio-based add-on on AKS). It is an **extra** layer for encryption and rules, not a replacement for token checks. And they say zero trust is a journey with stages, not a product you buy.
 
 **Red flags:** "Everything is in a VNet, so it is safe." That is thinking only about the outer wall, exactly what zero trust rejects.
 
@@ -789,7 +793,7 @@ The Cloud Adoption Framework (CAF, Microsoft's cloud guide) calls this **Azure l
 
 **SwiftBite's rollout:** start with policies in **audit** mode for a month. Publish the compliance dashboard. Fix the findings together with teams. Then switch the important rules to **deny**. This avoids a Monday when every pipeline suddenly fails.
 
-**What great candidates add:** policy as code (in Git, with pull requests and tests), exceptions with end dates, and the link to cost control (budgets for each subscription, required cost-centre tags).
+**What great candidates add:** policy as code (in Git, with pull requests and tests) and exceptions with end dates. They also add the link to cost control (budgets for each subscription, required cost-centre tags).
 
 **Red flags:** one very large subscription for everything, or a central team that builds every resource by hand for other teams.
 
@@ -1220,7 +1224,7 @@ flowchart TB
 **Note on size:** 50,000 events per second is far more than a few Event Hubs Standard throughput units can handle. Each unit covers about 1 MB/s or 1,000 events/s of incoming data (check current limits). Options:
 
 - Premium processing units or a Dedicated cluster, with the size chosen by a load test;
-- fewer events at the source: send only when moving, send less often while the rider waits at a restaurant, and drop signals where the position did not really change.
+- fewer events at the source. Send only when moving. Send less often while the rider waits at a restaurant. Drop signals where the position did not really change.
 
 **4. Data model:**
 
@@ -1363,7 +1367,7 @@ flowchart TB
 
 **What great candidates add:** they start with **telemetry** and delete unused features instead of moving them. They insist on characterisation tests (tests that record what the old system does today, right or wrong) before they change behaviour.
 
-**Red flags:** "We will rewrite it as microservices from zero and switch over in one weekend." Or promising real zero downtime for a 2 TB database switch with no plan for copying.
+**Red flags:** "We will rewrite it as microservices from zero and switch over in one weekend." Another is promising real zero downtime for a 2 TB database switch with no plan for copying.
 
 **Follow-up:** Halfway through, the business asks you to pause modernisation for a big feature. What do you do?
 Make the cost of pausing clear: two code bases to maintain for longer, and the team forgets the details. Look for overlap: build the new feature in the new ASP.NET Core app, so it **moves the migration forward** instead of adding to the old app. Agree a clear date to start again.

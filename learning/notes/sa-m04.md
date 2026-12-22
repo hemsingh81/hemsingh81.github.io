@@ -552,7 +552,7 @@ How to prove it:
    - **Subdomains with direct CNAMEs:** Front Door managed certificates. They renew themselves.
    - **Apex and wildcard domains:** BYOC from Key Vault with an issuer that renews automatically. Set the secret version to **Latest**. Front Door then picks up new versions, but Learn says it can take up to 72 hours. Wildcard domains get no automatic renewal of managed certificates at all.
    - For apex domains, another choice is a revalidation task every three months. That depends on a person, so BYOC is better.
-4. **Keep DNS as code, not clicks in a console.** Keep every zone in IaC, with the apex alias, the CAA record (`0 issue digicert.com`, plus your BYOC certificate authority) and any current `_dnsauth` records. Then any provider move is a change that someone reviews.
+4. **Keep DNS as code, not clicks in a console.** Keep every zone in IaC. Include the apex alias, the CAA record (`0 issue digicert.com`, plus your BYOC certificate authority) and any current `_dnsauth` records. Then any provider move is a change that someone reviews.
 5. **Add guardrails:**
    - Send Resource Health certificate alerts (`CertificateExpiresSoon` 30 days before, and `CertificateExpired`) and Azure Advisor recommendations to the on-call person.
    - Run a separate outside check of TLS expiry for each host name.
@@ -1230,7 +1230,7 @@ How to prove where the 40 ms goes:
    - Very long requests (Learn allows up to 24 hours to private backends).
    - Another way to check revoked certificates. Front Door checks only OCSP (online certificate status).
 
-**Remove Application Gateway when the origins can be Private Link targets.** This is the common SaaS case: App Service, Container Apps, APIM (API Management), or AKS behind an internal load balancer.
+**Remove Application Gateway when the origins can be Private Link targets.** This is the common SaaS case. Examples are App Service, Container Apps, APIM (API Management), or AKS behind an internal load balancer.
 
 1. Add a **new origin group** of Private Link origins in each region, and approve each private endpoint. Learn does not allow public and private origins in the same group.
 2. Move one route at a time. Keep the old origin group as a backup for a trial period.
@@ -1722,12 +1722,12 @@ How to prove it:
 
 1. **Reduce the damage now.** Point the probe at a simple liveness path, or use a TCP probe on the order port.
 2. **Make the probe answer "can this instance take a connection?"**
-   - Base it only on things inside this instance: the process is running, it accepts connections, warm-up is done, and the thread pool is not out of free threads.
+   - Base it only on things inside this instance. The process is running and accepts connections. Warm-up is done. The thread pool is not out of free threads.
    - Answer from memory in under a second. The HTTP timeout is the smaller of the interval and 30 seconds.
    - [Q34](#sa-m01/h-q34-health-signal-that-lets-a-bad-image-roll) shows how to block traffic until warm-up is done.
    - Use the same local signal for the scale set's Application Health extension and automatic repairs. If not, repairs start restarting healthy VMs during a database problem.
 3. **Handle dependency checks inside the app.** Put a circuit breaker on the database (it stops calls when the database keeps failing). When it is open, accept the connection and reject the order quickly, with a clear "temporarily unavailable" answer. The client can handle that much better than a connection timeout and many retries. Send dependency health to alerts.
-4. **Make decisions about the whole region at the global level.** Whether the *region* can trade belongs in a regional readiness signal used by the global tier, as in [Q151](#sa-m04/h-q151-probe-path-hides-a-failing-region-during-an-on-sale). It does not belong in the layer 4 probe of every VM.
+4. **Make decisions about the whole region at the global level.** Can the *region* trade? That belongs in a regional readiness signal used by the global tier, as in [Q151](#sa-m04/h-q151-probe-path-hides-a-failing-region-during-an-on-sale). It does not belong in the layer 4 probe of every VM.
 5. **Drain on purpose.** For maintenance, use the load balancer's **Admin State** setting, or make one instance fail its probe on purpose. Don't let a shared dependency decide for you.
 6. **Add guardrails.**
    - Alert when Health Probe Status is below 100% for any backend for 2 minutes.
@@ -1950,7 +1950,7 @@ Resources
 
    See [Q136](#sa-m03/h-q136-late-2026-vnet-with-no-outbound-path) for the outbound choices.
 3. **Choose the method for each workload.**
-   - **Really zero downtime: blue-green.** Build a second copy: new VMs from the same image, ideally in different zones, behind a new Standard load balancer with a new Standard IP. Test it. Lower the DNS TTL days before. Move DNS, let the old copy empty, then delete it. This only works if clients use a name, not a fixed IP.
+   - **Really zero downtime: blue-green.** Build a second copy. Use new VMs from the same image, ideally in different zones, behind a new Standard load balancer with a new Standard IP. Test it. Lower the DNS TTL days before. Move DNS, let the old copy empty, then delete it. This only works if clients use a name, not a fixed IP.
    - **IP fixed in partner firewalls: use the module, in a short window.** It keeps the frontend IP. Public IPs are changed to static, then to Standard. Validate first, and keep the backup files. If there is an error, fix it and continue forward.
 4. **Check and protect the result.**
    - Run the module's check that the migration is complete.
@@ -2106,7 +2106,7 @@ resources
 | project name, resourceGroup, zone = tostring(zones[0])
 ```
 
-6. **Prove it with a failure test.** The Chaos Studio **Compute Zone Down** scenario shuts down VMs and scale set instances in one zone (Workspaces is generally available as of November 2026). Run it under load and measure:
+6. **Prove it with a failure test.** The Chaos Studio **Compute Zone Down** scenario shuts down VMs and scale set instances in one zone. (Workspaces is generally available as of November 2026.) Run it under load and measure:
    - how long clients see errors (about probe interval × unhealthy threshold);
    - CPU and response time in the other zones;
    - client retries of broken connections;
@@ -2183,7 +2183,7 @@ There are two questions, and they need different answers:
 5. **Just-in-time (JIT) access for exceptions only.** JIT opens access for a short time. It needs Defender for Servers Plan 2 and writes time-limited allow rules into NSGs or Azure Firewall (classic rules only). Use it for the rare tool that cannot go through Bastion.
 6. **Guardrails.**
    - **Azure Policy:** assign the built-in "Network interfaces should not have public IPs" (Deny). Add a custom Deny for NAT rules and NAT pools with backend port 22 or 3389. Run it in Audit for a week, then change it to Deny.
-   - **AVNM (Azure Virtual Network Manager) security admin rule:** deny inbound TCP 22 and 3389 from `Internet` (not `*`, so Bastion traffic still works), applied to the landing zone network group. It is checked before NSGs, so no team can open the ports again. See [Q108](#sa-m03/h-q108-guardrails-against-hub-bypass-for-25-teams) for the rollout.
+   - **AVNM (Azure Virtual Network Manager) security admin rule:** deny inbound TCP 22 and 3389 from `Internet` (not `*`, so Bastion traffic still works). Apply it to the landing zone network group. It is checked before NSGs, so no team can open the ports again. See [Q108](#sa-m03/h-q108-guardrails-against-hub-bypass-for-25-teams) for the rollout.
 
 ```json
 {
@@ -2272,7 +2272,7 @@ sequenceDiagram
 
 **2. Production architectural fix**
 
-1. **Make the dead region refuse requests, not half work.** The failover runbook should stop the failed region's entry point, or return 503 with `Connection: close` or HTTP/2 GOAWAY (a "close this connection" message). Clients then connect again and look up DNS again. A clear failure recovers faster than a partial one.
+1. **Make the dead region refuse requests, not half work.** The failover runbook should stop the failed region's entry point. Or it should return 503 with `Connection: close` or HTTP/2 GOAWAY (a "close this connection" message). Clients then connect again and look up DNS again. A clear failure recovers faster than a partial one.
 2. **Client: limit how long a connection lives, and react to failures.**
 
 ```csharp
@@ -2405,7 +2405,7 @@ A second trap: geographic routing links each area to **one** endpoint and return
 **2. Production architectural fix**
 
 1. **Route by the tenant's home region.** Keep a small global list (tenant ID to EU or US, with no HR data). Give each tenant a regional host name, such as `acme.eu.hr.example.com`. After sign-in, the client uses the tenant's regional base URL. A traveller or VPN user is then routed by **who they work for**, not where their data leaves the network.
-2. **Route by host name at the edge.** In Front Door, EU host names map to a route whose origin group has **only EU origins**, for example two EU regions for failover. US host names map to US origins. No origin group mixes areas, so even failover cannot cross the line.
+2. **Route by host name at the edge.** In Front Door, EU host names map to a route whose origin group has **only EU origins**. For example, use two EU regions for failover. US host names map to US origins. No origin group mixes areas, so even failover cannot cross the line.
 3. **Enforce it in the application. This is the control that really decides.** Each regional stack rejects tenants whose home is not there, before it reads or writes anything:
 
 ```csharp
@@ -2424,7 +2424,7 @@ app.Use(async (ctx, next) =>
 });
 ```
 
-4. **Use location only before you know the tenant.** A Front Door `GeoMatch` rule that changes the route can send anonymous traffic, such as the first login page, to a nearby origin. Home realm discovery (finding the user's organisation at sign-in) then redirects the user to the tenant's regional host name.
+4. **Use location only before you know the tenant.** A Front Door `GeoMatch` rule that changes the route can send anonymous traffic to a nearby origin. An example is the first login page. Home realm discovery (finding the user's organisation at sign-in) then redirects the user to the tenant's regional host name.
 5. **If you keep Traffic Manager**, use nested profiles with two EU endpoints for the EU mapping. For an EU-only service, never map **World** to a US endpoint.
 6. **Routing is not the same as data residency** (where data is stored and handled). Get each of these approved:
    - storage copies that stay inside the EU;
@@ -2467,7 +2467,7 @@ Traffic Manager never sees the student. It only sees the **recursive resolver** 
 
 Suppose a large ISP (internet provider) sends its DNS queries through resolvers in Europe. Then Traffic Manager correctly answers "West Europe is closest". It is closest to the resolver.
 
-There is one way around this. If the resolver adds **EDNS Client Subnet (ECS)**, which carries part of the client's address, Traffic Manager also uses it for performance, geographic and subnet routing (FAQ, RFC 7871). These ISPs' resolvers clearly do not send it.
+There is one way around this. Some resolvers add **EDNS Client Subnet (ECS)**, which carries part of the client's address. Then Traffic Manager also uses it for performance, geographic and subnet routing (FAQ, RFC 7871). These ISPs' resolvers clearly do not send it.
 
 How to prove it:
 
@@ -2572,7 +2572,7 @@ flowchart LR
 5. **Caching.** Application Gateway has no cache.
    - Suppose 85% of requests are cache hits (illustrative).
    - Then on failover, origins get about 1 ÷ (1 − 0.85) ≈ **6.7 times** their normal request load.
-   - Either size the origins and the gateway minimum capacity for that (see [Q163](#sa-m04/h-q163-minimum-capacity-for-an-08-00-fivefold-surge)), or use Learn's other pattern: a second CDN as the backup for content that relies on caching.
+   - Either size the origins and the gateway minimum capacity for that (see [Q163](#sa-m04/h-q163-minimum-capacity-for-an-08-00-fivefold-surge)). Or use Learn's other pattern: a second CDN as the backup for content that relies on caching.
 6. **Detection and switch.** Run test requests from the places where shoppers are, not from one region. The switch is one scripted command from the CLI, so it never depends on the portal:
 
 ```bash
@@ -2800,13 +2800,13 @@ ApiManagementGatewayLogs
 
 **In the next hour**, in this order:
 
-1. **Drop low-value traffic before it reaches API Management.** At Front Door, add WAF custom rules that limit or block less important routes, such as recommendations, analytics pings and wish list sync. Set the policy's custom block response to a 429 or 503 that clients already retry on (shape only — check the current docs). Dropping at the edge uses no gateway CPU at all. A `rate-limit-by-key` inside API Management still uses CPU for every rejected call.
+1. **Drop low-value traffic before it reaches API Management.** At Front Door, add WAF custom rules that limit or block less important routes. Examples are recommendations, analytics pings and wish list sync. Set the policy's custom block response to a 429 or 503 that clients already retry on (shape only — check the current docs). Dropping at the edge uses no gateway CPU at all. A `rate-limit-by-key` inside API Management still uses CPU for every rejected call.
 2. **Cache the popular reads.** GETs for catalogue, price and stock level are usually most of the traffic.
    - At Front Door, cache them for 30–60 seconds (illustrative) with a narrow cache key (see [Q152](#sa-m04/h-q152-stale-european-prices-after-a-successful-purge)). Those requests then never reach API Management.
    - Inside API Management, `cache-lookup` and `cache-store` use the built-in cache (1 GB on Standard v2). Learn warns that this cache can lose data at any time, so keep a rate limit behind it.
 3. **Reduce the work per request.** Turn off body logging and detailed tracing for the day. Lower Application Insights sampling. Pause heavy transformation policies where clients can accept the raw data.
 4. **Protect checkout.** Give checkout and payment operations their own `rate-limit-by-key` limits, and never drop them. Set short backend timeouts, so a slow backend cannot hold gateway resources.
-5. **Only if your APIOps pipeline can build an instance in minutes:** create a second Standard v2 instance, deploy only the checkout API to it, and send `/checkout/*` there with a Front Door route. Learn says v2 instances deploy in minutes. But a pipeline never tested before, on Black Friday, can cause a new outage.
+5. **Do this only if your APIOps pipeline can build an instance in minutes.** Create a second Standard v2 instance and deploy only the checkout API to it. Send `/checkout/*` there with a Front Door route. Learn says v2 instances deploy in minutes. But a pipeline never tested before, on Black Friday, can cause a new outage.
 
 Changing tier will not help in this hour. Learn documents changing tier in place only between Basic v2 and Standard v2. So moving to **Premium v2** (30 units) means a new instance. Check the current docs before you depend on any other way.
 
@@ -2995,7 +2995,7 @@ flowchart LR
 > **Follow-up:** Can't you just make a secondary region the primary during the outage?
 >
 
-> **Quick answer:** I don't know of a documented action that lets a customer move the management plane to a secondary region during an outage. Learn describes the primary as fixed to where you first deployed, so check the current docs. Treat recovery of the primary as Microsoft's job, and design so you don't need it: Entra ID for identity, Front Door for emergency controls, and a backup instance for configuration.
+> **Quick answer:** I don't know of a documented action for this. I mean moving the management plane to a secondary region during an outage. Learn describes the primary as fixed to where you first deployed, so check the current docs. Treat recovery of the primary as Microsoft's job. Design so you don't need it: Entra ID for identity, Front Door for emergency controls, and a backup instance for configuration.
 
 > 🔗 **Go deeper:** [Control plane vs data plane for operations](#az-ops-hybrid/h-control-plane-vs-data-plane-for-operations) · [The DR ladder: five strategies from cheap to bulletproof](#sd-multi-region/h-the-dr-ladder-five-strategies-from-cheap-to-bulletproof) · [Azure API Management](#azs-integration/h-azure-api-management)
 
@@ -3158,7 +3158,7 @@ No prices here. Estimate the units on the [pricing page](https://azure.microsoft
 
 **1. Root cause / core challenge**
 
-The self-hosted gateway (an API Management gateway that runs on your own servers) is designed to keep working with its last settings, but only for pods that keep running. Learn describes two modes:
+The self-hosted gateway is an API Management gateway that runs on your own servers. It is designed to keep working with its last settings, but only for pods that keep running. Learn describes two modes:
 
 - **Without configuration backup:** running gateways keep serving from a copy in memory, but stopped gateways "won't be able to start".
 - **With backup:** a stopped gateway starts from the copy that it saved to a persistent volume (disk that survives restarts).
@@ -3198,7 +3198,7 @@ flowchart TD
 
 **2. Production architectural fix**
 
-1. **Reduce the damage.** While the WAN is down, don't drain nodes, roll out or restart gateways. If pods are already empty, the only fast way is a bypass that was approved before: point the production line systems straight at the backends and record the decision.
+1. **Reduce the damage.** While the WAN is down, don't drain nodes, roll out or restart gateways. If pods are already empty, the only fast way is a bypass that was approved before. Point the production line systems straight at the backends and record the decision.
 2. **Turn on configuration backup.**
    - Learn requires a volume mounted at `/apim/config`, owned by group ID 1001 (set `fsGroup`).
    - The Helm chart has `gateway.configuration.backup.enabled` and a PVC (volume request) that is 50Mi `ReadWriteMany` (RWX) by default. The chart comment says to use RWX for several replicas.
@@ -3279,7 +3279,7 @@ How to prove it:
      - There is a limit at store scale: Entra allows **20 federated credentials per app**, and each cluster has its own issuer. So 400 stores need at least 20 apps.
    - **Entra app with a client secret or certificate.** This needs image 2.2 or later and works on any cluster. Use a **certificate** held in Key Vault.
 3. **Give the two custom roles from Learn.** Assign *API Management Configuration API Access Validator Service Role* to the instance's **system-assigned** managed identity. Learn supports only that identity type. Assign *API Management Gateway Configuration Reader Role* to each app.
-4. **Automate renewal with an overlap.** An Entra app can hold two certificates at once. Issue the new one, send it through GitOps or the Secrets Store CSI driver, and remove the old one only after every store has sent a heartbeat with the new one.
+4. **Automate renewal with an overlap.** An Entra app can hold two certificates at once. Issue the new one and send it through GitOps or the Secrets Store CSI driver. First, every store must send a heartbeat with the new one. Only then remove the old one.
 5. **Monitor how new the settings are, not just that it runs.**
    - Add a small `/ops/config-release` operation that returns a named value set by every APIOps release.
    - A probe in each store compares it with the latest release ID. It pages someone if a store is more than 15 minutes behind.
@@ -3324,7 +3324,7 @@ data:
 
 **1. Root cause / core challenge**
 
-The 70 ms is a **hairpin** (a detour out and back): partner, then the cloud gateway, then ExpressRoute (private line to Azure) to the data centre, then back the same way. Learn describes exactly this trade-off.
+The 70 ms is a **hairpin** (a detour out and back). The call goes from the partner to the cloud gateway. Then it goes over ExpressRoute (private line to Azure) to the data centre, and back the same way. Learn describes exactly this trade-off.
 
 Keeping every gateway in Azure is simple to run, but costs delay, compliance and data transfer. A self-hosted gateway next to the backends removes the detour.
 
@@ -3368,7 +3368,7 @@ flowchart LR
 
 **2. Production architectural fix**
 
-My answer is **yes, when partners can reach the data centre directly** (an extranet, private lines or the bank's DMZ, the protected outer network) **and the 70 ms breaks a partner SLO** (speed promise). One argument settles most of the risk debate: the backends already live in that data centre.
+My answer is **yes**, on two conditions. **Partners can reach the data centre directly** (an extranet, private lines or the bank's DMZ, the protected outer network). **And the 70 ms breaks a partner SLO** (speed promise). One argument settles most of the risk debate: the backends already live in that data centre.
 
 A gateway there fails when they fail, so it adds little new availability risk.
 
@@ -3698,7 +3698,7 @@ Each region reaches about 1,000, and the total is near 3,000.
 1. **Give the partner a home region.** Allow the full amount in one region and a small extra amount elsewhere.
    - `calls` accepts a policy expression, and `context.Deployment.Region` tells the policy which region it runs in.
    - Ask the partner to call that region's gateway host name (`<service>-<region>-01.regional.azure-api.net`), or route them there yourself. Learn's multi-region page documents both regional host names and custom routing.
-2. **Add a global safety limit for the contract volume.** `quota-by-key` with 5,000 calls per 300 seconds (1,000 × 5) limits the five-minute total across all regions with one counter. The per-region rate limit then controls bursts, and the quota enforces the contract.
+2. **Add a global safety limit for the contract volume.** `quota-by-key` with 5,000 calls per 300 seconds (1,000 × 5) limits the five-minute total across all regions with one counter. The per-region rate limit then controls bursts. The quota enforces the contract.
 
 ```xml
 <!-- Shape only — check the current docs -->
@@ -3715,7 +3715,7 @@ Each region reaches about 1,000, and the total is near 3,000.
 ```
 
 3. **Plan for failover.** If the home region fails, Learn says requests go to the next closest gateway, where the partner only has the extra amount. Keep the home region in a named value, and change it as part of the regional runbook. The quota keeps the total correct while you do. The extra amount of 100 is illustrative: size it from the partner's real mix of regions.
-4. **If the contract needs it, enforce an exact per-minute limit at the backend.** If "1,000 per minute" must be exact, the main system that stores the records must enforce it. Use local token buckets in each region that sync with a shared store every few seconds, not on every call. That gives a near-exact global limit without a trip between regions for each request. See [Q184](#sa-m04/h-q184-premium-classic-or-premium-v2-at-6-000-rps) for why counters are also per gateway in Premium v2 designs.
+4. **If the contract needs it, enforce an exact per-minute limit at the backend.** If "1,000 per minute" must be exact, the main system that stores the records must enforce it. Use local token buckets in each region. They sync with a shared store every few seconds, not on every call. That gives a near-exact global limit without a trip between regions for each request. See [Q184](#sa-m04/h-q184-premium-classic-or-premium-v2-at-6-000-rps) for why counters are also per gateway in Premium v2 designs.
 5. **Fix the contract and add a guardrail.** Write "1,000 per minute, enforced per region within a stated margin, with a total limit of 5,000 per five minutes". Alert when the total across regions from the query above is over the contract for three minutes in a row.
 
 **3. Key trade-offs**
@@ -3880,7 +3880,7 @@ How to prove it:
 </choose>
 ```
 
-2. **Check tokens locally where you can (the lasting fix).** If the sign-in server can issue JWT access tokens (tokens you can check yourself), use `validate-jwt`, or `validate-azure-ad-token` for Microsoft Entra. The signature check happens locally. Learn says signing keys are read from the OpenID configuration and cached, and refreshed every hour. Keep introspection only for risky actions, such as refunds or address changes, where a cancelled token must stop working almost at once.
+2. **Check tokens locally where you can (the lasting fix).** The sign-in server may be able to issue JWT access tokens (tokens you can check yourself). If so, use `validate-jwt`, or `validate-azure-ad-token` for Microsoft Entra. The signature check happens locally. Learn says signing keys are read from the OpenID configuration and cached, and refreshed every hour. Keep introspection only for risky actions, such as refunds or address changes. There, a cancelled token must stop working almost at once.
 3. **Choose the cache on purpose.** The built-in cache can lose data at any time and is shared by all units in a region. An external Redis-compatible cache keeps data through redeploys, but adds one hop inside the region. That is still much cheaper than introspection.
 4. **Shorten the path.** Keep the introspection endpoint in the gateway's region behind a private endpoint, and don't send it through the central firewall. If outgoing traffic is shared, check SNAT port use ([Q135](#sa-m03/h-q135-snat-exhaustion-on-app-service-payment-calls)).
 5. **Add a guardrail.** Set a p99 target (SLO) for policy time (`TotalTime − BackendTime − ClientTime`). Load test any policy that calls another service before you release it.
@@ -3994,7 +3994,7 @@ The two features do different jobs:
 - **A revision** is a change to the *same* API on the *same* URL. Learn says the current revision serves every request that does not name a revision with `;rev=n`. So making a revision current switches every caller at once. Callers cannot choose, and there is no gradual release.
 - **A version** is a separate API resource in a **version set**, chosen by path, header or query string. An old app keeps calling v1 while new apps call v2.
 
-Learn's advice is clear: use versions for breaking changes (changes that break old clients) and revisions for small, safe changes. The "bug fix" changed the contract: a renamed field, a changed type, a new enum value (a new option in a fixed list), or a field that can now be empty.
+Learn's advice is clear. Use versions for breaking changes (changes that break old clients) and revisions for small, safe changes. The "bug fix" changed the contract. It could be a renamed field, a changed type or a new enum value (a new option in a fixed list). Or it could be a field that can now be empty.
 
 The old app reads responses strictly and rejected it. The newer app was built with the new shape, so it passed testing.
 

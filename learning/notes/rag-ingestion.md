@@ -92,7 +92,9 @@ of unused leave into the next holiday year    days of the expense being incurred
 with their manager's written approval.        with receipts attached.
 ```
 
-This became "Employees may carry over up to five days Claims must be submitted within 30 of unused leave into the next holiday year days of the expense being incurred". For two months, **Satish Limaye**'s agents got answers that mixed the leave policy with the expenses policy.
+This became "Employees may carry over up to five days Claims must be submitted within 30 of unused leave into the next holiday year days of the expense being incurred".
+
+For two months, **Satish Limaye**'s agents got wrong answers. The answers mixed the leave policy with the expenses policy.
 
 They learned to distrust the bot on "anything from the HR policies", but never reported why.
 
@@ -196,7 +198,7 @@ Here you see what is really inside a PDF, and the tools that rebuild its structu
 
 ### Why a PDF isn't a document: the content stream
 
-A Word file knows it has a heading, three paragraphs and a table. A PDF does not. A PDF page is more like instructions for a drawing machine with a pen: pick this font and size, move to this point, draw these letters, move again, draw a line.
+A Word file knows it has a heading, three paragraphs and a table. A PDF does not. A PDF page is more like instructions for a drawing machine with a pen. Pick this font and size. Move to this point. Draw these letters. Move again, and draw a line.
 
 The page *looks* like paragraphs, columns and tables because the ink is in the right places. The structure exists only in the reader's eye.
 
@@ -331,7 +333,9 @@ If it is a mark in a footer, ignore it. An average alone would hide the one word
 
 ### Layout analysis: from words to structure
 
-OCR gives words and positions. **Layout analysis** gives structure: which words form a paragraph, which paragraphs are headings, where tables and figures are, and the reading order. (In plain English: it looks at the page as you do and labels it: this is a heading, these two blocks are columns, this grid is a table, this is a caption.) Document Intelligence's Layout model (`prebuilt-layout`, REST API v4.0 `2024-11-30`, GA since November 2024) returns:
+OCR gives words and positions. **Layout analysis** gives structure. It shows which words form a paragraph and which paragraphs are headings. It also finds tables, figures and the reading order.
+
+(In plain English: it looks at the page as you do and labels it. This is a heading. These two blocks are columns. This grid is a table. This is a caption.) Document Intelligence's Layout model (`prebuilt-layout`, REST API v4.0 `2024-11-30`, GA since November 2024) returns:
 
 | Element | What you get | Why RAG cares |
 |---|---|---|
@@ -418,7 +422,7 @@ Its API `2025-11-01` is GA for production. The `2026-06-01-preview` API adds an 
 Its main parts:
 
 - **Analyzers**, ready-made (by industry and for RAG) or custom. The exact ready-made analyzer IDs were not confirmed for this chapter, so check the current docs for names.
-- **Field methods**: *extract* a value that is in the content, *classify* into a set of groups, or *generate* a value (a summary, a date in a standard form, a figure description).
+- **Field methods**: you can *extract* a value that is in the content, or *classify* into a set of groups. You can also *generate* a value (a summary, a date in a standard form, a figure description).
 - **Confidence and grounding**, turned on by `estimateFieldSourceAndConfidence`: each field has a score from 0 to 1 and the place it came from.
 - **Output** as Markdown, or JSON that matches your field schema.
 - **Your own models**: it uses your Foundry LLM and embedding deployments, so your quota, region and data rules apply.
@@ -503,8 +507,8 @@ DocuMind sends each figure to a **vision-capable chat deployment** with a fixed 
 
 1. **Filter first.** Do not describe logos, signatures or decoration. Skip very small images. Use a cheap classification call (or Content Understanding's classify method) to keep only charts, diagrams and tables saved as images.
 2. **Give context.** Send the image, its caption, and the paragraphs before and after it. A chart titled "Figure 4" means nothing without the text that mentions it.
-3. **Ask for structure** with strict structured outputs from [Chapter 3](#rag-context-engineering): chart type, title, axes with units, series names, key points as rough values, and two or three sentences of main points.
-4. **Mark where it came from.** The description becomes a chunk with `content_type: figure_description`, the page number and figure ID, and the text "Description generated from a chart image; values are approximate."
+3. **Ask for structure** with strict structured outputs from [Chapter 3](#rag-context-engineering). Ask for the chart type, the title, the axes with units and the series names. Ask for key points as rough values, and two or three sentences of main points.
+4. **Mark where it came from.** The description becomes a chunk with `content_type: figure_description`, the page number and figure ID. It also has the text "Description generated from a chart image; values are approximate."
 5. **Keep the image.** Save the PNG in Blob Storage, so the screen can show the chart next to any answer that cites it.
 
 The cost is image tokens. Each image is cut into tiles and billed as input, as explained in [Image tokens: the tile calculator](#azure-tokens-cost/h-image-tokens-the-tile-calculator). DocuMind's manuals average 6 figures each (illustrative). Filtering out decoration halved the bill for this step.
@@ -693,7 +697,7 @@ Each part has a job:
 - **Parsers**: Layout for PDFs and images, normal parsers for DOCX, HTML and Markdown, and the vision step for figures.
 - **Chunker and embedder.** Chapter 5 and Chapter 6 cover these. Here they are just steps that use the standard document.
 - **Azure AI Search index.** Chunks are sent with the push API (upload or merge in batches of up to 1,000 documents).
-- **Manifest in Azure Cosmos DB.** One record per document version and per parse run: what happened, which parser version, how many chunks, which quality scores, and where it failed.
+- **Manifest in Azure Cosmos DB.** Keep one record per document version and per parse run. It says what happened, which parser version ran and how many chunks there are. It also has the quality scores and where it failed.
 
 #### Idempotency: the same event twice must do nothing new
 
@@ -950,7 +954,9 @@ The first row is month 3's silent failure made visible. The same document had gi
 
 <details><summary>Answer</summary>
 
-Check which **check** is failing, and on which documents. A jump for only one tenant usually means a new document source or template: a new scanner, a new export tool, or a new header that detection does not know. Open three quarantined documents beside their parsed output before you change any limit.
+Check which **check** is failing, and on which documents. Sometimes the jump is for only one tenant. That usually means a new document source or template. Examples are a new scanner, a new export tool, or a new header that detection does not know.
+
+Before you change any limit, open three quarantined documents beside their parsed output.
 
 </details>
 
@@ -1228,7 +1234,7 @@ def describe_figure(png: bytes, caption: str | None, before: str, after: str) ->
     return resp.output_parsed
 ```
 
-The description becomes a chunk whose text starts with "Description generated from a chart image; values are approximate." Its metadata holds `content_type: figure_description`, the page number, the figure ID and the Blob path of the PNG.
+The description becomes a chunk. Its text starts with "Description generated from a chart image; values are approximate." Its metadata holds `content_type: figure_description`, the page number, the figure ID and the Blob path of the PNG.
 
 ### 5. The idempotent worker: claim, parse, check, index
 

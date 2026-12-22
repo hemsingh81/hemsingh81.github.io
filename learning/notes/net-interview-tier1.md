@@ -191,7 +191,7 @@ object boxed = a;        // allocates on the heap: boxing
 
 **The mutable-struct trap:** properties and indexers return **copies** of structs. Look at `parcels[0].LastSeen.Latitude = 52`. It either fails to compile, or silently changes a copy. It depends on how you reach it. Make structs `readonly`, and the problem goes away.
 
-> 🔗 **Deep dive:** for the runtime side (generations, the large object heap, GC modes in containers), see [Ch 2 · Async, threads and memory](#net-async-memory) and the encyclopedia's [GC modes and container limits answers](#sa-m09/h-gc-modes-generations-loh-poh-and-container-memory-limits-q426-q435).
+> 🔗 **Deep dive:** for the runtime side (generations, the large object heap, GC modes in containers), see [Ch 2 · Async, threads and memory](#net-async-memory). Also see the encyclopedia's [GC modes and container limits answers](#sa-m09/h-gc-modes-generations-loh-poh-and-container-memory-limits-q426-q435).
 
 **What great candidates add:**
 - Eric Lippert said that the stack is an implementation detail. You can depend on copy behaviour and lifetime, not on location.
@@ -591,7 +591,7 @@ If every awaited task is already complete (for example, a cache hit), the method
 3. Do not wrap I/O in `Task.Run` in a web app. It only moves the same waiting to another pool thread. `Task.Run` is for CPU-heavy work that you want to move off the current thread, mostly in UI apps.
 4. Return the task directly (no `async`/`await`) only in very small methods that just pass the call on, with no `using` or `try`. Otherwise keep `await`, so exceptions and disposal work correctly.
 
-> 🔗 **Deep dive:** [Ch 2 · Async, threads and memory](#net-async-memory) goes down to the thread pool's queues and its hill-climbing algorithm (how it chooses the number of threads).
+> 🔗 **Deep dive:** [Ch 2 · Async, threads and memory](#net-async-memory) goes down to the thread pool's queues. It also covers its hill-climbing algorithm (how it chooses the number of threads).
 
 **What great candidates add:**
 - Stephen Cleary says "there is no thread". During true async I/O, no thread is blocked anywhere, not even a hidden one.
@@ -1523,7 +1523,7 @@ The opposite mistake is one static `HttpClient` forever. It keeps connections op
 
 **Full answer:**
 
-A simple comparison: a new `HttpClient` per request is like hiring a new taxi for every street, then paying it to wait at the roadside for four minutes after each trip. A static client forever is like keeping one taxi that still drives to your old office after you moved.
+A simple comparison: a new `HttpClient` per request is like hiring a new taxi for every street. Then you pay it to wait at the roadside for four minutes after each trip. A static client forever is like keeping one taxi that still drives to your old office after you moved.
 
 ```mermaid
 flowchart TB
@@ -1712,7 +1712,7 @@ Stop when you cannot accept more risk. Protect whatever is left in other ways, a
 - partial constructors and events;
 - compound assignment operators that you define yourself.
 
-.NET 10 also brings speed work in the JIT and GC, minimal API validation and OpenAPI 3.1 in ASP.NET Core 10, and named query filters and `LeftJoin` in EF Core 10. Mention two or three you would use and say **why**. Do not recite a list.
+.NET 10 also brings speed work in the JIT and GC. ASP.NET Core 10 has minimal API validation and OpenAPI 3.1. EF Core 10 has named query filters and `LeftJoin`. Mention two or three you would use and say **why**. Do not recite a list.
 
 **Full answer:**
 
@@ -1833,8 +1833,8 @@ Run the load test before and after on the same infrastructure. Compare p99 and C
 - [Tier 2](#net-interview-tier2): performance, resilience, identity and pipelines (Q19–Q38).
 - [Tier 3](#net-interview-tier3): principal-level situations with .NET at large scale (Q39–Q56).
 - [The ParcelPath story and cross-link map](#net-story) and the [cheat sheet and .NET on Azure decision matrix](#net-cheatsheet).
-- Chapters: [what's new in .NET 10 and C# 14](#net-modern-dotnet), [async, threads and memory](#net-async-memory), [ASP.NET Core minimal APIs, middleware and DI](#net-aspnetcore), [EF Core 10](#net-efcore), [HttpClient, resilience and caching](#net-http-resilience), [the Azure SDK and passwordless identity](#net-azure-sdk-identity), [containers and Native AOT](#net-hosting-aot), [Aspire](#net-aspire), [Azure DevOps pipelines](#net-azure-devops), [testing and quality gates](#net-testing).
-- Related tracks: [Managed identities and Key Vault](#sec-managed-identity), [Zero-downtime schema changes](#db-schema-migrations), [Distributed caching](#sd-caching), [Circuit breaker, bulkhead, timeout and retry](#dp-resilience), and the Solution Architect encyclopedia's [.NET runtime and concurrency answers](#sa-m09) and [.NET web APIs and data access answers](#sa-m10).
+- Chapters: [what's new in .NET 10 and C# 14](#net-modern-dotnet), [async, threads and memory](#net-async-memory), [ASP.NET Core minimal APIs, middleware and DI](#net-aspnetcore). Also [EF Core 10](#net-efcore), [HttpClient, resilience and caching](#net-http-resilience), [the Azure SDK and passwordless identity](#net-azure-sdk-identity). Also [containers and Native AOT](#net-hosting-aot), [Aspire](#net-aspire), [Azure DevOps pipelines](#net-azure-devops), [testing and quality gates](#net-testing).
+- Related tracks: [Managed identities and Key Vault](#sec-managed-identity), [Zero-downtime schema changes](#db-schema-migrations), [Distributed caching](#sd-caching). Also [Circuit breaker, bulkhead, timeout and retry](#dp-resilience). Also the Solution Architect encyclopedia's [.NET runtime and concurrency answers](#sa-m09) and [.NET web APIs and data access answers](#sa-m10).
 
 ## Summary
 

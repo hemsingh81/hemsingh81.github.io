@@ -753,7 +753,7 @@ Two production details:
 
 ### Step 3: the Cosmos DB variant
 
-If the service stores data in Cosmos DB, use the **item id** as the uniqueness guarantee: `CreateItemAsync` returns **409 Conflict** if an item with that id already exists in the logical partition. Set a **TTL** on the container (or item) so keys expire automatically.
+If the service stores data in Cosmos DB, use the **item id** to guarantee uniqueness. `CreateItemAsync` returns **409 Conflict** if an item with that id already exists in the logical partition. Set a **TTL** on the container (or item) so keys expire automatically.
 
 ```csharp
 public async Task<bool> TryClaimAsync(string scope, string key, string hash)
@@ -1198,7 +1198,8 @@ These stories show how retries and failures grow into outages.
 
 Practise explaining idempotency, retries and sagas.
 
-1. **What is idempotency, and how do you build it for a `POST /payments`?** An operation is idempotent when doing it many times has the same effect as doing it once. The client creates an `Idempotency-Key`. The server saves it with a unique constraint and the response. On a repeat, it returns the saved response. It rejects a reused key with different data. See the [junior and mid-level bank](#services-interview-junior).
+1. **What is idempotency, and how do you build it for a `POST /payments`?** An operation is idempotent when doing it many times has the same effect as doing it once.
+   The client creates an `Idempotency-Key`. The server saves it with a unique constraint and the response. On a repeat, it returns the saved response. It rejects a reused key with different data. See the [junior and mid-level bank](#services-interview-junior).
 2. **Why not use two-phase commit across microservices?** Some members (cloud brokers, outside providers) often cannot join it. It holds locks. If the coordinator fails, members are stuck without knowing what to do. Sagas with compensations are the normal cloud choice instead.
 3. **Choreography or orchestration?** Choreography: services react to events, and nothing central controls them. It is great for short flows. Orchestration: a coordinator runs each step and its undo step. It is great for complex flows. See the [senior bank](#services-interview-senior).
 4. **What problem does the transactional outbox solve?** The dual-write problem. You cannot save a database change and publish a message as one all-or-nothing step. So write the event to an outbox table in the same transaction. Publish it later. Accept at-least-once delivery, and make consumers idempotent.
@@ -1259,7 +1260,7 @@ There is an event for an order that does not exist. Payments may authorise it, a
 - **A timeout means "I don't know", not "it failed".** Design every retry around this.
 - **At-least-once delivery + idempotent processing = effectively-once results.**
 - **Idempotency keys:** create one for each user action. Protect it with a **unique constraint**. Compare it with a **hash of the data**. **Pass it down** to outside providers.
-- **Retry only short-lived errors, with exponential backoff and jitter, at one layer, within a budget.** Add timeouts at every step and circuit breakers around every service you call.
+- **Retry only short-lived errors, at one layer, within a budget.** Use exponential backoff and jitter. Add timeouts at every step and circuit breakers around every service you call.
 - **Dead-letter queues** need alerts, tools and a way to send messages again.
 - **Replace ACID transactions with sagas:** local transactions plus idempotent **compensations**. Use an orchestrator for complex flows.
 - **Outbox when sending, inbox when receiving.** And **reconcile** everything that involves money.

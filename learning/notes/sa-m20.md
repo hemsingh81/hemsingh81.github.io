@@ -32,7 +32,17 @@ The questions ask you to keep a live system recoverable and easy to explain. The
 
 **All 50 answers are here: Q951–Q1000.** The titles are also listed in [Index Part 4](#sa-index-4/h-module-20-high-availability-observability-live-production-debugging-q951-q1000).
 
-Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency), [Module 10 answers](#sa-m10) (.NET web APIs and data access), [Module 11 answers](#sa-m11) (caching and distributed state), [Module 12 answers](#sa-m12) (Azure SQL and SQL Server), [Module 13 answers](#sa-m13) (PostgreSQL at scale), [Module 14 answers](#sa-m14) (NoSQL and globally distributed databases), [Module 15 answers](#sa-m15) (cloud data warehouses, Snowflake and analytics), [Module 16 answers](#sa-m16) (vector databases and hybrid search), [Module 17 answers](#sa-m17) (data engineering and lakehouse pipelines), [Module 18 answers](#sa-m18) (identity protocols) and [Module 19 answers](#sa-m19) (zero trust and DevSecOps).
+Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid).
+
+[Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming).
+
+[Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency).
+
+[Module 10 answers](#sa-m10) (.NET web APIs and data access), [Module 11 answers](#sa-m11) (caching and distributed state), [Module 12 answers](#sa-m12) (Azure SQL and SQL Server).
+
+[Module 13 answers](#sa-m13) (PostgreSQL at scale), [Module 14 answers](#sa-m14) (NoSQL and globally distributed databases), [Module 15 answers](#sa-m15) (cloud data warehouses, Snowflake and analytics).
+
+[Module 16 answers](#sa-m16) (vector databases and hybrid search), [Module 17 answers](#sa-m17) (data engineering and lakehouse pipelines), [Module 18 answers](#sa-m18) (identity protocols) and [Module 19 answers](#sa-m19) (zero trust and DevSecOps).
 
 We checked product behaviour, defaults, limits, versions and dates in December 2026. The sources were Microsoft Learn, the .NET diagnostics documentation, the OpenTelemetry, Kubernetes, PostgreSQL and SQL Server documentation and the EU regulatory texts. The pages we used are listed under Sources.
 
@@ -447,7 +457,7 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Build the list of fault types from your own incidents, not from the tool's menu.** Label each zone incident and near miss: fail-stop, fail-slow, lossy (drops packets), partial partition (some parts cannot talk) or flapping (up and down). Record the size you saw, for example 3% loss and disk latency of seconds. Those numbers become the fault settings.
+1. **Build the list of fault types from your own incidents, not from the tool's menu.** Label each zone incident and near miss. Use fail-stop, fail-slow, lossy (drops packets), partial partition (some parts cannot talk) or flapping (up and down). Record the size you saw, for example 3% loss and disk latency of seconds. Those numbers become the fault settings.
 2. **Match each type to a fault, and know which Chaos Studio model has it.** In Chaos Studio Workspaces, the only agent-based Scenarios are CPU Pressure and Physical Memory Pressure. Network faults and disk pressure are **not available**. So grey-failure experiments need **Experiments (classic)**:
    - **VMs:** agent-based Network Latency, Network Packet Loss and Linux DiskIO Pressure. On Linux, latency and loss affect **outbound traffic only**, and packet loss takes at most three destination filters.
    - **AKS:** Chaos Mesh NetworkChaos and IOChaos.
@@ -455,7 +465,7 @@ flowchart LR
 
    DiskIO Pressure overloads the disk with stress-ng or diskspd. It does not add a fixed delay to each operation. Tune it until the latency you measure matches the incident. Pod network latency and loss in the AKS extension are in public preview, which Learn says is not meant for production.
 3. **Target the zone, only part of it, with faults combined.** Select only that zone's VMs, for example with a classic dynamic (query) selector (shape only — check the current docs). Run packet loss and disk pressure side by side. Keep each fault running long enough for connection pools to fill.
-4. **Write the expected result from the user's view.** For example: "With zone 2 at 3% loss and slow disks, checkout stays within SLO, and the zone is emptied automatically within five minutes" (illustrative). A run where the faults worked but nobody watched the SLI proves nothing.
+4. **Write the expected result from the user's view.** For example: "With zone 2 at 3% loss and slow disks, checkout stays within SLO, and the zone is emptied automatically within five minutes" (illustrative). The faults may work while nobody watches the SLI. Such a run proves nothing.
 5. **Build what the experiment will test:**
    - SLIs per zone, and an alert when one zone's p99 or error rate differs from the others.
    - Simple liveness probes. In the service mesh or client, remove slow instances based on latency (outlier ejection), with short timeouts and retry budgets.
@@ -795,7 +805,9 @@ Expect `BookingCompleted` to be about 20% kept, the searches about 100%, and `Es
 
 A trace is complete only if every service that touched it kept its spans. Here 14 services decide on their own, and three things make them disagree:
 
-- **The Azure Monitor sampler ignores the parent (the calling service).** The custom sampler in the Microsoft OpenTelemetry Distro and the Java agent "always makes an independent sampling decision" (Application Insights FAQ). It hashes the trace ID. So with the **same** rate, every service reaches the same answer. With **different** rates, a service at 10% keeps a part of what a service at 50% keeps. So 1 − 0.1 ÷ 0.5 = **80%** of the upstream service's kept traces have no downstream half (illustrative sum).
+- **The Azure Monitor sampler ignores the parent (the calling service).** The Microsoft OpenTelemetry Distro and the Java agent have a custom sampler. It "always makes an independent sampling decision" (Application Insights FAQ). It hashes the trace ID. So with the **same** rate, every service reaches the same answer.
+
+With **different** rates, a service at 10% keeps a part of what a service at 50% keeps. So 1 − 0.1 ÷ 0.5 = **80%** of the upstream service's kept traces have no downstream half (illustrative sum).
 - **A limit per second is not a percentage.** The .NET distro and SDK 3.x use **rate-limited** sampling by default, at five traces per second. The Java agent does too since 3.4.0. The limit applies to each process. A busy payroll pod keeps 2%, a quiet one 100%, and the rate changes with load.
 - **Different methods.** A Python service using the upstream `traceidratio` uses a different trace-ID rule from the Azure sampler. So both halves survive only p1 × p2 of the time.
 
@@ -976,7 +988,7 @@ So this is a **disclosure of personal data** to another company. There may also 
 
 **The lasting fix:**
 
-3. **Take personal data out of baggage completely.** Pass on only a random key that cannot be turned back, such as `wm.client_ref`, and only if a service really needs it. A service that wants the customer segment for logging looks it up, or gets it in its API contract.
+3. **Take personal data out of baggage completely.** Pass on only a random key that cannot be turned back, such as `wm.client_ref`. Do this only if a service really needs it. A service may want the customer segment for logging. It looks it up, or gets it in its API contract.
 4. **Allow only listed items in the code too.** Partner `HttpClient`s get their own handler that sends no context, or only `traceparent`. That is a random ID and shows nothing:
 
 ```csharp
@@ -1048,7 +1060,7 @@ They can live in the data lake if you summarise them for detection. `SigninLogs`
 **2. Production architectural fix**
 
 1. **Bring detection back now.** The switch was weeks ago, so the weekly limit has passed and each table can change again. Move `SigninLogs` (and `AADNonInteractiveUserSignInLogs`, if you collect it) back to Analytics. Run a **search job** over the red-team (practice attack) period. Then the defenders can search the data that arrived while the table was on Auxiliary.
-2. **Split the firewall data; do not move all of it.** With a DCR transformation (a rule that filters data as it arrives), send blocked traffic, threat-intelligence hits and IDPS events to an Analytics table. Send the large volume of allowed traffic to Auxiliary. Check that your firewall tables support sending to more than one destination. Detection rules run on the small Analytics part.
+2. **Split the firewall data; do not move all of it.** Use a DCR transformation (a rule that filters data as it arrives). Send blocked traffic, threat-intelligence hits and IDPS events to an Analytics table. Send the large volume of allowed traffic to Auxiliary. Check that your firewall tables support sending to more than one destination. Detection rules run on the small Analytics part.
 3. **Summarise the data lake for slow detections.** Summary rules can read Basic and Auxiliary tables (one table, KQL only). They write to an Analytics `_CL` table every 20 to 1,440 minutes, after a default delay of 3.5 minutes up to 10% of the time window. Use them to spot regular call-home traffic (beaconing) and unusual volume. Never use them for sign-in attacks that need detection in minutes.
 4. **Use Basic where checking one row at a time is enough.** A simple log alert on a Basic table can catch one known bad pattern. Remember that dashboards on Basic pay for each query.
 5. **Control plan changes.** Keep a **table register** that lists each table's plan, owner and readers: alert rules, Sentinel rules and workbooks. A pipeline check blocks a plan change while any rule uses the table:
@@ -1098,7 +1110,7 @@ The two products look like layers that stack, but they are **alternatives**:
 - **Application Insights .NET SDK 3.x** (3.0.0 was released in February 2026, and 3.2.0 is current) is the classic API rebuilt on OpenTelemetry. It keeps most of `TelemetryClient` and `TelemetryConfiguration`. It passes `Track*` calls through a mapping layer, and contains the Azure Monitor exporter.
 - **The Microsoft OpenTelemetry Distro** (`Microsoft.OpenTelemetry`, `UseMicrosoftOpenTelemetry`) builds its own OpenTelemetry pipeline with its own Azure Monitor export.
 
-If you install both, two providers listen to the same ASP.NET Core `Activity`, and both send it. Learn says clearly: "Don't initialize an OpenTelemetry distro alongside Application Insights .NET SDK 3.x." The data rose 80%, not 100%, because not every signal is collected twice, and the two samplers keep different amounts. That part is reasoning; measure it.
+If you install both, two providers listen to the same ASP.NET Core `Activity`, and both send it. Learn says clearly: "Don't initialize an OpenTelemetry distro alongside Application Insights .NET SDK 3.x." The data rose 80%, not 100%. This is because not every signal is collected twice, and the two samplers keep different amounts. That part is reasoning; measure it.
 
 **How to prove it:** run `AppRequests | summarize n = count(), sdks = make_set(SDKVersion) by Id | where n > 1`. Duplicate rows share an `Id` and show two SDK versions. Compare the data volume per role from `Usage` before and after the release.
 
@@ -1187,7 +1199,7 @@ The real problem is that the three options are not three versions of one tool:
    - A collection rule on the `cpu-usage` counter records a 30-second trace when CPU stays high.
    - A CronJob calls `GET /trace` on a sample of canary pods after every release, to build a baseline.
 
-   dotnet-monitor cannot start on a timer, so the CronJob does the scheduling. Traces are sent to a storage account the brokerage owns: in the same region, behind a private endpoint, encrypted with its own key, and deleted automatically after a set time.
+   dotnet-monitor cannot start on a timer, so the CronJob does the scheduling. Traces are sent to a storage account the brokerage owns. It is in the same region, behind a private endpoint, and encrypted with its own key. Traces are deleted automatically after a set time.
 
 ```json
 { "CollectionRules": { "HighCpu": {
@@ -1572,7 +1584,7 @@ The Activity log shows the failed or cancelled upgrade.
 
 > **Follow-up:** What if the join shows failures spread evenly across all nodes, but only at busy times?
 >
-> **Quick answer:** Then the node is not the cause. Look at shared limits that grow with load: waiting for a free database connection, SNAT ports (ports used for outgoing connections) on the way out, or full database vCores. Split by `Target` and connection wait metrics instead.
+> **Quick answer:** Then the node is not the cause. Look at shared limits that grow with load. These are waiting for a free database connection, SNAT ports (ports used for outgoing connections) on the way out, or full database vCores. Split by `Target` and connection wait metrics instead.
 
 > 🔗 **Go deeper:** [Joins: the kinds and the traps](#sre-kql/h-joins-the-kinds-and-the-traps) · [G. Kubernetes and platform](#sre-cheatsheet/h-g-kubernetes-and-platform) · [Q61. Crash-looping pods stall a node image upgrade](#sa-m02/h-q61-crash-looping-pods-stall-a-node-image-upgrade)
 
@@ -1699,7 +1711,7 @@ Count worker requests that start a new trace, per `Name`. If 100% are on one nam
 
 **2. Production architectural fix**
 
-1. **Help the on-call person today.** Save the business key query as a function, so a failed claim can be followed across the break while the fix is being released.
+1. **Help the on-call person today.** Save the business key query as a function. Then people can follow a failed claim across the break while the fix is being released.
 2. **Producer:** register `AddSource("Azure.*")`. Turn on the messaging switch through `AppContext`, the project file or `AZURE_EXPERIMENTAL_ENABLE_ACTIVITY_SOURCE`. Confirm by peeking a new message. An outbox relay must store `traceparent` with the outbox row and put it back before sending.
 3. **Consumer:** move to `ServiceBusProcessor`, which creates `ServiceBusProcessor.ProcessMessage` traces for you. Where a batch loop must stay, read the context yourself:
 
@@ -1939,7 +1951,9 @@ lldb --core <dump> ./dotnet
 
 An access violation (0xC0000005, touching memory you may not touch) **inside** a DLL shows where the CPU failed, not who caused it. Three kinds of cause look the same in the event log:
 
-- **Your .NET code broke the rules of calling native code (interop):** a wrong length or buffer size; a wrong `CharSet`, calling convention or packing in the P/Invoke signature (the declaration of the native call); a managed array that the DLL uses after the call while the garbage collector moves it; or a callback delegate that was garbage collected. Learn's `callbackOnCollectedDelegate` page describes these as random access violations that depend on load.
+- **Your .NET code broke the rules of calling native code (interop).** One cause is a wrong length or buffer size. Another is a wrong `CharSet`, calling convention or packing in the P/Invoke signature (the declaration of the native call).
+
+A managed array can also cause it: the DLL uses it after the call while the garbage collector moves it. So can a callback delegate that was garbage collected. Learn's `callbackOnCollectedDelegate` page describes these as random access violations that depend on load.
 - **The vendor's code damages its own memory,** for example by writing past the end of a buffer it created itself.
 - **Nobody wrote down the rules of use,** usually thread safety. A night batch that prints labels in parallel is the classic cause.
 
@@ -2182,7 +2196,7 @@ dotnet-dump analyze /diag/booking.dmp
 
 If full GCs (garbage collections) free nothing, the growing memory is **still referenced**: something that lives a long time points to it. The timing of the new feature points to change notifications. Every API of this kind gives back a registration (a sign-up for notices) that stays until you dispose it:
 
-- **`IOptionsMonitor<T>.OnChange`.** The runtime source code wraps your listener in a `ChangeTrackerDisposable` and adds it to the `_onChange` event of the monitor, a singleton (one object for the whole app). Only `Dispose()` removes it.
+- **`IOptionsMonitor<T>.OnChange`.** The runtime source code wraps your listener in a `ChangeTrackerDisposable`. It adds it to the `_onChange` event of the monitor, a singleton (one object for the whole app). Only `Dispose()` removes it.
 - **`ChangeToken.OnChange`** and **`IChangeToken.RegisterChangeCallback`** register a callback on a reload token. `ChangeToken.OnChange` registers again on each new token after every reload, so the sign-up lives for ever.
 - **A new `ConfigurationBuilder` with `reloadOnChange: true`** creates a file watcher every time it is built.
 
@@ -2938,7 +2952,7 @@ For example (illustrative), at 20 new connections a second per instance to one b
 So the question is why the connection pool does not keep connections. The usual suspects are:
 
 - **The server closes every connection.** The bureau, or its gateway, answers `Connection: close`. Or your code sets `request.Headers.ConnectionClose = true`.
-- **A new handler per request.** One named client per tenant or brand, a client certificate loaded into a new `SocketsHttpHandler` for each call, or a very short `SetHandlerLifetime`. Each handler is a new, empty pool.
+- **A new handler per request.** Examples are one named client per tenant or brand, or a very short `SetHandlerLifetime`. Another is a client certificate loaded into a new `SocketsHttpHandler` for each call. Each handler is a new, empty pool.
 - **Different addresses.** The URL is built for each request (a regional host, or an IP from custom DNS code). The pool is keyed by scheme, host and port, so no connection is ever reused. But every call still goes to the same bureau IP:443 for SNAT.
 - **Responses not disposed.** With `ResponseHeadersRead`, a body that is never read or disposed keeps its connection busy, so the pool opens another one.
 
@@ -3078,7 +3092,7 @@ One NAT gateway is one shared pool of SNAT ports and connections. So one noisy u
 
 "No application shows unusual traffic" is the clue. App telemetry counts **requests**. SNAT ports are used up by **new connections to one destination**.
 
-So a service that opens a new connection per call, a retry storm, or a job with no telemetry (a sidecar, a scanner, a data backfill) looks normal by request rate while using up ports.
+So some things look normal by request rate while using up ports. These are a service that opens a new connection per call, a retry storm, or a job with no telemetry (a sidecar, a scanner, a data backfill).
 
 Settings hide well too: a TCP idle timeout raised above the 4-minute default, or a removed public IP.
 
@@ -3335,7 +3349,7 @@ The same article warns that while it waits, SQL Server **cannot release the lock
 
 Which locks depends on the isolation level (how strictly transactions are kept apart):
 
-- **With locking READ COMMITTED** (RCSI off, the usual state for a database moved from SQL Server): the SELECT holds intent-shared locks on the table, and a shared lock where its scan has stopped.
+- **With locking READ COMMITTED** (RCSI off), the SELECT holds intent-shared locks on the table. It also holds a shared lock where its scan has stopped. RCSI off is the usual state for a database moved from SQL Server.
 - **Inside a `TransactionScope`:** the default isolation level is **Serializable**. So every row and key range it has read stays locked until the scope ends.
 
 The afternoon price (tariff) update needs exclusive locks, or grows into a table lock. So it waits behind a reader that is stuck for reasons outside the database. The likely cause is a scheduled billing statement job.
@@ -3483,7 +3497,7 @@ WHERE transaction_uow = 'D5499C66-E398-45CA-BF7E-DC9C194B48CF';
 
 **1. Root cause / core challenge**
 
-First, reject the false idea that "Arm64 breaks object publication" (sharing a new object with other threads). The .NET memory model (the rules for what threads see) says that storing an object where other threads can reach it is a **release**: earlier writes are seen first.
+First, reject the false idea that "Arm64 breaks object publication" (sharing a new object with other threads). The .NET memory model is the set of rules for what threads see. It says that storing an object where other threads can reach it is a **release**: earlier writes are seen first.
 
 If you build a rules object completely and then store it in one shared field, any thread that reads that field sees the constructor's writes. The specification says this needs no extra memory barriers.
 
@@ -3716,7 +3730,7 @@ catch (RequestFailedException ex) when (ex.Status is 409 or 412)
 **Disclosure.** Treat this as a personal data breach of legally confidential (privileged) material.
 
 - The SaaS company is the data processor. It tells **both** firms (the data controllers) without undue delay (GDPR Article 33(2)). Check the data processing agreements for shorter deadlines.
-- The firms decide whether to notify the regulator within 72 hours of becoming aware, and whether to tell the people affected, where the risk is high (Article 34).
+- The firms decide whether to notify the regulator within 72 hours of becoming aware. They also decide whether to tell the people affected, where the risk is high (Article 34).
 - Give facts: which documents and versions, when, and who opened them, from `GetBlob` logs and the app's audit trail. Search the whole period the logs cover, because "twice" is what you know, not what you have proved. If the first incident was never reported, report it now.
 - Keep the review blameless: the API allowed an overwrite with no condition, and the design allowed a file name without the firm.
 
@@ -3747,7 +3761,7 @@ catch (RequestFailedException ex) when (ex.Status is 409 or 412)
 
 The cause is not known yet. The challenge is to run the response without falling into three traps.
 
-- **"Both regions" points away from one region's infrastructure.** Look for something shared: a payment provider, a fraud or tax service, DNS, a certificate or secret, a feature flag, a global config store, a WAF (web firewall) rule update or a 02:00 batch job.
+- **"Both regions" points away from one region's infrastructure.** Look for something shared: a payment provider, a fraud or tax service, or DNS. Or a certificate or secret, a feature flag, a global config store, a WAF (web firewall) rule update or a 02:00 batch job.
 - **"Nothing released" is not "nothing changed".** Flags, settings, expiring passwords, managed rule updates, usage limits and outside companies all change without a release.
 - **"Status page green" proves little.** Learn describes the Azure status page as a worldwide view, best for incidents that affect many. The view for your own subscriptions is Service Health and Resource Health.
 
@@ -3772,7 +3786,7 @@ flowchart TD
 ```
 
 1. **Minutes 0–5: take command.** Declare Sev 1 (the highest severity) and name the four roles: IC, ops lead, comms lead (communications) and scribe (note taker). Open one call and one chat channel. The IC does not debug. The scribe starts the timeline at 02:10.
-2. **Minutes 5–10: one trusted number.** Use business counts that are not sampled: orders saved per minute compared with the same minute last week, plus the payment provider's own approval rate. Give one person the job of matching the dashboards later, not now. To check for delayed data, compare `ingestion_time()` with `TimeGenerated`.
+2. **Minutes 5–10: one trusted number.** Use business counts that are not sampled. Compare orders saved per minute with the same minute last week. Add the payment provider's own approval rate. Give one person the job of matching the dashboards later, not now. To check for delayed data, compare `ingestion_time()` with `TimeGenerated`.
 3. **Minutes 10–15: the pattern of the failure.** Is it 29% of all checkouts, or 100% of one payment method, one provider, one app version or one card network? A clean split points straight at the control to use (lever).
 
 ```kusto
@@ -3859,7 +3873,7 @@ Then there is a conflict of needs:
 **2. Production architectural fix**
 
 1. **Separate the roles.** The IC (incident commander) runs the recovery. A **regulatory reporting lead** from compliance owns classification and the deadlines. The comms lead owns client and public messages. A legal contact advises all three. One set of facts, the note taker's (scribe's) timeline, feeds every document. So the status page, client notices and regulator reports always match. The regulator will compare them.
-2. **Classify from data, not memory.** Build in advance a view of the **unsampled** payment approval records: failed approvals compared with the daily average as the RTS defines it, number of different clients, EU countries and how long it has lasted. Record the decision with its time and evidence. Sampled telemetry is for debugging, not for counts to regulators.
+2. **Classify from data, not memory.** Build in advance a view of the **unsampled** payment approval records. It shows failed approvals compared with the daily average as the RTS defines it. It also shows the number of different clients, EU countries and how long it has lasted. Record the decision with its time and evidence. Sampled telemetry is for debugging, not for counts to regulators.
 3. **File early, file honestly.** The initial notification states facts, estimates of impact and actions, and says "cause under investigation". DORA expects updates; it does not expect certainty. Use the official report forms (ITS templates), Implementing Regulation (EU) 2025/302, filled in advance from the set of facts.
 4. **Write two documents at the same time:**
    - **The engineering review:** blameless and factual, with timeline, contributing factors and actions with owners, and no guessing about legal fault. It is shared widely and feeds the final report.
@@ -3903,7 +3917,7 @@ The actions failed because of how they were written:
 - **"Be more careful"** asks a person to be the safety control. Every review pointed at people, so the system never changed.
 - **"Add monitoring"** only finds problems faster. A setting applied everywhere at once breaks everything before any alert fires. Monitoring does not make the damage area smaller.
 - **Neither action can be checked.** There is no owner, no "done" state and no tracking, so both are closed on paper.
-- **Nothing forced them to be a priority.** Without a working error budget policy (rules for what happens when too much goes wrong), feature work started again after each review.
+- **Nothing forced them to be a priority.** There was no working error budget policy (rules for what happens when too much goes wrong). Without one, feature work started again after each review.
 
 The Google SRE workbook says it clearly: for users, a post-mortem with no follow-up action is the same as no post-mortem.
 
@@ -4058,7 +4072,7 @@ Reckless or deliberate harm is a separate HR or security process, and nothing in
 > 🔗 **Go deeper:** ["Human error" is where the investigation starts](#sre-postmortems-chaos/h-human-error-is-where-the-investigation-starts) · [Resource locks and their traps](#az-governance-policy/h-resource-locks-and-their-traps) · [Q929. Blueprints to deployment stacks before switch-off](#sa-m19/h-q929-blueprints-to-deployment-stacks-before-switch-off)
 
 
-> **Module 20 is complete, and so is the encyclopedia: all 1,000 answers are published.** The titles are in [Index Part 1](#sa-index-1), [Part 2](#sa-index-2), [Part 3](#sa-index-3) and [Part 4](#sa-index-4); each question number there links straight to its answer.
+> **Module 20 is complete, and so is the encyclopedia: all 1,000 answers are published.** The titles are in [Index Part 1](#sa-index-1), [Part 2](#sa-index-2), [Part 3](#sa-index-3) and [Part 4](#sa-index-4). Each question number there links straight to its answer.
 
 ## Summary
 

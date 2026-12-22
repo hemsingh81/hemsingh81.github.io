@@ -118,7 +118,7 @@ These projects answer people's questions. They differ in whether they chat, answ
 
 **In one line:** a polite receptionist who remembers what you said two minutes ago, and knows when to call a manager. Where the analogy breaks: a receptionist naturally knows what they do not know. The bot only knows what your scope rules (what it may do) and refusal tests teach it.
 
-**Real-world scenario:** AirPure puts a chat window on its website. Customers ask "Does the AirPure 300 work in a 40 m² room?", "Where's my order?" and "Can I change my delivery address?" Some answers come from documents, some from the order system, and some need a person.
+**Real-world scenario:** AirPure puts a chat window on its website. Customers ask "Does the AirPure 300 work in a 40 m² room?", "Where's my order?" and "Can I change my delivery address?" Some answers come from documents and some from the order system. Some need a person.
 
 **Azure architecture:**
 
@@ -179,7 +179,7 @@ With full-transcript memory, the prompt at turn 30 is about ten times bigger. Th
 
 **In one line:** an open-book exam. The model does not answer from memory. It answers from the pages you put in front of it, and shows where the answer came from. Where the analogy breaks: a student chooses which page to open. In RAG, your search code chooses. If it opens the wrong page, the model writes a smooth answer from the wrong page.
 
-**Real-world scenario:** AirPure support agents ask: "What does the warranty say about fan noise in the first 30 days?" The assistant answers in two sentences and cites section 7.1 of the warranty policy. When the policy says nothing about a question, it says "I couldn't find that".
+**Real-world scenario:** AirPure support agents ask: "What does the warranty say about fan noise in the first 30 days?" The assistant answers in two sentences. It cites section 7.1 of the warranty policy. When the policy says nothing about a question, it says "I couldn't find that".
 
 **Azure architecture:**
 
@@ -481,7 +481,7 @@ The cascade costs a quarter as much. Then the tickets that people move show you 
 
 **Real-world scenario:** an AirPure team lead wants a Monday summary of the weekend's 1,400 tickets: main issues, new problems, angry customers. Also, every support call needs a short summary for the next agent.
 
-**Azure architecture:** text (or a call recording turned into text by Azure AI Speech) → split if long → summarise → check the summary against the source → store. For many documents: summarise each one, then summarise the summaries.
+**Azure architecture:** start with text, or a call recording turned into text by Azure AI Speech. Split it if it is long. Then summarise it, check the summary against the source, and store it. For many documents, summarise each one, then summarise the summaries.
 
 **Options to choose between:**
 
@@ -517,7 +517,7 @@ flowchart TB
 
 **Watch out:** summaries that add a "fact" that was not there (run groundedness checks). Also summaries that quietly drop the one important sentence ("customer mentions a lawyer").
 
-**Worked example:** Nandini's Monday summary covers 1,400 weekend tickets. It uses map-reduce in groups of 50: 28 group summaries, then one final summary. The answer key lists three facts that must be included: a group of AirPure 300 rattle tickets, a courier delay in one region, and one ticket that mentions a lawyer.
+**Worked example:** Nandini's Monday summary covers 1,400 weekend tickets. It uses map-reduce in groups of 50. That gives 28 group summaries, then one final summary. The answer key lists three facts that must be included. They are a group of AirPure 300 rattle tickets, a courier delay in one region, and one ticket that mentions a lawyer.
 
 | Version | Rattle cluster | Courier delay | Lawyer | Coverage |
 |---|---|---|---|---|
@@ -817,7 +817,7 @@ flowchart TB
 2. Then add agent assist.
 3. Only then build a voice bot for customers. A person must always be easy to reach.
 
-**Watch out:** consent to record, accents and background noise, delay (people hang up after a few seconds of silence), and rules for copying voices (custom neural voices need approval and consent).
+**Watch out:** check consent to record, accents and background noise. Check delay too, because people hang up after a few seconds of silence. Check the rules for copying voices (custom neural voices need approval and consent).
 
 **Worked example:** a delay budget for the night bot answering "Where's my order?" (illustrative numbers):
 
@@ -1168,7 +1168,7 @@ An LLM with the same table in a prompt gives two different forecasts on two runs
 
 **Read next:** [Ch 5 · Azure Machine Learning](#azure-beyond-text), [Choosing and customising models](#azure-models).
 
-> **Mini-challenge:** the operations manager wants three things: (a) a weekly chart of fault tickets, (b) a list of customers likely to cancel their filter subscription, and (c) labels on two million old tickets. Which type and which option do you use for each?
+> **Mini-challenge:** the operations manager wants three things. (a) A weekly chart of fault tickets. (b) A list of customers likely to cancel their filter subscription. (c) Labels on two million old tickets. Which type and which option do you use for each?
 
 <details><summary>Answer</summary>
 
@@ -1413,7 +1413,7 @@ An anti-pattern is a common way of doing something that causes problems.
 
 ## Mini-challenges
 
-1. **Classify five ideas.** Put each one into a project type: (a) "auto-fill expense claims from receipt photos", (b) "a bot that answers HR policy questions in Teams", (c) "predict which machines will fail next month", (d) "turn sales calls into CRM notes", (e) "find similar past incidents when a new one is raised". Answers: (a) 4 + 12, (b) 2 or 10, (c) 17, (d) 11 + 6 + 4, (e) 3.
+1. **Classify five ideas.** Put each one into a project type. (a) "Auto-fill expense claims from receipt photos". (b) "A bot that answers HR policy questions in Teams". (c) "Predict which machines will fail next month". (d) "Turn sales calls into CRM notes". (e) "Find similar past incidents when a new one is raised". Answers: (a) 4 + 12, (b) 2 or 10, (c) 17, (d) 11 + 6 + 4, (e) 3.
 2. **Pick the option.** For idea (b), when would you choose a declarative agent, a Copilot Studio agent, or a custom engine agent? Write one sentence for each.
 3. **Find the person.** For each of your five answers, where exactly does a person approve or check? What happens if they do not?
 4. **Cost the batch.** Your company wants five years of support emails labelled for one analysis. Which project type and which Azure option is cheapest? What one step must you do before the full run?
@@ -1457,7 +1457,7 @@ Because errors add up and can hide each other. A score for each part shows which
 
 <details><summary>Answer</summary>
 
-An answer key (the correct output for 30–50 real examples, written by the people who do the job) and a baseline (how fast and how accurate the job is today, by hand).
+An answer key is the correct output for 30–50 real examples, written by the people who do the job. A baseline is how fast and how accurate the job is today, by hand.
 
 </details>
 

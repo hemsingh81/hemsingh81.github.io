@@ -230,7 +230,7 @@ mindmap
 
 <details><summary>Answer</summary>
 
-For example: "Consolidation leaves `payments.transactions` with one producer instead of two, so the contract has one owner and the finance dashboards stop disagreeing." She manages data ownership and contracts ([Chapter 8](#ea-data-ai)). So start with fewer producers and one owner, not with incidents or lead time.
+For example: "Consolidation leaves `payments.transactions` with one producer instead of two. So the contract has one owner and the finance dashboards stop disagreeing." She manages data ownership and contracts ([Chapter 8](#ea-data-ai)). So start with fewer producers and one owner, not with incidents or lead time.
 
 </details>
 
@@ -331,8 +331,8 @@ Notice that it ends with a small, easy request: reading one page, not approving 
 
 **Edge cases and exceptions:**
 
-- **Mixed readers.** A memo to Kamini and the board needs both: BLUF in the first line for Kamini, and a short SCQA paragraph under it for readers new to the problem.
-- **Bad news.** BLUF still works: "Tranche 2 is late by six weeks; we need no new money; here's why." If you hide the bottom line in a background paragraph, it looks like you are avoiding it.
+- **Mixed readers.** A memo to Kamini and the board needs both. Put BLUF in the first line for Kamini. Put a short SCQA paragraph under it for readers new to the problem.
+- **Bad news.** BLUF still works: "Tranche 2 is late by six weeks; we need no new money; here's why." Do not hide the bottom line in a background paragraph. It looks like you are avoiding it.
 
 ### The translation table: technical risk into revenue, risk, speed and cost
 
@@ -398,7 +398,7 @@ Start with risk, his currency: "Our logs probably contain sensitive data we don'
 
 ### Quantifying: three numbers that win arguments
 
-**In plain English:** three honest numbers usually decide a technical investment: what each failure costs, what waiting costs, and what the benefits are worth after you reduce them for doubt.
+**In plain English:** three honest numbers usually decide a technical investment. These are what each failure costs, what waiting costs, and what the benefits are worth after you reduce them for doubt.
 
 You do not need a money model with 40 tabs. You need three numbers, worked out honestly, with the assumptions visible:
 
@@ -481,7 +481,7 @@ That gives a payback of about **14 months**. If Kamini also wants to count the f
 - **Too few incidents to average.** With three incidents a year, an average cost means little. Show the cost of each one instead, with a range.
 - **Cost of delay that starts later.** If instant payouts cannot launch until a partner bank is ready, delay costs nothing until then. Start the clock at the earliest real launch date.
 
-> **Mini-challenge:** A colleague adds a line to the benefits table: "Faster releases (lead time 19 to 9 days): £200K a year, 70% confidence." Why would Kamini cross it out?
+> **Mini-challenge:** A colleague adds a line to the benefits table. It says: "Faster releases (lead time 19 to 9 days): £200K a year, 70% confidence." Why would Kamini cross it out?
 
 <details><summary>Answer</summary>
 
@@ -520,7 +520,7 @@ The range tells Kamini how wide the doubt is. The confidence tells her how much 
 - **The executive wants one number.** Give the planning number first, then the range in brackets. Do not make them choose.
 - **Your confidence is low.** Say so. Suggest a gate (checkpoint) that will raise it after a small spend. Low confidence is a reason to split into stages, not to hide.
 
-The last rule, writing down what would prove you wrong, leads to the most important idea in talking to executives: **the decision ask** (the clear request for a decision).
+The last rule is to write down what would prove you wrong. It leads to the most important idea in talking to executives: **the decision ask** (the clear request for a decision).
 
 ### The decision ask: three options, always
 
@@ -564,7 +564,7 @@ quadrantChart
 Two details make the request work:
 
 - **Release the money in stages.** £500K in three tranches (£150K, £200K, £150K), each released only after measured results, turns one bet into a series of cheap choices. If wave 1 does not cut incidents, Kamini has lost £150K, not £500K. Most CFOs approve £500K with gates faster than £300K without them.
-- **Name the decision, the person who decides and the date.** "Kamini to approve tranche 1 of £150K at the budget review on day 14." A proposal with no decision date drifts into "let's discuss next quarter".
+- **Name the decision, the person who decides and the date.** For example: "Kamini to approve tranche 1 of £150K at the budget review on day 14." A proposal with no decision date drifts into "let's discuss next quarter".
 
 > **Watch out!** Do not make option B so bad that it is clearly fake. Executives notice a straw man at once, and it spoils the whole document. Option B should be a real option that you are willing to deliver. Sometimes the executive picks it, and that is fine. You have still moved forward.
 
@@ -812,7 +812,7 @@ stateDiagram-v2
 2. **Gather evidence and wait.** Agree what would change their mind, collect it, and come back on a named date. "Let's revisit when we have the quarter 3 incident data."
 3. **Accept it and commit.** Sometimes the executive knows things you do not, such as a funding round, a company purchase or a cash limit. Say so politely: "I understand. I'll keep tracking the incident cost and update you quarterly." Then really support the decision. Chapter 10 covers [disagree and commit](#ea-leading-influence/h-disagree-and-commit-done-properly) in depth.
 
-> **Watch out!** Never go around a "no" by finding a different executive who will say yes. You will win the budget and lose the CFO for the rest of your time at NexaCorp. If you think the decision is wrong, escalate (take it higher) **openly**: "Kamini, I'd like to take this to Sushant and Anirudh, and I'll share exactly what I send them."
+> **Watch out!** Never go around a "no" by finding a different executive who will say yes. You will win the budget and lose the CFO for the rest of your time at NexaCorp. If you think the decision is wrong, escalate (take it higher) **openly**. Say: "Kamini, I'd like to take this to Sushant and Anirudh, and I'll share exactly what I send them."
 
 > **Boundary check:** answering the real interest works only if you can change something. The real limit may be a hiring freeze or a funding round that you cannot see. Then no new framing will help. Recognise it, and move to "accept and commit" quickly.
 
@@ -899,7 +899,7 @@ journey
     Approves tranche 1: 5: Kamini
 ```
 
-> **War story:** In the second pitch, Kamini's first question was "why is the incident confidence 60% and not 80%?" You explained that root-cause analysis linked about 70% of incidents to sync failures between services, and you did not want to claim all of it. She said: "Good. If you'd said 90%, I'd have assumed everything else was inflated too." She trusted the rest because of the careful number.
+> **War story:** In the second pitch, Kamini's first question was "why is the incident confidence 60% and not 80%?" You explained that root-cause analysis linked about 70% of incidents to sync failures between services. You did not want to claim all of it. She said: "Good. If you'd said 90%, I'd have assumed everything else was inflated too." She trusted the rest because of the careful number.
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -1236,9 +1236,9 @@ Put the result on a chart whose title is the conclusion ("Payment failures spike
 
 > **Boundary check:** telemetry counts failures, not their business cost. The query above gives the failure trend. The pound figure still comes from the incident reviews and finance's refund data. The memo should say which number came from where.
 
-> 🔗 **Deep dive:** Covered in detail in [Services · Ch 4 · Step 6: Application Insights features you'll actually use](#services-observability/h-step-6-application-insights-features-you-ll-actually-use) and [Step 7: KQL queries for the war room](#services-observability/h-step-7-kql-queries-for-the-war-room).
+> 🔗 **Deep dive:** You can read about this in detail. See [Services · Ch 4 · Step 6: Application Insights features you'll actually use](#services-observability/h-step-6-application-insights-features-you-ll-actually-use) and [Step 7: KQL queries for the war room](#services-observability/h-step-7-kql-queries-for-the-war-room).
 
-> 🔗 **Deep dive:** To turn reliability into an agreement that product and engineering can both sign, see [Services · Ch 11 · SLIs, SLOs, SLAs and error budgets](#services-scale/h-slis-slos-slas-and-error-budgets).
+> 🔗 **Deep dive:** You can turn reliability into an agreement that product and engineering can both sign. To learn how, see [Services · Ch 11 · SLIs, SLOs, SLAs and error budgets](#services-scale/h-slis-slos-slas-and-error-budgets).
 
 ### Delivery evidence from Azure Boards, Azure DevOps and GitHub
 
@@ -1283,7 +1283,9 @@ Read how a real failure finally made a technical problem clear to leaders.
 > [!TIP]
 > Offer doing nothing as one of the options, and say honestly what it costs.
 
-> **War story: the outage that sold the refactor.** At a payments company about NexaCorp's size, an architect had asked for a year for budget to separate a settlement system, always in technical words. Then a settlement failure delayed payments to merchants for two days. The architect did not say "I told you so". Instead, within a week they wrote a one-page memo. It had the incident's cost (refunds, support contacts, a partner's service credit). It said how many similar failures the current design made likely. It gave three options with gates. It was approved in one meeting.
+> **War story: the outage that sold the refactor.** This was at a payments company about NexaCorp's size. For a year, an architect had asked for budget to separate a settlement system, always in technical words. Then a settlement failure delayed payments to merchants for two days.
+>
+> The architect did not say "I told you so". Instead, within a week they wrote a one-page memo. It had the incident's cost (refunds, support contacts, a partner's service credit). It said how many similar failures the current design made likely. It gave three options with gates. It was approved in one meeting.
 >
 > Lesson: the facts had been the same for a year. The memo arrived when people could see the cost, and it was written in the currency of the people who felt it.
 

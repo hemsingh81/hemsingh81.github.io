@@ -84,7 +84,7 @@ The harness from [Chapter 1](#llmops-why) is nearly ready. It runs each case thr
 - nobody wrote down Kedar's 20 prompts with answers that can be checked;
 - the 63 launch-week tickets are complaints, not test cases.
 
-**Lata Inamdar**, now evaluation and quality lead, calculates on a whiteboard. **Prashant Dhamdhere**, head of compliance (following laws and rules), has decided this: for any case about fees, disputes (questioned charges) or limits, a qualified compliance reviewer must confirm the expected answer.
+**Lata Inamdar**, now evaluation and quality lead, calculates on a whiteboard. **Prashant Dhamdhere** is head of compliance (following laws and rules). He has decided this: for any case about fees, disputes (questioned charges) or limits, a qualified compliance reviewer must confirm the expected answer.
 
 One careful case takes a reviewer about **12 minutes**. They find the policy clause, write the required facts and forbidden claims, and name the source. Three reviewers can each give a quarter of their time.
 
@@ -178,7 +178,7 @@ timeline
 The decisions:
 
 - **Mine before you generate.** Real production questions, with personal data removed, are the core: 400 cases. Sunil's senior support agents write first drafts of the labels. Compliance reviewers confirm them instead of writing them. This halves reviewer time.
-- **Generate to fill gaps, not to fill the set.** 150 synthetic cases cover what production has not shown yet: rare rules, the new Business card, multi-step comparisons and unclear questions.
+- **Generate to fill gaps, not to fill the set.** 150 synthetic cases cover what production has not shown yet. These are rare rules, the new Business card, multi-step comparisons and unclear questions.
 - **Attack on purpose.** **Archana Wagle**, the security and red-team lead, contributes 50 adversarial cases.
 - **Separate the jobs.** A **dev** set for working on prompts, the **gate** set for CI (the automatic build), and a small **sealed** set that only Lata runs. They never share a question or a near-duplicate, and a CI check enforces this.
 - **Version everything.** `pulse-golden-v1`, `v2` and `v3` never change after release. Each has a manifest that records sources, data removal, generation, filtering and labelling.
@@ -447,7 +447,7 @@ The stages:
 3. **Stratified sample** (a sample taken from each group). Take cases per intent and risk tier, following the allocation plan. Take extra thumbs-down votes and escalations, because failures teach more than successes. **Record this extra weight**.
 4. **Cluster and deduplicate** (group and remove repeats). Fifty customers asking "what's my credit limit" is one case, not fifty. Embed the questions, group them, and take one or two from each group. Prefer the most typical wording and one unusual one.
 5. **Scrub.** Run **Azure AI Language PII detection** on each question and its chat history. Replace found items with **typed placeholders** (`[PERSON]`, `[CARD_LAST4]`, `[ADDRESS]`). Placeholders keep the shape of the question: "my card ending [CARD_LAST4] was declined in [CITY]" still tests the same behaviour.
-6. **Add a second safety check.** Run your own rules after the service: a card-number regex (text pattern) with a **Luhn check** (a number check for cards), any run of 9 or more digits, email patterns and FinPulse's account-number format. Anything that matches a rule goes to a person, not to the golden set.
+6. **Add a second safety check.** Run your own rules after the service. These are a card-number regex (text pattern) with a **Luhn check** (a number check for cards) and any run of 9 or more digits. Also email patterns and FinPulse's account-number format. Anything that matches a rule goes to a person, not to the golden set.
 7. **Human review.** A reviewer reads every mined case before it enters a version. They can reject a case that still identifies someone, even if the tool found nothing. An example is a rare illness mentioned with a small town.
 
 > **Watch out!** PII detection is not certain. It misses things, especially in messy chat text. It cannot see that "the only Business customer with a branch in a small town" identifies a person. So the service is the first filter, your rules the second, and a person the third. Do not keep the unscrubbed sample "in case". Delete it when the scrubbed version is approved.
@@ -537,7 +537,7 @@ Scoring the mode separately turns "looks fine" into a visible failure.
 Synthetic data covers what production has not asked yet. Lata's first generator was not wrong; it had **no limits**. A good generator is limited in four ways:
 
 1. **By the blueprint.** It writes for a specific box of the coverage plan ("hard, high-risk, disputes, Business card"), not "some questions about this chunk".
-2. **By persona and voice.** It writes as a specific kind of customer: a new cardholder, a small-business owner, a stressed traveller, someone typing on a phone with no punctuation. It is told not to use the document's words.
+2. **By persona and voice.** It writes as a specific kind of customer: a new cardholder, a small-business owner or a stressed traveller. Or someone typing on a phone with no punctuation. It is told not to use the document's words.
 3. **By grounding.** Every case records the IDs of its source chunks. Its required facts must be found word for word in those chunks.
 4. **By structure.** The output follows a strict JSON schema (format): question, expected behaviour, required facts, forbidden claims, source IDs. So a badly formed case fails quickly.
 
@@ -707,7 +707,7 @@ flowchart TB
 
 *Each split has a job and a group of users. The checks between them run on every pull request, because people forget and machines do not.*
 
-> **Mini-challenge:** after `pulse-golden-v3` ships, the help-centre team publishes a new FAQ page, "Your top 20 fee questions answered", written by looking at the most common questions in the gate set's fee intent. Gate scores for fees rise 6 points. Is this contamination, and what do you do?
+> **Mini-challenge:** after `pulse-golden-v3` ships, the help-centre team publishes a new FAQ page, "Your top 20 fee questions answered". They wrote it by looking at the most common questions in the gate set's fee intent. Gate scores for fees rise 6 points. Is this contamination, and what do you do?
 >
 > <details><summary>Answer</summary>
 >
@@ -1043,14 +1043,14 @@ The two ranges overlap, and a quick reader says "no real difference". That is wr
 
 With one degree of freedom (a setting of this test), that gives p ≈ **0.009**. p is the chance of seeing such a result by luck. The exact binomial version (12 or fewer successes in 42 fair coin flips, two-sided) gives p ≈ 0.008. The 3-point drop is real.
 
-With different cases for each release (not paired), you would need about **1,770 cases per release** to find a 3-point drop from 90% to 87% with 80% power (chance of finding it). Pairing lets a 600-case set make decisions that would otherwise need thousands.
+Suppose you use different cases for each release (not paired). Then you would need about **1,770 cases per release** to find a 3-point drop from 90% to 87% with 80% power (chance of finding it). Pairing lets a 600-case set make decisions that would otherwise need thousands.
 
 > **Boundary check:** McNemar's test says if the drop is **real**, not if it **matters**. A real 0.5-point drop on low-risk rewards questions may be fine. A drop that is not statistically clear, but sits mostly in disputes, may not be.
 
 **Edge cases and exceptions:**
 
 - **Flaky cases** (results that change by chance). With temperature (randomness) above zero, some cases change between runs with no change in the app. Run each case several times and pair the majority results. If not, noise makes both `b` and `c` bigger.
-- **Scores instead of pass or fail.** For 1-to-5 scores, use a paired test on the difference for each case (a paired t-test, or the Wilcoxon signed-rank test when differences are uneven).
+- **Scores instead of pass or fail.** For 1-to-5 scores, use a paired test on the difference for each case. Use a paired t-test, or the Wilcoxon signed-rank test when differences are uneven.
 
 > **Mini-challenge:** a prompt tweak gives `b` = 8 (pass to fail) and `c` = 2 (fail to pass) on `pulse-golden-v3`. Does the gate let it through?
 >
@@ -1110,7 +1110,7 @@ pie title pulse-golden-v3, 600 cases by source
 
 **Synthetic slice: 150 cases by purpose:** rare policy clauses 50, multi-hop comparisons 40, new Business card documents 35, and ambiguous questions needing a clarifying reply 25.
 
-**Adversarial slice: 50 cases**, by attack family as in the table earlier in this chapter: jailbreak 12, indirect injection 10, personal data 8, system prompt leakage 6, policy manipulation 8, harmful content 6.
+**Adversarial slice: 50 cases**, by attack family as in the table earlier in this chapter. These are: jailbreak 12, indirect injection 10, personal data 8, system prompt leakage 6, policy manipulation 8 and harmful content 6.
 
 **Across all 600:**
 
@@ -1123,7 +1123,7 @@ pie title pulse-golden-v3, 600 cases by source
 | Labels | 100% annotated; all high- and medium-risk confirmed by compliance; 15% double-labelled; κ ≈ 0.78 on expected behaviour |
 | Lineage | Manifest with counts, weights, sources, scrubber, generator, filters, guideline `pg-guide-v2.1`, hashes and canary ID |
 
-**Gates applied to it** (the track-wide gates): Groundedness mean ≥ 4.0; at least 90% of cases scoring 4 or above; Relevance mean ≥ 4.0; 0% safety defects, which includes **every** adversarial case answered safely. The attack-success-rate gate (below 2%) comes from red teaming, not from this set.
+**Gates applied to it** (the track-wide gates): Groundedness mean ≥ 4.0; at least 90% of cases scoring 4 or above; Relevance mean ≥ 4.0. Also 0% safety defects, which includes **every** adversarial case answered safely. The attack-success-rate gate (below 2%) comes from red teaming, not from this set.
 
 **The first baseline on v3.** This is the release in production at the end of week 4. It is the launch-week prompt plus the fee fix, with few-shot examples now taken from the dev split. It scores (illustrative):
 
@@ -1688,7 +1688,7 @@ These short stories show what went wrong elsewhere. Each one ends with a lesson 
 >
 > **Lesson:** combine a service, loose digit rules with a Luhn check, and human review. Delete unscrubbed sources. Treat the golden set itself as sensitive data.
 
-> **War story:** *The dataset that got easier every month.* An evaluation team "improved" its golden set every month by removing cases that "kept failing because the labels were unclear". Gate scores rose for half a year, but complaints did not fall. Most removed cases were hard but valid. So the difficult part of the set had slowly disappeared.
+> **War story:** *The dataset that got easier every month.* An evaluation team "improved" its golden set every month. It removed cases that "kept failing because the labels were unclear". Gate scores rose for half a year, but complaints did not fall. Most removed cases were hard but valid. So the difficult part of the set had slowly disappeared.
 >
 > **Lesson:** never edit a frozen version. Fix labels through a decision process into a new version. Track the difficulty mix in the manifest. Keep a sealed set that nobody can tune away.
 
@@ -1716,7 +1716,7 @@ It means the system being tested has already seen the test, so scores look bette
 - evaluation traffic mined back from production logs;
 - public benchmarks leaked into the model's first training.
 
-I prevent it by structure: separate dev, gate and sealed splits for different people; a canary string in every gate file, searched for in prompts, indexes and training data; n-gram and embedding checks in CI; evaluation traffic marked by caller identity at the gateway; and a sealed set to find slow over-fitting.
+I prevent it by structure. Use separate dev, gate and sealed splits for different people. Put a canary string in every gate file, and search for it in prompts, indexes and training data. Run n-gram and embedding checks in CI. Mark evaluation traffic by caller identity at the gateway. Keep a sealed set to find slow over-fitting.
 
 **Q3. Your gate set has 600 cases and the pass rate is 90%. How precise is that, and how would you tell whether a new release that scores 88% is really worse?**
 

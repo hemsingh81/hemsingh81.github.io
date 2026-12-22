@@ -27,12 +27,12 @@ You describe each tool with a name, a description and a **JSON Schema** (a forma
 Five ideas carry this chapter:
 
 1. **The loop is yours.** You choose `tool_choice` and whether calls run in parallel (at the same time). You check every argument, and you return a result for **every** call ID, including failures.
-2. **Every loop needs guards** (limits). A maximum number of iterations (rounds), a token and money budget, detection of repeated identical calls, and tools that are **idempotent** (safe to repeat), so a retry cannot do something twice.
+2. **Every loop needs guards** (limits). Set a maximum number of iterations (rounds), and a token and money budget. Detect repeated identical calls. Make tools **idempotent** (safe to repeat), so a retry cannot do something twice.
 3. **Use the Responses API for tools.** As of December 2026, `gpt-6-astra`, `gpt-6.1-sol` and `gpt-6.2-*` reject function tools on Chat Completions completely. GPT-5.6 models accept them there only with `reasoning_effort: none`. Microsoft recommends Responses for tool calling.
 4. **MCP gives a standard connection.** One tool server serves many agents. The current spec, **2026-07-28**, is **stateless** (the server keeps no session). There is no `initialize` handshake, and `server/discover` is required. Remote servers use **OAuth 2.1** with **RFC 9728** metadata and reject tokens that were not made for them.
-5. **Text-to-SQL needs layers that the model cannot talk its way past:** a read-only identity (login), views only, a list of allowed tables, a real SQL **parser** (never a regex text pattern), row limits, time limits, and human approval for writes.
+5. **Text-to-SQL needs layers that the model cannot talk its way past.** Use a read-only identity (login), views only and a list of allowed tables. Use a real SQL **parser** (never a regex text pattern). Set row limits and time limits. Require human approval for writes.
 
-And one design rule above all: **if you can draw the steps on a whiteboard, write a workflow, not an agent.** A free agent is worth it only when the path really cannot be known in advance.
+And one design rule above all: **if you can draw the steps on a whiteboard, write a workflow, not an agent.** A free agent is worth it only when you really cannot know the path in advance.
 
 > 🔗 **Deep dive:** the beginner tour of tools, levels of autonomy and the Microsoft agent family is in the Azure AI Playbook's [Smart agents and workflows](#azure-agents). The round trip at API level is in [The tool-calling round trip](#azure-api-calls/h-part-7-the-tool-calling-round-trip). The threat model for agents, including MCP supply chain and the lethal trifecta, is in the Agentic SDLC track's [Agent security and the threat model](#agentic-security). This chapter goes deeper: the exact loop, its guards, MCP on Azure and safe Text-to-SQL.
 
@@ -212,7 +212,7 @@ This picture explains most tool-calling bugs in three points:
 
 ### Anatomy of a tool definition
 
-On the Responses API, a function tool is a flat object with a `type`, a `name`, a `description`, a JSON Schema in `parameters`, and an optional `strict` flag (an on/off setting). Chat Completions puts the same fields inside a `function` key. That is why copied samples sometimes break when you move between the two APIs.
+On the Responses API, a function tool is a flat object. It has a `type`, a `name`, a `description`, a JSON Schema in `parameters`, and an optional `strict` flag (an on/off setting). Chat Completions puts the same fields inside a `function` key. That is why copied samples sometimes break when you move between the two APIs.
 
 ```json
 {
@@ -270,7 +270,7 @@ With more than a couple of dozen tools, the model chooses less accurately. So sh
 
 Where this picture is wrong: a person reads the small print once. The model reads your description again on every request, and you pay for it in input tokens every time.
 
-**An example: a better description beat a better model.** In testing (example data), Nilesh's first `get_contract_clause` description was "Gets a clause from a contract." Asked "which of my supplier contracts have no liability cap?", the model called it once per contract, dozens of times.
+**An example: a better description beat a better model.** This is example data. In testing, Nilesh's first `get_contract_clause` description was "Gets a clause from a contract." Then someone asked "which of my supplier contracts have no liability cap?" The model called it once per contract, dozens of times.
 
 He added one sentence: "Do not use for portfolio-wide questions; use query_portfolio instead". Then the same question became a single `query_portfolio` call. Same model, same code: a clearer menu.
 
@@ -371,7 +371,7 @@ The model remembers only what is in its context (the text it can see). That is w
 
 Keep the **tools list** stable. Change `tool_choice` instead of adding and removing tools during a conversation, which would change the cached start of the prompt. If you only need structured output and no action, use structured outputs (`text.format` with a JSON schema), not a forced tool.
 
-**In plain English:** `tool_choice` tells the model, for this one request, whether it may call a tool, must call one, must not call any, or must call one particular tool.
+**In plain English:** `tool_choice` speaks to the model for this one request. It says whether the model may call a tool, must call one, must not call any, or must call one particular tool.
 
 **An everyday picture:** a cricket captain talking to the bowler. "Bowl what you think is best" is `auto`. "That's the end of the over, walk back" is `none`. "You must bowl, don't just stand there" is `required`. "Bowl a yorker (a certain type of ball), now" is forcing a named function.
 
@@ -430,13 +430,13 @@ Rules that keep parallel calls safe:
 2. **Limit how many run at once.** Three parallel calls are fine. Thirty parallel calls to the same system will overload it yourself. Use a semaphore (a counter that limits access) for each system.
 3. **Set a time limit on each call**, not only on the whole turn, so one slow system does not block the others.
 4. **Answer every call ID.** A failed call returns an error object. A call you refuse to run (policy, tenant, waiting for approval) returns a refusal object. Never drop one silently.
-5. **Take care with strict mode.** Azure's structured-outputs page says structured outputs are not supported with parallel function calls, and tells you to set `parallel_tool_calls: false` when you need them. Check the current docs for your model. If strict schemas matter more than speed for a set of tools, turn parallel calls off for that request.
+5. **Take care with strict mode.** Azure's structured-outputs page says structured outputs are not supported with parallel function calls. It tells you to set `parallel_tool_calls: false` when you need them. Check the current docs for your model. For some tools, strict schemas may matter more than speed. Then turn parallel calls off for that request.
 
 > **Mini-challenge:** the model returns three parallel calls: `get_contract_clause` for C-1, `create_followup_ticket` for C-1, and `get_contract_clause` for C-2, which belongs to another tenant. In what order do you run them, and what goes back for each call ID?
 >
 > <details><summary>Answer</summary>
 >
-> Check first, then run the two reads together. The C-2 call fails the tenant check, so it is not run and gets a `FORBIDDEN` error output. Run `create_followup_ticket` alone after the reads, with an idempotency key (a safe-to-repeat key), because it changes something. Three outputs go back in one request, one per call ID: a result for C-1's clause, a `FORBIDDEN` error for C-2, and the ticket result (or an "approval pending" object if writes need approval).
+> Check first, then run the two reads together. The C-2 call fails the tenant check. So it is not run and gets a `FORBIDDEN` error output. Run `create_followup_ticket` alone after the reads, because it changes something. Give it an idempotency key (a safe-to-repeat key). Three outputs go back in one request, one per call ID. They are a result for C-1's clause, a `FORBIDDEN` error for C-2, and the ticket result. (The ticket result is an "approval pending" object if writes need approval.)
 >
 > </details>
 
@@ -548,7 +548,7 @@ Both APIs support function tools in general, and both run on the v1 endpoint (`/
 
 (The table reflects Microsoft Learn's reasoning-model page as of December 2026; the list of models changes monthly, so check the current docs.)
 
-The practical rule for DocuMind: **every agent and tool loop uses the Responses API.** Chat Completions stays only where you choose to call another company's model through the same v1 endpoint and need its simple shared shape.
+The practical rule for DocuMind: **every agent and tool loop uses the Responses API.** Keep Chat Completions for one case only. That is when you choose to call another company's model through the same v1 endpoint and need its simple shared shape.
 
 The Assistants API, which some older samples still use for tools, is retired. Its replacement is the Responses API plus Foundry Agent Service.
 
@@ -609,7 +609,7 @@ API Management's `llm-token-limit` policy limits tokens per minute and per quota
 
 **In plain English:** a guard is a limit that your code forces on every agent turn, however sure the model sounds. When one fires, the turn ends politely with what it has.
 
-**An everyday picture:** a taxi with a meter, an agreed maximum price and a limit on driving hours, plus a controller who notices when the same taxi goes round the same roundabout three times. Where this picture is wrong: a lost taxi driver knows they are lost.
+**An everyday picture:** think of a taxi with a meter, an agreed maximum price and a limit on driving hours. A controller also notices when the same taxi goes round the same roundabout three times. Where this picture is wrong: a lost taxi driver knows they are lost.
 
 A looping model usually does not. That is why the controller (repeat detection) matters more than the meter.
 
@@ -643,12 +643,12 @@ Guards alone cut the input tokens about 13 times. Fixing the error as well cuts 
 
 A tool is **idempotent** if calling it twice with the same input has the same effect as calling it once. Reads are naturally idempotent. Writes usually are not: "create a ticket" twice makes two tickets.
 
-In an agent, writes get repeated for many reasons: your retry rules, the model calling the tool again after a timeout, a user pressing "regenerate", or a workflow restarting after a crash.
+In an agent, writes get repeated for many reasons. Your retry rules can repeat them. The model may call the tool again after a timeout. A user may press "regenerate". A workflow may restart after a crash.
 
 The fix is an **idempotency key**: an ID that is always the same for "this intended action", stored with the result of the first run.
 
 - Build the key from things that identify what the user wants: conversation ID, turn number, tool name and a hash (short fingerprint) of the checked arguments. Do not use only the model's `call_id`, because a regenerated turn gets new call IDs for the same wish.
-- Before you run the tool, try to claim the key in one safe step (for example `SET key value NX EX 86400` in Azure Managed Redis, or a unique rule in the database). If the claim fails, return the stored result of the first run. Do not act again.
+- Before you run the tool, try to claim the key in one safe step. For example, use `SET key value NX EX 86400` in Azure Managed Redis, or a unique rule in the database. If the claim fails, return the stored result of the first run. Do not act again.
 - Pass the key to the other system if it supports idempotency headers. Then you are protected even if your cache is lost.
 
 The Playbook covers the same trap for payments in [Idempotency: the double-charge trap](#azure-api-calls/h-idempotency-the-double-charge-trap). For agents it matters even more, because the thing that decides to retry does not always behave the same way.
@@ -696,7 +696,7 @@ An MCP server can offer three kinds of thing:
 
 DocuMind's four separate adapters become four MCP servers: tickets, CRM, contract metadata and an operations server for Azure. Every agent, now and later, uses the same four.
 
-**In plain English:** MCP is a standard way for a system to say "here are my tools, here is how to call them, and here is who may", so any agent can use them without special glue code.
+**In plain English:** MCP is a standard way for a system to say "here are my tools, here is how to call them, and here is who may". So any agent can use them without special glue code.
 
 Where the USB picture is wrong: plugging in a USB stick cannot persuade your laptop to email your files to a stranger. But the model reads an MCP server's tool descriptions and results as text, so a bad server can steer the agent.
 
@@ -771,7 +771,7 @@ sequenceDiagram
   Note over I1,I3: no session id and no shared session store, so any replica answers
 ```
 
-> **Where this stops:** a stateless protocol does not make your tools stateless. If a tool builds a draft over several calls, that state needs a shared store (Redis, a database), found by a key that the client sends on each request.
+> **Where this stops:** a stateless protocol does not make your tools stateless. A tool may build a draft over several calls. Then that state needs a shared store (Redis, a database). The client sends a key on each request to find it.
 
 #### Transports
 
@@ -786,7 +786,7 @@ The old **HTTP+SSE** transport (separate `/sse` and `/messages` addresses) has b
 
 **An everyday picture:** stdio is the intercom inside your own house: only people already inside can use it. Streamable HTTP is a phone line: anyone with the number can call, so you need to know who is calling.
 
-Where this picture is wrong: the intercom feels safe, but a stdio server runs with **your** user rights on your computer, and anything that can start it gets those rights too.
+Where this picture is wrong: the intercom feels safe. But a stdio server runs with **your** user rights on your computer. Anything that can start it gets those rights too.
 
 #### Authorisation: OAuth 2.1, done properly
 
@@ -843,7 +843,7 @@ They do not borrow a guest's card. Where this picture is wrong: key cards are ph
 
 **Edge cases and exceptions:**
 
-- **The audience text does not match.** Entra access tokens can carry the API's client ID or its application ID URI as the audience, depending on the token version that the app registration issues. If the server expects one form and gets the other, every call fails with 401. Check your registration's token version and accept exactly the forms you issue (check the current docs).
+- **The audience text does not match.** Entra access tokens can carry the API's client ID or its application ID URI as the audience. This depends on the token version that the app registration issues. If the server expects one form and gets the other, every call fails with 401. Check your registration's token version. Accept exactly the forms you issue (check the current docs).
 - **Three names for one server.** The client asks for a token for the APIM address, but the container expects its internal address. The resource metadata, the `resource` parameter and the expected audience must all name the same thing.
 
 #### Governance and the ecosystem
@@ -890,7 +890,7 @@ flowchart LR
 
 Microsoft Learn says clearly that the **local** server is "intended strictly for developer use". DocuMind uses it in two places only: developers' code editors, and a self-hosted copy for the internal operations assistant. That copy runs under a managed identity (an Azure login for a service) with **Reader** on the production subscriptions and nothing more.
 
-**API Management.** APIM can offer a managed REST API as an MCP server (each operation becomes a tool), or put an existing MCP server behind a gateway as a pass-through. Either way, you get APIM's rules (policies) in front: token checks (JWT validation), rate limits, IP restrictions, logging and the AI gateway policies.
+**API Management.** APIM can offer a managed REST API as an MCP server (each operation becomes a tool). Or it can put an existing MCP server behind a gateway as a pass-through. Either way, you get APIM's rules (policies) in front. These are token checks (JWT validation), rate limits, IP restrictions, logging and the AI gateway policies.
 
 Three facts to remember, from Learn as of December 2026:
 
@@ -922,7 +922,7 @@ The Agentic SDLC track has an example APIM policy for remote MCP servers in [API
 
 ### Safe Text-to-SQL: six layers the model can't argue with
 
-Text-to-SQL is the most useful and the most dangerous tool DocuMind has. A customer can ask "which supplier contracts over £1M renew in Q1 and have no liability cap?" and get a real answer from structured data, which vector search can never do.
+Text-to-SQL is the most useful and the most dangerous tool DocuMind has. A customer can ask "which supplier contracts over £1M renew in Q1 and have no liability cap?" They get a real answer from structured data. Vector search can never do this.
 
 It is also code of any kind, made from untrusted input and run against your database.
 
@@ -949,22 +949,24 @@ flowchart TB
 
 The six layers, from the outside in:
 
-1. **A read-only identity.** The SQL tool connects as its own managed identity, linked to a database user that has `SELECT` on one schema (a group of tables and views) and nothing else. Not `db_datareader` on the whole database, and not the loading job's login. If the identity cannot write, no statement can write, however well it is hidden. Where the tier supports it (Business Critical, Premium or Hyperscale), also connect with `ApplicationIntent=ReadOnly`. Then queries run on a readable copy and cannot slow the main database. The Security track's [managed identity chapter](#sec-managed-identity) covers database users for identities.
-2. **Views only.** The identity can read a `reporting` schema of views (saved queries), never the base tables. Views do the joins that the model would otherwise get wrong, hide columns it must never see (personal data, internal notes), rename unclear columns into plain English, and stay the same while base tables change.
+1. **A read-only identity.** The SQL tool connects as its own managed identity. That identity is linked to a database user. The user has `SELECT` on one schema (a group of tables and views) and nothing else. Do not give it `db_datareader` on the whole database, or the loading job's login. If the identity cannot write, no statement can write, however well it is hidden.
+
+Where the tier supports it (Business Critical, Premium or Hyperscale), also connect with `ApplicationIntent=ReadOnly`. Then queries run on a readable copy and cannot slow the main database. The Security track's [managed identity chapter](#sec-managed-identity) covers database users for identities.
+2. **Views only.** The identity can read a `reporting` schema of views (saved queries), never the base tables. Views do the joins that the model would otherwise get wrong. They hide columns it must never see (personal data, internal notes). They rename unclear columns into plain English. They stay the same while base tables change.
 3. **A list of allowed objects.** The model is shown only the allowed views and their columns (with descriptions and two or three sample values each). The checker rejects any reference to anything not on the list, including system views such as `sys.objects` and `INFORMATION_SCHEMA`.
-4. **Check with a real parser.** Use a SQL parser for your SQL type: `sqlglot` in Python, or Microsoft's `TransactSql.ScriptDom` in .NET, which SQL Server's own tools use. Read the query structure and require exactly **one** statement, of type `SELECT`, with no `INTO`, no CTEs that change data, no `EXEC`, no `OPENROWSET` or `OPENQUERY`, no `WAITFOR`, and nothing outside the allowed list. Text patterns and first-word checks fail on comments, CTEs, batches and string tricks. A parser does not.
+4. **Check with a real parser.** Use a SQL parser for your SQL type. Use `sqlglot` in Python, or Microsoft's `TransactSql.ScriptDom` in .NET, which SQL Server's own tools use. Read the query structure and require exactly **one** statement, of type `SELECT`. Allow no `INTO`, no CTEs that change data and no `EXEC`. Allow no `OPENROWSET` or `OPENQUERY`, no `WAITFOR`, and nothing outside the allowed list. Text patterns and first-word checks fail on comments, CTEs, batches and string tricks. A parser does not.
 5. **Row limits and time limits.** Rewrite the checked query to force a `TOP` (500 rows for DocuMind), and set a command time limit (15 seconds) on the connection. Add the tenant condition in code, not in the prompt. Better still, use row-level security (the database hides other tenants' rows) on the views, using the tenant in `SESSION_CONTEXT`. Then even a perfect query sees only one tenant's rows.
 6. **Human approval for writes.** "Tidy up duplicate reminders" is a real request. It is just not a Text-to-SQL request. The Playbook lists the must-have rules in [Safe actions](#azure-agents/h-part-11-safe-actions-the-non-negotiables), and the Agentic SDLC track shows [where the human-in-the-loop boundaries sit](#agentic-security/h-where-the-human-in-the-loop-boundaries-sit). Writes go through a separate, narrow tool (`propose_reminder_cleanup`). It makes a preview, shows the user exactly which rows change, and runs a reviewed stored procedure under a different identity only after a person clicks approve.
 
-> **Aha!** Each layer alone has holes. Together they protect in depth: the parser catches what the prompt missed, the allowed list catches what the parser let through, the permissions catch what the list missed, and the time limit catches the query that is legal but very expensive. The month-8 incident would have had to beat all six.
+> **Aha!** Each layer alone has holes. Together they protect in depth. The parser catches what the prompt missed. The allowed list catches what the parser let through. The permissions catch what the list missed. The time limit catches the query that is legal but very expensive. The month-8 incident would have had to beat all six.
 
-> **Try this yourself:** run your current Text-to-SQL checker on these five inputs: a CTE ending in `DELETE`; `SELECT 1; DROP TABLE x`; `SELECT * INTO #t FROM v`; a `SELECT` with a `WAITFOR DELAY '00:00:30'`; and `/* SELECT */ UPDATE v SET x = 1`. If any pass, your checker looks at text and is not a parser.
+> **Try this yourself:** run your current Text-to-SQL checker on these five inputs. They are: a CTE ending in `DELETE`; `SELECT 1; DROP TABLE x`; `SELECT * INTO #t FROM v`; a `SELECT` with a `WAITFOR DELAY '00:00:30'`; and `/* SELECT */ UPDATE v SET x = 1`. If any pass, your checker looks at text and is not a parser.
 
-**In plain English:** let the model write the query, but run it where it cannot do damage: read-only, approved views only, this tenant's rows only, small results, short time.
+**In plain English:** let the model write the query, but run it where it cannot do damage. That means read-only, approved views only, this tenant's rows only, small results and short time.
 
 Where the bank safe picture is wrong: a safe stops theft, but not a cashier who reads out every balance to anyone who asks. A read-only identity stops writes, not sharing too much. Row-level security and the view list do that part.
 
-**An example: Monday's CTE, run again.** The same `WITH dupes AS (...) DELETE FROM dupes WHERE rn > 1` meets the six layers, in the order the code checks them:
+**An example: Monday's CTE, run again.** Take the same `WITH dupes AS (...) DELETE FROM dupes WHERE rn > 1`. It meets the six layers, in the order the code checks them:
 
 | Layer | What it sees | Verdict |
 |---|---|---|
@@ -983,7 +985,7 @@ The statement never reached the database. The honest request behind it was still
 - **"Views only" works because of ownership chaining.** Views owned by `dbo` can read `dbo` tables without the identity having rights there. If the owners are different, the chain breaks and queries fail on permissions.
 - **Row-level security goes on base tables.** The policy in the code below covers `dbo.contracts`. Every table behind every allowed view needs a rule, or one view shows every tenant's rows.
 
-> **Mini-challenge:** which layer stops each of these? (a) `SELECT name FROM sys.objects`; (b) `SELECT * FROM reporting.contract_renewals WHERE tenant_id = 113`, sent in a session for tenant 112; (c) a legal `SELECT` that cross-joins two allowed views of 2 million rows each.
+> **Mini-challenge:** which layer stops each of these? (a) `SELECT name FROM sys.objects`. (b) `SELECT * FROM reporting.contract_renewals WHERE tenant_id = 113`, sent in a session for tenant 112. (c) A legal `SELECT` that cross-joins two allowed views of 2 million rows each.
 >
 > <details><summary>Answer</summary>
 >
@@ -1000,7 +1002,7 @@ Letting a model find that order again on every request adds cost, delay and new 
 Microsoft Agent Framework (1.0 GA on 2026-04-03, the replacement for Semantic Kernel and AutoGen) gives you both shapes:
 
 - **Agents**: a model, instructions and tools in a loop. The model chooses the next step.
-- **Workflows**: a graph of **executors** (functions or agents) joined by typed **edges** (arrows), with conditional routing, running branches in parallel and joining them, checkpoints (saved state) and requests for human input. You choose the steps. Models do work *inside* steps.
+- **Workflows**: a graph of **executors** (functions or agents) joined by typed **edges** (arrows). It has conditional routing and can run branches in parallel and join them. It has checkpoints (saved state) and requests for human input. You choose the steps. Models do work *inside* steps.
 
 The Playbook introduces workflows in [Workflows: when you want the steps fixed](#azure-agents/h-workflows-when-you-want-the-steps-fixed). LangGraph 1.x offers the same idea as a state graph if your team uses the Python LangChain tools.
 
@@ -1030,7 +1032,7 @@ If no (open research, investigating an incident across unknown systems), use an 
 Workflows give three production benefits that free agents find hard to match:
 
 1. **Predictable cost and time.** You know the number of model calls on each path, so you can budget and set SLOs (service targets).
-2. **Save and continue.** A workflow can save its state after each step and continue after a crash, or after an approval that takes a day, without running earlier steps again (and without repeating changes, if the steps are idempotent).
+2. **Save and continue.** A workflow can save its state after each step. It can then continue after a crash, or after an approval that takes a day. It does not run earlier steps again. It also does not repeat changes, if the steps are idempotent.
 3. **Testing.** You can unit-test each step and every branch. Testing a free agent means sampling its behaviour, which the [LLMOps and AI Evaluation track](#llmops-story) covers.
 
 > **Interview tip:** if asked to "design an agent" for a business process, first ask which steps are fixed. Saying "most of this is a workflow, and here's the one step where a model chooses" shows real production experience. It is much stronger than a diagram of a planner agent with twelve tools.
@@ -1060,7 +1062,7 @@ A taxi goes anywhere, but you pay by distance and trust the driver. Where this p
 >
 > <details><summary>Answer</summary>
 >
-> (1) A fully automatic workflow: the steps are fixed, the data comes from a query, and a model at most writes the short cover note. (2) An agent: the path is unknown. Keep it read-only and with a budget. (3) A workflow with a human checkpoint: the steps are known, but a wrong action is expensive and hard to undo, so nothing is sent until a person approves the exact notice.
+> (1) A fully automatic workflow. The steps are fixed and the data comes from a query. A model at most writes the short cover note. (2) An agent, because the path is unknown. Keep it read-only and with a budget. (3) A workflow with a human checkpoint. The steps are known, but a wrong action is expensive and hard to undo. So nothing is sent until a person approves the exact notice.
 >
 > </details>
 
@@ -1102,7 +1104,7 @@ This section says when a tool or an agent is the right choice, and when a fixed 
 - **Tool calling** when the answer depends on live or structured data that the index cannot hold: ticket status, account rights, contract data, prices, today's date. Search answers "what does the document say?". Tools answer "what is true right now?".
 - **Tool calling for actions** (create a ticket, set a reminder) when the action is narrow, can be undone or is approved, and is idempotent.
 - **Parallel calls** for independent reads where speed matters: comparing several contracts, getting several records.
-- **MCP** when more than one agent or team needs the same system, when you want a catalogue of approved tools, or when you need to use other companies' tools without writing adapters.
+- Use **MCP** when more than one agent or team needs the same system. Also use it when you want a catalogue of approved tools, or need other companies' tools without writing adapters.
 - **Text-to-SQL** for analysis questions over well-designed, read-only data, with a chosen set of views and a subject small enough to describe in the prompt.
 - **Workflows** whenever the steps are known in advance, which is most business processes.
 - **Free agents** for truly open work, limited by budgets and approval gates.
@@ -1134,11 +1136,11 @@ This section says when a tool or an agent is the right choice, and when a fixed 
 > - If several agents need the same system, offer it once as an MCP server behind API Management with OAuth 2.1.
 > - Use a free agent only when the path is truly unknown. Limit it by rounds, tokens, cost and time, and require human approval for every write.
 
-> **Mini-challenge:** Sushma wants two features in "Ask your portfolio": customers asking "which of my contracts auto-renew next quarter with no liability cap?", and customers saying "mark these five contracts as reviewed". Which tool shape fits each?
+> **Mini-challenge:** Sushma wants two features in "Ask your portfolio". Customers ask "which of my contracts auto-renew next quarter with no liability cap?" Customers also say "mark these five contracts as reviewed". Which tool shape fits each?
 >
 > <details><summary>Answer</summary>
 >
-> The first is a read-only analysis over well-designed data: Text-to-SQL with all six layers, or a fixed report if the same question comes a thousand times a day. The second is a write, so it never goes through Text-to-SQL. Give it a narrow tool, `mark_contracts_reviewed`, with typed contract IDs, tenant ownership checks and an idempotency key. It is small and easy to undo, so a confirm button in the screen may be enough instead of a full approval process.
+> The first is a read-only analysis over well-designed data. Use Text-to-SQL with all six layers, or a fixed report if the same question comes a thousand times a day. The second is a write, so it never goes through Text-to-SQL. Give it a narrow tool, `mark_contracts_reviewed`. Use typed contract IDs, tenant ownership checks and an idempotency key. It is small and easy to undo. So a confirm button in the screen may be enough, instead of a full approval process.
 >
 > </details>
 
@@ -1198,7 +1200,9 @@ These tables compare the ways to run tools and workflows.
 
 The code shows the loop, its guards, an MCP server and a safe SQL path.
 
-The code below is DocuMind's rebuilt tool layer. It uses the OpenAI v1 client against Azure OpenAI with Entra tokens from a managed identity (`ManagedIdentityCredential` in production, `DefaultAzureCredential` only on a developer's computer). Model deployment names are placeholders: `<reasoning-deployment>` is a GPT-6.x or GPT-5.6 family deployment. SDKs change fast. Where a method or property name is marked **shape only — check the current docs**, treat it as the shape of the call, not code that is sure to run.
+The code below is DocuMind's rebuilt tool layer. It uses the OpenAI v1 client against Azure OpenAI. It gets Entra tokens from a managed identity (`ManagedIdentityCredential` in production, `DefaultAzureCredential` only on a developer's computer). Model deployment names are placeholders: `<reasoning-deployment>` is a GPT-6.x or GPT-5.6 family deployment.
+
+SDKs change fast. Some method or property names are marked **shape only — check the current docs**. Treat these as the shape of the call, not code that is sure to run.
 
 ### 1. The client, with no keys
 
@@ -1251,7 +1255,7 @@ var responses = new OpenAIResponseClient(
 
 ### 2. The guarded tool loop
 
-This is the shared loop code that every DocuMind agent uses. It forces the guards from the state diagram: maximum rounds, a token budget, repeat detection, a time limit, a check of every call, and one output per call ID.
+This is the shared loop code that every DocuMind agent uses. It forces the guards from the state diagram. These are maximum rounds, a token budget, repeat detection and a time limit. It also checks every call and gives one output per call ID.
 
 **Python**
 
@@ -1549,7 +1553,7 @@ async def create_followup_ticket(args: dict, ctx: TurnContext, redis: Redis, tic
 
 ### 4. Safe Text-to-SQL
 
-**The database side (T-SQL, Azure SQL Database).** It has a database user for the SQL tool's own managed identity, a `reporting` schema of views, `SELECT` on that schema only, and row-level security using the tenant in `SESSION_CONTEXT`.
+**The database side (T-SQL, Azure SQL Database).** It has a database user for the SQL tool's own managed identity. It has a `reporting` schema of views, with `SELECT` on that schema only. It also has row-level security using the tenant in `SESSION_CONTEXT`.
 
 ```sql
 -- Run as an Entra admin of the database.
@@ -1988,7 +1992,7 @@ An Azure Monitor alert on this query would have called Pradyumna in the first tw
 ### Production checklist
 
 - [ ] Every agent and tool loop uses the **Responses API** on the v1 endpoint. No tool loops on Chat Completions for GPT-6.x or GPT-5.6 models.
-- [ ] Every tool has a verb-noun name, a description that says when **not** to use it, enums for fixed lists, and `strict: true` (with `parallel_tool_calls: false` where strict schemas are required).
+- [ ] Every tool has a verb-noun name and a description that says when **not** to use it. It uses enums for fixed lists and `strict: true` (with `parallel_tool_calls: false` where strict schemas are required).
 - [ ] Every call's arguments are checked against the schema **and** against tenant ownership and policy before it runs.
 - [ ] Every function call gets **exactly one** output with the same `call_id`, including failures and refusals.
 - [ ] Tool errors are **structured** (`code`, `retryable`, `message`). Retries to other systems are in code, with backoff, jitter and a circuit breaker.
@@ -2000,7 +2004,7 @@ An Azure Monitor alert on this query would have called Pradyumna in the first tw
 - [ ] Remote MCP servers sit behind **API Management** (remember: tools only) and are registered in **Azure API Center**.
 - [ ] Foundry MCP tools list `allowed_tools` explicitly (never `[]`) and use `require_approval: always` for writes.
 - [ ] Azure MCP Server runs locally for developers only. Any remote copy is self-hosted with a read-only identity.
-- [ ] Text-to-SQL uses a **read-only identity**, **views only**, a **list of allowed objects**, a **SQL parser**, row-level security by tenant, `TOP` or a row limit, a **time limit**, and a read copy where available.
+- [ ] Text-to-SQL uses a **read-only identity**, **views only** and a **list of allowed objects**. It uses a **SQL parser**, row-level security by tenant, `TOP` or a row limit, and a **time limit**. It uses a read copy where available.
 - [ ] Writes asked in everyday language go through a narrow suggestion tool, a **human approval** with a preview, and a stored procedure under a separate identity.
 - [ ] Fixed processes are **Agent Framework workflows** (or LangGraph graphs), not free agents.
 - [ ] Tool calls are traced with tool name, argument hash, tenant and conversation, and an alert fires on repeated identical calls.
@@ -2012,9 +2016,9 @@ These stories show small settings and messages that caused large trouble.
 > [!WARNING]
 > Check what an empty allow list means before you use one. In one story, it allowed every tool.
 
-> **War story:** *The helpful error message.* A team's calendar tool returned "Invalid date format, please use YYYY-MM-DD and try again" when the model sent "next Tuesday". That was sensible. Later, the calendar API changed its format to include a time zone. Now the same message appeared for every call, even correct ones. The agent kept changing the format and retrying the same date until the turn timed out, thousands of times a day. **Lesson:** error messages for models need a `retryable` flag set by code that knows if a retry can help, and repeat detection that stops the loop when it cannot.
+> **War story:** *The helpful error message.* A team's calendar tool got "next Tuesday" from the model. It returned "Invalid date format, please use YYYY-MM-DD and try again". That was sensible. Later, the calendar API changed its format to include a time zone. Now the same message appeared for every call, even correct ones. The agent kept changing the format and retrying the same date until the turn timed out. This happened thousands of times a day. **Lesson:** error messages for models need a `retryable` flag, set by code that knows if a retry can help. Also use repeat detection that stops the loop when a retry cannot help.
 
-> **War story:** *The allow list that allowed everything.* A team connected a Foundry agent to an internal MCP server with `allowed_tools: []`, meaning "start with nothing and add tools later". An empty allow list means all tools. The server had a `delete_document` tool added for an admin screen. Nothing bad happened, because a reviewer noticed the setting in a pull request. But one planted instruction in a found document would have been enough. **Lesson:** list every tool by name, review the server's full tool list whenever it changes, and require approval for anything destructive.
+> **War story:** *The allow list that allowed everything.* A team connected a Foundry agent to an internal MCP server with `allowed_tools: []`. They meant "start with nothing and add tools later". But an empty allow list means all tools. The server had a `delete_document` tool added for an admin screen. Nothing bad happened, because a reviewer noticed the setting in a pull request. But one planted instruction in a found document would have been enough. **Lesson:** list every tool by name. Review the server's full tool list whenever it changes. Require approval for anything destructive.
 
 > **War story:** *Read-only, except for the temp table.* A Text-to-SQL checker allowed any statement that was read as a `SELECT`. A model wrote `SELECT * INTO #scratch FROM reporting.big_view` to "prepare the data". That is a `SELECT` with an `INTO` part. It filled `tempdb` (the temporary database) and slowed every query on the server for twenty minutes. **Lesson:** "it's a SELECT" is not enough. Reject `INTO`, limit rows, set time limits, and run on a read copy so the worst legal query hurts nobody else.
 
@@ -2126,7 +2130,7 @@ I use a free agent only when the path is truly unknown. Even then I put it insid
 4. **Guard every loop:** rounds, tokens, money, repeats and time, plus a gateway backup. A guard that fires should give a partial answer, not a crash.
 5. **Make writes idempotent** and assume every one will be tried twice.
 6. **Use the Responses API for tools.** Several current reasoning models reject tools on Chat Completions.
-7. **MCP 2026-07-28 is stateless and strict on OAuth 2.1.** Tokens limited to one audience, no passing on, named tool allow lists, APIM in front (tools only), API Center as the registry.
+7. **MCP 2026-07-28 is stateless and strict on OAuth 2.1.** Use tokens limited to one audience, and never pass them on. Use named tool allow lists. Put APIM in front (tools only). Use API Center as the registry.
 8. **Text-to-SQL is safe only in layers:** read-only identity, views, allowed list, parser, row-level security, limits, time limits and human approval for writes.
 9. **If you can draw it, make it a workflow.** A free agent is the exception you must explain.
 

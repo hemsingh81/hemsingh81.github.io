@@ -21,7 +21,7 @@ After reading this page, you'll be able to:
 
 **EF Core** is an object-relational mapper (ORM). You write LINQ (C# queries) against C# classes. It writes the SQL, runs it, and turns rows back into objects.
 
-It saves you work, and used well it is fast. Used carelessly, it hides the two things that decide database speed: **how many round trips** (calls to the database and back) a request makes, and **how many rows** each one returns.
+It saves you work, and used well it is fast. Used carelessly, it hides the two things that decide database speed. These are **how many round trips** (calls to the database and back) a request makes, and **how many rows** each one returns.
 
 This chapter is about keeping both small. Here are the parts, in the order you meet them:
 
@@ -274,7 +274,7 @@ The most common lifetime bug is a singleton (a cache, a background service, a st
 **Edge cases and exceptions:**
 
 - **`Task.WhenAll` over two queries on one context** throws "a second operation was started on this context". Run them one after the other. Or give each its own context from the factory, knowing each one takes a connection.
-- **A context that has thrown an error can be left in a confusing state.** After a failed `SaveChanges`, either fix the entries and retry on purpose, or throw the context away. Do not carry on as if nothing happened.
+- **A context that has thrown an error can be left in a confusing state.** After a failed `SaveChanges`, you have two choices. Fix the entries and retry on purpose, or throw the context away. Do not carry on as if nothing happened.
 
 ### DbContext pooling vs connection pooling
 
@@ -367,7 +367,7 @@ You can change the default for a whole context with `UseQueryTrackingBehavior(Qu
 
 **In plain English:** related data (a shipment's scans, a scan's depot) has to be fetched somehow. You can fetch it when first touched, all at once, when you ask, or as part of a tailored answer.
 
-**The everyday comparison:** lazy loading is a waiter who walks to the kitchen for each thing you ask for: the salt, then the bread, then the water, then the salt for the next person. Eager loading is one full tray. A projection is ordering exactly the plate you will eat.
+**The everyday comparison:** lazy loading is a waiter who walks to the kitchen for each thing you ask for. He brings the salt, then the bread, then the water, then the salt for the next person. Eager loading is one full tray. A projection is ordering exactly the plate you will eat.
 
 | Style | How | Round trips | When |
 |---|---|---|---|
@@ -559,7 +559,7 @@ The first operation on a context type builds the **model**: every entity, proper
 
 `dotnet ef dbcontext optimize` creates a **compiled model** as C# source code. Since EF Core 9 it is found automatically when it is in the same assembly as the context. Learn lists these limits:
 
-- **Global query filters are not supported.** So ParcelPath's `retailer-config-api` cannot use it, because it uses named filters for retailer isolation and soft delete (marking rows as deleted and not removing them).
+- **Global query filters are not supported.** ParcelPath's `retailer-config-api` uses named filters for retailer isolation and soft delete. (Soft delete means marking rows as deleted and not removing them.) So it cannot use this.
 - Value converters that call private methods are not supported.
 - You must **create it again** whenever the model or its settings change. Add a CI step that runs `optimize` and fails if `git diff` shows changes.
 - Custom `IModelCacheKeyFactory` implementations are not supported.
@@ -591,7 +591,7 @@ The `SaveChanges` way would load 2 million entities, mark each one as deleted an
 
 EF Core 10 lets `ExecuteUpdateAsync` take a normal lambda, not an expression tree. So conditional setters are plain `if` statements. This is listed as a breaking change. Code that built setter expression trees by hand no longer compiles, and becomes much simpler.
 
-> **Boundary check:** these statements skip everything `SaveChanges` does for you: change tracking, concurrency tokens, `SaveChanges` interceptors (code that runs on every save) and anything they set, such as audit columns. If a rule lives in `SaveChanges`, write it into the statement, or do not use one.
+> **Boundary check:** these statements skip everything `SaveChanges` does for you. That is change tracking, concurrency tokens, and `SaveChanges` interceptors (code that runs on every save). It is also anything they set, such as audit columns. If a rule lives in `SaveChanges`, write it into the statement, or do not use one.
 
 **Edge cases and exceptions:**
 
@@ -620,7 +620,9 @@ Parameters cannot carry names (column names, sort direction, table names). When 
 
 Logs are the other leak. EF does not log parameter values unless you call `EnableSensitiveDataLogging`. **EF Core 10 also hides constants written into the SQL** in its logs by default (they appear as `?`). Turning sensitive data logging on in production removes both protections ([Q475. Sensitive data logging leaks patient data](#sa-m10/h-q475-sensitive-data-logging-leaks-patient-data)).
 
-> **Mini-challenge:** find the bug. `var sql = $"SELECT * FROM dbo.Shipments WHERE TrackingNumber = '{tn}'"; var s = await db.Shipments.FromSqlRaw(sql).SingleAsync(ct);` Then a colleague "fixes" it by changing `FromSqlRaw` to `FromSql` and passing `sql`. Is it safe now?
+> **Mini-challenge:** find the bug.
+> `var sql = $"SELECT * FROM dbo.Shipments WHERE TrackingNumber = '{tn}'"; var s = await db.Shipments.FromSqlRaw(sql).SingleAsync(ct);`
+> Then a colleague "fixes" it by changing `FromSqlRaw` to `FromSql` and passing `sql`. Is it safe now?
 >
 > <details><summary>Answer</summary>
 >
@@ -691,7 +693,7 @@ Second, retries add load during an outage. So the database retry limit must fit 
 
 **Edge cases and exceptions:**
 
-- **Retry time can be longer than your limit.** With six retries and delays growing towards 30 seconds, one operation can take far longer than a 300 ms tracking lookup can afford. On the tracking path, the request's `CancellationToken` and the 5-second command timeout limit it. A cancelled token stops the retries.
+- **Retry time can be longer than your limit.** Take six retries, with delays growing towards 30 seconds. One operation can take far longer than a 300 ms tracking lookup can afford. On the tracking path, the request's `CancellationToken` and the 5-second command timeout limit it. A cancelled token stops the retries.
 - **Only known error numbers are retried.** Add your own with `errorNumbersToAdd` only when you are sure they are temporary. If you add a constraint violation, one failure becomes seven.
 
 ### Why user transactions conflict with retries
@@ -831,14 +833,14 @@ flowchart LR
   JOB --> APP["Then the new revision rolls out<br/>to Azure Container Apps"]
 ```
 
-The pipeline details are in [Ch 9](#net-azure-devops): multi-stage YAML, environments, approvals, workload identity federation, and Managed DevOps Pools inside the VNet (private network), so the agent can reach a private SQL endpoint. The YAML for this step is in section 8 of the implementation.
+The pipeline details are in [Ch 9](#net-azure-devops). It covers multi-stage YAML, environments, approvals and workload identity federation. It also covers Managed DevOps Pools inside the VNet (private network), so the agent can reach a private SQL endpoint. The YAML for this step is in section 8 of the implementation.
 
 > **Boundary check:** if the bundle runs before the rollout, the **old** code runs against the **new** schema for a while. After a rollback, it runs for longer. So every migration must work with the version still running. Expand and contract gives you exactly that.
 
 **Edge cases and exceptions:**
 
 - **Fixes made by hand cause drift.** A DBA adds an index by hand at 02:00. It is not in the migrations. The next migration that creates "the same" index with another name fails. Turn emergency changes into migrations the next morning.
-- **The idempotent script and the bundle must come from one commit.** If you review the script from build 512 and run the bundle from build 513, you reviewed something else. So section 8 builds both in one job.
+- **The idempotent script and the bundle must come from one commit.** Say you review the script from build 512 and run the bundle from build 513. Then you reviewed something else. So section 8 builds both in one job.
 
 ### What's new in EF Core 10
 
@@ -1491,7 +1493,7 @@ For those, Tushar puts the bundle in a small image and starts it as a **Containe
 
 **Edge cases and exceptions:**
 
-- **The agent must reach the database.** With public access off, only a Managed DevOps Pool inside the virtual network (or the Container Apps job) can connect to the private endpoint. A Microsoft-hosted agent times out at `Connect Timeout`. It looks like an authentication problem, but it is not.
+- **The agent must reach the database.** Say public access is off. Then only a Managed DevOps Pool inside the virtual network (or the Container Apps job) can connect to the private endpoint. A Microsoft-hosted agent times out at `Connect Timeout`. It looks like an authentication problem, but it is not.
 - **A failed bundle leaves earlier migrations applied.** The `deploy_app` stage never runs. So the old revision keeps serving on a partly migrated schema that still works with it. Expand and contract allows exactly this. Fix it with a new migration. Do not edit the one that failed.
 
 ### 9. Pinning the upgrade risks
@@ -1527,7 +1529,7 @@ These short stories show what goes wrong when the ideas in this chapter are miss
 
 > **War story:** *The tracking page that asked 120 questions.* This is ParcelPath's own week one. Lazy-loading proxies, turned on years earlier for an admin screen, turned a mapping function into 120 queries in a row per lookup. At 40% of peak rate the pool ran out, and the p99 reached 6.8 seconds. One projection, compiled and split, made it three statements. In the load test at twice the peak a week later, the p99 stayed under 300 ms. **Lesson:** the number of round trips per request is a design choice. Measure it for each endpoint, set a limit in tests, and never let reading a property become I/O.
 
-> **War story:** *The double booking after a failover.* A delivery-booking team (not ParcelPath's) turned on retries and wrapped their transaction in the execution strategy, exactly as the docs say. Weeks later, a failover dropped a connection during `COMMIT`. In fact the commit had succeeded. The strategy ran the delegate again, and the insert with a database-made key created a second booking for the same slot. Nobody noticed until a driver arrived twice. **Lesson:** retries make "we do not know the result" a normal event. Use keys made by the client, a unique constraint on the business key, or a `verifySucceeded` check. Then a replay can tell that the first try worked.
+> **War story:** *The double booking after a failover.* A delivery-booking team (not ParcelPath's) turned on retries. They wrapped their transaction in the execution strategy, exactly as the docs say. Weeks later, a failover dropped a connection during `COMMIT`. In fact the commit had succeeded. The strategy ran the delegate again. The insert with a database-made key created a second booking for the same slot. Nobody noticed until a driver arrived twice. **Lesson:** retries make "we do not know the result" a normal event. Use keys made by the client, a unique constraint on the business key, or a `verifySucceeded` check. Then a replay can tell that the first try worked.
 
 > **War story:** *The distributed transaction that appeared after an upgrade.* A service used EF Core for writes and Dapper for one report, both inside a `TransactionScope`. The connection string had no `Application Name`. After the upgrade to EF Core 10, EF added its own `Application Name`. Now EF and Dapper used two connection strings and two pools. As far as SqlClient could tell, they were two databases. The scope became a distributed transaction, which the platform did not support, and every report request failed. **Lesson:** read the low-impact breaking changes too. Set a clear `Application Name` in every connection string, and share one connection between EF and Dapper.
 
@@ -1599,7 +1601,7 @@ Both EF 9's and EF 10's breaking changes. For Azure SQL in particular:
 - EF adds an `Application Name` if I have not set one. That separates pools from Dapper and can turn a `TransactionScope` into a distributed transaction.
 - Since EF 9, `Migrate()` throws if there are pending model changes.
 
-I would also use the good new things: named query filters, complex types for JSON, `ExecuteUpdate` with a normal lambda, hidden constants in logs, and the analyser for raw SQL string joining. And I would not ship the upgrade into a peak week.
+I would also use the good new things. These are named query filters, complex types for JSON and `ExecuteUpdate` with a normal lambda. They are also hidden constants in logs, and the analyser for raw SQL string joining. And I would not ship the upgrade into a peak week.
 
 ## Check your understanding
 
@@ -1657,7 +1659,7 @@ A bundle, run once by a migration identity before the rollout, with the idempote
 2. **Never lazy-load in a web API.** Project into DTOs. ParcelPath went from 120 queries per lookup to three.
 3. **Multiply the sizes before you `Include` sibling lists**: 50 × 20 × 2 × 4 × 5 is 40,000 rows. Split them, or make separate calls.
 4. **Track only what you will save.** Use `NoTracking` by default for read services.
-5. **A `DbContext` is one unit of work.** Pool contexts for speed, set per-request state each time you borrow one, and do not confuse the context pool with SqlClient's connection pool.
+5. **A `DbContext` is one unit of work.** Pool contexts for speed. Set per-request state each time you borrow one. Do not confuse the context pool with SqlClient's connection pool.
 6. **First fix the shape of your busiest queries, then compile them.** Use compiled models only for very large models without global filters.
 7. **`ExecuteUpdate` and `ExecuteDelete` are fast, but they see nothing**: no tracker, no tokens, no automatic transaction. Put the check in the `WHERE`.
 8. **`rowversion` detects lost updates. Business rules decide who wins.**

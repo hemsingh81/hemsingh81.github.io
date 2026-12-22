@@ -166,7 +166,7 @@ flowchart LR
    - It never learned to call `graph-svc`.
    - In Chapter 3 it wrote to the `follows` table.
    - In Chapter 4, when the graph was split into shards, someone pointed it at the shards with its own login. That was the fastest way to keep signups working.
-4. During the migration, the first copying sync (old to new) was left running next to the reverse sync (new to old), "so the two stores can't drift during the rollback window". Only the reverse sync was on the dashboard.
+4. During the migration, the first copying sync (old to new) was left running next to the reverse sync (new to old). The aim was "so the two stores can't drift during the rollback window". Only the reverse sync was on the dashboard.
 5. So every importer write landed in the old servers, and the forward sync quietly copied it into the new store.
 
 The importer's write code, not changed since Chapter 4:
@@ -551,7 +551,7 @@ After cutover, the forward stream is deleted, not just paused. A sync that accep
 
 **4. The importer, rebuilt as a client.** `onboarding-importer` now calls `graph-svc` through the `graph-bulk` lane from Chapter 4. Each job is limited to 2,000 edges a second. Every edge gets a block check, an event and correct counts.
 
-**5. Game days every quarter on forgotten things.** Every quarter, Keerthi's team chooses one retired or rarely used path (an old endpoint, an old cluster, a scheduled job with no owner). They switch it off on purpose, with a test plan and stop rules.
+**5. Game days every quarter on forgotten things.** Every quarter, Keerthi's team chooses one retired or rarely used path. Examples are an old endpoint, an old cluster or a scheduled job with no owner. They switch it off on purpose, with a test plan and stop rules.
 
 **The game day, run again two weeks later:** all 32 clusters were firewalled again, for four hours.
 
@@ -809,7 +809,7 @@ She opens the news. **Tvara Exchange**, a new place to trade shares and crypto, 
 
 Keerthi screws the cap back on her flask. "A social network forgives a late like. An exchange won't forgive a late fill."
 
-Kishore wakes up as the train crosses a river. He takes out the Why Book and reads the last line aloud, the one he wrote at the guest house that morning: *"Why does every feature turn into a fan-out problem? Because every user is a crowd."* He closes it.
+Kishore wakes up as the train crosses a river. He takes out the Why Book and reads the last line aloud. He wrote it at the guest house that morning: *"Why does every feature turn into a fan-out problem? Because every user is a crowd."* He closes it.
 
 **→ Next: [Season 4 · Chapter 1](#sc-s4-c1)**
 

@@ -28,7 +28,19 @@ This page has the full answers to Module 18 of the [Solution Architect Interview
 - Federation (trusting another system's sign-in) and external identities.
 - Workload identities (identities for apps and jobs, not people).
 
-**All 50 answers are here: Q851–Q900.** The next module continues in [Module 19 answers](#sa-m19). The titles are also listed in [Index Part 4](#sa-index-4/h-module-18-authentication-authorization-identity-protocols-q851-q900). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency), [Module 10 answers](#sa-m10) (.NET web APIs and data access), [Module 11 answers](#sa-m11) (caching and distributed state), [Module 12 answers](#sa-m12) (Azure SQL and SQL Server), [Module 13 answers](#sa-m13) (PostgreSQL at scale), [Module 14 answers](#sa-m14) (NoSQL and globally distributed databases), [Module 15 answers](#sa-m15) (cloud data warehouses, Snowflake and analytics), [Module 16 answers](#sa-m16) (vector databases and hybrid search) and [Module 17 answers](#sa-m17) (data engineering and lakehouse pipelines).
+**All 50 answers are here: Q851–Q900.** The next module continues in [Module 19 answers](#sa-m19). The titles are also listed in [Index Part 4](#sa-index-4/h-module-18-authentication-authorization-identity-protocols-q851-q900).
+
+Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid).
+
+[Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming).
+
+[Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency).
+
+[Module 10 answers](#sa-m10) (.NET web APIs and data access), [Module 11 answers](#sa-m11) (caching and distributed state), [Module 12 answers](#sa-m12) (Azure SQL and SQL Server).
+
+[Module 13 answers](#sa-m13) (PostgreSQL at scale), [Module 14 answers](#sa-m14) (NoSQL and globally distributed databases), [Module 15 answers](#sa-m15) (cloud data warehouses, Snowflake and analytics).
+
+[Module 16 answers](#sa-m16) (vector databases and hybrid search) and [Module 17 answers](#sa-m17) (data engineering and lakehouse pipelines).
 
 We checked product behaviour, defaults, limits, versions and dates in December 2026. We used Microsoft Learn, the IETF RFCs (internet standard documents) and the GitHub documentation. The pages we used are listed under Sources.
 
@@ -491,7 +503,7 @@ sequenceDiagram
    - Set `clientCapabilities: ["CP1"]` in MSAL.js.
    - Ask for `xms_cc` as an optional claim on the API.
    - Then the API sends challenges only to clients that understand them. CAE (continuous access evaluation, live token cancelling) challenges work the same way.
-5. **Ask for more proof only where needed.** Think about a Conditional Access **authentication context** (a label on one action) on the payment action, not on the whole payments resource. The API then checks the `acrs` claim and challenges only for "pay".
+5. **Ask for more proof only where needed.** Think about a Conditional Access **authentication context** (a label on one action). Put it on the payment action, not on the whole payments resource. The API then checks the `acrs` claim and challenges only for "pay".
 6. **Add guardrails.**
    - A test checks that the middle API never turns `MsalUiRequiredException` into a 5xx error.
    - A test user without MFA runs the payment steps every hour.
@@ -756,7 +768,7 @@ The browser built into the app is also an embedded user agent. RFC 8252 says nat
    - Add forwarded headers.
    - Make sure the sign-in request and the callback use one host.
 2. **For the web portal, prefer query mode with code and PKCE.** The callback becomes a top-level GET, and Lax cookies are sent with it. The code then appears in the address. But it works once, lives a short time and is tied to PKCE. Set a strict `Referrer-Policy`, and do not log query strings.
-3. **For the mobile app, use the system browser.** That means `ASWebAuthenticationSession` on iOS or Custom Tabs on Android, with code and PKCE and a claimed HTTPS redirect (an address only your app can open). Then the whole sign-in happens in one cookie store.
+3. **For the mobile app, use the system browser.** That means `ASWebAuthenticationSession` on iOS or Custom Tabs on Android. Use code and PKCE and a claimed HTTPS redirect (an address only your app can open). Then the whole sign-in happens in one cookie store.
 4. **Keep CSRF protection.**
    - Never skip the correlation check.
    - Keep `state`, `nonce` and PKCE.
@@ -893,7 +905,7 @@ You may use Microsoft Entra, not another provider. Note that Entra issues a new 
 
 > **Follow-up:** Redis is down. Do you refresh without the lock, or log users out?
 >
-> **Quick answer:** Fall back to one refresh at a time in each pod, keep each user on the same pod, accept a small risk across pods, and alert. Logging everyone out is worse than a few reuse cancellations. Never blindly retry a refresh after a timeout, but read the store first.
+> **Quick answer:** Fall back to one refresh at a time in each pod. Keep each user on the same pod, accept a small risk across pods, and alert. Logging everyone out is worse than a few reuse cancellations. Never blindly retry a refresh after a timeout, but read the store first.
 
 > 🔗 **Go deeper:** [Refresh tokens: rotation and reuse detection](#sec-oauth-flows/h-refresh-tokens-rotation-and-reuse-detection) · [Q518. HybridCache stampede protection stops at the pod](#sa-m11/h-q518-hybridcache-stampede-protection-stops-at-the-pod) · [Q538. Two tabs lose basket items in Redis session](#sa-m11/h-q538-two-tabs-lose-basket-items-in-redis-session)
 
@@ -2538,7 +2550,7 @@ SigninLogs
    - Condition: authentication flows, device code flow, plus authentication transfer.
    - Grant: block.
    - Run it in report-only mode for a week and check it with What If (a policy test tool). Then enforce it. Learn advises blocking device code flow wherever possible.
-4. **Policy B: the room exception, done correctly.** Learn's own example for this condition is Android meeting room devices: block device code everywhere, except for those devices in a set network location. For the group of room accounts:
+4. **Policy B: the room exception, done correctly.** Learn's own example for this condition is Android meeting room devices. Block device code everywhere, except for those devices in a set network location. For the group of room accounts:
    - allow device code only from the named locations where the devices, and the admins who sign them in, really are;
    - require a compliant device where the devices are managed in Intune.
 
@@ -2622,7 +2634,7 @@ Content-Type: application/json
    - Azure requires MFA on the Azure portal and the Entra, Intune and Microsoft 365 admin centres.
    - Learn says this applies to break-glass accounts too, whatever Conditional Access exceptions they have. The time to delay Phase 1 ran only to 2025-09-30.
    - A break-glass account with only a password cannot do any admin work.
-6. **Two keys for each account, in separate places.** For example, the head office and a safe in a second depot, with a sealed written procedure and two people needed. Change the safe codes when a holder leaves.
+6. **Two keys for each account, in separate places.** For example, keep them at the head office and in a safe in a second depot. Use a sealed written procedure and require two people. Change the safe codes when a holder leaves.
 7. **One `EmergencyAccess` group**, left out of every policy that blocks or limits sign-in. Add a CI check that fails any policy file without this exception.
 8. **Watch and practise.** Learn suggests an Azure Monitor alert on any `SigninLogs` row for these account IDs, at severity 0 (the highest). Practise at least every 90 days, against the current set of policies.
 9. **Rules for changing Conditional Access:**
@@ -2824,7 +2836,7 @@ Token protection does less than its name suggests. It makes Entra accept only **
   - Learn says two different things about Apple. Its platform table shows native apps on macOS and iOS as GA (generally available). Its device section labels Apple "Preview" (only MDM-managed devices, with the Enterprise SSO plug-in).
   - So Apple's status is not clear. Check before you rely on it.
   - Android is not listed at all.
-- **Not supported:** Teams Rooms on Windows, Surface Hub, Entra-joined Cloud PCs and AVD session hosts, Autopilot self-deploying devices, PowerShell modules that reach SharePoint, and Office one-time purchase versions before 2024.
+- **Not supported:** Teams Rooms on Windows, Surface Hub, Entra-joined Cloud PCs and AVD session hosts, and Autopilot self-deploying devices. Also PowerShell modules that reach SharePoint, and Office one-time purchase versions before 2024.
 
 The team chose "every app", with no platform or client app condition. That blocked all of these. It also caught browsers. Learn warns that including Browser can block MSAL.js apps such as Teams web.
 
@@ -3209,7 +3221,7 @@ if (refUri != "#" + assertion.GetAttribute("ID")) throw new SecurityException("w
 
 > **Follow-up:** Would moving this SP to OpenID Connect have stopped the attack?
 >
-> **Quick answer:** It removes this type of attack, because an ID token is one JSON object signed as a whole, so there is no "other element" to read. You must then check the JWT: issuer, audience, allowed `alg` list, nonce and expiry. For an app you build yourself, OIDC is the safer default.
+> **Quick answer:** It removes this type of attack. An ID token is one JSON object signed as a whole, so there is no "other element" to read. You must then check the JWT: issuer, audience, allowed `alg` list, nonce and expiry. For an app you build yourself, OIDC is the safer default.
 
 > 🔗 **Go deeper:** [The validation order, step by step](#sec-tokens/h-the-validation-order-step-by-step) · [When the token chooses the lock](#sec-tokens/h-when-the-token-chooses-the-lock-alg-none-and-key-confusion)
 
@@ -3626,7 +3638,7 @@ Guests were invited one at a time from SharePoint, Teams and the portal. An invi
 - Ending a partner contract changes nothing in Entra.
 - Site owners shared finance sites directly. So the access never went through a group that anyone reviews.
 
-The CAE statement is correct. Learn's CAE page says: "CAE doesn't support Guest user accounts. CAE revocation events and IP based Conditional Access policies aren't enforced instantaneously." When you disable a guest, tokens already issued for SharePoint and Exchange stay valid until they expire.
+The CAE statement is correct. Learn's CAE page says: "CAE doesn't support Guest user accounts. CAE revocation events and IP based Conditional Access policies aren't enforced instantaneously." Say you disable a guest. Tokens already issued for SharePoint and Exchange stay valid until they expire.
 
 Without CAE, the default access token lifetime is about one hour. So removing a guest's access takes effect **later**, not at once. Your leaver plan must allow for this.
 

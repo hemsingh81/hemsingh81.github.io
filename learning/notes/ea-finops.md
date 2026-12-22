@@ -27,7 +27,7 @@ The FinOps Foundation describes it as a loop with three phases:
 - **Optimize:** make it cheaper for the same value.
 - **Operate:** make good behaviour a routine.
 
-> **Related tracks:** [Azure Infrastructure: Ch 8 · Cloud economics and cost optimisation architecture](#az-cost); [Data Engineering: Ch 8 · Data contracts, data quality, governance and data FinOps](#de-quality-governance); [LLMOps and AI Evaluation: Ch 9 · AI FinOps, latency engineering and semantic caching](#llmops-finops).
+> **Related tracks:** [Azure Infrastructure: Ch 8 · Cloud economics and cost optimisation architecture](#az-cost). Also see [Data Engineering: Ch 8 · Data contracts, data quality, governance and data FinOps](#de-quality-governance) and [LLMOps and AI Evaluation: Ch 9 · AI FinOps, latency engineering and semantic caching](#llmops-finops).
 
 The most important idea in this chapter is **unit economics** (the cost of one unit of business, such as one payment). "£400K a month" means nothing to anyone. "5.2p per payment, up from 3.9p six months ago" starts a real conversation. You will learn how to:
 
@@ -38,7 +38,7 @@ The most important idea in this chapter is **unit economics** (the cost of one u
 - buy **Reservations and savings plans** (discounts for promising to use something) without locking your design in place;
 - use the design changes that really lower the bill: right-sizing, autoscale, storage tiers, egress (data sent out), log ingestion, idle dev/test, and AI tokens.
 
-On Azure, you do all of this with these tools: **Cost Management + Billing**, the open-source **FinOps toolkit** with **FinOps hubs**, **Azure Advisor**, **Azure Policy** and the commitment tools.
+On Azure, you do all of this with these tools: **Cost Management + Billing** and the open-source **FinOps toolkit** with **FinOps hubs**. You also use **Azure Advisor**, **Azure Policy** and the commitment tools.
 
 > **Aha!** FinOps does not try to spend less. It tries to spend **on purpose**. A bill that doubles because payments doubled is good news. A bill that doubles while payments grow 20% is the crisis.
 
@@ -451,7 +451,7 @@ There are two ways to say who owns a resource on Azure:
 
 The mistake is to depend only on sticky notes. This is Vandana's rule, which you wrote into an ADR:
 
-> **Allocate by structure where you can, by tags where you must.** One application landing zone subscription per product team and environment gives you most of the allocation for free. Tags then add the dimensions that structure can't: capability, cost centre, data classification.
+> **Allocate by structure where you can, by tags where you must.** Use one application landing zone subscription per product team and environment. It gives you most of the allocation for free. Tags then add the dimensions that structure can't: capability, cost centre, data classification.
 
 (A landing zone is a ready-made, governed place in Azure where a team runs its workloads.) This links FinOps to the landing-zone design in [Chapter 7](#ea-governance). With subscription vending, every team gets its own subscriptions from a template. It is a FinOps tool as much as a governance tool.
 
@@ -749,7 +749,9 @@ There is a break-even point between them, and it moves as volume grows.
 - NexaCorp's quote engine has bursts in UK business hours and almost nothing at night. Serverless suits it well.
 - The payments core runs a steady load all day. So committed AKS capacity wins.
 
-> 🔗 **Deep dive:** For the full comparison of App Service, Functions, Container Apps and AKS, including hidden costs, see [Services · Ch 8 · Where do services live? — Total cost of ownership: the bill you don't see](#services-compute/h-total-cost-of-ownership-the-bill-you-don-t-see). For scale-to-zero trade-offs such as cold starts (a slow first request), see [System Design · Ch 3 · Scaling out and statelessness — Container Apps: KEDA scale rules and a warm minimum](#sd-scaling/h-container-apps-keda-scale-rules-and-a-warm-minimum).
+> 🔗 **Deep dive:** For the full comparison of App Service, Functions, Container Apps and AKS, including hidden costs, see [Services · Ch 8 · Where do services live? — Total cost of ownership: the bill you don't see](#services-compute/h-total-cost-of-ownership-the-bill-you-don-t-see).
+>
+> A cold start is a slow first request. For scale-to-zero trade-offs such as this, see [System Design · Ch 3 · Scaling out and statelessness — Container Apps: KEDA scale rules and a warm minimum](#sd-scaling/h-container-apps-keda-scale-rules-and-a-warm-minimum).
 
 #### Storage tiers and lifecycle
 
@@ -769,7 +771,7 @@ You pay for data that moves **out** of Azure to the internet, and data that move
 
 The fix was to decide RPO and RTO first (how much data you may lose, and how fast you must recover). In other words: what does the business really need? Then choose the right DR pattern.
 
-> 🔗 **Deep dive:** For choosing a DR strategy by cost and recovery targets, see [System Design · Ch 11 · Multi-region and disaster recovery — The DR ladder: five strategies from cheap to bulletproof](#sd-multi-region/h-the-dr-ladder-five-strategies-from-cheap-to-bulletproof). For estimating egress, see [Numbers every engineer should know — Worked estimate 2: video uploads, storage and egress](#sd-numbers/h-worked-estimate-2-video-uploads-storage-and-egress).
+> 🔗 **Deep dive:** To choose a DR strategy by cost and recovery targets, see [System Design · Ch 11 · Multi-region and disaster recovery — The DR ladder: five strategies from cheap to bulletproof](#sd-multi-region/h-the-dr-ladder-five-strategies-from-cheap-to-bulletproof). For estimating egress, see [Numbers every engineer should know — Worked estimate 2: video uploads, storage and egress](#sd-numbers/h-worked-estimate-2-video-uploads-storage-and-egress).
 
 #### Log ingestion
 
@@ -784,7 +786,7 @@ Monitoring data is often the **fastest-growing line** on a cloud bill. Every new
 
 Plan tiers and features change, so check the current Azure Monitor docs.
 
-> 🔗 **Deep dive:** For practical methods, see [Services · Ch 4 · Observability and correlation IDs — Step 11: keeping the telemetry bill boring](#services-observability/h-step-11-keeping-the-telemetry-bill-boring) and [Services · Ch 4 · Observability and correlation IDs — Sampling: you can't keep everything](#services-observability/h-sampling-you-can-t-keep-everything).
+> 🔗 **Deep dive:** For practical methods, see [Services · Ch 4 · Observability and correlation IDs — Step 11: keeping the telemetry bill boring](#services-observability/h-step-11-keeping-the-telemetry-bill-boring). Also see [Services · Ch 4 · Observability and correlation IDs — Sampling: you can't keep everything](#services-observability/h-sampling-you-can-t-keep-everything).
 
 #### Dev/test environments that sleep
 
@@ -807,7 +809,9 @@ AI is NexaCorp's newest and fastest-growing scope. You pay for models by tokens 
 - track **cost per AI-assisted result** (per claim summarised, per support ticket avoided), not just total tokens;
 - pick the smallest model that is good enough.
 
-> 🔗 **Deep dive:** For token maths, the break-even between provisioned and pay-as-you-go, and every way to cut an AI bill, see [Azure AI Playbook · Tokens and cost engineering](#azure-tokens-cost). Look especially at [Part 6: Every lever that cuts the bill](#azure-tokens-cost/h-part-6-every-lever-that-cuts-the-bill) and [Chargeback per tenant or team](#azure-tokens-cost/h-chargeback-per-tenant-or-team). For a company AI showback design, see [Agentic SDLC · Ch 9 · The enterprise playbook — the FinOps section](#agentic-enterprise/h-bhavna-s-finops). Data and AI governance for these pilots is in [Chapter 8](#ea-data-ai).
+> 🔗 **Deep dive:** For token maths, the break-even between provisioned and pay-as-you-go, and every way to cut an AI bill, see [Azure AI Playbook · Tokens and cost engineering](#azure-tokens-cost). Look especially at [Part 6: Every lever that cuts the bill](#azure-tokens-cost/h-part-6-every-lever-that-cuts-the-bill) and [Chargeback per tenant or team](#azure-tokens-cost/h-chargeback-per-tenant-or-team).
+>
+> For a company AI showback design, see [Agentic SDLC · Ch 9 · The enterprise playbook — the FinOps section](#agentic-enterprise/h-bhavna-s-finops). For data and AI governance for these pilots, see [Chapter 8](#ea-data-ai).
 
 This is the summary table you took to Kamini at the end of month 5. The numbers are **illustrative** monthly run-rate savings (the saving each month once the change is in place).
 
@@ -1288,7 +1292,9 @@ Read what happens when a long discount is bought for machines that the team soon
 >
 > **Lesson:** commitments are design decisions. Every commitment proposal now goes through you. The ADR template has a line: "Does this change affect any commitment?"
 
-> **War story:** **The dashboard that started a war.** In month 6, an engineer built a nice ranking of the "most expensive teams" and posted it in the engineering channel. Payments was at the top. Nitin's team spent two weeks proving that a third of "their" cost was shared platform cost wrongly given to them. That was true. The real saving work stopped. Vandana removed the ranking. She replaced it with private team views and a public chart **by capability and unit cost**.
+> **War story:** **The dashboard that started a war.** In month 6, an engineer built a nice ranking of the "most expensive teams". They posted it in the engineering channel. Payments was at the top. Nitin's team spent two weeks proving that a third of "their" cost was shared platform cost wrongly given to them.
+>
+> That was true. The real saving work stopped. Vandana removed the ranking. She replaced it with private team views and a public chart **by capability and unit cost**.
 >
 > **Lesson:** public totals by team make people defend themselves. Private numbers plus public unit costs make them improve.
 
@@ -1399,7 +1405,7 @@ Cost data can arrive hours or a day late. So the alert fires after the money is 
 - **Showback before chargeback.** Chargeback on data people do not trust starts wars. Split shared costs by measured usage where you can.
 - Budgets, forecasts and anomaly alerts go to **different people** with different response times. Fast risks need **technical limits** too.
 - Commit to the **floor**. Track both **utilisation** and **coverage**. Commitments are design decisions and must match the roadmap.
-- The biggest savings come from **design**: right-size on peak, autoscale with limits, let non-prod sleep, use storage tiers, cut log volume, keep traffic in one region, and limit AI usage.
+- The biggest savings come from **design**. Right-size on peak, autoscale with limits and let non-prod sleep. Use storage tiers, cut log volume, keep traffic in one region, and limit AI usage.
 - Use **crawl, walk, run** for each capability. Just enough FinOps, never a toll booth.
 
 ## Next steps

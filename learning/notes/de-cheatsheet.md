@@ -216,7 +216,7 @@ def upsert(batch_df, batch_id):
 
 `UPDATE SET *` and `INSERT *` expect the columns to match. When the metadata columns are different, list the columns by name.
 
-> 🔗 **Deep dive:** For idempotency keys in APIs and message readers, see [Services Ch 5 · How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works) and [Messaging Ch 2 · Idempotency: making repeats harmless](#messaging-delivery/h-idempotency-making-repeats-harmless). The batch patterns above use the same idea on tables.
+> 🔗 **Deep dive:** For idempotency keys in APIs and message readers, see [Services Ch 5 · How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works). Also see [Messaging Ch 2 · Idempotency: making repeats harmless](#messaging-delivery/h-idempotency-making-repeats-harmless). The batch patterns above use the same idea on tables.
 
 > **Mini-challenge:** OmniRetail's loyalty load adds yesterday's transactions to `silver.loyalty_txn`. Then it moves the watermark forward. The add succeeds. The watermark update fails because of a short network problem. The orchestrator retries the whole pipeline. What happens? What is the smallest change that fixes it?
 
@@ -251,7 +251,7 @@ Details that people often get wrong:
 - **Azure SQL Database runs CDC without SQL Agent.** It uses a built-in scheduler. There are rules about service tier and scaling. Check the current docs before you turn it on for a small database.
 - **PostgreSQL slots keep WAL for ever** if nobody reads them. Set an alert on the WAL kept for each slot. Delete slots that no longer have a reader. On flexible server, `wal_level` is a server setting that needs a restart.
 
-> 🔗 **Deep dive:** To learn why the WAL is the true record, and why a stuck slot or a long transaction hurts the whole server, read [Databases Ch 5 · The write-ahead log: write the diary first](#db-postgres-mvcc/h-the-write-ahead-log-write-the-diary-first) and [The xmin horizon: who's holding it back](#db-postgres-mvcc/h-the-xmin-horizon-who-s-holding-it-back). [Messaging Ch 3 · Change data capture options on Azure](#messaging-outbox/h-change-data-capture-options-on-azure) compares the CDC options on Azure, including Debezium into Event Hubs.
+> 🔗 **Deep dive:** To learn why the WAL is the true record, read [Databases Ch 5 · The write-ahead log: write the diary first](#db-postgres-mvcc/h-the-write-ahead-log-write-the-diary-first). To learn why a stuck slot or a long transaction hurts the whole server, read [The xmin horizon: who's holding it back](#db-postgres-mvcc/h-the-xmin-horizon-who-s-holding-it-back). [Messaging Ch 3 · Change data capture options on Azure](#messaging-outbox/h-change-data-capture-options-on-azure) compares the CDC options on Azure. This includes Debezium into Event Hubs.
 
 ### The ingestion chooser
 
@@ -297,7 +297,7 @@ Managed options (run for you by a vendor), with their status in December 2026. C
 3. **Move forward after commit.** Update `etl.watermarks` only after the target write is committed. See the [idempotency patterns](#de-cheatsheet/h-idempotency-patterns).
 4. **Index the column.** Without an index on the watermark column, every read of changes is a full scan (reads the whole table). Then Umesh is right to say no.
 
-> 🔗 **Deep dive:** To learn why the hourly `SELECT *` blocked checkout, and what RCSI does and does not solve, read [Databases Ch 4 · RCSI and snapshot isolation: reading old versions](#db-concurrency/h-rcsi-and-snapshot-isolation-reading-old-versions). [Chapter 2](#de-oltp-ingestion) turns it into a design for copying data.
+> 🔗 **Deep dive:** Why did the hourly `SELECT *` block checkout? What does RCSI solve, and what does it not solve? Read [Databases Ch 4 · RCSI and snapshot isolation: reading old versions](#db-concurrency/h-rcsi-and-snapshot-isolation-reading-old-versions). [Chapter 2](#de-oltp-ingestion) turns it into a design for copying data.
 
 ## ADF activity and trigger chooser
 
@@ -635,7 +635,7 @@ flowchart TD
 >
 > - where the data lives (open formats in storage you own);
 > - what each engine is best at;
-> - how you avoid lock-in (being stuck with one vendor): Delta or Iceberg, a catalogue that outside engines can read, and no business logic hidden in one vendor's own features.
+> - how you avoid lock-in (being stuck with one vendor). Use Delta or Iceberg and a catalogue that outside engines can read. Hide no business logic in one vendor's own features.
 >
 > [Chapter 6](#de-warehouse-showdown) is OmniRetail's decision, with Swati's numbers.
 
@@ -915,7 +915,7 @@ mindmap
 - Microsoft Learn: Azure Data Factory introduction, activities, triggers, integration runtimes and Mapping Data Flow compute retirement (learn.microsoft.com/azure/data-factory).
 - Microsoft Learn: Fabric Data Factory compared with Azure Data Factory, Copy job, Apache Airflow job and dbt job (learn.microsoft.com/fabric/data-factory).
 - Microsoft Learn: Fabric mirroring, OneLake shortcuts, Lakehouse vs Warehouse decision guide, Spark runtimes, materialized lake views, capacity throttling and licences (learn.microsoft.com/fabric).
-- Microsoft Learn: Azure Databricks liquid clustering, predictive optimization, VACUUM, deletion vectors, file sizing, Lakeflow pipelines and expectations, Lakeflow Jobs, Unity Catalog lineage and ABAC, OpenSharing and release notes (learn.microsoft.com/azure/databricks).
+- Microsoft Learn (learn.microsoft.com/azure/databricks): Azure Databricks liquid clustering, predictive optimization, VACUUM, deletion vectors and file sizing. Also Lakeflow pipelines and expectations, and Lakeflow Jobs. Also Unity Catalog lineage and ABAC, OpenSharing and release notes.
 - Microsoft Learn: Azure AI Search vector indexes and document actions; Azure OpenAI embedding models (learn.microsoft.com/azure/search, learn.microsoft.com/azure/foundry).
 - Microsoft Partner Center announcements, November 2026: Microsoft Purview data governance retirement.
 - Databricks documentation: Structured Streaming triggers, real-time mode, watermarks and Delta Lake streaming (docs.databricks.com).

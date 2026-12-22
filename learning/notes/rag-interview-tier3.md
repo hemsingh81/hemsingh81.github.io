@@ -494,7 +494,7 @@ The weak point isn't the search. It's every cache and store around it.
 
 **Short answer:** Yes. Bigger windows didn't remove **position sensitivity** (the answer's place in the prompt matters). They only gave you more room to hide the answer.
 
-Liu et al. (The paper is "Lost in the Middle: How Language Models Use Long Contexts", arXiv 2307.03172.) It showed accuracy is highest when the right passage is at the start or end. It drops in the middle.
+Liu et al. showed that accuracy is highest when the right passage is at the start or end. It drops in the middle. (The paper is "Lost in the Middle: How Language Models Use Long Contexts", arXiv 2307.03172.)
 
 Newer models are better, but don't assume. **Measure it on your own model and prompt.** The fixes are mostly careful search. Use fewer, better chunks after reranking, and put the strongest proof at the start and end. Remove copies, shorten, and give citations you can check.
 
@@ -523,7 +523,7 @@ What DocuMind does in production:
 - **Order on purpose.** The best chunk goes first, the second best goes last, the rest in between. Some teams put the best chunk just before the question. Test both.
 - **Remove copies.** Almost-identical chunks (the same clause in three contract versions) waste places and confuse the model. Keep one per document and version, the one in force.
 - **Shorten.** For long chunks, pull out the useful sentences first (with a small model or the semantic ranker's captions). Then five chunks carry more meaning per token.
-- **Use the context that really works, not the advertised one.** **RULER** (Hsieh et al., arXiv 2404.06654) showed that on harder tasks, a model's working context is often much shorter than its advertised window. Passing a simple "needle in a haystack" test (find one fact) doesn't prove reasoning over many facts works at that length.
+- **Use the context that really works, not the advertised one.** **RULER** (Hsieh et al., arXiv 2404.06654) tested harder tasks. It showed that a model's working context is often much shorter than its advertised window. A model may pass a simple "needle in a haystack" test (find one fact). That doesn't prove it can reason over many facts at that length.
 - **Check citations.** Every quoted chunk ID must be in the context, and the quoted text must support the claim. Unsupported claims are marked or removed.
 
 ```mermaid
@@ -714,7 +714,7 @@ Ways to make the budget go further:
 - **Plan once, run together.** Ask the planner for all independent sub-queries in one call, then run them at the same time. Foundry IQ's agentic retrieval does this (an LLM plans sub-queries, runs them in parallel and reranks each). Its `minimal`, `low` and `medium` effort levels and `maxRuntimeInSeconds` (10–600) give built-in budget controls.
 - **Use field filters where you can.** "Renews next quarter" and "UK suppliers" are metadata filters, not meaning searches. A hop that becomes a filter takes only milliseconds.
 - **Check cheaply.** Corrective checks (like **CRAG**, Yan et al., arXiv 2401.15884) score whether found proof answers the sub-question. A small model can do this.
-- **Pass the deadline on.** If 4 of the 6 search seconds are used, the other calls get the last 2, and the planner is told "one hop left".
+- **Pass the deadline on.** Say 4 of the 6 search seconds are used. Then the other calls get the last 2, and the planner is told "one hop left".
 - **Part answers are good.** "Three suppliers match. I couldn't find who signed one; here's the contract link" beats a 30-second answer or a guess.
 
 ```mermaid

@@ -842,7 +842,7 @@ The cost, step by step:
 - Each run costs roughly $1 to $3.
 - So a full run costs a few hundred dollars.
 
-(List price, Dec 2026 — check current pricing; Foundry bills in Claude Consumption Units.) That is why SwiftLaunch runs a small set of 10 tasks on every change, and the full set every week.
+(This is the list price, Dec 2026. Check current pricing. Foundry bills in Claude Consumption Units.) That is why SwiftLaunch runs a small set of 10 tasks on every change, and the full set every week.
 
 For testing models on Azure, see [Production AI on Azure](#azure-production). The full method is in [Chapter 12](#agentic-evals).
 
@@ -1403,7 +1403,7 @@ At ApexBank, the same pattern runs for each Feature (a large work item) in Azure
 2. It writes the list of edge cases and open questions.
 3. It posts them as a comment for the business analyst and Compliance.
 
-For the payment-limit rule, it asked the question that had been missed through four hand-offs: "Which date starts the 60 days: application, approval or first funding?" People answered it, not the agent.
+The payment-limit rule had gone through four hand-offs, and one question was missed. The agent asked it: "Which date starts the 60 days: application, approval or first funding?" People answered it, not the agent.
 
 **What great candidates add:**
 - Give the agent your own incident history. The best edge cases are the ones that already hurt you.
@@ -2077,11 +2077,11 @@ These are quick questions with one-line answers. Use them to warm up before an i
 
 ## Sources
 
-- Claude Code documentation, https://code.claude.com/docs: headless mode and CLI reference, GitHub Actions, GitLab CI/CD, Code Review, settings, permissions, hooks, skills, subagents, MCP, Microsoft Foundry setup, costs and OpenTelemetry monitoring.
+- Claude Code documentation, https://code.claude.com/docs. Topics: headless mode and CLI reference, GitHub Actions, GitLab CI/CD, Code Review, settings, permissions, hooks, skills and subagents. Also MCP, Microsoft Foundry setup, costs and OpenTelemetry monitoring.
 - Claude Developer Platform documentation, https://platform.claude.com/docs: Claude Agent SDK (Python and TypeScript), Claude Managed Agents, models and pricing.
 - `anthropics/claude-code-action` on GitHub, https://github.com/anthropics/claude-code-action: inputs and examples.
 - Model Context Protocol specification, version 2025-11-25, https://modelcontextprotocol.io.
-- Microsoft Learn, https://learn.microsoft.com: Claude in Microsoft Foundry, Azure Pipelines (YAML schema, workload identity service connections, environments and approvals, test analytics), Azure DevOps MCP Server, Azure API Management `llm-token-limit` and `llm-emit-token-metric` policies, Bicep and deployment what-if, Azure Container Apps revisions and traffic splitting, Azure SRE Agent, Microsoft Foundry Agent Service, Cost Management budgets.
+- Microsoft Learn, https://learn.microsoft.com. Topics: Claude in Microsoft Foundry, and Azure Pipelines (YAML schema, workload identity service connections, environments and approvals, test analytics). Also Azure DevOps MCP Server, and Azure API Management `llm-token-limit` and `llm-emit-token-metric` policies. Also Bicep and deployment what-if, Azure Container Apps revisions and traffic splitting. Also Azure SRE Agent, Microsoft Foundry Agent Service and Cost Management budgets.
 - GitHub Docs, https://docs.github.com: workflow permissions, OpenID Connect with Azure, environments and required reviewers, events that trigger workflows (fork pull requests and secrets).
 - DORA research, https://dora.dev: the four key metrics and research on AI-assisted software development.
 - Nicole Forsgren and others, "The SPACE of Developer Productivity", ACM Queue (2021).

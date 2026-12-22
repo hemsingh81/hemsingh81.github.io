@@ -198,7 +198,7 @@ A separate, longer total budget (6 s) goes outside the retry.
 
 </details>
 
-> **Watch out!** The .NET standard resilience handler puts the layers in this order, from outside to inside: rate limiter (the bulkhead), **total** timeout, retry, circuit breaker, **attempt** timeout. So its breaker sits just *inside* the retry and counts every try. The result for the fan is the same: when the breaker opens, the retry stops and the call fails fast. What matters is a timeout for one try on the inside and a total budget on the outside. Check the current docs.
+> **Watch out!** The .NET standard resilience handler puts the layers in this order, from outside to inside. They are rate limiter (the bulkhead), **total** timeout, retry, circuit breaker, **attempt** timeout. So its breaker sits just *inside* the retry and counts every try. The result for the fan is the same. When the breaker opens, the retry stops and the call fails fast. What matters is a timeout for one try on the inside and a total budget on the outside. Check the current docs.
 
 > 🔗 **Deep dive:** [The order inside one pipeline: Polly's rule](#dp-resilience/h-the-order-inside-one-pipeline-polly-s-rule) · [Double retries: the multiplication audit](#dp-resilience/h-double-retries-the-multiplication-audit) · [Polly v8 resilience with Microsoft.Extensions.Http.Resilience](#services-resilience/h-step-5-polly-v8-resilience-with-microsoft-extensions-http-resilience)
 
@@ -1207,7 +1207,7 @@ The app and the Dapr sidecar share one replica and talk over `localhost`. The si
 
 **Edge cases and exceptions:**
 
-- **Stopping in the wrong order.** When a replica is removed during scale-in (reducing copies), the app may still be working on a message while the sidecar is already stopping. Then the "complete" never reaches Service Bus, and the message is delivered again later. That is safe only if the handler is idempotent.
+- **Stopping in the wrong order.** A replica is removed during scale-in (reducing copies). The app may still be working on a message while the sidecar is already stopping. Then the "complete" never reaches Service Bus, and the message is delivered again later. That is safe only if the handler is idempotent.
 - **The sidecar's own budget.** The sidecar's CPU and memory come out of the replica's share. A replica sized only for the app may become slow after you turn the sidecar on. Check the sizes again.
 - **Updates you did not plan.** On Container Apps, the platform manages the Dapr version. A new version can change default settings. Read the release notes and watch the sidecar's measurements after each platform update.
 
@@ -1347,7 +1347,7 @@ A country sends an **ambassador** (official representative) to another country. 
 
 The **ambassador pattern** is a special kind of sidecar. It is a helper next to your app that handles all its **outgoing** calls to one particular remote system. Your app talks to the ambassador on `localhost` in a simple, modern way.
 
-The ambassador adds what that remote system needs: login details, retries, a limit on calls at once, logging, and sometimes a change from JSON to an older data format.
+The ambassador adds what that remote system needs. This includes login details, retries, a limit on calls at once and logging. Sometimes it also changes JSON to an older data format.
 
 | An ambassador abroad | Software |
 |---|---|

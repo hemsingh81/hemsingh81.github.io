@@ -567,7 +567,7 @@ From AKS 1.36, new **AKS Automatic** clusters use Gateway API through app routin
 
 **Edge cases and exceptions:**
 
-- **Upgrades can close the entry point.** You need a PodDisruptionBudget (a rule that keeps a minimum number of pods running) and at least two Envoy copies across zones. Without them, a node pool upgrade can stop every gateway pod at once.
+- **Upgrades can close the entry point.** You need a PodDisruptionBudget (a rule that keeps a minimum number of pods running). You also need at least two Envoy copies across zones. Without them, a node pool upgrade can stop every gateway pod at once.
 - **Deleting a Gateway deletes its address.** Its Load Balancer Service is deleted with it. A new Gateway may get a new public IP. Then Front Door origins and DNS records that use the old IP stop working. Treat Gateways as long-life platform objects.
 
 ### On AKS: Application Gateway for Containers
@@ -578,7 +578,7 @@ From AKS 1.36, new **AKS Automatic** clusters use Gateway API through app routin
 - **The ALB Controller in the cluster** watches Gateway API objects (and Ingress, to help you migrate). It updates AGC through ARM (Azure Resource Manager). It signs in with **Workload Identity** (no stored password).
 - **Two ways to set it up.** In the *managed* style, you create an `ApplicationLoadBalancer` custom resource, and the ALB Controller creates the AGC resource for you. In the *bring your own* style, you create AGC in Bicep or Terraform and point to it from the Gateway with annotations. CloudCart's partner gateway uses bring your own. The edge belongs in the same IaC (infrastructure as code) as Front Door (see [the Azure Infrastructure IaC chapter](#az-iac)).
 - **Fast configuration changes.** Route and pod changes apply in seconds. Application Gateway v2 users know slow updates of the whole gateway; AGC avoids them.
-- **Gateway API features:** weighted traffic splitting, header and URL rewrites, redirects, mTLS (both sides show certificates) to frontends and backends, and health probe policies through AGC's own policy resources. Check the docs for the current list.
+- **Gateway API features:** weighted traffic splitting, header and URL rewrites and redirects. Also mTLS (both sides show certificates) to frontends and backends. Also health probe policies through AGC's own policy resources. Check the docs for the current list.
 
 **The AGC WAF went GA in November 2025.** Remember two facts:
 
@@ -608,7 +608,7 @@ You attach an Azure WAF policy to a Gateway, a listener or a route. You use a `W
 
 Microsoft documents Front Door to AGC as its standard design for a fully managed edge. Azure runs both steps, and nothing proxies on your nodes. The traps are the same for any origin (the server behind Front Door).
 
-The Azure Infrastructure track covers them in [chaining Front Door to Application Gateway](#az-load-balancing/h-chaining-when-front-door-to-application-gateway-is-right-and-when-it-s-waste): two WAFs that nobody tunes, and an origin that attackers reach directly, around the edge WAF.
+The Azure Infrastructure track covers them in [chaining Front Door to Application Gateway](#az-load-balancing/h-chaining-when-front-door-to-application-gateway-is-right-and-when-it-s-waste). The result is two WAFs that nobody tunes. Attackers can also reach the origin directly, around the edge WAF.
 
 CloudCart puts Front Door in front of its **app routing Istio** public Gateway. It keeps AGC for the partner API. These rules apply to either origin:
 
@@ -693,13 +693,13 @@ No manual process can keep up with this. Automation is now the only option.
 - **A missing intermediate.** Browsers often fetch a missing middle certificate for you. Mobile apps and partner systems usually don't. Always send the full chain. Test with `openssl s_client`, not only with a browser.
 - **Pinned apps.** A mobile app that pins one certificate or key also breaks on *planned* renewals. Pin to a CA or a backup key, agreed with the app team, or don't pin.
 
-> 🔗 **Deep dive:** where to end TLS (at the edge, at the gateway, or all the way) is covered in [TLS at the balancer: termination, passthrough, re-encryption](#sd-load-balancing/h-tls-at-the-balancer-termination-passthrough-re-encryption) and [TLS from end to end](#az-load-balancing/h-tls-from-end-to-end). This chapter assumes you end TLS at the gateway and encrypt again to pods where the data is sensitive.
+> 🔗 **Deep dive:** you can end TLS at the edge, at the gateway, or go all the way. This is covered in [TLS at the balancer: termination, passthrough, re-encryption](#sd-load-balancing/h-tls-at-the-balancer-termination-passthrough-re-encryption) and [TLS from end to end](#az-load-balancing/h-tls-from-end-to-end). This chapter assumes you end TLS at the gateway and encrypt again to pods where the data is sensitive.
 
 ### cert-manager: a robot that renews certificates
 
 **cert-manager** is a CNCF project (from the Cloud Native Computing Foundation). It runs as a controller in your cluster. You describe the certificate you want. It gets it, stores it and renews it.
 
-- An **Issuer** (for one namespace) or **ClusterIssuer** (for the whole cluster) says *where* certificates come from: an ACME CA (one that issues automatically) such as **Let's Encrypt**, a private CA, Vault, or a cloud CA.
+- An **Issuer** (for one namespace) or **ClusterIssuer** (for the whole cluster) says *where* certificates come from. It can be an ACME CA (one that issues automatically) such as **Let's Encrypt**. It can also be a private CA, Vault, or a cloud CA.
 - A **Certificate** says *what* you want: DNS names, lifetime, how early to renew, key type, and the Secret to store it in.
 - cert-manager creates a `kubernetes.io/tls` Secret and **renews it automatically**. By default it renews when one third of the lifetime is left. So a 90-day certificate renews at about day 60.
 - With Gateway API support turned on, cert-manager can also read an annotation on a **Gateway** and create Certificates for its HTTPS listeners automatically.
@@ -856,7 +856,7 @@ Here you learn which product fits which job, and which mistakes to avoid.
 
 ### When to use it
 
-- **Gateway API for every new HTTP route on AKS.** It is the standard, it is typed, and it moves easily between app routing Istio, AGC and other products.
+- **Gateway API for every new HTTP route on AKS.** It is the standard and it is typed. It moves easily between app routing Istio, AGC and other products.
 - **AGC** when you want Azure to manage the L7 data plane outside your nodes. Also when routes change very often, you want an Azure WAF close to the pods, or heavy public traffic would make proxy pods compete with app pods.
 - **App routing Gateway API on Istio** for internal gateways, smaller clusters and non-production. Also when you want everything in the cluster, with no extra Azure resource.
 - **Front Door in front** when users are in several regions, you need caching or a global WAF, or you plan to fail over between regions.
@@ -1604,7 +1604,7 @@ Renewal fails from day 60 and keeps retrying without noise. With CloudCart's ale
 
 </details>
 
-4. **Which would you choose** for a partner API that partners call directly, needs a WAF, and must not add proxy load to the nodes: app routing Istio or AGC?
+4. **Which would you choose**, app routing Istio or AGC, for a partner API? Partners call it directly, it needs a WAF, and it must not add proxy load to the nodes.
 
 <details><summary>Answer</summary>
 

@@ -845,7 +845,7 @@ Step 3, boundaries, trade-offs and anti-patterns. It shows when to use a method,
 - Michael Nygard, "Documenting Architecture Decisions" (2011), and the ADR community resources at adr.github.io.
 - Thoughtworks, *Technology Radar* (thoughtworks.com/radar), published twice a year.
 - FinOps Foundation, the FinOps Framework and the FOCUS specification (finops.org, focus.finops.org).
-- Microsoft Learn: Cloud Adoption Framework, Azure Well-Architected Framework, Azure landing zones, Microsoft Cost Management, the FinOps toolkit and FinOps hubs, Microsoft Purview, Azure Policy, Microsoft Defender for Cloud (learn.microsoft.com).
+- Microsoft Learn (learn.microsoft.com): Cloud Adoption Framework, Azure Well-Architected Framework and Azure landing zones. Also Microsoft Cost Management, the FinOps toolkit and FinOps hubs. Also Microsoft Purview, Azure Policy and Microsoft Defender for Cloud.
 - DORA, research programme and State of DevOps reports (dora.dev).
 - Nicole Forsgren, Jez Humble and Gene Kim, *Accelerate: The Science of Lean Software and DevOps* (IT Revolution, 2018).
 - Martin Fowler, "TechnicalDebtQuadrant" (martinfowler.com/bliki, 2009).

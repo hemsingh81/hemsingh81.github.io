@@ -28,7 +28,7 @@ This chapter covers four disciplines. They turn a lakehouse from "it usually wor
 1. **Data contracts.** A versioned agreement, readable by machines, between the team that produces a dataset and the teams that use it. It covers schema, meaning, units, quality rules, freshness, owner and support. The open format is the **Bitol Open Data Contract Standard (ODCS)**, at **v3.2.0** (released 2026-09-08).
 2. **Data quality gates.** Checks that run where data moves. They **stop bad data**, not only report it later. Tools: Lakeflow pipeline expectations, GX Core, Soda, dbt tests and model contracts. Quarantine tables (holding areas) let good rows keep flowing while bad ones wait for a person.
 3. **Governance and lineage.** Lineage means where data comes from and where it goes. This is about knowing who owns what, who reads what and what breaks if something changes. Unity Catalog records lineage automatically. OpenLineage carries it across tools. Microsoft is moving governance into the Fabric **OneLake catalog**, because **Microsoft Purview's Unified Catalog and Data Map governance are retiring, with end of support on 2027-11-12**.
-4. **Data FinOps** (managing cloud cost). Every dollar of compute should be visible, owned and justified. Actions: job compute instead of all-purpose clusters, spot capacity (cheap spare machines), Photon (a faster engine) where it pays off, serverless for uneven work, warehouse auto-suspend, careful use of Fabric capacity and chargeback tags.
+4. **Data FinOps** (managing cloud cost). Every dollar of compute should be visible, owned and justified. Use job compute instead of all-purpose clusters, and spot capacity (cheap spare machines). Use Photon (a faster engine) where it pays off, and serverless for uneven work. Use warehouse auto-suspend, careful use of Fabric capacity and chargeback tags.
 
 Key facts to remember (as of December 2026):
 
@@ -127,7 +127,7 @@ The findings:
 - **No contract.** `ProductPrices` had no written meaning for `price`. That it was "dollars" was only known by some people. The producer was never told who used the column.
 - **Only schema checks.** The loading layer checked column names and types. Nothing checked **values**: ranges, spread of values or units.
 - **No gate between bronze and silver.** Bad rows went straight into the tables that eleven consumers read. Suspicious data had only one place to go: "published".
-- **Finding the lineage took four hours.** To list every user of `price`, Kalpana used Unity Catalog lineage, a Purview scan that had not run for weeks, and questions in chat. The loyalty job and the finance extract were found last.
+- **Finding the lineage took four hours.** Kalpana had to list every user of `price`. She used Unity Catalog lineage, a Purview scan that had not run for weeks, and questions in chat. The loyalty job and the finance extract were found last.
 - **The governance tool is retiring.** In the same month, Microsoft announced the end of Purview's Unified Catalog and Data Map governance. It held OmniRetail's business glossary and its "critical data elements" list (the most important fields). `price` was on that list. Nobody had connected the list to any check.
 - **Freshness had a promise; correctness did not.** Every dashboard tile showed "updated 06:12". None showed "passed checks".
 
@@ -215,7 +215,7 @@ So the quiet 11 PM release becomes a daytime talk with Kalpana and the consumers
 
 **Edge cases and exceptions:**
 
-- **The producer is a SaaS vendor (online software company) that will not sign anything.** Write a contract on your side and check it at your own entry point. If it is broken, open a ticket with the vendor.
+- **The producer is a SaaS vendor (online software company) that will not sign anything.** Write a contract on your side. Check it at your own entry point. If it is broken, open a ticket with the vendor.
 - **The data already breaks the contract on day one.** Say some prices are `0.00` as placeholders. Record that in v1 and make it stricter later, with notice. Someone may depend on `0.00` meaning "not priced yet".
 
 ### The Bitol Open Data Contract Standard
@@ -269,7 +269,7 @@ mindmap
 Three ODCS ideas matter most in practice:
 
 - **Logical and physical types are separate.** `price` is logically a `number` and physically `decimal(10,2)` in Azure SQL and Delta. Consumers think about the logical type. Producers can change the physical type without breaking anyone, if the logical type stays the same.
-- **Quality rules sit next to the column they protect.** They can be simple measures (`nullValues`, `duplicateValues`, `rowCount`), SQL queries with a limit, or links to a shared rule. Tools turn them into checks.
+- **Quality rules sit next to the column they protect.** They can be simple measures (`nullValues`, `duplicateValues`, `rowCount`) or SQL queries with a limit. They can also be links to a shared rule. Tools turn them into checks.
 - **Versions have meaning** (semantic versioning). A patch fixes a typo in a description. A minor version adds an optional column. A **major** version is anything that can break a reader: removing or renaming a column, making a type smaller, changing units or meaning, or making a key stricter.
 
 Under ODCS, the change from dollars to cents is clearly a **major** version, because the meaning of `price` changed. The contract would have forced that talk before the code was merged.
@@ -550,7 +550,7 @@ If you drop bad rows silently (`expect_or_drop` with nobody watching the number)
 
 **Quarantine** is the middle way. Rows that fail go to a separate table with the reason, and an alert fires. Rows that pass continue.
 
-A good quarantine table records this for every held row: the original data, the rules it failed, the contract version at the time, the source batch and commit version, and when it arrived. Then you can **fix it and run it again** through the same pipeline, so silver stays idempotent.
+A good quarantine table records this for every held row. It keeps the original data, the rules it failed and the contract version at the time. It keeps the source batch and commit version, and when it arrived. Then you can **fix it and run it again** through the same pipeline, so silver stays idempotent.
 
 ```mermaid
 sequenceDiagram
@@ -621,7 +621,7 @@ It is how the "quarantine nobody read" war story started. Add a third alarm: if 
 [Chapter 7](#de-vector-pipelines) promised freshness for each kind of field in the vector index. The same words work for every dataset:
 
 - A **service level indicator (SLI)** is a measurement: "minutes between now and the latest commit to `gold.fact_sales` that **passed all checks**".
-- A **service level objective (SLO)** is a target for that measurement over a period: "yesterday's sales are complete and checked by 06:30 on 99% of days in a quarter". That allows about one late morning a quarter. This allowed amount of failure is the **error budget**.
+- A **service level objective (SLO)** is a target for that measurement over a period. For example: "yesterday's sales are complete and checked by 06:30 on 99% of days in a quarter". That allows about one late morning a quarter. This allowed amount of failure is the **error budget**.
 - A **service level agreement (SLA)** is the promise to a consumer, with results if broken. It is usually easier than the internal SLO, so you have time to recover.
 
 The important word in the SLI is **checked**. The month-7 dashboard was fresh: it updated at 06:12. It was not correct.
@@ -736,7 +736,7 @@ On **2026-11-12**, Microsoft announced the retirement of **Microsoft Purview dat
 For a data platform, "retiring" means three things:
 
 1. **Stop investing.** Add no new sources, glossary trees or processes to the Unified Catalog or Data Map. Every hour spent there must be moved later.
-2. **List what you have.** OmniRetail's Purview had scans, a glossary of 380 terms, 40 critical data elements, 14 data products, some quality rules and lineage sent from Azure Data Factory. Each needs a new home, or a decision to drop it.
+2. **List what you have.** OmniRetail's Purview had scans, a glossary of 380 terms and 40 critical data elements. It had 14 data products, some quality rules and lineage sent from Azure Data Factory. Each needs a new home, or a decision to drop it.
 3. **Move by capability (what it does), not by tool.** No single product replaces everything. Each capability has a natural owner close to the data.
 
 | Purview capability | OmniRetail's new home | Notes |
@@ -980,7 +980,7 @@ You can't put a contract on everything at once. This section helps you choose wh
 ### When NOT to use it
 
 - **Contracts on exploration data or data only one team uses.** Contracts take effort to maintain. Spend it where a break hurts someone else.
-- **Gates that repeat each other.** The same null check in the producer's CI, Lakeflow, GX and dbt means four places to update and four alerts for one problem. Give each rule one enforcement point.
+- **Gates that repeat each other.** Say the same null check is in the producer's CI, Lakeflow, GX and dbt. That means four places to update and four alerts for one problem. Give each rule one enforcement point.
 - **`expect_or_fail` on noisy, low-value feeds.** Say you fail the clickstream pipeline because 0.1% of events have no user agent (browser name). You stop data everyone needs to protect a field nobody uses. Quarantine or warn instead.
 - **Chargeback before the numbers are trusted.** If teams believe their share is wrong, charging them creates arguments, not savings. Use showback until the arguments stop.
 - **Spot for streaming that needs fast results**, and **Photon by default without measuring**.
@@ -1006,7 +1006,7 @@ You can't put a contract on everything at once. This section helps you choose wh
 | Catalogue as the gate | quality rules live only in the governance tool | rules live in contracts and run in pipelines; catalogues display results |
 | Tag by request | "please tag your clusters" | cluster policies and Azure Policy make tags mandatory |
 
-> **Mini-challenge:** A nervous team proposes "defence in depth": every rule in the `product_prices` contract runs in producer CI, Lakeflow, GX and dbt, and any failure anywhere fails everything. Which anti-patterns (bad habits) is that?
+> **Mini-challenge:** A nervous team proposes "defence in depth". Every rule in the `product_prices` contract runs in producer CI, Lakeflow, GX and dbt. Any failure anywhere fails everything. Which anti-patterns (bad habits) is that?
 
 <details><summary>Answer</summary>
 
@@ -1254,7 +1254,7 @@ The contract states the unit twice on purpose: in the description, for people, a
 
 ### 2. Producer CI: fail the pull request on a breaking change
 
-A small check in the pricing team's pipeline compares two things with the contract in the pull request: the contract on the main branch, and a sample of real output from the test environment. It shows the shape only. Any tool that understands ODCS can do the comparison; this shows the logic.
+A small check runs in the pricing team's pipeline. It compares two things with the contract in the pull request. One is the contract on the main branch. The other is a sample of real output from the test environment. It shows the shape only. Any tool that understands ODCS can do the comparison. This shows the logic.
 
 ```python
 import sys, yaml
@@ -1728,11 +1728,11 @@ A scheduled automation suspends `fcomnidev` at 20:00 and starts it again at 07:0
 
 These stories show how quality rules and cost controls can fail.
 
-> **War story:** *The gate that cried wolf.* (It gave too many false alarms.) In the first week of the price gate, the batch distribution rule held three batches, and all were false alarms. A clearance sale really did halve the middle price of winter coats. The merchandising team started asking to turn the rule off. Instead, the rule got a **calendar of planned events**. Big promotions are registered before they happen, with the expected direction and size. The gate then allows a wider range for those categories and days. **Lesson:** a quality rule that ignores how the business really works gets switched off. A switched-off rule is worse than none, because everyone believes it is working.
+> **War story:** *The gate that cried wolf.* (It gave too many false alarms.) In the first week of the price gate, the batch distribution rule held three batches. All were false alarms. A clearance sale really did halve the middle price of winter coats. The merchandising team started asking to turn the rule off. Instead, the rule got a **calendar of planned events**. Big promotions are registered before they happen, with the expected direction and size. The gate then allows a wider range for those categories and days. **Lesson:** a quality rule that ignores how the business really works gets switched off. A switched-off rule is worse than none, because everyone believes it is working.
 
 > **War story:** *The quarantine nobody read.* A SaaS supplier feed had quarantined about 2% of its rows for five weeks before anyone noticed. All the rows were from one new warehouse whose code was missing from the reference table. So that warehouse's stock never reached silver, and the chatbot told customers its items were not available. The quarantine table had no rate alarm and no age alert. **Lesson:** quarantine with no owner and no time limit is only a slower way to drop data. Every quarantine table now has both. The source owner also gets a weekly "oldest quarantined row" report.
 
-> **War story:** *The tag that found a zombie, and the gap that hid one.* (A zombie is a job that still runs but nobody needs.) When cluster policies made tags required, untagged spend fell from 38% to 6% in a month. The newly visible lines showed a forgotten job cluster that still ran an old forecasting job every hour. That is line 10 of the walk-down, turned off in one afternoon. A month later, the untagged line was back to 11%. A team had found that serverless notebooks were not covered by the classic cluster policy. **Lesson:** require tags on every compute type you allow, including serverless and SQL warehouses. Alert on the untagged share, not only on the total.
+> **War story:** *The tag that found a zombie, and the gap that hid one.* (A zombie is a job that still runs but nobody needs.) Cluster policies made tags required. Untagged spend fell from 38% to 6% in a month. The newly visible lines showed a forgotten job cluster. It still ran an old forecasting job every hour. That is line 10 of the walk-down, turned off in one afternoon. A month later, the untagged line was back to 11%. A team had found that the classic cluster policy did not cover serverless notebooks. **Lesson:** require tags on every compute type you allow, including serverless and SQL warehouses. Alert on the untagged share, not only on the total.
 
 ## Interview corner
 

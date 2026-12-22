@@ -222,7 +222,8 @@ You draw Pulse Assist and Pulse Agent as you understand them after four days. Ha
 > 2. **Grade the evidence, not the string.** Score meaning, grounding, task success and safety. Use exact match only for things that are really exact.
 > 3. **Every answer leaves a trace.** One ID links the prompt version, model version, chunks, tool calls, tokens and scores. It holds no card numbers.
 
-Mukesh adds a smaller fourth rule in the corner: **Production is the biggest eval set you'll ever have.** (Eval is short for evaluation.) "Sixty-three tickets is a labelled dataset," he says. "We just were not collecting it."
+Mukesh adds a smaller fourth rule in the corner: **Production is the biggest eval set you'll ever have.** (Eval is short for evaluation.)
+"Sixty-three tickets is a labelled dataset," he says. "We just were not collecting it."
 
 Lata raises her hand. "Before we start: we have zero labelled test cases. Compliance wants high quality. Labelling by people at that quality would take months."
 
@@ -278,7 +279,7 @@ The fix for both is the same. **Define the measures, thresholds and gates once, 
 ### What this track is not
 
 - **Not a RAG-building course.** You will not learn chunking (cutting documents), hybrid search or reranking (sorting results again) here. You learn only how to *measure* them. The RAG and LLM Applications track builds them, and this track scores them. If you need to build first, start at [the DocuMind AI story](#rag-story).
-- **Not an observability or SRE course.** SLOs (service targets), burn rates (how fast you use your error allowance), deep KQL (Azure query language) and incident management belong to the [Observability and SRE track](#sre-story). Here you learn the signals special to LLMs.
+- **Not an observability or SRE course.** Some topics belong to the [Observability and SRE track](#sre-story). These are SLOs (service targets), burn rates (how fast you use your error allowance), deep KQL (Azure query language) and incident management. Here you learn the signals special to LLMs.
 - **Not a security course.** [Security Ch 8](#sec-owasp-llm) explains how prompt injection (hidden instructions that trick the model) works, and the OWASP Top 10 for LLM Applications. This track measures attacks: attack success rate, how often the red team runs, and how well guardrails work.
 - **Not legal advice.** The EU AI Act and ISO/IEC 42001 appear because they force engineering decisions. These are logs, lineage (where data and results came from), risk levels and evaluation proof. Prashant's lawyers still make the final decision.
 
@@ -740,7 +741,7 @@ In a fintech, complaints and regulators come from those worst cases. The cheat s
 
 This section shows which topics are built in other tracks and only measured here.
 
-This track has one most important rule: **define evaluation once, here, and link to the build where it lives.** Sometimes a chapter uses something that another track already builds. Then it does three things:
+This track has one most important rule: **define evaluation once, here, and link to the build where it lives.** Sometimes a chapter uses something that another track already builds. Then the chapter does three things:
 
 1. It explains how to measure it, gate it and watch it in production.
 2. It does not build the pipeline, the agent or the policy again.

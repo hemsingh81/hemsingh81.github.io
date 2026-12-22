@@ -659,7 +659,7 @@ timeline
   Today : The latest 19.3.x and Next.js 16.4.x patch
 ```
 
-**Around React:** Next.js 16.4.x, Vite 8.4, Vitest 5.1, React Router 8.5.x, TanStack Query v5, TanStack Router v1, TanStack Virtual v3, Zod 4.6, React Hook Form v7 (v8 in beta), Zustand v5, Redux Toolkit 2.x, Tailwind CSS v4 and MSW v2. The React Foundation (part of the Linux Foundation) has managed React since 24 February 2026.
+**Around React:** Next.js 16.4.x, Vite 8.4, Vitest 5.1, React Router 8.5.x, TanStack Query v5, TanStack Router v1 and TanStack Virtual v3. Also Zod 4.6, React Hook Form v7 (v8 in beta), Zustand v5, Redux Toolkit 2.x, Tailwind CSS v4 and MSW v2. The React Foundation (part of the Linux Foundation) has managed React since 24 February 2026.
 
 ## Next steps
 
