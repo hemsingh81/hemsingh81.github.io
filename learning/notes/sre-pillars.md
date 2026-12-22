@@ -2,41 +2,63 @@
 title: Chapter 1 · Monitoring vs observability: logs, metrics, traces and profiles
 track: Observability and SRE
 date: 2026-12-02
-summary: Why PulsePay's green dashboards hid a 45-minute checkout blackout, how monitoring differs from observability, the data model, strengths and failure modes of structured logs, metrics, traces and continuous profiles, the series maths behind the MerchantId cardinality trap, RED and USE, wide events, and how trace IDs and exemplars join the signals into one investigation.
+summary: Why PulsePay's green dashboards hid a 45-minute checkout outage, how monitoring differs from observability, the data model, good points and weak points of structured logs, metrics, traces and continuous profiles, the series maths behind the MerchantId cardinality trap, RED and USE, wide events, and how trace IDs and exemplars join the signals into one investigation.
 ---
 
 ## In short
 
-**Monitoring** tells you whether the things you already thought of are healthy. **Observability** lets you ask a question you didn't think of in advance, about a system you can't step through with a debugger, and get an answer from the telemetry you already have. The first is a set of warning lights. The second is a flight recorder plus a good analyst.
+**Monitoring** tells you if the things you already thought of are healthy. **Observability** lets you ask a question you did not think of before. You get the answer from the data the system already sends out, without stepping through it with a debugger. Monitoring is like a set of warning lights. Observability is like a flight recorder plus a good investigator.
 
-You get observability from four signals, and each one is good at a different job:
+You get observability from four signals (types of data). Each one is good at a different job:
 
-1. **Structured logs** record discrete events as typed fields, not sentences. They answer "what exactly happened to this request?"
-2. **Metrics** are numbers aggregated over time: counters, gauges and histograms. They are cheap, fast and perfect for alerts and trends. They answer "how much, how often, how fast, overall?"
-3. **Traces** record the path of one unit of work across services as a tree of timed **spans**, with attributes, events and links. They answer "where did the time go, and which hop failed?"
-4. **Continuous profiles** sample stack traces across the whole fleet all the time. They answer "which line of code is burning the CPU or holding the lock?" OpenTelemetry's Profiles signal entered **public Alpha in March 2026**, so treat it as promising, not production-critical.
+1. **Structured logs** record single events as named fields, not sentences. They answer "what exactly happened to this request?"
+2. **Metrics** are numbers added up over time: counters, gauges and histograms. They are cheap, fast and very good for alerts and trends. They answer "how much, how often, how fast, overall?"
+3. **Traces** record the path of one piece of work across services, as a tree of timed **spans** (steps), with attributes, events and links. They answer "where did the time go, and which step failed?"
+4. **Continuous profiles** take samples of what the code is running, on all servers, all the time. They answer "which line of code is using the CPU or holding the lock?" OpenTelemetry's Profiles signal entered **public Alpha** (early test release) **in March 2026**. So it looks promising, but do not depend on it in production yet.
 
-Three ideas tie them together:
+Three ideas join them:
 
-- **Cardinality** is the number of distinct label combinations a metric has, and each one is a separate time series to index. Put an unbounded identifier such as `MerchantId` on a metric and the series count explodes from tens of thousands to millions. High-cardinality detail belongs on spans and log records, stored as rows, not index keys.
-- **RED** (Rate, Errors, Duration) shows how a *service* treats its callers. **USE** (Utilisation, Saturation, Errors) shows how a *resource* copes. A connection pool counts as a resource.
-- **Correlation**: every signal carries the same **trace ID**, and histograms carry **exemplars**, sample trace IDs attached to buckets. You go from an alert to a slow bucket to one real trace to its logs in a few clicks.
+- **Cardinality** is the number of different label combinations a metric has. Each one is a separate time series that must be indexed. If you put an ID with no limit, such as `MerchantId`, on a metric, the series count jumps from tens of thousands to millions. Very detailed values belong on spans and log records, stored as rows, not as index keys.
+- **RED** (Rate, Errors, Duration) shows how a *service* treats the people who call it. **USE** (Utilisation, Saturation, Errors) shows how a *resource* copes. A connection pool (a fixed set of shared connections) counts as a resource.
+- **Correlation** (linking): every signal carries the same **trace ID**. Histograms carry **exemplars**, which are sample trace IDs attached to buckets. In a few clicks you go from an alert, to a slow bucket, to one real trace, to its logs.
 
-This chapter is about the signals themselves. [Chapter 2](#sre-otel) is about producing them with OpenTelemetry, shipping them through the Collector and sampling them so you can afford to keep the interesting ones.
+This chapter is about the signals themselves. [Chapter 2](#sre-otel) is about creating them with OpenTelemetry, sending them through the Collector and sampling them (keeping only some), so you can afford to keep the useful ones.
 
-> 🔗 **Deep dive:** the Services track already teaches correlation IDs, the `traceparent` header and basic structured logging for one app team in [Observability and correlation IDs](#services-observability), including [Correlation ID, trace ID, span ID, request ID: untangling the words](#services-observability/h-correlation-id-trace-id-span-id-request-id-untangling-the-words). This chapter assumes that vocabulary and goes underneath it: the data models, the costs and the maths.
+> 🔗 **Deep dive:** the Services track already teaches correlation IDs, the `traceparent` header and basic structured logging for one app team in [Observability and correlation IDs](#services-observability). It includes [Correlation ID, trace ID, span ID, request ID: untangling the words](#services-observability/h-correlation-id-trace-id-span-id-request-id-untangling-the-words). This chapter expects you to know those words, and goes deeper: the data models, the costs and the maths.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Telemetry | The logs, metrics and traces that software sends out |
+| Signal | One type of telemetry: log, metric, trace or profile |
+| Structured log | A record of one event, stored as named fields |
+| Metric | A number measured again and again over time |
+| Time series | One metric with one exact set of label values |
+| Label | A name and value on a metric, such as `region` |
+| Cardinality | The number of different values or combinations |
+| Trace | The path of one request through all the services |
+| Span | One timed step inside a trace |
+| Profile | A record of which code uses the CPU or memory |
+| Exemplar | One sample trace ID attached to a metric |
+| Histogram | Counts of how many values fall in each range |
+| p99 | 99 out of 100 requests are faster than this time |
+| Connection pool | A fixed set of open connections that requests share |
+| Saturation | A resource is full, and work must wait |
 
 ## The 3:00 AM outage
 
 ### Week 1, Thursday 02:44: a small change
 
-At 03:15 on your fourth day, fifteen video tiles fill the bridge call. Someone has shared a Grafana screen: forty services, every CPU line green, every memory line green, not one red pixel. In the chat, support has pasted a message from a fashion merchant halfway through a flash sale: "Your checkout is broken and we're losing sales every minute." Somebody unmutes and says the sentence this chapter is about: "But everything's green." It is. And for another twelve minutes, nobody on the call can say which of 40 services is failing.
+On your fourth day, at 03:15, fifteen people are on video in the incident call (the bridge call). Someone has shared a Grafana screen: forty services, every CPU line green, every memory line green, not one red dot. In the chat, support has pasted a message from a fashion merchant (a shop) in the middle of a flash sale: "Your checkout is broken and we're losing sales every minute."
 
-Here's how it got there.
+Somebody unmutes and says the sentence this chapter is about: "But everything's green." It is. And for another twelve minutes, nobody on the call can say which of 40 services is failing.
+
+Here is how it happened.
 
 You start at PulsePay on a Monday. By Thursday morning you have a story to tell.
 
-**Mandar Bhagwat** is a careful backend engineer on `payments-svc`, the service that calls PulsePay's card acquirer to authorise payments. On Wednesday, the acquirer's sandbox team had complained that PulsePay's test environment opened too many sockets to them. Mandar added a setting to the shared configuration file:
+**Mandar Bhagwat** is a careful backend engineer on `payments-svc`. This service calls PulsePay's card acquirer (the company that processes card payments) to authorise (approve) payments. On Wednesday, the acquirer's test team had complained that PulsePay's test environment opened too many sockets (connections) to them. Mandar added a setting to the shared configuration file:
 
 ```json
 {
@@ -47,24 +69,26 @@ You start at PulsePay on a Monday. By Thursday morning you have a story to tell.
 }
 ```
 
-He meant it for the sandbox profile. The configuration system merged profiles in an order nobody had written down, so the value landed in production as well. Configuration changes at PulsePay didn't go through the deployment pipeline. They were pushed by a script, with no canary, no automatic rollback and no deployment marker on any dashboard. At 02:44 the script rolled the change out to all six `payments-svc` pods at once.
+He meant it for the test (sandbox) profile. The configuration system joined profiles in an order nobody had written down, so the value also reached production.
+
+At PulsePay, configuration changes did not go through the deployment pipeline. A script pushed them, with no canary (small first test), no automatic rollback and no deployment marker on any dashboard. At 02:44 the script sent the change to all six `payments-svc` pods at once.
 
 Before the change, each pod could hold up to 200 connections to the acquirer. After it, each pod could hold four.
 
 ### 02:47: the queue nobody could see
 
-At three in the morning, PulsePay's traffic is low but not zero. That night, a fashion merchant was running a midnight flash sale for customers across several European time zones, and overnight EU traffic added the rest. Checkout demand was about **140 authorisations a second**.
+At three in the morning, PulsePay has little traffic, but not zero. That night, a fashion merchant was running a midnight flash sale for customers in several European time zones. Normal overnight EU traffic added the rest. Checkout demand was about **140 authorisations a second**.
 
-An authorisation call to the acquirer takes about 350 ms. You can work out what four connections per pod can carry with **Little's Law**, which says that the average number of things in a system equals their arrival rate times the time each one spends inside:
+An authorisation call to the acquirer takes about 350 ms. **Little's Law** shows how much work four connections per pod can handle. The law says: the average number of things inside a system = how many arrive per second × the time each one spends inside.
 
 - concurrency = throughput × latency, so throughput = concurrency ÷ latency;
 - per pod: 4 connections ÷ 0.35 s = about **11.4 authorisations a second**;
 - six pods: about **69 a second**;
 - demand: about **140 a second**.
 
-Roughly half the requests could be served. The other half queued inside `payments-svc`, waiting for one of the four connections. The queue grew every second, so waiting time grew too, until requests hit the 10-second timeout in `checkout-api` and the shopper saw "Something went wrong, please try again". Many shoppers pressed the button again, which added more demand to the queue.
+Only about half of the requests could be served. The other half waited in a queue inside `payments-svc` for one of the four connections. The queue grew every second, so the waiting time grew too. Then requests reached the 10-second timeout in `checkout-api`, and the shopper saw "Something went wrong, please try again". Many shoppers pressed the button again, which added more requests to the queue.
 
-Here's the important part. **Waiting doesn't use CPU.** A request parked on a semaphore, waiting for a socket, costs almost nothing. CPU on `payments-svc` dropped from 31% to 18% because the pods were doing *less* work. Memory stayed flat at 41%.
+This is the important part. **Waiting does not use CPU.** A request that is waiting for a connection costs almost nothing. CPU on `payments-svc` fell from 31% to 18% because the pods were doing *less* work. Memory stayed at 41%.
 
 ```mermaid
 flowchart LR
@@ -80,24 +104,24 @@ flowchart LR
   Dash["Infrastructure dashboard<br/>CPU 18 percent, memory 41 percent<br/>all green"] -.-> PS
 ```
 
-*The failure lived in a queue inside a healthy-looking process. Nothing on the dashboard measured the queue, so nothing turned red.*
+*The problem was a queue inside a process that looked healthy. Nothing on the dashboard measured the queue, so nothing turned red.*
 
 ### 03:09: fifteen people, one call, no answers
 
-The first person to notice wasn't anyone at PulsePay. At 02:58 the flash-sale merchant rang PulsePay's support line, and support escalated to the on-call engineer, **Anjali Wagh**, at 03:04. Anjali had muted the alerts channel weeks ago: it posted about 400 alerts a night, nearly all noise ([Chapter 5](#sre-burn-rate) deals with that).
+Nobody at PulsePay noticed first. At 02:58 the flash-sale merchant phoned PulsePay's support line. At 03:04 support passed it to the on-call engineer, **Anjali Wagh**. Anjali had muted the alerts channel weeks ago. It sent about 400 alerts a night, and almost all were useless ([Chapter 5](#sre-burn-rate) fixes that).
 
-Anjali opened a bridge call at 03:09. By 03:15 fifteen engineers had joined. Here's what they could see:
+Anjali opened a bridge call at 03:09. By 03:15 fifteen engineers had joined. This is what they could see:
 
-- **Infrastructure dashboards**: CPU, memory, restarts and node health for all 40 services. All green.
-- **A "Checkout health" dashboard** built for the sales team two weeks earlier, whose main panel showed "No data", and had for two weeks.
-- **Container logs**: free text from every service, mixed together. `payments-svc` was writing `Error calling acquirer: The operation was canceled.` 500 times a minute, with no merchant, no trace ID, no pool name and no wait time.
-- **Application Insights** for `checkout-api` showed 504s from `payments-svc`, but the trace stopped at that boundary because `payments-svc` used a different tracing SDK ([Chapter 2](#sre-otel)'s crisis).
+- **Infrastructure dashboards**: CPU, memory, restarts and server health for all 40 services. All green.
+- **A "Checkout health" dashboard**, built for the sales team two weeks earlier. Its main panel showed "No data", and it had done so for two weeks.
+- **Container logs**: free text from every service, all mixed together. `payments-svc` was writing `Error calling acquirer: The operation was canceled.` 500 times a minute, with no merchant, no trace ID, no pool name and no wait time.
+- **Application Insights** for `checkout-api` showed 504s (timeout errors) from `payments-svc`. But the trace stopped there, because `payments-svc` used a different tracing SDK (the problem in [Chapter 2](#sre-otel)).
 
-So the call argued. The `checkout-api` team said the problem was in `payments-svc`. The `payments-svc` team pointed at CPU 18% and said they were barely working. Someone blamed the acquirer. Someone else suggested restarting `checkout-api`, which happened at 03:22 and made things worse for two minutes while new pods warmed up.
+So the people on the call argued. The `checkout-api` team said the problem was in `payments-svc`. The `payments-svc` team pointed at CPU 18% and said they were hardly working. Someone blamed the acquirer. Someone else suggested a restart of `checkout-api`. This happened at 03:22 and made things worse for two minutes while new pods warmed up.
 
-At 03:27, Mandar joined the call, read the chat history and said quietly: "I pushed a config change to `payments-svc` at 02:44. It touched the acquirer client. Could that be it?" It was. The config was rolled back at 03:29, the pods picked it up, the queue drained and checkouts recovered at 03:32.
+At 03:27, Mandar joined the call, read the chat history and said quietly: "I pushed a config change to `payments-svc` at 02:44. It touched the acquirer client. Could that be it?" It was. The change was rolled back at 03:29, the pods picked up the old value, the queue emptied, and checkouts worked again at 03:32.
 
-**Forty-five minutes** from first failure to recovery.
+**Forty-five minutes** from the first failure to recovery.
 
 ```mermaid
 timeline
@@ -119,11 +143,11 @@ timeline
     03.32 : Queue drained, checkouts recover
 ```
 
-*The fix took two minutes. Finding where to apply it took most of the rest.*
+*The fix took two minutes. Finding where to apply it took most of the rest of the time.*
 
 ### What the 45 minutes were spent on
 
-**Sayali Jog**, PulsePay's new SRE lead, took the timeline apart the next morning with you. She split it into phases:
+**Sayali Jog**, PulsePay's new SRE lead, went through the timeline with you the next morning. She divided it into stages:
 
 ```mermaid
 pie title Where the 45 minutes went
@@ -134,75 +158,84 @@ pie title Where the 45 minutes went
   "Recovery, queue draining" : 3
 ```
 
-*Diagnosis and detection were 29 of the 45 minutes. Both are observability problems, not engineering-skill problems.*
+*Noticing the problem and finding the cause took 29 of the 45 minutes. Both are observability problems, not problems of engineering skill.*
 
-The blameless review was led by Sayali. She opened it by saying, before anyone else could: "Mandar raised his own change at 03:27, which is what ended this. The system let a config change reach production with no canary, no marker on any dashboard and no signal that would have shown its effect. We're here to fix the system." Nobody argued.
+Sayali led the blameless review (a review that does not blame people). She started by saying, before anyone else could: "Mandar raised his own change at 03:27, which is what ended this. The system let a config change reach production with no canary, no marker on any dashboard and no signal that would have shown its effect. We're here to fix the system." Nobody argued.
 
 ### What the review found
 
-The review produced six findings. Four of them are this chapter's subject:
+The review found six problems. Four of them are the topic of this chapter:
 
-1. **Every dashboard measured the machines, not the work.** Nothing measured checkout success rate, authorisation latency or the acquirer pool. The system was failing at its job while the servers were idle.
-2. **The one dashboard about the work was broken by cardinality.** To give the sales team per-merchant charts, a developer had added `merchant_id` as a label on the checkout metrics. With about 48,000 active merchants, the series count grew about seventyfold, the queries behind the panel timed out, and it quietly showed "No data". The developer did what they'd been asked; nothing warned them it was dangerous.
-3. **Logs were sentences, not data.** You could only grep, across 40 services, during an outage.
-4. **There was no way to ask a new question.** "Are authorisation calls waiting before they're sent?" would have solved the outage in two minutes. No signal could answer it, because nobody had thought to ask it in advance.
-5. Traces broke at service boundaries because three different tracing SDKs were in use (Chapter 2).
-6. Config changes bypassed the pipeline, with no canary and no rollback (Chapter 9 covers how the GameDays expose this).
+1. **Every dashboard measured the machines, not the work.** Nothing measured checkout success rate, authorisation time or the acquirer connection pool. The system was failing at its job while the servers had little to do.
+2. **The one dashboard about the work was broken by cardinality.** To give the sales team a chart for each merchant, a developer had added `merchant_id` as a label on the checkout metrics. With about 48,000 active merchants, the number of series grew about seventy times. The queries behind the panel timed out, and it quietly showed "No data". The developer did what they were asked. Nothing warned them that it was dangerous.
+3. **Logs were sentences, not data.** You could only search the text, across 40 services, during an outage.
+4. **There was no way to ask a new question.** "Are authorisation calls waiting before they're sent?" would have solved the outage in two minutes. No signal could answer it, because nobody had thought to ask it before.
+5. Traces broke between services, because three different tracing SDKs were in use (Chapter 2).
+6. Config changes did not go through the pipeline, with no canary and no rollback (Chapter 9 covers how the GameDays, or planned failure tests, show this).
 
 ### Sharad's question
 
-**Sharad Gharpure**, the CTO, read the review on Friday and called you, Sayali and the two heads of department into his office. **Vidya Panse**, Head of Product, wanted to know whether this meant another month of no features. **Chandrakant Mahale**, Head of Operations, wanted a deploy freeze until "the monitoring is fixed".
+**Sharad Gharpure**, the CTO, read the review on Friday. He called you, Sayali and two department heads into his office. **Vidya Panse**, Head of Product, wanted to know if this meant another month with no new features. **Chandrakant Mahale**, Head of Operations, wanted a deploy freeze (no releases) until "the monitoring is fixed".
 
 Sharad asked one question: "If the next outage is something none of us has imagined yet, how long will it take us to find it?"
 
-That's the definition of observability in one sentence. You wrote the target on his whiteboard:
+That is observability in one sentence. You wrote the target on his whiteboard:
 
 > **Any new question about a checkout, answered from existing telemetry in under five minutes, without deploying code.**
 
-The rest of this chapter is how you get there: what each signal is made of, what it's good and bad at, why the `merchant_id` label broke the dashboard, and how the signals join up so an engineer can walk from an alert to the line of code.
+The rest of this chapter is how to get there:
+
+- what each signal is made of;
+- what it is good and bad at;
+- why the `merchant_id` label broke the dashboard;
+- how the signals join, so an engineer can go from an alert to the line of code.
 
 ## How it works under the hood
 
 ### Monitoring vs observability: the warning light and the flight recorder
 
-Think about a car. The dashboard has a few warning lights: oil pressure, engine temperature, battery. Each light was designed in advance by an engineer who knew that particular failure was common and dangerous. That's **monitoring**: you decide ahead of time what "broken" looks like, measure it, and alert when the measurement crosses a line.
+Think about a car. The dashboard has a few warning lights: oil pressure, engine temperature, battery. An engineer designed each light in advance, knowing that this failure was common and dangerous. That is **monitoring**. You decide before what "broken" looks like, measure it, and alert when the number crosses a line.
 
-Now think about an aircraft's flight recorder. It doesn't decide in advance what will go wrong. It records hundreds of parameters, all the time, with enough detail and enough context that investigators can reconstruct any failure afterwards, including ones nobody has ever seen. That's closer to **observability**: you record rich, connected data about every unit of work, so that you can ask any question later.
+Now think about a plane's flight recorder. It does not decide in advance what will go wrong. It records hundreds of values, all the time, with enough detail that investigators can rebuild any failure later, even a new one. That is closer to **observability**. You record rich, connected data about every piece of work, so you can ask any question later.
 
-The term comes from control theory: a system is *observable* if you can work out its internal state from its outputs. Monitoring isn't old-fashioned; an SLO burn-rate alert is monitoring, and it's the best alert you'll ever write. The difference is what happens *after* the light comes on. Monitoring tells you *that* checkout is failing. Observability lets you find out *why*, even when the why is new.
+The word comes from control theory (the engineering of control systems). A system is *observable* if you can work out what is happening inside it from what it sends out.
 
-> **Aha!** Monitoring is a set of answers you prepared. Observability is the ability to ask new questions. PulsePay had answers prepared for "is the CPU high?" and nobody had asked that question in years.
+Monitoring is not old-fashioned. An SLO burn-rate alert (how fast you use up your allowed failures) is monitoring, and it is the best alert you will ever write. The difference is what happens *after* the warning. Monitoring tells you *that* checkout is failing. Observability lets you find *why*, even when the reason is new.
 
-**In plain English:** monitoring is checking the things you already know can break. Observability is being able to work out what broke when it's something you've never seen before, using only the data the system already gives off.
+> **Aha!** Monitoring is a set of answers you prepared. Observability is the ability to ask new questions. PulsePay had an answer ready for "is the CPU high?", and nobody had asked that question in years.
 
-Where the analogy breaks: a flight recorder is read after the crash, by investigators with weeks to spare. Your telemetry has to answer while the outage is still running, in minutes, for a tired engineer at 3 AM. So observability also means the data is quick to query, not just recorded.
+**In plain English:** monitoring is checking the things you already know can break. Observability is being able to work out what broke when you have never seen it before, using only the data the system already gives.
 
-**A worked example: the blackout, asked both ways.** Here are the questions the bridge call needed answered, and which kind of tooling could have answered them that night:
+The comparison is not perfect. People read a flight recorder after the crash, and they have weeks. Your data must answer while the outage is still running, in minutes, for a tired engineer at 3 AM. So observability also means the data is quick to search, not only recorded.
 
-| Question at 03:15 | Monitoring (prepared panels) | Observability (rich, connected events) |
+**A worked example: the outage, asked both ways.** These are the questions the call needed answers to, and which kind of tool could have answered them that night:
+
+| Question at 03:15 | Monitoring (prepared panels) | Observability (rich, linked events) |
 |---|---|---|
-| Is checkout failing? | Yes, if a checkout error-rate panel existed. PulsePay's was blank | Yes: count failed SERVER spans on `checkout-api` |
-| Which service is the failure coming from? | Only if someone had built a per-dependency panel | The trace waterfall: 9.87 s inside `payments-svc` |
-| Is it the acquirer or us? | No prepared panel | Split `payments-svc` time by phase: nearly all of it in the pool wait |
+| Is checkout failing? | Yes, if there was a panel for checkout errors. PulsePay's was empty | Yes: count failed SERVER spans on `checkout-api` |
+| Which service is the failure coming from? | Only if someone had built a panel for each dependency | The trace waterfall (timeline view): 9.87 s inside `payments-svc` |
+| Is it the acquirer or us? | No prepared panel | Split `payments-svc` time by step: nearly all of it waiting for a connection |
 | What changed at 02:44? | Not on any dashboard | Group failures by version and config: everything after 02:44 |
 
-A checkout SLI ([Chapter 4](#sre-slos)) would have answered the first row and woken someone up. Only connected, detailed events answer the other three, and those three were the 18 minutes of arguing.
+A checkout SLI (a measured share of good checkouts, [Chapter 4](#sre-slos)) would have answered the first row and woken someone. Only linked, detailed events answer the other three. Those three were the 18 minutes of arguing.
 
-> **Boundary check:** observability is a property you build, not a product you buy. A tool with "observability" on the box still answers only from the fields you recorded: if no span records pool wait time, no query can find it. And monitoring stays essential. You can't explore your way to noticing an outage at 3 AM; something prepared has to wake you.
+> **Boundary check:** observability is something you build into a system, not a product you buy. A tool that says "observability" on the box still answers only from the fields you recorded. If no span records the pool wait time, no query can find it.
+>
+> Monitoring is still necessary. You cannot discover an outage at 3 AM by exploring. Something prepared must wake you.
 
 **Edge cases and exceptions:**
 
-- **Third-party black boxes.** You can't see inside the acquirer. You can record your side of the boundary precisely: time to connect, time queued, time on the wire, response codes and the acquirer's own reference. Make that boundary span rich.
+- **Outside systems you cannot see into.** You cannot see inside the acquirer. You can record your side of the call exactly: time to connect, time in the queue, time on the network, response codes and the acquirer's own reference number. Put a lot of detail on that span.
 
 ### Known unknowns and unknown unknowns
 
-A useful way to see the difference is to sort the questions an on-call engineer might need to answer:
+A useful way to see the difference is to sort the questions an on-call engineer may need to answer:
 
-- **Known knowns** are facts you track and understand: the checkout SLO is 99.9%.
-- **Known unknowns** are questions you know you'll need to ask, so you prepare an answer in advance: "is the error rate above 1%?", "is the queue depth above 10,000?" Monitoring handles these well. You build a dashboard panel and an alert.
-- **Unknown unknowns** are questions you didn't know you'd need: "are authorisation calls for merchants on the new acquirer route waiting more than 2 seconds for a connection, only on pods that started after 02:44?" Nobody builds a dashboard for that in advance. You can only answer it if every authorisation recorded its wait time, its route, its merchant, its pod and its trace ID as data you can slice freely.
+- **Known knowns** are facts you track and understand: the checkout SLO (target) is 99.9%.
+- **Known unknowns** are questions you know you will need to ask, so you prepare the answer in advance: "is the error rate above 1%?", "is the queue length above 10,000?" Monitoring handles these well. You build a dashboard panel and an alert.
+- **Unknown unknowns** are questions you did not know you would need. For example: "are authorisation calls for merchants on the new acquirer route waiting more than 2 seconds for a connection, only on pods that started after 02:44?" Nobody builds a dashboard for that in advance. You can only answer it if every authorisation recorded its wait time, route, merchant, pod and trace ID as data you can split in any way.
 
-Distributed systems fail mostly in the third way. The failures you can predict, you usually design away; the ones that reach production are the ones nobody predicted.
+Systems made of many services mostly fail in the third way. You usually design out the failures you can predict. The ones that reach production are the ones nobody predicted.
 
 ```mermaid
 quadrantChart
@@ -221,53 +254,60 @@ quadrantChart
   Failed checkouts by card BIN and app version: [0.9, 0.9]
 ```
 
-*Classic monitoring lives in the bottom-left. The question that would have ended the blackout sat in the top-right, where only rich, connected events can answer it.*
+*Classic monitoring lives in the bottom-left. The question that would have ended the outage was in the top-right. Only rich, linked events can answer it.*
 
-> **Interview tip:** when asked "monitoring vs observability", don't say "observability is logs, metrics and traces". Those are data types, and you can have all three and still be unobservable. Say: "monitoring checks known failure modes; observability is the property that lets me debug *unknown* failure modes from existing telemetry, which needs high-cardinality, high-dimensional, connected data."
+> **Interview tip:** when they ask "monitoring vs observability", do not say "observability is logs, metrics and traces". Those are types of data. You can have all three and still not be observable. Say: "monitoring checks known failure types; observability lets me debug *unknown* failure types from data I already have. That needs connected data with many fields and many different values."
 
-**The everyday analogy:** a GP's routine check-up measures blood pressure, weight and cholesterol. Those are known unknowns, with a chart prepared for each. A patient who walks in with a symptom nobody has seen before needs something else: a full history the doctor can question freely, from "when did it start?" to "what changed in your routine?" Unknown unknowns need the history, not more charts.
+**An everyday comparison:** a doctor's routine check measures blood pressure, weight and cholesterol. Those are known unknowns, each with a prepared chart. A patient with a new, strange symptom needs something else: a full history that the doctor can question freely, from "when did it start?" to "what changed in your routine?" Unknown unknowns need the history, not more charts.
 
-> **Boundary check:** you can only ask new questions of dimensions you recorded. An unknown unknown is answerable when its *answer* sits in fields you already capture, even though nobody predicted the *question*. If pool wait time was never recorded, no query invents it. So the habit is "record the context of every unit of work generously", not "predict every failure".
+> **Boundary check:** you can only ask new questions about things you recorded. You can answer an unknown unknown when its *answer* is in fields you already save, even if nobody predicted the *question*. If pool wait time was never recorded, no query can create it. So the habit is "record a lot of detail about every piece of work", not "predict every failure".
 
-> **Mini-challenge:** sort these three questions from the week after the blackout into known known, known unknown or unknown unknown. (a) "What's checkout's SLO target?" (b) "Is the checkout error rate above 1% right now?" (c) "Do declines rise only for Apple Pay payments on the EU acquirer route from Android app version 6.2?"
+> **Mini-challenge:** sort these three questions from the week after the outage into known known, known unknown or unknown unknown. (a) "What's checkout's SLO target?" (b) "Is the checkout error rate above 1% right now?" (c) "Do declines rise only for Apple Pay payments on the EU acquirer route from Android app version 6.2?"
 >
 > <details><summary>Answer</summary>
 >
-> (a) is a known known: a fact you track. (b) is a known unknown: you knew to ask, so it gets a panel and an alert. (c) is an unknown unknown: nobody builds a panel for that combination, and you can only answer it if every checkout's span carries payment method, acquirer route, platform and app version as attributes you can group by.
+> (a) is a known known: a fact you track. (b) is a known unknown: you knew you would ask, so it gets a panel and an alert. (c) is an unknown unknown: nobody builds a panel for that combination. You can only answer it if every checkout's span carries payment method, acquirer route, platform and app version as attributes you can group by.
 >
 > </details>
 
 ### The four signals at a glance
 
-Each signal is a different trade-off between **detail** and **cost**. Here's the summary before we look at each one:
+Each signal gives a different balance between **detail** and **cost**. This is the summary before we look at each one:
 
 | Signal | Unit of data | Cost grows with | Best at | Worst at |
 |---|---|---|---|---|
 | Structured logs | One record per event | Number of events × size | Exact detail of one event | Trends; volume at scale |
-| Metrics | One number per time series per interval | Number of **series**, not traffic | Alerts, trends, SLOs, cheap long retention | Explaining one request; high-cardinality slicing |
-| Traces | One span per operation, grouped by trace ID | Number of spans × size, before sampling | Latency breakdown and causality across services | Long-term aggregates once sampled |
-| Profiles | Stack samples aggregated over a window | Sampling frequency × fleet size | Which code uses CPU, memory or locks | Anything outside one process's code |
+| Metrics | One number per time series per interval | Number of **series**, not traffic | Alerts, trends, SLOs, cheap long storage | Explaining one request; splitting by values with many options |
+| Traces | One span per operation, grouped by trace ID | Number of spans × size, before sampling | Where time goes and what caused what, across services | Long-term totals after sampling |
+| Profiles | Code samples added up over a time window | Sampling frequency × number of servers | Which code uses CPU, memory or locks | Anything outside one process's code |
 
-The surprising column is "cost grows with". A counter of a million checkouts a second costs the same as one of a single checkout: one number per interval. Metrics cost per **distinct series**; logs and spans cost per event. That difference explains most of this chapter's advice.
+The surprising column is "cost grows with". A counter of a million checkouts a second costs the same as a counter of one checkout: one number per interval. Metrics cost money for each **different series**. Logs and spans cost money for each event. This difference explains most of the advice in this chapter.
 
-**The everyday analogy:** a hospital ward uses all four. The bedside monitor shows a few numbers continuously and beeps when one crosses a line: metrics. The nurse's notes record what happened and when, in detail: logs. The patient's journey from A&E to X-ray to theatre, with a time at every handover, is a trace. The MRI shows what's happening inside one organ: a profile. No doctor diagnoses from the beeping alone, and nobody runs an MRI on every patient every minute.
+**An everyday comparison:** a hospital ward uses all four:
 
-**A worked example: one blackout minute in each signal.** At about 140 checkout attempts a second, one minute is about 8,400 checkouts (sizes illustrative):
+- The bedside monitor shows a few numbers all the time and beeps when one crosses a line: metrics.
+- The nurse's notes record what happened and when, in detail: logs.
+- The patient's journey from emergency to X-ray to surgery, with a time at every handover, is a trace.
+- The MRI scan shows what is happening inside one organ: a profile.
 
-| Signal | What one minute of the blackout produced | Cost shape |
+No doctor decides from the beeping alone, and nobody gives every patient an MRI every minute.
+
+**A worked example: one minute of the outage in each signal.** At about 140 checkout attempts a second, one minute is about 8,400 checkouts (sizes illustrative):
+
+| Signal | What one minute of the outage produced | How cost behaves |
 |---|---|---|
 | Metrics | The same few thousand series, one sample each, whether 8,400 or 8 million checkouts happened | Flat |
-| Logs | 500 cancellation lines from `payments-svc` alone, plus every other service's lines | Grows with traffic and with errors |
-| Traces | About 8,400 traces of 6 to 10 spans each, before sampling | Grows with traffic × hops |
-| Profiles | A few stack samples per pod per second, aggregated | Grows with fleet size, not traffic |
+| Logs | 500 cancel lines from `payments-svc` alone, plus the lines from every other service | Grows with traffic and with errors |
+| Traces | About 8,400 traces of 6 to 10 spans each, before sampling | Grows with traffic × number of steps |
+| Profiles | A few code samples per pod per second, added up | Grows with number of servers, not traffic |
 
-The failure *increased* log volume at exactly the moment everyone needed to query it, while metric cost stayed flat. Keep that asymmetry in mind when you decide where alerting lives.
+The failure *increased* the number of log lines at the exact moment everyone needed to search them, while metric cost stayed flat. Remember this difference when you decide where alerts come from.
 
-> **Boundary check:** these are default cost shapes, not laws. An unbounded label makes metrics expensive, and filtering at source makes logs cheap.
+> **Boundary check:** these are the usual cost patterns, not laws. A label with no limit makes metrics expensive, and filtering at the source makes logs cheap.
 
 ### The data model underneath
 
-OpenTelemetry defines a data model for each signal. You don't need to memorise them, but you do need to know what each record *contains*, because that's what you can query later.
+OpenTelemetry defines a data model (record shape) for each signal. You do not need to memorise them. But you do need to know what each record *contains*, because that is what you can search later.
 
 ```mermaid
 classDiagram
@@ -317,32 +357,32 @@ classDiagram
   MetricPoint "1" --> "few" Span : exemplar points to
 ```
 
-*Every signal is attached to a **resource** (which service, which pod, which region), and the trace and span IDs are the threads that tie records from different signals together.*
+*Every signal is attached to a **resource** (which service, which pod, which region). The trace ID and span ID link records from different signals.*
 
-The **resource** is the "who": the service, version, environment, pod and region that produced the data. It's attached once per batch, so it's cheap to make rich; [Chapter 2](#sre-otel) covers it.
+The **resource** says "who": the service, version, environment, pod and region that produced the data. It is attached once for each group of records sent, so it is cheap to add a lot of detail; [Chapter 2](#sre-otel) covers it.
 
-**In plain English:** every piece of telemetry answers two questions: *who* sent it (the resource) and *what* happened (the record). Trace and span IDs are the reference numbers that let you staple related records together.
+**In plain English:** every piece of monitoring data answers two questions: *who* sent it (the resource) and *what* happened (the record). Trace and span IDs are the reference numbers that let you join related records.
 
-**The everyday analogy:** the resource is the return address on an envelope, and the record is the letter inside. You write the address once per envelope however long the letter is, which is why rich resource attributes are cheap.
+**An everyday comparison:** the resource is the sender's address on a parcel, and the records are the items inside. You write the address once, however many items there are. That is why detailed resource attributes are cheap.
 
-> **Boundary check:** resource attributes describe the *process*, so they mustn't change during its lifetime. Putting a merchant ID on the resource is a category error: it's set once at start-up, and every record from that pod would carry whichever merchant it saw first. Per-request data goes on spans, log records and, bounded only, metric attributes.
+> **Boundary check:** resource attributes describe the *process*, so they must not change while it runs. Do not put a merchant ID on the resource. It is set once at start-up, so every record from that pod would carry the first merchant it saw. Data about one request goes on spans, log records and, only if the values are limited, metric attributes.
 
 **Edge cases and exceptions:**
 
-- **Missing `service.name`.** The SDK falls back to `unknown_service` (some languages append the process name), and every unnamed service lands in one bucket. Set it explicitly and fail the deployment if it's missing.
-- **Resource attributes can become labels.** Some metric backends promote resource attributes to labels, so a pod name multiplies series like any other label. Promote only the ones you query by.
+- **Missing `service.name`.** The SDK uses `unknown_service` instead (some languages add the process name), and every unnamed service ends up in one group. Set the name yourself, and fail the deployment if it is missing.
+- **Resource attributes can become labels.** Some metric back ends turn resource attributes into labels, so a pod name multiplies the series like any other label. Only turn into labels the ones you search by.
 
 ### Structured logs: events as data, not sentences
 
-A **log record** is the oldest signal: something happened, and the code wrote it down. The problem at PulsePay wasn't that there were no logs. It was that the logs were **sentences**:
+A **log record** is the oldest signal: something happened, and the code wrote it down. PulsePay had logs. The problem was that the logs were **sentences**:
 
 ```plaintext
 02:51:07 ERROR Error calling acquirer: The operation was canceled.
 ```
 
-A sentence is written for a human reading one line. During an outage, nobody reads one line. They need to ask questions across millions of lines: how many, for which merchants, on which pods, after which deploy, with what wait time. To answer those from a sentence, you need a regular expression for every phrasing every developer ever used.
+A sentence is written for a person reading one line. During an outage, nobody reads one line. They need to ask questions across millions of lines: how many, for which merchants, on which pods, after which deploy, with what wait time. To get those answers from sentences, you need a text-matching pattern (regular expression) for every way every developer ever wrote the message.
 
-A **structured log** records the same event as typed fields:
+A **structured log** records the same event as named fields, each with a type:
 
 ```json
 {
@@ -363,64 +403,70 @@ A **structured log** records the same event as typed fields:
 }
 ```
 
-Now "average pool wait time by pod since 02:44" is a one-line query, and so is "which merchants were affected". The `body` keeps a **message template** with placeholders, not a formatted string, so all records of this kind share the same body and can be grouped.
+Now "average pool wait time by pod since 02:44" is a one-line query, and so is "which merchants were affected". The `body` keeps a **message template** with placeholders, not the finished text. So all records of this kind have the same body and can be grouped.
 
-The OpenTelemetry log data model holds timestamps, a **SeverityNumber** (1 to 24, banded TRACE to FATAL), the **Body**, **Attributes**, the **TraceId** and **SpanId** (filled in automatically inside an active span), and the **Resource**.
+The OpenTelemetry log data model holds timestamps, a **SeverityNumber** (1 to 24, in groups from TRACE to FATAL), the **Body**, **Attributes**, the **TraceId** and **SpanId** (filled in automatically inside an active span), and the **Resource**.
 
-You don't call a new "log API". Logs are **stable through the Bridge API**: your existing library (`ILogger`, Python `logging`, pino) stays the API, and an OpenTelemetry handler bridges its records into the OTel model with the trace context. Nobody wanted a fifth logging API.
+You do not need to learn a new "log API". Logs are **stable through the Bridge API**. Your existing library (`ILogger`, Python `logging`, pino) stays the API. An OpenTelemetry handler moves its records into the OTel model and adds the trace context. Nobody wanted a fifth logging API.
 
-Logs are good at exact detail about one event (the decline code, the stack trace), at events that don't fit in a span (start-up configuration, a job summary) and at audit trails. They fail in four ways:
+Logs are good at:
 
-- **Volume.** Cost is proportional to traffic. A debug line inside a loop becomes the biggest line on the bill (that's [Chapter 6](#sre-azure-monitor), when **Aparna Deo**'s Log Analytics bill triples).
-- **Free text.** Every question becomes a regex, and it breaks silently when someone rewords a message.
-- **No context.** A log line without a trace ID is an island.
-- **Personal data.** Request bodies in a payments company contain card numbers, emails and IBANs. Chapter 2's Collector scrubs on the way out; the first defence is never logging the body.
+- exact detail about one event (the decline code, the stack trace);
+- events that do not fit in a span (start-up configuration, a job summary);
+- audit records (proof of who did what).
 
-> **Watch out!** "Log everything at INFO and filter later" is the most expensive sentence in observability. Filtering later means you've already paid to ingest it. Decide at the source what an event is worth.
+They fail in four ways:
 
-**In plain English:** a structured log is a form, not a diary entry. Every event fills in the same named boxes, so a computer can count, filter and group them without guessing what a sentence meant.
+- **Volume.** Cost grows with traffic. A debug line inside a loop becomes the biggest item on the bill (in [Chapter 6](#sre-azure-monitor), **Aparna Deo**'s Log Analytics bill grows three times).
+- **Free text.** Every question becomes a regex (text pattern), and it stops working without any warning when someone rewrites a message.
+- **No context.** A log line without a trace ID cannot be linked to anything.
+- **Personal data.** Request bodies in a payments company contain card numbers, emails and IBANs (bank account numbers). Chapter 2's Collector removes them on the way out. The first protection is never to log the body.
 
-**The everyday analogy:** compare a till receipt with a thank-you letter. The receipt has columns (item, quantity, price, time, till number), and you can total a thousand of them in a spreadsheet. The letter says "we bought rather a lot of bread on Tuesday", which is charming and impossible to add up.
+> **Watch out!** "Log everything at INFO and filter later" is the most expensive sentence in observability. If you filter later, you have already paid to store it. Decide in the code what each event is worth.
+
+**In plain English:** a structured log is like a form, not a diary. Every event fills in the same named boxes. So a computer can count, filter and group them without guessing what a sentence meant.
+
+**An everyday comparison:** compare a shop receipt with a thank-you letter. The receipt has columns (item, quantity, price, time, till number), and you can add up a thousand of them in a spreadsheet. The letter says "we bought rather a lot of bread on Tuesday", which is nice and impossible to add up.
 
 **A worked example: one question, two kinds of log.** At 03:15 the question is "how long were authorisations waiting for a connection, per pod, since 02:44?"
 
 | | Sentence logs (what PulsePay had) | Structured logs (after the fix) |
 |---|---|---|
-| Find the records | Grep 40 services for "acquirer", then for "canceled" and "cancelled", because two spellings exist | Filter on `event.name == "acquirer.call.cancelled"` |
+| Find the records | Search 40 services for "acquirer", then for "canceled" and "cancelled", because both spellings exist | Filter on `event.name == "acquirer.call.cancelled"` |
 | Get the wait time | Not in the message, so impossible | `pool.wait_ms` is a number: take its p50 and p99 |
-| Split by pod | Parse the container name from the shipper's stream label, if it kept one | `k8s.pod.name` is on the resource |
+| Split by pod | Read the container name from the label added by the log sender, if it kept one | `k8s.pod.name` is on the resource |
 | Time to answer | No answer that night | One query, a few seconds |
 
-> **Boundary check:** structure doesn't make a log cheap or safe. A structured debug line in a loop is still the biggest line on the bill, and a structured field called `card.number` is still a PCI DSS incident. Structure buys you queryability, nothing more.
+> **Boundary check:** structure does not make a log cheap or safe. A structured debug line in a loop is still the biggest item on the bill. A structured field called `card.number` still breaks PCI DSS (the card data security rules). Structure only makes logs easy to search.
 
 **Edge cases and exceptions:**
 
-- **String interpolation defeats the template.** `log.LogInformation($"Declined {merchantId}")` produces a different body for every merchant, so records can't be grouped and the merchant isn't a field. Pass values as template arguments, or use the source-generated `[LoggerMessage]` pattern from the code section.
-- **Multi-line stack traces.** A plain-text exception spread across 40 lines becomes 40 records in a naive log shipper. Record exceptions as fields (`exception.type`, `exception.stacktrace`) or as span events, so one exception is one record.
-- **Sampling reaches logs too.** The Azure Monitor OpenTelemetry Distro for .NET turns on trace-based log sampling by default: log records inside an unsampled trace go with it. Usually right for request logs; never right for audit records, which must not depend on a sampling decision.
+- **Building the text yourself breaks the template.** `log.LogInformation($"Declined {merchantId}")` creates a different body for every merchant. So records cannot be grouped, and the merchant is not a field. Pass values as template arguments, or use the `[LoggerMessage]` pattern from the code section.
+- **Stack traces on many lines.** A plain-text error spread over 40 lines becomes 40 records in a simple log sender. Record exceptions as fields (`exception.type`, `exception.stacktrace`) or as span events, so one exception is one record.
+- **Sampling affects logs too.** The Azure Monitor OpenTelemetry Distro for .NET turns on trace-based log sampling by default: log records inside a trace that is not kept are dropped with it. This is usually right for request logs. It is never right for audit records, which must not depend on sampling.
 
-> 🔗 **Deep dive:** the mechanics of structured logging with message templates and scopes in ASP.NET Core are in [Structured logging: logs that machines can query](#services-observability/h-structured-logging-logs-that-machines-can-query) and [Step 3: structured logs with scopes](#services-observability/h-step-3-structured-logs-with-scopes). This chapter's code section adds the source-generated pattern and the field standard.
+> 🔗 **Deep dive:** how structured logging with message templates and scopes works in ASP.NET Core is in [Structured logging: logs that machines can query](#services-observability/h-structured-logging-logs-that-machines-can-query) and [Step 3: structured logs with scopes](#services-observability/h-step-3-structured-logs-with-scopes). The code section of this chapter adds the `[LoggerMessage]` pattern and the standard field names.
 
 ### Metrics: numbers that are cheap because they forget
 
-A **metric** is a number measured repeatedly over time. The trick that makes metrics cheap is **aggregation at the source**: instead of sending one record per checkout, the service adds each checkout to a running number in memory, and every 15 or 60 seconds it sends the current value. A million checkouts become one number per interval.
+A **metric** is a number measured again and again over time. Metrics are cheap because the service **adds up the values itself** (aggregation). It does not send one record per checkout. It adds each checkout to a running number in memory, and every 15 or 60 seconds it sends the current value. A million checkouts become one number per interval.
 
-Aggregation is also what metrics give up. Once you've added 140 checkouts into one number, you can't ask which merchant each was for. The detail is gone by design.
+Adding up also loses something. Once you have added 140 checkouts into one number, you cannot ask which merchant each one was for. The detail is gone on purpose.
 
-**In plain English:** a metric is a running tally. The service keeps adding to a few numbers in memory and reports them every so often. It's the cheapest way to know "how much" and "how fast", and useless for "which one".
+**In plain English:** a metric is a running total. The service keeps adding to a few numbers in memory and reports them now and then. It is the cheapest way to know "how much" and "how fast", and no use for "which one".
 
-**The everyday analogy:** the turnstile counter at a railway station. It says 41,200 people came through by 09:00, and the station manager can chart it every minute for years at almost no cost. It can't say whether your friend came through, or where anyone went next.
+**An everyday comparison:** the counter on a ticket gate at a railway station. It says 41,200 people came through by 09:00, and the station manager can chart it every minute for years at almost no cost. It cannot say if your friend came through, or where anyone went next.
 
 OpenTelemetry has these instrument kinds:
 
 | Instrument | What it measures | Example at PulsePay | Aggregated as |
 |---|---|---|---|
-| **Counter** | Something that only goes up | Checkout attempts, authorisations declined | Sum (monotonic) |
-| **UpDownCounter** | Something that goes up and down, tracked by changes | Requests in flight, items in a local queue | Sum (non-monotonic) |
-| **Gauge** | A current value you read or set | Connections in use in the acquirer pool, queue depth | Last value |
-| **Histogram** | A distribution of measured values | Checkout duration, acquirer call duration, pool wait time | Buckets, count, sum, min, max |
+| **Counter** | Something that only goes up | Checkout attempts, authorisations declined | Sum (only goes up) |
+| **UpDownCounter** | Something that goes up and down, tracked by changes | Requests in progress, items in a local queue | Sum (goes up and down) |
+| **Gauge** | A current value you read or set | Connections in use in the acquirer pool, queue length | Last value |
+| **Histogram** | How measured values are spread | Checkout duration, acquirer call duration, pool wait time | Buckets, count, sum, min, max |
 
-Counters and gauges also come in **asynchronous** (observable) forms, where the SDK calls your callback at collection time to read the value. That's the right shape for things you read rather than count, such as "connections in use".
+Counters and gauges also come in **asynchronous** (observable) forms. In these, the SDK calls your function when it collects data, to read the value. This is the right form for things you read, not count, such as "connections in use".
 
 #### What makes a time series
 
@@ -431,17 +477,17 @@ pulsepay_checkout_requests_total{route="/v1/checkouts", status_code="200", regio
 pulsepay_checkout_requests_total{route="/v1/checkouts", status_code="504", region="uksouth"}
 ```
 
-The backend keeps an **index** from every distinct label set to its stored samples. Index entries live in memory on the ingestion and query side, because queries must find them fast. This is why metrics are cheap per data point and expensive per series. We'll come back to this in the cardinality section.
+The back end keeps an **index** from every different set of labels to its stored values. Index entries are kept in memory where data comes in and where it is searched, because queries must find them fast. This is why metrics are cheap for each data point but expensive for each series. We will come back to this in the cardinality section.
 
 #### Histograms and why averages lie
 
-A **histogram** counts how many measurements fell into each **bucket**. With buckets at 50, 100, 200, 400, 800, 1,600 and 3,200 ms, a checkout that took 620 ms adds one to the 800 ms bucket (Prometheus buckets are cumulative "less than or equal to" counters). From the bucket counts you can estimate any percentile at query time, and you can add histograms from many pods together correctly. You *can't* average averages, and you can't add percentiles from different pods.
+A **histogram** counts how many measurements fell into each **bucket** (value range). Suppose the bucket limits are 50, 100, 200, 400, 800, 1,600 and 3,200 ms. A checkout that took 620 ms adds one to the 800 ms bucket. (Prometheus buckets are cumulative "less than or equal to" counters.) From the bucket counts you can estimate any percentile when you query. You can also add histograms from many pods together correctly. You *cannot* average averages, and you cannot add percentiles from different pods.
 
-Histograms matter because the **average hides the tail**. If 98 checkouts take 100 ms and 2 take 4 seconds, the average is 178 ms, which looks fine, while 2% of shoppers waited four seconds. [Chapter 4](#sre-slos) makes this the centre of the Product vs Ops argument ("average latency 120 ms" hides a p99 of 4 s). The SLO for checkout is **p99 under 800 ms**, so the histogram must have a bucket boundary *at* 800 ms. Otherwise you can't tell 790 ms from 1,500 ms.
+Histograms matter because the **average hides the slow few**. Suppose 98 checkouts take 100 ms and 2 take 4 seconds. The average is 178 ms, which looks fine, but 2% of shoppers waited four seconds. [Chapter 4](#sre-slos) puts this at the centre of the Product vs Ops argument ("average latency 120 ms" hides a p99 of 4 s). The SLO for checkout is **p99 under 800 ms**. So the histogram must have a bucket limit *at* 800 ms. If it does not, you cannot tell 790 ms from 1,500 ms.
 
-OpenTelemetry also defines **exponential histograms**, whose boundaries the SDK scales automatically; check that your backend accepts them before switching.
+OpenTelemetry also defines **exponential histograms**, where the SDK sets the bucket limits automatically. Check that your back end accepts them before you switch.
 
-One configuration detail causes many "the numbers look weird" tickets: **temporality**. Prometheus expects cumulative values (totals since start); some backends prefer deltas. The SDK can produce either and the Collector can convert, but a mismatch shows up as sawtooth graphs.
+One setting causes many "the numbers look strange" tickets: **temporality** (whether values are totals or changes). Prometheus expects cumulative values (totals since start). Some back ends prefer deltas (changes since last time). The SDK can produce either, and the Collector can convert. If they do not match, the graphs go up and down like saw teeth.
 
 **A worked example: reading a percentile from buckets.** In one busy minute, `checkout-api` records 10,000 checkouts. The cumulative bucket counts are (illustrative):
 
@@ -453,59 +499,64 @@ One configuration detail causes many "the numbers look weird" tickets: **tempora
 | 3,200 ms | 9,995 |
 | +Inf | 10,000 |
 
-The p99 is the 9,900th fastest checkout. 9,880 finished at or under 800 ms, so the 9,900th is in the 800 to 1,600 ms bucket. Prometheus's `histogram_quantile` interpolates linearly inside it: (9,900 − 9,880) ÷ (9,960 − 9,880) = 0.25 of the way through, so it reports 800 + 0.25 × 800 = **1,000 ms**. The true value could be anywhere from 800 to 1,600 ms; the estimate's error is as wide as the bucket. What *is* exact: 120 checkouts (1.2%) took longer than 800 ms, so "99% under 800 ms" was missed. That's why the SLO threshold must be a boundary: counting against a boundary is exact, guessing inside a bucket isn't.
+The p99 is the 9,900th fastest checkout. 9,880 finished at or under 800 ms. So the 9,900th is in the 800 to 1,600 ms bucket. Prometheus's `histogram_quantile` assumes values are spread evenly inside the bucket:
 
-> **Boundary check:** histograms answer "how many were slower than X?" exactly, but only when X is a boundary. Percentiles between boundaries are interpolations, and a coarse layout can make p99 look smoother or worse than reality. Exponential histograms narrow the error, if your backend supports them.
+- (9,900 − 9,880) ÷ (9,960 − 9,880) = 0.25 of the way through;
+- so it reports 800 + 0.25 × 800 = **1,000 ms**.
+
+The true value could be anywhere from 800 to 1,600 ms. The possible error is as wide as the bucket. One thing *is* exact: 120 checkouts (1.2%) took longer than 800 ms, so "99% under 800 ms" was missed. That is why the SLO limit must be a bucket limit. Counting against a bucket limit is exact. Guessing inside a bucket is not.
+
+> **Boundary check:** histograms answer "how many were slower than X?" exactly, but only when X is a bucket limit. Percentiles between limits are estimates. Wide buckets can make p99 look better or worse than it really is. Exponential histograms make the error smaller, if your back end supports them.
 
 **Edge cases and exceptions:**
 
-- **Counter resets.** A pod restart sets its counters back to zero. Prometheus's `rate()` and `increase()` detect the drop and compensate; a hand-written "latest minus earliest" reports nonsense. Always use the rate functions on counters.
-- **Gauges miss spikes.** A gauge is read at collection time. A pool at 100% for 3 seconds between two 30-second scrapes may never show it. Pair every bounded-resource gauge with a wait-time histogram, which records every wait, as the code section does.
-- **No data isn't zero.** A pod that stops exporting leaves a gap, and many alert rules treat a gap as healthy. Decide explicitly what "no data" means for each alert.
+- **Counter resets.** When a pod restarts, its counters go back to zero. Prometheus's `rate()` and `increase()` notice the drop and correct for it. A "latest minus earliest" sum written by hand gives nonsense. Always use the rate functions on counters.
+- **Gauges miss short peaks.** A gauge is read only when data is collected. A pool that is full for 3 seconds between two 30-second reads may never show it. For every limited resource gauge, also record a wait-time histogram, which records every wait. The code section does this.
+- **No data is not zero.** A pod that stops sending leaves a gap, and many alert rules treat a gap as healthy. Decide clearly what "no data" means for each alert.
 
-> **Mini-challenge:** Mandar proposes buckets of 100, 250, 500, 1,000 and 2,500 ms for `pulsepay.authorisation.duration`, because "they're round numbers". Checkout's SLO line is 800 ms. What goes wrong, and what's the smallest fix?
+> **Mini-challenge:** Mandar suggests buckets of 100, 250, 500, 1,000 and 2,500 ms for `pulsepay.authorisation.duration`, because "they're round numbers". Checkout's SLO line is 800 ms. What goes wrong, and what is the smallest fix?
 >
 > <details><summary>Answer</summary>
 >
-> There's no boundary at 800 ms, so you can't count "slower than 800 ms" exactly: anything from 501 to 1,000 ms shares one bucket, and SLO compliance becomes an interpolated guess. The smallest fix is to add 800 ms as a boundary. Design bucket layouts around the thresholds you alert and report on, then fill in around them.
+> There is no bucket limit at 800 ms. So you cannot count "slower than 800 ms" exactly. Everything from 501 to 1,000 ms is in one bucket, and meeting the SLO becomes a guess. The smallest fix is to add 800 ms as a limit. Choose buckets around the limits you alert and report on, then fill in the rest.
 >
 > </details>
 
 #### Exemplars: a door from a number to a request
 
-An **exemplar** is a sample measurement attached to a metric data point, together with the **trace ID and span ID** of the request that produced it. When the checkout duration histogram records a 3.9-second checkout into the 3,200 ms-plus bucket, it can keep that one measurement's trace ID as an exemplar.
+An **exemplar** is one sample measurement attached to a metric data point, with the **trace ID and span ID** of the request that produced it. Suppose the checkout duration histogram puts a 3.9-second checkout into the 3,200 ms-plus bucket. It can keep that one measurement's trace ID as an exemplar.
 
-On a Grafana panel, exemplars show as dots on top of the latency line. Click a dot in the bad minute, and you open that exact trace. That's the bridge from "p99 went up" to "here's a request that was slow, and here's where its time went".
+On a Grafana panel, exemplars show as dots on top of the latency line. Click a dot in the bad minute, and you open that exact trace. That takes you from "p99 went up" to "here is a slow request, and here is where its time went".
 
-Exemplars are cheap because only a few per bucket per interval are kept. The OpenTelemetry SDKs keep them when an **exemplar filter** allows it. The usual setting is **trace-based**: keep exemplars only from requests whose trace is sampled, so the trace you click actually exists in your trace store.
+Exemplars are cheap because only a few are kept for each bucket in each interval. The OpenTelemetry SDKs keep them when an **exemplar filter** allows it. The usual setting is **trace-based**: keep exemplars only from requests whose trace is sampled (kept). Then the trace you click really exists in your trace store.
 
-> **Aha!** The exemplar is what lets you keep metrics low-cardinality without losing the path to detail. The metric says "the 3.2 s-plus bucket got 41 hits this minute". The exemplar says "here's one of them". The trace says everything else.
+> **Aha!** With exemplars, you can keep metric labels few and still reach the detail. The metric says "the 3.2 s-plus bucket got 41 hits this minute". The exemplar says "here's one of them". The trace says everything else.
 
-> **Boundary check:** an exemplar is a sample, not a census. You get a few trace IDs per bucket per interval, so it shows you *a* slow request, not *the* slowest or a representative mix. For "what do all the slow ones have in common?", query the spans.
+> **Boundary check:** an exemplar is a sample, not a full list. You get a few trace IDs for each bucket in each interval. So it shows you *a* slow request, not *the* slowest, and not a fair mix. For "what do all the slow ones have in common?", search the spans.
 
 **Edge cases and exceptions:**
 
-- **Tail sampling can orphan an exemplar.** The SDK picks the exemplar when the measurement happens; a tail-sampling Collector decides whether to keep the trace seconds later. If it drops the trace, the dot opens "trace not found". Make sure the tail sampler keeps slow and failed traces, which are the ones high-bucket exemplars point to.
+- **Tail sampling can leave an exemplar with no trace.** The SDK picks the exemplar when the measurement happens. A tail-sampling Collector (one that decides after the trace ends) decides seconds later whether to keep the trace. If it drops the trace, the dot opens "trace not found". Make sure the tail sampler keeps slow and failed traces. Those are the ones that exemplars in high buckets point to.
 
 ### Traces: the timeline of one unit of work
 
-A **trace** is the record of one unit of work, such as one checkout, as it moves through services. It's a tree of **spans**. Each span is one timed operation: an incoming HTTP request, a database query, a call to the acquirer, a message published to Service Bus.
+A **trace** is the record of one piece of work, such as one checkout, as it moves through services. It is a tree of **spans**. Each span is one timed step: an incoming HTTP request, a database query, a call to the acquirer, a message sent to Service Bus.
 
-The analogy that works: a trace is a **parcel's tracking history**. The tracking number (trace ID) is the same everywhere. Each depot scan (span) records where the parcel was, when it arrived, when it left and which depot passed it on (the parent span).
+A comparison that works well: a trace is a **parcel's tracking history**. The tracking number (trace ID) is the same everywhere. Each depot scan (span) records where the parcel was, when it arrived, when it left and which depot sent it on (the parent span).
 
 A span contains:
 
-- **Trace ID** (16 bytes) shared by every span in the trace, and **span ID** (8 bytes) unique to this span.
-- **Parent span ID**, which builds the tree. The root span has none.
-- **Name**: a low-cardinality description such as `POST /v1/checkouts` or `acquirer authorise`. Never put IDs in the name.
+- **Trace ID** (16 bytes), shared by every span in the trace, and **span ID** (8 bytes), used by this span only.
+- **Parent span ID**, which builds the tree. The first (root) span has none.
+- **Name**: a short description with few possible values, such as `POST /v1/checkouts` or `acquirer authorise`. Never put IDs in the name.
 - **Kind**: SERVER (handling an incoming request), CLIENT (making an outgoing call), PRODUCER and CONSUMER (messaging), or INTERNAL.
 - **Start and end timestamps**.
-- **Attributes**: key-value pairs about the whole operation, such as `http.response.status_code`, `pulsepay.merchant.id` or `acquirer.route`. This is where high-cardinality detail lives safely.
-- **Events**: timestamped moments *during* the span, each with its own attributes. "Retry 2 started", "exception thrown", "connection acquired after 9,870 ms". An exception is recorded as an event named `exception` with `exception.type`, `exception.message` and `exception.stacktrace`.
-- **Links**: references to *other* spans that are related but aren't the parent. A batch job that processes 50 messages has one span linked to the 50 producer spans. A retry from a dead-letter queue links back to the original attempt.
+- **Attributes**: name and value pairs about the whole step, such as `http.response.status_code`, `pulsepay.merchant.id` or `acquirer.route`. Values with very many options are safe here.
+- **Events**: moments with a time *during* the span, each with its own attributes. "Retry 2 started", "exception thrown", "connection acquired after 9,870 ms". An exception (error) is recorded as an event named `exception` with `exception.type`, `exception.message` and `exception.stacktrace`.
+- **Links**: pointers to *other* spans that are related but are not the parent. A batch job that processes 50 messages has one span linked to the 50 sender spans. A retry from a dead-letter queue (the queue for failed messages) links back to the first attempt.
 - **Status**: Unset, Ok or Error, with an optional description.
 
-Here's the blackout checkout, as it would have looked if `payments-svc` had been traced correctly and the pool wait had been its own span:
+This is the failed checkout, as it would have looked if `payments-svc` had been traced correctly, with the pool wait as its own span:
 
 ```mermaid
 gantt
@@ -524,63 +575,65 @@ gantt
   CLIENT acquirer authorise         :c3, 9981, 10006
 ```
 
-*One look at the waterfall answers the question the call spent 18 minutes on: the time was spent waiting for a connection inside `payments-svc`, not calling the acquirer.*
+*One look at this timeline answers the question the call spent 18 minutes on. The time was spent waiting for a connection inside `payments-svc`, not calling the acquirer.*
 
-Traces are good at latency breakdown, causality across services and rich per-operation context: because a span is a record, not an index key, it can carry 50 attributes, including merchant ID and card BIN range, at no extra indexing cost. They fail in four ways:
+Traces are good at showing where time goes, what caused what across services, and detail about each step. A span is a record, not an index key. So it can carry 50 attributes, including merchant ID and card BIN range (the first digits of the card), with no extra indexing cost. Traces fail in four ways:
 
-- **Broken propagation.** One hop that doesn't pass the context on splits the trace into fragments (Chapter 2's crisis).
-- **Async boundaries.** Context doesn't flow through a queue by itself ([Chapter 3](#sre-async-tracing)).
-- **Volume.** You can't keep every span, so you **sample**, and the trace you need might be gone unless you sample well.
-- **Wrong aggregates.** Keep 1% of healthy traces and a trace count gives a request rate 100 times too low. Compute rates from metrics.
+- **Lost context.** If one step does not pass the context on, the trace breaks into pieces (the problem in Chapter 2).
+- **Queues and background work.** Context does not pass through a queue by itself ([Chapter 3](#sre-async-tracing)).
+- **Volume.** You cannot keep every span, so you **sample**. If you sample badly, the trace you need may be gone.
+- **Wrong totals.** If you keep 1% of healthy traces, counting traces gives a request rate 100 times too low. Calculate rates from metrics.
 
-Where the analogy breaks: a parcel is in one place at a time. A checkout fans out, so `checkout-api` can call `fraud-svc` and the tax service in parallel, and a trace is a tree with overlapping branches. Adding up overlapping span durations overstates the total; read the **critical path**, the chain of spans that actually held the parent up.
+The comparison is not perfect. A parcel is in one place at a time. A checkout can split: `checkout-api` can call `fraud-svc` and the tax service at the same time. So a trace is a tree with branches that overlap. If you add the times of overlapping spans, the total is too big. Read the **critical path**: the chain of spans that really made the parent wait.
 
-> **Boundary check:** a trace explains one request. It doesn't tell you how common that request's story is: ten slow traces you happened to click might all be the rare 0.1%. Ask "how often?" of metrics or a query over many spans, and "how exactly?" of a trace.
+> **Boundary check:** a trace explains one request. It does not tell you how common that story is. Ten slow traces you happened to click might all be the rare 0.1%. Ask "how often?" of metrics or a query over many spans. Ask "how exactly?" of a trace.
 
 **Edge cases and exceptions:**
 
-- **Spans that never end.** A span whose code throws before it's ended, or an `Activity` that's never disposed, is never exported, and the trace shows a gap exactly where the slow work was. Use `using` (C#), `with` (Python) or `try`/`finally`.
-- **Per-span limits.** The OpenTelemetry SDKs cap attributes, events and links per span (128 each by default) and silently drop the rest. A loop adding an event per item loses the last ones, which is why the Python rescan in the code section links at most 128 payments.
+- **Spans that never end.** A span is never sent if the code throws an error before ending it, or if an `Activity` is never disposed. The trace then has a gap exactly where the slow work was. Use `using` (C#), `with` (Python) or `try`/`finally`.
+- **Limits for each span.** The OpenTelemetry SDKs limit attributes, events and links per span (128 each by default) and silently drop the rest. A loop that adds an event for each item loses the last ones. That is why the Python rescan in the code section links at most 128 payments.
 
-> **Mini-challenge:** in the waterfall above, the `payments-svc` SERVER span lasts 9,902 ms and its CLIENT call to the acquirer lasts 25 ms. Someone on the call says, "the acquirer is slow, look at the 10-second checkouts". What does the waterfall say instead, and why is the acquirer span so short when calls normally take about 350 ms?
+> **Mini-challenge:** in the timeline above, the `payments-svc` SERVER span lasts 9,902 ms and its CLIENT call to the acquirer lasts 25 ms. Someone on the call says, "the acquirer is slow, look at the 10-second checkouts". What does the timeline say instead? Why is the acquirer span so short, when calls normally take about 350 ms?
 >
 > <details><summary>Answer</summary>
 >
-> 9,870 ms of the 9,902 went on the INTERNAL wait for one of the pod's four connections. The CLIENT call only started at 9,981 ms, and `checkout-api` gave up at its 10-second timeout about 25 ms later, so the acquirer call was cancelled, not slow. The critical path ends at the wait span: the bottleneck was inside `payments-svc`, and the acquirer never got the chance to be slow.
+> 9,870 ms of the 9,902 were spent on the INTERNAL wait for one of the pod's four connections. The CLIENT call only started at 9,981 ms. `checkout-api` gave up at its 10-second timeout about 25 ms later. So the acquirer call was cancelled, not slow. The critical path ends at the wait span: the slow point was inside `payments-svc`, and the acquirer never had the chance to be slow.
 >
 > </details>
 
 ### Continuous profiling: where the code spends its time
 
-Traces tell you *which operation* was slow. They don't tell you *which line of code* inside that operation burned the CPU. If a span says "`fraud-svc` scoring took 900 ms" and there are no child spans, you're left guessing.
+Traces tell you *which step* was slow. They do not tell you *which line of code* inside that step used the CPU. Suppose a span says "`fraud-svc` scoring took 900 ms" and there are no child spans. Then you can only guess.
 
-A **profiler** samples the call stack of a running process many times a second and counts which functions appear. Aggregate the samples and you get a **flame graph**: the wider a box, the more time that function used. **Continuous profiling** runs a low-overhead profiler all the time across the fleet, so you can open last Tuesday's flame graph for the pod that was slow last Tuesday. Profiles can measure CPU, wall-clock time, allocations or lock contention; a wall-clock or contention profile of `payments-svc` during the blackout would have shown time piling up in the pool wait, provided that wait blocked threads (see the edge cases below).
+A **profiler** looks at the call stack (which functions are running) of a process many times a second, and counts which functions appear. Add up the samples and you get a **flame graph**: the wider a box, the more time that function used.
 
-The OpenTelemetry **Profiles** signal is the newest. It entered **public Alpha in March 2026** with an OTLP profiles format; Collector support starts at **v0.148.0**, and the eBPF profiler can run as a Collector receiver, profiling every process on a node without code changes. The project says it isn't for critical production yet, and no GA date is confirmed, so check the current status before you plan around it.
+**Continuous profiling** runs a light profiler all the time on all servers. So you can open last Tuesday's flame graph for the pod that was slow last Tuesday. Profiles can measure CPU, real elapsed time (wall-clock), memory allocations or lock waiting. A wall-clock or lock profile of `payments-svc` during the outage would have shown time building up in the pool wait, but only if that wait blocked threads (see the edge cases below).
 
-The design's best idea is **correlation**: profile samples can carry the active trace and span IDs, so "the flame graph for only the slow `fraud-svc` scoring spans" becomes one query. On Azure today, the established option for .NET is the **Application Insights Profiler**; check the current docs for supported hosts.
+The OpenTelemetry **Profiles** signal is the newest. It entered **public Alpha in March 2026** with an OTLP profiles format. Collector support starts at **v0.148.0**. The eBPF profiler (it runs inside the Linux kernel) can run as a Collector receiver and profile every process on a server with no code changes. The project says it is not for important production use yet, and no GA date is confirmed. So check the current status before you plan around it.
 
-> **Watch out!** Don't build an on-call runbook that depends on an Alpha signal. Use profiles for performance work and post-incident analysis now; promote them into incident response only when the signal is stable and your backend supports it properly.
+The best idea in the design is **correlation**: profile samples can carry the active trace and span IDs. Then "the flame graph for only the slow `fraud-svc` scoring spans" becomes one query. On Azure today, the usual choice for .NET is the **Application Insights Profiler**; check the current docs for supported hosts.
 
-**In plain English:** a profiler peeks at what every thread is doing, many times a second, and counts. Whatever shows up most often is where the time goes.
+> **Watch out!** Do not build on-call steps that depend on an Alpha signal. Use profiles now for speed work and for study after an incident. Use them in incident response only when the signal is stable and your back end supports it well.
 
-**The everyday analogy:** a factory supervisor who walks the floor every ten seconds with a clipboard and ticks what each worker is doing at that instant. By evening, 40% of the ticks say "waiting for the forklift". Nobody used a stopwatch, but the clipboard is right about where the day went.
+**In plain English:** a profiler looks at what every thread is doing, many times a second, and counts. What appears most often is where the time goes.
 
-Where the analogy breaks: the supervisor only sees workers on the floor. A CPU profiler only sees threads running on a CPU, so work that's *waiting* is invisible to it. Waits need a wall-clock or contention profile, and even those only see waits that block a thread.
+**An everyday comparison:** a factory supervisor walks the floor every ten seconds with a notepad and marks what each worker is doing at that moment. By evening, 40% of the marks say "waiting for the forklift". Nobody used a stopwatch, but the notepad is right about where the day went.
 
-**A worked example: reading a flame graph's width.** The profiler samples a `fraud-svc` pod at 100 Hz for 60 seconds while scoring is slow: 6,000 samples (illustrative). A function that appears in 2,400 of them, anywhere in the stack, accounts for about 40% of the sampled time, and its box is 40% of the graph's width. If `RuleEngine.Evaluate` is 40% wide and a regular expression inside it is 35% wide, the regex is the story. No span would have told you, because nobody puts a span round a regex.
+The comparison is not perfect. The supervisor only sees workers on the floor. A CPU profiler only sees threads that are running on a CPU, so it cannot see work that is *waiting*. To see waits you need a wall-clock or lock profile, and even those only see waits that block a thread.
 
-> **Boundary check:** profiles are statistical. A function that runs for 2 ms once a minute may never be sampled, and a short profile of a quiet pod says little. A profile says where time goes in aggregate, not why one request was slow, unless its samples carry trace and span IDs.
+**A worked example: reading the width of a flame graph.** The profiler samples a `fraud-svc` pod 100 times a second (100 Hz) for 60 seconds while scoring is slow: 6,000 samples (illustrative). Suppose a function appears in 2,400 of them. It accounts for about 40% of the sampled time, and its box is 40% of the graph's width. If `RuleEngine.Evaluate` is 40% wide and a regular expression inside it is 35% wide, the regular expression is the cause. No span would have told you, because nobody puts a span around a regular expression.
+
+> **Boundary check:** profiles are based on samples. A function that runs for 2 ms once a minute may never be sampled, and a short profile of a quiet pod tells you little. A profile says where time goes overall, not why one request was slow, unless its samples carry trace and span IDs.
 
 **Edge cases and exceptions:**
 
-- **Async waits don't park threads.** In .NET, awaiting `SemaphoreSlim.WaitAsync` or `HttpClient`'s internal connection queue releases the thread. A CPU or contention profile of such a service shows very little; the wait lives only in span durations and wait-time histograms. Profiles find waits that *block* threads: `.Result`, `lock`, synchronous I/O.
+- **Async waits do not hold threads.** In .NET, awaiting `SemaphoreSlim.WaitAsync` or `HttpClient`'s internal connection queue frees the thread. A CPU or lock profile of such a service shows very little. The wait only shows in span times and wait-time histograms. Profiles find waits that *block* threads: `.Result`, `lock`, synchronous I/O.
 
 ### The cardinality trap: why `MerchantId` broke the dashboard
 
-This is the most expensive mistake in metrics, and PulsePay made it in good faith. The sales team wanted a chart per merchant. A developer added the merchant ID as a label on the checkout metrics. Two weeks later the dashboard that would have shown the blackout was blank.
+This is the most expensive mistake in metrics, and PulsePay made it with good intentions. The sales team wanted a chart for each merchant. A developer added the merchant ID as a label on the checkout metrics. Two weeks later, the dashboard that would have shown the outage was empty.
 
-To see why, you need to do the series maths.
+To see why, you need to do the maths for the number of series.
 
 #### Before: a sensible label set
 
@@ -591,7 +644,7 @@ Take two checkout metrics, as `checkout-api` exported them before the change:
 
 Every series is also labelled automatically with the pod that exported it, and `checkout-api` runs on 20 pods.
 
-The **series formula** is the product of the distinct values of every label, times the series per label set, times the number of exporting targets:
+The **series formula** multiplies the number of different values of every label, times the series for each label set, times the number of pods that send data:
 
 | Metric | Label product | Series per label set | Per pod | × 20 pods |
 |---|---|---|---|---|
@@ -599,24 +652,29 @@ The **series formula** is the product of the distinct values of every label, tim
 | Duration histogram | 12 × 5 × 2 = 120 | 16 | 1,920 | 38,400 |
 | **Total** | | | **2,688** | **53,760** |
 
-That's an upper bound, but the right order of magnitude, and fine for any modern backend.
+This is the highest possible number, but it is roughly the right size, and any modern back end can handle it.
 
 #### After: one more label
 
-Now add `merchant_id`. PulsePay has about **48,000 active merchants** (an illustrative figure for this story). The theoretical upper bound is brutal:
+Now add `merchant_id`. PulsePay has about **48,000 active merchants** (an illustrative figure for this story). The highest possible number is huge:
 
 - histogram: 1,920 × 48,000 = **92,160,000 series per pod**.
 
-Nobody hits the upper bound, because not every merchant uses every route, status and region. So estimate what's **active** in one hour at a busy time:
+Nobody reaches that number, because not every merchant uses every route, status and region. So estimate what is **active** in one busy hour:
 
 - about 9,000 merchants take at least one payment in the hour;
-- each one touches about 4 of the 120 histogram label combinations (mostly the checkout route, success and a couple of errors);
-- the load balancer spreads each merchant's traffic across about 6 of the 20 pods in an hour;
+- each one touches about 4 of the 120 histogram label combinations (mostly the checkout route, success and a few errors);
+- the load balancer spreads each merchant's traffic over about 6 of the 20 pods in an hour;
 - 16 series per label set.
 
-So: 9,000 × 4 × 6 × 16 = **3,456,000 active histogram series**. Add the counter (9,000 merchants × about 6 counter combinations × 6 pods = 324,000) and you're at about **3.8 million active series**, up from 54,000. That's about **70 times** more, for two metrics.
+So:
 
-And it gets worse over a day, because of **churn**. Series for merchants who sold something at 09:00 stay in the index until they go stale, and the next hour brings a different set of merchants. Over 24 hours, close to all 48,000 merchants appear, so the number of series *created* per day is several times the hourly active figure. Every new series costs index memory and ingestion work even if it only ever receives one sample.
+- histogram: 9,000 × 4 × 6 × 16 = **3,456,000 active series**;
+- counter: 9,000 merchants × about 6 counter combinations × 6 pods = 324,000.
+
+Together that is about **3.8 million active series**, up from 54,000. That is about **70 times** more, for two metrics.
+
+It gets worse over a day, because of **churn** (old series replaced by new ones). Series for merchants who sold something at 09:00 stay in the index until they go old. The next hour brings a different set of merchants. Over 24 hours, almost all 48,000 merchants appear. So the number of series *created* per day is several times the active number per hour. Every new series costs index memory and work, even if it only gets one value.
 
 ```mermaid
 flowchart LR
@@ -629,67 +687,83 @@ flowchart LR
   Churn --> Symptoms["Index memory pressure<br/>query timeouts<br/>panels show No data"]
 ```
 
-*One unbounded label multiplies everything above it. The damage is invisible until queries start timing out.*
+*One label with no limit multiplies everything above it. You do not see the damage until queries start to time out.*
 
 #### What actually breaks
 
-The symptoms arrive in order. **Ingestion cost rises**, because managed Prometheus bills on samples ingested. **Limits are hit**: Azure Monitor workspaces limit active series and ingestion rate (check the current docs for values), and beyond them samples are throttled. **Queries time out**, because "success rate over 24 hours" now reads millions of series, and many dashboards render the error as "No data". Finally, **everyone stops trusting the dashboards**. Application Insights custom metric dimensions have their own value limits, so the trap exists there too.
+The problems arrive in order:
+
+1. **Ingestion cost rises**, because managed Prometheus charges for samples received.
+2. **Limits are reached.** Azure Monitor workspaces limit active series and ingestion rate (check the current docs for values). Above the limits, samples are slowed or dropped.
+3. **Queries time out**, because "success rate over 24 hours" now reads millions of series. Many dashboards show this error as "No data".
+4. At last, **everyone stops trusting the dashboards**.
+
+Application Insights custom metric dimensions have their own value limits, so the same trap exists there too.
 
 #### Where high-cardinality data belongs
 
-The sales team's question ("how is merchant m_81723 doing?") was legitimate. It just can't be answered from a **metric label**. Put it where cardinality is cheap:
+The sales team's question ("how is merchant m_81723 doing?") was fair. A **metric label** just cannot answer it. Put the value where many different values are cheap:
 
 | Need | Wrong place | Right place |
 |---|---|---|
-| Per-merchant success rate and latency | Metric label `merchant_id` | Span attribute `pulsepay.merchant.id` on the SERVER span, queried with KQL over the request table |
-| A few big merchants watched closely | Metric label for all merchants | A bounded label such as `merchant_tier` (4 values: enterprise, large, standard, trial), plus KQL for the specific merchant |
-| "Which merchants are affected right now?" | Dashboard per merchant | A KQL top-N over the last 15 minutes of spans or wide events |
-| Merchant-level reporting for sales | Live metrics | A daily aggregate from the logs into a reporting store |
-| A path from a slow bucket to a merchant | Label on the histogram | An **exemplar** pointing to a trace, whose root span carries the merchant |
+| Success rate and speed for each merchant | Metric label `merchant_id` | Span attribute `pulsepay.merchant.id` on the SERVER span, searched with KQL over the request table |
+| A few big merchants watched closely | Metric label for all merchants | A label with few values, such as `merchant_tier` (4 values: enterprise, large, standard, trial), plus KQL for the one merchant |
+| "Which merchants are affected right now?" | A dashboard for each merchant | A KQL top-N (the N highest) over the last 15 minutes of spans or wide events |
+| Merchant reports for sales | Live metrics | A daily total from the logs, saved in a reporting store |
+| A path from a slow bucket to a merchant | Label on the histogram | An **exemplar** pointing to a trace, whose first span carries the merchant |
 
-The rule of thumb that you write into PulsePay's standard: **a metric label must have a small, known, bounded set of values, decided at design time.** "Small" means tens, not thousands. User IDs, merchant IDs, order IDs, session IDs, trace IDs, email addresses, full URLs with query strings, raw error messages and timestamps are never labels. Route templates (`/v1/checkouts/{id}`), status classes, regions, tiers and booleans are.
+You write this quick rule into PulsePay's standard: **a metric label must have a small, known, limited set of values, decided when you design it.** "Small" means tens, not thousands.
 
-> **Watch out!** URL paths are the sneakiest version of this trap. `/v1/checkouts/ck_8812` as a label creates one series per checkout. Always label with the **route template**, which the HTTP semantic conventions call `http.route`, never the raw path.
+- **Never labels:** user IDs, merchant IDs, order IDs, session IDs, trace IDs, email addresses, full URLs with query strings, raw error messages and timestamps.
+- **Fine as labels:** route templates (`/v1/checkouts/{id}`), status classes, regions, tiers and true/false values.
 
-**In plain English:** every distinct combination of label values is a separate line the metrics database must index and keep. Add a label with 48,000 possible values and you've asked for up to 48,000 times as many lines.
+> **Watch out!** URL paths are the most hidden form of this trap. `/v1/checkouts/ck_8812` as a label creates one series for each checkout. Always use the **route template** as the label, which the HTTP naming standard calls `http.route`, never the raw path.
 
-**The everyday analogy:** a library card index. One card per book is fine. Then someone asks for one card per book *per borrower*, "so we can see who reads what". The drawers overflow by lunchtime, finding any card takes all afternoon, and the books haven't changed at all. Only the index has.
+**In plain English:** every different combination of label values is a separate line that the metrics database must index and keep. If you add a label with 48,000 possible values, you may get up to 48,000 times as many lines.
 
-> **Boundary check:** "bounded" isn't the same as "small". Five labels of 20 values each are each bounded, and their product is 3.2 million label sets. Always multiply. And churn counts as well as the live total: a label with ten live values that change every hour, such as a deployment ID, fills the index just as badly over a day.
+**An everyday comparison:** a library card index. One card for each book is fine. Then someone asks for one card for each book *for each borrower*, "so we can see who reads what". The drawers are full by lunchtime, finding any card takes all afternoon, and the books have not changed at all. Only the index has.
+
+> **Boundary check:** "limited" is not the same as "small". Five labels with 20 values each are all limited, but multiplied they give 3.2 million label sets. Always multiply. Churn counts too, not only the live total. A label with ten live values that change every hour, such as a deployment ID, also fills the index badly over a day.
 
 **Edge cases and exceptions:**
 
-- **Pod churn is cardinality too.** Every rollout and scale-out brings new pod names. A service that redeploys 20 times a day on 20 pods creates 400 new pod values a day for every series. Aggregate `pod` away in recording rules for long-term panels.
-- **Error messages sneak in.** `error="timeout after 10012 ms"` looks bounded until the number changes every time. Label with `error.type` (the exception class or a short code), never the message.
-- **Buckets multiply quietly.** Going from 14 to 28 buckets takes a histogram from 16 to 30 series per label set. Choose buckets deliberately rather than copying a 40-bucket default everywhere.
+- **Pod churn is cardinality too.** Every rollout and scale-out brings new pod names. A service that deploys 20 times a day on 20 pods creates 400 new pod values a day, for every series. Remove `pod` in recording rules for long-term panels.
+- **Error messages get in.** `error="timeout after 10012 ms"` looks limited until you see the number changes every time. Use `error.type` (the exception class or a short code) as the label, never the message.
+- **Buckets multiply too.** Going from 14 to 28 buckets takes a histogram from 16 to 30 series for each label set. Choose buckets with care. Do not copy a 40-bucket default everywhere.
 
-> **Mini-challenge:** `notification-worker` exports `pulsepay_notifications_sent_total` labelled by `channel` (email, SMS, webhook), `template` (35 templates), `locale` (11) and `outcome` (success, retry, failed), from 8 pods. A developer wants to add `merchant_id` "just for webhooks". Roughly how many series is that before and after, if about 3,000 merchants receive webhooks each hour, each through 2 templates, 1 locale and 2 outcomes, spread over 4 pods?
+> **Mini-challenge:** `notification-worker` sends `pulsepay_notifications_sent_total` with the labels `channel` (email, SMS, webhook), `template` (35 templates), `locale` (11) and `outcome` (success, retry, failed), from 8 pods. A developer wants to add `merchant_id` "just for webhooks". About how many series is that before and after? Assume about 3,000 merchants receive webhooks each hour, each with 2 templates, 1 locale and 2 outcomes, spread over 4 pods.
 >
 > <details><summary>Answer</summary>
 >
-> Before: 3 × 35 × 11 × 3 = 3,465 label sets per pod, × 8 pods = 27,720 series at most. After, for webhooks alone: 3,000 merchants × 2 templates × 1 locale × 2 outcomes × 4 pods = 48,000 extra active series per hour, more than the whole metric had before, plus daily churn. Put `pulsepay.merchant.id` on the webhook delivery span instead, and if sales need a merchant view, give them a KQL query.
+> Before: 3 × 35 × 11 × 3 = 3,465 label sets per pod, × 8 pods = 27,720 series at most.
+>
+> After, for webhooks alone: 3,000 merchants × 2 templates × 1 locale × 2 outcomes × 4 pods = 48,000 extra active series per hour. That is more than the whole metric had before, plus daily churn.
+>
+> Put `pulsepay.merchant.id` on the webhook delivery span instead. If sales need a view by merchant, give them a KQL query.
 >
 > </details>
 
 ### RED and USE: two checklists for two kinds of thing
 
-When the blackout call opened, nobody knew which numbers to look at first. Two simple methods solve that, and they look at different kinds of thing.
+When the incident call started, nobody knew which numbers to look at first. Two simple methods solve that, and they look at different kinds of thing.
 
 **RED** is for **services**: anything that receives requests and does work for a caller. For each service, measure:
 
 - **Rate**: requests per second.
 - **Errors**: failed requests per second, or the fraction that fail.
-- **Duration**: the distribution of response times, as a histogram, so you can read p50, p95 and p99.
+- **Duration**: how response times are spread, as a histogram, so you can read p50, p95 and p99.
 
-RED is what the customer experiences. A checkout RED dashboard would have shown Errors climbing and p99 pinned at 10 seconds from 02:47.
+RED is what the customer experiences. A checkout RED dashboard would have shown errors climbing and p99 stuck at 10 seconds from 02:47.
 
-**USE** is for **resources**: anything with finite capacity that work consumes. For each resource, measure:
+**USE** is for **resources**: anything with a fixed capacity that work uses up. For each resource, measure:
 
 - **Utilisation**: the share of time, or of capacity, in use.
 - **Saturation**: how much work is waiting because the resource is full (a queue length or wait time).
 - **Errors**: failures of the resource itself.
 
-USE tells you *why* a service is slow. Everyone applies it to CPU, memory, disk and network. The blackout's lesson is that **a connection pool is a resource too**, and so are thread pools, semaphores, rate limiters and SNAT ports (a deliberately sized pool is a [bulkhead](#dp-resilience/h-pattern-bulkhead)). The acquirer pool ran at 100% utilisation with a growing wait queue, and none of it was measured. Google's SRE book's **four golden signals** (latency, traffic, errors, saturation) are essentially RED plus the most important part of USE.
+USE tells you *why* a service is slow. Everyone uses it for CPU, memory, disk and network. The lesson of the outage is that **a connection pool is a resource too**. So are thread pools, semaphores (limits on how many can run at once), rate limiters and SNAT ports (ports used for outgoing connections). A pool that is sized on purpose is a [bulkhead](#dp-resilience/h-pattern-bulkhead).
+
+The acquirer pool was 100% used with a growing queue, and none of it was measured. Google's SRE book has **four golden signals** (latency, traffic, errors, saturation). These are basically RED plus the most important part of USE.
 
 ```mermaid
 mindmap
@@ -717,48 +791,48 @@ mindmap
 
 *RED says something is wrong for users. USE says which resource ran out. Business signals say whether it matters.*
 
-> **Aha!** CPU is a resource, so it gets USE. But a service whose bottleneck is a pool of four connections will show **low** CPU utilisation precisely because it's saturated somewhere else. A green CPU graph during an incident isn't reassurance. It's a hint to look for the resource you aren't measuring.
+> **Aha!** CPU is a resource, so it gets USE. But suppose a service is blocked by a pool of four connections. It will show **low** CPU use, exactly because something else is full. A green CPU graph during an incident does not mean all is well. It is a sign to look for the resource you are not measuring.
 
-The practical rule PulsePay adopts: **every service has a RED dashboard generated from the same template, and every bounded resource in the code (every pool, semaphore and queue) exports utilisation and saturation as metrics.** The code section shows the acquirer pool gauge.
+The practical rule PulsePay chooses: **every service has a RED dashboard made from the same template. Every limited resource in the code (every pool, semaphore and queue) sends utilisation and saturation as metrics.** The code section shows the acquirer pool gauge.
 
-**In plain English:** RED asks "how is this service treating the people who call it?" USE asks "is anything this service depends on running out?" You need both: the first spots the pain, the second finds the cause.
+**In plain English:** RED asks "how is this service treating the people who call it?" USE asks "is anything this service depends on running out?" You need both. The first shows the harm, the second finds the cause.
 
-**The everyday analogy:** a restaurant. RED is front of house: covers an hour, plates sent back, how long diners wait. USE is the kitchen: how busy the ovens are, how many tickets are queued at the pass, whether the fryer is broken. A restaurant with idle ovens can still have a 40-minute wait if only one person is plating.
+**An everyday comparison:** a restaurant. RED is the dining room: guests per hour, plates sent back, how long diners wait. USE is the kitchen: how busy the ovens are, how many orders are waiting to go out, whether the fryer is broken. A restaurant with empty ovens can still have a 40-minute wait if only one person is putting food on plates.
 
-**A worked example: the blackout in RED and USE.** What a RED and USE dashboard would have shown at 03:00 (demand and capacity from this page; the waiting count is a Little's Law estimate, illustrative):
+**A worked example: the outage in RED and USE.** This is what a RED and USE dashboard would have shown at 03:00. Demand and capacity come from this page. The waiting count is an estimate from Little's Law (illustrative).
 
 | View | Signal | At 03:00 | What it says |
 |---|---|---|---|
 | RED, `checkout-api` | Rate | About 140 a second, rising as shoppers retry | Demand is normal |
-| RED, `checkout-api` | Errors | About half failing with 504 | Something is badly wrong |
-| RED, `checkout-api` | Duration | p99 pinned at 10 s, the timeout | Requests are waiting, not failing fast |
+| RED, `checkout-api` | Errors | About half failing with 504 | Something is very wrong |
+| RED, `checkout-api` | Duration | p99 stuck at 10 s, the timeout | Requests are waiting, not failing fast |
 | USE, acquirer pool | Utilisation | 4 of 4 connections on every pod | The pool is full |
-| USE, acquirer pool | Saturation | About 70 a second can't be served; at about 10 s each, L = λ × W gives about 700 waiting across six pods | A queue is the cause |
-| USE, CPU | Utilisation | 18%, down from 31% | Not the cause, and a hint that work is waiting |
+| USE, acquirer pool | Saturation | About 70 a second cannot be served. At about 10 s each, L = λ × W gives about 700 waiting across six pods | A queue is the cause |
+| USE, CPU | Utilisation | 18%, down from 31% | Not the cause, and a sign that work is waiting |
 
-Read top to bottom, that's a diagnosis in under a minute: users hurt, requests waiting, one pool full.
+Read from top to bottom, that is a diagnosis in under a minute: users are harmed, requests are waiting, one pool is full.
 
-> **Boundary check:** RED fits request-driven services. For a queue consumer such as `payout-worker`, redefine it: messages processed a second, failures, and end-to-end time from enqueue to done, plus the age of the oldest message. And USE only covers resources you know exist.
+> **Boundary check:** RED suits services that answer requests. For a queue consumer such as `payout-worker`, change the meaning: messages processed per second, failures, and total time from joining the queue to done, plus the age of the oldest message. And USE only covers resources that you know exist.
 
 **Edge cases and exceptions:**
 
-- **Errors that return 200.** A declined card is a successful request and a normal business outcome. Count declines apart from errors, or a fraud spike looks like an outage and a real outage hides behind normal decline rates.
-- **Averaging across routes.** A whole-service RED panel can look healthy while one low-volume route, such as refunds, fails completely. Break RED down by route template.
-- **Library pools publish metrics too.** Since .NET 8, `HttpClient` emits connection metrics of its own, including open connections and the time requests wait in a queue for a connection (`http.client.request.time_in_queue`; check the current docs for names and for which meters your distro collects). Collecting them would have shown the blackout's queue without custom code.
+- **Errors that return 200.** A declined card is a successful request and a normal business result. Count declines separately from errors. If not, a wave of fraud looks like an outage, and a real outage hides inside normal decline rates.
+- **Averaging across routes.** A RED panel for the whole service can look healthy while one rarely used route, such as refunds, fails completely. Split RED by route template.
+- **Library pools send metrics too.** Since .NET 8, `HttpClient` sends its own connection metrics. These include open connections and the time requests wait in a queue for a connection (`http.client.request.time_in_queue`; check the current docs for names and for which meters your distro collects). Collecting them would have shown the outage's queue with no custom code.
 
 > **Mini-challenge:** RED or USE for each: (a) the `payouts` Service Bus queue, (b) `merchant-api`, (c) SNAT ports on the AKS outbound load balancer, (d) the database connection pool in `checkout-api`?
 >
 > <details><summary>Answer</summary>
 >
-> (b) is a service, so RED. (c) and (d) are finite resources, so USE: in use, waiting or failed allocations, and errors. (a) is both: USE for the queue itself (depth, age of the oldest message, dead-letters), and the RED-style view moves to its consumer, `payout-worker`.
+> (b) is a service, so RED. (c) and (d) are limited resources, so USE: in use, waiting or failed requests for one, and errors. (a) is both: USE for the queue itself (length, age of the oldest message, dead-letters). The RED-style view goes to its consumer, `payout-worker`.
 >
 > </details>
 
 ### Wide events: one rich record per unit of work
 
-Instead of scattering 30 log lines, 12 metrics and a thin span through a checkout's code path, emit **one wide event per unit of work per service**: a single record with every piece of context you might want, often 50 to 200 fields (merchant, payment method, BIN range, acquirer route, pool wait, retries, fraud score, feature flags, version, pod, phase durations, outcome).
+A checkout could write 30 log lines, 12 metrics and one span with little in it. Instead, send **one wide event per piece of work per service**. This is a single record with every piece of context you might want, often 50 to 200 fields. For example: merchant, payment method, BIN range, acquirer route, pool wait, retries, fraud score, feature flags, version, pod, time for each step and result.
 
-The idea is associated with the authors of *Observability Engineering* (Majors, Fong-Jones and Miranda, O'Reilly, 2022). Every pre-aggregated metric is a question decided in advance; a wide event lets you group and filter on any combination of fields later, so unknown unknowns become queries. In OpenTelemetry, the natural wide event is each service's **SERVER span**: you **enrich it** with attributes as the request progresses. One span, many attributes, one row.
+The idea comes from the authors of *Observability Engineering* (Majors, Fong-Jones and Miranda, O'Reilly, 2022). Every metric added up in advance is a question you chose before. A wide event lets you group and filter on any combination of fields later, so unknown unknowns become queries. In OpenTelemetry, the natural wide event is each service's **SERVER span**: you **add attributes to it** while the request runs. One span, many attributes, one row.
 
 ```mermaid
 erDiagram
@@ -795,29 +869,36 @@ erDiagram
 
 *A wide event is the SERVER span with everything attached. Merchant ID is a column here, not an index key, so 48,000 merchants cost nothing extra.*
 
-Wide events aren't free. A 4 KB span per request at 140 requests a second is about 48 GB a day for one service, so you sample healthy ones (Chapter 2). They don't replace metrics for alerting: metrics detect, events diagnose. And field names need a standard (semantic conventions, Chapter 2), or every team invents its own `merchantId`, `merchant_id` and `MerchantID`. Log Analytics copes well with wide rows, because the `Properties` column is a dynamic bag you can extract fields from at query time.
+Wide events are not free. A 4 KB span per request at 140 requests a second is about 48 GB a day for one service, so you sample the healthy ones (Chapter 2). They do not replace metrics for alerts: metrics detect, events explain. And field names need one standard (semantic conventions, Chapter 2). If not, every team makes its own `merchantId`, `merchant_id` and `MerchantID`. Log Analytics handles rows with many fields well, because the `Properties` column is a flexible bag, and you can take fields out of it when you query.
 
-> **Interview tip:** if asked "logs or wide events?", say: "for request-scoped data, I enrich one SERVER span per service with all the context, and log separately only for events that aren't request-scoped or need their own record, such as audit. I alert on metrics and diagnose with the enriched spans."
+> **Interview tip:** if they ask "logs or wide events?", say: "for data about one request, I add all the context to one SERVER span per service. I log separately only for events that are not about one request, or that need their own record, such as audit. I alert on metrics and find causes with the detailed spans."
 
-**In plain English:** instead of leaving 30 breadcrumbs scattered across the code, write one detailed receipt per request with every fact you might want later, then query the receipts.
+**In plain English:** do not leave 30 small notes spread through the code. Write one detailed receipt per request with every fact you might want later, then search the receipts.
 
-**The everyday analogy:** a hospital discharge summary. One document per stay: who, why they came in, what was done, how long each step took, how it ended. A consultant reviewing a strange case reads one record, not 30 sticky notes from different wards.
+**An everyday comparison:** a hospital discharge summary (the report when a patient leaves). One document per stay: who, why they came, what was done, how long each step took, how it ended. A senior doctor checking a strange case reads one record, not 30 sticky notes from different wards.
 
-**A worked example: the unknown unknown as two groupings.** Suppose `payments-svc`'s SERVER span carries `pool.wait_ms` (copied up from the wait span), `acquirer.route`, the version and the pod. "Are authorisations waiting for connections, since when, and where?" becomes: filter spans with `pool.wait_ms` above 2,000, and count them by pod per minute. The answer: all six pods, starting minutes after 02:44, none before. Group again by `acquirer.route`: every route is affected, which rules out one bad acquirer link. Two queries, under a minute, no new code.
+**A worked example: the unknown unknown as two groupings.** Suppose `payments-svc`'s SERVER span carries `pool.wait_ms` (copied up from the wait span), `acquirer.route`, the version and the pod. The question is "Are authorisations waiting for connections, since when, and where?"
 
-> **Boundary check:** a wide event is only as good as its fields, and every field costs bytes on every request. At hundreds of attributes, storage and sampling decide the bill, and the SDK's per-span limit (128 attributes by default) starts dropping fields silently. Wide events don't replace audit logs either: a sampled span can vanish, and an audit record must not.
+1. Filter spans where `pool.wait_ms` is above 2,000, and count them by pod per minute. The answer: all six pods, starting minutes after 02:44, none before.
+2. Group again by `acquirer.route`: every route is affected, so it is not one bad acquirer link.
+
+Two queries, under a minute, no new code.
+
+> **Boundary check:** a wide event is only as good as its fields, and every field costs bytes on every request. With hundreds of attributes, storage and sampling decide the bill. The SDK's limit per span (128 attributes by default) starts to drop fields silently. Wide events also do not replace audit logs: a sampled span can disappear, and an audit record must not.
 
 **Edge cases and exceptions:**
 
-- **`Activity.Current` isn't always the SERVER span.** Deep in the code, the current activity may be a child span. Attributes set there land on the child. In ASP.NET Core, reach the request's span through `HttpContext.Features.Get<IHttpActivityFeature>()?.Activity`, or enrich early in the handler as the code section does.
+- **`Activity.Current` is not always the SERVER span.** Deep in the code, the current activity may be a child span. Attributes set there go on the child. In ASP.NET Core, get the request's span through `HttpContext.Features.Get<IHttpActivityFeature>()?.Activity`, or add the attributes early in the handler, as the code section does.
 
 ### Signal correlation: walking from an alert to a line of code
 
-The signals are only powerful together. Each one is the right tool for one step of an investigation, and the **trace ID** is the thread that lets you walk between them without guessing.
+The signals are only strong when used together. Each one is the right tool for one step of an investigation. The **trace ID** is the link that lets you move between them without guessing.
 
-You already know correlation IDs and W3C Trace Context from the Services track; here's the recap in two sentences. Every request gets a trace ID at the edge, and every service passes it on in the `traceparent` header and stamps it on every span and log record it writes. [Chapter 2](#sre-otel) goes into the header in detail, and the Services track [walks one checkout through it hop by hop](#services-observability/h-watch-ananya-s-checkout-carry-its-passport).
+You already know correlation IDs and W3C Trace Context from the Services track; here they are again in two sentences. Every request gets a trace ID where it enters the system. Every service passes it on in the `traceparent` header and writes it on every span and log record it creates.
 
-What this chapter adds is the **investigation path** across signals:
+[Chapter 2](#sre-otel) explains the header in detail, and the Services track [walks one checkout through it hop by hop](#services-observability/h-watch-ananya-s-checkout-carry-its-passport).
+
+This chapter adds the **investigation path** across the signals:
 
 ```mermaid
 sequenceDiagram
@@ -837,28 +918,35 @@ sequenceDiagram
   Prof-->>Tr: stacks in the pool wait, if it blocks threads
 ```
 
-*Metrics detect, exemplars choose a request, traces locate the hop, logs explain the event, profiles explain the code. Each step is one click because every signal shares the trace ID.*
+*Metrics detect, exemplars choose a request, traces find the step, logs explain the event, profiles explain the code. Each step is one click, because every signal shares the trace ID.*
 
-The links that make this work: log records written inside a span carry its `TraceId` and `SpanId` (the `OperationId` column in Application Insights); histogram exemplars carry trace IDs; the Collector's **spanmetrics** connector builds RED metrics from spans before sampling, with exemplars pointing back (Chapter 2); and resource attributes such as `service.version` and `k8s.pod.name` let you pivot to "what else happened on this pod in this version". Add one more: **deployment and config changes as annotations** on every graph. A "02:44 config change" marker alone would have saved most of the blackout's diagnosis time.
+These are the links that make it work:
 
-> **Try this yourself:** pick any request in a service you own. Starting from its trace ID only, can you find (1) its span tree, (2) every log line it produced in every service, (3) the metric bucket it fell into, and (4) the deployment version of every service it touched? Time yourself. Every gap you hit is a missing link, and every missing link will cost you minutes in the next incident.
+- Log records written inside a span carry its `TraceId` and `SpanId` (the `OperationId` column in Application Insights).
+- Histogram exemplars carry trace IDs.
+- The Collector's **spanmetrics** connector builds RED metrics from spans before sampling, with exemplars pointing back (Chapter 2).
+- Resource attributes such as `service.version` and `k8s.pod.name` let you ask "what else happened on this pod in this version?"
 
-**In plain English:** correlation means every piece of telemetry about one request carries the same reference number, so you can jump from any one of them to all the others.
+Add one more: **marks for deployment and config changes** on every graph. A "02:44 config change" mark alone would have saved most of the time spent finding the cause.
 
-**The everyday analogy:** the barcode on a hospital wristband. The pharmacy, the lab, X-ray and the ward all scan the same code, so anyone can pull the whole record from any single result. A blood sample with no label is useless, however accurate the test.
+> **Try this yourself:** pick any request in a service you own. Start from its trace ID only. Can you find (1) its span tree, (2) every log line it produced in every service, (3) the metric bucket it fell into, and (4) the deployment version of every service it touched? Time yourself. Every gap you find is a missing link, and every missing link will cost you minutes in the next incident.
 
-> **Boundary check:** correlation only joins what was kept. If a trace was sampled out but its logs were kept, the trace ID in the logs leads nowhere, and vice versa. Align sampling across signals (trace-based log sampling does this for request logs), and accept that an exemplar or a log line will sometimes point at a trace that no longer exists.
+**In plain English:** correlation means every piece of data about one request carries the same reference number. So you can jump from any one of them to all the others.
+
+**An everyday comparison:** the barcode on a hospital wristband. The pharmacy, the lab, X-ray and the ward all scan the same code, so anyone can get the whole record from any single result. A blood sample with no label is useless, however good the test is.
+
+> **Boundary check:** correlation only links data that was kept. If a trace was sampled out but its logs were kept, the trace ID in the logs leads nowhere, and the other way round too. Use the same sampling choice across signals (trace-based log sampling does this for request logs). And accept that an exemplar or a log line will sometimes point to a trace that no longer exists.
 
 **Edge cases and exceptions:**
 
-- **Work outside a request has no trace ID.** Timers, start-up code and background loops log with an empty trace ID. Start a span per unit of background work so it gets one.
-- **Third parties start their own trace.** The acquirer won't echo your trace ID. Record its reference from the response as a span attribute, so their support ticket can be joined to your trace.
+- **Work outside a request has no trace ID.** Timers, start-up code and background loops log with an empty trace ID. Start a span for each piece of background work so it gets one.
+- **Outside companies start their own trace.** The acquirer will not send your trace ID back. Save its reference number from the response as a span attribute. Then their support ticket can be linked to your trace.
 
-> **Mini-challenge:** in month 2, during a latency spike, Anjali clicks an exemplar in the 3.2 s-plus bucket and gets "trace not found". The exemplar filter is trace-based, and the Collector tail-samples, keeping errors and 5% of everything else. Why is the trace missing, and what's the fix?
+> **Mini-challenge:** in month 2, during a latency spike, Anjali clicks an exemplar in the 3.2 s-plus bucket and gets "trace not found". The exemplar filter is trace-based. The Collector uses tail sampling, keeping errors and 5% of everything else. Why is the trace missing, and what is the fix?
 >
 > <details><summary>Answer</summary>
 >
-> The trace-based filter only checks the head-sampling flag when the measurement is recorded. The tail decision comes later, in the Collector. A slow request that *succeeded* isn't an error, so it had a 5% chance of being kept, yet the exemplar still points at it. Add a latency policy to the tail sampler (keep every trace slower than the SLO threshold), so the traces high-bucket exemplars point to are kept by design.
+> The trace-based filter only checks the head-sampling flag (the choice made at the start) when the measurement is recorded. The tail decision comes later, in the Collector. A slow request that *succeeded* is not an error, so it had only a 5% chance of being kept, but the exemplar still points to it. Fix: add a latency rule to the tail sampler (keep every trace slower than the SLO limit). Then the traces that exemplars in high buckets point to are always kept.
 >
 > </details>
 
@@ -866,38 +954,38 @@ The links that make this work: log records written inside a span carry its `Trac
 
 ### When to use it
 
-- **Metrics** for anything you alert on, anything with an SLO, long-term trends and every bounded resource. RED for every service, USE for every resource. Cheapest per question, never sampled.
-- **Structured logs** for events that aren't request-scoped, audit records that must be complete, and detail that doesn't fit in a span. Always with a trace ID when one exists.
-- **Traces** for every synchronous and asynchronous hop of user-facing work, with the SERVER span enriched as a wide event and sampled intelligently (Chapter 2).
+- **Metrics** for anything you alert on, anything with an SLO, long-term trends and every limited resource. RED for every service, USE for every resource. They are the cheapest per question and are never sampled.
+- **Structured logs** for events that are not about one request, audit records that must be complete, and detail that does not fit in a span. Always with a trace ID when there is one.
+- **Traces** for every step of work that users see, both direct calls and queued work. Add detail to the SERVER span as a wide event, and sample with care (Chapter 2).
 - **Exemplars** on every SLO latency histogram.
-- **Continuous profiling** for performance work and post-incident analysis; OTel Profiles only in non-critical environments while it's Alpha.
+- **Continuous profiling** for speed work and study after incidents. Use OTel Profiles only in less important environments while it is Alpha.
 
 ### When NOT to use it
 
-- **High-cardinality metric labels.** No merchant, user, order or trace IDs, raw URLs or error messages on a metric. That was the blackout's hidden cause.
-- **100% trace sampling at scale.** It buys a bill and, as Chapter 2 shows, a daily cap that cuts off the traces you need.
-- **Vanity dashboards.** Forty panels of CPU per service answer nothing about customers. A wall of green during an outage is worse than no dashboard, because it makes people argue that nothing is wrong.
-- **Logs as metrics, or metrics as logs.** Counting log lines for an error rate is slow and fragile; a gauge with a label per request is a log record with the costs of both.
-- **99.999% observability ambitions.** Instrumenting every function and keeping every span is the observability version of five nines for an internal report. Instrument boundaries and bounded resources; add depth where incidents ask for it.
+- **Metric labels with too many values.** No merchant, user, order or trace IDs, raw URLs or error messages on a metric. That was the hidden cause of the outage.
+- **100% trace sampling at large scale.** It gives you a big bill and, as Chapter 2 shows, a daily cap that cuts off the traces you need.
+- **Dashboards that only look good.** Forty panels of CPU per service tell you nothing about customers. A wall of green during an outage is worse than no dashboard, because it makes people argue that nothing is wrong.
+- **Logs used as metrics, or metrics used as logs.** Counting log lines to get an error rate is slow and breaks easily. A gauge with a label per request is a log record with the costs of both.
+- **Aiming for 99.999% observability.** Instrumenting every function and keeping every span is like asking for five nines on an internal report. Instrument the edges and the limited resources. Add depth where incidents show you need it.
 
 ### Hard boundaries and costs
 
-- **Metrics cost per series:** label values multiplied, × (buckets + 2) for histograms, × pods. Review new labels like schema changes.
-- **Logs and traces cost per event:** events per second × bytes per event × retention. Halving bytes is as good as halving traffic.
-- **Aggregation is irreversible.** Store histograms, not precomputed percentiles; you can't add percentiles.
-- **Sampling biases counts.** Correct for the sample rate, or count from metrics.
-- **Clock skew distorts traces.** A child that starts before its parent means skewed clocks, not time travel.
-- **One uninstrumented hop breaks the trace** for everything downstream.
-- **Telemetry hides personal data.** Attributes, bodies, URLs and exception messages fall under GDPR and PCI DSS scope; scrub at source and in the Collector.
-- **Managed backends have limits** on series, ingestion, query time and dimension values. Check the current docs and alert well before them.
+- **Metrics cost per series:** all label values multiplied, × (buckets + 2) for histograms, × pods. Review new labels as carefully as database changes.
+- **Logs and traces cost per event:** events per second × bytes per event × time kept. Halving the bytes is as good as halving the traffic.
+- **Adding up cannot be undone.** Store histograms, not ready-made percentiles; you cannot add percentiles.
+- **Sampling changes counts.** Correct for the sample rate, or count from metrics.
+- **Clock differences distort traces.** A child that starts before its parent means the clocks do not agree, not time travel.
+- **One step with no instrumentation breaks the trace** for everything after it.
+- **Monitoring data can hide personal data.** Attributes, bodies, URLs and exception messages are covered by GDPR and PCI DSS rules. Remove it at the source and in the Collector.
+- **Managed back ends have limits** on series, ingestion, query time and dimension values. Check the current docs and alert well before you reach them.
 
-> **How to choose:** detect with metrics (RED, USE, SLO burn), locate with traces (exemplars, waterfalls), explain with logs and span events, and optimise with profiles. Keep metric labels bounded and put everything unbounded on spans. If you can't walk from an alert to a log line by trace ID in one minute, fix that before adding any new signal.
+> **How to choose:** detect with metrics (RED, USE, SLO burn), find the place with traces (exemplars, timelines), explain with logs and span events, and improve speed with profiles. Keep metric labels limited and put everything with no limit on spans. If you cannot get from an alert to a log line by trace ID in one minute, fix that before you add any new signal.
 
 ## Templates, formulas and queries
 
 ### Template 1: the signal chooser
 
-PulsePay's engineers keep this table next to their IDE. For each question, it names the cheapest signal that answers it.
+PulsePay's engineers keep this table next to their code editor. For each question, it names the cheapest signal that answers it.
 
 | Question | Signal | Example |
 |---|---|---|
@@ -913,12 +1001,12 @@ PulsePay's engineers keep this table next to their IDE. For each question, it na
 
 Every new metric or label goes through these questions in code review:
 
-1. **How many distinct values will this label have, today and in two years?** If you can't write the list, it's unbounded. Reject.
-2. **What's the series formula?** Multiply the values of every label, times series per label set (histograms: buckets + 2), times exporting pods. Write the number in the pull request.
-3. **Does the series count stay under the service's budget?** PulsePay sets a budget of 50,000 active series per service per region as an internal guideline (an illustrative internal number, not a platform limit).
-4. **Could this be a span attribute instead?** If the question is "which one?", it's a span attribute. If it's "how many, overall?", it's a metric.
-5. **Is the label value controlled by an external party?** Merchant names, user agents and URLs come from outside. Never label with them.
-6. **Is there a bounded proxy?** `merchant_tier` instead of `merchant_id`; `status_class` instead of `status_code` if you have many codes; `http.route` instead of the URL.
+1. **How many different values will this label have, today and in two years?** If you cannot write the list, it has no limit. Reject it.
+2. **What is the series formula?** Multiply the values of every label, times the series per label set (histograms: buckets + 2), times the number of pods sending. Write the number in the pull request.
+3. **Does the series count stay inside the service's budget?** PulsePay sets a budget of 50,000 active series per service per region as an internal guide (an illustrative internal number, not a platform limit).
+4. **Could this be a span attribute instead?** If the question is "which one?", it is a span attribute. If it is "how many in total?", it is a metric.
+5. **Is the label value controlled by someone outside?** Merchant names, user agents and URLs come from outside. Never use them as labels.
+6. **Is there a smaller substitute?** `merchant_tier` instead of `merchant_id`; `status_class` instead of `status_code` if you have many codes; `http.route` instead of the URL.
 
 The series formula, written out:
 
@@ -931,11 +1019,11 @@ series_per_label_set = 1                  for counters, gauges, UpDownCounters
 active_series_per_hour ≈ active_entities × combinations_per_entity × targets_per_entity × series_per_label_set
 ```
 
-Worked against the blackout's histogram: 9,000 × 4 × 6 × 16 = 3,456,000.
+Worked for the outage histogram: 9,000 × 4 × 6 × 16 = 3,456,000.
 
 ### Template 3: the RED and USE dashboard for every service
 
-Each service's Grafana dashboard in `amg-pulsepay` is generated from one template with these rows:
+Each service's Grafana dashboard in `amg-pulsepay` is made from one template with these rows:
 
 | Row | Panels | Source |
 |---|---|---|
@@ -946,7 +1034,7 @@ Each service's Grafana dashboard in `amg-pulsepay` is generated from one templat
 | 5. USE: runtime | CPU, memory, GC pauses, thread pool queue length | Runtime instrumentation |
 | 6. Changes | Deployments and config changes as annotations | Pipeline events |
 
-Row 6 is the cheapest panel you'll ever build and the one that would have saved most of the 45 minutes.
+Row 6 is the cheapest panel you will ever build, and the one that would have saved most of the 45 minutes.
 
 ### KQL: RED from the request table
 
@@ -964,7 +1052,7 @@ AppRequests
 | order by TimeGenerated desc, AppRoleName asc
 ```
 
-If traces are sampled, multiply counts by `ItemCount` (`sum(ItemCount)` instead of `count()`) so the rate reflects real traffic. Better still, alert on metrics, and use this query for investigation.
+If traces are sampled, multiply counts by `ItemCount` (`sum(ItemCount)` instead of `count()`) so the rate shows real traffic. It is better to alert on metrics, and use this query to investigate.
 
 ### KQL: which merchants are affected, from wide spans
 
@@ -985,7 +1073,7 @@ AppRequests
 | top 20 by Failed desc
 ```
 
-This is the per-merchant view the sales team wanted, built without a single new metric series.
+This is the view by merchant that the sales team wanted, built without one new metric series.
 
 ### KQL: from a trace ID to every log line in every service
 
@@ -998,7 +1086,7 @@ union AppRequests, AppDependencies, AppTraces, AppExceptions
 | order by TimeGenerated asc
 ```
 
-Columns that don't exist in a table come back empty, so the union is safe. [Chapter 7](#sre-kql) builds a full forensic toolkit on this pattern.
+Columns that do not exist in a table come back empty, so the union (joining of the tables' rows) is safe. [Chapter 7](#sre-kql) builds a full set of investigation queries on this pattern.
 
 ### KQL: the pool wait time that would have ended the blackout
 
@@ -1013,11 +1101,11 @@ AppDependencies
 | render timechart
 ```
 
-Internal spans are stored in `AppDependencies` in workspace-based Application Insights. Check how your exporter maps span kinds to tables, because INTERNAL spans can be configured differently.
+In workspace-based Application Insights, internal spans are stored in `AppDependencies`. Check how your exporter puts span kinds into tables, because INTERNAL spans can be set up differently.
 
 ### PromQL: find the cardinality offenders
 
-In Grafana against `amw-pulsepay`, these queries find which metrics and labels are creating the most series:
+In Grafana against `amw-pulsepay`, these queries find which metrics and labels create the most series:
 
 ```promql
 # Top 10 metric names by active series
@@ -1030,7 +1118,7 @@ count(count by (merchant_id) (pulsepay_checkout_duration_seconds_bucket))
 count by (pod) (pulsepay_checkout_duration_seconds_bucket)
 ```
 
-The first query is expensive on a large workspace, so run it over a short range and not on a dashboard that refreshes every 30 seconds.
+The first query is heavy on a large workspace. So run it over a short time range, and not on a dashboard that refreshes every 30 seconds.
 
 ### Formula: Little's Law for any pool
 
@@ -1045,23 +1133,29 @@ Blackout: 4 ÷ 0.35 s ≈ 11.4 per pod; 6 pods ≈ 69 per second; demand ≈ 140
 Required pool per pod for 140 per second with 50% headroom: (140 × 1.5 ÷ 6) × 0.35 ≈ 12.3, so at least 13
 ```
 
-Use it in design reviews for every pool, and export the pool's utilisation and wait time so you can see when you're wrong.
+Use it in design reviews for every pool. Send the pool's use and wait time as metrics, so you can see when your estimate is wrong.
 
-> **Mini-challenge:** for the peak sale weekend, Vidya expects 300 authorisations a second. Under load the acquirer's average latency rises to 400 ms and its p99 to 600 ms. With six pods, how large should each pod's pool be, and which latency goes into Little's Law?
+> **Mini-challenge:** for the peak sale weekend, Vidya expects 300 authorisations a second. Under load, the acquirer's average latency rises to 400 ms and its p99 to 600 ms. With six pods, how large should each pod's pool be, and which latency goes into Little's Law?
 >
 > <details><summary>Answer</summary>
 >
-> Little's Law uses the *average* time inside: 300 × 0.4 = 120 connections busy on average, 20 per pod. With 50% headroom, 30 per pod. Sanity-check against the tail: if latency sat at 600 ms for a while, 300 × 0.6 = 180, which is exactly 30 per pod with no headroom left, so 30 is the floor, not a comfortable figure. Agree the total with the acquirer, whose side has limits too.
+> Little's Law uses the *average* time inside:
+>
+> - 300 × 0.4 = 120 connections busy on average, which is 20 per pod.
+> - With 50% spare room, use 30 per pod.
+> - Check the slow case too: if latency stayed at 600 ms for a while, 300 × 0.6 = 180. That is exactly 30 per pod with nothing spare.
+>
+> So 30 is the minimum, not a comfortable number. Agree the total with the acquirer, who has limits on their side too.
 >
 > </details>
 
 ## Azure and code implementation
 
-The code uses the plain OpenTelemetry APIs, exporting OTLP to the node-local Collector that [Chapter 2](#sre-otel) builds; Chapter 2 also explains which distro to wire up.
+The code uses the plain OpenTelemetry APIs and sends OTLP to the Collector on the same server (node), which [Chapter 2](#sre-otel) builds. Chapter 2 also explains which distro to set up.
 
 ### 1. .NET: the acquirer pool as a measured resource
 
-This is the fix that matters most for `payments-svc`: the pool becomes a resource with USE metrics and its own span, so the blackout's question has an answer.
+This is the most important fix for `payments-svc`. The pool becomes a measured resource with USE metrics and its own span, so the outage question has an answer.
 
 ```csharp
 // Telemetry.cs: one ActivitySource and one Meter per service, names stable across releases.
@@ -1129,7 +1223,7 @@ public sealed class AcquirerPool
 }
 ```
 
-The authorisation itself enriches the SERVER span (the wide event), adds an event for retries, records an exception properly and logs with a source-generated, structured message:
+The authorisation code itself adds detail to the SERVER span (the wide event). It adds an event for retries, records an exception correctly, and writes a structured log message using .NET source generation:
 
 ```csharp
 public sealed partial class AuthorisationHandler(AcquirerPool pool, AcquirerClient acquirer, ILogger<AuthorisationHandler> log)
@@ -1181,7 +1275,13 @@ public sealed partial class AuthorisationHandler(AcquirerPool pool, AcquirerClie
 }
 ```
 
-The SDK set-up adds bucket boundaries that include the 800 ms SLO line, turns on trace-based exemplars, and uses a **view** to strip any label not on the allow-list, which is the guard that would have stopped the `merchant_id` label at source:
+The SDK set-up does three things:
+
+- adds bucket limits that include the 800 ms SLO line;
+- turns on trace-based exemplars;
+- uses a **view** to remove any label that is not on the allow-list.
+
+The view is the guard that would have stopped the `merchant_id` label at the source:
 
 ```csharp
 builder.Services.AddOpenTelemetry()
@@ -1209,11 +1309,11 @@ builder.Services.AddOpenTelemetry()
     .UseOtlpExporter();   // OTLP to the node-local Collector; endpoint from OTEL_EXPORTER_OTLP_ENDPOINT
 ```
 
-> **Aha!** The view's `TagKeys` allow-list re-aggregates in the SDK, so dropping a label there gives correct numbers. Deleting a label later in the Collector doesn't re-aggregate on its own and can produce duplicate points for what is now the same series. Fix cardinality at the source; use the Collector only as a safety net.
+> **Aha!** The view's `TagKeys` allow-list adds the values up again inside the SDK, so removing a label there gives correct numbers. Deleting a label later in the Collector does not add them up again by itself. It can create duplicate points for what is now the same series. Fix cardinality at the source; use the Collector only as a backup.
 
 ### 2. Python: `fraud-svc` scoring with events and links
 
-`fraud-svc` scores payments and sometimes rescans a batch of earlier payments when a rule changes. The rescan span **links** to the original payment spans instead of pretending to be their child.
+`fraud-svc` scores payments. Sometimes it checks a batch of earlier payments again when a rule changes. The rescan span **links** to the original payment spans. It does not pretend to be their child.
 
 ```python
 import logging, time
@@ -1258,7 +1358,7 @@ def rescan(batch):
             score(p)
 ```
 
-The `explicit_bucket_boundaries_advisory` parameter needs a recent `opentelemetry-api`; on older versions, set the buckets with an SDK `View`. The logging bridge that adds trace IDs to `log.info` records is switched on by the distro or by `opentelemetry-instrument` with logging auto-instrumentation enabled; check the current docs for the exact setting in your distro.
+The `explicit_bucket_boundaries_advisory` setting needs a recent `opentelemetry-api`. On older versions, set the buckets with an SDK `View`. The logging bridge that adds trace IDs to `log.info` records is turned on by the distro, or by `opentelemetry-instrument` with logging auto-instrumentation enabled. Check the current docs for the exact setting in your distro.
 
 ### 3. JavaScript: `merchant-api` with pino and trace IDs
 
@@ -1310,7 +1410,7 @@ export async function requestPayout(req, res) {
 
 ### 4. Collector safety net: drop unbounded labels from metrics
 
-Even with views at source, one service will eventually ship a bad label. The Collector on each node drops known unbounded keys from metric data points before they reach `amw-pulsepay`:
+Even with views at the source, one service will one day release a bad label. The Collector on each server removes known no-limit keys from metric data points before they reach `amw-pulsepay`:
 
 ```yaml
 processors:
@@ -1325,11 +1425,11 @@ processors:
           - delete_key(attributes, "user.id")
 ```
 
-Points that differed only by the deleted key now collide, so treat this as a safety net: newer Collector versions can re-aggregate with an OTTL function (check the current transform processor docs), and you should alert when it fires so the owning team fixes the source.
+Points that were different only because of the removed key are now duplicates. So treat this as a backup only. Newer Collector versions can add them up again with an OTTL function (the Collector's transform language; check the current transform processor docs). Alert when this rule acts, so the owning team fixes the source.
 
 ### 5. Managed Prometheus and Managed Grafana
 
-PulsePay runs Azure Monitor managed service for Prometheus (GA, with 18-month retention in the Azure Monitor workspace) and Azure Managed Grafana on the **Standard** tier with Grafana 12. The **Essential** tier is deprecated, with full deprecation by 31 March 2027, so don't start there.
+PulsePay runs Azure Monitor managed service for Prometheus (GA, with 18-month retention in the Azure Monitor workspace) and Azure Managed Grafana on the **Standard** tier with Grafana 12. The **Essential** tier is deprecated (being removed), with full deprecation by 31 March 2027, so do not start there.
 
 ```bash
 # Azure Monitor workspace for Prometheus metrics, and the Grafana instance (Standard tier).
@@ -1346,7 +1446,7 @@ az aks update --name aks-pulsepay-prod --resource-group rg-pulsepay-prod \
   --grafana-resource-id "$AMG_ID"
 ```
 
-The same in Bicep, shape only — check the current docs for API versions and the Grafana version property:
+The same in Bicep. This shows the shape only; check the current docs for API versions and the Grafana version property:
 
 ```bicep
 resource amw 'Microsoft.Monitor/accounts@2023-04-03' = {
@@ -1368,11 +1468,11 @@ resource amg 'Microsoft.Dashboard/grafana@2024-10-01' = {
 }
 ```
 
-For targets scraped by the managed add-on, `metric_relabel_configs` with `action: labeldrop` does the same job as the Collector guard; check the current docs for the configuration format.
+For targets that the managed add-on reads, `metric_relabel_configs` with `action: labeldrop` does the same job as the Collector guard. Check the current docs for the configuration format.
 
 ### 6. Change markers on every panel
 
-The cheapest fix from the blackout review: every deployment and config push writes a Grafana annotation tagged with the service and version. The pipeline step, shape only (the token is a Grafana service account token held in Key Vault, or an Entra token; check the current docs for Managed Grafana authentication):
+This is the cheapest fix from the outage review: every deployment and config push writes a Grafana annotation (a mark on the graph) with the service and version. This is the pipeline step, shape only. The token is a Grafana service account token kept in Key Vault, or an Entra token; check the current docs for Managed Grafana login.
 
 ```bash
 curl -sS -X POST "$GRAFANA_URL/api/annotations" \
@@ -1382,43 +1482,61 @@ curl -sS -X POST "$GRAFANA_URL/api/annotations" \
 
 ### Production checklist
 
-- [ ] Every service has a generated RED dashboard with a duration histogram that has a bucket boundary at its SLO threshold (800 ms for checkout).
-- [ ] Every pool, semaphore and bounded queue in code exports utilisation, waiting count and wait-time histogram (USE).
-- [ ] Metric labels are on an allow-list per instrument (views at source), with a series estimate in every pull request that adds a label.
-- [ ] No merchant, user, order, payment or trace IDs, raw URLs or error messages on any metric; a Collector guard drops known offenders and alerts.
+- [ ] Every service has a ready-made RED dashboard with a duration histogram that has a bucket limit at its SLO limit (800 ms for checkout).
+- [ ] Every pool, semaphore and limited queue in code sends use, waiting count and wait-time histogram (USE).
+- [ ] Metric labels are on an allow-list for each instrument (views at source), with a series estimate in every pull request that adds a label.
+- [ ] No merchant, user, order, payment or trace IDs, raw URLs or error messages on any metric; a Collector guard drops known bad labels and alerts.
 - [ ] Trace-based exemplars are on for every SLO histogram and visible in Grafana.
-- [ ] SERVER spans are enriched as wide events with merchant, tier, method, route, version and outcome.
+- [ ] SERVER spans carry extra detail as wide events: merchant, tier, method, route, version and result.
 - [ ] Logs are structured, use message templates, carry trace and span IDs, and contain no personal or card data.
-- [ ] Deployments and config changes appear as annotations on every dashboard.
-- [ ] Active series per service and per workspace are tracked, with an alert well below the managed service's limits.
-- [ ] OpenTelemetry Profiles is trialled outside critical paths only, while it's Alpha.
-- [ ] The "trace ID to every log line" query is in the on-call runbook and has been rehearsed.
+- [ ] Deployments and config changes appear as marks on every dashboard.
+- [ ] Active series for each service and workspace are tracked, with an alert well below the managed service's limits.
+- [ ] OpenTelemetry Profiles is tried only outside important paths, while it is Alpha.
+- [ ] The "trace ID to every log line" query is in the on-call runbook (steps to follow) and has been practised.
 
 ## War stories
 
-> **War story:** *The dashboard that said "No data" for two weeks.* This is PulsePay's own. A `merchant_id` label added for the sales team turned 54,000 series into about 3.8 million, the checkout panel's query timed out, and the panel showed "No data". Because "No data" isn't red, nobody noticed until the blackout, when it was the one panel that would have shown the failure. **Lesson:** treat "No data" on a critical panel as an alert in its own right, and review metric labels like schema changes.
+> **War story:** *The dashboard that said "No data" for two weeks.* This is PulsePay's own. A `merchant_id` label added for the sales team turned 54,000 series into about 3.8 million. The checkout panel's query timed out, and the panel showed "No data". Because "No data" is not red, nobody noticed until the outage, when it was the one panel that would have shown the failure.
+>
+> **Lesson:** treat "No data" on an important panel as an alert of its own, and review metric labels as carefully as database changes.
 
-> **War story:** *The green CPU.* A common pattern in public incident write-ups: thread-pool starvation sends latency to 30 seconds while CPU goes *down*. The team scales out by hand (CPU-based [autoscaling](#k8s-autoscaling) sees nothing to do), and nothing improves, because new pods starve too. The fix is async I/O instead of synchronous waits. **Lesson:** low CPU during high latency means work is waiting, not working. Look for the saturated resource, and measure thread-pool queue length as a USE metric.
+> **War story:** *The green CPU.* This is a common pattern in public incident reports. The thread pool runs out of free threads (thread-pool starvation). Latency goes up to 30 seconds while CPU goes *down*. The team adds more servers by hand (CPU-based [autoscaling](#k8s-autoscaling) sees nothing to do), and nothing improves, because new pods get stuck too. The fix is async I/O instead of blocking waits.
+>
+> **Lesson:** low CPU with high latency means work is waiting, not working. Look for the full resource, and measure thread-pool queue length as a USE metric.
 
-> **War story:** *The debug line that cost more than the service.* A team added a log line inside a per-item loop to debug a pricing issue, at INFO level, "just for a day". It stayed for three months. Each request processed about 200 items, so one request produced 200 lines. The line became the largest single cost in the team's monitoring bill. **Lesson:** never log per item in a loop; summarise per batch, put the detail on the span as an event or attribute, and give every debug change an expiry date.
+> **War story:** *The debug line that cost more than the service.* A team added a log line inside a loop over items, to debug a pricing problem, at INFO level, "just for a day". It stayed for three months. Each request processed about 200 items, so one request produced 200 lines. The line became the largest single cost in the team's monitoring bill.
+>
+> **Lesson:** never log each item inside a loop. Write one summary per batch, put the detail on the span as an event or attribute, and give every debug change an end date.
 
 ## Interview corner
 
 **Q1. What's the difference between monitoring and observability?**
 
-Monitoring checks for failure modes you anticipated: you choose metrics and thresholds in advance and alert when they're crossed. Observability is the property of a system that lets you explain behaviour you *didn't* anticipate, from telemetry you already collect, without shipping new code. In practice that needs high-cardinality, high-dimensional, connected data, usually enriched spans and structured events joined by trace ID, plus cheap metrics for detection. You still need monitoring (SLO burn-rate alerts are monitoring), but in a distributed system most incidents are unknown unknowns, so monitoring alone tells you *that* something's wrong, not *why*.
+Monitoring checks for failure types you expected: you choose metrics and limits in advance and alert when they are crossed. Observability is a property of a system. It lets you explain behaviour you *did not* expect, using data you already collect, without releasing new code.
+
+In practice that needs connected data with many fields and many different values. Usually this means detailed spans and structured events joined by trace ID, plus cheap metrics to detect problems. You still need monitoring (SLO burn-rate alerts are monitoring). But in a system of many services, most incidents are unknown unknowns. So monitoring alone tells you *that* something is wrong, not *why*.
 
 **Q2. Why is putting a customer ID on a metric label dangerous, and what do you do instead?**
 
-Every distinct label combination is a separate time series that the backend has to index, usually in memory. Series count is the product of the distinct values of each label, times the series per label set (buckets plus two for a histogram), times the exporting pods. With 48,000 merchants, a 1,920-series-per-pod histogram becomes millions of active series, ingestion costs rise, limits throttle, and queries time out. Instead, keep labels bounded (tier, route template, region, outcome), put the customer ID on the SERVER span as an attribute, attach exemplars to the histogram so a slow bucket links to real traces, and answer per-customer questions with a query over spans or wide events.
+Every different combination of labels is a separate time series that the back end must index, usually in memory. The series count is the number of different values of each label multiplied together, times the series per label set (buckets plus two for a histogram), times the pods sending. With 48,000 merchants, a histogram with 1,920 series per pod becomes millions of active series. Ingestion cost rises, limits slow or drop data, and queries time out.
+
+Instead, keep labels limited (tier, route template, region, result). Put the customer ID on the SERVER span as an attribute. Attach exemplars to the histogram, so a slow bucket links to real traces. Answer questions about one customer with a query over spans or wide events.
 
 **Q3. RED or USE?**
 
-Both, on different things. RED (rate, errors, duration) is for services: it measures how callers experience you. USE (utilisation, saturation, errors) is for resources: CPU, memory, and also connection pools, thread pools, semaphores and queues. RED tells you that a service is slow; USE tells you which resource ran out. A classic trap is a service that's slow because a pool is saturated, which shows *low* CPU. I'd add that every bounded resource in your own code needs USE metrics, because the platform won't give them to you.
+Both, on different things. RED (rate, errors, duration) is for services: it measures what callers experience. USE (utilisation, saturation, errors) is for resources: CPU, memory, and also connection pools, thread pools, semaphores and queues. RED tells you that a service is slow. USE tells you which resource ran out. A common trap is a service that is slow because a pool is full, which shows *low* CPU. Every limited resource in your own code needs USE metrics, because the platform will not give them to you.
 
 **Q4. How do you get from an alert to the root cause across signals?**
 
-The alert fires on a metric (ideally an SLO burn rate). On the RED panel, I pick the bad interval and click an exemplar in the slow bucket, which opens a real trace. The waterfall shows which hop took the time or failed first. I filter logs by that trace ID to read the exact events, check deployment annotations for what changed, and if the time is spent inside one span with no children, I look at a profile for that service and period. This only works if every signal carries the trace ID and resource attributes, and if the trace I click was kept by sampling.
+The alert fires on a metric (best of all an SLO burn rate). Then:
+
+1. On the RED panel, I pick the bad time range and click an exemplar in the slow bucket, which opens a real trace.
+2. The timeline shows which step took the time or failed first.
+3. I filter logs by that trace ID to read the exact events.
+4. I check the deployment marks for what changed.
+5. If the time is inside one span with no child spans, I look at a profile for that service and time.
+
+This only works if every signal carries the trace ID and resource attributes, and if sampling kept the trace I click.
 
 ## Check your understanding
 
@@ -1426,7 +1544,7 @@ The alert fires on a metric (ideally an SLO burn rate). On the RED panel, I pick
 
 <details><summary>Answer</summary>
 
-Work is waiting, not working: a saturated resource such as a pool, semaphore, lock or queue. Open USE saturation for every bounded resource (waiting counts and wait-time histograms) and the trace waterfall of a slow request to see which span holds the time.
+Work is waiting, not working: a resource such as a pool, semaphore, lock or queue is full. Check USE saturation for every limited resource (waiting counts and wait-time histograms). Then open the trace timeline of a slow request to see which span holds the time.
 
 </details>
 
@@ -1434,7 +1552,7 @@ Work is waiting, not working: a saturated resource such as a pool, semaphore, lo
 
 <details><summary>Answer</summary>
 
-No. The value set is controlled from outside, it will grow, and it's personal data sitting in a metrics store with long retention. Use a bounded `merchant_tier`-style label for the VIP group and put the identifier on the span, where per-customer queries belong.
+No. Outsiders control the set of values, it will grow, and it is personal data kept in a metrics store for a long time. Use a label with few values, like `merchant_tier`, for the VIP group, and put the ID on the span, where questions about one customer belong.
 
 </details>
 
@@ -1442,7 +1560,7 @@ No. The value set is controlled from outside, it will grow, and it's personal da
 
 <details><summary>Answer</summary>
 
-You can count exactly how many were under 500 ms and under 1,000 ms. Anything about 800 ms is an interpolation inside the 500 to 1,000 ms bucket, so SLO compliance is an estimate. Add an 800 ms boundary.
+You can count exactly how many were under 500 ms and under 1,000 ms. Anything about 800 ms is an estimate inside the 500 to 1,000 ms bucket, so you only estimate whether the SLO is met. Add an 800 ms bucket limit.
 
 </details>
 
@@ -1450,7 +1568,7 @@ You can count exactly how many were under 500 ms and under 1,000 ms. Anything ab
 
 <details><summary>Answer</summary>
 
-Enriched SERVER spans (or wide events) with a top-N query by merchant. A metric would need `merchant_id` as a label, which is the cardinality trap that blanked PulsePay's dashboard.
+SERVER spans with extra detail (or wide events), with a top-N query by merchant. A metric would need `merchant_id` as a label, which is the cardinality trap that emptied PulsePay's dashboard.
 
 </details>
 
@@ -1458,7 +1576,7 @@ Enriched SERVER spans (or wide events) with a top-N query by merchant. A metric 
 
 <details><summary>Answer</summary>
 
-Monitoring: a prepared question with a prepared threshold, and the best kind there is. Observability is what you use after it fires, to find out why.
+Monitoring: a question prepared in advance with a limit prepared in advance, and the best kind there is. Observability is what you use after it fires, to find out why.
 
 </details>
 
@@ -1466,19 +1584,19 @@ Monitoring: a prepared question with a prepared threshold, and the best kind the
 
 <details><summary>Answer</summary>
 
-Points that differed only by merchant now collide as duplicates of the same series, and nothing re-aggregates them unless the Collector is configured to. Fix it at source with an SDK view's label allow-list, which re-aggregates correctly, and keep the Collector rule as an alarmed safety net.
+Points that differed only by merchant become duplicates of the same series, and nothing adds them up again unless the Collector is set to do so. Fix it at the source with an SDK view's label allow-list, which adds them up correctly. Keep the Collector rule as a backup that raises an alert.
 
 </details>
 
 ## Key takeaways
 
-1. **Monitoring answers the questions you prepared; observability answers the ones you didn't.** Distributed systems mostly fail in ways nobody prepared for.
-2. **Each signal has a job.** Metrics detect, traces locate, logs and span events explain, profiles point at code.
-3. **Metrics cost per series, logs and traces cost per event.** That one difference drives most design decisions.
-4. **Cardinality is multiplication.** Labels × buckets × pods. Keep labels bounded and decided at design time; put unbounded IDs on spans.
-5. **RED for services, USE for resources, and pools are resources.** Low CPU during high latency means something is waiting.
-6. **Enrich one SERVER span per service as a wide event**, alert on metrics, and diagnose with the events.
-7. **Trace IDs and exemplars join everything.** If you can't walk from an alert to a log line by trace ID in a minute, fix that first.
+1. **Monitoring answers the questions you prepared; observability answers the ones you did not.** Systems of many services mostly fail in ways nobody prepared for.
+2. **Each signal has a job.** Metrics detect, traces find the place, logs and span events explain, profiles point to code.
+3. **Metrics cost per series; logs and traces cost per event.** This one difference drives most design choices.
+4. **Cardinality is multiplication.** Labels × buckets × pods. Keep labels limited and choose them at design time; put IDs with no limit on spans.
+5. **RED for services, USE for resources, and pools are resources.** Low CPU with high latency means something is waiting.
+6. **Add detail to one SERVER span per service as a wide event**, alert on metrics, and find causes with the events.
+7. **Trace IDs and exemplars join everything.** If you cannot get from an alert to a log line by trace ID in a minute, fix that first.
 
 ## Sources
 
