@@ -751,7 +751,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261228g";
+  const V = "20261229a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -773,22 +773,50 @@ const OVERLAPS = [
   };
   let readSet = store.get("lab-read", {});        // slug -> time it was read
   let recent = store.get("lab-recent", []);       // [{ s: slug, p: 0..1 scrolled, t: time }]
-  const isRead = (slug) => !!readSet[slug];
+  const isRead = (slug) => !!readSet[slug];       // "done": only ever set by you
+  let pos = store.get("lab-pos", null);           // slug -> { p: 0..1, h: heading you stopped at, t: time }
+  if (!pos) pos = Object.fromEntries(recent.map((r) => [r.s, { p: r.p, h: "", t: r.t }]));
+  const chapters = (t) => t.topics.filter((z) => z.md);
+  const doneIn = (t) => chapters(t).filter((z) => isRead(z.slug)).length;
   const paths = PATHS.map((p) => ({ ...p, steps: p.steps.filter((x) => bySlug.has(x)) })).filter((p) => p.steps.length);
   const pathById = new Map(paths.map((p) => [p.id, p]));
-  const markTree = () => tree.querySelectorAll("a[data-slug]").forEach((a) => a.classList.toggle("read", isRead(a.dataset.slug)));
+  const markTree = () => {
+    tree.querySelectorAll("a[data-slug]").forEach((a) => a.classList.toggle("read", isRead(a.dataset.slug)));
+    tree.querySelectorAll("[data-tick]").forEach((t) => {
+      const on = isRead(t.dataset.tick);
+      t.setAttribute("aria-pressed", on);
+      t.title = on ? "Done. Click to mark as not done" : "Mark as done";
+    });
+    tree.querySelectorAll(".grp").forEach((g) => {
+      const t = TRACKS.find((z) => z.id === g.dataset.track), r = doneIn(t);
+      g.querySelector(":scope > summary em").textContent = r ? `${r}/${chapters(t).length}` : t.topics.length;
+    });
+  };
+  // Keep every "done" button on the open page in step
+  const syncDone = () => {
+    if (!shown) return;
+    const on = isRead(shown);
+    document.querySelectorAll(".read-btn, .done-big").forEach((b) => {
+      b.classList.toggle("on", on);
+      b.textContent = on ? (b.classList.contains("done-big") ? "✓ Done · click to undo" : "✓ Done") : "Mark as done";
+    });
+  };
   const setRead = (slug, on) => {
     if (on) { readSet[slug] = Date.now(); logDay(slug); } else delete readSet[slug];
     store.set("lab-read", readSet);
     markTree();
-    const b = document.querySelector(".read-btn");
-    if (b && shown === slug) { b.classList.toggle("on", on); b.textContent = on ? "✓ Read" : "Mark as read"; }
+    syncDone();
   };
-  const touch = (slug, p) => {
-    recent = [{ s: slug, p, t: Date.now() }, ...recent.filter((r) => r.s !== slug)].slice(0, 8);
+  const touch = (slug, p, h) => {
+    const t = Date.now();
+    recent = [{ s: slug, p, t }, ...recent.filter((r) => r.s !== slug)].slice(0, 8);
+    pos[slug] = { p, h, t };
     logDay(slug);
     store.set("lab-recent", recent);
+    store.set("lab-pos", pos);
   };
+  // The chapter you were on last and have not finished
+  const lastOpen = () => Object.entries(pos).filter(([s, v]) => bySlug.has(s) && !isRead(s) && v.p > 0.02).sort((a, b) => b[1].t - a[1].t);
   const nextUnread = (p) => p.steps.find((x) => !isRead(x)) || p.steps[0];
   let resumeP = null;                             // set when "Resume" is clicked
 
@@ -801,7 +829,7 @@ const OVERLAPS = [
 
   /* ---------- Left panel: tracks and their topics ---------- */
   const item = (t, x) => `<li><a href="#${x.slug}" data-slug="${x.slug}" data-find="${esc((x.title + " " + x.desc + " " + (x.group || "") + " " + t.title).toLowerCase())}">
-          <i class="dot-s ${x.status}" title="${label[x.status]}"></i>${esc(x.title)}</a></li>`;
+          <i class="dot-s ${x.status}" title="${label[x.status]}"></i>${esc(x.title)}</a>${x.md ? `<button type="button" class="tick" data-tick="${x.slug}" aria-label="Done: ${esc(x.title)}"></button>` : ""}</li>`;
   // Consecutive topics with the same group become one collapsible sub-section
   const items = (t) => {
     let html = "";
@@ -827,6 +855,10 @@ const OVERLAPS = [
   }).join("") + TRACKS.filter((t) => !SHELVES.some((sh) => sh.id === t.shelf)).map(grp).join("");
 
   markTree();
+  tree.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-tick]");
+    if (t) setRead(t.dataset.tick, !isRead(t.dataset.tick));
+  });
   const setSide = (open) => {
     body.classList.toggle("side-open", open);
     sideBtn.setAttribute("aria-expanded", open);
@@ -899,7 +931,7 @@ const OVERLAPS = [
             <div class="ov-top"><div class="ti">${icon(t.icon)}</div>${t.level ? `<span class="lvl">${esc(t.level)}</span>` : ""}</div>
             <h3>${esc(t.title)}</h3><p>${esc(t.blurb)}</p>
             <div class="bar"><span style="width:${share(r, ns.length)}%"></span></div>
-            <small>${ns.length} pages${r ? ` · ${r} read` : ""}${r && r < ns.length ? ` · next: ${esc(start.title)}` : ""}</small></a>`;
+            <small>${ns.length} pages${r ? ` · ${r} done` : ""}${r && r < ns.length ? ` · next: ${esc(start.title)}` : ""}</small></a>`;
   };
   const pathCard = (p) => {
     const r = p.steps.filter(isRead).length;
@@ -908,7 +940,7 @@ const OVERLAPS = [
         <div class="ov-top"><div class="ti">${icon(p.icon)}</div><span class="lvl">${p.steps.length} steps</span></div>
         <h3>${esc(p.title)}</h3><p>${esc(p.blurb)}</p>
         <div class="bar"><span style="width:${share(r, p.steps.length)}%"></span></div>
-        <small>${r ? `${r} of ${p.steps.length} read · ` : ""}<b>${go} ›</b></small></a>`;
+        <small>${r ? `${r} of ${p.steps.length} done · ` : ""}<b>${go} ›</b></small></a>`;
   };
 
   const overview = () => {
@@ -922,7 +954,7 @@ const OVERLAPS = [
         <p class="lead">Every track is one company's story: a real-feeling crisis first, then how it works, the fix on Azure and the interview questions it prepares you for. Pick a reading path, or browse the shelves below.</p>
         <div class="lab-stats">
           <div><b>${TRACKS.length}</b>tracks</div><div><b>${notes.length}</b>pages</div>
-          <div><b>${paths.length}</b>reading paths</div><a class="stat-link" href="#me"><b>${read}</b>read by you ›</a>
+          <div><b>${paths.length}</b>reading paths</div><a class="stat-link" href="#me"><b>${read}</b>chapters done ›</a>
         </div>
         ${cont.length ? `<section class="ov-sec"><h2>Continue reading</h2><div class="cont-list">${cont.map((r) => {
           const x = bySlug.get(r.s);
@@ -937,13 +969,13 @@ const OVERLAPS = [
           return ts.length ? `<section class="ov-sec"><h2>${esc(sh.title)}</h2><p class="ov-sub">${esc(sh.blurb)}</p>
             <div class="ov-grid">${ts.map(trackCard).join("")}</div></section>` : "";
         }).join("")}
-        <p class="ov-foot">Pages are marked read when you reach the end, or with the “Mark as read” button. Progress stays in this browser only.${read ? ` <button type="button" class="reset-read">Reset my progress</button>` : ""}</p>
+        <p class="ov-foot">Tick a chapter as done from the left panel, the chapter page or My learning. Progress stays in this browser only.${read ? ` <button type="button" class="reset-read">Reset my progress</button>` : ""}</p>
       </div>`;
     detail.querySelectorAll("[data-resume]").forEach((a) => a.addEventListener("click", () => { resumeP = +a.dataset.resume; }));
     const rr = detail.querySelector(".reset-read");
     if (rr) rr.addEventListener("click", () => {
-      if (!confirm("Clear the pages you've marked as read and your reading history in this browser?")) return;
-      readSet = {}; recent = []; store.set("lab-read", readSet); store.set("lab-recent", recent); store.set("lab-path", null);
+      if (!confirm("Clear the chapters you've marked as done and your reading history in this browser?")) return;
+      readSet = {}; recent = []; pos = {}; store.set("lab-pos", pos); store.set("lab-read", readSet); store.set("lab-recent", recent); store.set("lab-path", null);
       markTree(); overview();
     });
   };
@@ -959,7 +991,7 @@ const OVERLAPS = [
         <h1>${esc(p.title)}</h1>
         <p class="lead">${esc(p.blurb)}</p>
         <div class="path-head"><div class="bar"><span style="width:${share(r, p.steps.length)}%"></span></div>
-          <small>${r} of ${p.steps.length} read</small>
+          <small>${r} of ${p.steps.length} done</small>
           <a class="btn-go" href="#${nx}" data-path="${p.id}">${r === 0 ? "Start reading" : r === p.steps.length ? "Read again" : "Continue"} ›</a></div>
         <ol class="path-steps">${p.steps.map((sl, i) => {
           const x = bySlug.get(sl);
@@ -1525,6 +1557,12 @@ const OVERLAPS = [
       pane.insertAdjacentHTML("beforeend", `<div class="path-next"><p><a href="#path/${ap.id}">${icon(ap.icon)}${esc(ap.title)}</a><span>Step ${k + 1} of ${ap.steps.length}</span></p>
         ${nx ? `<a class="pn-go" href="#${nx.slug}"><small>Next in your path</small><span>${esc(nx.title)}</span><em>${esc(nx.track.title)}</em></a>` : `<a class="pn-go" href="#path/${ap.id}"><small>Path complete</small><span>Back to the path</span></a>`}</div>`);
     }
+    pane.querySelector(".prose").insertAdjacentHTML("afterend", `<div class="done-box"><p><b>Finished this chapter?</b> Mark it done to track your progress.</p>
+      <div><button type="button" class="done-big"></button>${next ? `<a class="done-next" href="#${next.slug}">Done, next chapter ›</a>` : ""}</div></div>`);
+    pane.querySelector(".done-big").addEventListener("click", () => setRead(x.slug, !isRead(x.slug)));
+    const dn = pane.querySelector(".done-next");
+    if (dn) dn.addEventListener("click", () => setRead(x.slug, true));
+    syncDone();
     if (prev || next) pane.insertAdjacentHTML("beforeend", `<nav class="pager" aria-label="Previous and next note">
       ${prev ? `<a class="pg-prev" href="#${prev.slug}"><small>Previous</small><span>${esc(prev.title)}</span></a>` : "<span></span>"}
       ${next ? `<a class="pg-next" href="#${next.slug}"><small>Next</small><span>${esc(next.title)}</span></a>` : ""}</nav>`);
@@ -1623,8 +1661,13 @@ const OVERLAPS = [
     if (!shown || !detail.querySelector(".prose svg, .prose p:not(.note-loading)")) return;
     const slug = shown;
     clearTimeout(touchT);
-    touchT = setTimeout(() => { if (slug === shown && p > 0.02) touch(slug, p); }, 400);
-    if (p > 0.97 && !isRead(slug)) setRead(slug, true);
+    touchT = setTimeout(() => {
+      if (slug !== shown || p <= 0.02) return;
+      const top = detail.getBoundingClientRect().top + 140;
+      let h = "";
+      for (const el of detail.querySelectorAll(".prose h2, .prose h3")) { if (el.getBoundingClientRect().top > top) break; h = el.textContent.trim(); }
+      touch(slug, p, h);
+    }, 400);
   };
   detail.addEventListener("scroll", onRead, { passive: true });
   window.addEventListener("hashchange", () => setTimeout(onRead, 50));
@@ -1649,7 +1692,7 @@ const OVERLAPS = [
       <p class="crumb">${icon(x.track.icon)}${esc(x.track.title)}</p>
       <h1>${esc(x.title)}</h1>
       <p class="lead">${esc(x.desc)}</p>
-      <p class="note-meta">${x.track.level ? `<span class="lvl">${esc(x.track.level)}</span>` : ""}${x.status !== "done" ? status(x.status) : ""}<span id="meta-extra"></span>${x.md ? `<button type="button" class="read-btn${isRead(x.slug) ? " on" : ""}">${isRead(x.slug) ? "✓ Read" : "Mark as read"}</button>` : ""}</p>`;
+      <p class="note-meta">${x.track.level ? `<span class="lvl">${esc(x.track.level)}</span>` : ""}${x.status !== "done" ? status(x.status) : ""}<span id="meta-extra"></span>${x.md ? `<button type="button" class="read-btn${isRead(x.slug) ? " on" : ""}">${isRead(x.slug) ? "✓ Done" : "Mark as done"}</button>` : ""}</p>`;
 
     // Same topic in other tracks, so you can choose your depth
     const also = [...new Set(OVERLAPS.filter((g) => g.includes(x.slug)).flatMap((g) => g.slice(1)))].filter((sl) => sl !== x.slug && bySlug.has(sl));
@@ -1723,6 +1766,12 @@ const OVERLAPS = [
     });
     const pane = detail.querySelector(".pane");
     pageNav(x, pane, prose);
+    // Opened from the menu and left half way last time: offer to jump back
+    const was = pos[x.slug];
+    if (was && was.p > 0.05 && was.p < 0.97 && !isRead(x.slug) && y == null && rp == null && !section && !query) {
+      pane.querySelector(".note-head").insertAdjacentHTML("afterend", `<button type="button" class="resume-here">↓ Continue where you stopped${was.h ? `: <b>${esc(was.h)}</b>` : ""} <em>${Math.round(was.p * 100)}%</em></button>`);
+      pane.querySelector(".resume-here").addEventListener("click", (e) => { e.currentTarget.remove(); detail.scrollTop = was.p * (detail.scrollHeight - detail.clientHeight); });
+    }
     searchBar(pane, prose, query, section);
     colourSections(prose);
     callouts(prose);
@@ -2072,6 +2121,70 @@ const OVERLAPS = [
     while (days[dayKey(d)]) { n++; d.setDate(d.getDate() - 1); }
     return n;
   };
+  let meFilter = "all";
+  const meOpen = new Set();                        // modules left open on My learning
+  const stateOf = (z) => (isRead(z.slug) ? "done" : pos[z.slug] && pos[z.slug].p > 0.02 ? "doing" : "todo");
+  const continueHtml = () => {
+    const open = lastOpen();
+    const card = ([slug, v], main) => {
+      const x = bySlug.get(slug);
+      return `<a class="cont${main ? " main" : ""}" href="#${slug}" data-resume="${v.p}"><span class="cont-t">${icon(x.track.icon)}<span><small>${esc(x.track.title)}</small>${esc(x.title)}${v.p >= 0.97 ? "<i>You reached the end. Open it to mark it done.</i>" : v.h ? `<i>Stopped at: ${esc(v.h)}</i>` : ""}</span></span>
+        <span class="cont-p"><i style="width:${Math.round(v.p * 100)}%"></i></span><em>${Math.round(v.p * 100)}% · ${v.p >= 0.97 ? "Open" : "Continue"} ›</em></a>`;
+    };
+    if (open.length) return `<div class="cont-list">${open.slice(0, 4).map((e, i) => card(e, !i)).join("")}</div>`;
+    // Nothing half-read: offer the next chapter of the module you last finished something in
+    const last = Object.entries(readSet).filter(([s]) => bySlug.has(s)).sort((a, b) => b[1] - a[1])[0];
+    const nx = last && chapters(bySlug.get(last[0]).track).find((z) => !isRead(z.slug));
+    return nx ? `<div class="cont-list"><a class="cont main" href="#${nx.slug}"><span class="cont-t">${icon(nx.track.icon)}<span><small>Next in ${esc(nx.track.title)}</small>${esc(nx.title)}</span></span><span></span><em>Start ›</em></a></div>`
+      : `<p class="empty-note">Open any chapter and it will wait for you here. <a href="#">Pick a reading path</a>.</p>`;
+  };
+  const moduleHtml = (t) => {
+    const all_ = chapters(t), r = doneIn(t);
+    const list = all_.filter((z) => meFilter === "all" || stateOf(z) === meFilter);
+    if (!list.length) return "";
+    const next = all_.find((z) => stateOf(z) === "doing") || all_.find((z) => !isRead(z.slug));
+    let group = null;
+    return `<details class="mod${r === all_.length ? " full" : ""}" data-mod="${t.id}"${meOpen.has(t.id) ? " open" : ""}>
+      <summary>${icon(t.icon)}<span class="mod-t">${esc(t.title)}<small>${r === all_.length ? "All done" : `Next: ${esc(next.title)}`}</small></span>
+        <i class="mod-bar"><b style="width:${share(r, all_.length)}%"></b></i><em>${r}/${all_.length}</em></summary>
+      <div class="mod-body">
+        <div class="mod-act">${next ? `<a class="btn-go" href="#${next.slug}"${pos[next.slug] ? ` data-resume="${pos[next.slug].p}"` : ""}>${r || pos[next.slug] ? "Continue" : "Start"} ›</a>` : ""}
+          ${r < all_.length ? `<button type="button" data-all="${t.id}">Mark all done</button>` : ""}${r ? `<button type="button" data-none="${t.id}">Clear module</button>` : ""}</div>
+        <ul>${list.map((z) => {
+          const head = z.group && z.group !== group ? `<li class="ch-group">${esc((group = z.group))}</li>` : "";
+          const v = pos[z.slug], st = stateOf(z);
+          return `${head}<li class="ch ${st}"><label><input type="checkbox" data-done="${z.slug}"${st === "done" ? " checked" : ""}><span class="sr">Done</span></label>
+            <a href="#${z.slug}"${st === "doing" ? ` data-resume="${v.p}"` : ""}>${esc(z.title)}</a>
+            <em>${st === "done" ? "Done" : st === "doing" ? `In progress · ${Math.round(v.p * 100)}%` : ""}</em></li>`;
+        }).join("")}</ul>
+      </div></details>`;
+  };
+  const trackerHtml = () => {
+    const count = (k) => notes.filter((z) => stateOf(z) === k).length;
+    const tabs = [["all", "All", notes.length], ["doing", "In progress", count("doing")], ["todo", "Not started", count("todo")], ["done", "Done", count("done")]];
+    const body = SHELVES.map((sh) => {
+      const mods = TRACKS.filter((t) => t.shelf === sh.id && chapters(t).length).map(moduleHtml).join("");
+      return mods ? `<h3 class="mod-shelf">${esc(sh.title)}</h3>${mods}` : "";
+    }).join("");
+    return `<div class="me-filter" role="group" aria-label="Show chapters">${tabs.map(([k, l, n]) => `<button type="button" data-f="${k}" aria-pressed="${meFilter === k}">${l} <em>${n}</em></button>`).join("")}</div>
+      ${body || `<p class="empty-note">No chapters here yet.</p>`}`;
+  };
+  const wireTracker = (pane) => {
+    pane.querySelectorAll("[data-resume]").forEach((a) => a.addEventListener("click", () => { resumeP = +a.dataset.resume; }));
+    const redraw = (focus) => {
+      const y = detail.scrollTop; showMe(); detail.scrollTop = y;
+      const el = focus && detail.querySelector(focus); if (el) el.focus({ preventScroll: true });
+    };
+    pane.querySelectorAll(".mod").forEach((d) => d.addEventListener("toggle", () => { if (d.open) meOpen.add(d.dataset.mod); else meOpen.delete(d.dataset.mod); }));
+    pane.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => { meFilter = b.dataset.f; redraw(`[data-f="${meFilter}"]`); }));
+    pane.querySelectorAll("[data-done]").forEach((c) => c.addEventListener("change", () => { setRead(c.dataset.done, c.checked); redraw(`[data-done="${c.dataset.done}"]`); }));
+    pane.querySelectorAll("[data-all], [data-none]").forEach((b) => b.addEventListener("click", () => {
+      const on = "all" in b.dataset, t = TRACKS.find((z) => z.id === (b.dataset.all || b.dataset.none));
+      if (!confirm(`${on ? "Mark every chapter done" : "Clear all done ticks"} in “${t.title}”?`)) return;
+      chapters(t).forEach((z) => { if (on) { if (!isRead(z.slug)) readSet[z.slug] = Date.now(); } else delete readSet[z.slug]; });
+      store.set("lab-read", readSet); markTree(); redraw();
+    }));
+  };
   const showMe = () => {
     shown = null; hideBar();
     document.title = "My learning | Learning Lab";
@@ -2089,17 +2202,19 @@ const OVERLAPS = [
         ${m.n ? `<p class="mi-note">${esc(m.n)}</p>` : ""}
         <div class="mi-act">${m.k === "ask" ? `<button type="button" data-a="done">${m.done ? "Reopen" : "✓ Explained"}</button>` : ""}<button type="button" data-a="del">Remove</button></div></li>`;
     };
-    const tracks = TRACKS.map((t) => { const ns = t.topics.filter((z) => z.md); return { t, n: ns.length, r: ns.filter((z) => isRead(z.slug)).length }; }).filter((z) => z.r);
     const rated = Object.entries(rates).filter(([s]) => bySlug.has(s));
     detail.innerHTML = `
       <div class="pane me-pane">
         <p class="crumb">${icon("cap")}Your progress</p>
         <h1>My learning</h1>
-        <p class="lead">What you've read, what you've marked, and what needs a fuller explanation. It's saved in this browser only; use Backup below to move it to another device.</p>
+        <p class="lead">Carry on where you stopped, and tick chapters as you finish them. It's saved in this browser only; use Backup at the bottom to move it to another device.</p>
         <div class="lab-stats">
-          <div><b>${read.length}</b>of ${notes.length} pages read</div><div><b>${streak()}</b>day streak</div>
+          <div><b>${read.length}</b>of ${notes.length} chapters done</div><div><b>${streak()}</b>day streak</div>
           <div><b>${week.size}</b>${week.size === 1 ? "page" : "pages"} this week</div><div><b>${asks.length}</b>open ${asks.length === 1 ? "ask" : "asks"}</div><div><b>${hls.length}</b>${hls.length === 1 ? "highlight or note" : "highlights and notes"}</div>
         </div>
+        <div class="me-total"><i><b style="width:${share(read.length, notes.length)}%"></b></i><em>${read.length && !share(read.length, notes.length) ? "&lt;1" : share(read.length, notes.length)}% of everything</em></div>
+        <section class="ov-sec"><h2>Continue learning</h2>${continueHtml()}</section>
+        <section class="ov-sec"><h2>Your modules</h2><p class="ov-sub">Open a module and tick each chapter you finish.</p>${trackerHtml()}</section>
         <section class="ov-sec"><h2>Last 12 weeks</h2><div class="heat">${cells.join("")}</div></section>
         <section class="ov-sec" id="asks"><h2>Needs more explanation</h2>
           <p class="ov-sub">Select any sentence in a note and choose <b>Explain more</b>, or press the <span class="sec-ask demo"></span> next to a heading. Then copy the list into a chat with Claude to get those places expanded.</p>
@@ -2110,12 +2225,12 @@ const OVERLAPS = [
           const ps = rated.filter(([, r]) => r === v); return ps.length ? `<div><h3>${l} <em>${ps.length}</em></h3>${ps.map(([s]) => `<a href="#${s}">${esc(bySlug.get(s).title)}</a>`).join("")}</div>` : "";
         }).join("")}</div></section>` : ""}
         <section class="ov-sec"><h2>Highlights and notes</h2>${hls.length ? `<ul class="mark-list">${hls.slice().reverse().map(markItem).join("")}</ul>` : `<p class="empty-note">Select text in any note and choose Highlight or Note.</p>`}</section>
-        <section class="ov-sec"><h2>Progress by track</h2>${tracks.length ? `<div class="trk-prog">${tracks.map((z) => `<a href="#${z.t.topics.find((q) => q.md && !isRead(q.slug))?.slug || z.t.topics[0].slug}"><span>${icon(z.t.icon)}${esc(z.t.title)}</span><i><b style="width:${share(z.r, z.n)}%"></b></i><em>${z.r}/${z.n}</em></a>`).join("")}</div>` : `<p class="empty-note">No pages read yet. <a href="#">Pick a reading path</a>.</p>`}</section>
         <section class="ov-sec"><h2>Backup and other devices</h2>
           <p class="ov-sub">Export here and import on your phone or another browser. Importing merges; nothing is lost.</p>
           <div class="me-tools"><button type="button" data-a="export">Export my learning</button><label class="file-btn">Import<input type="file" accept="application/json" hidden></label></div></section>
       </div>`;
     const pane = detail.querySelector(".me-pane");
+    wireTracker(pane);
     pane.querySelectorAll(".mark-list li button").forEach((b) => b.addEventListener("click", () => {
       const id = b.closest("li").dataset.id, m = marks.find((z) => z.id === id);
       if (!m) return;
@@ -2125,7 +2240,7 @@ const OVERLAPS = [
     const cp = pane.querySelector('[data-a="copy"]');
     if (cp) cp.addEventListener("click", async () => flash((await copyText(claudeText(openAsks()))) ? "Copied. Paste it into a chat with Claude." : "Couldn't copy; try again."));
     pane.querySelector('[data-a="export"]').addEventListener("click", () => {
-      const data = { v: 1, at: new Date().toISOString(), read: readSet, recent, marks, rates, days, path: store.get("lab-path", null) };
+      const data = { v: 1, at: new Date().toISOString(), read: readSet, pos, recent, marks, rates, days, path: store.get("lab-path", null) };
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
       a.download = `learning-lab-${dayKey()}.json`; a.click();
@@ -2136,6 +2251,8 @@ const OVERLAPS = [
       try {
         const d = JSON.parse(await f.text());
         Object.entries(d.read || {}).forEach(([k, v]) => { readSet[k] = Math.max(readSet[k] || 0, v); });
+        Object.entries(d.pos || {}).forEach(([k, v]) => { if (v && (!pos[k] || v.t > pos[k].t)) pos[k] = v; });
+        store.set("lab-pos", pos);
         const ids = new Set(marks.map((m) => m.id)); (d.marks || []).forEach((m) => { if (m && m.id && m.s && !ids.has(m.id)) marks.push(m); });
         Object.entries(d.rates || {}).forEach(([k, v]) => { if (!(k in rates)) rates[k] = v; });
         Object.entries(d.days || {}).forEach(([k, v]) => { days[k] = [...new Set([...(days[k] || []), ...v])]; });
