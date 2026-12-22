@@ -5,6 +5,18 @@ date: 2026-12-11
 summary: Full architect answers to the Module 12 questions on Azure SQL Database, SQL Managed Instance and SQL Server. Topics are service tiers, elastic pools and serverless, Hyperscale and named replicas, Query Store and stable query plans, indexes, statistics and tempdb, locking, version stores and partitioning, and Always On, failover groups and data rules. Each answer gives the root cause, the production fix, the trade-offs and a hard follow-up question.
 ---
 
+This page answers 50 interview cases about Azure SQL and SQL Server under heavy load. When a database slows down, you need to find which limit or design choice is the real cause.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose a service tier, pool design or migration target and explain the cost
+- Use Hyperscale replicas for reads without surprising delays or data leaks
+- Find and fix unstable query plans with Query Store and hints
+- Diagnose index, statistics, tempdb and locking problems
+- Plan failover, data location and tamper evidence for regulated data
+
 ## In short
 
 This page has the full answers to Module 12 of the [Solution Architect Interview Encyclopedia](#sa-index-3). The questions ask you to understand Azure SQL Database, SQL Managed Instance and SQL Server from the inside. Do not treat the database engine as a closed box. The topics are:
@@ -48,9 +60,13 @@ All companies and numbers in the questions are made up.
 
 ## Platform choice, service tiers, elastic pools and serverless (Q551–Q559)
 
+These cases are about where a database runs and what it shares. An **elastic pool** shares capacity between databases, and **serverless** adjusts compute to demand.
+
 ### Q551. Month-end grocery tenant swamps a 260-database pool
 
 > **Scenario.** A loyalty software company keeps 260 shop databases in one vCore elastic pool (shared capacity). At every month end, one grocery customer's reports push the pool to 100% CPU, and 180 others see 30-second timeouts. How do you contain this noisy neighbour with limits, pool design or moving customers? What does each cost?
+
+> **The idea:** An **elastic pool** works only if its databases are busy at different times. Without per-database limits, one busy tenant can use what everyone else needs.
 
 #### Architectural answer
 
@@ -132,6 +148,8 @@ Put the cost of isolation into the customer contract. A "large tenant" price lev
 
 > **Scenario.** An education software company's elastic pool rejects requests with worker limit errors at 9 a.m. while pool CPU is 35%. One school's timetable job holds a lock for four minutes, and 900 of its requests wait behind it. Why did one customer's blocking chain take down the whole pool, and how do you prevent it?
 
+> **The idea:** A request waiting on a lock does no work but still holds a **worker** thread. So workers can run out while CPU looks low.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -210,6 +228,8 @@ try { return await handler(ct); } finally { gate.Release(); }
 ### Q553. Serverless saving versus the morning resume outage
 
 > **Scenario.** A county council moved its planning website to a serverless General Purpose database. The bill hardly fell, because a monitoring agent logs in every five minutes. After silencing it, the first residents each morning get connection failures for nearly a minute. How do you keep the saving without the morning outage?
+
+> **The idea:** **Serverless** saves money only when the database can pause, and waking takes time. Anything that keeps logging in stops the pause.
 
 #### Architectural answer
 
@@ -290,6 +310,8 @@ Also check what else stops pausing. Learn lists geo-replication, failover groups
 
 > **Scenario.** A payments company moves its card approval database from on-premises flash disks to Azure SQL General Purpose. Commit time rises from 1 ms to 7 ms, WRITELOG (log write wait) is the top wait, and peak speed halves at 40% CPU. What is the root cause? Do you move to Business Critical or Hyperscale, or change how you commit?
 
+> **The idea:** Every commit waits for the log to be saved. Storage reached over a network is slower than local disk, so write delay can limit throughput.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -369,6 +391,8 @@ Choose General Purpose only if you can change the approval path to make far fewe
 
 > **Scenario.** An HR software vendor runs 1,500 customer databases in eDTU pools costing £38,000 a month, and 80% are idle outside payroll week. The options are vCore pools, serverless per database, or moving small customers into one shared database. Which mix do you choose, and what proof sets the line between them?
 
+> **The idea:** Pools save money when databases peak at different times. If they all peak together, you pay for that peak all month.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -444,6 +468,8 @@ Also check whether you can spread payroll runs across the week. A lower shared p
 ### Q556. DTU Premium to vCore sizing for IO-bound batches
 
 > **Scenario.** An insurer's claims database has been on a DTU Premium tier for six years. Finance wants it cheaper. The database administrator (DBA) says DTU use reaches 95% only during heavy disk batch windows. How do you turn DTU use into a vCore size, and where do Azure Hybrid Benefit and reservations change the answer?
+
+> **The idea:** A **DTU** figure is only the highest of CPU, data IO and log writing. Find which one is busy before you choose vCores.
 
 #### Architectural answer
 
@@ -523,6 +549,8 @@ The move works like a change of size, with a short disconnect at the end. You ca
 ### Q557. Choosing MI, SQL Database or VM for 60 databases
 
 > **Scenario.** A manufacturer is moving 60 SQL Server databases that use SQL Agent jobs, cross-database queries, CLR and a link to a factory system. Its half-done Azure Data Studio assessment died when the tool retired. Do you choose Azure SQL Database, SQL Managed Instance on next-gen General Purpose, or SQL Server on VMs, and why?
+
+> **The idea:** Choose the target from the features your databases depend on. Each missing feature is extra work or rules that option out.
 
 #### Architectural answer
 
@@ -608,6 +636,8 @@ A mix is normal: mostly MI, plus one or two VMs. Putting all 60 on VMs means run
 
 > **Scenario.** A delivery group's process for moving 400 databases used Azure DMS (classic) and the Azure Data Studio migration add-on, both now retired. 120 databases remain. A temporary bacpac export of a 2 TB database ran for 30 hours and failed at 90%. How do you plan new tools and switches for the rest?
 
+> **The idea:** Migration tools retire, so a repeatable process needs checking. Match each database to a tool by its size and how long it can stop.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -692,6 +722,8 @@ flowchart TD
 
 > **Scenario.** A clinic scheduling software company keeps 900 customer databases on 30 logical servers. Its support desk shares one SQL admin login stored in a wiki. A customer's security review asks who can read their data and how you would prove it. How do you move to Entra-only sign-in, just-in-time access and audit proof?
 
+> **The idea:** A shared admin login hides who did what. Give each person their own sign-in, with strong access only when needed and a record of it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -759,9 +791,13 @@ AzureDiagnostics
 
 ## Hyperscale, read scale-out and named replicas (Q560–Q566)
 
+**Hyperscale** splits compute, log and storage into separate parts. These cases show what that helps with and what it doesn't.
+
 ### Q560. Hyperscale remote reads slow the nightly scan
 
 > **Scenario.** A streaming service moves its 18 TB viewing history database from Business Critical to Hyperscale to avoid storage limits. Single row lookups are fine. The nightly suggestions scan now takes 5 hours, not 70 minutes, waiting on remote reads. What changed in where data pages live? Do you redesign the job or the compute?
+
+> **The idea:** Where data pages live decides how fast you can read them. A scan that was quick from local disk can crawl when pages come from elsewhere.
 
 #### Architectural answer
 
@@ -858,6 +894,8 @@ Redesign the job first. More compute alone cannot fix this. The cache grows with
 
 > **Scenario.** A telecom loads 3 billion call records a day into Hyperscale. Since volume doubled, the loader speed stays flat, log speed limit waits grow, and a named replica for fraud analysis falls 25 minutes behind. Which part of the Hyperscale design is the slow point, and how do you change the loading?
 
+> **The idea:** Hyperscale can add storage and read copies, but all writes still go through one primary. Its log rate has a limit.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -941,6 +979,8 @@ If volume doubles again, one primary's log is a hard wall. Then shard (split the
 
 > **Scenario.** A travel booking platform sends dashboards to a Business Critical read-only replica with ApplicationIntent=ReadOnly. Every Sunday, its data falls up to three hours behind. This starts when an online index rebuild runs on the main copy while a long finance report runs on the replica. What is blocking what, and how do you fix it?
 
+> **The idea:** A read-only copy replays the primary's changes while it runs your reports. Locks on both sides can make the replay stop and wait.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1022,6 +1062,8 @@ WHERE blocking_session_id <> 0;
 
 > **Scenario.** To cut cost, a game company runs its Hyperscale leaderboard database with zero high availability replicas. It reasons that compute holds no state and page servers hold the data. After a host failure, the database is down for several minutes, then slow for an hour. Where was the reasoning wrong, and how do you choose the replica count?
 
+> **The idea:** Keeping data safe and staying available are different goals. Without a standby replica, nothing is lost, but recovery takes much longer.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1091,6 +1133,8 @@ az sql db copy -g rg-games -s sql-games -n leaderboard \
 ### Q564. Named replicas or Fabric mirroring per team
 
 > **Scenario.** A new digital bank wants six analytics teams off its 9 TB core ledger database. One proposal gives each team its own Hyperscale named replica, sized and secured separately. Another copies the database into Microsoft Fabric. Which do you choose, team by team, and how do freshness, separation and cost compare?
+
+> **The idea:** A **named replica** adds compute over the same storage. Mirroring makes a separate copy, so the two differ in delay, isolation and cost.
 
 #### Architectural answer
 
@@ -1170,6 +1214,8 @@ If the ledger uses features that mirroring cannot carry, you have two options on
 ### Q565. Converting 40 DTU databases to Hyperscale
 
 > **Scenario.** A publisher's finance team runs 40 databases on DTU tiers. It wants to move all to Hyperscale so nobody worries about size, using serverless compute to keep the bill flat. What must you know about going back before moving, and how do you run the trial?
+
+> **The idea:** Before a change that's hard to undo, learn the exact way back and its time limit. Then trial on a copy.
 
 #### Architectural answer
 
@@ -1254,6 +1300,8 @@ ALTER DATABASE [FinLedger2026] PERFORM_CUTOVER;
 ### Q566. Masked salaries inferred from a named replica
 
 > **Scenario.** A payroll company gives a data science contractor access to a Hyperscale named replica. Salary and bank account columns are protected by Dynamic Data Masking (hides values). Within a week, the contractor has worked out exact salaries using range filters. Why was masking never a security border here, and what do you use instead?
+
+> **The idea:** **Dynamic Data Masking** hides values in results, but filters still test the real values. It isn't a security boundary.
 
 #### Architectural answer
 
@@ -1343,9 +1391,13 @@ DENY   SELECT ON dbo.Pay (Salary, BankAccountNo, SortCode) TO [ds-contractors];
 
 ## Query Store, parameter sniffing and plan stability (Q567–Q575)
 
+A **query plan** is the set of steps the engine chooses to run a query. These cases show why a good plan can turn bad, and how to hold on to one.
+
 ### Q567. PSP optimization that never engaged
 
 > **Scenario.** A parcel company's shipment search procedure takes 40 ms for small senders and 45 s for its three largest. It depends on whose call built the plan first. After moving to Azure SQL, the team expected PSP optimization to fix this, but nothing changed. Why not? What do you fix first, from database settings to code?
+
+> **The idea:** **Parameter sniffing** means a plan built for the first values is reused for very different ones. Automatic fixes only work when the query qualifies.
 
 #### Architectural answer
 
@@ -1423,6 +1475,8 @@ EXEC sys.sp_query_store_clear_hints @query_id = 812;
 ### Q568. Catch-all search with twelve optional filters
 
 > **Scenario.** A marketplace's product search accepts 12 optional filters, written as `@p IS NULL OR column = @p`. One cached plan serves every mix badly. SQL Server 2025 has optional parameter plan optimization. Do you rely on it, rewrite as dynamic SQL or use OPTION (RECOMPILE), and why?
+
+> **The idea:** One query that handles every optional filter needs one plan that's safe for all of them. That plan is rarely good for any.
 
 #### Architectural answer
 
@@ -1506,6 +1560,8 @@ cmd.CommandText = sql.ToString();
 
 > **Scenario.** After a compatibility level upgrade, a clothing website's price query got slower, and automatic plan correction forced the last good plan as expected. Two weeks later it is slow again. Query Store still shows the plan as forced, and nobody changed code. What silently broke the forcing, and how do you watch for it?
 
+> **The idea:** A forced plan is a request, not a promise. If the engine can't rebuild that plan, it quietly uses another.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1584,6 +1640,8 @@ WHERE p.is_forced_plan = 1;
 ### Q570. Automatic plan correction flip-flops by time of day
 
 > **Scenario.** A ticket site's seat map query switches between two plans every few hours. Automatic plan correction keeps going back to a "last good" plan that is only good in quiet hours. p95 swings from 80 ms to 2 s. Why does it keep switching? How do the newer extended regression check and a manual Query Store choice help?
+
+> **The idea:** Automatic plan correction assumes one plan can be good. When different values need different plans, it keeps switching.
 
 #### Architectural answer
 
@@ -1676,6 +1734,8 @@ EXEC sys.sp_configure_automatic_tuning
 
 > **Scenario.** During a two-hour slowdown at an energy company, the database administrator opens Query Store and finds nothing newer than nine days. It had silently switched to read-only. Why did that happen, and what did it cost the investigation? How do you set capture and keeping time for a busy OLTP (transaction) database?
 
+> **The idea:** **Query Store** keeps query history inside the database, with a size limit. When it's full it stops recording, and nobody is told.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1755,6 +1815,8 @@ ALTER DATABASE CURRENT SET QUERY_STORE = ON (
 
 > **Scenario.** A food maker's supplier-built business system runs a planning (MRP) query. Its plan, built for the smallest factory, takes 40 minutes for the largest and starves the nightly batch. The supplier will not change code or allow plan guides. How do you fix it with Query Store hints, and keep the fix through upgrades?
 
+> **The idea:** A **Query Store hint** changes how a query is optimised without touching the code. It's useful when you can't change the application.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1826,6 +1888,8 @@ FROM sys.query_store_query_hints;
 
 > **Scenario.** An insurance broker's self-service report tool runs an unlimited query on its SQL Server 2025 policy database every hour, holding CPU for 20 minutes. You cannot change the tool or block the analysts' logins. How would you use the ABORT_QUERY_EXECUTION hint, and what are the risks?
 
+> **The idea:** A query hint can stop one bad query from running at all. The deeper fix is to keep reporting work away from transaction work.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1895,6 +1959,8 @@ GROUP BY p.query_id;
 ### Q574. Table variable spills after a volume jump
 
 > **Scenario.** A commodity trading firm's nightly settlement procedure loads 4 million rows into a table variable and joins it to three large tables. Hash joins overflow heavily into tempdb, and after volume jumped, the run grew from 40 minutes to 3 hours. What is wrong with the row estimates, and which fix do you choose?
+
+> **The idea:** A **table variable** has no statistics, so the engine can badly underestimate its rows. A wrong estimate gives too little memory.
 
 #### Architectural answer
 
@@ -1971,6 +2037,8 @@ Use table variables only for small sets of a fixed size.
 ### Q575. National insurance numbers in Query Store
 
 > **Scenario.** A benefits agency handling a data deletion request finds national insurance numbers written into Query Store query text and the plan cache. They are also in performance data sent to a consulting firm. How did personal data get there, who can read it, and how do you stop it happening again?
+
+> **The idea:** Values typed straight into SQL text are stored with the query. Sending them as parameters keeps personal data out of that text.
 
 #### Architectural answer
 
@@ -2056,9 +2124,13 @@ WHERE t.query_sql_text LIKE N'%[A-Z][A-Z][0-9][0-9][0-9][0-9][0-9][0-9][A-D]%';
 
 ## Indexes, statistics, fragmentation and tempdb (Q576–Q583)
 
+Indexes and statistics help the engine find rows cheaply. **tempdb** is the shared scratch space. These cases show what goes wrong with each.
+
 ### Q576. Nightly rebuild-everything job on Business Critical
 
 > **Scenario.** An online learning company's nightly job rebuilds every index over 30% fragmented on its Business Critical database. It now runs six hours, hits the log speed limit and slows morning progress saves. Does fragmentation still matter on this storage? What maintenance rule replaces the job?
+
+> **The idea:** **Fragmentation** mattered most when disks were slow at scattered reads. On fast storage, check page fullness and statistics before rebuilding everything.
 
 #### Architectural answer
 
@@ -2136,6 +2208,8 @@ You may need a lower fill factor (empty space left on each page) to reduce page 
 
 > **Scenario.** A factory sensor platform inserts 25,000 readings a second into a table clustered on an identity column (auto number). Speed stops rising at 60% CPU, with heavy PAGELATCH_EX waits on one page. What is the root cause? Do you choose OPTIMIZE_FOR_SEQUENTIAL_KEY, a different key, hash partitioning or memory-optimised tables?
 
+> **The idea:** An ever-rising key sends every new row to the same last page. All the inserts then queue for that one page.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2212,6 +2286,8 @@ WITH (ONLINE = ON, RESUMABLE = ON);
 ### Q578. Random GUID clustered keys bloat a 4 TB CRM
 
 > **Scenario.** A customer system (CRM) vendor clusters tables on random GUID keys, because services create IDs offline. In the 4 TB database, pages are poorly filled, less of the active data fits in memory each month, and storage grows faster than rows. Do you use increasing keys, keep GUIDs non-clustered or accept the cost?
+
+> **The idea:** Random keys insert rows all over the index, which splits pages and leaves them half empty. That wastes storage and memory.
 
 #### Architectural answer
 
@@ -2291,6 +2367,8 @@ Accept the cost only for tables where all the data in use already fits in memory
 
 > **Scenario.** A food delivery company's "orders in the last hour" dashboard is fast at 9 a.m. but times out by lunch every day. It recovers after the nightly statistics job. The plan expects one row for today's orders. What is wrong with the statistics, and how do you fix it without updating them every five minutes?
 
+> **The idea:** **Statistics** describe the data when they were last updated. New dates beyond that range look almost empty to the engine.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2357,6 +2435,8 @@ The dashboard may only need counts and totals. Then let the ordering service kee
 ### Q580. Synchronous statistics update stalls check-in
 
 > **Scenario.** An airline's check-in service times out for 50 seconds at random busy moments. Query Store shows no plan change. The pauses match automatic statistics updates on a 4 billion row passenger table, started by the waiting query itself. Why does the query wait, and what do you change?
+
+> **The idea:** By default, a query can stop and wait while old statistics are updated. On a huge table, that wait is long enough to time out.
 
 #### Architectural answer
 
@@ -2441,6 +2521,8 @@ Keep synchronous updates for tables where the spread of data changes a lot betwe
 
 > **Scenario.** A software team wants automatic index creation on 300 customer databases, because the missing index views list 2,000 suggestions. Azure SQL ships with this option off. What goes wrong with automatic or suggestion-based indexing at this size, and what process do you use instead?
 
+> **The idea:** Automatic indexing judges each database on its own. Many customers on one product need one agreed schema, so test changes centrally.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2515,6 +2597,8 @@ The tenant databases may really be different, for example separate installs with
 
 > **Scenario.** A fast food chain's ordering platform on SQL Server 2019 VMs creates and drops thousands of temp tables a second during promotions. CPU is moderate, but sessions queue on PAGELATCH waits in tempdb. Which tempdb structures are being fought over, and which settings and code changes do you make?
 
+> **The idea:** Creating and dropping temp tables changes shared pages in **tempdb**. At high rates, sessions queue for those pages in memory.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2580,6 +2664,8 @@ CREATE TABLE #basket (LineId int NOT NULL PRIMARY KEY, Sku int NOT NULL,
 ### Q583. Runaway cross join fills a shared tempdb
 
 > **Scenario.** On a university's shared SQL Server report server, one analyst's runaway cross join fills tempdb to 1.2 TB. Every app on the server fails for 40 minutes. How do SQL Server 2025's tempdb space limits and Resource Governor change your design? What else do you need?
+
+> **The idea:** All apps on a server share **tempdb**, so one bad query can starve everyone. Set limits for each workload and still have monitoring.
 
 #### Architectural answer
 
@@ -2653,9 +2739,13 @@ ALTER RESOURCE GOVERNOR RECONFIGURE;
 
 ## Locking, deadlocks, version stores and partitioning (Q584–Q591)
 
+A **lock** stops two transactions changing the same data badly. These cases cover blocking, deadlocks, old row versions and large partitioned tables.
+
 ### Q584. New index that turned reads into deadlocks
 
 > **Scenario.** A pharmacy chain's stock service on SQL Server VMs logs 300 deadlocks an hour. This began after a new non-clustered index made the stock lookup fast. Each deadlock pairs that SELECT with an UPDATE on the same rows. Why did faster reads cause deadlocks, and which fix do you pick?
+
+> **The idea:** A new index gives queries a new order of locking. Two statements that lock the same row in opposite orders can deadlock.
 
 #### Architectural answer
 
@@ -2724,6 +2814,8 @@ WITH (DROP_EXISTING = ON, ONLINE = ON);
 ### Q585. Serializable upsert that deadlocks under load
 
 > **Scenario.** A media subscription service adds or updates access rights with `IF NOT EXISTS` then INSERT inside a SERIALIZABLE transaction, to stop duplicate rows. During a promotion rush, 8% of these fail as deadlock victims. What lock pattern causes this? How do you make it safe and free of deadlocks?
+
+> **The idea:** A **deadlock** can happen when two sessions share a lock and both want a stronger one. Ask for the stronger lock at the start.
 
 #### Architectural answer
 
@@ -2795,6 +2887,8 @@ COMMIT;
 ### Q586. RCSI breaks a check-then-insert policy number
 
 > **Scenario.** A pension provider upgrading a 15-year-old admin app to SQL Server 2025 wants RCSI and optimized locking to end years of blocking. Some code relies on readers waiting for writers, including a check-then-insert that creates policy numbers. Do you turn them on, and how do you find what breaks first?
+
+> **The idea:** **RCSI** lets readers see the last saved version instead of waiting. Code that relied on that wait can now produce duplicates.
 
 #### Architectural answer
 
@@ -2873,6 +2967,8 @@ WHERE  Name = N'PolicyNo';
 
 > **Scenario.** A print and mail company uses a SQL table as its job queue. 40 workers check it every second with `SELECT TOP 1 ... ORDER BY Priority`, and blocking chains grow with each worker added. Do you fix the queue in SQL with lock hints and indexes, or move to a message broker?
 
+> **The idea:** A table used as a queue has many workers chasing the same row. Each worker needs to claim a different row in one step.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2945,6 +3041,8 @@ CREATE INDEX IX_PrintJob_Ready ON dbo.PrintJob (Priority, CreatedAt)
 ### Q588. Partition-level lock escalation causes purge deadlocks
 
 > **Scenario.** To stop a nightly delete job locking the whole table, a vehicle tracking team set LOCK_ESCALATION to AUTO on its partitioned trips table. Blocking fell, but deadlocks between the delete and trip inserts rose from none to 200 a night. Why did partition-level locking cause this, and what do you do instead?
+
+> **The idea:** **Lock escalation** replaces many small locks with one large one. Several partition locks give two sessions a way to wait on each other.
 
 #### Architectural answer
 
@@ -3022,6 +3120,8 @@ How to prove it:
 ### Q589. Open reporting transaction grows the version store
 
 > **Scenario.** A property website's Azure SQL database grows 600 GB in two days and nears its size limit, though row counts hardly changed. A reporting session opened a transaction on Friday and never closed it. What is growing, why can it not be cleaned up, and what safety rules do you add?
+
+> **The idea:** Old row versions are kept while any open transaction might still need them. One forgotten session stops the clean-up.
 
 #### Architectural answer
 
@@ -3105,6 +3205,8 @@ WHERE pvss.database_id = DB_ID();
 
 > **Scenario.** A card company's monthly job moves (switches) the oldest partition of a 6 TB transaction table into an archive table. This month the switch failed, and the backup DELETE blocked card approvals for nine hours. A new index was added that sprint. What broke the switch, and how do you make the monthly rolling job reliable?
 
+> **The idea:** A **partition switch** only changes metadata, so both sides must match in shape. A new index that doesn't match breaks it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3173,6 +3275,8 @@ WITH (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 5 MINUTES, ABORT_AFTER_WAIT = SELF));
 ### Q591. Date partitioning that slowed customer queries
 
 > **Scenario.** A shop partitioned its 2 TB orders table by order date to speed queries, and its customer history API became three times slower. Most queries filter by customer ID, and the primary key had to include the date. Was partitioning the wrong tool? What would you have done instead?
+
+> **The idea:** **Partitioning** mainly helps you manage large tables. Queries only gain when they filter on the partitioning column.
 
 #### Architectural answer
 
@@ -3248,9 +3352,13 @@ Choose partitioning when the main problem is moving or looking after data by dat
 
 ## Always On, failover groups, SQL Managed Instance and data-tier compliance (Q592–Q600)
 
+These cases are about staying up after a failure and keeping data safe. They cover replicas, failover, data location and proof against tampering.
+
 ### Q592. Witness in the primary site loses quorum
 
 > **Scenario.** A building society runs a two-node Always On availability group across two data centres, with a file share witness (tie-break vote) in the main site. A power failure there takes the whole cluster offline, and the healthy recovery copy will not take over. Why not, and how do you redesign voting and failover?
+
+> **The idea:** A cluster stays up only while more than half its voters can be reached. Where you put the votes decides which failure you survive.
 
 #### Architectural answer
 
@@ -3336,6 +3444,8 @@ Start-ClusterNode -Name "SQLDR01" -FixQuorum
 
 > **Scenario.** After an availability group failover, a car insurance comparison site's API cannot log in, and its SQL Agent jobs stop. The on-call person restores service by giving the app login full admin (sysadmin) on every replica. An auditor finds it a month later. What was never copied? How do contained availability groups and least privilege fix both?
 
+> **The idea:** An **availability group** copies databases, not server-level objects such as logins and jobs. You must keep those in step yourself.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3408,6 +3518,8 @@ IF sys.fn_hadr_is_primary_replica(N'Quotes') <> 1 RETURN;
 
 > **Scenario.** To save money, a taxi company made its failover group's second-region copy half the size of the main one. Each night, index maintenance slows writes on the main database, and copy lag reaches 20 minutes. Why can a smaller copy slow the main one, and how do you size and schedule for disaster recovery?
 
+> **The idea:** A secondary must replay every change the primary makes. If it's too small to keep up, delay grows and can slow the primary.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3478,6 +3590,8 @@ Managed Instance has the same rule: Learn says the primary and secondary set-up 
 
 > **Scenario.** A wealth platform's failover group lets Microsoft decide when to fail over, after a one-hour wait. Its regulator expects recovery in 15 minutes (RTO) and almost no data loss. Do you switch to your own failover control? How do you design the decision, the data loss risk of forced failover and the drill?
 
+> **The idea:** Your recovery target must fit the failover process you use. Automatic waiting periods and unclear decisions can use up the whole time.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3546,6 +3660,8 @@ Zone redundancy handles the failure of one zone, with an RPO of 0 in Learn's tab
 ### Q596. Managed Instance link as the first DR step
 
 > **Scenario.** A drug distributor's plan to move SQL Server 2025 to SQL Managed Instance relied on the retired Azure DMS (classic). It now wants Managed Instance as its recovery site first. Do you use the CU9 preview that extends an availability group to SQL MI, or the established Managed Instance link, and why?
+
+> **The idea:** Check that the tool in your plan still exists, and whether a feature is preview or established. Then choose the supported path.
 
 #### Architectural answer
 
@@ -3621,6 +3737,8 @@ For a regulated distributor, choose GA modes with a tested way back over anythin
 ### Q597. TRUSTWORTHY turns db owner into sysadmin
 
 > **Scenario.** A housing association moved its rent system to SQL Managed Instance. The supplier insisted on TRUSTWORTHY ON and a database owned by sa. A security tester with only db_owner on that database becomes full server admin. How did they gain these rights, and how do you meet the supplier's needs without this?
+
+> **The idea:** Trusting a database lets its code use its owner's rights. If the owner is a server admin, a database user can become one.
 
 #### Architectural answer
 
@@ -3701,6 +3819,8 @@ ADD SIGNATURE TO dbo.usp_ExportArrears
 
 > **Scenario.** A UK public body must keep citizens' data in the UK. But its Azure SQL failover group pairs with a region outside the UK, and its backups use geo-redundant storage. How do you redesign recovery and backup copies to meet data location rules, and what resilience do you give up?
 
+> **The idea:** Data location rules apply to every copy, including standby databases and backups. Keeping copies in one country limits your disaster options.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3771,6 +3891,8 @@ Choose differently only if the legal rule is "UK or a place with EU adequacy (ap
 ### Q599. Ledger tables for prize-payout integrity
 
 > **Scenario.** After an internal fraud, a national lottery's auditor wants proof that nobody, including database admins, changed prize payment records. The payments table is a normal Azure SQL table with triggers writing to an audit table that admins can also edit. Do you use ledger tables, and what do they prove and not prove?
+
+> **The idea:** If the same people can change the data and its audit log, the log proves little. **Ledger** tables make tampering detectable.
 
 #### Architectural answer
 
@@ -3873,6 +3995,8 @@ For an operator under audit, these costs are worth it. For tables that change a 
 
 > **Scenario.** A visa agency stores passport numbers and birth dates with deterministic Always Encrypted. Staff now need date range searches and partial passport number matches, and the team proposes removing the encryption. Do you use secure enclaves, change the encryption type or replace values with tokens elsewhere? What does each expose?
 
+> **The idea:** With encrypted columns, the database can't read the values, so it can do very little with them. Each extra search ability reveals something.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3950,6 +4074,20 @@ Choose tokenisation if the database must be Managed Instance, or if you also nee
 
 
 > **Module 12 is complete.** The answers continue in [Module 13 answers · PostgreSQL at Scale](#sa-m13).
+
+## Summary
+
+- Find the exact limit first: CPU, workers, log rate, IO or locks.
+- Shared capacity, such as pools and tempdb, needs limits for each user of it.
+- Plans depend on parameter values and statistics, so watch for changes rather than trusting one plan.
+- Read replicas and secondaries have delay and locking effects of their own.
+- Failover is only as good as the voting, the server objects you copied and the drill you ran.
+- Masking is not access control, and each copy of data must follow the location rules.
+
+## Next steps
+
+- [Module 13 answers](#sa-m13)
+- [Module 11 answers](#sa-m11)
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-11
 summary: Full answers to the Module 13 questions on PostgreSQL and Azure Database for PostgreSQL flexible server. Topics are MVCC, HOT updates and bloat, autovacuum and transaction ID wraparound, connections, PgBouncer and access control, schema change and partitioning, high availability, replicas and upgrades, and logical replication, CDC and Elastic clusters. Each answer gives the root cause, the production fix, the trade-offs and a harder follow-up question.
 ---
 
+This page answers 50 interview cases about PostgreSQL at scale on Azure. Many problems start with how PostgreSQL keeps old row versions, holds locks and shares connections.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how old row versions cause bloat, and how vacuum removes them
+- Find what is stopping autovacuum or freezing from doing its work
+- Size connections and use a connection pooler safely
+- Change schemas, indexes and partitions without long blocking
+- Plan failover, upgrades and logical replication without losing data
+
 ## In short
 
 This page has the full answers to Module 13 of the [Solution Architect Interview Encyclopedia](#sa-index-3). The questions use PostgreSQL on Azure Database for PostgreSQL flexible server. They treat it as a live production system that you must understand inside. The questions cover:
@@ -47,9 +59,13 @@ Product behaviour, tiers, limits, versions and support dates were checked agains
 
 ## MVCC internals, HOT updates and table bloat (Q601–Q607)
 
+**MVCC** means PostgreSQL keeps old row versions, so readers and writers don't block each other. These cases show the storage and write costs that follow.
+
 ### Q601. SKIP LOCKED queue slowed by dead tuples
 
 > **Scenario.** A courier dispatch platform uses a 20,000-row PostgreSQL table as its job queue, taking jobs with `FOR UPDATE SKIP LOCKED` at 3,000 a second. Time to take a job grows from 2 ms to 900 ms each day, while row count stays flat. What is MVCC (keeps old row versions) doing? Do you fix the table or move the queue?
+
+> **The idea:** PostgreSQL doesn't change a row in place. Updates and deletes leave **dead tuples** behind, so a busy queue table can be huge inside while its row count stays flat.
 
 #### Architectural answer
 
@@ -135,6 +151,8 @@ ORDER BY age(backend_xmin) DESC LIMIT 5;
 
 > **Scenario.** A global ticket site updates each order's status about eight times in the first hour, changing no indexed column. Yet `pg_stat_user_tables` shows under 10% HOT updates, and the orders table grows 40 GB a week. Setting fillfactor to 80 two weeks ago changed nothing. Why, and how do you roll it out properly?
 
+> **The idea:** A **HOT update** skips the index writes, but only if no indexed column changes and the new version fits on the same page. Existing full pages have no room yet.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -205,6 +223,8 @@ WHERE tgrelid = 'orders'::regclass AND NOT tgisinternal;
 ### Q603. One updated at index that tripled WAL
 
 > **Scenario.** A grocery company adds a B-tree index on `stock.updated_at`, so a new dashboard can find recent changes. Within a day, WAL (change log) volume triples, the replica in another region is 20 minutes behind and disk limits are hit at evening peak. Explain how one index causes all three, and your other options.
+
+> **The idea:** Indexing a column that changes on every update stops HOT updates. Each update then writes to every index, and all of it goes into the **WAL**, the change log.
 
 #### Architectural answer
 
@@ -280,6 +300,8 @@ WHERE relname = 'stock';
 ### Q604. Growing jsonb document rewritten at every step
 
 > **Scenario.** A home loan company rewrites each application's jsonb document at every approval step, and it grows from 2 KB to 60 KB. Updates now take 40 ms, and the TOAST table (large value storage) is three times the main table. A lower fillfactor made no difference. What is really being rewritten, and how do you reshape the data?
+
+> **The idea:** PostgreSQL treats a jsonb document as one value. Changing one field writes a whole new copy of the document.
 
 #### Architectural answer
 
@@ -360,6 +382,8 @@ CREATE TABLE application_step (
 ### Q605. Hint bits and freezing after a nightly bulk load
 
 > **Scenario.** A pharmacy chain's claims data warehouse bulk loads 200 million rows at 02:00. At 08:00 only read reports run, but disk writes spike, WAL creation jumps and the replica lags for an hour. The app writes nothing then. What is writing, and how do you change the load job so mornings are quiet?
+
+> **The idea:** A read can cause a write. The first query to see a new row may record its commit status on the page, which must then be saved.
 
 #### Architectural answer
 
@@ -454,6 +478,8 @@ await tx.CommitAsync();   // then: indexes, CHECK, ANALYZE, ATTACH PARTITION
 
 > **Scenario.** A clinic booking software uses random UUIDv4 keys on a 2 TB appointments table, and index inserts now cause most WAL and memory misses. On PostgreSQL 18, the team weighs `uuidv7()`, bigint identity or keeping v4. Security says v7 shows creation time in public URLs. What do you decide?
 
+> **The idea:** Random keys scatter inserts across the whole index. Time-ordered keys keep inserts together, but they can reveal when a row was created.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -523,6 +549,8 @@ CREATE UNIQUE INDEX CONCURRENTLY appointments_public_ref_uq ON appointments (pub
 ### Q607. Reclaiming 1.1 TB of bloat on a 24x7 table
 
 > **Scenario.** A UK retail bank's 24x7 card approval table is 1.6 TB. 1.1 TB of it is bloat (dead space) from a vacuum failure last quarter. Options are VACUUM FULL in a window, an online repack extension or a new partitioned table. Another is PostgreSQL 19's REPACK CONCURRENTLY, only in preview on flexible server. Which do you choose?
+
+> **The idea:** Vacuum frees space inside a table but usually doesn't give it back. Getting it back means rewriting the table, so compare the locks and spare disk needed.
 
 #### Architectural answer
 
@@ -597,9 +625,13 @@ flowchart TD
 
 ## Autovacuum, the vacuum horizon and transaction ID wraparound (Q608–Q616)
 
+**Autovacuum** cleans up dead rows and stops transaction IDs running out. These cases show what slows it, blocks it or holds it back.
+
 ### Q608. Default autovacuum on a 1.8-billion-row table
 
 > **Scenario.** An online shop's 1.8 billion row order lines table is vacuumed by autovacuum (automatic clean-up) about once a week. Each run takes 30 hours, and scans slow three times. All autovacuum settings are default. What is wrong with the trigger points and speed limits for this size, and how do you tune per table?
+
+> **The idea:** Autovacuum starts when dead rows pass a share of the table size. On a huge table that share is a huge number, so set limits per table.
 
 #### Architectural answer
 
@@ -677,6 +709,8 @@ FROM pg_stat_progress_vacuum;
 
 > **Scenario.** An HR software company gives each of 4,000 customers its own schema, about 600,000 tables in one database. Small busy tables now go weeks without a vacuum and hold 50x bloat, though autovacuum workers are always busy. Why can autovacuum not keep up? Is the fix tuning, merging or a different customer separation model?
 
+> **The idea:** Autovacuum has only a few workers that go through a list of tables. With hundreds of thousands of tables, small busy ones wait too long.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -752,6 +786,8 @@ SELECT cron.schedule('vacuum-hot-tables', '*/5 * * * *', 'CALL ops.vacuum_hot_ta
 ### Q610. Weekend bloat triage when nothing seemed to run
 
 > **Scenario.** On Monday, every query at a specialist insurer runs four times slower, and tables grew 300 GB since Friday. Autovacuum ran all weekend but removed almost nothing, and no batch job or long query ran. Explain how you find the cause in minutes, and the safety rules that stop it happening again.
+
+> **The idea:** Vacuum can't remove a row version that someone might still need. One old **snapshot**, or view of the data, can hold back clean-up everywhere.
 
 #### Architectural answer
 
@@ -840,6 +876,8 @@ flowchart TD
 
 > **Scenario.** A media streaming company's analysts had hour-long queries on a read replica cancelled with a conflict with recovery error, so the team turned on `hot_standby_feedback`. A month later, the main database's busiest tables are five times bloated. What did this change do to the main database, and how do you run long reports without either problem?
 
+> **The idea:** A long query on a replica needs old rows. Telling the primary to keep them stops cancellations, but causes bloat there.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -912,6 +950,8 @@ FROM pg_stat_database_conflicts;
 
 > **Scenario.** A payments clearing company's ledger on flexible server warns about transaction ID wraparound (the ID counter running out). Autovacuum looks healthy, and no session is older than ten minutes. The app commits with two-phase commit through a coordinator. Explain how you investigate and recover safely, and name the alert that should have fired weeks earlier.
 
+> **The idea:** A **prepared transaction** stays open until someone commits or rolls it back, even with no session. It can silently hold back clean-up.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -980,6 +1020,8 @@ ROLLBACK PREPARED 'clr-2026-11-14-000912';  -- no decision: presumed abort
 ### Q613. Wraparound vacuum blocks a release ALTER TABLE
 
 > **Scenario.** On a big sales day, an airline's release runs a quick ALTER TABLE on the 6 TB bookings table. It hangs, and within 40 seconds every booking query queues behind it. An autovacuum "to prevent wraparound" has been running on that table since 09:00. Why did it not give way, and how do you plan freezing around releases?
+
+> **The idea:** An anti-wraparound vacuum doesn't step aside for other locks. A waiting `ALTER TABLE` then makes every later query queue behind it.
 
 #### Architectural answer
 
@@ -1060,6 +1102,8 @@ ALTER TABLE public.bookings ADD COLUMN fare_family text;  -- pipeline retries wi
 
 > **Scenario.** A card company inserts 5,000 transactions a second, each linked by foreign key to one of a few hundred merchant rows. Its fraud service also uses `SELECT ... FOR SHARE` on those merchants. Logs now warn about MultiXact wraparound, and `pg_multixact` grows daily. What creates MultiXacts (shared row locks), and how do you reduce the pressure?
 
+> **The idea:** When several transactions lock the same row, PostgreSQL needs a **MultiXact** ID to list them. Many inserts sharing a few parent rows create them quickly.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1137,6 +1181,8 @@ ALTER TABLE merchants SET (
 ### Q615. Temp tables on long-lived pooled connections
 
 > **Scenario.** An education platform's report service creates temporary tables on pooled connections that live for weeks. Transaction ID age rises steadily past 1.2 billion, though every permanent table is frozen and no transaction is old. What holds the age back, why can autovacuum not help, and what do you change?
+
+> **The idea:** Autovacuum can't touch temporary tables. A long-lived session that keeps one can hold back the whole database's transaction ID age.
 
 #### Architectural answer
 
@@ -1217,6 +1263,8 @@ var csb = new NpgsqlConnectionStringBuilder(baseConnectionString)
 ### Q616. Fleet early warning for wraparound
 
 > **Scenario.** A government platform team runs 150 flexible servers for 60 product teams and had two wraparound scares this year. Design an early warning system. Which ages and blockers do you track (sessions, prepared transactions, slots, replicas)? Set the limits, who gets alerted, and what the guide lets on-call engineers stop.
+
+> **The idea:** Wraparound risk builds over weeks, so warn early. Watch the age and also who is holding it back, and say who may stop them.
 
 #### Architectural answer
 
@@ -1322,9 +1370,13 @@ ORDER BY xmin_age DESC NULLS LAST;
 
 ## Connections, built-in PgBouncer and access control (Q617–Q625)
 
+Every PostgreSQL connection is a separate server process. These cases cover pooling, sign-in and who can see which rows.
+
 ### Q617. Sizing client pools, PgBouncer and connection limit
 
 > **Scenario.** A shop runs 60 AKS pods, each with an Npgsql pool of 50, against one flexible server. When it scales out on Black Friday, logins fail with connection slot errors, CPU is 35% and memory use climbs. You turn on the built-in PgBouncer on port 6432. How do you size client pools, PgBouncer pools and `max_connections` together?
+
+> **The idea:** Each connection is a server process, so app pools multiply with every new pod. Size client pools, the pooler and the server limit as one system.
 
 #### Architectural answer
 
@@ -1408,6 +1460,8 @@ az postgres flexible-server parameter set -g rg-retail -s pg-retail \
 
 > **Scenario.** A mobile game company moves its .NET services to the built-in PgBouncer in transaction mode to use fewer connections. About 2% of requests now fail, saying a prepared statement does not exist or already exists, mostly under load. What is the root cause? Which client and pooler settings do you change, and at what cost?
 
+> **The idea:** In **transaction pooling**, the next transaction may use a different server connection. Anything prepared on the old one may not be there.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1488,6 +1542,8 @@ Prepared statements also move to generic plans (one plan for all values). The Po
 ### Q619. Session tenant setting leaks across pooled transactions
 
 > **Scenario.** A shared accounting software uses row-level security rules that read a tenant (customer) setting, set by the API at the start of each request. After switching to transaction pooling, one customer sees another company's invoices for about 30 seconds. What leaked, why did tests miss it, and how do you make customer context safe?
+
+> **The idea:** A session setting stays on the server connection, not with your request. With a shared pooler, set it inside the same transaction as your queries.
 
 #### Architectural answer
 
@@ -1574,6 +1630,8 @@ COMMIT;
 ### Q620. Connection storms from Flex Consumption bursts
 
 > **Scenario.** A travel booking site's Functions on Flex Consumption grow from 10 to 400 instances in a flash sale. Each call opens a new TLS and SCRAM connection. Database CPU reaches 95% with few queries running, and PgBouncer queues grow. Where is the CPU going? How do you redesign connections for bursty serverless callers?
+
+> **The idea:** Opening a secure connection costs real CPU. Many short-lived callers can spend the server's power on sign-in instead of queries.
 
 #### Architectural answer
 
@@ -1669,6 +1727,8 @@ builder.Services.AddSingleton(dsb.Build());   // injected into every function
 
 > **Scenario.** A delivery company put every workload behind transaction pooling. Now schema migrations, LISTEN/NOTIFY cache clearing, session advisory locks for a single scheduler and `pg_dump` all misbehave. Which workloads should connect directly to port 5432, and how do you share connection slots between pooled and direct paths?
 
+> **The idea:** Some features belong to a whole session, and transaction pooling doesn't keep one. Send those workloads directly, and save connections for them.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1753,6 +1813,8 @@ flowchart LR
 
 > **Scenario.** A 12-person property tech start-up runs production on a Burstable flexible server. At month end, CPU credits run out and p95 jumps from 80 ms to 7 s. The built-in PgBouncer is not available on that tier. Do you move to General Purpose, run PgBouncer yourself on Container Apps, or redesign the month end job?
 
+> **The idea:** A **Burstable** server saves up CPU credits and spends them under load. A long heavy job uses them all, then the server slows to its baseline.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1832,6 +1894,8 @@ Choose General Purpose plus the job rewrite.
 
 > **Scenario.** A building society must remove PostgreSQL passwords from 40 flexible servers and use Microsoft Entra ID and managed identities. In the trial, a nightly batch fails an hour into its run, and admins fear losing emergency access. In what order do you move to Entra-only sign-in, and how should pooled connections handle tokens?
 
+> **The idea:** A token is checked when a connection opens, and it expires. Every new connection needs a fresh, valid one.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1910,6 +1974,8 @@ await using var dataSource = builder.Build();
 ### Q624. Row-level security bypassed by the owner role
 
 > **Scenario.** A security test of a legal document software shows that row-level security rules on every table are never applied in production. Yet tests prove them correct. The app connects with the same role that runs migrations. Why are the rules ignored, and how do you change roles, ownership and tests?
+
+> **The idea:** A table's owner normally skips **row-level security**. So the app must not sign in as the role that owns the tables.
 
 #### Architectural answer
 
@@ -1995,6 +2061,8 @@ CREATE POLICY tenant_isolation ON docs.document
 ### Q625. Allow Azure services rule to private access
 
 > **Scenario.** An audit of a water company's 25 flexible servers finds public access with the rule that allows any Azure service, protected only by passwords. The app team says Data Factory and Functions need that rule. What is the real risk, and how do you move to private access without breaking these callers?
+
+> **The idea:** "Allow Azure services" includes resources owned by other customers. Only the password then stands between them and your data.
 
 #### Architectural answer
 
@@ -2083,9 +2151,13 @@ flowchart LR
 
 ## Schema change, lock queues, partitioning and database governance (Q626–Q633)
 
+A small schema change can need a strong lock. These cases show how to change busy databases without stopping them.
+
 ### Q626. Nullable column migration stuck in the lock queue
 
 > **Scenario.** A parcel tracking platform runs a migration that adds a nullable column, which should take milliseconds. It waits behind a 20-minute report query. Within seconds, 4,000 tracking requests queue behind the migration and the API goes down. Explain the lock queue, and how to make every migration fail fast and retry.
+
+> **The idea:** A schema change can be instant yet still wait for a lock. While it waits, every new query queues behind it.
 
 #### Architectural answer
 
@@ -2167,6 +2239,8 @@ for (var attempt = 1; ; attempt++)
 
 > **Scenario.** A classified ads site's pipeline runs CREATE INDEX CONCURRENTLY on a 900 GB listings table. It runs three hours until the pipeline cancels it. The next run fails because the index already exists, and writes are 15% slower. What was it waiting for, what was left behind, and how should index builds run?
 
+> **The idea:** A concurrent index build waits for older transactions to finish. If it's cancelled, it leaves an invalid index that still slows writes.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2246,6 +2320,8 @@ CREATE INDEX CONCURRENTLY listings_category_price_ix
 ### Q628. Int primary key 70 days from overflow
 
 > **Scenario.** A multiplayer game's events table uses an int primary key from a sequence now at 1.9 billion, about 70 days from running out. Changing to bigint would rewrite 3 TB under a full lock and roughly double storage during the run. How do you change the key with no downtime before the deadline?
+
+> **The idea:** Changing a key's type rewrites the whole table under a heavy lock. So build the new column beside the old one and switch at the end.
 
 #### Architectural answer
 
@@ -2328,6 +2404,8 @@ So it is never the plan.
 
 > **Scenario.** A telecom billing system splits call records into monthly partitions, with a DEFAULT partition as a safety net. The job that creates partitions failed silently in March, so three weeks of rows went to the default. Now creating April's partition fails, and queries scan 400 GB. How do you recover without a long lock and stop it happening again?
 
+> **The idea:** A **default partition** catches rows that fit nowhere else. Before adding a new partition, PostgreSQL must check none of its rows are stuck there.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2401,6 +2479,8 @@ COMMIT;
 ### Q630. Forty thousand partitions and lock manager contention
 
 > **Scenario.** A software analytics product partitions events by day, then by 300 customer groups, now about 40,000 partitions. Single customer queries spend 250 ms planning, and under load sessions wait on the lock manager while CPU is idle. Why do partition count and prepared statements hurt so much, and how do you redesign it?
+
+> **The idea:** The planner must consider partitions it can't skip. Too many partitions, or filters that prevent skipping, make planning and locking expensive.
 
 #### Architectural answer
 
@@ -2478,6 +2558,8 @@ FROM pg_locks GROUP BY pid ORDER BY shared DESC LIMIT 5;
 
 > **Scenario.** A payments company must split its live 5 TB transaction table into monthly partitions, to manage keeping time and vacuum, with no write outage. A payment reference must stay unique everywhere, but it is not part of the partition key. Which migration path do you choose, and how do you keep it unique?
 
+> **The idea:** A unique rule on a partitioned table must include the partition key. To keep another column unique everywhere, you need a separate place for it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2552,6 +2634,8 @@ The other way is logical replication (copying row changes) into a new partitione
 ### Q632. Right-sizing pgaudit for a PCI DSS assessment
 
 > **Scenario.** A card company turned on pgaudit (audit logging) for every statement type for a PCI DSS card security check. Log costs are now more than the database, writes are 25% slower and role changes are lost in the noise. How do you redesign auditing to cover what the assessor needs at sensible volume, and prove nothing was missed?
+
+> **The idea:** Audit logging is extra work on the write path. Log what the assessor needs, not everything, and keep proof that logging was on.
 
 #### Architectural answer
 
@@ -2633,6 +2717,8 @@ AzureDiagnostics
 
 > **Scenario.** An energy company's data team asks for postgres_fdw and dblink on production flexible servers, so reports can join five databases. Security finds plain text passwords in user mappings and one link to a server outside the company tenant. How do you control which extensions are allowed, and what do you offer the data team instead?
 
+> **The idea:** A link between databases stores a way to sign in and opens a network path. Allow extensions by list, and offer a safer way to report.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2703,9 +2789,13 @@ WHERE p.prosrc ILIKE '%dblink%' AND n.nspname NOT IN ('pg_catalog', 'information
 
 ## High availability, read replicas, upgrades and storage (Q634–Q640)
 
+These cases are about staying up, recovering and upgrading. They also cover how extra copies and storage behave under load.
+
 ### Q634. Row-by-row import under zone-redundant HA
 
 > **Scenario.** A freight company turned on zone-redundant high availability (HA) on its flexible server. Its nightly import saves each of 30 million rows separately, and now takes nine hours, not three, while reads are the same. What does HA add to each save, and how do you fix the import without going back to same-zone HA?
+
+> **The idea:** With zone-redundant HA, each commit waits for a copy in another zone. Saving one row at a time pays that wait millions of times.
 
 #### Architectural answer
 
@@ -2798,6 +2888,8 @@ using (var w = conn.BeginBinaryImport(
 
 > **Scenario.** In an unplanned HA failover, a car insurer's standby accepts writes within about two minutes, but its price quote API fails for eight. Logs show broken pooled connections, retries with no wait and pods still using the old address. Explain what the app must do to recover as fast as the database.
 
+> **The idea:** The database can fail over faster than the app notices. Drop dead connections, retry with growing waits and look up the address again.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2887,6 +2979,8 @@ var pipeline = new ResiliencePipelineBuilder()
 
 > **Scenario.** A clothing shop's CFO asks why the company pays for an HA standby that serves no traffic. They propose one read replica for both reports and failover, with a second region planned. Compare HA standby, same-region replica and other-region replica on data loss (RPO), recovery time (RTO), cost and daily work, and advise a design.
 
+> **The idea:** An HA standby and a read replica solve different problems. Compare how each commits data, who triggers failover and whether you can read from it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2953,6 +3047,8 @@ If an outage of a region for a few hours is acceptable, geo-redundant backup wit
 
 > **Scenario.** A wealth manager rebuilds large indexes every Sunday, and its replica in another region falls six hours behind. Those nights, main storage grows by itself by 800 GB, and finance asks why the bill stays high after the lag clears. What links replica lag to main storage? How do you change both maintenance and replica design?
 
+> **The idea:** A replica that falls behind makes the primary keep its **WAL**. A large index rebuild creates that backlog, and storage grows to hold it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3017,6 +3113,8 @@ REINDEX INDEX CONCURRENTLY app.ix_trades_account_date;  -- one per night, gated 
 ### Q638. Five-minute write spikes at the IOPS ceiling
 
 > **Scenario.** A sports app's live score backend sees write time jump from 3 ms to 300 ms every five minutes while CPU stays at 40%. Storage figures show disk operations (IOPS) stuck at the paid limit during each jump. What does the database do on that cycle? Do you tune it, buy more IOPS or both?
+
+> **The idea:** A **checkpoint** saves changed pages to disk on a regular cycle. It can cause bursts of writes that hit your disk limit.
 
 #### Architectural answer
 
@@ -3102,6 +3200,8 @@ If you only buy IOPS, you pay for a cycle that you created yourself. If you only
 
 > **Scenario.** A money transfer company runs a 4 TB, 24x7 database on PostgreSQL 13, now in paid Extended Support. It must reach 18 with at most 30 minutes of downtime. Compare an upgrade in place with a blue-green switch using logical replication. Include replicas, CDC slots, extensions and planner statistics.
 
+> **The idea:** An upgrade is more than new software. Downtime, replicas, change streams, extensions and statistics all need a plan and a practice run.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3176,6 +3276,8 @@ WHERE c.relkind = 'r' AND c.relreplident = 'd'
 ### Q640. PostgreSQL 14 end of life under PCI
 
 > **Scenario.** A UK pension administrator has 30 flexible servers on PostgreSQL 14 that handle card data (PCI). Community support ended in November 2026, but Azure still lists 14 as supported, so the product owner sees no need to upgrade this year. What do you tell the risk committee? How do you set a version rule that works at the next end of life?
+
+> **The idea:** A version being listed isn't the same as getting community fixes. Know each end date, and plan the next upgrade before it arrives.
 
 #### Architectural answer
 
@@ -3253,9 +3355,13 @@ resources
 
 ## Logical replication, CDC and Elastic clusters (Q641–Q650)
 
+**Logical replication** sends row changes to another system. These cases cover what it doesn't copy, what it keeps on disk and how to scale out.
+
 ### Q641. Identity sequences left at 1 after cutover
 
 > **Scenario.** An online marketplace moved from PostgreSQL 14 to 18 with logical replication and switched at 03:00. By 03:04, orders fail with duplicate key errors on every table with an identity column, though row counts matched exactly. What did replication not copy? What belongs in a switch checklist?
+
+> **The idea:** Logical replication copies rows, not the current position of **sequences**. Move them forward before the new server takes writes.
 
 #### Architectural answer
 
@@ -3331,6 +3437,8 @@ WHERE s.seq IS NOT NULL;
 ### Q642. Publication for all tables blocks legacy updates
 
 > **Scenario.** A manufacturer's platform team creates a publication FOR ALL TABLES on its business database to feed a report copy. Minutes later, the factory app starts failing on updates and deletes to a dozen old tables, though no code changed. What broke writes on the main database, and how do you roll out logical replication safely?
+
+> **The idea:** To send updates and deletes, a table needs a way to identify each row. Without one, publishing it makes those writes fail.
 
 #### Architectural answer
 
@@ -3409,6 +3517,8 @@ CREATE PUBLICATION erp_reporting_append FOR TABLE erp.machine_log
 ### Q643. Orphaned slot fills storage to read-only
 
 > **Scenario.** A shop group removed a Debezium connector that streamed to Event Hubs but never dropped its replication slot. Over five weeks, storage grew from 1 TB to 4 TB, and at 02:10 on a Saturday the server became read-only. How do you recover quickly, and which safety rules stop an abandoned slot doing this again?
+
+> **The idea:** A **replication slot** tells the server to keep change logs until the reader takes them. An abandoned slot fills the disk.
 
 #### Architectural answer
 
@@ -3491,6 +3601,8 @@ DROP PUBLICATION IF EXISTS dbz_publication;
 
 > **Scenario.** A finance company sends data changes (CDC) from flexible server to Kafka. The stream stops after a zone-redundant failover. The connector says its slot is missing on the new main server. Recreating it means copying 3 TB again or losing ledger events. What happened, and how do you make CDC survive failover?
 
+> **The idea:** High availability keeps your data, but a logical slot may not move with it. Check what survives failover for your version and settings.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3569,6 +3681,8 @@ INSERT INTO debezium.signal (id, type, data) VALUES ('gap-20261211', 'execute-sn
 
 > **Scenario.** A media company streams its content list through Debezium into a search index. After a release that only updates view counts, thousands of titles show a placeholder text instead of their summary, though the summary never changed. What does PostgreSQL leave out of change events, and what does each fix cost in WAL?
 
+> **The idea:** Large unchanged values aren't logged again on update, so change events may leave them out. Getting them back costs extra WAL or app logic.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3645,6 +3759,8 @@ Choose (a) if you own the schema, (b) if you cannot change it, and (c) only for 
 ### Q646. Cross-region copy of 40 tables with weekly DDL
 
 > **Scenario.** A port company needs an almost live copy of 40 tables in a second region for a partner website. The table designs change most weeks. Do you use logical replication between two flexible servers, Debezium through the Event Hubs Kafka endpoint or a cross-region read replica? How does each handle schema changes (DDL)?
+
+> **The idea:** Each copy method treats schema changes differently. When tables change often, that difference decides more than speed does.
 
 #### Architectural answer
 
@@ -3732,6 +3848,8 @@ Choose the replica when the 40 tables are most of the database. Then give access
 
 > **Scenario.** A bank streams customer tables to Event Hubs for analysis, kept 30 days, and a new national insurance number column joins the stream automatically. The privacy team also asks how deletion requests work while old values stay in the stream. How do you limit tables, columns and keeping time to follow the law?
 
+> **The idea:** A publication can pick up new columns and tables by itself. Name exactly what may leave, and limit how long the stream keeps it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3814,6 +3932,8 @@ WHERE p.pubname = 'cdc_analytics_pub' AND NOT (c.column_name = ANY (p.attnames))
 ### Q648. Scale up, replicas or Elastic clusters for 2,000 tenants
 
 > **Scenario.** A B2B field service software runs one 64 vCore flexible server at 85% CPU for 2,000 customers, and load will double within a year. Do you scale up again, move reads to replicas or move to Elastic clusters, split by tenant_id? What must change in tables and queries first?
+
+> **The idea:** Scaling up, adding read copies and splitting by tenant solve different limits. Check whether reads or writes fill the server.
 
 #### Architectural answer
 
@@ -3899,6 +4019,8 @@ Advice: scale up and add a replica now, do the customer key work now, and move o
 
 > **Scenario.** An Elastic cluster is split by tenant_id. One customer of a shop platform software now sends 40% of all queries, and its node runs at 95% CPU while others sit idle. Online rebalancing did not help. Why not, and how do you separate that customer without a full redesign?
 
+> **The idea:** All rows for one tenant live on one shard. Rebalancing moves shards, but can't split a tenant that's too big.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3976,6 +4098,8 @@ SELECT citus_move_shard_placement(102399, '10.7.0.254', 7001, '10.7.0.254', 7004
 ### Q650. Schema-based or row-based sharding for 9,000 schools
 
 > **Scenario.** A school management software with one schema per school wants to move 9,000 school schemas to Elastic clusters. One group wants sharding by schema to avoid code changes. The other wants sharding by row, adding tenant_id everywhere. Which do you choose, and how do reports across schools and the largest schools decide it?
+
+> **The idea:** Sharding by schema needs fewer code changes, while sharding by row scales to more tenants. Cross-tenant reports and growth decide.
 
 #### Architectural answer
 
@@ -4062,6 +4186,19 @@ Schema-based starts faster, but will probably mean a second migration later.
 
 
 > **Module 13 is complete.** The answers continue in [Module 14 answers · NoSQL and Globally Distributed Databases](#sa-m14).
+
+## Summary
+
+- Updates and deletes create dead rows, so watch bloat and what blocks vacuum.
+- Connections are costly. Plan pools and the pooler together, and know what transaction pooling breaks.
+- A fast schema change can still cause an outage through the lock queue.
+- Replicas, slots and change streams can hold logs or rows back on the primary.
+- Failover and upgrades don't carry everything across, so keep a checklist and test it.
+
+## Next steps
+
+- [Module 14 answers](#sa-m14)
+- [Module 12 answers](#sa-m12)
 
 ## Sources
 

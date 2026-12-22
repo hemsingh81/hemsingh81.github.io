@@ -5,6 +5,18 @@ date: 2026-12-11
 summary: Full architect answers to the Module 16 scenarios. They cover the search engine under RAG and search: ANN index internals (HNSW, IVF-Flat, exhaustive KNN and DiskANN), quantisation, oversampling and memory sizing, hybrid ranking with BM25, vectors, RRF and semantic reranking, filtering, multi-tenancy and access security, embedding migration and recall measurement, and choosing between Azure AI Search, pgvector, Cosmos DB, Azure SQL, Pinecone and Qdrant. Each answer gives the root cause, the production fix, the trade-offs and a follow-up question from a strict senior interviewer.
 ---
 
+This page answers 50 interview cases about vector databases and hybrid search. These systems find content by meaning, but poor index, filter or security choices can quietly return wrong results.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose and tune vector indexes for recall, speed and memory
+- Use compression and shorter vectors without losing too much quality
+- Combine word search, vector search and reranking well
+- Filter results safely when many customers share a search system
+- Change embedding models and rebuild indexes without losing data
+
 ## In short
 
 This page holds the full answers to Module 16 of the [Solution Architect Interview Encyclopedia](#sa-index-4). The questions ask you to run the search engine under a RAG or search product. The topics are:
@@ -40,9 +52,13 @@ We checked product behaviour, defaults, limits, versions and retirement dates in
 
 ## ANN index internals: HNSW, IVF-Flat, exhaustive KNN and DiskANN (Q751–Q759)
 
+An **ANN index** finds close vectors quickly by not checking all of them. These cases show how each index type is built, tuned and kept healthy.
+
 ### Q751. IVFFlat centroids gone stale at 6 million rows
 
 > **Scenario.** A property website built its pgvector IVFFlat index (vector search index) when listings had 200,000 rows. Now it has 6 million. Recall at 10 (share of right results found) fell from 0.95 to 0.71, while latency is the same. What went out of date in the index? Do you rebuild with more lists, raise probes or move to HNSW?
+
+> **The idea:** An **IVFFlat** index learns its group centres once, when built. As data grows and changes, those groups no longer fit it.
 
 #### Architectural answer
 
@@ -113,6 +129,8 @@ Choose IVFFlat retraining only if build memory is tight and the data mix stays s
 
 > **Scenario.** A news site's archive search in Azure AI Search uses HNSW with the default `m` of 4. Recall at 10 for rare queries is 0.82, editors want 0.95 and the p95 limit is 120 ms. Which of `m`, `efConstruction` and `efSearch` do you change? What does each cost, and how do you prove the gain?
 
+> **The idea:** **HNSW** is a graph of near neighbours. More links and wider searches find more true matches, but cost memory, build time or speed.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -178,6 +196,8 @@ Exact search may also score only about 0.84 against the editors' labels. Then no
 ### Q753. HNSW build of 40 million rows outgrowing memory
 
 > **Scenario.** A government records agency starts an HNSW build on 40 million 1,536-dimension `vector` rows in Azure Database for PostgreSQL flexible server. It runs 30 hours, passes the release window and causes heavy swapping to disk. Why so slow? How do you plan memory, parallel workers and the build next time?
+
+> **The idea:** Building an HNSW graph is fast while it fits in build memory. Once it spills to disk, each new entry needs slow random reads.
 
 #### Architectural answer
 
@@ -252,6 +272,8 @@ ORDER BY embedding::halfvec(1536) <=> $1::halfvec(1536) LIMIT 10;
 ### Q754. Qdrant yellow status after a 25 million bulk load
 
 > **Scenario.** A travel search site loads 25 million hotel review vectors into Qdrant at once. For six hours after, searches take 3 s, not 40 ms, and the collection shows yellow status, though every item was accepted. What is the engine still doing? How do you bulk load without slowing live search?
+
+> **The idea:** A saved vector isn't always an indexed one. Background work continues after the load, and searches are slow until it finishes.
 
 #### Architectural answer
 
@@ -337,6 +359,8 @@ flowchart LR
 
 > **Scenario.** A drug research group must find near-duplicate compound records among 300,000 vectors in Azure AI Search. Its regulator treats a missed match as a finding. Do you define an `exhaustiveKnn` field, keep HNSW and set `exhaustive` at query time, or run both? What does each cost?
 
+> **The idea:** **Exact search** compares every vector, so it misses nothing. On a small set it can be affordable, and you can prove it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -399,6 +423,8 @@ At 300,000 vectors, choose the `exhaustiveKnn` field and the offline comparison.
 ### Q756. Nightly delete and re-insert decays an HNSW graph
 
 > **Scenario.** A car sharing marketplace deletes and re-inserts 8% of its 12 million listing vectors in pgvector every night. After three months, HNSW recall fell nine points and the index is twice as big, though row count is the same. What happens inside the graph, and how do you maintain it?
+
+> **The idea:** Deleted entries stay in the graph until it's cleaned. Heavy daily churn makes the index bigger and worse at finding neighbours.
 
 #### Architectural answer
 
@@ -473,6 +499,8 @@ WHERE listing_vector.content_hash IS DISTINCT FROM EXCLUDED.content_hash;
 ### Q757. Quantized flat over 30 million clause vectors
 
 > **Scenario.** A legal search platform puts a `quantizedFlat` vector index on an Azure Cosmos DB for NoSQL container of 30 million clause vectors. Each similarity query now costs thousands of RU, and cases with only a few hundred clauses behave differently. How do you choose `flat`, `quantizedFlat` or `diskANN`, and tune the search list size?
+
+> **The idea:** A flat index checks every compressed vector in its search scope. That's fine for small scopes and very costly for huge ones.
 
 #### Architectural answer
 
@@ -560,6 +588,8 @@ ORDER BY VectorDistance(c.clauseVector, @q, false,
 
 > **Scenario.** A chip maker wants to search 90 million 3,072-dimension design note vectors in PostgreSQL, but pgvector's HNSW cannot index so many dimensions. pg_diskann can, using product quantisation (compressed vectors), still in preview. Do you accept the preview, cut vectors shorter for HNSW, or change engine? How do you defend this to the risk board?
 
+> **The idea:** Indexes have limits on vector size. Lower precision or shorter vectors can fit, so compare them before accepting a preview feature.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -638,6 +668,8 @@ How to present it to the risk board:
 ### Q759. Song-similarity latency cliff at 30 million tracks
 
 > **Scenario.** A music company's pgvector similar song service answered in 15 ms for months. Then it jumped to 400 ms overnight with no release, on the day the list passed 30 million tracks. CPU is idle and disk reads are 40 times higher. What limit did the index pass, and what are your options?
+
+> **The idea:** An HNSW search makes many hops, one after another. When the index no longer fits in memory, each hop may wait for disk.
 
 #### Architectural answer
 
@@ -725,9 +757,13 @@ The usual answer is more RAM this week and `halfvec` this month. Then put the ra
 
 ## Quantisation, oversampling, truncation and memory sizing (Q760–Q767)
 
+**Quantisation** stores each vector in fewer bits to save memory. These cases show what that costs in recall and how to check it.
+
 ### Q760. Vector quota at 70 percent of the catalogue
 
 > **Scenario.** A video service's catalogue index in Azure AI Search reaches its vector index limit at 70% of the planned titles. The platform team asks for two more partitions. You think the vectors are stored wastefully. Explain `Edm.Half`, scalar quantisation, `stored: false` and cutting dimensions, and what each does to recall and cost.
+
+> **The idea:** Vector indexes live in memory, so bytes per vector decide capacity. Store smaller numbers and fewer copies before adding hardware.
 
 #### Architectural answer
 
@@ -806,6 +842,8 @@ How to prove it: `GET /servicestats` shows `vectorIndexSize` use against its quo
 
 > **Scenario.** A retail bank turns on binary quantisation (1 bit per number) in Azure AI Search for 768-dimension vectors from its own open-source embedding model. Even with rescoring, recall at 10 drops from 0.93 to 0.74. Why does this model suit 1-bit compression poorly? What do you test before giving up?
 
+> **The idea:** **Binary quantisation** keeps one bit per number. It suits some models far better than others, so test it on yours.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -875,6 +913,8 @@ Choose binary only when candidate recall with a small number of candidates is al
 ### Q762. Discarded originals on a binary claims index
 
 > **Scenario.** To save storage, an insurer set `rescoreStorageMethod` to `discardOriginals` on its binary claims index. A year later, the fraud team needs full-precision rescoring and another similarity measure. Nobody can recreate the original vectors, because the source model has retired. What was lost, and how should that choice have been controlled?
+
+> **The idea:** Discarding original vectors saves space and can't be undone. Treat it as a permanent decision with a named approver.
 
 #### Architectural answer
 
@@ -947,6 +987,8 @@ if risky and "ADR-" not in adr:
 
 > **Scenario.** A ticket resale platform raises query `oversampling` from the default 4 to 20 to get back recall after compression. Recall at 10 gains two points, but p95 latency triples and search CPU doubles at peak. How do you find the right oversampling, and when do you change the compression method instead?
 
+> **The idea:** **Oversampling** fetches extra candidates and scores them again. Each step up costs more work for less extra recall.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1016,6 +1058,8 @@ flowchart TD
 ### Q764. Qdrant 200 million vectors out of RAM
 
 > **Scenario.** A telecom keeps 200 million call note embeddings in Qdrant with every vector in memory, and finance will not sign the bill. Compare scalar quantisation with originals on disk, product quantisation, and binary quantisation with rescoring. Which do you pick, and what proof would you collect first?
+
+> **The idea:** Full vectors can stay on disk while a small compressed copy searches in memory. Test recall on your own data first.
 
 #### Architectural answer
 
@@ -1104,6 +1148,8 @@ PUT /collections/call_notes_v2
 
 > **Scenario.** A home furniture marketplace turns on product quantisation in pg_diskann. It trained the codebook (lookup table) on data from before it launched garden furniture. Recall is fine for sofas and beds but falls to 0.6 for the new range. Why did it fail unevenly? How do you retrain and test codebooks as the catalogue changes?
 
+> **The idea:** A compression **codebook** is learned from sample data. New kinds of content that it never saw are compressed badly.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1188,6 +1234,8 @@ flowchart LR
 
 > **Scenario.** A global online learning company cuts `text-embedding-3-large` from 3,072 to 256 dimensions with `truncationDimension`, shrinking the index twelve times. English results hardly change, but Tamil and Welsh courses lose a third of recall. Why is Matryoshka truncation (cutting vectors short) uneven, and how do you choose dimensions per workload?
 
+> **The idea:** Some models let you cut vectors short and still use them. Quality may drop much more for some languages than others.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1252,6 +1300,8 @@ Two more facts make the gap worse:
 ### Q767. Qdrant sizing that ignored optimiser overhead
 
 > **Scenario.** A support software company sized its three-node Qdrant cluster as vectors x dimensions x four bytes, plus 40% spare. At 60% of the planned data, nodes are killed for running out of memory while merging segments. What did the formula miss, and how do you build a sizing model you can trust?
+
+> **The idea:** Raw vector size is only part of the memory. Copies, graphs, compressed versions and background merging need room too.
 
 #### Architectural answer
 
@@ -1323,9 +1373,13 @@ Choose differently if the data is small and a contract sets a p99 latency limit.
 
 ## Hybrid ranking: BM25, vectors, RRF and semantic reranking (Q768–Q775)
 
+**Hybrid search** combines matching words with matching meaning. These cases show how the two result lists are merged and reranked.
+
 ### Q768. Part numbers diluted by RRF
 
 > **Scenario.** An electronics shop's hybrid search (words plus meaning) ranks accessories above the exact product when shoppers type part numbers such as "XR-5521-B". BM25 word search alone puts that product first. Why does reciprocal rank fusion weaken an exact word match? Do you fix it with vector `weight`, query routing or a separate exact match path?
+
+> **The idea:** **RRF** merges two lists by position, not score. A clear exact match gets no extra credit for being far ahead.
 
 #### Architectural answer
 
@@ -1401,6 +1455,8 @@ flowchart LR
 
 > **Scenario.** A recipe app runs hybrid search for "vegan lasagne" with a diet filter. The vector side returns 50 strong results, while BM25 matches 40,000 documents. Users say good dishes never appear at all. Which defaults limit what each side adds to the merge, and how do you tune `k`, `top` and `maxTextRecallSize`?
 
+> **The idea:** Each side of hybrid search sends only a limited number of candidates to the merge. What's cut off there can't appear.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1475,6 +1531,8 @@ flowchart LR
 
 > **Scenario.** A B2B industrial parts seller turns on the semantic ranker over hybrid results, and catalogue queries get worse. The best match often sits around position 70 after merging. Why can the ranker not rescue it? How do you prove it with `debug` output? Do you fix the earlier search or add a Cohere reranker?
 
+> **The idea:** A **reranker** only reorders what the first search gives it. If the right answer is below its cut-off, it can't be rescued.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1534,6 +1592,8 @@ Any reranker can only work with the candidates it gets. So fix recall first and 
 ### Q771. Fixed 50/50 sparse-dense weighting in Pinecone
 
 > **Scenario.** A software company adds sparse (keyword-like) vectors to its Pinecone support search, with a fixed 50/50 mix of sparse and dense scores. Error codes and product codes still miss, and idea-based questions now rank worse. How do the two score scales interact? Do you tune the mix per query type, merge by rank or rerank?
+
+> **The idea:** Dense and sparse scores are on different scales. Equal weights don't mean equal influence on the result.
 
 #### Architectural answer
 
@@ -1596,6 +1656,8 @@ shortlist = rrf([lex, dense], W[classify(q)])[:50]
 
 > **Scenario.** A Gulf airline's help centre uses the standard English language analyser on every field. Arabic and Japanese queries rely almost only on vectors, and BM25 noise pushes good answers down. How do you design fields and analysers per language? Does the semantic ranker help, and when do you drop word search?
 
+> **The idea:** Word search depends on how text is split into words, and that differs by language. Each language needs its own analyser.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1656,6 +1718,8 @@ Query (shape only): `"search": "...", "searchFields": "content_ja,refcodes"`, pl
 ### Q773. Hybrid search moved to Cosmos DB RRF
 
 > **Scenario.** A games publisher moves hybrid search from Azure AI Search to Azure Cosmos DB for NoSQL with `ORDER BY RANK RRF(...)`, to retire a service. Result order now differs, and RU cost per query rises sharply on its largest partitions. What changed in merging and cost, and how do you compare both side by side?
+
+> **The idea:** The same merge method can give different results when text handling and statistics differ. Compare both on the same queries.
 
 #### Architectural answer
 
@@ -1741,6 +1805,8 @@ ORDER BY RANK RRF(FullTextScore(c.text, @t1, @t2),
 
 > **Scenario.** An insurance comparison site adds a cross-encoder reranker over the top 200 hybrid results, and NDCG (ranking quality) rises 9 points. But p95 latency grows from 180 ms to 1.6 s, and the reranker now costs more than search. How do you choose how many to rerank, which queries to skip and whether the gain pays?
 
+> **The idea:** A **cross-encoder** reads each query and document pair, so cost grows with how many you send. Rerank only where it changes the answer.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1800,6 +1866,8 @@ flowchart LR
 ### Q775. Hub listings from padded descriptions
 
 > **Scenario.** A second-hand goods marketplace finds that a few sellers' listings reach the top 10 for thousands of unrelated vector queries. This began after they padded descriptions with long, general text. Which property of high-dimension search are they using? How do you detect and stop this ranking cheat?
+
+> **The idea:** In high-dimension spaces, some items are close to very many queries. Long, general text can push a listing into that position.
 
 #### Architectural answer
 
@@ -1866,9 +1934,13 @@ suspects = [listing_ids[i] for i in np.argsort(-z)[:200] if z[i] > 6]  # illustr
 
 ## Metadata filtering, multi-tenancy and access security (Q776–Q784)
 
+A search filter decides which documents a caller may see. These cases show how filters affect speed, result counts and privacy.
+
 ### Q776. pgvector filters starve HNSW results
 
 > **Scenario.** A classified ads site filters pgvector search by town and category. Small towns get 3 results instead of 20, sometimes none, though hundreds of matching listings exist. Why does filtering after an HNSW scan lose results? Do you use iterative index scans, partial indexes or partitioning?
+
+> **The idea:** A vector index finds nearest items first, and the filter removes many afterwards. A narrow filter can leave almost nothing.
 
 #### Architectural answer
 
@@ -1941,6 +2013,8 @@ COMMIT;
 
 > **Scenario.** A hiring software company filters every Qdrant search by `tenant_id` and `job_status`. Past 50 million points, p95 latency rises from 30 ms to 900 ms with CPU at maximum. Which payload indexes (indexes on filter fields) are missing? How does filtered graph search break down, and how would you restructure the collection?
 
+> **The idea:** A search engine needs indexes on filter fields to plan well. Without them, filtered vector search gets slow.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2012,6 +2086,8 @@ PUT /collections/jobs_v2/index
 
 > **Scenario.** An online furniture shop applies a very narrow brand filter to vector queries in Azure AI Search. In post-filter mode, some queries return 2 results, not 10. In pre-filter mode, others get much slower. How do you choose the mode by filter narrowness, and measure before changing the default?
 
+> **The idea:** Filtering before or after the vector search fails in different ways. How narrow the filter is decides which to use.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2080,6 +2156,8 @@ How to prove it:
 ### Q779. Pinecone tenant leak from a missing filter
 
 > **Scenario.** A contract search software keeps 4,000 customers in one Pinecone index, separated by a `tenant` filter. A new code path forgot the filter and showed one customer's contract text to another. Do you use a namespace per customer, an index per customer or forced filters? How do you prove separation?
+
+> **The idea:** A filter that every code path must remember will one day be forgotten. Build separation into the structure or the access layer.
 
 #### Architectural answer
 
@@ -2154,6 +2232,8 @@ class TenantScopedIndex:
 ### Q780. OData tenant filter built from a header
 
 > **Scenario.** A field service software shared by many companies builds its Azure AI Search OData filter by joining in a tenant ID from a request header. A security tester widens results to all customers with a special value. What is the weakness? How do you build, enforce and test filters so app code cannot get them wrong?
+
+> **The idea:** Never build a filter from a value the client controls. Take identity from a checked sign-in and encode it safely.
 
 #### Architectural answer
 
@@ -2247,6 +2327,8 @@ sequenceDiagram
 
 > **Scenario.** An HR data software company shares one Azure AI Search index across 600 customers with security filters. One customer notices its rare internal project names rank oddly. A review confirms BM25 word statistics cover all customers. What can leak through ranking, and when is an index per customer worth the limit and cost?
 
+> **The idea:** A filter hides documents but may not remove them from word statistics. Ranking can then hint at other customers' content.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2317,6 +2399,8 @@ Small indexes also give less stable BM25 statistics. So relevance for tiny tenan
 ### Q782. Tiered Qdrant isolation for clinics and hospital groups
 
 > **Scenario.** A dental software supplier serves 9,000 small clinics and 12 hospital groups from Qdrant. A collection per customer ran out of memory with thousands of tiny graphs. One shared collection lets big customers control latency for all. How do you design levels of separation with tenant-aware indexing and dedicated shards?
+
+> **The idea:** Many tiny collections waste memory, while one shared collection lets big tenants slow everyone. Separate tenants by their size.
 
 #### Architectural answer
 
@@ -2406,6 +2490,8 @@ flowchart LR
 
 > **Scenario.** A mental health counselling platform stores embeddings of session notes. Its data protection officer asks whether these vectors are personal data, since research shows text can be rebuilt from them. How do you classify, encrypt, limit and delete them? Does the answer differ for Azure AI Search, pgvector and Pinecone?
 
+> **The idea:** An **embedding** can reveal much of its original text. Protect and delete vectors as carefully as the notes themselves.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2471,6 +2557,8 @@ With a namespace per client in Pinecone, or a partition per client in pgvector, 
 ### Q784. Query key in a single-page app bundle
 
 > **Scenario.** A hotel booking start-up's web app calls Azure AI Search directly with a query key in its JavaScript. A competitor copies the whole index, including agreed hotel rates in a readable field the screen never shows. What went wrong in access design, and how do you put search behind proper identity?
+
+> **The idea:** Anything sent to a browser is public, including a search key. Put your own service, with real sign-in, in front of search.
 
 #### Architectural answer
 
@@ -2548,9 +2636,13 @@ sequenceDiagram
 
 ## Embedding migration, drift, re-indexing and recall measurement (Q785–Q793)
 
+**Embeddings** are the number lists that stand for meaning. These cases cover changing models, rebuilding indexes and measuring quality.
+
 ### Q785. Embedding retirement with no named successor
 
 > **Scenario.** A housing association plans to move 30 million chunks from `text-embedding-ada-002` to `text-embedding-3-large`. It then learns both retire on the same date in February 2028, with no successor listed yet. Do you move now, wait or switch to a Cohere model, and how do you make the next change cheap?
+
+> **The idea:** Every model will retire, so plan the change as a routine job. Keep the source text and a way to compare models.
 
 #### Architectural answer
 
@@ -2622,6 +2714,8 @@ The real problem is not which model to pick. Changing models is expensive becaus
 ### Q786. Mixed model vectors in a half-migrated index
 
 > **Scenario.** Halfway through moving embedding models, a finance company's search API turns queries into vectors with the new model. It sends them to an index still half full of old-model vectors. Results become useless for 40% of queries, with no error or alert. Why are the two vector spaces incompatible, and how do you switch in stages?
+
+> **The idea:** Each embedding model has its own space, so vectors from two models can't be compared. Equal sizes hide the mistake.
 
 #### Architectural answer
 
@@ -2701,6 +2795,8 @@ flowchart LR
 ### Q787. Alias flip strands articles from the backfill window
 
 > **Scenario.** A news collection site re-embeds 80 million articles into a new Qdrant collection before Cohere `embed-v-4-0` retires. After a 12-day backfill, it switches a collection alias. Within hours, readers find that nothing published during the backfill can be found. What did the plan miss? How do you design dual writes and checking?
+
+> **The idea:** A backfill copies the data at one moment, while new changes keep arriving. Write to both indexes until you switch.
 
 #### Architectural answer
 
@@ -2786,6 +2882,8 @@ sequenceDiagram
 
 > **Scenario.** A sportswear shop's search clicks fall 18% over six months with no model, code or index change, and every dashboard is green. The catalogue moved to new products and slang the embedding model never saw. How do you detect this drift? Do you re-embed, fine-tune embeddings or rely more on BM25?
 
+> **The idea:** The model stays the same while the words and products change. Watch search quality and behaviour, not just system health.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2846,6 +2944,8 @@ How to prove it: split click-through by **how new the query is**. Measure each q
 ### Q789. Recall measured against the index itself
 
 > **Scenario.** A card company's search team reports recall at 10 of 0.97. Their "ground truth" (correct answers) came from the same HNSW index with a higher `efSearch`. An internal audit says the number means nothing. Why? How do you build ground truth from exact KNN and human judgement and keep it up to date?
+
+> **The idea:** Comparing an index with itself can't show what it misses. You need exact search results and human judgement.
 
 #### Architectural answer
 
@@ -2916,6 +3016,8 @@ def recall_at_k(ann_ids, true_ids, k=10):
 
 > **Scenario.** An online ad company compares HNSW, IVF-Flat and DiskANN for 500 million ad embeddings at 4,000 queries a second. Every supplier chart shows 0.99 recall, but live recall is 0.86. Which test choices made the charts misleading? How do you design a test that predicts real behaviour?
 
+> **The idea:** A recall figure holds only for the data, filters, load and settings it was measured with. Test with your own.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2981,6 +3083,8 @@ report: [recall@10 by selectivity, recall@100, p50/p99 over time]
 ### Q791. Floating latest tag on an embedding model
 
 > **Scenario.** An energy company runs an open-source embedding model on AKS with a floating `latest` image tag. After a node pool upgrade pulls a newer model, new vectors no longer sit near old ones and duplicate detection silently stops matching. How do you fix the version, fingerprint it and watch for drift at loading?
+
+> **The idea:** A "latest" tag can change the model without warning. Pin an exact version and check that new vectors match old ones.
 
 #### Architectural answer
 
@@ -3061,6 +3165,8 @@ def canary_ok(embed, golden, min_cos=0.999):   # illustrative threshold
 
 > **Scenario.** A global job site serves 2,000 queries a second from a 400 GB index. It must change its Azure AI Search vector profile, compression and field types. Most of these changes need a rebuild. How do you run blue-green re-indexing, size the temporary double capacity and switch without old or missing results?
 
+> **The idea:** **Blue-green** means building a second index and switching when it's ready. Plan double capacity and catch up new changes.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3135,6 +3241,8 @@ flowchart LR
 ### Q793. Rollback index restored an erased customer
 
 > **Scenario.** A B2B document software company keeps the old search index for 30 days after each blue-green rebuild, for rollback. After a bad release, rolling back briefly brought back documents of a customer who had left and whose data was deleted. How do you keep safe rollback and keep deletion promises?
+
+> **The idea:** An old index kept for rollback still holds old data. Deletions must reach every copy, or be applied before rollback.
 
 #### Architectural answer
 
@@ -3213,9 +3321,13 @@ sequenceDiagram
 
 ## Choosing and operating the engine (Q794–Q800)
 
+These cases compare search engines and show the work of running them: deployment, limits, keys and switching over.
+
 ### Q794. Engine choice for EU rail passenger search
 
 > **Scenario.** A new EU rail passenger help search needs 60 million vectors, hybrid ranking, rich filters, EU data location and a platform team of four. Compare Azure AI Search, your own Qdrant on AKS, Pinecone, and pgvector or Azure SQL vector search on existing databases. Which do you choose, and what would change your mind?
+
+> **The idea:** The strictest limit often isn't speed but your team. Choose what a small team can secure and run.
 
 #### Architectural answer
 
@@ -3282,6 +3394,8 @@ Notes on each option:
 ### Q795. pgvector competing with payroll at month-end
 
 > **Scenario.** A payroll company adds pgvector search with 20 million vectors to the same flexible server that runs payroll. During month end runs, vector queries fill memory and disk, and payroll batch times double. How do you separate the workloads, and when is a separate vector store right?
+
+> **The idea:** Vector search and business batches want the same memory and disk in opposite ways. Heavy workloads may need separate homes.
 
 #### Architectural answer
 
@@ -3372,6 +3486,8 @@ ALTER ROLE vector_reader SET hnsw.ef_search = 40;
 
 > **Scenario.** A legal software service on Pinecone lets users upload a document and ask about it at once. For a few seconds or longer, searches miss the new file, and users think the upload failed. Why are new writes not searchable at once? How do you design the product and pipeline around this?
 
+> **The idea:** Some stores make new writes visible only after a delay. Tell the user, or cover the gap in your design.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3447,6 +3563,8 @@ sequenceDiagram
 
 > **Scenario.** A buying platform's nightly DacPac database deployment to Azure SQL Database removes its DiskANN vector index. Supplier matching queries then silently scan everything, taking 9 s, not 80 ms. Why did the pipeline lose the index, and how do you manage vector indexes outside the database project tools?
 
+> **The idea:** A deployment tool that makes the database match its model can remove what the model can't describe. Manage that index separately.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3515,6 +3633,8 @@ Keep the kNN fallback so the system stays available, and make the alert loud.
 ### Q798. Cutting 40 services over to the new vector index
 
 > **Scenario.** A building supplies company moves its quote app on Azure SQL Database to the latest DiskANN vector index version. It wants full data changes and iterative filtering. Every query using the old `TOP_N` argument now fails, and the old index cannot be upgraded. How do you switch 40 services without a search outage?
+
+> **The idea:** When a new index version changes the query syntax, old and new need to run side by side while callers move.
 
 #### Architectural answer
 
@@ -3587,6 +3707,8 @@ ELSE
 
 > **Scenario.** A vehicle data company stores driver event embeddings in Azure Cosmos DB for NoSQL and must move from 1,536 to 1,024 dimensions. The vector policy cannot be edited, and a new container cannot join the shared-capacity database used for everything else. What does the move involve, and how do you avoid losing writes?
 
+> **The idea:** Some container settings are fixed once created. Changing them means a new container, a copy and a plan for new writes.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3647,6 +3769,8 @@ flowchart LR
 ### Q800. Leaked Qdrant key shared by 14 services
 
 > **Scenario.** A delivery company's own Qdrant on AKS uses one fixed API key shared by 14 services. The key appears in a public copy of an internal code store. What can an attacker do with it? How do you move to limited tokens, network isolation and key renewal without a search outage?
+
+> **The idea:** One shared admin key gives everyone full control. Use limited, short-lived access for each service and close the network.
 
 #### Architectural answer
 
@@ -3730,6 +3854,19 @@ service:
 
 
 > **Module 16 is complete.** The answers continue in [Module 17 answers · Data Engineering and Lakehouse Pipelines](#sa-m17).
+
+## Summary
+
+- Every speed or memory saving in a vector index can cost recall, so measure it against exact results.
+- Hybrid ranking has candidate limits at each step, and a reranker can't recover what was cut.
+- Enforce tenant separation in the design, not by trusting each query to filter.
+- Treat vectors and old indexes as sensitive data that must be deleted properly.
+- Plan model changes early: pin versions, keep source text and switch in stages.
+
+## Next steps
+
+- [Module 17 answers](#sa-m17)
+- [Module 15 answers](#sa-m15)
 
 ## Sources
 

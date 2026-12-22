@@ -5,6 +5,18 @@ date: 2026-12-11
 summary: Full architect answers to the Module 11 questions. They cover moving to Azure Managed Redis, clustering and persistence, eviction, hot and big keys, stampede, avalanche and penetration, write strategies and invalidation, in-process caches, distributed locks and sessions, geo-replicated state and edge caching with Front Door. Each answer gives the root cause, the production fix, the trade-offs and a bar-raiser follow-up.
 ---
 
+This page answers 50 interview cases about caching and shared state in busy systems. A cache makes reads fast, but it can serve old, missing or private data if you design it badly.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Plan a safe move to Azure Managed Redis, including tiers, clustering and persistence
+- Find the cause of eviction, hot key, big key and stampede problems
+- Keep cached data in step with the database when both change
+- Choose safe designs for locks, sessions and data shared between regions
+- Decide what a global edge cache may store, and for how long
+
 ## In short
 
 This page has the full answers to Module 11 of the [Solution Architect Interview Encyclopedia](#sa-index-3). All the questions treat a cache as a copy of the truth that can easily break. The topics are:
@@ -38,9 +50,13 @@ We checked product behaviour, tiers, limits and retirement dates against Microso
 
 ## Azure Managed Redis platform: tiers, migration, clustering and persistence (Q501–Q510)
 
+These cases cover moving to **Azure Managed Redis**. They also cover clustering (splitting data into parts), persistence (saving to disk) and access safety.
+
 ### Q501. Sequencing 180 caches before two retirement dates
 
 > **Scenario.** A UK insurer runs 180 Azure Cache for Redis instances across 40 teams. 12 use the Enterprise tier, which retires on 31 March 2027. The rest use Basic, Standard and Premium, which retire in September 2028. In what order do you move them to Azure Managed Redis? What must each team prove before switching?
+
+> **The idea:** A retirement date is a deadline, but the size of each change also matters. Order the moves by risk, and ask each team to prove its client works first.
 
 #### Architectural answer
 
@@ -133,6 +149,8 @@ There is a cheap reconnect drill outside production. Learn says changing the acc
 
 > **Scenario.** A car rental company moves a Premium cache to Azure Managed Redis over a weekend. On Monday, 40 of its 70 services cannot connect, though the new cache reports healthy. What changed in address, port and sign-in? How should the switch have been practised and made easy to undo?
 
+> **The idea:** A healthy server doesn't mean clients can reach it. The host name, port, sign-in and clustering rules are a contract, so rehearse the switch and keep a way back.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -217,6 +235,8 @@ var mux = await ConnectionMultiplexer.ConnectAsync(opts);
 
 > **Scenario.** A health appointment platform's Premium cache sits inside a locked subnet with forced tunnelling. Azure Managed Redis cannot be placed inside a subnet the same way. How do you redesign the connection with private endpoints and DNS? What changes for firewall rules and on-premises clients?
 
+> **The idea:** A **private endpoint** gives a service a private IP inside your network, but the service itself stays outside. So the network controls, DNS and firewall design all change.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -285,6 +305,8 @@ az network private-endpoint dns-zone-group create -g rg-appt-net \
 ### Q504. Moving a 90 GB RediSearch cache in 60 seconds
 
 > **Scenario.** A loyalty platform must move a 90 GB Enterprise tier cache with points balances and RediSearch indexes to Azure Managed Redis before Enterprise retires. Writes may stop for at most 60 seconds. Do you export and import, write to both, or rebuild from the main record system? What does each risk?
+
+> **The idea:** First ask whether the cache is a copy or the only record. That answer decides how you move it, how long writes can stop and what you can lose.
 
 #### Architectural answer
 
@@ -360,6 +382,8 @@ sequenceDiagram
 ### Q505. Choosing tiers for 400 GB cold and 25 GB hot
 
 > **Scenario.** A media streaming service needs 400 GB for watch progress that each user touches once a day. Its 25 GB suggestions cache runs 900,000 operations a second at peak. Which Azure Managed Redis tier do you pick for each, including the Flash Optimized preview? What load test proof settles it?
+
+> **The idea:** Data that is large but rarely read runs short of memory. Data that is small but very busy runs short of CPU and network. Each needs a different tier.
 
 #### Architectural answer
 
@@ -444,6 +468,8 @@ memtier_benchmark -h recs.uksouth.redis.azure.net -p 10000 --tls --cluster-mode 
 
 > **Scenario.** A game company moves player matching to a clustered Azure Managed Redis with the OSS cluster policy. Lua scripts that update a player and their team now fail with CROSSSLOT errors. A colleague adds the same hash tag to every key, and one shard (part of the cluster) runs at 95% CPU. What is the right key design?
 
+> **The idea:** A clustered cache splits keys into **hash slots** on different shards. One script can only use keys in one slot, so group only the keys that must change together.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -527,6 +553,8 @@ A very large clan or lobby would still be one hot slot. Limit its size, or split
 
 > **Scenario.** A trading analytics software company must choose the Enterprise or OSS cluster policy on Azure Managed Redis. The data team says the extra proxy step costs 0.3 ms at p99. But half of its 30 client services use libraries that do not understand clusters. Which policy do you choose, and how do you handle the others?
 
+> **The idea:** A **cluster policy** decides how clients find the shards, and you can't change it later on a clustered cache. Choose with every client library in mind.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -586,6 +614,8 @@ The 0.3 ms number is a claim, not proof. Learn publishes no number for the proxy
 ### Q508. Reconnect storm after a maintenance failover
 
 > **Scenario.** After a normal maintenance failover, a delivery tracking API on 600 pods takes 9 minutes to recover. Yet Azure Managed Redis was working again in 20 seconds. Logs show every pod reconnecting dozens of connections at once. What in the client setup caused this rush? How do you make reconnecting gentle?
+
+> **The idea:** A failover lasts seconds, but badly built clients can make recovery last minutes. Reuse one connection object and spread reconnect attempts over time.
 
 #### Architectural answer
 
@@ -683,6 +713,8 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(mux);
 
 > **Scenario.** A food delivery platform keeps live rider jobs only in Azure Managed Redis, saved hourly with RDB persistence. After a rare full restart, dispatch continues from hour-old data, and riders are sent to orders already delivered. Was persistence the wrong tool? Where should this data live?
 
+> **The idea:** **Persistence** saves a copy of the cache at intervals, so recent writes can be lost. It helps a cache restart, but it doesn't make Redis a safe main record.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -746,6 +778,8 @@ await redis.HashSetAsync($"asg:{orderId}", next.ToHashEntries());  // cache afte
 ### Q510. Shared-key flush wipes every leaderboard
 
 > **Scenario.** A fitness app's challenge leaderboards run on a zone-redundant cache with AOF persistence (a log of writes). A clean-up script with a shared access key, pointed at the wrong connection string, deletes every season's scores. Recovery from the AOF repeats the delete. Which access model, backups and safety rules would have prevented and recovered this?
+
+> **The idea:** A replica and a write log copy every command, including a delete. To recover from a bad command you need a separate, older backup and tighter access.
 
 #### Architectural answer
 
@@ -817,9 +851,13 @@ PUT .../redisEnterprise/fit-prod/databases/default/accessPolicyAssignments/lb-ap
 
 ## Memory pressure, eviction, hot keys and big keys (Q511–Q516)
 
+Redis has limited memory and runs each shard's commands one at a time. These cases show what happens when it fills up or one key gets too busy or too big.
+
 ### Q511. volatile-lru with no TTLs rejects writes
 
 > **Scenario.** A retail bank's Azure Managed Redis fills up at month end. Instead of removing old entries, it refuses writes with out of memory errors that break customer logins. The eviction policy (removal rule) is volatile-lru. Why was nothing removed? How do you choose the policy and make all teams set TTLs?
+
+> **The idea:** The **eviction policy** says which keys may be removed when memory is full. A `volatile` policy can only remove keys that have an expiry time.
 
 #### Architectural answer
 
@@ -887,6 +925,8 @@ public sealed class OwnedCache(IDatabase db, PrefixRegistry registry)
 ### Q512. Nightly cold scan flushes the working set
 
 > **Scenario.** A travel booking site's cache hit rate falls from 94% to 40% at 06:00 every day and takes three hours to recover. A nightly check job reads 30 million rarely used fare keys through the same cache. What is pushing out the useful data? Which eviction policy and access changes fix it?
+
+> **The idea:** **LRU** keeps the most recently used keys, even if they'll never be used again. A large one-time scan can push out the data real users need.
 
 #### Architectural answer
 
@@ -966,6 +1006,8 @@ var fare = await cache.GetOrCreateAsync(
 
 > **Scenario.** An HR software company keeps cache entries, rate limit counters and the ASP.NET Core Data Protection key ring in one Azure Managed Redis with allkeys-lru. During a traffic spike, every user is signed out and antiforgery checks fail everywhere. What was removed? How do you separate throwaway cache from data you cannot lose?
 
+> **The idea:** Eviction can't tell a disposable copy from a vital secret. Data you can't lose needs a different home from data you can rebuild.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1036,6 +1078,8 @@ builder.Services.AddDataProtection()
 ### Q514. One hot inventory key pins one shard
 
 > **Scenario.** During a famous singer's concert ticket sale, one stock key gets 250,000 reads a second. It holds a single shard at 100% CPU while the other 11 shards sit idle, and adding shards changes nothing. How do you spread or absorb this hot (very busy) key? How could you have spotted it before the sale?
+
+> **The idea:** One key lives on one shard, so adding shards can't share its load. A **hot key** needs extra copies, or fewer requests reaching it.
 
 #### Architectural answer
 
@@ -1113,6 +1157,8 @@ flowchart LR
 
 > **Scenario.** A social shopping app stores each creator's followers in one sorted set, and the largest has 60 million members. Deleting or moving it freezes the shard for seconds, forces a replica to resync and causes a failover. How do you find big keys, split them and remove them without blocking?
 
+> **The idea:** A **big key** holds a huge amount under one name. Because a shard runs one command at a time, deleting or moving it makes everyone else wait.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1186,6 +1232,8 @@ await db.ExecuteAsync("UNLINK", key);
 
 > **Scenario.** A property website's API caches whole 4 MB search result pages in Redis. At 3,000 RPS, clients report cache timeouts while server CPU is at 20%, and adding shards makes no difference. What is really full? How do you redesign what is cached and how it is converted?
 
+> **The idea:** Commands per second isn't the only limit. Large values fill the network long before the server's CPU gets busy.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1256,9 +1304,13 @@ The result, for example: 3,000 × (5 KB of IDs + 25 × 2 KB of cards) ≈ 165 MB
 
 ## Stampede, avalanche and penetration (Q517–Q525)
 
+A cache protects the database only while requests find what they need in it. These cases show three ways that protection fails: stampede, avalanche and penetration.
+
 ### Q517. Homepage stampede on a 1.8-second rebuild
 
 > **Scenario.** A news site's homepage data takes 1.8 seconds of database work to build and is cached for 60 seconds. During a big story, each expiry sends 5,000 misses at once to the database, and CPU hits 100%. Compare request joining, rebuilding under a lock and early random refresh, and pick one.
+
+> **The idea:** A **cache stampede** happens when a popular value expires and many requests rebuild it at once. Let one request rebuild while the others get a usable answer.
 
 #### Architectural answer
 
@@ -1345,6 +1397,8 @@ flowchart TD
 ### Q518. HybridCache stampede protection stops at the pod
 
 > **Scenario.** A price service uses .NET HybridCache for its built-in protection against stampedes (many rebuilds at once). Yet when a popular basket rules key expires, Azure SQL still gets 280 identical queries together. The service has 280 pods. Why did the protection not help? How do you coordinate rebuilds across pods?
+
+> **The idea:** Protection built into one app instance knows nothing about the other instances. With many pods, each one can still run the same rebuild.
 
 #### Architectural answer
 
@@ -1442,6 +1496,8 @@ var rules = await cache.GetOrCreateAsync($"basket-rules:{region}", async ct =>
 
 > **Scenario.** A sports streaming platform protects its match list rebuild with a Redis lock. Requests that do not get the lock sleep and check again for the new value. When the rebuild slows to 8 seconds during a match, 20,000 waiting requests overload the web servers while the database looks fine. What should those requests have done instead?
 
+> **The idea:** A lock protects the database, but the waiting requests still use connections, memory and threads. Plan what they get while they wait, such as the old value.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1519,6 +1575,8 @@ catch (TimeoutException) { return await DegradedSnapshotAsync(ct); }  // fail fa
 
 > **Scenario.** A grocery app loads 8 million product keys at 02:00, all with a 24-hour TTL. Every night at 02:00 they expire within minutes of each other and overload the catalogue database. What is the root cause? How do you set expiry and refresh so keys never expire together again?
 
+> **The idea:** A **cache avalanche** happens when huge numbers of keys expire together. Keys loaded at the same time with the same TTL will also die together.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1590,6 +1648,8 @@ await db.StringSetAsync($"product:{sku}", payload, Jittered(TimeSpan.FromHours(2
 
 > **Scenario.** A rewards platform's cache is not zone-redundant. A zone problem removes both main and copy, and it comes back empty, with persistence off. 40,000 RPS of misses then take Azure SQL down for 35 minutes. Do you add persistence, pre-loading or dropping excess load? How do you prove the database survives an empty cache?
 
+> **The idea:** An empty cache sends all its traffic to the database at once. Plan for that moment, and test that the database survives it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1655,6 +1715,8 @@ async Task<Balance?> LoadAsync(string memberId, CancellationToken ct)
 ### Q522. A sick cache slower than no cache
 
 > **Scenario.** An airline's fare and seat map services cannot work without trying Azure Managed Redis first. When cache latency rises to 800 ms, every request waits for the cache timeout before using the database. That is slower than having no cache. How do you set timeouts and fallbacks so a sick cache fails fast?
+
+> **The idea:** A cache should save time, so a slow one must be given up quickly. Short timeouts and a fallback stop it slowing every request.
 
 #### Architectural answer
 
@@ -1748,6 +1810,8 @@ Shape only — check the current docs.
 
 > **Scenario.** Bots test a marketplace's product API with 50,000 random IDs a minute. Every lookup misses the cache and reaches Cosmos DB, and RU (database work units) use grows six times with no new customers. Do you cache "not found" answers, add a Bloom filter or limit rates at the edge? What does each cost?
 
+> **The idea:** **Cache penetration** means requests for things that don't exist pass straight to the database. Stop them early, and count what each defence costs.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1812,6 +1876,8 @@ Use all four as layers. If you can afford only one, choose the Bloom filter. It 
 
 > **Scenario.** A pharmacy ordering platform rejects unknown product IDs with a Bloom filter (a compact "might exist" check) rebuilt each night. Products added during the day show "not found" until morning, and support thinks the catalogue sync is broken. What is the design mistake? How do you keep the filter correct as products change?
 
+> **The idea:** A **Bloom filter** can say "definitely not here", but only about the items it was given. If the data changes and the filter doesn't, it rejects real items.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1872,6 +1938,8 @@ RENAME    {cat}:bf:next {cat}:bf:products      # atomic swap, same hash slot
 ### Q525. Negative cache markers become an eviction attack
 
 > **Scenario.** A classified ads site caches empty search results to stop repeated misses. Attackers now send millions of different nonsense searches. Memory fills with "no results" entries, real listings are removed, and the hit rate drops from 90% to 35%. How do you keep caching empty results without giving attackers a way to flush the cache?
+
+> **The idea:** If callers choose the key names, they choose how much memory you use. Caching "not found" answers needs limits, so rubbish can't push out real data.
 
 #### Architectural answer
 
@@ -1948,9 +2016,13 @@ async Task<SearchResult> SearchAsync(string raw, CancellationToken ct)
 
 ## Write strategies, invalidation and in-process L1 caches (Q526–Q534)
 
+The database and the cache are two separate copies. These cases are about the order of writes and how old values get removed.
+
 ### Q526. Cache-aside race that oversells stock
 
 > **Scenario.** An online shop's stock service uses cache-aside (read cache, else database). It updates Azure SQL, then deletes the Redis key. Under load, about one product in 20,000 shows old stock for the full 30-minute TTL, and too many items are sold. Explain the read and write race that causes it, and how you close it.
+
+> **The idea:** With **cache-aside**, a slow reader can write an old value back after you deleted it. The order of reads and writes decides what stays cached.
 
 #### Architectural answer
 
@@ -2040,6 +2112,8 @@ The script compares hex strings. This avoids Lua's floating-point numbers, which
 
 > **Scenario.** A telecom's price plan service writes to both Redis and Azure SQL in app code. When the SQL write times out after the Redis write worked, customers see a plan that was never saved. A check finds 300 mismatches a week. Why is this a dual write (two separate saves), and how do you redesign it?
 
+> **The idea:** A **dual write** saves to two systems with no shared transaction. One can succeed while the other fails, so only the main record should decide the truth.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2105,6 +2179,8 @@ await cache.SetIfNewerAsync(tariff);  // failure leaves the outbox row pending
 ### Q528. Write-behind inventory and the real-money line
 
 > **Scenario.** A mobile game's architects want write-behind for player items: save changes in Azure Managed Redis first, then copy to Azure SQL every 30 seconds. Some items cost real money. Which data may be written later? How much can be lost on failover, and where do you draw the line?
+
+> **The idea:** **Write-behind** saves to the cache first and the database later. Until that copy happens, the cache holds the only record, so ask what losing it costs.
 
 #### Architectural answer
 
@@ -2175,6 +2251,8 @@ If premium currency can buy everything, almost nothing is cosmetic. Review the g
 
 > **Scenario.** A hotel booking platform updates its availability cache from the Cosmos DB change feed, writing each event's value into Redis. In a burst, workers process events for one room out of order, and the cache becomes older than the database. How do you make event-driven cache updates safe in any order?
 
+> **The idea:** Events can be processed in a different order from the changes. Give each value a version, so an older update can't replace a newer one.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2239,6 +2317,8 @@ async Task HandleChangesAsync(ChangeFeedProcessorContext ctx,
 ### Q530. Bulk repricing floods invalidation and the database
 
 > **Scenario.** A wholesaler changes prices for 2 million products in one batch, and its event-driven clearing sends 2 million delete events. The hit rate drops to zero, the database is overloaded for 40 minutes and the clearing queue falls further behind. How do you redesign cache clearing for bulk changes?
+
+> **The idea:** Clearing a few keys is cheap, but clearing millions turns into a flood of work and misses. Bulk changes need their own way to switch to new data.
 
 #### Architectural answer
 
@@ -2309,6 +2389,8 @@ return await hybrid.GetOrCreateAsync($"price:v{gen}:{sku}",
 
 > **Scenario.** A regulated energy company must show a new price within 60 seconds of a change. But its cache clearing from Azure SQL change capture (CDC) is 6 to 12 minutes late during night loads. Do you shorten TTLs, clear at write time or change how prices are read? How do you prove this to the regulator?
 
+> **The idea:** A promise about freshness can't rest on a feed with no time guarantee. Find every delay between the change and what the customer sees.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2373,6 +2455,8 @@ public async Task<Tariff> GetTariffAsync(string region, CancellationToken ct)
 ### Q532. Missed pub/sub invalidation strands 150 L1 caches
 
 > **Scenario.** A software feature flag service keeps an in-memory (L1) cache on 150 pods and clears it using Redis publish/subscribe. After a short network problem, a few pods serve a switched-off flag for hours, and one customer sees a removed feature. Why did the message never arrive? How do you make clearing reliable?
+
+> **The idea:** Redis **pub/sub** sends a message once and doesn't keep it. A subscriber that is disconnected misses it, so you need a second way to catch up.
 
 #### Architectural answer
 
@@ -2445,6 +2529,8 @@ while (await timer.WaitForNextTickAsync(ct))
 
 > **Scenario.** A shop price API's in-memory cache gives the same object to every request. A discount handler changes the cached price list to apply a member discount. Non-members on that pod then see member prices for minutes. What is the root cause, and how do you make cached objects safe to share?
 
+> **The idea:** An in-memory cache hands every caller the same object, not a copy. If one request changes it, everyone sees the change.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2516,6 +2602,8 @@ var quote = list.Items.Select(i => i with { Price = i.Price * member.Rate }).ToI
 ### Q534. Thirty-minute timetable caching hides cancellations
 
 > **Scenario.** A rail company's API sends Cache-Control headers that let its mobile app keep timetables for 30 minutes. During a signal failure, travellers see cancelled trains as running and crowd the wrong platforms. How do you combine device caching, "has it changed" requests and push updates so the app is fast and correct?
+
+> **The idea:** A cache header tells the phone it may skip the server for that long. Data that can change suddenly needs a short life or a way to check.
 
 #### Architectural answer
 
@@ -2594,9 +2682,13 @@ app.MapGet("/live/departures/{station}", async (string station, HttpContext ctx,
 
 ## Distributed locks, sessions and geo-replicated state (Q535–Q543)
 
+A lock or a session in Redis is real state, not a throwaway copy. These cases show what can go wrong with it, inside one region and across regions.
+
 ### Q535. Plain DEL release triples a payroll run
 
 > **Scenario.** A payroll software company releases its Redis lock with a simple DEL. A run goes past its 60-second TTL and deletes the lock now held by a second worker. A third starts, and a test region pays salaries three times. What is wrong with the release, and what else must the job do to be safe?
+
+> **The idea:** A lock with an expiry time can pass to another worker while you're still busy. Release only a lock you still own, and make the job safe to repeat.
 
 #### Architectural answer
 
@@ -2686,6 +2778,8 @@ The Redis lock only protects **efficiency**: it saves repeated work. **Correctne
 
 > **Scenario.** A taxi platform uses a single Redis key as a lock to stop two drivers getting one trip. After a failover, a few trips get two drivers, because the lock had not reached the copy. Would Redlock fix it, or do you move the guarantee to another system? Why?
 
+> **The idea:** Redis copies data to the replica a moment later, so a failover can lose a new lock. If being wrong is costly, the main record system must enforce the rule.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2764,6 +2858,8 @@ To prove it, compare the double-assigned trip IDs with the failover time in Reso
 
 > **Scenario.** A warehouse robot company's 8,000 workers check one Redis lock key every 10 ms while waiting for a slot. This makes 800,000 operations a second on one shard and pushes p99 for every other key to 50 ms. How do you redesign so waiting is cheap?
 
+> **The idea:** Asking again and again is work, even when the answer is always "no". Make waiters wait to be told, or wait longer between tries.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2831,6 +2927,8 @@ To prove it, record two client counters: lock attempts and lock wins. Thousands 
 ### Q538. Two tabs lose basket items in Redis session
 
 > **Scenario.** A clothing shop moves ASP.NET Core session data from server memory with sticky sessions to Azure Managed Redis. Now shoppers with two tabs open lose basket items at random, with no errors logged. What does the session provider not do that the old setup hid? Where should the basket live?
+
+> **The idea:** ASP.NET Core session isn't locked, so the last request to save wins. Data that two tabs can change needs a store that handles changes to single items.
 
 #### Architectural answer
 
@@ -2921,6 +3019,8 @@ To prove it:
 
 > **Scenario.** A travel agency's session objects have grown to 1.5 MB as developers added search results and suggestions. Every request reads and rewrites the whole session. Cache network capacity fills at 2,000 users at once, and p95 doubles. How do you make sessions smaller and decide what belongs in them?
 
+> **The idea:** Session data is read and written as one block. Every extra item makes every request heavier, so keep only small, necessary values there.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2999,6 +3099,8 @@ To prove it:
 ### Q540. Citizen emails in key names and plain sessions
 
 > **Scenario.** A government licence website uses people's email addresses in Redis key names and stores session data as plain text. A privacy review finds addresses in exported logs and support tickets, and a deletion request cannot be completed with confidence. How do you redesign key names, encryption, TTLs and access?
+
+> **The idea:** Key names travel into logs, errors and backups, even when values are protected. Keep personal data out of names, and limit how long values live.
 
 #### Architectural answer
 
@@ -3087,6 +3189,8 @@ To prove it:
 
 > **Scenario.** A betting company runs Azure Managed Redis active geo-replication (both regions take writes). It stores each customer's remaining bet limit as text, subtracts in code and writes back. During a big match, both regions accept bets and customers pass their limits. Why did conflict resolution not save them, and what does?
 
+> **The idea:** With two regions taking writes, merge rules decide what survives. "Read, change, write back" can lose an update, and a shared limit needs one owner.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3161,6 +3265,8 @@ WHERE  CustomerId = @customerId
 
 > **Scenario.** A software sign-in service copies sessions across three regions with active geo-replication. A bad release writes broken session data in one region. Within seconds every region returns errors, so failover makes it worse. What did the team wrongly expect from replication, and how do you limit the damage?
 
+> **The idea:** Replication copies bad writes as quickly as good ones. It protects you from losing a region, not from a faulty release.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3233,6 +3339,8 @@ SessionData? TryRead(byte[]? bytes)
 
 > **Scenario.** A UK retail bank's two-region recovery plan includes a geo-replicated cache. Finance questions the cost, because the cache could be rebuilt from Azure SQL in about 20 minutes. Which cached data is worth copying, which can be rebuilt after failover, and how does the recovery time target (RTO) decide it?
 
+> **The idea:** Sort cached data by whether you can rebuild it. Copies of the database can be reloaded; data that lives only in the cache may need replication.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3288,9 +3396,13 @@ How to prove it:
 
 ## Edge caching with Front Door and CDN (Q544–Q550)
 
+An **edge cache** stores replies close to users, around the world. These cases show how to cache safely and how long to keep things.
+
 ### Q544. Web cache deception through an extension rule
 
 > **Scenario.** A clothing marketplace adds a Front Door rule that caches any reply whose path ends in .css or .js. A researcher shows that a link to /account/orders/x.css returns the victim's order page, which the edge then serves to anyone. What is this attack? How do you fix both the rule and the origin?
+
+> **The idea:** The edge and your server can read the same URL differently. If the edge thinks a private page is a public file, it will share it.
 
 #### Architectural answer
 
@@ -3384,6 +3496,8 @@ app.MapGet("/account/orders/{orderId:guid}", GetOrder).RequireAuthorization();
 
 > **Scenario.** A news site's origin builds page links from a request header that Front Door does not include in its cache key. An attacker sends one special request. The cached homepage then points 2 million readers to a harmful script website for an hour. How do you find such unkeyed inputs and close them?
 
+> **The idea:** A **cache key** decides which requests share a saved reply. Anything that changes the reply must be in the key, or the server must ignore it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3454,6 +3568,8 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
 ### Q546. Empty category lists cached for a day
 
 > **Scenario.** An online furniture shop adds a Front Door rule that sets cache time to 24 hours on its category API. During a 3-minute database problem, the origin returned HTTP 200 with empty product lists. The edge then showed empty categories for a day. How do you stop these soft failures being cached?
+
+> **The idea:** A failure that returns "success" looks like a real answer to a cache. Return a proper error, and let only good replies be stored.
 
 #### Architectural answer
 
@@ -3531,6 +3647,8 @@ app.MapGet("/api/categories/{id}", async (int id, ICatalog catalog, HttpContext 
 
 > **Scenario.** A software dashboard serves its single-page app through Front Door. After each release, about 10% of users see a blank screen with file load errors for hours, and purging only sometimes fixes it. What caching rules between index.html and hashed files were broken? How do you release without needing purges?
 
+> **The idea:** The file that points to other files must be checked every time. Files with a hash in their names never change, so keep them available for a long time.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3599,6 +3717,8 @@ To prove it: in the access log, find `.js` paths whose reply is HTML, or whose `
 
 > **Scenario.** A connected car maker sends a 4 GB software update to 2 million vehicles in one time window. Every edge location is empty, and hundreds pull the file from Blob Storage at once in parts, so data transfer costs jump. How do you protect the origin, stagger the rollout and version the URLs?
 
+> **The idea:** An empty edge asks your storage for every piece in many places at once. Separate the bytes you can't avoid from the extra origin traffic you can.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3654,6 +3774,8 @@ How to prove it:
 ### Q549. UK-only personal data behind a global edge
 
 > **Scenario.** A health insurer's claims website wants member documents and API replies cached at the edge for speed. Its data protection officer says personal data must not be stored outside the UK. What may Front Door cache, what must skip the edge, and how do you prove this to an auditor?
+
+> **The idea:** A global edge may store copies in other countries. Decide per type of response what may be cached, and keep personal data away from it.
 
 #### Architectural answer
 
@@ -3716,6 +3838,8 @@ AzureDiagnostics
 ### Q550. Two-second live scores at 200,000 RPS
 
 > **Scenario.** A sports data API at 200,000 RPS of live scores must show changes within 2 seconds. Do you cache for 1 second at Front Door, cache in Azure Managed Redis behind the API, or both? How do very short TTLs behave across many edge locations, and what does each option cost?
+
+> **The idea:** A **freshness budget** is the oldest the data may be when the user sees it. Every cache layer and polling gap spends part of it.
 
 #### Architectural answer
 
@@ -3793,6 +3917,20 @@ app.MapGet("/scores/{matchId}", async (string matchId, HybridCache cache, HttpCo
 
 
 > **Module 11 is complete.** The answers continue in [Module 12 answers · Azure SQL and SQL Server at Scale](#sa-m12).
+
+## Summary
+
+- A cache is usually a copy. Know which data exists only there, and protect it differently.
+- Memory, CPU and network are separate limits, so find which one is full before you scale.
+- Plan for misses: rebuild once, spread expiry times and protect the database from an empty cache.
+- Writes to a cache and a database aren't one transaction. Design for failures and wrong order.
+- Replication and persistence aren't backups, and a Redis lock alone can't guarantee money is safe.
+- At the edge, cache only what is safe for everyone who could receive it.
+
+## Next steps
+
+- [Module 12 answers](#sa-m12)
+- [Module 10 answers](#sa-m10)
 
 ## Sources
 

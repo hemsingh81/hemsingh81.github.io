@@ -5,6 +5,18 @@ date: 2026-12-11
 summary: Full architecture answers to the Module 17 scenarios. They are about running data pipelines that stay correct at large size. Topics: Azure Data Factory integration runtimes, Mapping Data Flows and tumbling windows, the move to Fabric Data Factory and its capacity model, OneLake shortcuts and mirroring, Delta Lake concurrency, file layout, liquid clustering, deletion vectors and VACUUM, Spark on Databricks and Fabric, change data capture and streaming, and governance, erasure and quality gates. Each answer gives the root cause, the production fix, the trade-offs and a follow-up from a strict senior interviewer.
 ---
 
+This page answers 50 interview cases about data pipelines and lakehouses. It covers Azure Data Factory, Fabric, Delta Lake and Databricks, where hidden limits and defaults often cause the trouble.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Find the real bottleneck in copy, data flow and capacity problems
+- Plan moves from Data Factory to Fabric and check what is missing
+- Keep Delta tables healthy with clustering, compaction and clean-up
+- Run Spark and streaming jobs that handle skew, state and changes safely
+- Protect, delete and check the quality of data in every layer
+
 ## In short
 
 This page has the full answers to Module 17 of the [Solution Architect Interview Encyclopedia](#sa-index-4). The questions ask you to run data pipelines that stay correct at large size:
@@ -41,9 +53,13 @@ We checked product behaviour, defaults, limits, versions and retirement dates in
 
 ## Azure Data Factory: integration runtimes, Mapping Data Flows, tumbling windows and concurrency (Q801–Q810)
 
+**Azure Data Factory** moves and transforms data on a schedule. These cases show where its machines, clusters, regions and time windows cause surprises.
+
 ### Q801. Saturated four-core self-hosted IR
 
 > **Scenario.** A building society copies 40 on-premises SQL Server databases nightly through one self-hosted integration runtime (copy agent) on a four-core VM. After adding a branch ledger source, copies queue for hours at 100% CPU and the 06:00 regulator extract is late. What is full? How do you add machines and remove the single point of failure?
+
+> **The idea:** A **self-hosted integration runtime** does the copy work on your own machine. When it's full, add nodes and check the job limits.
 
 #### Architectural answer
 
@@ -140,6 +156,8 @@ If a source keeps growing, move less data before you buy more nodes. Use increme
 
 > **Scenario.** A delivery company changes its on-premises copy output from CSV to Parquet in ADLS Gen2. Every copy through its self-hosted integration runtime now fails, while the same pipeline works on the Azure IR for cloud sources. Which hidden software need on the machine did this expose, and how do you build machines so it never returns?
 
+> **The idea:** Your own runtime machine writes the output files, so it needs the right software. Some file formats need Java.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -228,6 +246,8 @@ $dmg = "C:\Program Files\Microsoft Integration Runtime\5.0\Shared\dmgcmd.exe"
 
 > **Scenario.** A UK health scheduling software company promises to keep appointment data in the UK. Monitoring shows that a copy between two UK South stores ran on a runtime in another region. How does the auto-resolve Azure IR choose where to run? How do you fix, enforce and prove data location for every pipeline?
 
+> **The idea:** An auto-resolve runtime picks a region for you. If data must stay in a country, choose the region yourself and check the runs.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -309,6 +329,8 @@ ADFActivityRun
 
 > **Scenario.** An insurer's nightly pipeline runs 60 small Mapping Data Flows one after another in a ForEach, each under 100 MB. It takes three hours, mostly waiting for Spark clusters to start. Do you set a time-to-live on the runtime, merge the flows, or move to Copy activities or notebooks, and why?
 
+> **The idea:** Each data flow can start its own Spark cluster. For many small flows, start-up time costs far more than the work.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -388,6 +410,8 @@ You pay for TTL. Each chain of flows run one after another ends with one idle pe
 
 > **Scenario.** A telecom's Mapping Data Flow joins 800 million call records to a price table and ran well for a year. The price table grows from 50 MB to 3 GB, and every run fails with out of memory errors. Which join setting became dangerous, and how do you re-split the flow for the new data?
 
+> **The idea:** A **broadcast join** copies one side to every machine. It's fast for a small table and fails when that table grows.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -464,6 +488,8 @@ JoinTariff filter(call_ts >= valid_from
 ### Q806. Retiring Memory Optimized data flows per flow
 
 > **Scenario.** A media company runs 120 Mapping Data Flows on Memory Optimized compute, which retires on 2027-04-01. You can use General Purpose, upgrade to Fabric Dataflow Gen2 with MDF transforms, or move the logic to Spark notebooks. Which do you choose per flow, and how do you prove equal speed and cost before switching?
+
+> **The idea:** When a compute type retires, decide flow by flow where each one goes. Prove equal results, speed and cost first.
 
 #### Architectural answer
 
@@ -543,6 +569,8 @@ FROM parity.new_output;
 ### Q807. Late settlement files missed by tumbling windows
 
 > **Scenario.** A payments company loads settlement files with a 15-minute tumbling window trigger (back-to-back time slots). About 1% of files arrive after their window ran, so the morning check finds gaps, yet every run shows Succeeded. Why does the design miss them? How do you handle late files with delays, file-triggered loads or controlled reruns?
+
+> **The idea:** A **tumbling window** starts because of time, not because data has arrived. Late files need their own route.
 
 #### Architectural answer
 
@@ -633,6 +661,8 @@ Use only a delay when you know files are never later than a small limit.
 
 > **Scenario.** A European energy trader's daily tumbling window pipeline should cover each local trading day. Twice a year, gold tables miss or double-count an hour of trades, and a later window starts before its input is complete. What is the root cause, and how do you line up windows, dependencies and the business calendar?
 
+> **The idea:** Tumbling windows use UTC and a fixed length. A local business day changes length when clocks change.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -703,6 +733,8 @@ WHERE h.trading_day = @d;
 ### Q809. Two-year tumbling window backfill storm
 
 > **Scenario.** After fixing a source bug, a shop reloads two years of hourly tumbling windows. Data Factory starts many at once, the on-premises till database runs out of worker threads and shop tills time out. How do the trigger's start date, maximum concurrency and self-dependency interact? How do you reload safely?
+
+> **The idea:** A start date in the past creates every missed window at once. Limit how many run, and keep reloads apart from live loads.
 
 #### Architectural answer
 
@@ -776,6 +808,8 @@ Suppose 2 day-windows run at once, and each takes about 20 minutes (illustrative
 
 > **Scenario.** A software platform starts one pipeline per customer at 01:00 for 2,500 customers. Runs sit in Queued for hours while the Azure IR looks idle, and some activities fail with concurrency errors. Where are the hidden queues and limits, and how do you redesign to finish by 05:00?
 
+> **The idea:** Runs can wait in the scheduling layer before they reach any compute. Find which limit holds the queue.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -845,9 +879,13 @@ flowchart TD
 
 ## Fabric Data Factory, OneLake and capacity (Q811–Q820)
 
+**Microsoft Fabric** puts data tools on shared capacity with one storage layer, OneLake. These cases cover moving there, sharing capacity and linking data.
+
 ### Q811. Bank ADF estate to Fabric in waves
 
 > **Scenario.** A bank runs 400 ADF pipelines, 30 SSIS packages on the Azure-SSIS IR, a managed virtual network with private endpoints and many global parameters. New work must now go in Fabric Data Factory. What moves cleanly, what has no Fabric equal yet, and what side-by-side and migration order do you advise?
+
+> **The idea:** A move between platforms is many small decisions. Check for missing features first, then move in waves.
 
 #### Architectural answer
 
@@ -935,6 +973,8 @@ flowchart LR
 
 > **Scenario.** A government agency's Data Factory reaches every source only through managed private endpoints. After a trial move to Fabric Data Factory, the security architect blocks launch, because traffic cannot be shown to stay private. What are the separation gaps today, and what do virtual network and on-premises data gateways change?
 
+> **The idea:** A private connection for one kind of item doesn't cover the others. Prove the network path for every source.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1018,6 +1058,8 @@ Record each of these as an accepted risk, or keep that work in ADF.
 ### Q813. Gateway clusters replacing containerised SHIRs
 
 > **Scenario.** A manufacturer runs its self-hosted integration runtimes as autoscaled Windows containers for 300 nightly copies. Moving to Fabric, it learns the on-premises data gateway runs only on Windows machines, not containers, in clusters of limited size. How do you size, group and patch the gateways, and what flexibility do you lose?
+
+> **The idea:** A **data gateway** runs on Windows machines in clusters. You must size, group and patch them yourself.
 
 #### Architectural answer
 
@@ -1116,6 +1158,8 @@ Update-DataGatewayClusterMember -GatewayClusterId $clusterId -CheckStatus
 
 > **Scenario.** A travel group's 200 DAGs (job graphs) run on ADF Workflow Orchestration Manager, closed to new instances. They use Airflow 2, which reached end of life in April 2026. The Fabric Apache Airflow job offers only Airflow 2.10.5 and no private network. Do you move there, run Airflow 3 yourself, or move to Fabric pipelines or Lakeflow Jobs?
 
+> **The idea:** A managed service stuck on an old version is a risk too. Compare each new home by version, network and rework.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1207,6 +1251,8 @@ bookings_to_lake()
 
 > **Scenario.** A home furnishing shop's 02:00 Spark and Warehouse loads on an F64 capacity finish on time. But from 09:00, Power BI users get capacity limit errors, though the live CU chart looks quiet. How do smoothing and carryforward cause this delayed failure? Which fix do you choose: separate capacities, new times, bigger size or overage?
 
+> **The idea:** **Smoothing** spreads a job's cost over later hours. Heavy night work can throttle daytime users.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1288,6 +1334,8 @@ At 09:00, Power BI adds interactive load on top of the steady 75%. Usage goes ab
 
 > **Scenario.** A software analytics firm's one-off Spark bursts keep slowing the F128 capacity that also serves customer reports. Options are a bigger size, a separate capacity for data engineering, or pay-per-use billing for Spark, still in preview. How do bursting, smoothing and cost predictability differ? What would you try first?
 
+> **The idea:** Work on a shared capacity draws from one meter. One team's burst can slow another team's reports.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1348,6 +1396,8 @@ If ad hoc demand is steady all day, reserved capacity costs less than pay-as-you
 ### Q817. Mirrored table history vacuumed after an outage
 
 > **Scenario.** A parcel company builds silver tables step by step by reading older versions (time travel) of Fabric-mirrored Azure SQL tables. After a three-day pipeline outage, the job fails because needed versions are gone, and a full reload takes a day. What removed them, and how should step-by-step reads from mirrored data be designed?
+
+> **The idea:** Mirroring cleans up old file versions on its own schedule. Don't build a pipeline that needs versions longer than that.
 
 #### Architectural answer
 
@@ -1426,6 +1476,8 @@ chg.write.mode("append").saveAsTable("bronze.parcels_changes")
 ### Q818. ADLS shortcut identity exposes HR files
 
 > **Scenario.** A bank adds an ADLS Gen2 shortcut (link) to a Fabric lakehouse, through a connection using a service principal with wide read rights. Analysts with no access lists on that storage can now read restricted HR files. Why does the shortcut skip storage permissions? How do you redesign connections and OneLake security roles?
+
+> **The idea:** A shortcut with a stored login reads storage as that login. Access must then be limited inside Fabric.
 
 #### Architectural answer
 
@@ -1508,6 +1560,8 @@ flowchart LR
 
 > **Scenario.** A streaming media company links 400 TB of Amazon S3 click data into OneLake with shortcuts. The data team then merges files into 2 GB each, as Spark guidance said, and AWS outgoing costs rise six times. This happens because notebooks reread the same data. Why did merging make it worse, and when should you copy instead?
 
+> **The idea:** A local cache only holds files up to a size limit. Bigger files can be fetched from the other cloud again and again.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1584,6 +1638,8 @@ The sixfold cost is simply the number of repeat reads. For example, notebooks ma
 
 > **Scenario.** A sportswear brand's gold (final) tables are written by Azure Databricks and shown in Fabric through shortcuts for Direct Lake reports. Report charts are slow, while the same tables rewritten by Fabric Spark are fast. What differs in file layout, and where should gold tables be built to serve Power BI?
 
+> **The idea:** **Direct Lake** loads lake files into Power BI's memory. File and row group layout then affects report speed.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1645,9 +1701,13 @@ Stay on the shortcut if the tables are small, a few million rows, where the conv
 
 ## Delta Lake internals: concurrency, small files, clustering, deletion vectors and VACUUM (Q821–Q829)
 
+**Delta Lake** adds a transaction log on top of data files. These cases show how writes, file layout and clean-up affect speed and safety.
+
 ### Q821. Six streaming MERGEs colliding on one trips table
 
 > **Scenario.** A taxi platform runs six streaming MERGE jobs at once into one Delta trips table partitioned by date. At peak, 30% of micro-batches fail with concurrent modification conflicts, and retries pile up. Why does optimistic concurrency reject them? Do you fix it with partition filters, row-level concurrency or a single writer?
+
+> **The idea:** Delta lets writers work without locks, then checks for clashes when saving. Keep writers apart, or use one writer.
 
 #### Architectural answer
 
@@ -1734,6 +1794,8 @@ def upsert(latest, batch_id):
 ### Q822. Device-by-hour partitions to liquid clustering
 
 > **Scenario.** A vehicle data company partitions an 800 GB Delta table by device and hour. It now has 40 million files, queries spend minutes planning and listing, and the nightly OPTIMIZE never finishes. What was wrong with the partition choice? How do you move to liquid clustering without stopping data loading?
+
+> **The idea:** Too many partitions create millions of tiny files. **Liquid clustering** organises data without fixed folders.
 
 #### Architectural answer
 
@@ -1822,6 +1884,8 @@ flowchart LR
 
 > **Scenario.** A card company runs OPTIMIZE ZORDER BY on four columns of a 60 TB transaction table every night. Each run takes nine hours and rewrites most of the table, and skipping files by any one column barely improved. Why does Z-ordering behave this way, and what proof would justify moving to liquid clustering?
 
+> **The idea:** Sorting by many columns helps each one less. Rewriting the same data every night costs a lot for little gain.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1885,6 +1949,8 @@ ORDER BY version DESC LIMIT 14;
 ### Q824. Predictive optimization coverage gaps
 
 > **Scenario.** After moving to Unity Catalog, an online shop team turns off its nightly OPTIMIZE and VACUUM jobs, because predictive optimization is on by default. Three months later, storage has doubled and queries on half the tables are slower. Which tables did predictive optimization skip, why, and how do you check its coverage?
+
+> **The idea:** Automatic maintenance covers only some tables. Check which ones qualify before you switch off your own jobs.
 
 #### Architectural answer
 
@@ -1970,6 +2036,8 @@ ORDER BY t.table_type DESC, po.last_vacuum NULLS FIRST;
 
 > **Scenario.** A game company moves 200 Delta tables to liquid clustering. One group wants CLUSTER BY AUTO everywhere. The other picks keys by hand from today's dashboards, including a unique event ID. Which tables get which method, which keys are traps, and how do you prove that file skipping improved?
 
+> **The idea:** Good clustering keys match how queries filter. Automatic choice needs query history, and hand picks can go stale.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2050,6 +2118,8 @@ GROUP BY ALL ORDER BY dashboard, wk;
 
 > **Scenario.** A container shipping company turns on liquid clustering on a shipment table. Next morning, a partner's Flink job on an old Delta Standalone connector and an Iceberg reader using UniForm both fail, though no data changed. What did clustering switch on underneath? How do you plan table feature upgrades for shared tables?
 
+> **The idea:** A new table feature can change who is able to read or write the table. Check every client before turning it on.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2125,6 +2195,8 @@ DESCRIBE DETAIL ship.rehearsal.shipment;  -- read the protocol you would ship
 
 > **Scenario.** After turning on deletion vectors (delete marks), a billing company's hourly MERGE drops from 25 minutes to 4. But over a month, dashboards become three times slower and storage keeps growing. What is building up in the table, and how do you schedule purge and compaction without losing the faster writes?
 
+> **The idea:** A **deletion vector** marks old rows instead of rewriting files. The marks and dead data pile up until you clean them.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2199,6 +2271,8 @@ adds = spark.read.json(f"{table_path}/_delta_log/*.json").where("add IS NOT NULL
 
 > **Scenario.** To cut storage cost, an engineer at an airline loyalty scheme turns off the keeping-time safety check. Then they vacuum a points table with zero keeping time. A long streaming reader and a four-hour report fail with missing files, and nobody can restore yesterday's version after a bad MERGE. Explain what broke and the keeping rule you set.
 
+> **The idea:** `VACUUM` deletes files the current version no longer uses. With no keeping time, readers and recovery lose them.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2266,6 +2340,8 @@ CREATE OR REPLACE TABLE loyalty_bkp.silver.points_daily
 ### Q829. RESTORE under streaming readers doubles gold
 
 > **Scenario.** A bad MERGE damages 3% of a pension company's contribution table, so an engineer restores yesterday's version. Later streaming readers fail on a change that is not only adding rows. Restarted with the error hidden, they double the gold totals. What went wrong, and how should you repair a table that streams read?
+
+> **The idea:** Restoring a table is a new write in its history. Streaming readers may see the restored rows as new data.
 
 #### Architectural answer
 
@@ -2351,9 +2427,13 @@ CDF adds some write and storage cost. That is small compared with sending correc
 
 ## Azure Databricks and Spark at scale (Q830–Q836)
 
+**Spark** splits work across many machines. These cases show what happens with uneven data, new engines and network limits.
+
 ### Q830. One straggler task AQE never splits
 
 > **Scenario.** A grocery chain's daily join of four billion sales lines to promotions runs three hours. 1,999 tasks finish in minutes while one runs two and a half hours. Adaptive skew join handling is on but never starts. Why might AQE not see this uneven data? Do you salt, separate the busy key or broadcast?
+
+> **The idea:** One very common key sends most rows to one task. Automatic skew handling only works for some kinds of join.
 
 #### Architectural answer
 
@@ -2436,6 +2516,8 @@ joined = s.join(p, ["promo_id", "salt"], "left").drop("salt")
 ### Q831. SCD Type 2 join fan-out inflating shuffle
 
 > **Scenario.** A software company's nightly Spark job sees shuffle writes (data moved between machines) grow from 40 GB to 3 TB in a week. Costs rise eight times. The team plans bigger clusters. The only recent change was to how a customer table keeps history. Why is shuffle a symptom, not the cause, and how do you find the fault?
+
+> **The idea:** More data moving between machines can mean the query is creating rows. A history table joined without a current-row check does that.
 
 #### Architectural answer
 
@@ -2522,6 +2604,8 @@ WHERE f.invoice_date = :d;
 
 > **Scenario.** A bank moves 300 Databricks jobs to serverless compute, where Photon is always on, expecting faster and cheaper runs. SQL-heavy jobs improve. Jobs using Python UDFs (your own functions) and stateful streaming are no faster and cost more. Why, and how do you choose serverless or classic per workload?
 
+> **The idea:** A faster engine only speeds up work it supports. Your own Python functions may run outside it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2594,6 +2678,8 @@ resources:
 
 > **Scenario.** A life sciences manufacturer adopts a Databricks serverless workspace. Its serverless jobs cannot reach an on-premises SQL Server behind a firewall, and the network team refuses wide Azure address ranges. How does serverless compute reach outside networks? How do you design outbound control and private connections that auditors accept?
 
+> **The idea:** Serverless compute runs outside your network. Reaching private systems needs a designed path, not wide address ranges.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2664,6 +2750,8 @@ Azure Databricks also charges network costs when serverless connects to your res
 ### Q834. Lakeflow pipelines versus jobs and dbt by layer
 
 > **Scenario.** An insurer runs 80 Delta Live Tables pipelines, 300 notebook jobs and a dbt project, and wants one method. Do you use Lakeflow Spark Declarative Pipelines with AUTO CDC and expectations, keep jobs plus dbt, or split by layer? What changes for portability now the engine is part of open-source Spark?
+
+> **The idea:** Each tool suits a different job. Choose layer by layer, and weigh how easily you could move later.
 
 #### Architectural answer
 
@@ -2745,6 +2833,8 @@ Choose all pipelines for a small team with mostly streaming CDC. Choose jobs plu
 
 > **Scenario.** A telecom moves 150 notebooks from Spark 3.5 to Fabric Runtime 2.0 and Databricks Runtime 18. Jobs now fail with cast and overflow errors where they once returned empty values, and two jobs silently change totals. What changed in Spark 4's defaults, and how do you upgrade without surprises?
 
+> **The idea:** Strict SQL rules turn silent empty values into errors. Test for both new failures and changed totals.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2822,6 +2912,8 @@ SELECT 'only_new', * FROM (
 
 > **Scenario.** A hotel group moves its Databricks tables to Unity Catalog managed tables. Then Fabric reports reading them through ADLS shortcuts to storage paths fail or show old data. Why does access by path no longer work? How do you share the tables instead: mirrored catalog, OpenSharing or Iceberg REST?
 
+> **The idea:** A **managed table** lives where the catalog decides. Share it through the catalog, not through a storage path.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2893,9 +2985,13 @@ The mirrored catalog means two permission systems to keep the same. If row filte
 
 ## CDC, Debezium and streaming (Q837–Q844)
 
+**CDC**, or change data capture, streams database changes. These cases show how changes get lost, repeated or applied in the wrong order.
+
 ### Q837. Debezium offset purged by CDC cleanup
 
 > **Scenario.** An electronics shop stops its Debezium SQL Server connector over a long weekend. On restart, it says its saved position (offset) is invalid. An engineer resets to the latest position, and finance later finds three days of orders missing. What expired on SQL Server, and how do you watch for it?
+
+> **The idea:** Database change data is kept for only a few days. A reader that stops longer loses changes, and resetting hides the gap.
 
 #### Architectural answer
 
@@ -2974,6 +3070,8 @@ EXEC sys.sp_cdc_start_job @job_type = N'cleanup';
 ### Q838. New column missing from SQL Server CDC
 
 > **Scenario.** A housing association adds a column that allows empty values to a tenancy table, captured by Debezium from SQL Server CDC (change data capture). The app fills it, but it never appears in change events or the lakehouse, with no errors. What does CDC need when a table changes, and how do you roll out changes safely?
+
+> **The idea:** A capture setup records the columns that existed when it was made. A new column needs its own rollout step.
 
 #### Architectural answer
 
@@ -3066,6 +3164,8 @@ sequenceDiagram
 
 > **Scenario.** A ticket marketplace saves Debezium change events as files and MERGEs them into silver tables every five minutes. A few seat records keep old prices, always when several updates to one row arrive close together. Why does MERGE apply them in the wrong order, and which ordering key and pattern fix it?
 
+> **The idea:** Time stamps can be equal, so they can't order changes. Use the database's own change position.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3147,6 +3247,8 @@ WHEN NOT MATCHED
 ### Q840. Purging national insurance numbers from CDC
 
 > **Scenario.** A lender streams its customer table through Debezium into Event Hubs and a bronze (raw) lakehouse. A privacy review finds national insurance numbers and full addresses in every change event, kept in topics, files and stream checkpoints. Where do you hide or drop sensitive columns, and how do you delete what is already there?
+
+> **The idea:** Capture copies every column to many places by default. Drop or mask sensitive fields at the start.
 
 #### Architectural answer
 
@@ -3230,6 +3332,8 @@ Choose differently if analysts really need the real values. Then use a restricte
 
 > **Scenario.** A distributor needs 70 on-premises SQL Server tables in a Fabric lakehouse within 15 minutes, 12 with SCD Type 2 history (keep old versions). Options are Fabric mirroring, a Copy job in CDC mode, Debezium Server to Event Hubs, or Eventstream with DeltaFlow, still in preview. Which do you choose on running, history, order and gateway needs?
 
+> **The idea:** Keeping a fresh copy and keeping history are separate needs. One tool may not do both well.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3295,6 +3399,8 @@ flowchart LR
 ### Q842. New checkpoint silently skips idempotent Delta writes
 
 > **Scenario.** A fraud team redeploys a Structured Streaming job with a new checkpoint location to fix a bug, keeping its repeat-safe foreachBatch Delta writes. The job runs green, but no new rows reach the table for six hours. Why did Delta silently skip the writes, and what is the safe way when a checkpoint must change?
+
+> **The idea:** Delta skips writes it thinks it has already seen. A new checkpoint restarts the batch numbers, so change the writer's ID.
 
 #### Architectural answer
 
@@ -3380,6 +3486,8 @@ def write_batch(df, batch_id):
 
 > **Scenario.** A smart meter platform removes duplicate readings in Structured Streaming with no watermark (late-data limit). After six weeks, saved state is hundreds of gigabytes and micro-batches take minutes. A ten-minute watermark fixes that but drops rural readings arriving hours late. How do you balance state size against late data?
 
+> **The idea:** To remove duplicates, a stream must remember keys. The **watermark** decides how long, and how late data may be.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3455,6 +3563,8 @@ Choose the long watermark when speed matters more than the cost of joins. Choose
 
 > **Scenario.** A marketplace's Auto Loader stream fails each time a seller feed adds a column, and on-call restarts it at 03:00. Another feed changed a column's type, and its values went into the rescued data column for three weeks unseen. How do you choose how each feed handles new columns, and how do you alert on rescued data?
 
+> **The idea:** A stream can stop for a new column or set odd values aside. Choose per feed, and alert on what's set aside.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3529,9 +3639,13 @@ GROUP BY ALL ORDER BY d;
 
 ## Governance, security and medallion design (Q845–Q850)
 
+These cases are about who can see data, how it is deleted and how its quality is checked.
+
 ### Q845. ABAC GA masks data behind owner-rights views
 
 > **Scenario.** Unity Catalog ABAC (access by attributes) became GA. A bank's finance dashboards, built on views owned by a powerful service account, start showing hidden account numbers and fewer rows to analysts. The views did not change. What changed in how rules apply, and how do you redesign access to be intended and auditable?
+
+> **The idea:** Access rules now apply as the person running the query. Views no longer lend their owner's wider access.
 
 #### Architectural answer
 
@@ -3611,6 +3725,8 @@ ON COLUMN acct;
 
 > **Scenario.** An EU clothing shop handles deletion requests by running DELETE on its Delta customer tables and marking them done. An auditor recovers deleted customers through time travel and by reading Parquet files directly from storage. Why are the rows still there? What deletion process can you prove, including clones and shared copies?
 
+> **The idea:** A `DELETE` writes a new version and leaves old files behind. Deletion isn't done until those files and copies are gone.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3686,6 +3802,8 @@ WHERE customer_id IN (SELECT customer_id FROM gov.erasure_register
 ### Q847. SQL endpoint bypassing OneLake security
 
 > **Scenario.** An insurer uses OneLake security roles so each broker sees only its own policies. Spark notebooks follow the rules. A Power BI report on the lakehouse's SQL analytics endpoint shows every broker's rows to everyone. Which identity does that path use, and how do you close the gap without breaking the report?
+
+> **The idea:** The same data can be read through paths with different identities. Each path must enforce the rules.
 
 #### Architectural answer
 
@@ -3771,6 +3889,8 @@ Choose A when brokers also use notebooks or SQL. Choose C when there are hundred
 
 > **Scenario.** A national rail company keeps its glossary, data products and lineage (data history) in Microsoft Purview Unified Catalog, beside Databricks Unity Catalog. Purview Unified Catalog ends support on 2027-11-12. Do you move to the Fabric OneLake catalog, rely on Unity Catalog or run both? What happens to sensitivity labels and DLP?
 
+> **The idea:** Data governance tools and data security tools are different things. Check exactly what's retiring before you move.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3841,6 +3961,8 @@ The Microsoft Learn overview of Fabric governance lists no business glossary, cr
 ### Q849. Quality gates between drop and fail
 
 > **Scenario.** A delivery platform's silver data pipeline drops rows that break its rules (expectations). After an app release, 18% of orders are silently dropped for a week, and revenue falls with no alert. A similar pipeline that stops on a bad row halts every night. How do you design quality checks, quarantine and alerts between these?
+
+> **The idea:** Dropping bad rows silently hides problems, and failing stops everything. Set bad rows aside and alert on how many.
 
 #### Architectural answer
 
@@ -3942,6 +4064,8 @@ flowchart LR
 
 > **Scenario.** A new education group with 12 data engineers must build a lakehouse for 40 sources and Power BI. Choose Fabric or Databricks, one lakehouse with schemas or a workspace per layer, and materialized lake views or notebooks for silver and gold. What do you advise, and where do quality checks and ownership sit?
 
+> **The idea:** With a small team, fewer moving parts matter most. Choose by who will run it and make every table's owner clear.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -4010,6 +4134,19 @@ Power BI would then read gold through a mirrored Azure Databricks catalog or a S
 
 
 > **Module 17 is complete.** The answers continue in [Module 18 answers · Identity Protocols](#sa-m18).
+
+## Summary
+
+- Find where the work actually waits or runs before adding compute.
+- Shared capacity spreads and delays costs, so watch who uses it.
+- Delta maintenance and table features affect every reader, writer and recovery plan.
+- Streams and change feeds need saved positions, clear ordering and handling for late or new data.
+- Check access and deletion on every path and every copy.
+
+## Next steps
+
+- [Module 18 answers](#sa-m18)
+- [Module 16 answers](#sa-m16)
 
 ## Sources
 

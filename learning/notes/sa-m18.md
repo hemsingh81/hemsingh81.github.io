@@ -5,6 +5,18 @@ date: 2026-12-11
 summary: Full architectural answers to the Module 18 scenarios about making identity work at production scale. They cover OAuth 2.0 and OpenID Connect flows for each kind of client, token checks, signing key changes, caching, lifetimes and cancelling tokens, access rules with claims, policies, RBAC, ABAC and ReBAC, Microsoft Entra Conditional Access, token protection, consent and break-glass, SAML federation, External ID, B2B and SCIM, and managed identities and workload identity federation. Each answer gives the root cause, the production fix, the trade-offs and a bar-raiser follow-up.
 ---
 
+This page answers 50 interview cases about identity: how users and services sign in and what they may do. Small mistakes in tokens, trust or recovery can lock everyone out or let the wrong person in.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose sign-in flows that keep codes and tokens safe
+- Check tokens properly, and manage keys, lifetimes and revocation
+- Design permission checks that scale with your rules
+- Protect sign-in with Conditional Access without locking yourself out
+- Connect partners, customers and workloads without long-lived secrets
+
 ## In short
 
 This page has the full answers to Module 18 of the [Solution Architect Interview Encyclopedia](#sa-index-4). The questions ask you to treat identity (sign-in and access) as a critical system. The topics are:
@@ -42,9 +54,13 @@ We checked product behaviour, defaults, limits, versions and dates in December 2
 
 ## OAuth 2.0 grant flows, OpenID Connect and browser sessions (Q851–Q859)
 
+An **OAuth flow** is the set of steps an app follows to get a token. These cases show where those steps break or leak.
+
 ### Q851. PKCE verifier lost to Android process death
 
 > **Scenario.** A UK retail bank's Android app moved to authorisation code with PKCE through the system browser. Since then, 6% of sign-ins fail with invalid_grant, mostly users who switch to a password manager mid-way on low-memory phones. What is the root cause, and how do you make sign-in survive the app being closed?
+
+> **The idea:** **PKCE** links the sign-in request to the code exchange with a one-time secret. If the app loses it while closed, the exchange fails.
 
 #### Architectural answer
 
@@ -139,6 +155,8 @@ fun onRedirect(state: String, code: String) {
 
 > **Scenario.** A security tester takes an authorisation code from a home loan company's proxy logs, puts it into their own browser session. They enter a broker's account. The broker website is a confidential client with a client secret, so the team skipped PKCE. Why was the secret not enough, and what does RFC 9700 expect?
 
+> **The idea:** A client secret proves which app is calling, not whose code it holds. PKCE ties a code to the session that asked for it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -231,6 +249,8 @@ Use `nonce` alone only when the authorisation server cannot do PKCE. In all othe
 
 > **Scenario.** A travel marketplace's partner web app still uses the implicit grant. A review finds access tokens in browser history and an analytics supplier's logs. RFC 9700 says SHOULD NOT, and RFC 10017 ranks the other options. Do you use code with PKCE in the browser, a backend that hands out tokens, or a full BFF?
 
+> **The idea:** A token in the address can leak through history and scripts. Keep tokens out of the address, and ideally out of the browser.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -308,6 +328,8 @@ The BFF adds some delay and hosting cost. That is small next to a leak of partne
 ### Q854. New confidential client per call throttles token requests
 
 > **Scenario.** A delivery company's 2,000 AKS pods use client credentials tokens, and every outgoing call builds a new client and gets a new token. At the 08:00 peak, token requests are limited and dispatch APIs fail. What is the root cause, and how do you design getting and caching tokens across all services?
+
+> **The idea:** A token cache lives inside the client object. Build a new object each time and you ask for a new token each time.
 
 #### Architectural answer
 
@@ -398,6 +420,8 @@ var r = await cca.AcquireTokenForClient(new[] { "api://dispatch/.default" })
 ### Q855. On-behalf-of interaction required surfacing as a 500
 
 > **Scenario.** A health insurer's claims web app calls a middle API, which uses on-behalf-of (acting for the user) to call a payments API. A new Conditional Access rule requires MFA only for payments. The call fails with interaction_required, and users see a plain 500 error. Explain the error and how the claims challenge reaches the browser.
+
+> **The idea:** A middle API can't show the user a prompt. It must pass the request for stronger sign-in back to the app that can.
 
 #### Architectural answer
 
@@ -500,6 +524,8 @@ catch (MsalUiRequiredException ex) when (!string.IsNullOrEmpty(ex.Claims))
 
 > **Scenario.** A telecom's order flow passes the user's token through five microservices, each doing its own on-behalf-of exchange for the next step. Token exchange now adds 400 ms at p95, and in an incident review nobody can say which step acted for the user. When do you stop chaining OBO, and what replaces it?
 
+> **The idea:** Each extra token exchange adds delay and hides who did what. Keep the user's identity only where a step really needs it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -581,6 +607,8 @@ Keep OBO wherever the next service must make its own decision about the user. Th
 ### Q857. Device code polling storm at a console launch
 
 > **Scenario.** A game company's console app signs players in with the device code flow. At a big launch, 300,000 consoles ask for a token every second, ignore slow_down replies, and the identity service refuses real sign-ins for 40 minutes. What is wrong with the client, and how do you design for launch day?
+
+> **The idea:** With the **device code flow**, the server tells the client how often to ask. A client must obey, or many clients become an attack.
 
 #### Architectural answer
 
@@ -671,6 +699,8 @@ while (DateTimeOffset.UtcNow < deadline)
 ### Q858. Form post correlation failures on Safari
 
 > **Scenario.** A university moves its OpenID Connect sign-in to the form_post response mode on a new domain. Then 15% of sign-ins fail with "correlation failed", almost all on Safari and the browser inside the student mobile app. Which cookie behaviour explains it? How do you fix it without weakening CSRF protection?
+
+> **The idea:** Browsers restrict cookies sent with requests from another site. A posted sign-in reply can arrive without the cookie that checks it.
 
 #### Architectural answer
 
@@ -768,6 +798,8 @@ app.UseForwardedHeaders(); // before authentication
 
 > **Scenario.** An online grocer's BFF keeps refresh tokens on the server, with refresh token rotation (a new one each use) at its customer sign-in provider. About 3% of sessions are logged out at random, mostly customers with many tabs open. What race is the BFF losing, and how do you refresh one at a time without slowing every request?
 
+> **The idea:** With token rotation, each refresh token works once. Two requests refreshing together look like theft and end the session.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -861,9 +893,13 @@ You may use Microsoft Entra, not another provider. Note that Entra issues a new 
 
 ## Tokens: JWT validation, signing keys, lifetimes and revocation (Q860–Q868)
 
+An API trusts a **token** only after checking it. These cases cover those checks, the signing keys and how long a token stays useful.
+
 ### Q860. Signing keys loaded once at start-up
 
 > **Scenario.** An airline's 30 own .NET 6 APIs load Entra signing keys once at start-up. After a key change, about 40% of pods reject every token until restarted. Moving to Microsoft.Identity.Web 4.x is blocked by the old runtime. Why did only some pods fail, and how do you make key refresh safe?
+
+> **The idea:** Signing keys change, so an API must refresh its list of public keys. Loading them once works only until the next change.
 
 #### Architectural answer
 
@@ -937,6 +973,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 ### Q861. Zero-downtime signing key rollover with cached JWKS
 
 > **Scenario.** A payments software company runs its own token service and changes its single RSA signing key in one step. Every live session breaks, and partners that cache the JWKS (public key list) for 24 hours reject new tokens for a day. Design a key change no client notices, and say how long each stage lasts.
+
+> **The idea:** Publish a new key before you use it, and keep the old one until its tokens expire. Never swap in one step.
 
 #### Architectural answer
 
@@ -1029,6 +1067,8 @@ Make Phase 1 shorter only when every verifier fetches again on an unknown `kid`.
 
 > **Scenario.** A shared HR software service checks Entra tokens against the "common" metadata and accepts any issuer that starts with the Microsoft sign-in address. A researcher signs in from their own free tenant and reads a customer's payroll data. Which check was missing, and how do you link each tenant ID to one customer only?
 
+> **The idea:** A valid signature only shows who issued a token. You must also check that the issuer is a tenant you allow.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1114,6 +1154,8 @@ o.Events.OnTokenValidated = async ctx =>
 
 > **Scenario.** A platform team at a ticket company sets the access token version to 2 on a shared API registration, to help one new client. Within minutes, 60 older clients get 401 errors, though none changed code. What changed inside every token the API receives, and how should this change be rolled out?
 
+> **The idea:** The API, not the caller, decides the access token format. Changing the version changes the claims that every client's token carries.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1196,6 +1238,8 @@ static string? CallerApp(ClaimsPrincipal u) =>
 ### Q864. Scope-only OBO cache key mixes recruiters
 
 > **Scenario.** A hiring platform's middle API caches on-behalf-of tokens in Azure Managed Redis, keyed by the target permission scope. Under load, a recruiter briefly sees another recruiter's candidate list right after sign-in. What was wrong with the cache key, and how do you design token caching for many users?
+
+> **The idea:** A cached token belongs to one user. The cache key must say whose it is, not only what it's for.
 
 #### Architectural answer
 
@@ -1283,6 +1327,8 @@ builder.Services.Configure<MsalDistributedTokenCacheAdapterOptions>(o =>
 
 > **Scenario.** A stock broker disables a rogue trader's account at 09:00, but trades keep coming from that session until 09:50. The trading APIs are custom and do not support CAE (live token cancelling). What can and cannot be cancelled here? How do you shorten the gap without calling the identity provider on every request?
 
+> **The idea:** A token already issued usually stays valid until it expires. Disabling an account doesn't reach it unless the API checks.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1360,6 +1406,8 @@ Sender-constrained tokens (tied to the caller's key: DPoP or mTLS, see [Q868](#s
 ### Q866. CAE IP mismatch under split-tunnel egress
 
 > **Scenario.** After continuous access evaluation is turned on, staff in 40 building society branches are thrown out of Outlook and Teams every few minutes. Branches use split-tunnel internet access, and named locations are based on IP. Why does CAE see two different IP addresses, and how do you fix it and keep location rules?
+
+> **The idea:** With live checks, both sign-in and each service see your address. If traffic takes two routes, the addresses differ.
 
 #### Architectural answer
 
@@ -1450,6 +1498,8 @@ flowchart LR
 
 > **Scenario.** A care home group's shift app runs on shared tablets. After a tablet was stolen, security demands 10-minute access tokens, and carers lose half-entered staff schedules mid-shift. Compare token lifetime, sign-in frequency, continuous access evaluation and device-bound sessions. What do you set up, and what risk remains?
 
+> **The idea:** A shorter token life also affects what depends on the token. Compare the controls for stolen devices before choosing one.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1525,6 +1575,8 @@ The real goals are "the device stops working for the wrong person" and "nothing 
 ### Q868. mTLS-bound tokens or DPoP for merchants
 
 > **Scenario.** A payments API serving 2,000 merchants wants stolen bearer tokens (anyone holding them can use them) to be useless. Some merchants sit behind proxies that inspect TLS; others use browser and mobile apps. Compare certificate-bound tokens over mutual TLS with DPoP (RFC 9449). Which do you require for whom, and what must the API check on every call?
+
+> **The idea:** A **bearer token** works for anyone holding it. Binding it to a key makes a stolen copy useless.
 
 #### Architectural answer
 
@@ -1608,9 +1660,13 @@ Require(JwkThumbprint(jwk) == token.Cnf.Jkt);
 
 ## Authorisation models: claims, policies, RBAC, ABAC and ReBAC (Q869–Q877)
 
+**Authorisation** decides what a signed-in user may do. These cases compare roles, attributes and relationships, and where to check them.
+
 ### Q869. Groups overage for senior adjusters
 
 > **Scenario.** An insurer's claims website decides access by reading the groups claim in the token. Senior staff, who are in the most groups, suddenly get 403 errors, and their tokens carry no group IDs. What happened? Do you call Microsoft Graph, limit the claim to groups assigned to the app, or use app roles?
+
+> **The idea:** A token can only carry so many groups. Above the limit the list is left out, so the app sees none.
 
 #### Architectural answer
 
@@ -1701,6 +1757,8 @@ Choose Graph only when access really depends on hundreds of changing groups. The
 
 > **Scenario.** A business software service checks Entra group IDs from its own tenant in code. It worked in the trial, but every new customer's users get 403 errors on day one, and engineers fix IDs per customer by hand. What is the design mistake, and how do app roles and mapping per tenant fix it?
 
+> **The idea:** A group ID belongs to one tenant. Use **app roles** in code, and let each customer map their own groups to them.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1780,6 +1838,8 @@ flowchart LR
 
 > **Scenario.** A clothing shop on Microsoft Entra External ID links social and local accounts by the email claim. An attacker registers a customer's email at a social provider that does not check email. They then enter the customer's account with saved cards. Which claim should identify a user, and how do you link accounts safely?
 
+> **The idea:** An email claim doesn't prove who owns the mailbox. Identify users by the issuer and its user ID.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1857,6 +1917,8 @@ sequenceDiagram
 ### Q872. Approval limits that role attributes cannot express
 
 > **Scenario.** A buying software company has `[Authorize(Roles = "...")]` on 900 endpoints. A new rule lets approvers approve only up to their limit, never their own requests, and only for their cost centre. Nobody can express it. How do you move to policy-based and resource-based checks, and where do the checks live?
+
+> **The idea:** A role says what kind of user you are. Rules about a particular item must be checked after loading that item.
 
 #### Architectural answer
 
@@ -1949,6 +2011,8 @@ public sealed class ApproveHandler(IApproverProfiles profiles)
 
 > **Scenario.** A retail bank has 4,200 roles for 9,000 staff, one per mix of branch, product and approval limit. A new joiner waits five days for access, and audit cannot say why anyone has a role. Do you move to ABAC, cut down RBAC or combine them? How do you move step by step?
 
+> **The idea:** Making a role for every combination of facts multiplies roles. Keep facts as attributes and let rules combine them.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2021,6 +2085,8 @@ With the combined model, the risk moves to **data quality**. Pay for HR data cle
 ### Q874. Retagging blobs to escalate ABAC read access
 
 > **Scenario.** A data platform uses Azure ABAC conditions on blob index tags, so each customer's analysts read only their files. A security test shows anyone who can write index tags can retag another customer's blobs and read them. Where is the path to more rights, and how do you separate setting tags from getting access by them?
+
+> **The idea:** If a label grants access, the right to change the label is the right to access. Control both.
 
 #### Architectural answer
 
@@ -2109,6 +2175,8 @@ Shape only - check the current docs
 ### Q875. Zanzibar ReBAC versus ACLs for 30 million documents
 
 > **Scenario.** A legal team software checks document access with a repeating SQL query over folders, shares, groups and cases. At 30 million documents, access checks take 800 ms at p95 and list pages time out. Do you use a relationship-based (ReBAC) engine like Google's Zanzibar, copy into access lists or simplify into ABAC?
+
+> **The idea:** Deciding "can this user see this item?" and "list everything they can see" are different problems. Design for both.
 
 #### Architectural answer
 
@@ -2219,6 +2287,8 @@ Choose ABAC only if shares are rare and ethical walls apply to whole matters.
 
 > **Scenario.** A media company moves to a ReBAC service (access by relationships) with a permission cache in each region. A freelancer removed from a project could still open a script added minutes later. Which consistency guarantee was missing, and how do consistency tokens fix it without losing the cache?
 
+> **The idea:** A permission check must not use an older view than the content. A **consistency token** says how fresh the check must be.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2307,6 +2377,8 @@ resp = client.CheckPermission(CheckPermissionRequest(
 
 > **Scenario.** A delivery platform moved every access decision to one central decision point. When it was slow for 12 minutes, 70 services refused requests (failed closed) and depots stopped scanning parcels. How do you redesign rule sharing, local checking, and allow or refuse on failure for each decision type?
 
+> **The idea:** One place can write the rules while many places check them. Choose for each decision whether failure means allow or refuse.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2391,9 +2463,13 @@ flowchart LR
 
 ## Microsoft Entra ID controls: Conditional Access, token protection, consent and break-glass (Q878–Q884)
 
+These cases are about the rules around sign-in in Microsoft Entra ID. They include emergency access for when a rule goes wrong.
+
 ### Q878. Device code phishing and meeting-room exceptions
 
 > **Scenario.** Staff at a law firm get Teams messages with device codes and a "verify your mailbox" link, and three mailboxes are taken over despite MFA. Why did MFA not help? How do you restrict the device code flow with Conditional Access without breaking 400 meeting room devices that need it?
+
+> **The idea:** In the device code flow, whoever started the request gets the tokens. MFA by the victim doesn't stop that.
 
 #### Architectural answer
 
@@ -2472,6 +2548,8 @@ SigninLogs
 ### Q879. Conditional Access lockout and break-glass design
 
 > **Scenario.** On Friday night, a new Conditional Access policy requires a compliant device for all users and apps. It locks out all 30 administrators of a freight company. The emergency (break-glass) accounts were included too, and their FIDO2 security keys are in a closed office's safe. How do you recover, and how should emergency access be designed?
+
+> **The idea:** A policy that covers everyone also covers administrators and emergency accounts. Keep a tested way in outside it.
 
 #### Architectural answer
 
@@ -2553,6 +2631,8 @@ Content-Type: application/json
 
 > **Scenario.** An energy company finds that 200 staff agreed to let a "PDF signer" app read their mail, even while offline. Resetting passwords did not stop the attacker reading mail for three more weeks. Why not? How do you redesign user consent, admin approval of consent and app control?
 
+> **The idea:** Consent gives an app its own access. Changing a user's password may not remove that access or the app's tokens.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2633,6 +2713,8 @@ $users | ForEach-Object { Revoke-MgUserSignInSession -UserId $_ }
 
 > **Scenario.** A shared analytics service adds one Microsoft Graph application permission to its background app. The new feature fails with insufficient privileges in 300 customer tenants, and support learns every customer admin must consent again. How should you design and release permission changes for an app used by many tenants?
 
+> **The idea:** Adding a permission to an app doesn't grant it in other tenants. Each admin must approve, so plan the release.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2705,6 +2787,8 @@ sequenceDiagram
 ### Q882. Rolling out token protection after cookie replay
 
 > **Scenario.** A phishing kit that sits in the middle steals session cookies at a consulting firm. Security then turns on token protection in Conditional Access for every app. Next morning, users on unsupported apps and devices are blocked. How do you roll it out safely, and what else closes the cookie replay gap?
+
+> **The idea:** **Token protection** ties only some tokens to a device, for some apps. Test with reports first and keep other defences.
 
 #### Architectural answer
 
@@ -2783,6 +2867,8 @@ Phishing-resistant MFA is the main fix. Token protection is a second layer for w
 
 > **Scenario.** An attack test team at an airline signs in with a service account excluded from MFA "for an old integration". It comes from an IP outside every named location and reaches the Azure portal. The tenant has 180 one-off Conditional Access policies. How do you find the gaps and rebuild without locking anyone out?
 
+> **The idea:** Conditional Access allows anything no policy covers. Gaps come from exceptions and from targets nobody included.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2857,6 +2943,8 @@ The service account is a user identity doing an app's job. Learn recommends movi
 ### Q884. Just-in-time admin roles for night-time incidents
 
 > **Scenario.** A government body has 40 permanent Global Administrators. The operations team resists Privileged Identity Management, because night incidents need instant access. How do you design just-in-time roles, approvals and emergency access so a 03:00 incident is no slower, and what remaining risk do you accept?
+
+> **The idea:** Standing admin rights are always open to theft. Just-in-time roles can be quick if the holder activates them alone.
 
 #### Architectural answer
 
@@ -2936,9 +3024,13 @@ flowchart LR
 
 ## Federation and external identities: SAML 2.0, External ID, B2B and SCIM (Q885–Q894)
 
+**Federation** means one system trusts another to sign users in. These cases cover partners, customers and copying user accounts.
+
 ### Q885. Expired SAML signing certificate across 30 apps
 
 > **Scenario.** On Monday, a manufacturer's staff cannot sign in to 30 online apps linked to Entra ID with SAML. The signing certificate expired, and each supplier imports certificates by hand. How do you restore access today? How do you change certificates for SAML apps that cannot read federation metadata?
+
+> **The idea:** A signing certificate has an end date. Someone must own the warning and the change at each supplier.
 
 #### Architectural answer
 
@@ -3012,6 +3104,8 @@ ForEach-Object { $n = $_.DisplayName
 ### Q886. SAML signature wrapping and the unsigned assertion
 
 > **Scenario.** A security tester at an education platform's SAML service moves the signed assertion deeper in the reply, adds an unsigned one naming an admin. They are then signed in as that admin. What did the signature check get wrong, and how do you harden SAML handling?
+
+> **The idea:** A signature covers one element, not the whole message. Check that the data you read is the data that was signed.
 
 #### Architectural answer
 
@@ -3097,6 +3191,8 @@ if (refUri != "#" + assertion.GetAttribute("ID")) throw new SecurityException("w
 
 > **Scenario.** A hotel group moves 60 SAML apps from AD FS to Entra ID. On day one, users of a booking report tool get empty new accounts, because the NameID (user identifier) sent no longer matches the stored value. What changed, and how do you plan claims and identifiers for such a move?
 
+> **The idea:** Apps store users by the identifier first received. If the new system sends a different value, the user looks new.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3160,6 +3256,8 @@ Changes in capital letters (`JSmith` or `jsmith`) and changes to the UPN ending 
 ### Q888. Sorting 140 AD FS relying parties
 
 > **Scenario.** A regional government must leave AD FS with 140 apps that trust it, using SAML, WS-Federation and years of custom claim rules. Which apps move as they are to Entra ID SAML? Which do you rebuild on OpenID Connect? Which go behind Application Proxy or stay, and why?
+
+> **The idea:** The protocol is often the easy part of a move. Old claim rules are code, and some can't be rebuilt directly.
 
 #### Architectural answer
 
@@ -3240,6 +3338,8 @@ flowchart TD
 
 > **Scenario.** A shop has 12 million customers on Azure AD B2C with 40 custom policy steps. B2C stopped being sold to new customers in May 2025 and is supported until at least May 2030. When and how do you move to Microsoft Entra External ID, and move passwords without a mass reset?
 
+> **The idea:** A support date far away doesn't make a long migration short. Plan what can't move automatically, especially passwords.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3303,6 +3403,8 @@ Three hidden limits shape the plan:
 ### Q890. Credential stuffing during an on-sale
 
 > **Scenario.** During a stadium tour ticket sale, a ticket site's sign-in on Microsoft Entra External ID gets 2 million password-stuffing attempts (stolen passwords) an hour. Real fans time out. How do you protect sign-in this week without blocking fans? Do passkeys help now or only next year?
+
+> **The idea:** Attackers can use up your sign-in request limits. Block them before the identity service so real users still get through.
 
 #### Architectural answer
 
@@ -3395,6 +3497,8 @@ So the defence must sit in front of Entra.
 
 > **Scenario.** A car maker invites 3,000 supplier engineers as B2B guests, and its Conditional Access requires MFA and a compliant device. Guests are asked for MFA twice, and managed supplier laptops are blocked as not compliant. Which cross-tenant settings fix this, and exactly what trust do you give each supplier?
 
+> **The idea:** A tenant applies its own rules to guests. It accepts the home tenant's MFA or device checks only if you trust them.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3478,6 +3582,8 @@ Support the trust with written promises in the contract and a yearly review.
 
 > **Scenario.** An audit at a media company finds 6,000 B2B guest accounts. 40% are unused for a year, some are from partners whose contracts ended, and a few can access finance SharePoint sites. Continuous access evaluation does not cover guests. How do you design guest start and end, owners, reviews and expiry?
 
+> **The idea:** An invitation doesn't end by itself. Each guest needs an owner, a reason and an end date.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3548,6 +3654,8 @@ Guest review (illustrative settings)
 ### Q893. Scoping filter change disables 8,000 students
 
 > **Scenario.** A university changes the filter for which users its Entra SCIM sends to a learning service. The next run sets 8,000 students inactive in exam week. Which safety checks were missing in Entra and in the service's SCIM endpoint, and how do you recover accounts and course data?
+
+> **The idea:** Changing who is in scope can disable accounts in bulk. Preview the effect and limit how many can change at once.
 
 #### Architectural answer
 
@@ -3628,6 +3736,8 @@ return NoContent();
 ### Q894. SCIM group PATCH for a 50,000-member group
 
 > **Scenario.** A project tool's new SCIM endpoint rewrites the whole member list on every group membership change. A customer's 50,000-member group makes the first sync take four days, and Entra puts the job in quarantine. How do you redesign PATCH handling, paging and throttling (limiting requests)?
+
+> **The idea:** SCIM sends group changes a few at a time. Apply each change, not a rewrite of the whole list.
 
 #### Architectural answer
 
@@ -3724,9 +3834,13 @@ WHERE tenant_id = @tenant AND group_id = @group
 
 ## Workload identities: managed identities and workload identity federation (Q895–Q900)
 
+A **workload identity** lets software sign in without a person. These cases show how to do that without stored secrets.
+
 ### Q895. Environment subject breaks GitHub federated credentials
 
 > **Scenario.** A finance company moves GitHub Actions deployments to environments with required reviewers. Every production deployment now fails with "no matching federated identity record", while development still works. What changed in the token's subject claim, and how do you design trust per repository, branch and environment?
+
+> **The idea:** A cloud trusts a pipeline by matching the token's subject text. Using an environment changes that text.
 
 #### Architectural answer
 
@@ -3824,6 +3938,8 @@ jobs:
 
 > **Scenario.** A software company's trust setting accepts the GitHub pull_request subject, so preview builds can deploy. A contributor's pull request workflow used it to push straight to production. Why did it match? How do you limit subjects, environments and approvals, given that wildcard matching here has unclear documentation?
 
+> **The idea:** A trust rule matches only what the subject says. A pull request subject doesn't say which request or who wrote it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3913,6 +4029,8 @@ az identity federated-credential create \
 ### Q897. DR cluster has a new OIDC issuer
 
 > **Scenario.** A shop rebuilds its AKS cluster in a paired region in a recovery test. Every pod using workload identity fails to get tokens, though namespaces, service accounts and managed identities are unchanged. What did the trust settings really trust, and how do you add workload identity to the recovery guide?
+
+> **The idea:** Each cluster has its own token issuer. A rebuilt cluster needs its own trust entry before pods can sign in.
 
 #### Architectural answer
 
@@ -4008,6 +4126,8 @@ resource fic 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentity
 
 > **Scenario.** A bank redeploys a VM scale set from its template, and the system-assigned managed identity returns with a new ID. Overnight jobs fail against Storage and Azure SQL, whose permissions point to the old ID. When do you choose user-assigned identities, and how do you manage their life?
 
+> **The idea:** A **system-assigned identity** dies with its resource. A user-assigned one lasts, so permissions survive redeployment.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -4092,6 +4212,8 @@ WHERE type = 'E';
 
 > **Scenario.** A backup software supplier's app reads 500 customers' storage with a secret held in the supplier's tenant, and secret changes caused two outages this year. A managed identity can now act as a federated credential (GA since May 2025). How do you remove the secret, and what changes for customers?
 
+> **The idea:** A shared secret used for every customer makes each change risky. A managed identity can prove who the app is without one.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -4168,6 +4290,8 @@ var blobs = new BlobServiceClient(customerAccountUri,
 
 > **Scenario.** A data team's unattended build agents sign in to the Azure CLI each morning with an engineer's device code, so pipelines run as that engineer. When the engineer left, nightly loads failed for a week. Do you use managed identities, workload identity federation or a service principal with a certificate, and why?
 
+> **The idea:** Automation must not run as a person. Give it its own identity, so it survives leavers and has only what it needs.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -4243,6 +4367,19 @@ Three risks were hidden under the outage:
 
 
 > **Module 18 is complete.** The answers continue in [Module 19 answers · Zero Trust and DevSecOps](#sa-m19).
+
+## Summary
+
+- Use flows that bind codes and tokens to the right session, and keep tokens out of places that log them.
+- Check issuer, audience and keys properly, and plan for key changes and revocation delay.
+- Roles answer who you are, while many rules also need facts about the item.
+- Always keep a tested emergency way in, outside the policies that could lock you out.
+- Give workloads their own identities with trust rules that are as narrow as possible.
+
+## Next steps
+
+- [Module 19 answers](#sa-m19)
+- [Module 17 answers](#sa-m17)
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-11
 summary: Full answers to the Module 15 questions on Snowflake on Azure, Azure Synapse and Microsoft Fabric. They cover warehouses, concurrency and cost control, micro-partitions, clustering, Time Travel and cloning, Snowpipe, streams, tasks and Dynamic Tables, Private Link, Entra identity and data sharing, Iceberg, Horizon Catalog and OneLake, and the move from Synapse to Fabric. Each answer has the root cause, the production fix, the trade-offs and a harder follow-up question.
 ---
 
+This page answers 50 interview cases about cloud data warehouses, mainly Snowflake and Azure Synapse. A warehouse makes big queries possible, but cost and delay can grow quickly if you use it the wrong way.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose a warehouse size, cluster count and suspend time for each kind of work
+- Control storage, clustering, old copies and clones
+- Design loading and change pipelines that don't lose or repeat data
+- Secure network paths, identity and shared data
+- Plan moves to open table formats and Microsoft Fabric
+
 ## In short
 
 This page has the full answers to Module 15 of the [Solution Architect Interview Encyclopedia](#sa-index-3). The questions ask you to run an analytics platform where you control compute, storage and cost separately. They cover these topics:
@@ -34,9 +46,13 @@ We checked product behaviour, editions, limits, versions and support dates again
 
 ## Virtual warehouses, concurrency and cost governance (Q701–Q709)
 
+A **virtual warehouse** is a group of compute that runs your queries. These cases show how its size, cluster count and suspend settings affect speed and cost.
+
 ### Q701. Remote spilling at month-end reconciliation
 
 > **Scenario.** A UK retail bank's month end matching job runs 3 hours on a Medium warehouse (compute group). The query profile shows heavy overflow to remote storage. The team asks to raise the multi-cluster maximum from 2 to 4. Why will more clusters not help? How do you choose a bigger size, a rewritten join or pre-summing?
+
+> **The idea:** More clusters run more queries at once, but don't give one query more memory. A single heavy query needs a bigger size or less work.
 
 #### Architectural answer
 
@@ -121,6 +137,8 @@ ORDER BY remote_spill DESC NULLS LAST;
 
 > **Scenario.** A media streaming company moves its nightly data job from Large to 4X-Large, expecting eight times the speed. Run time falls only from 40 to 31 minutes, and credits per run nearly triple. What in the query profile explains this? How do you size warehouses per job, not per team?
 
+> **The idea:** Each size step doubles the cost, but speeds up only work that can be split across more servers. Check what the query is waiting on.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -192,6 +210,8 @@ ORDER BY l.exec_s DESC;
 
 > **Scenario.** An insurer cuts its report warehouse's auto-suspend (auto switch-off) to 60 seconds to save idle credits. Dashboard p95 rises from 2 s to 14 s, but the bill hardly changes, because 300 analysts query every few minutes. Explain how suspend, restart billing and cache work together, and set a rule finance will accept.
 
+> **The idea:** Resuming a warehouse has a minimum charge and can start with a cold cache. A very short suspend time may save little and slow users.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -262,6 +282,8 @@ Choose a short timer for task and ELT (load, then transform) warehouses. The doc
 
 > **Scenario.** A software company's dashboards for customers queue for 40 s at 09:00. The warehouse has 1–6 clusters with the Economy scaling rule, and credit use looks nicely low. What is the rule doing in the morning rush? How do you balance queuing against cost when customers hold you to an SLA?
 
+> **The idea:** The scaling rule decides how quickly extra clusters start. Saving credits this way means some queries wait in a queue.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -330,6 +352,8 @@ Two newer options are worth a check, but neither is the main fix:
 ### Q705. Splitting ELT from BI warehouses
 
 > **Scenario.** A delivery company runs its 07:00 data load and 200 report users on one multi-cluster warehouse. During the load, dashboards slow from 3 s to 45 s, though the warehouse reaches its maximum of 8 clusters. Why does adding clusters not keep the work apart? How do you split warehouses and set timeouts?
+
+> **The idea:** Extra clusters are identical and serve whatever is waiting. To protect dashboards from data loads, give them separate warehouses.
 
 #### Architectural answer
 
@@ -413,6 +437,8 @@ ALTER USER svc_elt SET DEFAULT_WAREHOUSE = 'ELT_WH';
 
 > **Scenario.** A game company's leaderboard API queries Snowflake directly through a connection pool. At a tournament start, 5,000 short queries arrive at once. The warehouse hits its cluster limit, and queued queries time out the API. Is Snowflake right for serving this traffic? What would you put between game and warehouse?
 
+> **The idea:** A warehouse is built for heavy analysis, not thousands of tiny requests at once. Put a serving layer or cache in front of it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -493,6 +519,8 @@ Raise the cluster maximum only for internal dashboards that can accept a few sec
 ### Q707. Serverless costs that resource monitors miss
 
 > **Scenario.** A telecom's Snowflake bill triples in one month. Every warehouse has a resource monitor set to suspend at 100% of quota, and none fired. The growth is in automatic clustering, Snowpipe and search optimisation. Why could the monitors not see it? How do you control cost for serverless features?
+
+> **The idea:** A **resource monitor** watches warehouses only. Serverless features are billed separately and need their own checks.
 
 #### Architectural answer
 
@@ -575,6 +603,8 @@ Faster budgets cost more. Keep them for the two or three data areas where loadin
 ### Q708. Sixty-hour cartesian join past a notify-only monitor
 
 > **Scenario.** Over a long weekend, a statistics office analyst accidentally starts a cartesian join on an X-Large warehouse. It runs 60 hours and uses a quarter's budget, because its resource monitor only sends messages. Which safety rules do you set, from query timeouts to instant suspend, and who owns each one?
+
+> **The idea:** A monitor that only sends messages doesn't stop anything. You need a time limit and a control that actually suspends.
 
 #### Architectural answer
 
@@ -663,6 +693,8 @@ The analyst is not the control. The system let one keystroke spend a quarter's m
 
 > **Scenario.** An online marketplace's analysts run rare one-off scans over 40 TB of click data that slow the shared Large warehouse for everyone. One architect proposes the query acceleration service, another a separate X-Large warehouse. Which query types does acceleration help, how would you prove it, and what would you check in the current docs?
 
+> **The idea:** Separating heavy scans protects other users. Acceleration speeds up some kinds of scan. These solve different problems.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -748,9 +780,13 @@ The likely answer is a separate warehouse with QAS for the few suitable queries,
 
 ## Micro-partitions, clustering, Time Travel and zero-copy cloning (Q710–Q718)
 
+Snowflake stores tables in small blocks called **micro-partitions**. These cases cover skipping blocks, recovering old data and copying tables by reference.
+
 ### Q710. Random device UUID clustering key never converges
 
 > **Scenario.** A factory sensor platform clusters (sorts) its 30 TB table, loaded by Snowpipe from 40,000 devices, on device_uuid. Clustering credits run all day, clustering depth never improves, and time range queries still scan 90% of micro-partitions. What is wrong with the key? How do you choose and test a better one?
+
+> **The idea:** Clustering helps only when the key matches how you filter and doesn't fight the order data arrives in. A random key never settles.
 
 #### Architectural answer
 
@@ -823,6 +859,8 @@ GROUP BY 1 ORDER BY 2 DESC;
 
 > **Scenario.** Every 15 minutes, a card company MERGEs 2% changed rows, spread over almost every micro-partition (small data file), into a 5 TB balance table. Each MERGE rewrites most of the table, clustering never settles, and storage with Time Travel grows 40 TB a month. What is happening, and how do you redesign the updates?
 
+> **The idea:** A micro-partition is never edited in place. Changing one row rewrites its whole block, and old blocks are still stored.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -891,6 +929,8 @@ flowchart LR
 ### Q712. Phone number lookups in a 60 TB call table
 
 > **Scenario.** A telecom support tool finds call records by phone number in a 60 TB table sorted by call date, and each search takes 40 s. Do you add search optimisation, a materialized view with another clustering key, or a separate serving store? What does each cost to keep up to date?
+
+> **The idea:** Blocks can be skipped only when their value ranges differ. A lookup on another column needs extra help or a separate store.
 
 #### Architectural answer
 
@@ -966,6 +1006,8 @@ The docs warn that real costs can differ from the estimate by up to 50%, and som
 ### Q713. Nightly CREATE OR REPLACE under 90-day retention
 
 > **Scenario.** A parcel company rebuilds 2 TB snapshot tables every night with CREATE OR REPLACE, with 90-day keeping set on the whole account. Now 60% of stored data is in Time Travel and Fail-safe (old copies). Why does rebuilding cause this? How do you redesign keeping rules with transient tables and per-object settings?
+
+> **The idea:** Replacing a table drops the old one, but Time Travel keeps it. Rebuilding every night stacks up old copies you pay for.
 
 #### Architectural answer
 
@@ -1046,6 +1088,8 @@ GROUP BY table_name ORDER BY history_tib DESC LIMIT 20;
 
 > **Scenario.** At 10:05, an engineer at an insurer runs an UPDATE with no WHERE clause on the 400-million-row policy table. It is noticed at 15:30, after streams, tasks and dashboards have used the bad data. Explain recovery with Time Travel, what you do about later tables, and why Fail-safe is not in your plan.
 
+> **The idea:** **Time Travel** lets you read a table as it was, but only for a set time. You must also repair everything that read the bad data.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1125,6 +1169,8 @@ WHEN MATCHED THEN UPDATE SET p.premium = o.premium;   -- the column(s) the UPDAT
 ### Q715. Erasure versus Time Travel, Fail-safe and clones
 
 > **Scenario.** A European online learning platform deletes a learner's rows within 30 days of a deletion request. But the data protection officer finds the data can still be recovered through Time Travel. It is also held in Fail-safe and sits in 12 developer copies (clones). How do you design deletion the regulator accepts, and what recovery do you give up?
+
+> **The idea:** Deleted rows can survive in history, recovery copies and clones. Real deletion needs a plan for each of these.
 
 #### Architectural answer
 
@@ -1218,6 +1264,8 @@ WHERE clone_group_id IN (SELECT clone_group_id
 
 > **Scenario.** A software company clones its 200 TB production database every night for 15 developer environments. Storage is flat in the first week, but after three months it is up 70% and nobody knows which team caused it. Explain how clones drift from their source, and redesign the development data plan.
 
+> **The idea:** A **zero-copy clone** costs nothing at first because it shares blocks. Every change on either side then adds storage.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1293,6 +1341,8 @@ If the clones hold personal data, the sampled seed should also be masked or made
 
 > **Scenario.** A health insurance claims team clones production into a test database for an outside test team. Within a week, testers have seen real members' diagnoses, because masking rules depend on role names that the test role inherits. What did the clone copy across, and how do you give safe, realistic test data instead?
 
+> **The idea:** A clone contains the real data and the same access rules. Masking only hides values at query time, so give testers safe data.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1359,6 +1409,8 @@ CREATE OR REPLACE MASKING POLICY gov.policies.mask_diagnosis
 ### Q718. Schema swap release breaks streams and double-counts
 
 > **Scenario.** A wealth manager releases its data model weekly by cloning, rebuilding and swapping the report schema. After the first swap, the later step-by-step pipeline sends nothing or reprocesses the whole table, and dashboards count twice. What happens to streams, access grants and Time Travel history in a swap? How would you redesign the release?
+
+> **The idea:** A swap moves names, not the objects behind them. Streams, grants and history stay with the old objects.
 
 #### Architectural answer
 
@@ -1442,9 +1494,13 @@ WHEN NOT MATCHED THEN INSERT (account_id, as_of_date, market_value)
 
 ## Ingestion and change pipelines: Snowpipe, Streams, Tasks and Dynamic Tables (Q719–Q729)
 
+These cases are about getting new data in and passing only the changes on. They show where rows get lost, repeated or delayed.
+
 ### Q719. Snowpipe silently misses files after a container restructure
 
 > **Scenario.** A payments company's storage team reorganises its ADLS Gen2 containers. Then Snowpipe auto-load silently misses about 1% of files, and no pipe reports an error. Explain how Event Grid messages, the notification integration and the pipe's stage path fit together, and how you find and load the missing files.
+
+> **The idea:** Automatic loading relies on storage events passing several filters. A file dropped by one raises no error, so compare files with load history.
 
 #### Architectural answer
 
@@ -1533,6 +1589,8 @@ ALTER PIPE raw.payments.pipe_settlements REFRESH
 
 > **Scenario.** A parcel tracking company loads 2 million JSON files of about 3 KB each per hour through Snowpipe. Loading now costs more than all its warehouses together. Why are tiny files so costly? Do you batch them earlier, move to Snowpipe Streaming or run timed COPY on a warehouse?
 
+> **The idea:** How you pay and how small files behave decide the design. Check the current pricing rules before blaming file size.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1614,6 +1672,8 @@ Then group Azure Cost Management by meter for the storage account and the Event 
 
 > **Scenario.** A grocery shop's supplier system resends corrected stock files with the same names. Snowpipe skips them, and stock figures stay wrong for days. Later, replaying a week of files after a bug fix loads nothing. Explain Snowpipe's load history, and design correction and replay that cannot load twice.
 
+> **The idea:** Loaders remember which files they've seen. A corrected file with the same name can be ignored, so give each version a new name.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1688,6 +1748,8 @@ flowchart LR
 
 > **Scenario.** A mobile network's cell event feed needs under 10 s from event to query at about 400 MB/s. Its Kafka connector on classic Snowpipe takes 2–4 minutes. Do you move to the Snowpipe Streaming high-performance design? What changes in SDK, PIPE objects, channels and cost model?
 
+> **The idea:** A file-based route must collect, save and queue files first. Getting down to seconds needs rows sent directly.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1759,6 +1821,8 @@ This shows the shape only, so check the current docs. Column names are illustrat
 ### Q723. Event Hubs checkpoints versus channel offset tokens
 
 > **Scenario.** A vehicle fleet company's Snowpipe Streaming client restarts after a pod is removed. It replays an hour of Event Hubs data, adding 3 million duplicate rows. It trusted its Event Hubs checkpoints, not the channel's offset tokens. How should source positions and the channel agree, so each row loads exactly once?
+
+> **The idea:** Two saved read positions can disagree. Restart from the position the destination has actually accepted.
 
 #### Architectural answer
 
@@ -1841,6 +1905,8 @@ sequenceDiagram
 
 > **Scenario.** A bank pauses the task that reads a change stream (CDC) on its staging table during a three-week change freeze. Afterwards, the stream says it is stale and the MERGE pipeline cannot continue. Why do streams go stale, how does table keeping time protect the position, and how do you recover without a full reload?
 
+> **The idea:** A **stream** stores a read position, not the data. If the table's history expires before you read, the stream becomes stale.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1911,6 +1977,8 @@ Choose the drain for planned pauses. Raise the extension only for tables where h
 ### Q725. One stream, two statements, a starved audit table
 
 > **Scenario.** A clothing shop's task reads one stream in two separate statements, without a shared transaction. One is an INSERT into the fact table, one into an audit table. The audit table silently misses most batches. Explain when a stream's position moves, and how you feed several targets from one stream.
+
+> **The idea:** A stream's position moves when a change that reads it is committed. To feed two targets, read it once inside one transaction.
 
 #### Architectural answer
 
@@ -1991,6 +2059,8 @@ Use a stream per consumer when different people own the targets. Use a transacti
 
 > **Scenario.** An insurer's graph of 40 tasks runs every 5 minutes. When one MERGE takes 8 minutes, runs overlap or are skipped and claim dashboards go out of date. Also, 70% of runs find no new data but still start a warehouse. How do you redesign with stream checks, serverless tasks and sensible run limits?
 
+> **The idea:** One slow step delays a whole chain of tasks. Check for new data first and decide what happens when runs overlap.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2065,6 +2135,8 @@ AS CALL ops.record_freshness('claims');
 ### Q727. Full refreshes behind a fourfold Dynamic Tables bill
 
 > **Scenario.** A media company replaces 25 stream and task pipelines with Dynamic Tables with a 1-minute target delay (lag), and credits grow four times. History shows most refreshes are FULL, not INCREMENTAL. Which query features forced full refreshes? How do you choose refresh modes, target lags and where to split the pipeline?
+
+> **The idea:** A **Dynamic Table** refreshes itself, either only for changes or completely. Some query features force the costly full refresh.
 
 #### Architectural answer
 
@@ -2153,6 +2225,8 @@ ORDER BY exec_minutes DESC;
 
 > **Scenario.** A delivery company's chain of six Dynamic Tables promises data under 5 minutes old to the control room. Yet the last table is often 25 minutes late at the morning peak. Explain how target lag adds up along a chain and competes for warehouse capacity, and how you would really guarantee the SLA.
 
+> **The idea:** Target lag is a goal, not a promise, and covers the whole chain from the source. Every level must fit inside it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2235,6 +2309,8 @@ Choose differently if 5 minutes is only a wish. Then show the as-of time and acc
 
 > **Scenario.** A new usage billing pipeline for a software vendor must sum 300 million usage events a day. Events can arrive up to 48 hours late, and finance must be able to audit and rerun invoices. Do you use Dynamic Tables, Streams and Tasks, or materialized views, and why?
 
+> **The idea:** Live derived tables keep changing, but an invoice must stay fixed. Choose tools that can freeze and rerun a known set of inputs.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2313,9 +2389,13 @@ flowchart LR
 
 ## Private Link, Entra identity and secure data sharing (Q730–Q737)
 
+These cases are about private network paths, sign-in and giving data to others safely.
+
 ### Q730. Internal stage traffic bypasses Snowflake Private Link
 
 > **Scenario.** A UK building society turns on Azure Private Link to its Snowflake account and blocks public access with a network policy. Queries work, but large result downloads and internal stage PUT and GET fail or still use the internet. What did the design miss about internal stages and host names? How do you fix it?
+
+> **The idea:** A private connection needs every host name your client uses to resolve privately. File transfer goes to a different address from queries.
 
 #### Architectural answer
 
@@ -2400,6 +2480,8 @@ CREATE NETWORK POLICY pl_only ALLOWED_NETWORK_RULE_LIST = ('sec.pe_only');
 
 > **Scenario.** A defence manufacturer moves Snowflake to Private Link. Drivers and data tools connect fine over ExpressRoute, but Snowsight (web screen) users get blank pages and sign-in loops from every office. Explain how you check the host names, DNS records and network policy that the browser path needs.
 
+> **The idea:** The web screen and database drivers use different host names. Private DNS must cover both sets.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2482,6 +2564,8 @@ This shows the shape only, so check the current docs.
 
 > **Scenario.** A drug distributor's storage team turns off public access on the ADLS Gen2 account behind its Snowflake external stages, and every load fails with 403. Do you allow Snowflake's Azure subnets on the storage firewall, or use private outbound connection? How do you prove to the auditor that data never crosses the public internet?
 
+> **The idea:** Allowing an app to sign in doesn't give it a network route. Choose a route the storage firewall really accepts.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2555,6 +2639,8 @@ This shows the shape only, so check the current docs. The guide sets the propert
 ### Q733. SCIM leavers kept local passwords and grants
 
 > **Scenario.** A university creates Snowflake users from Entra ID through SCIM, with SAML sign-in. But a joiner, mover and leaver audit finds 300 leavers with Snowflake access for weeks. They had local passwords and roles given by hand. How do you make Entra the only source of users and roles without losing emergency access?
+
+> **The idea:** Automatic user sync manages only the accounts it owns. Hand-made users, passwords and roles slip past it.
 
 #### Architectural answer
 
@@ -2639,6 +2725,8 @@ This shows the shape only, so check the current docs.
 ### Q734. Power BI SSO to Snowflake through External OAuth
 
 > **Scenario.** A shop's auditor finds that every Power BI report queries Snowflake through one shared account. It can read all regions, so row access rules never see the user. Design Entra single sign-on for Power BI through External OAuth. Explain how token claims map to users and roles, and what breaks for timed refreshes.
+
+> **The idea:** With one shared account, row rules see only that account. The user's own identity must reach the database.
 
 #### Architectural answer
 
@@ -2732,6 +2820,8 @@ For Import models:
 
 > **Scenario.** A leaked notebook shows a Snowflake service password used by a finance company's 60 pipelines on AKS. Security now bans passwords for workloads. Compare key pair sign-in with Entra tokens through External OAuth and managed identities: key renewal, damage size, network rule links and audit. Which do you roll out first?
 
+> **The idea:** One long-lived password shared by many workloads is easy to copy and hard to change. Short-lived workload identity limits the damage.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2816,6 +2906,8 @@ The IP is illustrative. This shows the shape only, so check the current docs.
 
 > **Scenario.** A delivery data company must send daily data sets to 120 shop customers. A third have no Snowflake account, and many are in other regions or clouds. Compare sharing with listings and copying, reader accounts, and Parquet or Iceberg exports to the customers' storage. Cover who pays for compute, access rights and removal.
 
+> **The idea:** Where a customer is and whether they have an account decide how you can share. Each way changes who pays and how you remove access.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2880,6 +2972,8 @@ The evidence differs too. `LISTING_ACCESS_HISTORY` shows which objects and colum
 
 > **Scenario.** A bank shares a secure view of consenting customers' data with a finance partner, whose admin gives the imported database to every role. Internal audit asks the bank to prove only two columns and consenting customers are shown, and to remove access within one hour. How do you control the share as the provider?
 
+> **The idea:** As a provider, you control what goes into a share, not who reads it inside the other account. Put your rules in the data you share.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2943,9 +3037,13 @@ Keep the consent table in the shared database. A view that reads another databas
 
 ## Open tables and interop: Iceberg, Horizon Catalog and OneLake (Q738–Q742)
 
+**Open table formats** let several engines read the same files. These cases ask who may write them and who enforces the rules.
+
 ### Q738. Spark writes failing on Snowflake-managed Iceberg
 
 > **Scenario.** A home improvement shop moves to Snowflake-managed Iceberg v3 tables, with variant columns and deletion vectors, so its Spark team can share the data. Spark reads through Horizon Catalog's Iceberg REST API work, but Spark jobs writing corrections back fail. Why? How do you split table ownership and write paths?
+
+> **The idea:** Every table format has rules about who may write. Check what's supported now, and give each table one clear owner.
 
 #### Architectural answer
 
@@ -3020,6 +3118,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE, TRUNCATE
 ### Q739. Open engine bypassing masking via storage
 
 > **Scenario.** A bank shares Snowflake data with open-source tools through Horizon Catalog's Iceberg REST API. The data protection officer finds one tool reading the Parquet files straight from storage, skipping every masking rule. Which controls belong to the catalog and which to storage, and how do you close this gap?
+
+> **The idea:** Masking works only when queries go through the service that applies it. Anyone who can read the files directly skips the rules.
 
 #### Architectural answer
 
@@ -3105,6 +3205,8 @@ StorageBlobLogs
 
 > **Scenario.** A new insurer wants Snowflake, Spark in Fabric and a Databricks team to share one set of Iceberg tables. An engineer proposes Snowflake Open Catalog. Compare Snowflake-managed tables under Horizon, externally managed tables through catalog-linked databases, and another catalog owning commits. Who owns writes? What changes without Open Catalog?
 
+> **The idea:** Each Iceberg table needs exactly one **catalog of record**. Decide who owns each table and which engine writes it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3181,6 +3283,8 @@ flowchart TB
 ### Q741. Removing the nightly Snowflake to OneLake copy
 
 > **Scenario.** A manufacturing group runs finance on Snowflake and operations on Fabric. Each night it copies 6 TB from Snowflake into OneLake, taking four hours and doubling storage. Compare Iceberg table sharing with OneLake, Fabric mirroring of Snowflake and shortcuts. Which removes the copy, and what happens to freshness, Snowflake compute and control?
+
+> **The idea:** A nightly copy costs time, storage and freshness. Decide where the single copy lives and which engine writes it.
 
 #### Architectural answer
 
@@ -3268,6 +3372,8 @@ Mirror when finance cannot convert tables (for example, dbt drops and rebuilds t
 
 > **Scenario.** A shop mirrors its Snowflake sales database into Fabric and pauses the Fabric capacity at weekends to save money. On Monday, Power BI shows Friday's numbers until mid-morning, and the sales planning team complains. What is the root cause? How do you save money without breaking Monday freshness?
 
+> **The idea:** Mirroring runs on bought capacity. Pausing it stops the copy, and resuming capacity may not restart it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3349,9 +3455,13 @@ sequenceDiagram
 
 ## Azure Synapse, frozen Spark and the move to Fabric (Q743–Q750)
 
+These cases cover Azure Synapse pools and Spark, and how to plan a move to Fabric.
+
 ### Q743. Store ID distribution skew in a dedicated pool
 
 > **Scenario.** A shop's 8 TB sales table in a Synapse dedicated SQL pool is hash-distributed (split) on store_id, and 60% of rows are the online store. Scaling from DW1000c to DW3000c hardly shortens the nightly load, and one distribution always finishes last. What is the root cause, and how do you choose a better split?
+
+> **The idea:** Hash distribution sends equal values to the same slice. One very common value overloads that slice, whatever the size.
 
 #### Architectural answer
 
@@ -3436,6 +3546,8 @@ Accept a little skew when it avoids a large data move on the main join.
 
 > **Scenario.** A telecom drips 50,000-row batches into a clustered columnstore fact table in a dedicated SQL pool every few minutes. Over a month, the same reports slow from 8 s to 45 s, though data grew only 10%. What happened to rowgroup quality? How do you change loading and maintenance?
 
+> **The idea:** **Columnstore** compression needs large batches in each slice. Small drips stay in row form and slow reports.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3505,6 +3617,8 @@ ALTER INDEX ALL ON dbo.FactCdr REBUILD PARTITION = 12;
 ### Q745. Workload groups for Power BI and the ELT loader
 
 > **Scenario.** At 08:00, a building society's 400 Power BI users wait behind its data loader in a Synapse dedicated SQL pool. The loader runs in a large resource class and holds most concurrency slots. How do you use workload groups, classifiers and importance to protect live users without starving the night load?
+
+> **The idea:** Each query takes a share of limited slots and memory. **Workload groups** reserve and limit those shares for different users.
 
 #### Architectural answer
 
@@ -3582,6 +3696,8 @@ CREATE WORKLOAD CLASSIFIER wcEltDay WITH (WORKLOAD_GROUP = 'wgELT',
 ### Q746. Cutting 12 TB scans in serverless SQL
 
 > **Scenario.** A broadcaster's analysts query three years of CSV logs in ADLS Gen2 through Synapse serverless SQL with OPENROWSET. One dashboard refresh scans 12 TB, and the monthly budget is gone by mid-month. How do you reduce data processed with file formats, partition skipping, statistics and pre-summed outputs?
+
+> **The idea:** Serverless SQL charges for data processed. Read fewer files and columns, and save totals you ask for often.
 
 #### Architectural answer
 
@@ -3669,6 +3785,8 @@ EXEC sp_set_data_processed_limit @type = N'daily', @limit_tb = 2;  -- illustrati
 
 > **Scenario.** A government body gives analysts selected views in Synapse serverless SQL over ADLS Gen2. Yet one analyst reads restricted folders directly with OPENROWSET, because a workspace-level credential can reach the whole data lake. Why did the views not protect the data? How do you redesign identity and storage rights?
 
+> **The idea:** A view controls what a query returns, not who can read the files. Storage permissions must enforce the limit too.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3747,6 +3865,8 @@ GRANT SELECT ON SCHEMA::curated TO [grp-analysts];
 ### Q748. Synapse Spark to Fabric Runtime 2.0 order
 
 > **Scenario.** A delivery company runs 120 Synapse Spark notebooks. One team was caught when Spark 3.4 support ended on 2026-03-31, and data science now needs Spark 4 and Java 21, which Synapse lacks. Synapse has no announced end date. Do you move to Fabric Runtime 2.0 now, and in what order?
+
+> **The idea:** Check published support dates and what each runtime offers. Then move the work with the most urgent need first, with testing.
 
 #### Architectural answer
 
@@ -3830,6 +3950,8 @@ Choose waves. With no deadline, the risk is that the work drifts. So set your ow
 ### Q749. Dedicated pool to Fabric Warehouse cutover
 
 > **Scenario.** An insurer moves a 40 TB Synapse dedicated SQL pool to Fabric Warehouse with the Migration Assistant. The first run fails on SQL sign-in service accounts, IDENTITY key columns, external tables and multi-statement table functions. How do you plan the fixes, the data copy and a switch that keeps 300 reports working?
+
+> **The idea:** A migration tool translates definitions but can't keep every feature. Plan the gaps, the data copy and the switch separately.
 
 #### Architectural answer
 
@@ -3924,6 +4046,8 @@ DBCC CHECKIDENT ('dbo.DimPolicy', RESEED);
 
 > **Scenario.** A European airline's data team of 25 must choose its 2027 warehouse. It can stay on Synapse dedicated pools or move to Fabric Warehouse. Or it can move all to Snowflake on Azure, which finance already uses. Compare capacity and cost, open table formats, Entra identity, skills and Synapse's frozen roadmap. Which do you advise, and what would change your mind?
 
+> **The idea:** The best platform is one your team can run well. Compare cost, skills and product direction, and say what would change your answer.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3995,6 +4119,19 @@ My advice: **move the Synapse estate to Fabric Warehouse, keep finance on Snowfl
 
 
 > **Module 15 is complete, and with it Index Part 3.** The answers continue in [Module 16 answers · Vector Databases and Hybrid Search](#sa-m16).
+
+## Summary
+
+- Add clusters for more users, and change size or query design for one slow query.
+- Set real limits on spend, and watch serverless features separately.
+- Old versions and clones keep storage and personal data longer than you expect.
+- Pipelines need saved positions, replay rules and checks for missing files.
+- Security rules must hold on every route to the data, including direct file access.
+
+## Next steps
+
+- [Module 16 answers](#sa-m16)
+- [Module 14 answers](#sa-m14)
 
 ## Sources
 

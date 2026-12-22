@@ -5,6 +5,18 @@ date: 2026-12-11
 summary: Full architecture answers to the Module 14 scenarios on Azure Cosmos DB, Azure DocumentDB and Azure Table Storage. Topics are partition keys and hierarchical keys, RU/s and capacity models, data modelling, indexing and query cost, consistency, multi-region writes and conflict handling, and change feed, TTL, backup and data protection. Each answer gives the root cause, the production fix, the trade-offs and a follow-up from a strict senior interviewer.
 ---
 
+This page answers 50 interview cases about NoSQL databases spread across regions, mostly Azure Cosmos DB. Your key, capacity and consistency choices decide both the speed and the bill.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose a partition key that spreads both writes and reads
+- Explain how throughput is divided, and choose a capacity model
+- Shape documents and indexes to lower the cost of queries
+- Pick a consistency level and handle conflicts between regions
+- Use the change feed, TTL and backups without losing or keeping too much
+
 ## In short
 
 This page has the full answers to Module 14 of the [Solution Architect Interview Encyclopedia](#sa-index-3). The questions ask you to design a NoSQL store (a database without fixed tables). You design it around how data is read and written, and around its speed limits.
@@ -48,9 +60,13 @@ We checked product behaviour, tiers, limits, versions and support dates against 
 
 ## Partition keys, hot partitions and hierarchical keys (Q651–Q659)
 
+A **partition key** decides where each item is stored. These cases show what happens when too much data or traffic lands on one key.
+
 ### Q651. Date partition key caps ingestion at one partition
 
 > **Scenario.** A smart meter platform writes 60,000 readings a second to Azure Cosmos DB, with `/readingDate` as the partition key. It pays for 300,000 RU/s, but 40% of writes get 429 errors and one physical partition is at 100% RU use. What is the root cause, and which key do you choose instead?
+
+> **The idea:** All items with the same key value share one partition and its limit. If everything written today shares a value, one partition takes all the writes.
 
 #### Architectural answer
 
@@ -149,6 +165,8 @@ await database.CreateContainerIfNotExistsAsync(props,
 
 > **Scenario.** A global ticket site splits seat stock by `/eventId`. When a stadium tour goes on sale, that event's partition is limited within seconds while the whole container is at 12%. Burst capacity and per-partition autoscale do not save it. Why does spare capacity elsewhere not help, and how do you redesign seat holds?
 
+> **The idea:** Throughput is divided between partitions, not pooled. Spare capacity elsewhere can't help one hot key.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -236,6 +254,8 @@ catch (CosmosException e) when (e.StatusCode == HttpStatusCode.PreconditionFaile
 
 > **Scenario.** A B2B expense software splits data by `/tenantId`. At month end, its largest customer now hits the speed limit of one logical partition. It is also close to the 20 GB limit, while small customers are fine. Do you use hierarchical partition keys, a combined key or a separate container? How do you move a live container?
 
+> **The idea:** A tenant ID key puts one customer in one **logical partition**, with fixed size and speed limits. A large customer needs a second level in the key.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -300,6 +320,8 @@ How to prove it:
 ### Q654. Course report fans out under hierarchical keys
 
 > **Scenario.** A learning platform moved to hierarchical partition keys (several levels) of `/tenantId`, `/userId` and `/sessionId`. Now its "all sessions for this course" report costs 40 times more RU and times out for big customers. Which queries go to one partition, which go to many, and what do you change?
+
+> **The idea:** With **hierarchical keys**, a query is routed by the first levels of the key. A filter that skips them must ask every partition.
 
 #### Architectural answer
 
@@ -376,6 +398,8 @@ How to prove it:
 ### Q655. Choosing keys for account, shipment and depot lookups
 
 > **Scenario.** A delivery company is designing a shipment tracking container for 800 sender accounts, a few of them huge. Data is looked up by account, by shipment and by depot. Compare an account then shipment key, a combined key, and `/shipmentId` with a lookup container. Which do you choose, and what does each cost?
+
+> **The idea:** Only one field can be the partition key. Choose it for the busiest work, then decide how the other lookups will pay.
 
 #### Architectural answer
 
@@ -467,6 +491,8 @@ The safety rule: a depot dashboard that needs data within a second reads the sou
 
 > **Scenario.** An online grocer split orders by `/id` to make single reads cheap. Now "my recent orders" costs 900 RU and 1.4 s, asking every physical partition, and gets worse with each split. What is the design mistake? Do you use the now-GA change partition key feature or your own change feed migration?
 
+> **The idea:** A key that spreads writes well may not help reads. A query without the key must visit every physical partition.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -540,6 +566,8 @@ using FeedIterator<OrderSummary> it = orders.GetItemQueryIterator<OrderSummary>(
 ### Q657. Black Friday scale-up fragments throughput
 
 > **Scenario.** A clothing shop raised a container from 40,000 to 400,000 RU/s for Black Friday, then returned to 40,000 in December. Since then, normal weekday traffic is limited on several partitions, though total use looks the same. What did scaling up change for good, and how do you recover?
+
+> **The idea:** Scaling far up splits partitions, and scaling down doesn't join them again. The same budget is then spread more thinly.
 
 #### Architectural answer
 
@@ -615,6 +643,8 @@ az cosmosdb sql container merge -g rg -a acct -d shop -n catalog
 
 > **Scenario.** A live TV quiz app keeps one "votes" document per question and adds to it from 3,000 clients a second. The team sees 429 errors on one partition and more 412 errors (the item changed since you read it). Why does adding RU/s not help, and how do you count votes at this rate?
 
+> **The idea:** One document lives on one partition and can change only so fast. Split a busy counter into several items.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -688,6 +718,8 @@ await votes.PatchItemAsync<VoteShard>(
 ### Q659. Email partition keys leak into Log Analytics
 
 > **Scenario.** A UK insurer used customers' email addresses as its Azure Cosmos DB partition key. A privacy review finds those addresses copied into Log Analytics by partition key logs and quoted in limit alerts. What is exposed? How do you change the key and clean up without breaking the policy lookup API?
+
+> **The idea:** Partition key values appear in logs, metrics and alerts. Don't use personal data as a key.
 
 #### Architectural answer
 
@@ -770,9 +802,13 @@ var policies = policiesV2.GetItemQueryIterator<Policy>(
 
 ## Throughput, RU/s and capacity models (Q660–Q667)
 
+Capacity is paid for in **request units** per second (RU/s). These cases show how that capacity is divided and where its limits are.
+
 ### Q660. Metadata throttling after every AKS deployment
 
 > **Scenario.** A payment gateway on AKS gets bursts of 429 errors from Azure Cosmos DB though RU use never passes 30%. The errors come right after each deployment and pod scale-out. Which limit is it hitting, if not RU/s? What in the start-up code causes it, and how do you prove it?
+
+> **The idea:** Listing or reading databases and containers has its own limit, separate from your data capacity. Start-up code can use it up.
 
 #### Architectural answer
 
@@ -856,6 +892,8 @@ builder.Services.AddSingleton(cosmos);          // never AddScoped/AddTransient
 
 > **Scenario.** A government permit service handles 2,000 requests an hour on weekdays and almost none at night. It has a known 20 times spike on two deadline days a year. Do you choose serverless, autoscale or fixed (provisioned) capacity for Azure Cosmos DB? What are the cost and limit risks of each?
 
+> **The idea:** Each capacity model charges differently when you're idle and limits you differently at peak. Size the normal day and the spike first.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -927,6 +965,8 @@ public static async Task SetDeadlineModeAsync(Container container, bool deadline
 ### Q662. Leaving serverless after a viral weekend
 
 > **Scenario.** A game start-up launched on serverless Azure Cosmos DB to keep costs near zero. A viral weekend raised traffic 50 times, and the leaderboard API was limited for hours, with no burst capacity or priority-based execution to help. What did serverless give up, and how do you move off it safely?
+
+> **The idea:** **Serverless** capacity depends on how many partitions you have, which depends on data size. A small busy container can hit a ceiling.
 
 #### Architectural answer
 
@@ -1003,6 +1043,8 @@ az cosmosdb update -g rg-game -n cosmos-game --enable-priority-based-execution t
 
 > **Scenario.** A travel search company runs an autoscale container in three regions. When one search partition in one region gets busy, every partition in every region scales to maximum, and the monthly bill triples. What does dynamic scaling per region and partition change, and what new risks come with it?
 
+> **The idea:** Classic autoscale bills every partition and region at the level of the busiest one. Dynamic scaling lets each follow its own load.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1075,6 +1117,8 @@ flowchart LR
 
 > **Scenario.** A utility billing company turned on per-partition autoscale on a container with a 60,000 RU/s maximum over 12 physical partitions. It expected the busy month end partition to borrow from idle ones. It still hits limits at about 5,000 RU/s. Why, and what are the real options?
 
+> **The idea:** Per-partition autoscale changes what you pay, not the limit. Each partition still only gets its own share of the maximum.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1145,6 +1189,8 @@ Pass the full map. Learn notes that if the new values per partition do not add u
 ### Q665. Priority-based execution for batch and balance reads
 
 > **Scenario.** A retail bank's nightly interest batch and its mobile app's balance reads share one Azure Cosmos DB container. When the batch ran into the 7 am rush, customers saw 429 errors and empty balances. How would priority-based execution have changed this? How do you mark requests, and what does it not promise?
+
+> **The idea:** **Priority-based execution** says which requests are slowed first when capacity runs out. It doesn't add any capacity.
 
 #### Architectural answer
 
@@ -1220,6 +1266,8 @@ sequenceDiagram
 ### Q666. Low default priority throttles checkout first
 
 > **Scenario.** A platform team made low priority the default in a shared data library. Now an online marketplace's checkout writes are limited first during every catalogue import, because the import team set high priority. How did a sensible default backfire, and how do you control who may use which priority?
+
+> **The idea:** A default priority applies to everyone who doesn't choose one. Make important requests explicit, and control who can ask for high.
 
 #### Architectural answer
 
@@ -1307,6 +1355,8 @@ public static CosmosClient Create(string endpoint, TokenCredential cred, Workloa
 
 > **Scenario.** A media streaming service's load test pushed 30% more than the paid 20,000 RU/s for five minutes and passed. In production, the same load for 20 minutes was heavily limited after the first few minutes. What did the test really measure, and how should burst capacity count in capacity planning?
 
+> **The idea:** **Burst capacity** is saved from idle time and soon runs out. A short test may measure savings, not your steady capacity.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1381,9 +1431,13 @@ az monitor metrics list --resource "$COSMOS_ID" \
 
 ## Data modelling, indexing and query cost (Q668–Q674)
 
+These cases show how the shape of a document and its indexes changes the cost of every read and write.
+
 ### Q668. Index-everything policy on 300-property products
 
 > **Scenario.** An online shop's product list writes 2,000 updates a second, each a 300-field document. With the default index-everything rule, each write costs about 45 RU. How do you redesign the index rules? Which queries break when you leave out paths, and how do you roll out the change safely?
+
+> **The idea:** Every indexed field adds cost to every write. Index only what your queries filter or sort on.
 
 #### Architectural answer
 
@@ -1462,6 +1516,8 @@ How to prove it:
 
 > **Scenario.** A clinic booking platform's appointment query filters on clinic and sorts by start time, then urgency. In one form it fails; in another it costs 3,000 RU. What is missing from the index rules, and how do you prove the fix with query and index measures?
 
+> **The idea:** Sorting on several fields needs a **composite index** that matches the order. Without it, the query fails or costs far more.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1538,6 +1594,8 @@ log.LogInformation("RU {ru} retrieved {r} output {o} index {ix}",
 
 > **Scenario.** An education publisher changed the index rules on a 6 TB container at midday. For six hours, the queries it should speed up stayed expensive, and an engineer reversed it halfway. What happens while indexes rebuild, what did reversing cost, and how do you plan such changes?
 
+> **The idea:** Indexes are rebuilt in the background with spare capacity. New queries benefit only when the rebuild finishes.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1612,6 +1670,8 @@ if (progress < 100) { /* keep the old query path; feature flag stays off */ }
 ### Q671. Unbounded embedding in candidate documents
 
 > **Scenario.** A hiring platform puts every application, note and interview comment inside each candidate document. Busy candidates are near the maximum item size, a one-line note costs 80 RU to save, and some writes fail. Where should embedding (storing inside) stop, and how do you restructure step by step?
+
+> **The idea:** Storing related items inside a document works only while the list stays small. Lists that grow forever need their own items.
 
 #### Architectural answer
 
@@ -1690,6 +1750,8 @@ if (!r.IsSuccessStatusCode) { /* nothing committed: retry or surface */ }
 
 > **Scenario.** A meal box company stores recipes, ingredients and suppliers as separate linked items in Azure Cosmos DB. So one recipe page makes 60 reads and takes 700 ms. Do you copy data into the recipe (denormalise)? How do you keep copies correct when a supplier changes an allergy notice?
 
+> **The idea:** Copying data into one document makes reads cheap but updates harder. Decide what must stay current, and how it gets updated.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1756,6 +1818,8 @@ Choose ReadMany alone if page traffic is small. Choose the view when reads far o
 
 > **Scenario.** A creator platform copies each author's name and picture into every post. A top creator with 4 million posts changes brand. The change feed update job then uses all RU/s for six hours and slows the live feed. How do you redesign what is copied, and how do you control the update speed?
 
+> **The idea:** One copied value can mean millions of updates when it changes. Copy what rarely fans out, and control the speed of updates.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1821,6 +1885,8 @@ foreach (var post in postsOfAuthor)                      // paged, checkpointed 
 ### Q674. Analytics GROUP BY starving check-in
 
 > **Scenario.** An airline's revenue team runs hourly GROUP BY queries over the whole bookings container, using 40% of RU/s and slowing online check-in. Do you add a read region, stream the change feed into a data lake (lakehouse) or use Fabric mirroring? What does each cost in freshness and daily work?
+
+> **The idea:** Reports share the same capacity as your app. Heavy totals belong on a separate copy, at the price of some freshness.
 
 #### Architectural answer
 
@@ -1891,9 +1957,13 @@ Choose the change feed pipeline when you need data changes that mirroring cannot
 
 ## Consistency, multi-region writes and conflict resolution (Q675–Q683)
 
+**Consistency** is how fresh a read is guaranteed to be. These cases cover that choice and what happens when two regions change the same data.
+
 ### Q675. Stale address reads across 12 instances
 
 > **Scenario.** A food delivery app uses Session consistency. After a customer edits a delivery address, the next screen shows the old one about 3% of the time. The API runs on 12 stateless instances behind a load balancer. What is the root cause, and how do you let users see their own writes without Strong?
+
+> **The idea:** **Session consistency** lets you read your own writes only if you carry the session token. Different instances don't share it automatically.
 
 #### Architectural answer
 
@@ -1977,6 +2047,8 @@ ItemResponse<Customer> r = await container.ReadItemAsync<Customer>(
 
 > **Scenario.** A stock broker set its account default to Eventual for cheap reads, then asked the SDK for Strong on the order status endpoint. Traders still sometimes see a completed order as open. Why did the per-request setting not help? How do you design for mixed consistency needs on one account?
 
+> **The idea:** A request can ask for weaker consistency than the account default, not stronger. Set the account for your strictest need.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2043,6 +2115,8 @@ Learn says Strong and Bounded staleness reads cost twice the RU of one-replica r
 ### Q677. Transatlantic Strong consistency for a remittance ledger
 
 > **Scenario.** A cross-border money firm wants Strong consistency (every read sees the latest write) for its ledger across UK South and East US. Write time jumps from 8 ms to 90 ms. Explain why, then choose between Strong, Bounded staleness and one write region with Session reads.
+
+> **The idea:** **Strong** consistency waits for other regions before confirming a write. Distance between regions becomes write time.
 
 #### Architectural answer
 
@@ -2114,6 +2188,8 @@ using TransactionalBatchResponse res = await ledger.CreateTransactionalBatch(pk)
 
 > **Scenario.** A sports news live blog on Eventual consistency shows "goal disallowed" before "goal", and replies before the posts they answer. A senior engineer proposes Strong. Which of the five consistency levels fixes this at the lowest cost, and what does each stronger level add?
 
+> **The idea:** Eventual consistency promises no order. A level that keeps writes in order can cost less than the strongest one.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2165,6 +2241,8 @@ What each stronger level adds, from cheapest to most expensive:
 ### Q679. Last-writer-wins loses concurrent stock decrements
 
 > **Scenario.** A sportswear brand turns on multi-region writes so shops on three continents reduce stock locally. In a flash sale, 1,100 units are oversold, because updates in different regions overwrite each other (last writer wins). Why were writes lost, and how do you model stock when all regions write (active-active)?
+
+> **The idea:** With writes in several regions, two can change the same value at once. "Last writer wins" silently drops one change.
 
 #### Architectural answer
 
@@ -2246,6 +2324,8 @@ catch (CosmosException e) when (e.StatusCode == HttpStatusCode.PreconditionFaile
 
 > **Scenario.** A taxi firm uses its own conflict solving stored procedure, but a release broke it. For three weeks, conflicting trip updates went silently to the conflicts feed, which nothing read, and fares used the wrong version. What happened to the data, and how do you find and fix it?
 
+> **The idea:** Custom conflict code can fail after users were told the write worked. Those conflicts wait in a feed that someone must read.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2321,6 +2401,8 @@ while (it.HasMoreResults)
 ### Q681. Delete beats re-add in a shared shopping list
 
 > **Scenario.** A family shopping list app with multi-region writes keeps losing items. One person adds milk again on a laptop in one region while another deletes it on a phone in another. Why does the delete win, and how do you model list actions so the user's intent survives a conflict?
+
+> **The idea:** When one region deletes an item and another replaces it, a rule must pick a winner. Store actions separately to keep what users meant.
 
 #### Architectural answer
 
@@ -2403,6 +2485,8 @@ async Task RemoveAsync(string listId, IEnumerable<string> seenTagIds)
 
 > **Scenario.** A customer system software company wants multi-region writes "for resilience" across two EU regions, though 95% of users are in one country. Compare it with one write region plus automatic failover on data loss, recovery time, cost, conflicts and app changes. Which do you choose, and why?
 
+> **The idea:** Writing in many regions mainly improves time without writes, not data loss. It also adds conflicts your app must handle.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2475,6 +2559,8 @@ var client = new CosmosClient(accountEndpoint, new DefaultAzureCredential(), new
 
 > **Scenario.** An engineer at a European online doctor service wants to speed up Asian patients. They add a Southeast Asia region to the Azure Cosmos DB account with consultation notes. It takes five minutes in the portal. Which legal duties did that break, and which safety rules stop it happening again?
 
+> **The idea:** Adding a region copies all the data and its backups there. It's a legal decision, not just a performance setting.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2540,9 +2626,13 @@ AzureActivity
 
 ## Change feed, TTL, backup and data protection (Q684–Q692)
 
+The **change feed** is a list of changes to your items. These cases cover reading it, expiring data, restoring it and controlling access.
+
 ### Q684. Four leases cap twenty change feed instances
 
 > **Scenario.** A manufacturer's equipment event processor, built on the change feed processor, falls three hours behind at shift change. It runs 20 instances, but only 4 ever hold leases (work claims), and the estimator shows lag still growing. Why do more instances not help, and how do you scale reading the change feed?
+
+> **The idea:** The change feed gives each partition's work to one reader at a time. Extra instances beyond that have nothing to do.
 
 #### Architectural answer
 
@@ -2621,6 +2711,8 @@ static async Task HandleChangesAsync(ChangeFeedProcessorContext ctx,
 ### Q685. Audit gap beyond the continuous backup window
 
 > **Scenario.** A court records service copies the "all versions and deletes" change feed into an audit store. After its reader was down for 10 days, it cannot read back far enough to fill the gap. What was lost and why? How should the audit pipeline be designed around the continuous backup window?
+
+> **The idea:** The full change feed reaches back only as far as the backup window. A reader that stops for longer has a gap.
 
 #### Architectural answer
 
@@ -2706,6 +2798,8 @@ while (it.HasMoreResults)
 ### Q686. All versions mode doubles points and misreads TTL deletes
 
 > **Scenario.** A coffee chain's rewards service switches its processor to "all versions and deletes" mode to catch deletions. Then point balances double for busy members, and expired (TTL) vouchers look like customer cancellations. What changed in the stream the reader sees, and how must the reader be rewritten?
+
+> **The idea:** The two change feed modes send different things. Code that expects only the latest state will misread deletes and in-between versions.
 
 #### Architectural answer
 
@@ -2799,6 +2893,8 @@ static async Task HandleAsync(ChangeFeedProcessorContext ctx,
 
 > **Scenario.** A broadcaster wants a deletion record for its rights management container and proposes "all versions and deletes" mode. The account uses periodic backup and its services use an old .NET SDK. What must change first, what does it cost, and when is a soft delete flag with TTL better?
 
+> **The idea:** Recording every change depends on continuous backup, which is a one-way account setting. A soft delete flag may be enough.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2874,6 +2970,8 @@ Its weak point is that it can be skipped: any client can still hard-delete.
 ### Q688. Per-item TTL ignored without a container default
 
 > **Scenario.** A smart home company stores one-time pairing codes and device tokens with a per-item `ttl` of 300 seconds (auto-delete time). Yet a security test reads tokens that are a year old. What is wrong with the container's TTL setting, and how do you prove expiry works everywhere?
+
+> **The idea:** A per-item **TTL**, or expiry time, only works if TTL is switched on for the container.
 
 #### Architectural answer
 
@@ -2957,6 +3055,8 @@ if (visible != 0)
 
 > **Scenario.** A telecom uses Azure Cosmos DB TTL for its 13-month keeping rule for call records. An audit finds 3-year-old records still stored, because a nightly job updates every record. Why do they never expire, and how do you keep records only from their creation date?
 
+> **The idea:** TTL counts from the last change, not from creation. Every update starts the clock again.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3026,6 +3126,8 @@ Choose the never-change design for regulated records. Use the scheduled job as a
 ### Q690. Point-in-time restore after 2 million deletes
 
 > **Scenario.** A clean-up script deletes 2 million live member records from a pension company's container at 14:05, and continuous backup is on. Explain the recovery. What does a point-in-time restore give you, how do you pick the time, and how do you merge data back while new writes keep arriving?
+
+> **The idea:** A point-in-time restore makes a separate copy rather than rewinding the live data. You still have to merge the missing items back.
 
 #### Architectural answer
 
@@ -3105,6 +3207,8 @@ await Task.WhenAll(tasks);     // in practice, process the 2 million keys in chu
 ### Q691. Evidencing erasure across backups and a lakehouse copy
 
 > **Scenario.** An EU online pharmacy deletes a customer's records after a deletion request. But continuous backup and a data lake copy from the change feed still hold them. The regulator asks how you prove deletion. How do you design deletion across the live store, its backups and every copy?
+
+> **The idea:** Deleting a live item doesn't remove it from backups or other copies. List every copy and when each one forgets.
 
 #### Architectural answer
 
@@ -3186,6 +3290,8 @@ var processor = container
 
 > **Scenario.** An audit at a card company finds 60 engineers with Contributor on the resource group can read every cardholder document in Azure Cosmos DB. None has a data access role. How is that possible? How do you close it without breaking releases and services that still use keys?
 
+> **The idea:** Account keys give full data access. Anyone allowed to read the keys can get around data permissions.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3252,9 +3358,13 @@ CDBDataPlaneRequests
 
 ## Azure DocumentDB (MongoDB vCore) and Azure Table Storage (Q693–Q700)
 
+These cases cover two other stores, Azure DocumentDB and Azure Table Storage. They show when each fits and where its limits are.
+
 ### Q693. Points ledger store for a 30-million-member loyalty platform
 
 > **Scenario.** A hotel group builds a loyalty platform for 30 million members. It needs a points ledger that never credits twice, member profiles with flexible fields, and a mobile team that knows MongoDB well. Do you choose Azure Cosmos DB for NoSQL, Azure DocumentDB (formerly Cosmos DB for MongoDB vCore) or Azure SQL Database, and why?
+
+> **The idea:** A points ledger needs unique keys and all-or-nothing changes. Check how far each database's transactions can reach.
 
 #### Architectural answer
 
@@ -3334,6 +3444,8 @@ catch (MongoWriteException e) when (e.WriteError?.Category == ServerErrorCategor
 
 > **Scenario.** A classified ads marketplace runs Azure Cosmos DB for MongoDB on RU-based capacity, and its heavy aggregation pipelines slow the site. The team plans to move to Azure DocumentDB, but its step-by-step guide still uses the retired Azure Data Studio. Is vCore the right fix, and how do you plan the move and switch?
 
+> **The idea:** Heavy aggregation is costly when every operation spends request units. A different engine may fit better, but plan the move fully.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3404,6 +3516,8 @@ Stay on Cosmos DB, or move to Cosmos DB for NoSQL, if the real need is flexible 
 ### Q695. Country code shard key pins one DocumentDB shard
 
 > **Scenario.** A connected car company splits (shards) its trip data in Azure DocumentDB by `countryCode`. Two thirds of trips are from one country. So one shard runs at 95% CPU while others sit idle, and per-vehicle queries go to every shard. What is wrong with the shard key, and how do you change it live?
+
+> **The idea:** A **shard key** needs many different values and must match your queries. A few values put most data on one shard.
 
 #### Architectural answer
 
@@ -3492,6 +3606,8 @@ This is the same lesson as the [whale tenant answer](#sa-m13/h-q649-whale-tenant
 
 > **Scenario.** A university opens its Azure DocumentDB cluster on a public address with the firewall option that lets in all Azure services. The student website connects as one built-in admin user. A scan shows VMs in any Azure tenant can reach it. What is the risk? How do you redesign network access and identity?
 
+> **The idea:** "Allow Azure services" lets in other customers too. Use private access and give each service its own identity.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3573,6 +3689,8 @@ az resource patch -g rg-uni -n uni-docdb \
 
 > **Scenario.** An ad company logs ad views to Azure Table Storage, with the current minute as the PartitionKey. At 15,000 writes a second, it gets 503 Server Busy errors, though the storage account is far below its published limits. What is the root cause, and how do you redesign the keys?
 
+> **The idea:** Table Storage limits each partition as well as the account. A time-based key sends all current writes to one partition.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3649,6 +3767,8 @@ foreach (var chunk in group.Chunk(100))
 ### Q698. Barcode search scans two billion audit events
 
 > **Scenario.** A parcel locker network stores 2 billion audit events in Azure Table Storage. Support staff search by parcel barcode, which is not a key field. Searches now take minutes, return a few rows per page and sometimes time out. Why? Do you add index tables or move the workload?
+
+> **The idea:** Only the partition key and row key are indexed. Searching any other field means scanning the table.
 
 #### Architectural answer
 
@@ -3730,6 +3850,8 @@ Use an index table for one exact-match question. Move the workload when there ar
 ### Q699. Leaked two-year SAS on 3,000 field devices
 
 > **Scenario.** A water company's field app gives technicians' phones account key SAS tokens (access links) for Azure Table Storage, valid two years. One leaks in a support ticket. How do you contain it without breaking 3,000 devices? How do you redesign access so the next leak is small?
+
+> **The idea:** A **SAS token** is a signed link that works until it expires or is cancelled. Keep them short-lived and narrow.
 
 #### Architectural answer
 
@@ -3815,6 +3937,8 @@ string token = sas.Sign(new TableSharedKeyCredential(account, keyFromVault));
 
 > **Scenario.** A software device register on Azure Table Storage now needs one atomic update of a device and its certificates, which have different PartitionKeys. It also needs extra indexes and a second region. Do you stay with workarounds, move to Azure Cosmos DB for Table or redesign on Azure Cosmos DB for NoSQL? Why?
 
+> **The idea:** List the features you now need against each store's limits. Workarounds that pile up are a sign to move.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3886,6 +4010,19 @@ Choose Cosmos DB for Table only for a simple move with no new event-based needs.
 
 
 > **Module 14 is complete.** The answers continue in [Module 15 answers · Cloud Data Warehouses, Snowflake and Analytics](#sa-m15).
+
+## Summary
+
+- Pick the partition key from real writes and reads, because it's hard to change later.
+- Capacity is split across partitions, so watch the busiest one, not the average.
+- Document shape and index rules set the cost of every request.
+- Stronger consistency and multi-region writes each have a price in delay or conflicts.
+- Backups, change feeds and copies keep data longer than you expect.
+
+## Next steps
+
+- [Module 15 answers](#sa-m15)
+- [Module 13 answers](#sa-m13)
 
 ## Sources
 

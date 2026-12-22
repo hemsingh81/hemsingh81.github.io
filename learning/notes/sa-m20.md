@@ -5,6 +5,18 @@ date: 2026-12-12
 summary: Full architecture answers to the Module 20 scenarios. They are about keeping a live system recoverable and easy to explain. Topics are multi-region DR, RTO and RPO and chaos engineering, OpenTelemetry, sampling and telemetry cost, SLOs, burn-rate alerting and KQL correlation, live debugging of .NET 10 services with crash, hang and memory dumps, CPU traces, packet captures and socket problems, blocking chains and race reproduction, and incident command with blameless post-mortems. Each answer gives the root cause, the production fix, the trade-offs and a bar-raiser follow-up.
 ---
 
+This page answers the last 50 interview cases, on staying available, seeing what your system does and debugging it live. When something fails at night, clear evidence matters more than guesses.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Plan recovery across regions with realistic time and data loss targets
+- Collect traces and logs at a sensible cost without losing the evidence
+- Set alerts on service goals that match what users experience
+- Capture and read dumps, traces and packet captures safely
+- Run an incident and a blameless review that lead to real change
+
 ## In short
 
 This page holds the full answers to Module 20. It is the last module of the [Solution Architect Interview Encyclopedia](#sa-index-4).
@@ -47,9 +59,13 @@ We checked product behaviour, defaults, limits, versions and dates in December 2
 
 ## Multi-region DR, RTO/RPO and chaos engineering (Q951–Q958)
 
+**DR** means disaster recovery, getting service back after a big failure. These cases show what hides behind a test that passed.
+
 ### Q951. Hidden regional dependencies behind a four-hour DR test
 
 > **Scenario.** A UK car insurer's recovery test brings up the Azure SQL failover group and second AKS cluster in 12 minutes. But the service is unusable for four hours, because images, secrets and build agents exist only in the main region. How do you find every hidden regional need and prove a one-hour RTO?
+
+> **The idea:** Starting the platform isn't the same as serving users. List everything the second region needs, including images, secrets and build tools.
 
 #### Architectural answer
 
@@ -115,6 +131,8 @@ resources
 ### Q952. One business RPO across SQL, blobs and search
 
 > **Scenario.** After a regional failover, a delivery marketplace's Azure SQL second copy is seconds behind, and its copied blob storage minutes behind. Its search index must be rebuilt. 3,000 shipments point to proof-of-delivery files that do not exist. How do you set one data loss limit (RPO) across stores and fix data after failover?
+
+> **The idea:** Each data store copies on its own delay. After failover they disagree, so set one target and plan how to repair gaps.
 
 #### Architectural answer
 
@@ -194,6 +212,8 @@ flowchart LR
 
 > **Scenario.** A global ticket site peaking at 40,000 RPS during ticket sales wants both of two regions live, and finance estimates 2.1 times today's cost. Orders need a 15-minute RTO and almost no data loss. The catalogue can lose an hour. Do you choose active-active, warm standby or pilot light per feature, and why?
 
+> **The idea:** Recovery targets belong to each business feature, not the whole system. Give each one only the standby it needs.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -255,6 +275,8 @@ Choose full active-active only when the on-sale itself cannot pause for 15 minut
 ### Q954. Grey failure triggers and partial failover for payments
 
 > **Scenario.** During a partial regional problem, a UK retail bank's payments API runs 40% slower and 3% of storage calls fail, but nothing is down. The recovery guide covers only "region lost", and the incident call debates failover for 50 minutes. How do you define partial failure triggers, who decides and partial failover?
+
+> **The idea:** A **grey failure** is slow or partly broken rather than down. Health checks miss it, so define triggers and a decision owner in advance.
 
 #### Architectural answer
 
@@ -323,6 +345,8 @@ flowchart TD
 
 > **Scenario.** An attacker with a stolen admin account at an online clothing shop deletes the production databases, then the geo-replicas and backup recovery points. All are in one subscription under one admin group, and replication copied the damage. How do you redesign backup and recovery to survive a harmful insider?
 
+> **The idea:** Copies don't help if one admin can delete them all. Keep backups where production rights can't reach.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -383,6 +407,8 @@ For MUA to mean anything, the backup admin must **not** have Contributor, Backup
 ### Q956. Zone shutdown chaos misses grey failure
 
 > **Scenario.** A telecom's quarterly chaos test (deliberate failure) shuts down every VM in one availability zone and always passes. A real zone problem brings slow disks and lost packets, not clean shutdowns. Health checks stay green and the outage lasts 40 minutes. What did the test miss, and how do you match real failures?
+
+> **The idea:** A clean shutdown is the easy kind of failure. Real faults are often slow disks and lost packets, so test those.
 
 #### Architectural answer
 
@@ -447,6 +473,8 @@ flowchart LR
 
 > **Scenario.** A digital bank's first production chaos test, CPU pressure meant for one AKS node pool, hit every pool and took checkout down for 12 minutes. Leaders want chaos banned. How do you limit damage, stop on SLO breaches and approve tests? Do you use Chaos Studio's preview workspaces or classic experiments?
 
+> **The idea:** A fault test needs limits on what it can hit and a way to stop. Start small and tie the stop to service goals.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -509,6 +537,8 @@ duration: 5m
 ### Q958. Chaos identity with subscription Contributor
 
 > **Scenario.** A government agency's Chaos Studio tests run under a managed identity given Contributor on the whole subscription "so faults would work". An auditor notes anyone who edits a test can now stop production VMs and fail over databases. How do you limit rights, approvals and records for fault testing?
+
+> **The idea:** A test tool's identity limits what a test can damage. Give it only the rights the planned faults need.
 
 #### Architectural answer
 
@@ -573,9 +603,13 @@ AzureActivity
 
 ## OpenTelemetry, Application Insights, sampling and telemetry cost (Q959–Q966)
 
+**Telemetry** is the data a system sends about itself. These cases cover collecting it with OpenTelemetry without huge bills or gaps.
+
 ### Q959. Application Insights bill triples after OpenTelemetry
 
 > **Scenario.** A media streaming platform's Application Insights bill tripled after moving to OpenTelemetry. Finance wants a 90% cut, and SREs insist every failed and slow request must be kept. Compare fixed-rate sampling (keeping a share), sampling at intake and tail sampling in an OpenTelemetry Collector. Which do you choose, and what does each break?
+
+> **The idea:** **Sampling** keeps only part of the telemetry to cut cost. Where you decide what to keep affects which errors survive.
 
 #### Architectural answer
 
@@ -669,6 +703,8 @@ processors:
 
 > **Scenario.** The day after sampling is turned on, a travel site's booking funnel, built in KQL from custom events, shows 80% fewer conversions. Marketing pauses a campaign, but bookings are actually flat. What went wrong in queries and dashboards? How do you make business numbers safe from sampling, or move them elsewhere?
 
+> **The idea:** After sampling, one stored row can stand for many events. Counting rows or joining steps then gives wrong answers.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -730,6 +766,8 @@ Expect `BookingCompleted` to be about 20% kept, the searches about 100%, and `Es
 ### Q961. Independent sampling ratios fragment payroll traces
 
 > **Scenario.** An HR software company's 14 services in three languages each set their own trace sampling rate. 70% of traces in Application Insights are pieces missing later steps, and on-call cannot follow one failed payroll run. Why do separate rates break traces, and how do you make sampling decisions match?
+
+> **The idea:** A trace stays whole only if every service makes the same keep decision. Different rates leave gaps.
 
 #### Architectural answer
 
@@ -800,6 +838,8 @@ OpenTelemetry has a method called consistent probability sampling (an `ot=th:` v
 ### Q962. Collector gateway drops telemetry during incidents
 
 > **Scenario.** An airline's OpenTelemetry Collector gateway on AKS drops spans and logs during peak incidents, as the memory limit refuses data and export queues fill. This leaves a 20-minute gap. Do you scale the gateway, add saved queues or send directly to Azure Monitor's OTLP intake, and what do you lose?
+
+> **The idea:** Incidents create the most data just as the backend slows. Plan what queues, what's dropped and where it's saved.
 
 #### Architectural answer
 
@@ -884,6 +924,8 @@ exporters:
 
 > **Scenario.** A wealth manager puts each client's email and segment into W3C baggage (values passed between services) so logs can show them. A partner's security team then reports receiving these values in headers on outgoing API calls. How did they leak, and how do you control context passing at trust borders?
 
+> **The idea:** **Baggage** is extra data passed along with every outgoing call. Don't put personal data in it, and remove it at your borders.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -954,6 +996,8 @@ builder.Services.AddHttpClient("partner-payments")
 
 > **Scenario.** To cut a £35,000 monthly Log Analytics bill, a government agency moves sign-in and firewall tables to the Auxiliary (Lake) plan. Weeks later an attack exercise goes unnoticed, because those tables' alerts silently stopped, and a plan can change once a week. How do you choose plans by use without losing detection?
 
+> **The idea:** A cheaper table plan changes what you can do with the data. Choose by use, including which alerts depend on it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1018,6 +1062,8 @@ resources
 ### Q965. SDK 3.x and the distro double every request
 
 > **Scenario.** A B2B software company must move 120 .NET services off the classic Application Insights 2.x SDK. One team installed SDK 3.x and the Microsoft OpenTelemetry Distro together, so every request appears twice and data rose 80%. Which path do you choose per service, and how do you move custom telemetry code?
+
+> **The idea:** Two libraries that both collect the same requests record them twice. Pick one path for each service.
 
 #### Architectural answer
 
@@ -1093,6 +1139,8 @@ builder.Services.ConfigureOpenTelemetryTracerProvider((sp, t) =>
 
 > **Scenario.** An online stock broker wants always-on profiling of its .NET 10 services to catch CPU slowdowns. Options are the OpenTelemetry eBPF profiler while its Profiles signal is alpha, Application Insights Profiler, or timed dotnet-trace runs through dotnet-monitor. Which do you choose, and what overhead, data exposure and control does each carry?
 
+> **The idea:** **Profiling** shows where code spends its time. Compare maturity, overhead and what data each tool sends out.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1156,9 +1204,13 @@ Move to the eBPF profiler once the signal is stable: only it is truly always on.
 
 ## SLOs, burn-rate alerting and KQL correlation (Q967–Q973)
 
+An **SLO** is a target for how well a service should work. These cases cover alerting on it and using KQL queries to find causes.
+
 ### Q967. From 40 static pages to multiwindow burn-rate alerts
 
 > **Scenario.** A payments platform alerts on-call 40 times a week for "error rate above 1% for 5 minutes", yet missed a 0.5% failure. It used a month's error budget (allowed failures) in three days. How do you redesign alerts around SLOs with multiwindow, multi-burn-rate rules? What wakes someone and what opens a ticket?
+
+> **The idea:** An **error budget** is how much failure your target allows. Alert on how fast you're using it, not on one fixed line.
 
 #### Architectural answer
 
@@ -1237,6 +1289,8 @@ AppRequests
 
 > **Scenario.** A customs filing API gets about 300 requests an hour at night. So two failures trigger its 99.9% burn rate alert, and on-call silently muted it. How do you set SLOs and alerts for quiet services, using fake test traffic, minimum event counts or longer windows, without going blind?
 
+> **The idea:** With few requests, one failure looks like a large percentage. Require enough events, or longer windows, before waking anyone.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1310,6 +1364,8 @@ Lower the SLO only if the business truly accepts more failures at night. If so, 
 ### Q969. Checkout SLO green while the edge and clients failed
 
 > **Scenario.** An online grocer's checkout SLO dashboard showed 99.97% on an evening when support was flooded. The measure (SLI) counted only requests reaching the API, while Front Door returned 5xx errors and phones gave up first. Where should you measure, and how do you match server, edge and user views?
+
+> **The idea:** A measure taken at the server misses requests that never arrived. Measure close to the user too.
 
 #### Architectural answer
 
@@ -1387,6 +1443,8 @@ AzureDiagnostics
 ### Q970. KQL proves timeouts come from two un-upgraded nodes
 
 > **Scenario.** A parcel company's tracking API on AKS has 2% database timeouts at peak, hidden by dashboard averages. Explain the KQL you would write: failed dependencies by instance, joined with Container Insights inventory. Prove that every failure comes from pods on two nodes that a half-done node image upgrade missed.
+
+> **The idea:** Averages can hide failures that all come from a few machines. Group by instance and join with where each runs.
 
 #### Architectural answer
 
@@ -1496,6 +1554,8 @@ The Activity log shows the failed or cancelled upgrade.
 
 > **Scenario.** A betting company's timeline from Log Analytics showed errors starting four minutes after a deployment. Rolling back changed nothing, because one node's agent sent logs late. Explain how you build a trustworthy incident timeline in KQL with TimeGenerated, `ingestion_time()` and checks between sources.
 
+> **The idea:** A log has two times: when it happened and when it arrived. Late arrival can make the timeline look wrong.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1570,6 +1630,8 @@ Keep the post-mortem blameless. The team reasoned correctly from data that the s
 ### Q972. Trace breaks at the Service Bus queue
 
 > **Scenario.** A car claims platform's full request view in Application Insights stops at a Service Bus queue. The worker's spans start new operation IDs, so a failed claim cannot be traced from website to worker. Explain how you find the break with KQL, what you expect in message properties, and how you fix it.
+
+> **The idea:** A trace crosses a queue only if the message carries it. The sender must add it and the receiver must use it.
 
 #### Architectural answer
 
@@ -1661,6 +1723,8 @@ foreach (var msg in await receiver.ReceiveMessagesAsync(50, ct: ct))
 
 > **Scenario.** After a partial regional failover, 6% of an education software's users get 404 errors uploading coursework. Explain how you match Front Door access logs with Application Insights in two regional workspaces using KQL. Then prove one routing rule still sends uploads to the drained region's origin group.
 
+> **The idea:** The most specific route wins. A route you forgot can keep sending traffic to the region you emptied.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1746,9 +1810,13 @@ flowchart LR
 
 ## Live debugging: crash, hang and memory dumps (Q974–Q981)
 
+These cases cover crashes, hangs and memory growth. A **dump** is a saved copy of a process's memory that you can study later.
+
 ### Q974. Crash dump from .NET 10 pods restarting on AKS
 
 > **Scenario.** A pensions company's .NET 10 API pods on AKS restart several times a day. The container log ends with a repeating stack trace, and Application Insights records nothing. Explain how you capture a crash dump, get it out, analyse it with LLDB and SOS or dotnet-dump, and confirm the cause.
+
+> **The idea:** Some crashes end the process before your error handling runs. Get the runtime to save a dump outside the container.
 
 #### Architectural answer
 
@@ -1832,6 +1900,8 @@ lldb --core <dump> ./dotnet
 ### Q975. Vendor native DLL access violation and ownership
 
 > **Scenario.** A manufacturer's .NET Framework 4.8 warehouse service on Azure VMs crashes nightly with an access violation inside a supplier's native label printing file (DLL). The supplier blames the .NET code. Explain capturing the crash with ProcDump, analysing it in WinDbg with SOS, and proving who owns the bug.
+
+> **The idea:** The place a crash happens isn't always the cause. Use the dump to see who passed bad memory or settings.
 
 #### Architectural answer
 
@@ -1918,6 +1988,8 @@ flowchart TD
 
 > **Scenario.** A tax filing website on Windows App Service hangs about once a week, just after a restart under load. CPU is near zero, and the hang dump's sync block table shows no lock owners. Explain the dump analysis: what do you look for when the lock table is empty, and what do you expect to find?
 
+> **The idea:** An empty lock table doesn't mean nothing is waiting. Many hangs wait on tasks or start-up code that it doesn't show.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1998,6 +2070,8 @@ flowchart TD
 
 > **Scenario.** A hotel group's booking API hangs for 100 seconds on about one call in 2,000 to its reservations gateway. The thread pool is idle and a dump shows no blocked threads. Explain how you use dotnet-dump's async commands to find what these requests wait for and why it never ends, and confirm it.
 
+> **The idea:** Async code can wait with no blocked thread. The waiting work sits in memory objects, so look there.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2067,6 +2141,8 @@ dotnet-dump analyze /diag/booking.dmp
 ### Q978. Config refresh leaks change-token registrations
 
 > **Scenario.** An online learning API on Container Apps grows 150 MB an hour since live settings reload was added, and full clean-ups free nothing. Explain taking and comparing two dotnet-gcdump snapshots, reading what keeps objects alive, and finding which change listeners pile up and what creates them.
+
+> **The idea:** If full clean-ups free nothing, something still holds the objects. Compare two snapshots and follow the references.
 
 #### Architectural answer
 
@@ -2151,6 +2227,8 @@ public sealed class CatalogueRules : IDisposable   // AddSingleton
 
 > **Scenario.** A telecom's .NET 10 rating engine on 64-core Linux nodes has a steady 600 MB managed heap. Yet total memory grows to 5 GB in two days and gcdumps look clean. Explain how you prove the growth is native, which tools show it, and how you test if per-thread memory areas (arenas) cause it.
 
+> **The idea:** .NET's heap is only part of a process's memory. If total memory grows and the heap doesn't, look at native memory.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2232,6 +2310,8 @@ env:                      # canary pods only. Shape only.
 ### Q980. Evidence before an OOMKill in chiseled pods
 
 > **Scenario.** A video service's converting API on AKS runs chiseled .NET 10 images with no shell, and pods are killed for out of memory. The kill leaves no dump, and you cannot enter the container. How do you capture proof first, with a dotnet-monitor sidecar and memory triggers, diagnostic ports or a temporary debug container?
+
+> **The idea:** When a container is killed for memory, nothing is left behind. Collect evidence before it reaches the limit.
 
 #### Architectural answer
 
@@ -2325,6 +2405,8 @@ flowchart LR
 
 > **Scenario.** During an incident at a card company, an engineer attached a temporary root debug container to a payments pod. They copied a full memory dump to a laptop. No rule stopped it. How do you control live debugging: who may capture what, with which tools, approvals and records?
 
+> **The idea:** A memory dump can contain any data the process held. Capturing it needs approval, limited access and a record.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2400,9 +2482,13 @@ flowchart LR
 
 ## Live debugging: CPU traces, packet captures and socket exhaustion (Q982–Q990)
 
+These cases look at CPU time, waiting threads and network traffic. They show how to find what a live service is really doing.
+
 ### Q982. Gen2 every few seconds at a low allocation rate
 
 > **Scenario.** A shop's product search API on AKS uses 45% of CPU on memory clean-up at only 300 RPS. dotnet-counters shows gen2 clean-ups every few seconds, though memory use rate is low. Explain a dotnet-trace session with GC events, what the clean-up reasons tell you, and how you find the caller.
+
+> **The idea:** If clean-ups happen more often than allocation explains, something is asking for them. The trace gives the reason and the caller.
 
 #### Architectural answer
 
@@ -2472,6 +2558,8 @@ dotnet-trace collect -p 1 --clrevents gc --clreventlevel verbose \
 ### Q983. Validation refactor doubles CPU with no errors
 
 > **Scenario.** After a "harmless" validation code change, a home loan company's quote API doubles CPU at the same traffic and triples p99. Clients see no errors. Explain which dotnet-counters point to the cause first, how you collect a CPU trace with dotnet-trace, and what you expect the flame graph to show.
+
+> **The idea:** A jump in CPU with no errors often means repeated hidden work. A CPU trace shows which methods take the time.
 
 #### Architectural answer
 
@@ -2545,6 +2633,8 @@ dotnet-trace report quote.nettrace topN -n 15 --inclusive
 
 > **Scenario.** A rail company's journey planner API on AKS has latency spikes to 8 seconds, while CPU stays at 20% and thread count keeps rising. This began the week the log agent was replaced. Explain how you use dotnet-trace thread time and contention data to find where threads wait, and what you expect.
 
+> **The idea:** Low CPU with slow replies usually means threads are waiting. Writing logs can be what they're waiting on.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2613,6 +2703,8 @@ sudo dotnet-trace collect-linux -p $PID --profile thread-time --duration 00:00:0
 ### Q985. TLS handshake timeouts from private node pools after renewal
 
 > **Scenario.** A clinic scheduling software's calls to an insurer's API fail with TLS handshake timeouts, only from new private-by-default AKS node pools. This began when the insurer renewed its certificate. Explain capturing traffic with tcpdump, what you expect in the handshake, and proving the client fetched something the outbound firewall blocked.
+
+> **The idea:** Checking a certificate may make the client download another one. A firewall that blocks that fetch can stall the handshake.
 
 #### Architectural answer
 
@@ -2693,6 +2785,8 @@ sequenceDiagram
 ### Q986. HTTP/2 stream resets the partner denies
 
 > **Scenario.** About 0.3% of a payment gateway's HTTP/2 calls to a card network fail with stream resets, which the partner says never happened. Explain how you capture and decrypt TLS traffic safely, which HTTP/2 frames you look for. Then explain how you confirm which side ended streams and why the client did not retry.
+
+> **The idea:** A stream reset can come from either side or something between. Capture frames to see who sent it.
 
 #### Architectural answer
 
@@ -2781,6 +2875,8 @@ sequenceDiagram
 
 > **Scenario.** A lender's App Service plan warns of SNAT port run-out, with 1% connection failures to a credit check API. The code already uses `IHttpClientFactory` with shared connections. Explain your steps, from the platform's SNAT detector and connection measures to a packet capture, and why connections are never reused.
 
+> **The idea:** Reusing connections saves outgoing ports only if reuse really happens. Measure new connections and find what closes them.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2853,6 +2949,8 @@ await using var body = await resp.Content.ReadAsStreamAsync(ct);  // always disp
 
 > **Scenario.** A shipping company's document service on AKS fails after about 20 hours with "too many open files". Its connections to Blob Storage rise steadily though request rate is flat. Explain how you use ss, the process's open file list, dotnet-counters network figures and a dump to find what holds sockets open.
 
+> **The idea:** Every open connection uses a file handle. If they grow while traffic is flat, something isn't returning them.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2914,6 +3012,8 @@ dotnet-dump analyze /tmp/docsvc.dmp
 ### Q989. Shared NAT Gateway SNAT drops across teams
 
 > **Scenario.** A game platform's AKS cluster shares one NAT Gateway, and SNAT drops break every team's partner calls, though no app shows unusual traffic. Explain how you use NAT Gateway measures, VNet flow logs and node tools to find the biggest sender. What do you do in the first hour and first week?
+
+> **The idea:** A shared gateway has one pool of ports, so one heavy sender hurts everyone. Find the biggest sender first.
 
 #### Architectural answer
 
@@ -2988,6 +3088,8 @@ flowchart LR
 ### Q990. Key log and pcap left in shared storage
 
 > **Scenario.** During a hard incident, an insurer's engineer set SSLKEYLOGFILE on a production service to decrypt captures. They saved the key log and capture file (pcap) to shared storage. Both are still there three months later. What is exposed, and how do you allow packet-level debugging safely?
+
+> **The idea:** A TLS key log can unlock recorded traffic. Treat it as highly secret, keep it briefly and avoid it in production.
 
 #### Architectural answer
 
@@ -3080,9 +3182,13 @@ spec:
 
 ## Blocking chains, race reproduction, incident command and blameless post-mortems (Q991–Q1000)
 
+These cases cover database blocking, timing bugs and incidents. They end with how to learn from failure without blaming people.
+
 ### Q991. Idle in transaction hotfix stalls PostgreSQL at dinner peak
 
 > **Scenario.** At dinner peak, a food delivery platform's PostgreSQL flexible server stalls. 1,800 sessions wait on locks, and the first one is idle in a transaction for 40 minutes from an engineer's manual fix. Explain how you find the head blocker live, choose cancel or terminate, and stop it happening again.
+
+> **The idea:** A transaction left open keeps its locks while doing nothing. Find the first blocker, and set time limits.
 
 #### Architectural answer
 
@@ -3151,6 +3257,8 @@ ORDER BY direct_waiters DESC;
 ### Q992. ASYNC NETWORK IO head blocker on Managed Instance
 
 > **Scenario.** A utility's billing database on Azure SQL Managed Instance blocks price updates for minutes every afternoon. The head blocker is a SELECT waiting on ASYNC_NETWORK_IO, not a lock. Explain live checks with DMVs (system views), what this wait says about the client, and how you fix the app.
+
+> **The idea:** A query can hold locks because the app reads its results too slowly. The wait type points to the client.
 
 #### Architectural answer
 
@@ -3222,6 +3330,8 @@ GROUP BY resource_type, request_mode, request_status;
 ### Q993. Session -2 orphaned distributed transaction blocks orders
 
 > **Scenario.** A UK shop's SQL Server VMs block order inserts for an hour behind a session with ID -2, which cannot be killed that way. It started when an app server crashed mid-transaction. Explain how you find this orphaned distributed transaction, resolve it safely, and redesign so a dead coordinator cannot freeze orders again.
+
+> **The idea:** A transaction across two databases can be left waiting if its coordinator dies. Resolve it carefully and reduce such transactions.
 
 #### Architectural answer
 
@@ -3299,6 +3409,8 @@ WHERE transaction_uow = 'D5499C66-E398-45CA-BF7E-DC9C194B48CF';
 
 > **Scenario.** A buy-now-pay-later lender moves fraud scoring to Arm64 nodes to save 30%. Then about one request in a million reads a half-set-up rules object and scores zero risk, never on x64 laptops. Explain how you reproduce it, prove it is a memory ordering bug and fix it.
 
+> **The idea:** Some processors show memory writes to other threads in a different order. Code with an unsafe shortcut may fail only there.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3375,6 +3487,8 @@ Score Evaluate(Request req)
 ### Q995. Duplicate welcome invoices from a GetOrAdd race
 
 > **Scenario.** A subscription billing software sends about 40 duplicate welcome invoices a day, always for sign-ups whose two API calls arrive within milliseconds. Code review finds nothing wrong with its `ConcurrentDictionary` cache. Explain how you force this timing to reproduce it, and confirm and fix the root cause.
+
+> **The idea:** A thread-safe dictionary may run your create function more than once. Side effects inside it happen each time.
 
 #### Architectural answer
 
@@ -3462,6 +3576,8 @@ Do both: `Lazy` saves wasted work, and the key makes sure the result is correct.
 
 > **Scenario.** A legal document service checks if a file exists before uploading under a made name. Twice this year, one law firm's document was overwritten by another's, and a client opened it. Explain reproducing the race across copies, proving it with storage logs, fixing it with conditional writes, and handling disclosure.
 
+> **The idea:** Checking first and then writing leaves a gap for another writer. Make the write itself fail if the file exists.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3545,6 +3661,8 @@ catch (RequestFailedException ex) when (ex.Status is 409 or 412)
 
 > **Scenario.** At 02:10, a global marketplace's checkout success rate falls from 99.9% to 71% in both regions. Nothing was released tonight, the Azure status page is green and two dashboards disagree. Explain your first 30 minutes leading the incident: what you check, in what order, and what you fix before knowing the cause.
 
+> **The idea:** In the first minutes, reduce harm before you know the cause. Look for what both regions share and what changed.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3620,6 +3738,8 @@ AppDependencies
 
 > **Scenario.** An EU payments company's card approvals fail for 90 minutes on a Friday evening. Under DORA (EU rules) it must rate the incident and tell its regulator within hours. The cause is unknown, and lawyers want the review kept private. How do you communicate, report and hold a blameless review without conflicts?
 
+> **The idea:** Reporting, legal advice and learning have different readers and deadlines. Keep them as separate pieces of work.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3683,6 +3803,8 @@ Then there is a conflict of needs:
 ### Q999. Same config outage three times and actions that never land
 
 > **Scenario.** A telecom self-service website has had the same kind of outage three times in a year: a settings change sent to every region at once. Each review ended with "add monitoring" and "be more careful". How do you restructure follow-up actions, their tracking and the error budget rules so things really change?
+
+> **The idea:** Repeated outages mean the system allows the mistake. Fix the unsafe path, and give each action an owner and a check.
 
 #### Architectural answer
 
@@ -3757,6 +3879,8 @@ Expect the config change class to use most of the budget, and most actions to be
 ### Q1000. Clean-up script deletes production and the request for a name
 
 > **Scenario.** A mobile game studio engineer ran a clean-up script against production, not a test subscription. It deleted a resource group and took player matching down for five hours. An executive asks for the engineer's name. How do you run a blameless review that finds system causes, and which actions really stop repeats?
+
+> **The idea:** A **blameless review** asks why the mistake was easy to make. Fix access, tools and checks rather than naming a person.
 
 #### Architectural answer
 
@@ -3845,6 +3969,19 @@ Expect the config change class to use most of the budget, and most actions to be
 
 
 > **Module 20 is complete, and so is the encyclopedia: all 1,000 answers are published.** The titles are in [Index Part 1](#sa-index-1), [Part 2](#sa-index-2), [Part 3](#sa-index-3) and [Part 4](#sa-index-4); each question number there links straight to its answer.
+
+## Summary
+
+- A recovery test must prove users can work, not only that servers start.
+- Know what your sampling and table choices remove before you need the data.
+- Alert on how fast you're using the error budget, measured where users feel it.
+- Capture evidence before it disappears, and protect it like production data.
+- After an incident, change the system so the same mistake is harder to make.
+
+## Next steps
+
+- [Module 19 answers](#sa-m19)
+- [Index Part 4](#sa-index-4)
 
 ## Sources
 

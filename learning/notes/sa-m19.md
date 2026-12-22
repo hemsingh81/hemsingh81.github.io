@@ -5,6 +5,18 @@ date: 2026-12-12
 summary: Full answers to the Module 19 scenarios. They cover how to make security controls and release tools work reliably in production. Topics are Key Vault, Managed HSM and secret rotation, customer-managed keys and confidential computing, WAF tuning and DDoS Protection, infrastructure as code, drift and policy guardrails, supply chain, pipeline secrets and GitOps, and progressive delivery with zero-downtime database change. Each answer gives the root cause, the production fix, the trade-offs and a follow-up from a strict senior interviewer.
 ---
 
+This page answers 50 interview cases about Zero Trust and DevSecOps. You'll see how keys, firewalls, infrastructure code and release pipelines can protect a system or break it.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Manage secrets and keys with safe rotation and recovery
+- Choose encryption and confidential computing to match a real threat
+- Tune web application firewalls and DDoS protection without blocking real users
+- Control infrastructure changes with code, policy and proof
+- Secure the build chain and release changes you can roll back
+
 ## In short
 
 This page holds the full answers to Module 19 of the [Solution Architect Interview Encyclopedia](#sa-index-4). The main idea is simple. Every security control and release tool can fail too, so you must plan for that. The topics are:
@@ -43,9 +55,13 @@ Product behaviour, defaults, limits, versions and dates were checked in December
 
 ## Key Vault, Managed HSM and secret rotation (Q901–Q909)
 
+**Key Vault** stores secrets and keys. These cases show how reading, rotating, deleting and recovering them can go wrong.
+
 ### Q901. Key Vault 429s during a checkout on-sale
 
 > **Scenario.** A global ticket site's 300 checkout pods read 12 secrets from Key Vault on every request, not at start-up. In a big ticket sale, the vault returns 429 errors, token signing fails and checkout errors reach 18%. What is the fix in the read path? How do you balance caching with fresh secrets?
+
+> **The idea:** Key Vault limits how many reads it allows each second. Cache secrets in the app instead of reading them on every request.
 
 #### Architectural answer
 
@@ -115,6 +131,8 @@ builder.Configuration.AddAzureKeyVault(
 ### Q902. Two alternating credentials for zero-downtime rotation
 
 > **Scenario.** An insurer's Event Grid function changes a partner database password in place and writes it to Key Vault. Services cache the old value for an hour, so each change causes 40 minutes of login failures in 25 services. How do you redesign with two passwords used in turn, and what do you change first?
+
+> **The idea:** Changing a password in place leaves apps holding the old one. With two credentials, one keeps working while you change the other.
 
 #### Architectural answer
 
@@ -205,6 +223,8 @@ Make the function idempotent (running it twice does no harm). Filter on the even
 
 > **Scenario.** In an access review at a retail bank, a security tester has only Contributor on a resource group. They grant themselves rights to read secrets in a vault still using access policies. Why is this possible? How do you move 400 vaults to Azure RBAC without breaking the apps that read them?
 
+> **The idea:** In the access policy model, anyone who can edit the vault can give themselves access. **Azure RBAC** separates managing from reading.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -274,6 +294,8 @@ resources
 ### Q904. Key Vault API retirement and the RBAC default
 
 > **Scenario.** A government body has 1,100 vaults in 300 subscriptions, created by portal, ARM templates, Terraform and old PowerShell scripts. Old Key Vault management API versions before 2026-02-01 retire on 27 February 2027, and new vaults default to Azure RBAC. How do you find what will break, and in what order do you fix it?
+
+> **The idea:** A retiring management API breaks the tools that manage vaults, not the vaults themselves. Find every tool that still calls old versions.
 
 #### Architectural answer
 
@@ -350,6 +372,8 @@ flowchart TD
 ### Q905. Per-PR vaults collide with purge protection
 
 > **Scenario.** A software company's preview pipeline creates and deletes a Key Vault for every pull request. A new rule makes purge protection required, so every re-create fails with a name conflict and 600 deleted-but-kept vaults pile up. What is happening, and how do you redesign names, keeping time and environment life?
+
+> **The idea:** A deleted vault keeps its name until its keeping time ends. Purge protection stops you freeing it early.
 
 #### Architectural answer
 
@@ -434,6 +458,8 @@ resource kv 'Microsoft.KeyVault/vaults@2026-02-01' = {
 
 > **Scenario.** A clean-up script with an automation identity (Key Vault Contributor) deletes a media company's production vault. The team recovers it from soft delete in 10 minutes, but 30 apps keep failing for two hours. Explain what you check after recovery, and which controls stop a repeat.
 
+> **The idea:** Recovering a vault doesn't restore everything connected to it. Role assignments and event subscriptions may need creating again.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -502,6 +528,8 @@ AzureDiagnostics
 ### Q907. Key Vault Premium, Managed HSM or Cloud HSM
 
 > **Scenario.** A payments company must keep card encryption keys in its own single-tenant FIPS 140-3 Level 3 hardware, and sign 8,000 operations a second at peak. Do you choose Key Vault Premium, Managed HSM (hardware key store) or Azure Cloud HSM? What does each cost in work, key control and disaster recovery?
+
+> **The idea:** Separate the needs: who controls the keys, which security level, and how much speed. Each one can rule out an option.
 
 #### Architectural answer
 
@@ -572,6 +600,8 @@ RSA-2048 sign/s ~200/vault   ~900-2,700    load test
 ### Q908. Managed HSM security domain quorum lost
 
 > **Scenario.** In a recovery drill, a bank restores its Managed HSM into a new region but cannot activate it. Two of three security domain key holders have left, and the key shares were on a retired laptop. How should this custody look, and how do you practise it without showing the keys?
+
+> **The idea:** A Managed HSM can't be restored without its **security domain** and enough key holders. Practise custody before you need it.
 
 #### Architectural answer
 
@@ -652,6 +682,8 @@ az keyvault security-domain upload --hsm-name drill-hsm \
 ### Q909. CSI rotation reaches files but not processes
 
 > **Scenario.** A telecom's AKS apps use the Secrets Store CSI driver with Key Vault rotation on. After a database password change, half the pods fail for six hours, though mounted files changed within minutes. Why did the apps keep the old value, and how do you make changes reach running code?
+
+> **The idea:** Updating a mounted file doesn't update a value the app already read. The app must watch the file or restart.
 
 #### Architectural answer
 
@@ -743,9 +775,13 @@ monitor.OnChange(cfg => {
 
 ## Customer-managed keys and confidential computing (Q910–Q917)
 
+A **customer-managed key** is an encryption key you control. These cases cover what depends on it and how to protect data while it's in use.
+
 ### Q910. One CMK takes down four services
 
 > **Scenario.** A clinic scheduling software encrypts storage, Azure SQL TDE, Cosmos DB and Service Bus for all customers with one customer-managed key (CMK) in one vault. A key disabled by mistake in a drill takes all four down in turn within an hour. How do you redesign key levels and limit the damage?
+
+> **The idea:** One key for everything means one mistake stops everything. Use separate keys so the damage stays small.
 
 #### Architectural answer
 
@@ -833,6 +869,8 @@ flowchart TB
 
 > **Scenario.** An insurer's CMK vault was in a subscription that started as a test area, and an expiry clean-up purged it while purge protection was off. Three storage accounts and an Azure SQL database using that key are now unreadable. What, if anything, can be recovered, and what safety rules prevent it next time?
 
+> **The idea:** If a key is purged, data locked with it can't be read. Deletion protection is what stands between a mistake and permanent loss.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -900,6 +938,8 @@ az keyvault key restore --vault-name kv-claims-cmk \
 ### Q912. Tenant-held keys for 1,500 SaaS tenants
 
 > **Scenario.** A B2B software company winning its first bank customers must offer keys each customer holds and can cancel to make their data unreadable. It has 1,500 customers in shared Cosmos DB and Azure SQL. Do you use per-customer CMK, encryption in the app (envelope), or separate copies for those customers? What does each cost?
+
+> **The idea:** A customer-managed key protects whatever unit it's attached to. Per-customer keys may mean separate units or encryption inside the app.
 
 #### Architectural answer
 
@@ -975,6 +1015,8 @@ flowchart LR
 ### Q913. Key rotation that never reached the data services
 
 > **Scenario.** A retail bank turns on automatic 90-day key rotation for its CMKs. Storage accounts and disk encryption sets fixed to one key version keep using the old one, and an audit flags over-age keys. Why did rotation never reach the data services, and how do you design version-free links and proof?
+
+> **The idea:** Rotating a key only creates a new version. Each service must be set to pick it up, and you must check that it did.
 
 #### Architectural answer
 
@@ -1063,6 +1105,8 @@ resource des 'Microsoft.Compute/diskEncryptionSets@2026-03-02' = {
 
 > **Scenario.** A security team turns off public network access on the vault with CMKs for a manufacturer's 400 VM disks. After weekend patch restarts, dozens of VMs fail to start. Which service-to-vault access path broke, and how do you lock a CMK vault without stranding what it encrypts?
 
+> **The idea:** The platform service, not your VM, reads the disk key. Closing the vault's network must still leave that path open.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1133,6 +1177,8 @@ properties: {
 ### Q915. Five-insurer fraud model with attested key release
 
 > **Scenario.** Five insurers want to combine claims data to train a shared fraud model, with no member or cloud operator seeing another's rows. Do you use confidential VMs, confidential containers on AKS, or a clean room with keys released only after attestation? How do you prove it to each regulator?
+
+> **The idea:** Decide who you're protecting against first. The strongest guarantee comes from which code may receive the keys.
 
 #### Architectural answer
 
@@ -1210,6 +1256,8 @@ The evidence sits in each member's own tenant. So no regulator has to trust the 
 ### Q916. Secure key release breaks after a guest image patch
 
 > **Scenario.** A bank's confidential VM batch releases its data key from Managed HSM only after Microsoft Azure Attestation checks the VM. After a normal OS patch, key release fails and the batch misses its deadline. How do you write a rule that is strict but not fragile, and test before patching?
+
+> **The idea:** Releasing a key only to an exact system state breaks on every patch. Check the stable facts, and test new images first.
 
 #### Architectural answer
 
@@ -1300,6 +1348,8 @@ flowchart LR
 
 > **Scenario.** A tax authority's analytics team wants confidential computing for a 600 virtual CPU Spark job on citizen records. The trial runs 15% slower, and the GPU step has no confidential option in its region. Is this the right control, or do CMK, Private Link and just-in-time access meet the real threats?
 
+> **The idea:** Name the attacker before choosing a control. Encrypting memory doesn't stop someone who's allowed to read the data.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1367,9 +1417,13 @@ Also test the 15% before it decides anything. `DCasv5` sizes have **no local tem
 
 ## WAF tuning and DDoS Protection (Q918–Q925)
 
+A **web application firewall** checks requests for attacks, and **DDoS protection** handles floods. These cases cover tuning both.
+
 ### Q918. DRS 2.2 blocks apostrophes in bet JSON
 
 > **Scenario.** A betting company moves its Front Door WAF to DRS 2.2. SQL injection rules now block 6% of bet requests, matching team names with apostrophes in a JSON field. Explain your choice between exclusions, per-rule overrides and custom rules, and how you avoid opening a real attack path.
+
+> **The idea:** A firewall rule can't tell an attack from a similar-looking real value. Exclude as narrowly as you can.
 
 #### Architectural answer
 
@@ -1456,6 +1510,8 @@ Upgrade the rule set through the template, not the portal. Learn says assigning 
 
 > **Scenario.** A hiring platform runs its Application Gateway WAF in Prevention mode with anomaly scoring (points per rule). CV uploads as multipart forms trigger several low rules that together pass the limit, and 12% of applications fail. Why do small matches add up, and how do you tune without returning to Detection mode?
 
+> **The idea:** With **anomaly scoring**, small matches add up. A request can be blocked without any single serious match.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1534,6 +1590,8 @@ AzureDiagnostics
 ### Q920. 140 exclusions and a tuning lifecycle
 
 > **Scenario.** A software supplier's WAF has 140 exclusions built over three years, half unexplained. An attack test team gets cross-site scripting through one broad global exclusion. How do you build a tuning process, from a detect-only baseline to exclusion review and rules as code, that keeps false blocks and gaps low?
+
+> **The idea:** Every exclusion is a gap you chose to open. Give it an owner, a reason and a review date.
 
 #### Architectural answer
 
@@ -1630,6 +1688,8 @@ flowchart TD
 
 > **Scenario.** Front Door DRS 1.x support ends in March 2027. A travel group runs 60 WAF policies on DRS 1.1, each with its own overrides. How do you move them to DRS 2.2 safely, measure new false blocks before enforcing, and stop 60 policies drifting apart again?
 
+> **The idea:** Moving rule sets changes what gets blocked. Watch the new rules in log mode before enforcing them.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1707,6 +1767,8 @@ If any policies are on Front Door (classic), do its migration at the same time. 
 
 > **Scenario.** A security test of an insurer's quote API shows SQL injection passing the Application Gateway WAF. This happens when it is placed after a large filler field in a 3 MB JSON body. What hidden inspection limit is involved, and how do you close it without breaking real large submissions?
 
+> **The idea:** A firewall may inspect only part of a large body. Anything past that limit can slip through, so size and inspection need matching.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1778,6 +1840,8 @@ az network application-gateway waf-policy update \
 ### Q923. UDP game servers timed out after DDoS mitigation
 
 > **Scenario.** A game company's UDP game servers on public IPs with DDoS IP Protection survive a huge traffic attack, and the tool reports success. Yet players time out for 40 minutes, because their real traffic looks like the attack. How do you tune DDoS rules and redesign for speed-sensitive UDP?
+
+> **The idea:** Stopping an attack on an address doesn't mean every real packet arrives. UDP gives the service little to tell them apart.
 
 #### Architectural answer
 
@@ -1857,6 +1921,8 @@ az network public-ip update -g rg-game -n pip-relay-a01 \
 
 > **Scenario.** A delivery software company has 40 VNets and 300 public IPs. It compares DDoS Network Protection per VNet, IP Protection per public IP, or putting everything web-facing behind Front Door and protecting little else. Which do you choose per workload, and what do you give up in response help, cost cover and coverage?
 
+> **The idea:** Each option protects a different layer. Check what's really covered, including your own servers behind the edge.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1927,6 +1993,8 @@ Decide for each workload, in this order:
 ### Q925. HTTP flood turns autoscale into an outage and a bill
 
 > **Scenario.** In a 25-minute HTTP flood, a ticket reseller's WAF blocks most requests. But App Service autoscale grows from 10 to 60 instances on the rest, the bill jumps and the database fails. How do you combine rate rules, caching, scale limits and reduced service so an attack causes neither outage nor bill?
+
+> **The idea:** Autoscaling treats attack traffic as load. Limit requests and instance counts to what the database can bear.
 
 #### Architectural answer
 
@@ -2012,9 +2080,13 @@ flowchart LR
 
 ## Infrastructure as code, drift and policy guardrails (Q926–Q934)
 
+**Infrastructure as code** means describing your cloud setup in files. These cases cover drift, safe upgrades, policy rules and audit proof.
+
 ### Q926. Broken state lease deletes a route table
 
 > **Scenario.** Two pipelines at a telecom run `terraform apply` on the same state file in Azure Storage minutes apart. One breaks the blob lease after a timeout, and the second run deletes a route table it does not know about. Why did state locking fail, and how do you organise state, locks and pipeline runs?
+
+> **The idea:** A state lock only works if nobody forces it open. Separate state and run one pipeline at a time for each.
 
 #### Architectural answer
 
@@ -2115,6 +2187,8 @@ stages:
 
 > **Scenario.** During an incident, an engineer at a payments company fixes an NSG rule by hand in the portal. Next week's scheduled `terraform apply` silently undoes it, and the outage returns at 02:00. How do you design drift detection, emergency changes and matching up, so fixes stay and reach the code?
 
+> **The idea:** A fix made by hand disappears when code is applied again. Emergency changes need a quick way back into the code.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2189,6 +2263,8 @@ resourcechanges
 ### Q928. What-if noise hides a private endpoint deletion
 
 > **Scenario.** A bank's Bicep what-if output lists 400 changes for a one-line edit, mostly noise from fields the platform fills in, so reviewers approve without reading. One real deletion of a private endpoint slips through and breaks a payment path. How do you make change review trustworthy again?
+
+> **The idea:** A preview full of false changes trains people not to read it. Reduce the noise and flag deletions separately.
 
 #### Architectural answer
 
@@ -2267,6 +2343,8 @@ jq -e '[.changes[] | select(.changeType=="Unsupported")] | length == 0' whatif.j
 ### Q929. Blueprints to deployment stacks before switch-off
 
 > **Scenario.** A government agency still controls 120 subscriptions with Azure Blueprints and its locks. Assignments cannot be edited after December 2026, and the API stops on 31 January 2027. How do you move to template specs and deployment stacks with deny settings, and what happens to old locks on that day?
+
+> **The idea:** A retiring service takes its locks with it. Move protections to the new tool before the switch-off.
 
 #### Architectural answer
 
@@ -2357,6 +2435,8 @@ az stack mg create \
 ### Q930. AzureRM 5.0 upgrade across 200 workspaces
 
 > **Scenario.** A manufacturer upgrades to AzureRM 5.0. First runs in new subscriptions fail with unregistered resource provider errors, and a removed old resource type stops `terraform plan` in 30 modules. In what order do you make a big provider upgrade across 200 workspaces without stopping delivery?
+
+> **The idea:** A major upgrade changes defaults and removes old types. Fix and test a small group first, then move in waves.
 
 #### Architectural answer
 
@@ -2460,6 +2540,8 @@ import {
 
 > **Scenario.** A platform team sets a deny policy requiring private endpoints on every storage account at the root management group. Within an hour, three teams' releases fail, including a function app whose host storage cannot comply, and a major incident opens. How should guardrails be rolled out so nobody is surprised?
 
+> **The idea:** A deny rule applies to every create and update. Report first, then block, and widen the scope in steps.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2545,6 +2627,8 @@ The property names come from the Learn assignment structure. Treat the values as
 
 > **Scenario.** A retail bank's Azure Policy dashboard shows 98% compliance. An auditor finds 1,700 exemptions, 400 of them with no expiry, including one freeing a whole subscription from the block on public storage. How do you control exemptions so the score means something?
 
+> **The idea:** Exempt resources count as passing. A high score means little unless exemptions have owners, reasons and end dates.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2610,6 +2694,8 @@ policyresources
 ### Q933. PCI change evidence chain from Git to Azure
 
 > **Scenario.** A card payment start-up's security assessor (QSA) asks for proof about every change to the card data environment over 12 months. Each must be reviewed, tested and approved. It must also show no changes outside the pipeline. What does your proof look like across Git, pipelines, Activity Log, Azure Policy and deployment stacks?
+
+> **The idea:** An auditor wants proof of what changed and that nothing else did. Link records with shared IDs and compare them.
 
 #### Architectural answer
 
@@ -2698,6 +2784,8 @@ AzureActivity
 
 > **Scenario.** An EU government client must prove its data stays in the EU. The allowed-locations policy passes, but the auditor asks about Front Door, Entra ID, Defender for Cloud, Log Analytics, backups and support diagnostics. How do you state the data location claim honestly, and what proof will a regulator accept?
 
+> **The idea:** Where resources are and where data flows aren't the same. State the claim only for what you can show.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2767,9 +2855,13 @@ Review it whenever Microsoft updates its transfer lists.
 
 ## Supply chain, pipeline secrets and GitOps (Q935–Q942)
 
+The **supply chain** is everything that goes into building your software. These cases cover build agents, secrets, images and GitOps.
+
 ### Q935. Shared build agents with Contributor everywhere
 
 > **Scenario.** A platform team runs one pool of its own build agents whose VM identity is Contributor on every subscription. A hacked package in one team's build script uses the agent's token to create crypto mining VMs in another team's subscription. How do you separate agents by trust area, limit their rights and spot token misuse?
+
+> **The idea:** Any code on a build machine can use that machine's identity. Separate agents by trust and give each few rights.
 
 #### Architectural answer
 
@@ -2858,6 +2950,8 @@ AzureActivity
 
 > **Scenario.** An insurer finds a production SQL connection string in 18 months of Azure DevOps build logs. This happened because a script printed a base64 version of a secret that masking did not recognise. How do you contain it, decide to delete or keep logs for audit, and redesign so pipelines never hold long-lived secrets?
 
+> **The idea:** Masking only replaces exact text. An encoded secret slips through, so avoid long-lived secrets in pipelines.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2937,6 +3031,8 @@ The deeper fault is that a pipeline had a long-lived production password at all.
 ### Q937. Typosquatted base image and signed-only AKS
 
 > **Scenario.** A bank's AKS clusters must run only images its own pipeline built. A team pulled a fake look-alike public base image that sends data out. How do you design signing with Notation, build origin proof, controlled import into Azure Container Registry and admission checks, so unsigned images never run?
+
+> **The idea:** A signature shows who built an image, not what went into it. Control which base images may enter the build.
 
 #### Architectural answer
 
@@ -3023,6 +3119,8 @@ flowchart LR
 
 > **Scenario.** A serious security flaw (CVE) in a logging library is announced on a Friday. A shop cannot say which of its 900 container images include it, because SBOMs (ingredient lists) were made but not stored or indexed. How do you make, store and search SBOMs in delivery, and how fast should you answer next time?
 
+> **The idea:** An **SBOM** lists what's inside an image. It helps only if you can search it and link it to running systems.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3103,6 +3201,8 @@ SbomComponents
 ### Q939. Zero-criticals gate freezes releases for three weeks
 
 > **Scenario.** Defender for Cloud shows a software platform 14,000 recommendations and 2,300 container findings. Security demands zero critical issues before any release, which stops releases for three weeks. How do you rank by real risk, exposure and attack path, set a gate teams can meet, and restart releases?
+
+> **The idea:** Counting every finding blocks releases, including fixes. Gate on real risk and on what this release changes.
 
 #### Architectural answer
 
@@ -3193,6 +3293,8 @@ Gate (illustrative)
 ### Q940. Flux prune deletes claims during a repo restructure
 
 > **Scenario.** A code tidy-up moves an insurer's GitOps files into new folders. Flux, with pruning on, deletes the claims namespace's deployments and services before a new Kustomization re-creates them. This causes 14 minutes of downtime. Why, and how do you restructure a GitOps repository safely?
+
+> **The idea:** With pruning on, anything removed from a group is deleted. Moving files between groups can delete live resources.
 
 #### Architectural answer
 
@@ -3288,6 +3390,8 @@ spec:                      # PR 2: new owner takes over
 
 > **Scenario.** A streaming company's Argo CD app has self-heal on. At peak, its copy count drops from 40 to 3 every few minutes, as Argo CD and the HPA autoscaler fight, causing video pauses. What is the root cause, and how do you decide which settings Git owns and which the cluster owns?
 
+> **The idea:** If two controllers write the same setting, they fight. Each setting needs one owner.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3375,6 +3479,8 @@ spec:
 
 > **Scenario.** A telecom with 80 AKS clusters in three regions must choose a tool. Options are Flux through the AKS extension, an Argo CD hub with ApplicationSets, or Fleet Manager resource placement. Which do you choose? How does one hub holding access to all 80 clusters change your security risks?
 
+> **The idea:** A central hub holds access to every cluster. Compare that risk with clusters that pull changes themselves.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3452,9 +3558,13 @@ stringData:
 
 ## Progressive delivery and zero-downtime database change (Q943–Q950)
 
+These cases are about releasing a new version with little risk. That includes the harder part, changing databases and messages.
+
 ### Q943. Canary blind to a 0.4% card scheme
 
 > **Scenario.** A payments API's automatic canary (small trial release) runs at 5% for 30 minutes, passes and goes live. But the new version mishandles one card type that is 0.4% of traffic, and refunds fail for six hours. Why did the check miss it? How do you design measures per customer group and waiting times?
+
+> **The idea:** An average can hide a small group that fails completely. Watch important groups separately, with enough samples.
 
 #### Architectural answer
 
@@ -3535,6 +3645,8 @@ spec:
 
 > **Scenario.** A streaming service's canary sends 10% of requests, not 10% of viewers, to v2. A viewer's session switches between versions, and the player fails whenever v2's resume position format reaches v1. Do you split by request, user or device, and how do you keep APIs compatible across both versions?
 
+> **The idea:** Splitting by request sends one user to both versions. Keep each user on one version and keep data formats compatible.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3608,6 +3720,8 @@ spec:
 ### Q945. Blue-green leaves blue consumers running
 
 > **Scenario.** In an airline's blue-green switch (two full copies), green takes all web traffic. But blue's background workers keep reading the same Service Bus queue with old code, and 3,000 bookings are processed by both versions. What must blue-green mean for queue readers and timed jobs, not only web traffic?
+
+> **The idea:** Switching web traffic doesn't stop background workers. Queue readers and timers need their own switch.
 
 #### Architectural answer
 
@@ -3691,6 +3805,8 @@ public sealed class BookingWorker(ServiceBusProcessor proc, IColour colour) : Ba
 
 > **Scenario.** A national tax filing website faces its deadline week with 20,000 people filing at once. Choose blue-green with full double capacity, a mesh-based canary on AKS, or hidden launches behind feature flags. Which do you pick for that week, and what does each cost in capacity, rollback speed and data risk?
 
+> **The idea:** In a critical week, the safest change is the smallest one. Compare capacity, rollback speed and data risk.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3760,6 +3876,8 @@ Choose blue-green for platform changes, such as a node image or the ingress (ent
 ### Q947. Contract step in the same release breaks rollback
 
 > **Scenario.** A shop renames a column with expand-contract (add new, move, then remove old), but removes the old one in the same release. The new version fails its canary, rollback crashes on the missing column, and the site is down for 50 minutes. How do you split the steps across releases, and keep each reversible?
+
+> **The idea:** **Expand and contract** works only when the steps ship in separate releases. Keep the old column until rollback is no longer needed.
 
 #### Architectural answer
 
@@ -3837,6 +3955,8 @@ A trigger is code the database runs on each write. It catches writes from the ol
 
 > **Scenario.** A bank moves customer addresses from a 2-billion-row table into a new separate table with expand-contract. While copying old rows, live updates race the copy job, and 0.3% of addresses are old in the new table. How do you design double writes, copying and checking so switching reads is provably safe?
 
+> **The idea:** A copy job can overwrite a newer value with an older one. Writes need version checks, and you must compare before switching.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3911,6 +4031,8 @@ If the trigger wins, the batch skips the row. If the batch wins, the trigger's u
 ### Q949. Expand-contract for Cosmos DB documents and messages
 
 > **Scenario.** A software company's green release writes a new document and event format to Cosmos DB and Service Bus. After rollback, blue cannot read 40,000 documents and messages written by green. How do you use expand-contract for messages and documents, not only SQL tables?
+
+> **The idea:** Documents and messages have a shape even without a fixed database schema. Teach readers the new shape before anyone writes it.
 
 #### Architectural answer
 
@@ -3999,6 +4121,8 @@ msg.ApplicationProperties["schemaVersion"] = 2;
 
 > **Scenario.** A B2B software company with 3,000 customer databases rolls out a table change through its pipeline. After 1,100 succeed, a lock timeout stops the run. Mixed versions remain for two days, while the app expects one. How do you design changes across all databases with version support, waves and resumable runs?
 
+> **The idea:** With thousands of databases, some will fail. Make each change safe to retry and support both versions during the rollout.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -4080,6 +4204,19 @@ flowchart LR
 > 🔗 **Go deeper:** [Lock timeouts: the one setting that would have saved five minutes](#db-schema-migrations/h-lock-timeouts-the-one-setting-that-would-have-saved-five-minutes) · [Q555. Pools, serverless or shared schema for 1,500 HR databases](#sa-m12/h-q555-pools-serverless-or-shared-schema-for-1-500-hr-databases) · [Q626. Nullable column migration stuck in the lock queue](#sa-m13/h-q626-nullable-column-migration-stuck-in-the-lock-queue)
 
 > **Module 19 is complete.** The answers continue in [Module 20 answers · HA, Observability and Live Debugging](#sa-m20).
+
+## Summary
+
+- Plan for keys and secrets to rotate, be deleted and be recovered, and practise it.
+- Tune firewalls with narrow, owned exceptions, and measure before you enforce.
+- Code, policy and audit records only help if manual changes and exemptions are controlled.
+- Build machines and images are part of your security boundary.
+- Release in reversible steps, especially when data shapes change.
+
+## Next steps
+
+- [Module 20 answers](#sa-m20)
+- [Module 18 answers](#sa-m18)
 
 ## Sources
 
