@@ -2,40 +2,64 @@
 title: Chapter 8 · Where do services live
 track: Services
 date: 2026-12-01
-summary: A deep comparison of Azure App Service, Azure Functions, Azure Container Apps and AKS, told through SwiftBite's hosting zoo at 6 million users, with costs, trade-offs, a decision tree and the final placement of every service.
+summary: A detailed comparison of Azure App Service, Azure Functions, Azure Container Apps and AKS. It is told through SwiftBite's mix of hosting choices at 6 million users, with costs, trade-offs, a decision tree and the final home of every service.
 ---
 
 ## In short
 
-By now SwiftBite has a dozen services, and they live in a messy zoo of hosting choices. In this chapter you'll learn what **App Service**, **Azure Functions**, **Azure Container Apps** and **AKS** really are under the hood, what each one costs you in money *and* in people, and how to pick the right home for each service. Spoiler: the answer is almost never "Kubernetes for everything", and almost never "one service for everything" either.
+SwiftBite now has about twelve services, hosted in a messy mix of ways. In this chapter you will learn:
+
+- what **App Service**, **Azure Functions**, **Azure Container Apps** and **AKS** really are inside,
+- what each one costs in money *and* in people, and
+- how to choose the right home for each service.
+
+The answer is almost never "Kubernetes for everything". It is also almost never "one service for everything".
 
 > **Related tracks:** [Kubernetes and AKS: Ch 11 · When AKS beats Azure Container Apps, and when it doesn't](#k8s-aks-vs-aca); [Azure Services Field Guide: Ch 1 · Choosing and configuring Azure compute](#azs-compute).
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Compute | Where your code runs |
+| Container | A sealed box with your app and all it needs |
+| Image | The saved package that a container starts from |
+| Registry | A store for container images |
+| Instance / replica | One running copy of an app |
+| Scaling | Adding or removing copies |
+| Scale to zero | No copies run when there is no work |
+| Cold start | The wait while a new copy starts |
+| Cluster | A group of machines run together |
+| Node | One machine in a cluster |
+| Pod | The smallest unit that runs in Kubernetes |
+| Managed service | Azure does part of the work for you |
+| On-call | The person who answers alerts at night |
 
 ## The crisis
 
 **Month 30. 6 million users. The monthly review.**
 
-It's the first Monday of the month, and Maya has the Azure bill open on the big screen in the meeting room. Lakshmi, Sanjana and you sit around the table. Nobody is smiling. Sanjana's phone is face down on the table, and she's had four pages since Saturday.
+It is the first Monday of the month. Maya has the Azure bill on the big screen in the meeting room. Lakshmi, Sanjana and you sit around the table. Nobody is smiling. Sanjana's phone lies face down on the table. She has had four alert calls since Saturday.
 
 "Walk me through this," Maya says, scrolling. "Why do we have **seven** App Service plans?"
 
-Sanjana sighs. "Every team created their own. Partner Portal has one. Ordering has one. Promotions has *two*, because someone needed a test plan and never deleted it. Three of them sit at 4% CPU all day."
+Sanjana sighs. "Every team made their own. Partner Portal has one. Ordering has one. Promotions has *two*, because someone needed a test plan and never deleted it. Three of them run at 4% CPU all day."
 
 "And this line? Functions on a Premium plan, running 24/7, for **Notifications**?"
 
-"That was after the cold-start incident in month 22," Sanjana says. "Someone switched plans in a panic and never looked back."
+"That was after the cold-start incident in month 22," Sanjana says. "Someone changed plans in a panic and never looked at it again."
 
-Maya keeps scrolling. Two storage accounts with no tags. A virtual machine called `dev-test-temp-DONOTDELETE` that has been running for nine months. And a new cost line: **an AKS cluster**, three nodes, almost nothing running on it.
+Maya keeps scrolling. Two storage accounts with no tags (labels). A virtual machine called `dev-test-temp-DONOTDELETE` that has been running for nine months. And a new cost line: **an AKS cluster** with three machines and almost nothing running on it.
 
-"Karthik set that up," Lakshmi says carefully. Karthik is a talented engineer on the Delivery team. "He thinks we should move *everything* to Kubernetes. He says it's what real companies use."
+"Karthik set that up," Lakshmi says carefully. Karthik is a skilled engineer on the Delivery team. "He thinks we should move *everything* to Kubernetes. He says it's what real companies use."
 
-The bill isn't even the worst part. The worst part is the **on-call rota**. Last Saturday, Sanjana got paged four times:
+The bill is not even the worst part. The worst part is the **on-call plan**. Last Saturday, Sanjana was called four times:
 - **01:12** Notifications Function stopped picking up messages (a host key had been rotated by hand).
-- **02:40** Partner Portal ran out of memory on its tiny plan.
-- **03:05** a node in Karthik's AKS cluster needed a security patch and the cluster sent alerts nobody understood.
-- **04:30** the Ordering container on App Service restarted because a deployment had been half-applied.
+- **02:40** Partner Portal ran out of memory on its very small plan.
+- **03:05** a machine in Karthik's AKS cluster needed a security update, and the cluster sent alerts that nobody understood.
+- **04:30** the Ordering container on App Service restarted, because a release had been only half done.
 
-Four different hosting models, four different ways of deploying, four different dashboards, four different scaling knobs.
+There are four ways of hosting, four ways of releasing, four dashboards and four sets of scaling settings.
 
 "We don't have a hosting strategy," you say. "We have a hosting *accident*."
 
@@ -43,29 +67,29 @@ Maya closes the laptop. "Then give me a strategy. By Friday. One page. Where doe
 
 That's this chapter.
 
-> **Aha!** Hosting choices are not just technical. Every new hosting model you add is another thing your team must **learn, deploy, monitor, patch, secure and be woken up by**. The cheapest platform on the invoice can be the most expensive one in people.
+> **Aha!** Hosting choices are not only technical. Every new way of hosting is one more thing your team must **learn, release, watch, patch, secure and wake up for**. The cheapest platform on the bill can be the most expensive one in people.
 
 ## The concept in plain English
 
 ### Compute is just "where your code runs", with different amounts of help
 
-Every piece of code needs a computer: CPU, memory, a network card, an operating system, a runtime like .NET. The question is simply: **how much of that do you want to manage yourself?**
+All code needs a computer: CPU, memory, a network card, an operating system, and a runtime such as .NET. The question is simple: **how much of this do you want to manage yourself?**
 
-Think of it like **places to stay in a new city**:
+Think of **places to stay in a new city**:
 
 | Option | The analogy | What you manage | What Azure manages |
 |---|---|---|---|
-| **Virtual machines** | Buying an empty flat | Everything: OS, patches, runtime, scaling | The physical building |
-| **AKS** | Owning a small apartment building | The building's rules, the tenants, upgrades, who lives where | The land, utilities, the master control plane |
-| **Container Apps** | A serviced apartment | What you bring in (your container) and a few preferences | Cleaning, security, plumbing, extra rooms when guests arrive |
+| **Virtual machines** | Buying an empty flat | Everything: operating system (OS), patches, runtime, scaling | The building itself |
+| **AKS** | Owning a small block of flats | The house rules, the people who live there, upgrades, who lives where | The land, water and power, the main control system (control plane) |
+| **Container Apps** | A serviced flat (cleaning included) | What you bring in (your container) and a few choices | Cleaning, security, water pipes, extra rooms when guests arrive |
 | **App Service** | A hotel room | Your luggage (your code) | Nearly everything else |
-| **Functions** | A taxi | Where you want to go (one function) | The car, the driver, the fuel, and it only charges while you ride |
+| **Functions** | A taxi | Where you want to go (one function) | The car, the driver, the fuel. You pay only while you ride. |
 
-Moving down the table, you get **less control** but also **less work**. Moving up, you get **more control** and **more work**. Neither direction is "better". The right answer depends on the job.
+Lower in the table, you get **less control** and also **less work**. Higher up, you get **more control** and **more work**. Neither is "better". The right answer depends on the job.
 
-Where the analogy breaks: hotel guests don't care which room they get, but your code does care about its neighbours. On App Service, apps on one plan share the same machines, like guests sharing one bathroom.
+The example has limits. Hotel guests do not care which room they get, but your code does care who is next to it. On App Service, apps on one plan share the same machines, like guests who share one bathroom.
 
-**What you'd touch at 3 a.m., by home (Notifications as the example):**
+**What you would check at 3 a.m. in each home (with Notifications as the example):**
 
 | Home | When Notifications stops sending, you check... |
 |---|---|
@@ -73,39 +97,39 @@ Where the analogy breaks: hotel guests don't care which room they get, but your 
 | Container Apps | Replica count, scale rule and container logs |
 | AKS | All of that, plus pods, nodes, the KEDA add-on and the cluster version |
 
-> **Boundary check:** "less work" moves the work, it doesn't delete it. A managed platform still needs right-sized instances, health checks and alerts. You stop patching operating systems; you don't stop being on call.
+> **Boundary check:** "less work" moves the work. It does not remove it. A managed platform still needs instances of the right size, health checks and alerts. You stop patching operating systems. You do not stop being on call.
 
 ### Five questions that decide where a service lives
 
-Before you look at any product, ask these five questions about the service itself:
+Before you look at any product, ask these five questions about the service:
 
-1. **What triggers it?** HTTP requests all day? Messages on a queue? A file landing in storage? A timer at 2 a.m.?
-2. **What's its traffic shape?** Steady, spiky, or mostly zero with sudden bursts?
-3. **How long does one unit of work take?** 50 milliseconds? 5 minutes? 3 hours?
-4. **Does it need anything special?** GPUs, Windows, a sidecar, a custom network setup, a specific OS package?
+1. **What starts it?** Web requests all day? Messages on a queue? A file arriving in storage? A timer at 2 a.m.?
+2. **What is its traffic pattern?** Steady, with peaks, or mostly zero with sudden bursts?
+3. **How long does one piece of work take?** 50 milliseconds? 5 minutes? 3 hours?
+4. **Does it need anything special?** GPUs, Windows, a helper process (sidecar), a special network setup, a certain OS package?
 5. **Who will run it at 3 a.m.?** What does the team already know, and how many platform engineers do you have?
 
-> **Aha!** Notice that "what's the coolest technology" is not on the list. A service's **trigger, traffic shape and run time** pick its home far more often than its programming language.
+> **Aha!** "What is the most exciting technology" is not on the list. A service's **trigger (what starts it), traffic pattern and run time** choose its home much more often than its programming language.
 
 **Two SwiftBite services, five answers each:**
 
 | Question | Partner Portal | Rider GPS stream processor |
 |---|---|---|
 | Trigger | HTTP from restaurant staff | Rider pings from Event Hubs |
-| Traffic shape | Steady, daytime | Huge at dinner, near zero at 4 a.m. |
+| Traffic shape | Steady, daytime | Very high at dinner, close to zero at 4 a.m. |
 | Work per unit | Milliseconds per page | Milliseconds per ping, but thousands per second |
 | Special needs | None | None |
-| Who runs it | A team that knows App Service | The Delivery team, comfortable with containers |
+| Who runs it | A team that knows App Service | The Delivery team, which knows containers well |
 
-Same language, same runtime, very different homes: App Service for one, Container Apps scaling on stream lag for the other.
+The language and runtime are the same, but the homes are very different. One goes to App Service. The other goes to Container Apps and scales on how far it is behind the stream.
 
-> **Boundary check:** the five questions describe the service **today**. A trigger or traffic shape that changes (a partner API launch, a new region) can change the answer, so re-ask them when the service's job changes, not just when it's born.
+> **Boundary check:** the five questions describe the service **today**. A change in trigger or traffic (a partner API launch, a new region) can change the answer. So ask them again when the service's job changes, not only when you first build it.
 
-> **Mini-challenge:** a new menu-translation service runs when a restaurant uploads a menu. Each translation takes two to six minutes through an AI translation API; about 50 menus arrive a day, mostly in the morning. Where does it live?
+> **Mini-challenge:** a new menu translation service runs when a restaurant uploads a menu. Each translation takes two to six minutes through an AI translation API. About 50 menus arrive each day, mostly in the morning. Where should it live?
 
 <details><summary>Answer</summary>
 
-Not behind a synchronous HTTP endpoint on App Service: minutes-long requests tie up connections and time out. Put the upload on a queue, then use a Container Apps job triggered by the queue (or a Durable Functions activity on Flex Consumption, checking its execution limits). It's event-triggered, bursty and idle most of the day, so pay per use fits.
+Not behind a synchronous web endpoint on App Service. Requests that last minutes hold connections and time out. Put the upload on a queue. Then use a Container Apps job started by the queue (or a Durable Functions activity on Flex Consumption, after you check its time limits). The work starts from events, comes in bursts and is idle most of the day, so pay per use fits.
 
 </details>
 
@@ -113,11 +137,11 @@ Not behind a synchronous HTTP endpoint on App Service: minutes-long requests tie
 
 Before we compare the four platforms, you need to understand containers, because three of the four can run them.
 
-A **container image** is a sealed box holding your app **plus everything it needs to run**: the .NET runtime, libraries, config defaults and a tiny slice of an operating system. Like a real shipping container, it doesn't care which ship (server) carries it. It runs the same on your laptop, in the test environment and in production.
+A **container image** is a sealed box with your app **and everything it needs to run**: the .NET runtime, libraries, default settings and a very small part of an operating system. Like a real shipping container, it does not care which ship (server) carries it. It runs the same on your laptop, in test and in production.
 
-That solves the oldest excuse in software: *"but it works on my machine!"*
+This solves the oldest excuse in software: *"but it works on my machine!"*
 
-Here's a production-grade Dockerfile for SwiftBite's Ordering service, using a **multi-stage build**:
+Here is a Dockerfile for SwiftBite's Ordering service that is good enough for production. It uses a **multi-stage build** (one step to build, another to run):
 
 ```dockerfile
 # Stage 1: build with the full SDK
@@ -141,42 +165,42 @@ ENTRYPOINT ["dotnet", "Ordering.Api.dll"]
 *(Shape only: check image tags against the .NET version you use.)*
 
 Three things make this good:
-- **Multi-stage:** the big SDK image is used only to build. The final image carries only the runtime, so it's smaller and has fewer things an attacker could abuse.
-- **Non-root user:** if someone breaks into the app, they don't get root on the container.
-- **Port 8080:** modern .NET container images listen on 8080 by default, which plays nicely with non-root users.
+- **Multi-stage:** the large SDK image (developer tools) is used only to build. The final image holds only the runtime. So it is smaller and gives an attacker fewer things to misuse.
+- **Non-root user:** if someone breaks into the app, they do not get root (full admin) on the container.
+- **Port 8080:** modern .NET container images listen on 8080 by default, which works well with non-root users.
 
-> **Try this yourself:** modern .NET can build a container **without a Dockerfile at all**: `dotnet publish --os linux --arch x64 /t:PublishContainer`. Try it on a sample API and compare the image size with the Dockerfile version. Then look at the "chiseled" .NET images, which are even smaller because they strip out the shell and package manager.
+> **Try this yourself:** modern .NET can build a container **with no Dockerfile at all**: `dotnet publish --os linux --arch x64 /t:PublishContainer`. Try it on a sample API and compare the image size with the Dockerfile version. Then look at the "chiseled" .NET images. They are even smaller, because they remove the shell and package manager.
 
-> **Boundary check:** the same image doesn't guarantee the same behaviour. Configuration, secrets, CPU and memory limits and the network all come from outside the box. "Works in my container" is the new "works on my machine" when the test environment's settings differ.
+> **Boundary check:** the same image does not promise the same behaviour. Settings, secrets, CPU and memory limits and the network all come from outside the box. "Works in my container" is the new "works on my machine" when the test environment has different settings.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **The wrong processor architecture.** An image built on an Arm laptop may not run on an x64 host. Build in the pipeline for the target platform, or publish a multi-architecture image.
-- **No shell to debug with.** Chiseled images have no shell, so `exec`-ing into a container shows nothing. Rely on logs, traces and the platform's debug tooling rather than adding a shell back.
+- **The wrong processor type.** An image built on an Arm laptop may not run on an x64 host. Build in the pipeline for the target platform, or publish an image for several processor types.
+- **No shell for debugging.** Chiseled images have no shell, so running commands inside the container shows nothing. Use logs, traces and the platform's debug tools. Do not add a shell back.
 
 ### Where images live: Azure Container Registry
 
-You push images to **Azure Container Registry (ACR)**, Azure's private image library.
+You send (push) images to **Azure Container Registry (ACR)**, Azure's private store for images.
 
 | ACR feature | Why SwiftBite cares |
 |---|---|
-| **Tiers** (Basic, Standard, Premium) | Premium adds geo-replication and private endpoints, which matter later for multi-region (Ch 11) and security (Ch 10) |
-| **ACR Tasks** | Build images in the cloud (`az acr build`) without Docker on the build agent |
-| **Managed identity pull** | Your apps pull images with their identity. No registry passwords anywhere |
-| **Vulnerability scanning** | Microsoft Defender for Containers scans images for known vulnerabilities |
-| **Signing** | Sign images (for example with Notation) so only trusted images run |
-| **Retention / purge** | Clean out old images so the registry doesn't grow forever |
+| **Tiers** (Basic, Standard, Premium) | Premium adds copies in other regions and private endpoints. These matter later for several regions (Ch 11) and security (Ch 10). |
+| **ACR Tasks** | Builds images in the cloud (`az acr build`), so the build machine needs no Docker |
+| **Managed identity pull** | Your apps download images with their own identity. No registry passwords anywhere. |
+| **Vulnerability scanning** | Microsoft Defender for Containers checks images for known security holes |
+| **Signing** | Sign images (for example with Notation) so that only trusted images run |
+| **Retention / purge** | Removes old images so the registry does not grow forever |
 
-> **Watch out!** The "admin user" on ACR is a shared username and password. Leave it **off**. Use managed identities for pulls and federated credentials from your pipeline for pushes. Chapter 10 explains why shared passwords are a breach waiting to happen.
+> **Watch out!** The "admin user" on ACR is a shared user name and password. Keep it **off**. Use managed identities to download images. Use federated credentials (sign-in with no stored secret) from your pipeline to upload them. Chapter 10 explains why shared passwords are a security breach waiting to happen.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Tags move.** `ordering:latest` today isn't `ordering:latest` tomorrow. Deploy an immutable version tag or a digest, so a rollback really returns to the old bits.
-- **The pull that suddenly fails.** A new app's managed identity needs the `AcrPull` role, and a registry behind a private endpoint must be reachable from the app's network. Both fail with an unhelpful "image pull error".
+- **Tags move.** `ordering:latest` today is not `ordering:latest` tomorrow. Release a fixed version tag or a digest (a unique fingerprint), so that a rollback really brings back the old version.
+- **The download that suddenly fails.** A new app's managed identity needs the `AcrPull` role. A registry behind a private endpoint must be reachable from the app's network. Both problems give an unhelpful "image pull error".
 
-> **Boundary check:** vulnerability scanning finds **known** vulnerabilities in what's already in the image. It doesn't find your own bugs, and an image that was clean last month may not be clean today. Rebuild regularly, not only when code changes.
+> **Boundary check:** scanning finds only **known** security holes in what is already inside the image. It does not find your own bugs. An image that was clean last month may not be clean today. Build again often, not only when code changes.
 
-Here's the path an Ordering image takes from source code to the platforms that run it, with no password anywhere:
+This is the path of an Ordering image, from source code to the platforms that run it. There is no password anywhere:
 
 ```mermaid
 flowchart LR
@@ -192,36 +216,41 @@ Now, the four homes.
 
 ## Monolith vs microservices
 
-Hosting looks very different depending on what you're hosting.
+Hosting looks very different for different kinds of system.
 
 | Question | One monolith | Many microservices |
 |---|---|---|
 | How many things to host? | One app, maybe plus a background worker | Ten, twenty, a hundred, each with its own traffic shape |
-| Scaling | Scale the whole app, even if only search is busy | Scale each service on its own signal |
-| Best-fit platform | Usually one platform-as-a-service (App Service) | Often a **mix**, but a deliberate, small mix |
-| Deployment | One pipeline, one target | Many pipelines; consistency matters more than ever |
-| Cost risk | Over-provisioning one big plan | Death by a thousand small plans, idle resources, forgotten clusters |
-| Ops risk | One thing to understand | Each new platform multiplies on-call knowledge |
+| Scaling | Scale the whole app, even if only search is busy | Scale each service on its own measure |
+| Best-fit platform | Usually one platform-as-a-service (App Service) | Often a **mix**, but a small mix chosen on purpose |
+| Deployment | One pipeline, one target | Many pipelines. Doing things the same way matters even more. |
+| Cost risk | Paying for one plan that is too big | Many small costs add up: idle resources, forgotten clusters |
+| Ops risk | One thing to understand | Each new platform adds more to learn for on-call |
 | Networking | Mostly in-process calls | Service-to-service traffic, discovery, internal ingress, private networking |
-| Packaging | Zip deploy is fine | Containers become the common currency |
+| Packaging | Zip deploy is fine | Containers become the common format |
 
-For SwiftBite's monolith in Chapter 1, App Service was the obvious and correct choice. Nobody needed to think hard. With twelve services, the thinking becomes the job.
+For SwiftBite's monolith in Chapter 1, App Service was the clear and correct choice. Nobody needed to think hard. With twelve services, this thinking becomes the job.
 
-**The everyday analogy:** one family car versus a delivery fleet. One car is easy: one insurance policy, one service date. A fleet is efficient only if someone manages it; otherwise you get seven half-empty vans, like SwiftBite's seven App Service plans, three of them at 4% CPU.
+**The everyday example:** one family car or a fleet of delivery vans. One car is easy: one insurance, one service date. A fleet is efficient only if someone manages it. Without that you get seven half-empty vans, like SwiftBite's seven App Service plans, three of them at 4% CPU.
 
-> **Aha!** A monolith makes hosting **simple but wasteful** (scale everything together). Microservices make hosting **efficient but complex** (scale each part precisely, but now you must manage many parts). Your platform choice should buy back as much of that simplicity as possible.
+> **Aha!** A monolith makes hosting **simple but wasteful** (everything scales together). Microservices make hosting **efficient but complex** (each part scales exactly, but you must manage many parts). Your platform choice should give back as much of that simple life as possible.
 
-> **Boundary check:** "many services" doesn't mean "many platforms". The sweet spot is usually two or three platforms used deliberately, so every engineer on call understands them.
+> **Boundary check:** "many services" does not mean "many platforms". The best point is usually two or three platforms used on purpose, so every on-call engineer understands them.
 
 ## The Azure solution
 
-Let's go through the four platforms one by one, in the same order every time: what it is, how it works under the hood, plans, scaling, networking, deployment, observability, cost, ops burden, pros and cons, a SwiftBite fit, and a minimal deploy.
+We go through the four platforms one by one, always in the same order:
+
+- what it is and how it works inside,
+- plans, scaling, networking, releases,
+- seeing what happens (observability), cost, operations work,
+- good and bad points, a SwiftBite example, and a small deploy command.
 
 ### 1. Azure App Service: the hotel room
 
-**What it is.** A fully managed platform for **web apps and APIs**. You give it code (or a container), it gives you a running website with HTTPS, a domain, scaling, deployment slots and built-in authentication. It has been around since the early days of Azure, and it's extremely mature.
+**What it is.** A fully managed platform for **web apps and APIs**. You give it code (or a container). It gives you a running website with HTTPS, a domain, scaling, deployment slots (spare copies for safe releases) and built-in sign-in. It has existed since the early days of Azure and is very mature.
 
-**How it works under the hood.** You create an **App Service plan**, which is a set of virtual machines Azure manages for you. Each **app** you create runs on *all* the instances of its plan. Several apps can share one plan (and one bill). A front-end layer handles TLS and load-balances requests across instances. Azure patches the OS and runtime for you.
+**How it works inside.** You create an **App Service plan**, which is a set of virtual machines that Azure manages for you. Each **app** you create runs on *all* the instances of its plan. Several apps can share one plan (and one bill). A front layer handles TLS and shares requests across instances. Azure patches the OS and runtime for you.
 
 ```mermaid
 flowchart TB
@@ -240,46 +269,53 @@ flowchart TB
 
 | Tier | What it's for | Notes |
 |---|---|---|
-| **Free / Shared** | Learning and demos | Shared infrastructure, no scale-out, no SLA |
-| **Basic** | Small, low-traffic apps | Dedicated VMs but few features, no slots, no autoscale |
+| **Free / Shared** | Learning and demos | Shared machines, no scale-out (more instances), no SLA |
+| **Basic** | Small apps with little traffic | Your own VMs but few features, no slots, no autoscale |
 | **Standard** | Production apps | Autoscale, deployment slots, daily backups |
 | **Premium v3** (and the newer **Premium v4** where available) | Serious production | Faster hardware, more instances, more slots, better scale; check which generation your region offers |
-| **Isolated v2** (App Service Environment v3) | Highly regulated or very large workloads | Runs inside your own virtual network, single-tenant |
+| **Isolated v2** (App Service Environment v3) | Strictly regulated or very large systems | Runs inside your own virtual network, only for you |
 
-*(Tier names and limits change. Check the App Service pricing page before you design.)*
+*(Tier names and limits change. Check the App Service price page before you design.)*
 
-**Scaling model.** You scale **up** (bigger VMs) or **out** (more instances). Scale-out can be manual, rule-based (CPU above 70% for 10 minutes, add 2 instances), scheduled (add capacity at 6 p.m. for the dinner rush), or **automatic scaling**, where the platform adds instances based on HTTP traffic. App Service **doesn't scale to zero**: at least one instance per plan is always running and always billed.
+**Scaling model.** You scale **up** (bigger VMs) or **out** (more instances). Scale-out can be:
 
-**A worked example (illustrative):** the Partner Portal runs two instances all day. Restaurants check earnings at about 17:30 before service, so a scheduled rule adds two instances at 17:00 and removes them at 19:00. Rule-based scaling stays on as a safety net for surprises. The result: predictable capacity for a predictable peak, and a plan that never pays for four instances at 3 a.m.
+- manual,
+- by rules (CPU above 70% for 10 minutes, add 2 instances),
+- by schedule (add capacity at 6 p.m. for the dinner rush), or
+- **automatic scaling**, where the platform adds instances based on HTTP traffic.
 
-**Networking.** Public by default. Add **VNet integration** so the app can call private resources, and a **private endpoint** so the app itself is only reachable privately. Access restrictions act as a simple IP firewall.
+App Service **does not scale to zero**. At least one instance per plan always runs, and you always pay for it.
 
-**Deployment model.** Zip deploy, container deploy, GitHub Actions, Azure DevOps. The killer feature is **deployment slots**: a staging copy of the app that you can warm up and **swap** into production in seconds (Chapter 9 goes deep).
+**A worked example (illustrative):** the Partner Portal runs two instances all day. Restaurants check their earnings at about 17:30, before dinner service. So a timed rule adds two instances at 17:00 and removes them at 19:00. Rule-based scaling stays on as a backup for surprises. The result: known capacity for a known peak, and you never pay for four instances at 3 a.m.
 
-**Observability.** Application Insights integration, log streaming, the "Diagnose and solve problems" blade (genuinely useful), and health checks that take bad instances out of rotation.
+**Networking.** Public by default. Add **VNet integration** so the app can call private resources. Add a **private endpoint** so the app itself can be reached only privately. Access restrictions work as a simple IP firewall.
 
-**Cost model.** You pay for the **plan** (VM size × number of instances) every hour, whether the apps are busy or idle. Packing several small apps onto one plan is cheap. Seven half-empty plans, like SwiftBite's, is not.
+**Deployment model.** Zip deploy, container deploy, GitHub Actions, Azure DevOps. The best feature is **deployment slots**: a staging copy of the app that you can warm up and **swap** into production in seconds (Chapter 9 explains this in detail).
 
-**Ops burden.** Low. No OS patching, no cluster upgrades. You manage app settings, scaling rules and the plan size.
+**Observability.** Works with Application Insights, streams logs, and has the "Diagnose and solve problems" page (really useful). Health checks remove bad instances from traffic.
+
+**Cost model.** You pay for the **plan** (VM size × number of instances) every hour, busy or idle. Putting several small apps on one plan is cheap. Seven half-empty plans, like SwiftBite's, are not.
+
+**Ops burden (operations work).** Low. You do not patch the OS or upgrade a cluster. You manage app settings, scaling rules and the plan size.
 
 | Advantages | Disadvantages |
 |---|---|
-| Extremely simple and mature | No scale to zero; you always pay for at least one instance |
-| Deployment slots make blue-green easy | Less flexible than containers for sidecars and custom runtimes |
-| Built-in auth, custom domains, certificates | Apps on one plan compete for the same CPU and memory |
-| Windows *and* Linux, code *or* containers | Not built for event-driven work like queue processing |
-| Great for teams new to the cloud | Service-to-service discovery is "just URLs" |
+| Very simple and mature | No scale to zero. You always pay for at least one instance. |
+| Deployment slots make blue-green (two copies, switch over) easy | Less flexible than containers for sidecars and custom runtimes |
+| Built-in sign-in, custom domains, certificates | Apps on one plan share and compete for the same CPU and memory |
+| Windows *and* Linux, code *or* containers | Not made for work started by events, such as queue processing |
+| Great for teams new to the cloud | Services find each other only by URLs |
 
-**When to choose it.** A web app or API with **steady traffic**, a team that wants the least operational work, and no need for scale-to-zero or complex container patterns. Also the easiest place to land a legacy .NET Framework app (on Windows).
+**When to choose it.** A web app or API with **steady traffic**, a team that wants the least operations work, and no need for scale-to-zero or complex container designs. It is also the easiest place for an old .NET Framework app (on Windows).
 
-> **Boundary check:** App Service fits steady HTTP work. It's the wrong home for queue consumers that should scale with a backlog, and every app on a plan shares its CPU and memory, as the noisy-neighbour war story below shows.
+> **Boundary check:** App Service fits steady web work. It is the wrong home for queue consumers that should scale with the waiting work. Also, every app on a plan shares its CPU and memory, as the noisy-neighbour war story below shows.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Settings that swap with the slot.** By default, app settings travel with the code during a swap. Mark environment-specific values (like the staging database) as **slot settings**, or staging's values arrive in production.
-- **In-memory session state.** Scale out from one instance to three and users bounce between instances, losing anything held in memory. Keep session state in a shared store, or don't keep it.
+- **Settings that move with the slot.** By default, app settings move with the code during a swap. Mark settings for one environment (like the staging database) as **slot settings**. If not, staging's values arrive in production.
+- **Session data in memory.** Go from one instance to three and users move between instances. They lose anything held in memory. Keep session data in a shared store, or do not keep any.
 
-**SwiftBite fit: the Partner Portal.** Restaurants log in during the day to update menus and see their earnings. Traffic is steady, predictable and server-rendered. The team already knows App Service, and slots give them painless deployments.
+**SwiftBite fit: the Partner Portal.** Restaurants sign in during the day to update menus and see their earnings. Traffic is steady and easy to predict, and pages are built on the server. The team already knows App Service, and slots give easy releases.
 
 **Minimal deploy (Bicep).**
 
@@ -314,9 +350,11 @@ resource app 'Microsoft.Web/sites@2023-12-01' = {
 
 ### 2. Azure Functions: the taxi
 
-**What it is.** **Serverless, event-driven code.** (The taxi analogy holds: you pay for the ride, not the car. Where it breaks: a taxi never makes you wait while it's built, and a scaled-to-zero function sometimes does.) You write small functions; each one runs when a **trigger** fires: an HTTP request, a Service Bus message, a new blob, an Event Grid event, a timer, a Cosmos DB change. Azure handles the servers and scales them with the number of events.
+**What it is.** **Serverless, event-driven code** (you manage no servers, and events start the code). The taxi example holds: you pay for the ride, not the car. It has one limit: a taxi never makes you wait while someone builds it, but a function scaled to zero sometimes does.
 
-**How it works under the hood.** A **Functions host** (a runtime process) watches the trigger sources. A **scale controller** looks at things like queue length or event rate and adds or removes instances. **Bindings** let you read and write other services declaratively. For .NET, the recommended model today is the **isolated worker model**, where your code runs in its own process, separate from the host.
+You write small functions. Each one runs when a **trigger** fires: an HTTP request, a Service Bus message, a new file (blob), an Event Grid event, a timer, or a Cosmos DB change. Azure runs the servers and scales them with the number of events.
+
+**How it works inside.** A **Functions host** (a runtime process) watches the trigger sources. A **scale controller** looks at things like queue length or event rate and adds or removes instances. **Bindings** let you read and write other services by declaring them. For .NET, the recommended model today is the **isolated worker model**, where your code runs in its own process, apart from the host.
 
 ```mermaid
 flowchart TB
@@ -329,7 +367,7 @@ flowchart TB
   H3 --> OUT
 ```
 
-Here's SwiftBite's Notifications function, triggered by Service Bus:
+Here is SwiftBite's Notifications function, started by Service Bus:
 
 ```csharp
 public class OrderNotifications(INotificationSender sender, ILogger<OrderNotifications> log)
@@ -348,37 +386,46 @@ public class OrderNotifications(INotificationSender sender, ILogger<OrderNotific
 
 *(Shape only: isolated worker model; with a managed identity, the "ServiceBus" connection setting holds the namespace, not a secret.)*
 
-**Plans.** This is where people get confused, so here's the whole family:
+**Plans.** People often get confused here, so here is the whole family:
 
 | Plan | How it scales | Scale to zero | Cold starts | Networking | Best for |
 |---|---|---|---|---|---|
-| **Flex Consumption** (GA, Linux only) | Fast event-driven scale, per-function scaling | Yes | Reduced with optional "always ready" instances | VNet integration supported | The default choice for new serverless apps |
+| **Flex Consumption** (GA, Linux only) | Fast scaling from events, each function scales on its own | Yes | Fewer, with optional "always ready" instances | VNet integration supported | The default choice for new serverless apps |
 | **Consumption** (classic) | Event-driven | Yes | Yes | Limited | Existing apps. **Linux Consumption retires on 30 September 2028**; move Linux apps to Flex Consumption |
-| **Premium** (Elastic Premium) | Event-driven with pre-warmed instances | No (minimum instances always on) | Avoided by pre-warmed instances | Full VNet support | Low-latency, long-running or VNet-heavy functions; Windows needs |
-| **Dedicated** (an App Service plan) | Like App Service | No | No | Like App Service | You already pay for a plan with spare capacity |
-| **Container Apps hosting** | KEDA-based, inside a Container Apps environment | Yes | Yes | The environment's network | Functions that live next to your containerised services |
+| **Premium** (Elastic Premium) | Scales from events, with instances warmed up early | No (a minimum number always runs) | Avoided by warmed-up instances | Full VNet support | Functions that need low delay, run long or use VNets a lot; Windows needs |
+| **Dedicated** (an App Service plan) | Like App Service | No | No | Like App Service | You already pay for a plan with free capacity |
+| **Container Apps hosting** | Based on KEDA, inside a Container Apps environment | Yes | Yes | The environment's network | Functions that live next to your services in containers |
 
 *(Check the "Azure Functions hosting options" page for current limits, like execution time and memory per plan.)*
 
-**Scaling model.** Event-driven. A queue with 10,000 waiting messages gets many instances; an empty queue gets none (on the scale-to-zero plans). The catch is the **cold start**: when an instance is created from nothing, the first request waits while the runtime loads. Flex Consumption's "always ready" instances and Premium's pre-warmed instances reduce this.
+**Scaling model.** Events drive it. A queue with 10,000 waiting messages gets many instances. An empty queue gets none (on plans that scale to zero).
 
-**A worked example: the 18:55 burst.** 40,000 status messages land on the `order-events` topic in a minute. With zero instances, the scale controller notices the backlog, adds instances, and each new one pays a cold start before handling its first message. With a couple of always-ready instances, processing begins immediately while extra instances warm up. Same code, same bill line most of the day, a very different first minute.
+The problem is the **cold start**. When an instance is created from nothing, the first request waits while the runtime loads. Flex Consumption's "always ready" instances and Premium's warmed-up instances reduce this.
 
-**Durable Functions: workflows in code.** Plain functions should be short and stateless. But what about a process that waits? Durable Functions add **orchestrations**: code that can call activities, wait for events and sleep for days, with its state saved automatically.
+**A worked example: the 18:55 burst.** 40,000 status messages arrive on the `order-events` topic in a minute.
 
-**In plain English:** a normal function forgets everything when it ends. A durable orchestration writes down where it got to after every step, so it can wait three minutes, or three days, and carry on as if it never stopped. **The everyday analogy:** a recipe card with a pencil tick beside each finished step; if the cook is called away, the next cook picks up at the last tick.
+- With zero instances, the scale controller sees the backlog and adds instances. Each new one has a cold start before it handles its first message.
+- With a couple of always-ready instances, processing starts at once while more instances warm up.
 
-The classic patterns:
+The code is the same, and the bill is the same most of the day. The first minute is very different.
+
+**Durable Functions: workflows in code.** Normal functions should be short and keep no state. But what about a process that waits? Durable Functions add **orchestrations**: code that can call activities, wait for events and sleep for days, with its state saved for you.
+
+**In plain English:** a normal function forgets everything when it ends. A durable orchestration writes down where it got to after every step. So it can wait three minutes, or three days, and carry on as if it never stopped.
+
+**The everyday example:** a recipe card with a pencil tick next to each finished step. If someone calls the cook away, the next cook starts at the last tick.
+
+The classic patterns are:
 
 | Pattern | What it does | SwiftBite example |
 |---|---|---|
-| Function chaining | Step A, then B, then C | Validate menu upload → resize images → publish |
-| Fan-out / fan-in | Run many in parallel, then combine | Recalculate prices for 2,000 restaurants, then summarise |
-| Async HTTP API | Start long work, poll for status | Generate a restaurant's yearly tax report |
-| Monitor | Check something repeatedly until done | Watch a rider's ETA until the order is delivered |
-| **Human interaction** | Wait for a person, with a timeout | Restaurant must accept an order within 3 minutes, or it's re-routed |
+| Function chaining | Step A, then B, then C | Check menu upload → resize images → publish |
+| Fan-out / fan-in | Run many in parallel, then join the results | Calculate prices again for 2,000 restaurants, then summarise |
+| Async HTTP API | Start long work, check its status | Create a restaurant's yearly tax report |
+| Monitor | Check something again and again until done | Watch a rider's arrival time until the order is delivered |
+| **Human interaction** | Wait for a person, with a timeout | A restaurant must accept an order within 3 minutes, or it goes to another one |
 
-Here's that last one, because it's the best-known Durable Functions pattern:
+Here is the last one, because it is the best-known Durable Functions pattern:
 
 ```csharp
 [Function(nameof(RestaurantAcceptance))]
@@ -406,42 +453,49 @@ public static async Task<string> RestaurantAcceptance(
 
 *(Shape only: check names against the Durable Functions isolated package you install. Durable Functions has several state backends, including Azure Storage and the newer managed Durable Task Scheduler; check the current recommendation.)*
 
-> **Watch out!** Orchestrator code is **replayed** many times to rebuild state. It must be **deterministic**: no `DateTime.Now` (use `ctx.CurrentUtcDateTime`), no random numbers, no direct HTTP calls, no `Guid.NewGuid()`. Do all of that inside activities.
+> **Watch out!** Orchestrator code is **replayed** (run again) many times to rebuild its state. It must be **deterministic** (same input gives same result):
+>
+> - no `DateTime.Now` (use `ctx.CurrentUtcDateTime`),
+> - no random numbers,
+> - no direct HTTP calls,
+> - no `Guid.NewGuid()`.
+>
+> Do all of these inside activities.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Changing an orchestrator while instances are in flight.** Replay runs the **new** code against the **old** history, and it can fail. Finish or drain running instances first, or deploy the change as a new orchestrator name.
-- **Huge fan-outs.** Fanning out to 2,000 activities makes a long history, and every replay reads it. Batch the work, or use sub-orchestrations.
+- **Changing an orchestrator while instances are running.** Replay runs the **new** code with the **old** history, and it can fail. Let running instances finish first, or release the change under a new orchestrator name.
+- **Very large fan-outs.** Starting 2,000 activities at once makes a long history, and every replay reads it. Split the work into batches, or use sub-orchestrations.
 
-**Networking.** Flex Consumption and Premium support VNet integration and private endpoints; classic Consumption is limited.
+**Networking.** Flex Consumption and Premium support VNet integration and private endpoints. Classic Consumption is limited.
 
-**Deployment model.** Zip deploy (or a container on Premium and Container Apps hosting), from GitHub Actions or Azure DevOps. Flex Consumption has no deployment slots, so you rely on other safe-release methods (Ch 9).
+**Deployment model.** Zip deploy (or a container on Premium and Container Apps hosting), from GitHub Actions or Azure DevOps. Flex Consumption has no deployment slots, so you use other safe release methods (Ch 9).
 
-**Observability.** Application Insights is the default. Every invocation is a request in your traces, so correlation (Ch 4) flows through triggers automatically.
+**Observability.** Application Insights is the default. Every run shows as a request in your traces. So correlation (Ch 4) passes through triggers by itself.
 
-**Cost model.** On Flex Consumption and Consumption, you pay mainly per **execution and resource use** (memory × time), plus any always-ready instances. On Premium and Dedicated, you pay for instances, like App Service.
+**Cost model.** On Flex Consumption and Consumption, you pay mainly for each **run and the resources it uses** (memory × time), plus any always-ready instances. On Premium and Dedicated, you pay for instances, like App Service.
 
-**Ops burden.** Very low for the code itself. The hidden work is in **understanding triggers**: retries, poison messages, batch sizes, concurrency limits and host settings.
+**Ops burden.** Very low for the code itself. The hidden work is **understanding triggers**: retries, poison messages, batch sizes, limits on work at once, and host settings.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Hand-rotated keys.** Sanjana's 01:12 page came from a host key rotated by hand. Use identity-based connections for triggers, so there's no secret to rotate.
-- **At-least-once delivery.** A Service Bus trigger can run twice for one message, after a timeout or a crash. That's why `SendAsync` must be idempotent.
-- **Poison messages.** A message that always throws is retried up to the queue's delivery limit, then dead-lettered. Alert on the dead-letter count, or failures pile up unseen.
+- **Keys changed by hand.** Sanjana's 01:12 alert came from a host key that someone changed by hand. Use identity-based connections for triggers, so there is no secret to change.
+- **At-least-once delivery.** A Service Bus trigger can run twice for one message, after a timeout or a crash. So `SendAsync` must be idempotent.
+- **Poison messages.** A message that always fails is retried up to the queue's delivery limit, then dead-lettered. Set an alert on the dead-letter count, or failures pile up without anyone seeing them.
 
 | Advantages | Disadvantages |
 |---|---|
-| Pay almost nothing when idle | Cold starts on scale-to-zero plans |
-| Scales with events automatically | Execution time limits on some plans; long work belongs in Durable Functions or containers |
-| Triggers and bindings remove boilerplate | Many small functions can sprawl if not organised |
-| Durable Functions give you workflows with state | Local debugging and trigger behaviour have a learning curve |
-| Perfect glue between Azure services | Less control over the runtime environment than containers |
+| You pay almost nothing when idle | Cold starts on plans that scale to zero |
+| Scales with events by itself | Some plans limit how long code can run. Long work belongs in Durable Functions or containers. |
+| Triggers and bindings remove repeated code | Many small functions can become messy if not organised |
+| Durable Functions give you workflows that keep state | Debugging on your own machine and trigger behaviour take time to learn |
+| Very good for connecting Azure services | Less control over the runtime than with containers |
 
-**When to choose it.** Work that is **triggered by events**, **short per unit**, and **bursty or mostly idle**. Also glue code: "when X happens in Azure, do Y".
+**When to choose it.** Work that is **started by events**, **short for each piece**, and **bursty or mostly idle**. Also connecting code: "when X happens in Azure, do Y".
 
-**SwiftBite fit:** **Notifications** (spiky: dinner rush, then quiet) and **menu image processing** (a burst when a restaurant uploads 80 photos, then nothing). And the **restaurant acceptance timer** as a Durable Functions orchestration.
+**SwiftBite fit:** **Notifications** (peaks: dinner rush, then quiet) and **menu image processing** (a burst when a restaurant uploads 80 photos, then nothing). Also the **restaurant acceptance timer** as a Durable Functions orchestration.
 
-> **Boundary check:** Functions shine when each unit of work is short and independent. Long CPU-heavy jobs, steady high-volume traffic and services needing sidecars or a custom runtime fit containers better, and steady load can make per-execution billing cost more than reserved instances.
+> **Boundary check:** Functions are best when each piece of work is short and independent. Containers fit better for long jobs that use a lot of CPU, steady high traffic, and services that need sidecars or a custom runtime. With steady load, paying per run can cost more than reserved instances.
 
 **Minimal deploy (az CLI).**
 
@@ -462,11 +516,18 @@ func azure functionapp publish func-swiftbite-notifications
 
 ### 3. Azure Container Apps: the serviced apartment
 
-**What it is.** A **serverless container platform**. You give it container images; it runs them with HTTPS ingress, scaling (including to zero), revisions, service discovery and optional **Dapr**, without you ever seeing a Kubernetes cluster. Under the hood it *is* built on Kubernetes, **KEDA** (event-driven autoscaling) and **Envoy** (the proxy), but Azure runs all of that for you.
+**What it is.** A **serverless container platform**. You give it container images. It runs them with HTTPS ingress (entry), scaling (also to zero), revisions (versions), service discovery and optional **Dapr**. You never see a Kubernetes cluster.
 
-**How it works under the hood.** You create a **Container Apps environment**: a secure boundary with its own virtual network, logging and DNS. Inside it, you create **container apps**. Each app runs one or more **replicas**. Every change to an app's template creates a new **revision**, an immutable snapshot you can send traffic to. Apps in the same environment find each other by **name**.
+Inside, it *is* built on Kubernetes, **KEDA** (scaling from events) and **Envoy** (the proxy), but Azure runs all of that for you.
 
-Where the serviced-apartment analogy breaks: the building's management (Azure) decides how the plumbing works. If you need to rewire it, such as a custom operator or a specific mesh, you've outgrown the apartment.
+**How it works inside.**
+
+- You create a **Container Apps environment**: a secure boundary with its own virtual network, logging and DNS.
+- Inside it, you create **container apps**. Each app runs one or more **replicas** (copies).
+- Every change to an app's template creates a new **revision**, a fixed copy that you can send traffic to.
+- Apps in one environment find each other by **name**.
+
+The serviced-flat example has a limit. The building's manager (Azure) decides how the water pipes work. If you need to change the pipes, such as with a custom operator or a certain service mesh, you have outgrown the flat.
 
 ```mermaid
 flowchart TB
@@ -485,16 +546,21 @@ flowchart TB
 
 | Option | What it is | Best for |
 |---|---|---|
-| **Consumption workload profile** | Serverless: pay per use, scale to zero | Most services, especially spiky ones |
-| **Dedicated workload profiles** | Reserved VM-based capacity of a chosen size inside the environment | Predictable heavy load, bigger CPU or memory, isolation, specialised hardware |
-| **Container Apps jobs** | Containers that run to completion: manual, scheduled or event-driven | Batch work, nightly payouts, migrations, queue processors that drain and exit |
+| **Consumption workload profile** | Serverless: pay per use, scale to zero | Most services, above all ones with peaks |
+| **Dedicated workload profiles** | Reserved VM capacity of a size you choose, inside the environment | Known heavy load, more CPU or memory, separation, special hardware |
+| **Container Apps jobs** | Containers that run until they finish: started by hand, by schedule or by events | Batch work, nightly payments to restaurants, database moves, queue workers that empty the queue and stop |
 | **GPU workload profiles** | Serverless or dedicated GPUs (check availability and status per region) | AI inference near your services |
 
-**Scaling model.** Each app has **scale rules** powered by KEDA: HTTP concurrency, TCP connections, CPU and memory, or **event sources** like Service Bus queue length, Event Hubs lag, Kafka topics and many more. You set **min** and **max replicas**. With `min = 0`, the app scales to zero when idle (and has a cold start when traffic returns).
+**Scaling model.** Each app has **scale rules** run by KEDA. They can use:
 
-> **Aha!** KEDA scaling on **queue length** is a superpower for microservices. Your Delivery processor doesn't scale on CPU (a lagging signal). It scales on "**how much work is waiting**", which is exactly what you care about.
+- HTTP requests at the same time, TCP connections, CPU and memory, or
+- **event sources** such as Service Bus queue length, Event Hubs lag, Kafka topics and many more.
 
-**A worked example: the dispatcher's scale rule** (from the deploy below, `messageCount=20`, max 40 replicas). KEDA aims for about 20 waiting messages per replica:
+You set the **min** and **max replicas**. With `min = 0`, the app scales to zero when idle, and has a cold start when traffic comes back.
+
+> **Aha!** KEDA scaling on **queue length** is very powerful for microservices. Your Delivery processor does not scale on CPU (a late signal). It scales on "**how much work is waiting**", which is exactly what you care about.
+
+**A worked example: the dispatcher's scale rule** (from the deploy below, `messageCount=20`, max 40 replicas). KEDA tries to have about 20 waiting messages for each replica:
 
 | Messages waiting | Replicas KEDA asks for |
 |---|---|
@@ -503,52 +569,58 @@ flowchart TB
 | 600 | 30 |
 | 2,000 | 40 (capped by max replicas) |
 
-At 2,000 the cap holds, so the backlog drains more slowly rather than starting 100 replicas that would swamp the database. The maximum is a protection, not just a budget.
+At 2,000 the limit holds. So the backlog empties more slowly, and 100 replicas do not start and overload the database. The maximum protects the system, not only the budget.
 
-**Dapr: building blocks for distributed apps.** Container Apps can run **Dapr** (Distributed Application Runtime) as a managed sidecar. Dapr gives your service a local HTTP or gRPC API for common distributed-system jobs, so your code doesn't hard-wire a specific broker or database:
+**Dapr: building blocks for distributed apps.** Container Apps can run **Dapr** (Distributed Application Runtime) as a managed sidecar. Dapr gives your service a local HTTP or gRPC API for common jobs in distributed systems. So your code is not tied to one broker or database:
 
 | Dapr building block | What it does | SwiftBite use |
 |---|---|---|
-| **Service invocation** | Call another service by name, with retries and mTLS | Ordering calls Catalog to check prices |
-| **Pub/sub** | Publish and subscribe, broker hidden behind a component | `OrderPlaced` published to Service Bus without the SDK in your code |
-| **State management** | Key/value state with a pluggable store | Basket state in Redis or Cosmos DB |
-| **Bindings** | Trigger from or send to external systems | Cron triggers, sending SMS |
+| **Service invocation** | Calls another service by name, with retries and mTLS | Ordering calls Catalog to check prices |
+| **Pub/sub** | Publish and subscribe, with the broker hidden behind a component | `OrderPlaced` is published to Service Bus with no SDK in your code |
+| **State management** | Key and value storage with a store you can change | Basket data in Redis or Cosmos DB |
+| **Bindings** | Start from, or send to, outside systems | Timed (cron) triggers, sending SMS |
 | **Secrets** | Read secrets from Key Vault through one API | Partner API keys |
-| **Configuration** | Read and subscribe to config | Feature toggles from App Configuration |
-| **Actors** | Virtual actors with single-threaded state | One actor per active rider |
+| **Configuration** | Read settings and watch for changes | Feature switches from App Configuration |
+| **Actors** | Small virtual objects with their own state, handling one call at a time | One actor for each active rider |
 | **Workflow** | Durable workflows (sagas) | An alternative to Durable Functions for the order saga |
 
-> **Watch out!** Dapr is optional. It adds a sidecar per replica and its own concepts to learn. Use it when its building blocks remove real code or real coupling, not because it's on the menu.
+> **Watch out!** Dapr is optional. It adds a sidecar to each replica and new ideas to learn. Use it when its building blocks remove real code or real ties to other systems, not just because it is offered.
 
-**Networking.** An environment can be placed in **your own VNet**. Each app chooses **external ingress** (reachable from outside the environment), **internal ingress** (only reachable inside the environment) or **no ingress** (pure background workers). Apps call each other at `http://<app-name>` inside the environment.
+**Networking.** You can place an environment in **your own VNet**. Each app chooses one of these:
 
-**Deployment model.** Push a new image or config change → a new revision is created. In **single-revision mode**, traffic moves to the new revision once it's healthy. In **multiple-revision mode**, you control **traffic weights** between revisions, perfect for canary releases (Chapter 9).
+- **external ingress** (can be reached from outside the environment),
+- **internal ingress** (only reachable inside the environment), or
+- **no ingress** (background workers only).
 
-**Observability.** Container logs go to Log Analytics. Add the Azure Monitor OpenTelemetry Distro inside the app for traces (Ch 4). There's also a managed OpenTelemetry agent option at the environment level.
+Apps call each other at `http://<app-name>` inside the environment.
 
-**Cost model.** On the Consumption profile you pay for **vCPU-seconds and GiB-seconds while replicas run**, plus requests. Scale to zero means idle services cost close to nothing. On Dedicated profiles you pay per node of the profile you chose, like reserved capacity.
+**Deployment model.** Push a new image or a settings change, and a new revision is created. In **single-revision mode**, traffic moves to the new revision when it is healthy. In **multiple-revision mode**, you set **traffic weights** (shares) between revisions. This is very good for canary releases (Chapter 9).
 
-**Ops burden.** Low to medium. No cluster upgrades, no node patching, no ingress controller to run. You do need container skills: images, registries, health probes, resource sizing.
+**Observability.** Container logs go to Log Analytics. For traces, add the Azure Monitor OpenTelemetry Distro inside the app (Ch 4). There is also a managed OpenTelemetry agent option for the whole environment.
 
-**Edge cases and exceptions:**
+**Cost model.** On the Consumption profile you pay for **vCPU-seconds and GiB-seconds while replicas run**, plus requests. Scale to zero means idle services cost almost nothing. On Dedicated profiles you pay for each node (machine) of the profile you chose, like reserved capacity.
 
-- **Workers in multiple-revision mode.** Traffic weights only steer HTTP ingress. Every active revision with replicas still pulls from the queue, so an "old" revision of a worker keeps processing messages. Deactivate it explicitly.
-- **Scale-in mid-message.** When KEDA removes a replica, its in-flight message may be cut off. Handle the shutdown signal, finish or abandon the message cleanly, and let the broker redeliver ([Messaging · Cold starts, pre-warming and graceful scale-in](#messaging-dapr-keda/h-cold-starts-pre-warming-and-graceful-scale-in)).
-- **Polling delay.** KEDA checks the queue on an interval, so the first replica can take a little while to appear after a quiet period. Keep `min-replicas` above zero for latency-sensitive workers.
+**Ops burden.** Low to medium. No cluster upgrades, no node patching, no ingress controller to run. You do need container skills: images, registries, health checks (probes) and resource sizes.
+
+**Special cases:**
+
+- **Workers in multiple-revision mode.** Traffic weights control only HTTP ingress. Every active revision with replicas still takes messages from the queue. So an "old" revision of a worker keeps processing. Turn it off yourself.
+- **Scale-in in the middle of a message.** When KEDA removes a replica, the message it is working on may be cut off. Handle the shutdown signal, finish or abandon the message cleanly, and let the broker deliver it again ([Messaging · Cold starts, pre-warming and graceful scale-in](#messaging-dapr-keda/h-cold-starts-pre-warming-and-graceful-scale-in)).
+- **Checking delay.** KEDA checks the queue every so often. So after a quiet time, the first replica can take a little while to appear. Keep `min-replicas` above zero for workers that must answer quickly.
 
 | Advantages | Disadvantages |
 |---|---|
-| Containers without running Kubernetes | Not full Kubernetes: no custom operators, no direct cluster API access |
-| Scale to zero and event-driven scaling with KEDA | Cold starts when scaled to zero |
+| Containers without running Kubernetes | Not full Kubernetes: no custom operators, no direct access to the cluster API |
+| Scale to zero and event-based scaling with KEDA | Cold starts after scaling to zero |
 | Revisions and traffic splitting built in | Fewer low-level networking and scheduling knobs than AKS |
-| Built-in service discovery and optional Dapr | Some advanced features arrive later than on AKS |
-| Jobs for batch work in the same environment | Teams still need to learn containers |
+| Built-in service discovery and optional Dapr | Fewer low-level network and placement settings than AKS |
+| Jobs for batch work in the same environment | Some advanced features arrive later than on AKS. Teams still need to learn containers. |
 
-**When to choose it.** Containerised microservices and workers where you want **Kubernetes-like power without Kubernetes-like work**. For most teams building microservices on Azure today, it's the **default starting point**.
+**When to choose it.** Services and workers in containers, when you want **Kubernetes-like power without Kubernetes-like work**. For most teams that build microservices on Azure today, it is the **usual place to start**.
 
-> **Boundary check:** Container Apps hides Kubernetes, so you can't reach for Kubernetes when you need it: no custom operators, no direct cluster API, fewer scheduling and network knobs. One environment is also one shared boundary; anything that breaks at the environment level affects every app in it.
+> **Boundary check:** Container Apps hides Kubernetes. So you cannot use Kubernetes when you need it: no custom operators, no direct cluster API, fewer placement and network settings. Also, one environment is one shared boundary. A problem at environment level affects every app in it.
 
-**SwiftBite fit:** the domain services: **Catalog, Ordering, Payments, Customer Accounts, Promotions, Delivery**, plus the **nightly payouts job**.
+**SwiftBite fit:** the main business services (**Catalog, Ordering, Payments, Customer Accounts, Promotions, Delivery**), plus the **nightly payouts job**.
 
 **Minimal deploy (az CLI).**
 
@@ -578,13 +650,13 @@ az containerapp create \
 
 ### 4. Azure Kubernetes Service (AKS): owning the building
 
-**What it is.** **Managed Kubernetes.** Azure runs the Kubernetes **control plane** (the brain: API server, scheduler, etcd). You run the **worker nodes** (the muscles), as virtual machine scale sets in **node pools**, and everything you deploy on them. You get the full Kubernetes API and ecosystem: Helm, operators, service meshes, custom controllers, GitOps.
+**What it is.** **Managed Kubernetes.** Azure runs the Kubernetes **control plane** (the brain: API server, scheduler, etcd). You run the **worker nodes** (the machines that do the work), as virtual machine scale sets in **node pools** (groups of machines), plus everything you put on them. You get the full Kubernetes API and its tools: Helm, operators, service meshes, custom controllers, GitOps.
 
-**In plain English:** Azure runs the brain; you run everything else, including keeping it all up to date. You get total control, and the total to-do list that comes with it.
+**In plain English:** Azure runs the brain. You run everything else, and you keep it all up to date. You get full control, and also the full list of work that comes with it.
 
-**The everyday analogy:** owning the building means you choose the tenants and the layout, but when the boiler breaks at 3 a.m., you're the one with the torch. Where the analogy breaks: buildings don't need a major upgrade every few months, and Kubernetes versions do.
+**The everyday example:** if you own the building, you choose the people and the layout. But when the water heater breaks at 3 a.m., you are the one who must fix it. The example has a limit: buildings do not need a big upgrade every few months, but Kubernetes versions do.
 
-**How it works under the hood.**
+**How it works inside.**
 
 ```mermaid
 flowchart TB
@@ -599,44 +671,64 @@ flowchart TB
 
 | Option | What it means |
 |---|---|
-| **Free tier** | Control plane at no charge, no financially backed uptime SLA; for dev and test |
-| **Standard tier** | Uptime SLA for the control plane, larger cluster scale; for production |
+| **Free tier** | No charge for the control plane, no uptime promise backed by money. For dev and test. |
+| **Standard tier** | An uptime SLA for the control plane, larger clusters. For production. |
 | **Premium tier** | Adds long-term support (LTS) for Kubernetes versions |
-| **AKS Automatic** | A more managed, opinionated mode: Azure picks sensible defaults for node management, scaling, security and networking. Check its current status and limits before you choose it |
-| **Node pools** | Groups of VMs of one size and OS: system pools, user pools, spot pools for cheap interruptible work, GPU pools, Windows pools |
+| **AKS Automatic** | A more managed mode with fixed choices: Azure picks sensible settings for nodes, scaling, security and networking. Check its current status and limits before you choose it |
+| **Node pools** | Groups of VMs with one size and OS: system pools, user pools, spot pools (cheap, can be taken back) for work that can stop, GPU pools, Windows pools |
 
-**Scaling model.** Two layers:
-1. **Pods:** the Horizontal Pod Autoscaler (HPA) adds pods on CPU, memory or custom metrics; the **KEDA add-on** scales on events.
-2. **Nodes:** the **cluster autoscaler** (or node auto-provisioning) adds VMs when pods can't be scheduled.
+**Scaling model.** There are two layers:
+1. **Pods:** the Horizontal Pod Autoscaler (HPA) adds pods based on CPU, memory or your own measures. The **KEDA add-on** scales on events.
+2. **Nodes:** the **cluster autoscaler** (or node auto-provisioning) adds VMs when there is no room to place pods.
 
-Nodes take minutes to add, not seconds. That's why you keep some headroom.
+New nodes take minutes to add, not seconds. So you keep some spare room.
 
-**Networking.** The most flexible of the four: Azure CNI (including **Overlay** mode to save IP addresses), network policies, private clusters, **Application Gateway for Containers** or other ingress controllers, and an **Istio-based service mesh add-on** for mTLS, traffic shifting and fine-grained policies.
+**Networking.** The most flexible of the four:
 
-**Deployment model.** Kubernetes manifests, Helm charts or Kustomize, often via **GitOps** (Flux or Argo CD watching a Git repo). Rolling updates are built in; canaries via Argo Rollouts, Flagger or the service mesh (Ch 9).
+- Azure CNI (with **Overlay** mode to save IP addresses),
+- network policies, private clusters,
+- **Application Gateway for Containers** or other ingress controllers, and
+- an **Istio-based service mesh add-on** for mTLS, moving traffic and detailed rules.
+
+**Deployment model.** Kubernetes manifests (setup files), Helm charts or Kustomize, often through **GitOps** (Flux or Argo CD watch a Git repository and apply changes). Rolling updates are built in. Canaries use Argo Rollouts, Flagger or the service mesh (Ch 9).
 
 **Observability.** Container insights, Azure Monitor managed service for Prometheus, Azure Managed Grafana, plus your OpenTelemetry traces into Application Insights.
 
-**Cost model.** Control plane (by tier) + **every node, every hour**, whether pods use it or not. Bin-packing, right-sizing and spot pools matter a lot.
+**Cost model.** You pay for the control plane (by tier) + **every node, every hour**, whether pods use it or not. Packing pods well, choosing the right sizes and using spot pools matter a lot.
 
-**Ops burden.** **High.** You own Kubernetes version upgrades (every few months), node image upgrades, add-on versions, capacity planning, network design, policies, RBAC inside the cluster, and the skills to debug it all at 3 a.m. AKS Automatic and auto-upgrade channels reduce this, but don't remove it.
+**Ops burden.** **High.** You are responsible for:
 
-**A worked example: one upgrade cycle (illustrative).** A new Kubernetes minor version arrives. The platform engineer reads the deprecation notes, finds two manifests using a removed API, fixes them, upgrades the test cluster, runs the smoke tests for a week, then upgrades production node pool by node pool inside a maintenance window. Every few months, forever. That's the H in the TCO formula below ([Kubernetes · Ch 2 · The upgrade cadence](#k8s-control-plane/h-the-upgrade-cadence)).
+- Kubernetes version upgrades (every few months),
+- node image upgrades and add-on versions,
+- capacity planning, network design and policies,
+- RBAC (permissions) inside the cluster, and
+- the skills to debug it all at 3 a.m.
 
-**Edge cases and exceptions:**
+AKS Automatic and auto-upgrade channels reduce this work, but do not remove it.
 
-- **Upgrades that evict everything at once.** Node upgrades drain pods. Without a PodDisruptionBudget, all three `eta-predictor` replicas can be evicted together. Set one so at least two stay up ([Kubernetes · PodDisruptionBudgets](#k8s-pod-lifecycle/h-poddisruptionbudgets-how-many-may-leave-at-once)).
-- **Running out of IP addresses.** Classic Azure CNI gives every pod a VNet IP, and a growing cluster can exhaust the subnet. Overlay mode, as in the deploy below, avoids that.
+**A worked example: one upgrade round (illustrative).** A new Kubernetes minor version arrives.
+
+1. The platform engineer reads the notes about removed features.
+2. They find two manifests that use a removed API and fix them.
+3. They upgrade the test cluster and run quick tests for a week.
+4. Then they upgrade production, one node pool at a time, in a planned maintenance time.
+
+This happens every few months, forever. This is the H in the total cost formula below ([Kubernetes · Ch 2 · The upgrade cadence](#k8s-control-plane/h-the-upgrade-cadence)).
+
+**Special cases:**
+
+- **Upgrades that remove everything at once.** Node upgrades move (drain) pods off the node. Without a PodDisruptionBudget, all three `eta-predictor` replicas can be removed together. Set one so that at least two stay up ([Kubernetes · PodDisruptionBudgets](#k8s-pod-lifecycle/h-poddisruptionbudgets-how-many-may-leave-at-once)).
+- **Running out of IP addresses.** Classic Azure CNI gives every pod an IP from the VNet, so a growing cluster can use up the subnet. Overlay mode, as in the deploy below, avoids this.
 
 | Advantages | Disadvantages |
 |---|---|
-| Full Kubernetes API and ecosystem | Steep learning curve and real ongoing operations |
-| Maximum control over networking, scheduling, sidecars | You pay for nodes even when idle (no true scale to zero for the cluster) |
-| Runs anything: GPUs, Windows containers, stateful sets, custom operators | Upgrades are your responsibility and can break things |
-| Portable skills and manifests across clouds | Easy to build a "platform" nobody else understands |
-| Best for large fleets with a dedicated platform team | Overkill for a dozen stateless APIs |
+| Full Kubernetes API and tools | Hard to learn, with real work all the time |
+| The most control over networking, placement and sidecars | You pay for nodes even when idle (the cluster never truly scales to zero) |
+| Runs anything: GPUs, Windows containers, stateful sets, custom operators | Upgrades are your job and can break things |
+| Skills and manifests that work on other clouds too | Easy to build a "platform" that nobody else understands |
+| Best for many services with its own platform team | Too much for a dozen simple APIs |
 
-**When to choose it.** You need something the simpler platforms don't offer (custom operators, specific mesh features, complex scheduling, GPUs at scale, Windows containers alongside Linux), **or** you run a very large fleet, **and** you have (or will fund) a **platform team** to own it.
+**When to choose it.** You need something the simpler platforms do not offer (custom operators, certain mesh features, complex placement, GPUs at large scale, Windows and Linux containers together), **or** you run a very large number of services. **And** you have (or will pay for) a **platform team** to own it.
 
 **Minimal deploy (az CLI + manifest).**
 
@@ -677,25 +769,25 @@ spec:
 
 *(Shape only. AKS Automatic uses `--sku automatic`; check the docs for its current requirements.)*
 
-> **Mini-challenge:** Karthik's `eta-predictor` readiness probe calls the ETA database to prove the service is "really" ready. One evening the database slows down for 30 seconds. What happens to the three pods, and to callers?
+> **Mini-challenge:** Karthik's `eta-predictor` readiness check calls the ETA database to prove that the service is "really" ready. One evening the database is slow for 30 seconds. What happens to the three pods, and to callers?
 
 <details><summary>Answer</summary>
 
-All three probes fail together, so Kubernetes marks every pod unready and removes them from the Service. Callers get connection errors instead of slow answers: a 30-second database wobble becomes a full outage. Readiness should check what the pod itself controls (started, warmed up, not overloaded), and dependency health belongs in metrics and alerts, not in the probe.
+All three checks fail at the same time. So Kubernetes marks every pod as not ready and removes them from the Service. Callers get connection errors, not slow answers. A 30-second database problem becomes a full outage. A readiness check should test only what the pod itself controls (started, warmed up, not overloaded). The health of other systems belongs in measures and alerts, not in the check.
 
 </details>
 
 ### The supporting cast
 
-**Azure Container Instances (ACI).** Run **one container (or a small group) on demand**, billed per second, with no orchestration. Good for a one-off data fix, a quick test, or as burst capacity. For anything recurring, **Container Apps jobs** are usually the better home because they live next to your other services and share their networking and logging.
+**Azure Container Instances (ACI).** Runs **one container (or a small group) when you need it**, billed per second, with no system to manage many containers. Good for a one-time data fix, a quick test, or extra capacity for a short time. For work that repeats, **Container Apps jobs** are usually the better home. They live next to your other services and share their network and logs.
 
-**Virtual machines.** Still valid for software that can't be containerised, needs OS-level control, or comes from a vendor as a VM image. Not a home for new microservices.
+**Virtual machines.** Still useful for software that cannot go in a container, needs control of the operating system, or comes from a supplier as a VM image. Not a home for new microservices.
 
-**Azure Spring Apps.** It's being **retired**; don't start new work there. Spring Boot apps today usually move to Container Apps, App Service or AKS.
+**Azure Spring Apps.** It is being **retired** (closed down). Do not start new work there. Spring Boot apps today usually move to Container Apps, App Service or AKS.
 
-**Aspire (formerly ".NET Aspire").** Not a host, but worth knowing: it describes your services and their dependencies in C# for **local development**, gives you a dashboard with traces and logs, and can help publish to Azure (often to Container Apps). Think of it as the "rehearsal stage" for your distributed app.
+**Aspire (before called ".NET Aspire").** It does not host your app, but it is good to know. It describes your services and what they depend on in C#, for **local development**. It gives you a dashboard with traces and logs, and can help publish to Azure (often to Container Apps). Think of it as the "practice stage" for your distributed app.
 
-> **Boundary check:** ACI has no autoscaling, revisions or built-in service discovery, so a "temporary" ACI container that becomes permanent quietly turns into an unmanaged pet. If it runs more than once, move it to a Container Apps job.
+> **Boundary check:** ACI has no autoscaling, revisions or built-in service discovery. A "temporary" ACI container that stays for good becomes something nobody manages. If it runs more than once, move it to a Container Apps job.
 
 ### The giant comparison table
 
@@ -703,13 +795,13 @@ All three probes fail together, so Kubernetes marks every pod unready and remove
 |---|---|---|---|---|
 | **Abstraction** | Web app platform | Event-driven functions | Serverless containers | Managed Kubernetes |
 | **Unit you deploy** | Code or a container | Functions (code or container on some plans) | Container images | Container images + manifests |
-| **Primary trigger** | HTTP | Events, HTTP, timers | HTTP, TCP, events, schedules | Anything |
+| **Main trigger** | HTTP | Events, HTTP, timers | HTTP, TCP, events, schedules | Anything |
 | **Scaling** | Rules, schedules, automatic HTTP scaling | Event-driven, per plan | KEDA rules: HTTP, queues, streams, custom | HPA + KEDA for pods, cluster autoscaler for nodes |
 | **Scale to zero** | No | Yes (Flex Consumption, Consumption) | Yes (Consumption profile) | Pods yes with KEDA; nodes keep running |
 | **Max scale** | Limited by plan tier | Limited by plan; check docs | Limited by app and environment settings; check docs | Limited by cluster and subscription limits |
 | **Cold starts** | No | Yes on scale-to-zero plans; reduced with always-ready | Yes if min replicas = 0 | No if pods are running |
-| **Long-running work** | Fine (background services, WebJobs) | Limited per plan; use Durable Functions | Fine; jobs for run-to-completion | Fine |
-| **Stateful workloads** | Not designed for it | Durable Functions for workflow state | Prefer external state; Dapr state store | StatefulSets and persistent volumes possible |
+| **Long-running work** | Fine (background services, WebJobs) | Limited by plan; use Durable Functions | Fine; jobs for work that runs until done | Fine |
+| **Workloads that keep data (stateful)** | Not made for it | Durable Functions keeps workflow state | Better to keep data outside; Dapr state store | StatefulSets and persistent volumes are possible |
 | **Service discovery** | URLs | URLs | Built in by app name | Kubernetes Services + DNS |
 | **Dapr** | No | No (separate model) | Managed, one setting | Install the Dapr extension yourself |
 | **Service mesh** | No | No | Not exposed (Envoy handles ingress) | Istio-based add-on or your own |
@@ -725,9 +817,9 @@ All three probes fail together, so Kubernetes marks every pod unready and remove
 | **Team skills needed** | Web development | Event thinking, triggers | Containers | Containers + Kubernetes + platform engineering |
 | **Typical use** | Web apps, APIs, portals | Glue, event processing, timers, workflows | Microservices, APIs, workers, jobs | Large fleets, special requirements, platform teams |
 
-> **Boundary check:** this table is a snapshot. Plans, limits and previews move every few months, so treat any cell that decides your design as "check the current docs" before you commit.
+> **Boundary check:** this table shows one moment in time. Plans, limits and previews change every few months. So if one cell decides your design, "check the current docs" before you commit.
 
-Two rows of that table, **idle cost** and **ops effort**, decide most of the real bill. Here they are as a map; the placements are judgement calls, not measurements:
+Two rows of that table, **idle cost** and **ops effort**, decide most of the real bill. Here they are as a map. Where each one sits is a judgement, not a measurement:
 
 ```mermaid
 quadrantChart
@@ -761,71 +853,77 @@ flowchart TB
   Q4 -- "No" --> ACA
 ```
 
-Read it top to bottom. Notice that AKS needs **two** yeses: a real technical need *and* the people to run it.
+Read it from top to bottom. AKS needs **two** yes answers: a real technical need *and* the people to run it.
 
-**Running the Rider GPS stream processor through it:** no special Kubernetes need, so skip AKS. Short work? Each ping is short, but the stream never stops at dinner time, and it's already containerised, so it lands on **Container Apps**, scaling on Event Hubs lag.
+**Testing the Rider GPS stream processor with the tree:**
 
-**Edge cases and exceptions:**
+- No special Kubernetes need, so skip AKS.
+- Short work? Each GPS signal is short, but the stream never stops at dinner time.
+- It is already in a container.
 
-- **Legacy .NET Framework.** It needs Windows. App Service on Windows is usually the easiest landing place, even though the tree would send a containerised service elsewhere.
-- **"We need Kubernetes" without a "because".** The RETHINK box is real. Ask which feature, exactly; most requests turn out to be revisions, KEDA or service discovery, which Container Apps already offers.
+So it goes to **Container Apps**, and scales on Event Hubs lag.
+
+**Special cases:**
+
+- **Old .NET Framework.** It needs Windows. App Service on Windows is usually the easiest home, even though the tree would send a service in a container somewhere else.
+- **"We need Kubernetes" with no "because".** The RETHINK box is real. Ask which exact feature they need. Most requests turn out to be revisions, KEDA or service discovery, and Container Apps already has these.
 
 ### Total cost of ownership: the bill you don't see
 
-When Karthik says "AKS is cheaper because nodes cost less than App Service plans", he's comparing **one line** of the bill. The full picture is:
+When Karthik says "AKS is cheaper because nodes cost less than App Service plans", he compares only **one line** of the bill. The full picture is:
 
 **Total cost of ownership = cloud bill + people time + incident cost + opportunity cost**
 
 | Cost | App Service / Functions | Container Apps | AKS |
 |---|---|---|---|
-| **Cloud bill** | Medium; idle plans waste money | Low for spiky services, medium for steady ones | Can be lowest per unit of compute *if* well packed; often higher in practice due to idle nodes |
+| **Cloud bill** | Medium. Idle plans waste money. | Low for services with peaks, medium for steady ones | Can be the lowest per unit of compute *if* packed well. Often higher in practice because of idle nodes. |
 | **People time** | Small | Small to medium | Large: upgrades, security patches, add-ons, capacity, debugging |
 | **Incident cost** | Few platform incidents | Few platform incidents | More moving parts means more ways to break |
-| **Opportunity cost** | Engineers ship features | Engineers ship features | Some engineers become a platform team instead of a product team |
+| **Opportunity cost** (work you do not do) | Engineers build features | Engineers build features | Some engineers become a platform team, not a product team |
 
-A simple way to compare:
+Here is a simple way to compare:
 - Let **C** be the monthly cloud cost of an option.
-- Let **H** be the engineer-hours per month spent operating it (upgrades, on-call, tuning).
-- Let **R** be your loaded cost per engineer-hour.
-- Then **monthly TCO ≈ C + H × R**.
+- Let **H** be the engineer hours each month spent running it (upgrades, on-call, tuning).
+- Let **R** be your full cost for one engineer hour.
+- Then **monthly TCO (total cost of ownership) ≈ C + H × R**.
 
-For SwiftBite, Sanjana estimated that a production-grade AKS setup would need about **two engineers' worth of ongoing time** once you count upgrades, security, on-call and tooling. Even if AKS saved a little on the compute line, H × R would swamp it.
+For SwiftBite, Sanjana estimated that a production-quality AKS setup would need about **two engineers' worth of time, all the time**. This includes upgrades, security, on-call and tools. AKS might save a little on compute, but H × R would be far bigger than that saving.
 
-**The formula with illustrative numbers.** Let R = 100 cost units per engineer-hour.
+**The formula with illustrative numbers.** Let R = 100 cost units for each engineer hour.
 
 | Option | C (cloud) | H (hours a month) | C + H × R |
 |---|---|---|---|
 | Container Apps for all domain services | 3,000 | 10 | 4,000 |
 | AKS, well packed | 2,500 | about 300 (two engineers' worth) | 32,500 |
 
-AKS wins the cloud line and loses the total by a factor of eight. The numbers are made up; the shape of the result is what you'll see in real reviews.
+AKS wins on the cloud line and loses the total by a factor of eight. The numbers are made up, but in real reviews the result looks like this.
 
-**The everyday analogy:** running your own generator instead of buying electricity from the grid. The diesel can be cheaper per unit, but someone has to buy it, service the engine and get up when it stops.
+**The everyday example:** running your own generator instead of buying electricity from the grid. The fuel can be cheaper per unit. But someone must buy it, service the engine and get up at night when it stops.
 
-> **Aha!** The cheapest compute is the compute your team **doesn't have to think about**. Pay Azure to do the boring work, and spend your engineers on the things only SwiftBite can build.
+> **Aha!** The cheapest compute is the compute your team **does not have to think about**. Pay Azure to do the routine work. Use your engineers for the things that only SwiftBite can build.
 
-> **Watch out!** This flips at scale. With hundreds of services, a mature platform team and special requirements, a well-run AKS platform can be the cheaper and better option. The point isn't "never AKS". It's "**AKS when you can justify the people, not just the nodes**".
+> **Watch out!** This changes at large scale. With hundreds of services, a mature platform team and special needs, a well-run AKS platform can be cheaper and better. The message is not "never AKS". It is "**AKS when you can justify the people, not only the nodes**".
 
 ### SwiftBite's final placement
 
-You present one page to Maya on Friday. Here it is.
+You give Maya one page on Friday. Here it is.
 
 | Service | Home | Why |
 |---|---|---|
-| **Partner Portal** | App Service (one Premium plan, shared with the Admin site) | Steady daytime web traffic; slots for easy blue-green; team already knows it |
-| **Admin back office** | App Service (same plan) | Internal, low traffic; shares the plan for free |
-| **Catalog** | Container Apps, Consumption profile, min 2 replicas | Read-heavy API; scale on HTTP; never cold for customers |
-| **Ordering** | Container Apps, Consumption profile, min 3 replicas | Core API; revisions for canary releases (Ch 9) |
-| **Payments** | Container Apps, **Dedicated** workload profile | Predictable performance, isolation for the most sensitive service |
+| **Partner Portal** | App Service (one Premium plan, shared with the Admin site) | Steady daytime web traffic. Slots give easy blue-green. The team already knows it. |
+| **Admin back office** | App Service (same plan) | Internal, little traffic. Shares the plan at no extra cost. |
+| **Catalog** | Container Apps, Consumption profile, min 2 replicas | An API that mostly reads. Scales on HTTP. Never a cold start for customers. |
+| **Ordering** | Container Apps, Consumption profile, min 3 replicas | The main API. Revisions for canary releases (Ch 9). |
+| **Payments** | Container Apps, **Dedicated** workload profile | Steady performance, and separation for the most sensitive service |
 | **Customer Accounts** | Container Apps, Consumption profile | Standard API |
-| **Promotions** | Container Apps, Consumption profile, min 0 off-peak | Spiky around campaigns; fine with a rare cold start |
-| **Delivery API + dispatcher** | Container Apps; dispatcher scales on queue length | Event-driven work with KEDA; no ingress for the worker |
-| **Rider GPS stream processor** | Container Apps, scales on Event Hubs lag | High-volume stream, but a simple consumer; KEDA handles it |
-| **Notifications** | Functions, Flex Consumption | Event-triggered, bursty; pay per use; always-ready instance for dinner time |
+| **Promotions** | Container Apps, Consumption profile, min 0 off-peak | Peaks around campaigns. A rare cold start is fine. |
+| **Delivery API + dispatcher** | Container Apps; dispatcher scales on queue length | Event-based work with KEDA. The worker has no ingress. |
+| **Rider GPS stream processor** | Container Apps, scales on Event Hubs lag | A very large stream but a simple consumer. KEDA handles it. |
+| **Notifications** | Functions, Flex Consumption | Started by events, in bursts. Pay per use. An always-ready instance for dinner time. |
 | **Menu image processing** | Functions, Flex Consumption (Event Grid blob events) | Bursts when restaurants upload photos, then idle |
-| **Restaurant acceptance timer** | Durable Functions | Human-interaction pattern with a timeout |
-| **Nightly payouts** | Container Apps job (scheduled) | Runs to completion, shares the environment's network |
-| **Karthik's AKS cluster** | **Decommissioned, with an ADR** | No current need justifies the people cost |
+| **Restaurant acceptance timer** | Durable Functions | Waits for a person, with a timeout |
+| **Nightly payouts** | Container Apps job (scheduled) | Runs until done, and uses the environment's network |
+| **Karthik's AKS cluster** | **Removed, with an ADR** | No current need justifies the people cost |
 
 ```mermaid
 flowchart TB
@@ -848,7 +946,7 @@ flowchart TB
   BLOB["Blob uploads"] --> IMG["Image processing<br/>Functions Flex"]
 ```
 
-You also write the **architecture decision record (ADR)** for AKS, because a "no" without reasons gets re-argued every quarter:
+You also write the **architecture decision record (ADR)** (a short note of a decision and why) for AKS. A "no" with no reasons gets argued again every quarter:
 
 > **ADR-014: Do not run SwiftBite services on AKS (for now)**
 > **Context:** a proposal to move all services to AKS. Current needs: stateless APIs, queue workers, a stream consumer, scheduled jobs.
@@ -856,35 +954,35 @@ You also write the **architecture decision record (ADR)** for AKS, because a "no
 > **Revisit when** any of these become true: we need custom Kubernetes operators; we need mesh features Container Apps can't provide; we run GPU inference at a scale Container Apps GPU profiles can't serve; we pass roughly 100 services; or we fund a platform team of at least three engineers.
 > **Consequences:** fewer platform skills to maintain; some advanced traffic control is limited to what Container Apps revisions offer.
 
-Karthik reads it twice. "Fair," he says. "But I'm writing the GPU trigger on my calendar." Good. That's exactly how an ADR should work.
+Karthik reads it twice. "Fair," he says. "But I am putting the GPU condition in my calendar." Good. This is exactly how an ADR should work.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **One environment, one blast radius.** All domain services share one Container Apps environment. An environment-level problem (a networking change, a quota) hits all of them. If Payments needs stronger isolation later, give it its own environment.
-- **Minimums that cost money.** Catalog's min 2 and Ordering's min 3 are always billed. That's deliberate: customers never wait for a cold start on the core path.
+- **One environment, one area of damage.** All main services share one Container Apps environment. A problem at environment level (a network change, a quota limit) hits all of them. If Payments needs more separation later, give it its own environment.
+- **Minimums that cost money.** Catalog's min 2 and Ordering's min 3 are always billed. This is on purpose: customers never wait for a cold start on the main path.
 
-> **Mini-challenge:** Promotions runs with min 0 off-peak. Marketing plans a push notification at 20:00 sending a voucher to a million customers. What happens to Promotions at 20:00:05, and what do you change?
+> **Mini-challenge:** Promotions runs with min 0 off-peak. Marketing plans a push message at 20:00 that sends a voucher to a million customers. What happens to Promotions at 20:00:05, and what do you change?
 
 <details><summary>Answer</summary>
 
-Promotions is probably at zero or one replica, and a wall of requests arrives within seconds. The first requests wait for cold starts, and scale-out lags the spike. Raise `min-replicas` ahead of the campaign (a deploy-time change, or a scheduled rule such as a KEDA cron scaler; check the current docs), and ask marketing to stagger the push over a few minutes.
+Promotions probably has zero or one replica, and a very large number of requests arrives within seconds. The first requests wait for cold starts, and scaling out is slower than the peak. Raise `min-replicas` before the campaign (a change at deploy time, or a timed rule such as a KEDA cron scaler; check the current docs). Also ask marketing to send the message over a few minutes.
 
 </details>
 
 ### Migration paths between platforms
 
-You will move services between homes over the years. Make that cheap:
+You will move services between homes over the years. Make this cheap:
 
 | From → To | How hard | What makes it easier |
 |---|---|---|
 | App Service (code) → App Service (container) | Easy | Add a Dockerfile; same plan and slots |
-| App Service → Container Apps | Easy to medium | Containerise; move app settings to env vars and Key Vault references; recreate health probes |
+| App Service → Container Apps | Easy to medium | Put it in a container. Move app settings to environment variables and Key Vault references. Create the health checks again. |
 | Functions → Container Apps | Medium | Move trigger logic into a worker with KEDA scale rules, or host Functions on Container Apps |
-| Container Apps → AKS | Medium | Same images; write Kubernetes manifests; recreate scaling (KEDA works on both), ingress and identity |
-| AKS → Container Apps | Medium | Remove cluster-only dependencies (CRDs, mesh-specific config) |
-| VM → anything | Hard | Containerise first; remove local disk and machine assumptions |
+| Container Apps → AKS | Medium | Same images. Write Kubernetes manifests. Set up scaling (KEDA works on both), ingress and identity again. |
+| AKS → Container Apps | Medium | Remove things that only work in a cluster (CRDs, mesh settings) |
+| VM → anything | Hard | Put it in a container first. Remove the dependence on local disk and on one machine. |
 
-The same moves as a map, with how hard each step is:
+Here are the same moves as a map, with how hard each step is:
 
 ```mermaid
 flowchart LR
@@ -900,29 +998,38 @@ flowchart LR
 ```
 
 Three habits keep every move cheap:
-1. **Containerise early**, even on App Service. The image is your passport.
-2. **Configuration from the environment** (env vars, App Configuration, Key Vault references), never baked into the image.
-3. **Health endpoints, structured logs and OpenTelemetry** in every service, so observability moves with the code.
+1. **Use containers early**, even on App Service. The image lets you move anywhere.
+2. **Take settings from the environment** (environment variables, App Configuration, Key Vault references). Never put them inside the image.
+3. **Health endpoints, structured logs and OpenTelemetry** in every service, so that monitoring moves with the code.
 
-**A worked example (illustrative): Notifications from Functions to Container Apps.** Suppose the team later wants it beside the other services. Option one: host the same Functions app on Container Apps, keeping triggers and bindings. Option two: rewrite it as a plain worker reading `order-events`, with a KEDA rule on the subscription's backlog. Option one is a week; option two is a sprint, but drops the Functions model the team must otherwise keep learning.
+**A worked example (illustrative): Notifications from Functions to Container Apps.** Say the team later wants it next to the other services.
 
-> **Boundary check:** images are portable; platform features aren't. Deployment slots, built-in authentication, revisions, Dapr components and Durable Functions all need rebuilding on the new home. List which ones you use before you estimate a move.
+- Option one: host the same Functions app on Container Apps, keeping triggers and bindings. This takes a week.
+- Option two: rewrite it as a normal worker that reads `order-events`, with a KEDA rule on the waiting messages of the subscription. This takes a sprint, but removes the Functions model that the team would otherwise need to keep learning.
+
+> **Boundary check:** images can move; platform features cannot. Deployment slots, built-in sign-in, revisions, Dapr components and Durable Functions all need to be built again in the new home. List the ones you use before you estimate a move.
 
 ## Production war stories
 
-> **Production war story: the cold start at the dinner rush.** In month 22, SwiftBite's Notifications function sat at zero overnight. At 18:55 on a Friday, 40,000 "your order is on its way" messages arrived in a minute. The first instances took seconds to start, and the backlog grew. Customers got "your food has arrived" before "your order is confirmed". **Lesson:** for traffic that rises at known times, keep a small number of **always-ready** instances (Flex Consumption) or a **minimum replica count** (Container Apps), at least during peak hours. Scale to zero is a cost tool, not a law.
+> **Production war story: the cold start at the dinner rush.** In month 22, SwiftBite's Notifications function had zero instances overnight. At 18:55 on a Friday, 40,000 "your order is on its way" messages arrived in a minute. The first instances took seconds to start, and the backlog grew. Customers got "your food has arrived" before "your order is confirmed".
+>
+> **Lesson:** when traffic rises at known times, keep a few **always-ready** instances (Flex Consumption) or a **minimum replica count** (Container Apps), at least in busy hours. Scale to zero is a way to save cost, not a rule you must follow.
 
-> **Production war story: the noisy neighbour on a shared plan.** Promotions and Catalog once shared an App Service plan. A promotions campaign generated a CPU-heavy coupon recalculation, and Catalog's response times tripled during the busiest hour. **Lesson:** apps on one plan share the same machines. Put services with **different load patterns or importance** on different plans, or move them to a platform that scales each one on its own.
+> **Production war story: the noisy neighbour on a shared plan.** Promotions and Catalog once shared an App Service plan. A promotion campaign started a coupon calculation that used a lot of CPU. Catalog's response times became three times longer in the busiest hour.
+>
+> **Lesson:** apps on one plan share the same machines. Put services with **different load patterns or importance** on different plans, or move them to a platform that scales each one on its own.
 
-> **Production war story: the cluster upgrade nobody owned.** (Illustrative, and very common.) A company's AKS cluster fell behind on Kubernetes versions because "upgrades are scary". When the version left support, they had to jump several versions under pressure, and a deprecated API broke half their manifests on a Sunday. **Lesson:** if you run AKS, **upgrades are a product with an owner and a calendar**: auto-upgrade channels, maintenance windows, and test clusters that upgrade first.
+> **Production war story: the cluster upgrade that nobody owned.** (Illustrative, and very common.) A company's AKS cluster fell behind on Kubernetes versions because "upgrades are scary". When its version lost support, they had to jump several versions in a hurry. A removed API broke half their manifests on a Sunday.
+>
+> **Lesson:** if you run AKS, treat **upgrades like a product with an owner and a calendar**: auto-upgrade channels, planned maintenance times, and test clusters that upgrade first.
 
 ## Interview corner
 
-1. **"How would you choose between App Service, Functions, Container Apps and AKS for a new microservice?"** Start from the service's trigger, traffic shape, run time and special needs, then the team's skills. Default: Functions for short event-driven work, Container Apps for containerised services and workers, App Service for steady web apps, AKS only with a real need and a platform team. See [Interview · Senior](#services-interview-senior).
-2. **"What is a cold start, and how do you reduce it?"** The delay when a new instance starts from nothing. Reduce it with always-ready or pre-warmed instances, minimum replicas, smaller images, and faster startup code. See [Interview · Junior and mid-level](#services-interview-junior).
+1. **"How would you choose between App Service, Functions, Container Apps and AKS for a new microservice?"** Start from what triggers the service, its traffic pattern, run time and special needs. Then look at the team's skills. The usual answer: Functions for short event work, Container Apps for services and workers in containers, App Service for steady web apps. Use AKS only with a real need and a platform team. See [Interview · Senior](#services-interview-senior).
+2. **"What is a cold start, and how do you reduce it?"** The delay when a new instance starts from nothing. Reduce it with always-ready or warmed-up instances, minimum replicas, smaller images and faster startup code. See [Interview · Junior and mid-level](#services-interview-junior).
 3. **"Why might AKS cost more than Container Apps even when its nodes are cheaper?"** Idle nodes are always billed, and the people cost of upgrades, security and on-call is large. Total cost of ownership = cloud bill + people time.
-4. **"What does KEDA add over CPU-based autoscaling?"** Scaling on the real backlog (queue length, stream lag) instead of a lagging resource signal, and scaling to zero.
-5. **"When would you use Durable Functions instead of a message-driven saga?"** When the workflow is naturally expressed as code with waits and timeouts, lives mostly in one team's area, and you want state handled for you. See [Interview · Principal and architect](#services-interview-principal) for the trade-offs.
+4. **"What does KEDA add over CPU-based autoscaling?"** It scales on the real waiting work (queue length, stream lag), not on a late resource signal. It can also scale to zero.
+5. **"When would you use Durable Functions instead of a message-driven saga?"** Use it when the workflow is natural to write as code with waits and timeouts, belongs mostly to one team, and you want the state handled for you. See [Interview · Principal and architect](#services-interview-principal) for the trade-offs.
 
 ## Check your understanding
 
@@ -930,7 +1037,7 @@ Three habits keep every move cheap:
 
 <details><summary>Answer</summary>
 
-Its trigger, its traffic shape and how long one unit of work takes. Special needs and team skills come next.
+What triggers it, its traffic pattern, and how long one piece of work takes. Special needs and team skills come next.
 
 </details>
 
@@ -938,31 +1045,31 @@ Its trigger, its traffic shape and how long one unit of work takes. Special need
 
 <details><summary>Answer</summary>
 
-The backlog grows while instances cold-start, and messages arrive out of order, as in month 22. Keep always-ready instances, at least for the dinner peak.
+The backlog grows while instances have cold starts, and messages arrive in the wrong order, as in month 22. Keep always-ready instances, at least for the dinner peak.
 
 </details>
 
-3. A worker runs in Container Apps multiple-revision mode. You shift all traffic to revision v42. Does v41 stop processing queue messages?
+3. A worker runs in Container Apps multiple-revision mode. You move all traffic to revision v42. Does v41 stop processing queue messages?
 
 <details><summary>Answer</summary>
 
-No. Traffic weights steer HTTP ingress only. v41 keeps pulling messages until you deactivate it.
+No. Traffic weights control HTTP ingress only. v41 keeps taking messages until you turn it off.
 
 </details>
 
-4. AKS nodes cost less than the equivalent App Service plans. Why might AKS still cost more?
+4. AKS nodes cost less than App Service plans of the same size. Why might AKS still cost more?
 
 <details><summary>Answer</summary>
 
-Idle nodes are always billed, and people time (upgrades, security, on-call) is large. TCO is C + H × R, not C.
+Idle nodes are always billed, and people time (upgrades, security, on-call) is large. TCO is C + H × R, not only C.
 
 </details>
 
-5. You must host a legacy .NET Framework web app this month. Which home?
+5. You must host an old .NET Framework web app this month. Which home?
 
 <details><summary>Answer</summary>
 
-App Service on Windows: it runs .NET Framework without containerising, with slots and low ops effort.
+App Service on Windows. It runs .NET Framework without a container, with slots and little operations work.
 
 </details>
 
@@ -970,18 +1077,18 @@ App Service on Windows: it runs .NET Framework without containerising, with slot
 
 <details><summary>Answer</summary>
 
-So the decision isn't re-argued every quarter, and so everyone knows the conditions (like GPU scale or a funded platform team) that would change it.
+So that the decision is not argued again every quarter. Also, everyone knows what would change it (like a large GPU need or a paid platform team).
 
 </details>
 
 ## Key takeaways
 
-- **Compute is a spectrum of "how much do you manage".** Hotel room (App Service), taxi (Functions), serviced apartment (Container Apps), owning the building (AKS).
-- Pick a home from the service's **trigger, traffic shape, run time and special needs**, then the **team's skills**.
-- **Container Apps** is the sensible default for containerised microservices on Azure; **Functions** for event glue and bursty work; **App Service** for steady web apps; **AKS** when you can justify both the need *and* the people.
+- **Compute is a range of "how much do you manage".** Hotel room (App Service), taxi (Functions), serviced flat (Container Apps), owning the building (AKS).
+- Choose a home from the service's **trigger, traffic pattern, run time and special needs**, then the **team's skills**.
+- On Azure, **Container Apps** is the sensible usual choice for microservices in containers. Use **Functions** for connecting events and for bursts, **App Service** for steady web apps, and **AKS** when you can justify both the need *and* the people.
 - **Scale on the real signal** (queue length, stream lag) with KEDA, and keep minimum instances for known peaks.
-- **Total cost of ownership** includes people. Count H × R, not just C.
-- Keep services **portable**: containerise early, configure from the environment, and instrument everything.
+- **Total cost of ownership** includes people. Count H × R, not only C.
+- Keep services **easy to move**: use containers early, take settings from the environment, and add monitoring to everything.
 - Write an **ADR** for big platform decisions, including the conditions that would change your mind.
 
 ## Sources
