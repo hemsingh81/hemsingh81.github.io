@@ -5,6 +5,17 @@ date: 2026-12-12
 summary: Eighteen principal-level .NET situations, from upgrading 40 services across LTS versions without stopping releases, a platform golden path and modular monolith versus microservices to multi-tenant EF Core isolation, hosting for each workload, Native AOT, cost and performance budgets, observability standards, NuGet supply chain, Azure DevOps governance, peak readiness and a blameless review. Each one has a ParcelPath answer, red flags and follow-ups.
 ---
 
+This page has principal-level .NET scenarios, with answers. They ask how you'd lead many services, not just write one.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Plan upgrades and shared standards across 40 services
+- Choose architecture, tenant isolation and hosting with clear reasons
+- Explain how to set budgets, observability and supply chain rules
+- Plan for peak, lead a blameless review and write a strategy
+
 ## In short
 
 This is part 3 of the .NET & Azure interview questions: **Q39–Q56, the principal-level situations**.
@@ -103,6 +114,8 @@ Keep the [cheat sheet and .NET on Azure decision matrix](#net-cheatsheet) open. 
 ## Keeping 40 services current
 
 ### Q39. Eleven of ParcelPath's 40 services are on .NET 8, which left support on 10 November 2026, and peak starts in two weeks. How do you move the estate to a supported LTS without a big-bang upgrade or stopping feature work?
+
+> **The idea:** A big upgrade is risky. Make each change small and alike, then move services in groups while other work continues.
 
 **Short answer:** Make the upgrade **dull and repeatable**. Then do it in **waves** while teams keep releasing features.
 
@@ -239,6 +252,8 @@ Q40 covers the version policy.
 
 ### Q40. .NET 11 shipped on 10 November 2026 as a Standard Term Support release, with support until 14 November 2028, the same day as .NET 10. Should ParcelPath standardise on .NET 10, move to .NET 11, or allow both?
 
+> **The idea:** Two supported versions cost more to run than one. Choose the standard by the cost of change, not only by end dates.
+
 **Short answer:** Make **.NET 10 LTS** the standard for all services. Allow .NET 11 only for a service with a specific, measured reason.
 
 - STS now lasts 24 months. So .NET 11 ends support on the same date as .NET 10. The old argument "STS ends first" is gone.
@@ -301,6 +316,8 @@ Exceptions expire, so all services come together again at the next LTS. The [Ent
 ## The platform golden path
 
 ### Q41. A new hire at ParcelPath needs three days to run the system locally, and every service wires up logging, health checks and HTTP resilience differently. Design a "golden path" for 40 .NET services.
+
+> **The idea:** A golden path is a ready-made way to build a service well. People follow it because it is easier than doing it themselves.
 
 **Short answer:** A golden path is the **easiest way to build a service that is also the right way**. For ParcelPath it has four layers:
 
@@ -420,6 +437,8 @@ The [Enterprise Architecture chapter on golden paths](#ea-tech-strategy/h-golden
 
 ### Q42. You've released version 3 of `ParcelPath.ServiceDefaults` with a fix to telemetry sampling. How do you roll a change like that across 40 services safely, and how do you stop the golden path drifting?
 
+> **The idea:** A shared package is like a library that 40 teams depend on. Release it in stages, and measure who is still behind.
+
 **Short answer:** Treat the defaults package like any public library:
 
 - **semantic versioning** (version numbers that show the size of a change), release notes, tests that run it inside a real app, and a rollout in stages;
@@ -500,6 +519,8 @@ A sampling bug shows up as missing evidence on the day you need it. So check tha
 ## Architecture and data
 
 ### Q43. Shirish asks whether ParcelPath has too many services. Forty .NET services, eight teams. Would you move towards a modular monolith, keep microservices, or something in between?
+
+> **The idea:** Splitting a system gives independence but adds network cost. Judge each boundary by whether that independence is real.
 
 **Short answer:** Decide **boundary by boundary** (each split between parts), not for everything at once.
 
@@ -593,6 +614,8 @@ The module already has its own schema and contract. So the split is mostly a dep
 ---
 
 ### Q44. ParcelPath's tracking data is shared across about 1,200 retailers. Design tenant data isolation in EF Core so one retailer can never see another's parcels.
+
+> **The idea:** Each retailer is a tenant whose data must stay private. Don't rely on one check, because one missed filter would leak data.
 
 **Short answer:** A tenant is one customer (here, a retailer). Isolation means keeping each tenant's data apart. Choose a model for each data set, then check the tenant in **more than one layer**. For ParcelPath's shared schema:
 
@@ -728,6 +751,8 @@ Then hold a blameless review: the API made the dangerous action the easy one (Q5
 
 ### Q45. Devika Menon reports that ParcelPath's largest retailer wants its data in a dedicated database with its own encryption key and guaranteed capacity at peak. How do you offer that without forking the code?
 
+> **The idea:** You can give one customer more separation without a second codebase. Configuration decides where each tenant's data lives.
+
 **Short answer:** Offer **isolation tiers** (levels of separation) from one codebase. A tenant catalogue (a list of tenants and their setup) maps each retailer to a **deployment shape**:
 
 - the shared database;
@@ -789,6 +814,8 @@ Keep the catalogue switch easy to undo until you delete.
 ## Hosting, AOT and budgets
 
 ### Q46. ParcelPath runs ASP.NET Core APIs on Container Apps, two older apps on App Service and a label-printing Functions app. Someone proposes moving everything to AKS "for consistency". How do you choose hosting per workload?
+
+> **The idea:** Different workloads need different hosts. Start from what each one needs, not from wanting everything to look the same.
 
 **Short answer:** Choose for each workload with a short checklist:
 
@@ -864,6 +891,8 @@ Each one would go in an ADR, with the real cost of running AKS stated honestly.
 ---
 
 ### Q47. Sumedha wants every service compiled with Native AOT to fix slow scale-out at peak. What's your AOT adoption strategy?
+
+> **The idea:** Native AOT helps start-up but limits what code can do. Try cheaper fixes first, and use it where the gain is clear.
 
 **Short answer:** Native AOT is a **tool for particular services, not a rule for all**.
 
@@ -947,6 +976,8 @@ Use `WebApplication.CreateSlimBuilder`, minimal APIs, and System.Text.Json **sou
 
 ### Q48. How would you set and enforce cost and performance budgets across ParcelPath's .NET estate?
 
+> **The idea:** A budget only works if it is a number that something checks. Cover both speed and cost.
+
 **Short answer:** Turn budgets into **numbers in the pipeline and in alerts**.
 
 - **Speed:** an SLO (service level objective, a target) for each user journey (tracking lookup p99 300 ms). Split it into time limits for each step. Enforce it with a load test that can fail the pipeline, and with burn-rate alerts (alerts when the error allowance is used up too fast) in production.
@@ -1013,6 +1044,8 @@ failureCriteria:
 
 ### Q49. Write the observability standard for ParcelPath's .NET services. What's in it, and what do you refuse to allow?
 
+> **The idea:** A standard makes every service report in the same way. It also says what you won't allow.
+
 **Short answer:** One standard, shipped in the service defaults package:
 
 - **OpenTelemetry** for traces, metrics and logs;
@@ -1078,6 +1111,8 @@ Do not teach the SDK again here. [OpenTelemetry end to end](#sre-otel) covers th
 ---
 
 ### Q50. A popular NuGet package was compromised last month in the news. Design a secure NuGet supply chain for ParcelPath.
+
+> **The idea:** Your build trusts code that others wrote. So control where it comes from, which version you use and what you know about it.
 
 **Short answer:** A supply chain is everything your code is built from. Compromised means an attacker changed it. Control **where packages come from**, **which versions** you use, and **what you know about them**:
 
@@ -1171,6 +1206,8 @@ If there is no fix, apply other protections (a WAF rule, turn the feature off), 
 
 ### Q51. A hotfix reached ParcelPath production through a classic release pipeline with no approval. How do you govern Azure DevOps across 40 services so that can't happen again, without slowing every team down?
 
+> **The idea:** If there is an unsafe shortcut, someone will use it. Make the safe path the only one, and keep it fast.
+
 **Short answer:** Make the **safe path the only path to production**, and keep it fast.
 
 - Turn off creating classic build and release pipelines.
@@ -1249,6 +1286,8 @@ The platform template defines these stages: build, test, SBOM, scan, canary and 
 
 ### Q52. It's Tuesday of peak week. The tracking API needs an urgent fix, and the full pipeline takes 50 minutes. Tushar asks for a way to bypass it. What's your emergency change path?
 
+> **The idea:** Urgent changes will happen, so plan for them in advance. A faster path should still keep the same controls.
+
 **Short answer:** Do not build a way around the controls. Build a **fast lane inside the same rules**. The emergency path uses:
 
 - the same template, with a smaller set of stages agreed in advance (build, critical tests, SBOM and scan, canary);
@@ -1314,6 +1353,8 @@ See [tax deadline week release strategy](#sa-m19/h-q946-tax-deadline-week-releas
 ## Peak, incidents and leadership
 
 ### Q53. It's Friday 4 December, the morning of Shirish's list. He asks you to run a peak-readiness review before 15 December. What does it cover, and what comes out of it?
+
+> **The idea:** A readiness review asks for evidence, one user journey at a time. It checks load, failures, limits and dependencies.
 
 **Short answer:** A peak-readiness review is an **organised check, with evidence, of each critical journey** (main user path) against the expected peak. You do it with the service owners. It is not an inspection by outsiders.
 
@@ -1391,6 +1432,8 @@ Then plan the tests for the start of January.
 
 ### Q54. Show me the capacity model for 9 million tracking lookups an hour on the tracking API.
 
+> **The idea:** Capacity planning turns a business number into requests per second. Then you check each part against it.
+
 **Short answer:** Turn the business number into **requests per second, requests running at once (concurrency) and load on the services behind**. Then check each resource against it, using the measured capacity of one replica.
 
 - 9 million an hour is **2,500 a second on average**. ParcelPath plans and load-tests at **twice peak**, 5,000 a second.
@@ -1451,6 +1494,8 @@ flowchart LR
 ---
 
 ### Q55. You lead the blameless review of ParcelPath's week-one incident, where a change by Prachi Naik pushed the tracking API's p99 to 14 seconds. How do you run it?
+
+> **The idea:** A blameless review studies the system that allowed the mistake. People learn more when they feel safe.
 
 **Short answer:** Start from the rule that **the system allowed this change**. So you investigate the system.
 
@@ -1522,6 +1567,8 @@ flowchart TB
 ---
 
 ### Q56. At the end of your first month, Shirish asks for a one-page technical strategy for ParcelPath's .NET estate for the next 12 months. What's on it?
+
+> **The idea:** A strategy says what is wrong, what you choose and what you will do. Keep it short enough to act on.
 
 **Short answer:** A diagnosis (what is wrong), a few choices, and the actions that follow from them. All of them can be measured.
 
@@ -1637,6 +1684,20 @@ mindmap
 - Chapters: [what's new in .NET 10 and C# 14](#net-modern-dotnet), [async, threads and memory](#net-async-memory), [ASP.NET Core](#net-aspnetcore), [EF Core 10](#net-efcore), [HttpClient, resilience and caching](#net-http-resilience), [Azure SDK and passwordless identity](#net-azure-sdk-identity), [containers and Native AOT](#net-hosting-aot), [Aspire](#net-aspire), [Azure DevOps pipelines](#net-azure-devops), [testing and quality gates](#net-testing).
 - Related tracks: [OpenTelemetry end to end](#sre-otel), [postmortems and chaos](#sre-postmortems-chaos), [incident command](#sre-incident-command/h-the-four-roles), [SLOs and error budgets](#sre-slos), [secure SDLC](#sec-devsecops), [AKS versus Container Apps](#k8s-aks-vs-aca), [modular monolith and DDD](#dp-modular-monolith-ddd), [FinOps](#ea-finops), [governance as code](#ea-governance), [tech strategy](#ea-tech-strategy).
 - Solution Architect encyclopedia: [Module 9, .NET runtime and concurrency](#sa-m09), [Module 10, .NET web APIs and data access](#sa-m10), [Module 19, Zero Trust and DevSecOps](#sa-m19), [Module 20, HA, observability and live debugging](#sa-m20).
+
+## Summary
+
+- At principal level, explain the choice, the trade-off and how you'd roll it out.
+- Prefer one supported standard, shared templates and measured drift.
+- Make the safe way the easy way, including for urgent changes.
+- Turn goals for speed and cost into checked numbers.
+- Fix systems, not people.
+
+## Next steps
+
+- [Cheat sheet and .NET on Azure decision matrix](#net-cheatsheet)
+- [The ParcelPath story and cross-link map](#net-story)
+- [Ch 9 · Azure DevOps multi-stage YAML pipelines](#net-azure-devops)
 
 ## Sources
 

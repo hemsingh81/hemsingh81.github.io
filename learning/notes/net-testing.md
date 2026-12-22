@@ -5,6 +5,17 @@ date: 2026-12-12
 summary: How ParcelPath went from 2,000 mocked unit tests that missed a double-booking and collation regression, and a pipeline where 8% of runs failed because of unreliable tests, to a set of tests built on real behaviour. Covers xUnit v3, MSTest and NUnit on Microsoft.Testing.Platform and the .NET 10 dotnet test, WebApplicationFactory, Testcontainers for SQL Server, Azurite and Redis set up to behave like Azure, Aspire closed-box tests, Pact contract tests, test data, TimeProvider, flaky-test quarantine and retries, coverage, mutation testing with Stryker.NET and quality gates in Azure DevOps.
 ---
 
+This chapter is about tests that catch real problems. It shows why many passing tests can still miss a serious bug.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why a mock can't show how a database behaves
+- Choose the right kind of test for each risk
+- Fix flaky tests with quarantine, owners and deadlines
+- Set quality gates that a rerun can't get past
+
 ## In short
 
 A set of tests is only as good as the real behaviour it checks against. ParcelPath had 2,000 unit tests for its delivery-slot booking service. Every one checked the code against a **mock**: a fake written by the developer, which behaves exactly as the developer believes the real thing behaves. One change depended on how Azure SQL Database really compares strings and really handles two requests at once. The mocks agreed with the bug.
@@ -47,6 +58,8 @@ ParcelPath's rule after this chapter: **anything that depends on how the databas
 | Idempotency key | An ID that lets a repeated request be ignored |
 
 ## The booking that passed 2,000 tests
+
+This story shows a small change that passed every test and still failed in production.
 
 ### Monday 7 December, 16:20: a kind change
 
@@ -174,6 +187,11 @@ None of them, honestly, and that is the useful answer. "No mocks for the databas
 </details>
 
 ## How it works under the hood
+
+You start with a mix of test kinds. Then you meet the tools: real dependencies in containers, contracts, time control and gates.
+
+> [!IMPORTANT]
+> Test anything the database decides against a real engine, not a mock.
 
 ### A portfolio, not a pyramid poster
 
@@ -884,6 +902,8 @@ Yatin ran the original pull request again against the new pipeline on Friday. Bu
 
 ## Boundaries, trade-offs and anti-patterns
 
+Every test has a cost. This section says when each kind is worth it and when it is not.
+
 ### When to use it
 
 - **Unit tests** for anything with rules: capacity maths, booking windows, pricing, state machines, text parsers. Keep them free of input/output, time and randomness, so they are fast and never flaky.
@@ -937,6 +957,8 @@ Not for anything that the database decides. SQLite has different collation, lock
 > - Gate only on deterministic results, and treat a test that passes on retry as a bug with an owner.
 
 ## Templates, formulas and commands
+
+These help you plan a service's tests, handle flaky tests and record your quality gates.
 
 ### Template 1: the service test portfolio
 
@@ -1012,6 +1034,11 @@ dotnet stryker --since:main --break-at 60
 The option names come from the MTP, xUnit v3 and Stryker.NET docs. Check them against the versions that you use, because each extension adds its own options.
 
 ## Azure and code implementation
+
+Here you see the booking bug fixed, and the tests that would have caught it, in code and pipelines.
+
+> [!TIP]
+> Run a new test against the buggy code first. You want to see it fail.
 
 ### 1. The fix: an atomic booking with EF Core 10
 
@@ -1664,6 +1691,8 @@ The mutant that survived in the first nightly report, `BookedCount < Capacity` c
 
 ## War stories
 
+These short stories show what goes wrong when the ideas in this chapter are missed. Each one ends with a lesson you can reuse.
+
 > **War story:** *Two thousand green ticks.* This was ParcelPath's own. A careful developer rewrote a capacity check and an idempotency lookup. 2,000 mocked unit tests passed, because the mocks compared strings like C# and ran one request at a time. Azure SQL compared without caring about case, and ran two requests at once. The one test that could have found it ran on a shared database, was flaky in one run in six, and was rerun by habit. **Lesson:** test database behaviour against a database that behaves like production. Make reruns visible, so flakiness cannot hide a real failure.
 
 > **War story:** *The retry that taught a race to hide.* A team added "retry failed tests three times" to every test project to calm a noisy pipeline. Months later, a real race in a cache refresh path began to fail one run in four. With three retries, the chance that all four attempts fail was well under 1%. So the pipeline stayed green and the race shipped. In production it appeared as old prices from time to time. **Lesson:** retries need a limit, a scope (never unit or concurrency tests) and reporting. A pass on retry is a flaky result, not a pass. Two races of the same kind are studied in [Q995. Duplicate welcome invoices from a GetOrAdd race](#sa-m20/h-q995-duplicate-welcome-invoices-from-a-getoradd-race) and [Q996. Check-then-upload race overwrites another firm's document](#sa-m20/h-q996-check-then-upload-race-overwrites-another-firm-s-document).
@@ -1673,6 +1702,8 @@ The mutant that survived in the first nightly report, `BookedCount < Capacity` c
 > **War story:** *The clock change Sunday.* A delivery scheduler worked out "tomorrow" from `DateTime.UtcNow.Date`. Its tests set times in UTC and passed all year. On the last Sunday of October, every job scheduled between midnight and 01:00 local time ran for the wrong day. **Lesson:** pass in `TimeProvider`, convert to the business's time zone clearly, and keep the clock change dates in your test data for ever.
 
 ## Interview corner
+
+Use this section to practise. Each question comes with a model answer, so try your own answer first.
 
 **Q1. A change passed thousands of unit tests and still broke production. How do you respond as the principal engineer?**
 
@@ -1771,6 +1802,11 @@ The mutation score, on changed code in the booking business rules, with a limit 
 8. **Flaky tests are bugs with owners**: quarantine within a day, fix or delete in ten working days, retries limited and reported.
 9. **Coverage finds code with no tests. Mutation testing finds weak tests.**
 10. **A gate is only as good as its determinism.** Make reruns visible, and let red turn green only by changing code or by a recorded decision.
+
+## Next steps
+
+- [Ch 9 · Azure DevOps multi-stage YAML pipelines](#net-azure-devops)
+- [Cheat sheet and .NET on Azure decision matrix](#net-cheatsheet)
 
 ## Sources
 

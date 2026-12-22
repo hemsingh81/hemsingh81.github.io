@@ -5,6 +5,18 @@ date: 2026-12-12
 summary: How ParcelPath's tracking API went from a 14-second p99 at lunch time on 1 December to a steady time under 300 ms. It covers the thread pool and how it adds threads, sync-over-async starvation and how to prove it with dotnet-counters, dotnet-stack and dotnet-trace, the async state machine, Task vs ValueTask, ConfigureAwait in ASP.NET Core, cancellation, timeouts and time budgets, bounded channels and backpressure, Span, Memory and ArrayPool, Workstation, Server and DATAS garbage collection, and what .NET reads from a container's CPU and memory limits on Azure Container Apps.
 ---
 
+This chapter explains how a .NET server uses threads and memory. It helps you understand why an API can be very slow while the CPU looks quiet.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why sync-over-async starves the thread pool
+- Find starvation with `dotnet-counters`, `dotnet-stack` and `dotnet-trace`
+- Choose between `Task` and `ValueTask`
+- Fix slow calls with budgets, timeouts and bounded channels
+- Explain what .NET reads from a container's CPU and memory limits
+
 ## In short
 
 A .NET web server is like a small kitchen with a few cooks. The **thread pool** (a shared set of worker threads) is the cooks. Every request is a ticket that a cook must pick up. So is every piece of code that runs after an `await`.
@@ -54,6 +66,8 @@ In the load test at the peak-week rate (about 2,500 lookups a second) with a slo
 | Dump | A copy of a process's memory, saved to a file |
 
 ## The 14-second Tuesday
+
+This story starts with one small change. It shows how that change made the tracking API very slow at lunch time.
 
 ### Tuesday 1 December, morning: a one-line improvement
 
@@ -203,6 +217,11 @@ This is the plan you agreed with Shirish and Sumedha before peak week:
 Prachi asked to own the last two. By January, she had turned on the analyser rules in every ParcelPath repository and had written the tracking API's first load-test gate.
 
 ## How it works under the hood
+
+You start with the thread pool, the shared set of workers. Then you learn async, cancellation, memory and the garbage collector.
+
+> [!TIP]
+> If p99 is up and CPU is low, check the thread pool queue first.
 
 ### The kitchen: threads, the pool and the queue
 
@@ -716,6 +735,8 @@ Memory leaks are the other half of container memory. From outside they look the 
 
 ## Boundaries, trade-offs and anti-patterns
 
+Not every tool here fits every job. This section says when to use async and `ValueTask`, when not to, and what they cost.
+
 ### When to use it
 
 - **`async` all the way** for any code that waits for I/O: HTTP, SQL, Redis, Service Bus, Blob Storage, files.
@@ -770,6 +791,8 @@ Memory leaks are the other half of container memory. From outside they look the 
 > </details>
 
 ## Runbooks, commands and formulas
+
+Use this section when something is slow right now. It has a runbook, commands, a query, formulas and a review checklist.
 
 ### Runbook: is it thread pool starvation?
 
@@ -968,6 +991,11 @@ ParcelPath added this to the pull request template for every service that answer
 | No `[ThreadStatic]` value read across an `await` | You may continue on another thread |
 
 ## Azure and code implementation
+
+Here the fixes become real code and settings.
+
+> [!CAUTION]
+> Don't call `.Result` or `.Wait()` in request code. It blocks a thread and can starve the pool.
 
 ### 1. C#: async all the way through the enricher chain
 
@@ -1365,6 +1393,8 @@ The `VSTHRD` rules come from the `Microsoft.VisualStudio.Threading.Analyzers` pa
 
 ## War stories
 
+These short stories show what goes wrong when the ideas in this chapter are missed. Each one ends with a lesson you can reuse.
+
 > **War story:** *The 14-second Tuesday.* This is ParcelPath's own, on your first day. One `.GetAwaiter().GetResult()` on a carrier ETA call, inside a synchronous interface, tested with finished tasks and never load-tested. At lunch time there were about 4 million lookups an hour. Each 0.5 vCPU replica started with one worker thread and needed dozens. p99 rose in steps to 14 s at 12:10, with CPU at 18%. Scaling from 12 to 30 replicas only added more starving replicas, and the probes on the starved pool restarted them. `dotnet-counters` showed the cause at 12:27, a rollback at 12:31 ended it, and `dotnet-stack` proved how it happened that afternoon. **Lesson:** treat "p99 up, CPU low" as starvation until you prove it is not. Make interfaces async, size replicas for the runtime, and export the queue length.
 
 > **War story:** *The minimum that filled the container.* A team at another company fixed a starvation incident by setting `MinThreads` to 1,000, and moved on. Two years later, the service ran 700 threads all the time, its memory had slowly grown to the container limit, and a deployment that added a native library pushed it over. Every pod was OOMKilled within an hour. The first blocking call was still there. **Lesson:** a minimum on the thread pool is only a temporary patch. Set a date to remove it, and fix the blocking code behind it.
@@ -1374,6 +1404,8 @@ The `VSTHRD` rules come from the `Microsoft.VisualStudio.Threading.Analyzers` pa
 > **War story:** *The queue that ate the pod.* A service that received events put them on a channel with no size limit and confirmed them at once. A slowdown further on let the channel grow to millions of items. The pod was OOMKilled, and every confirmed event in memory was lost. **Lesson:** give every queue in the process a size limit, decide what "full" means for the business, and confirm only what is safely stored.
 
 ## Interview corner
+
+Use this section to practise. Each question comes with a model answer, so try your own answer first.
 
 **Q1. Why does sync-over-async cause high latency with low CPU, and why doesn't scaling out fix it?**
 
@@ -1474,6 +1506,11 @@ Outside the GC heap: native memory (TLS, drivers, native libraries), thread stac
 11. **DATAS is the default for Server GC from .NET 9.** .NET 8 services do not have it, so measure memory again after you upgrade.
 12. **The GC heap gets 75% of the container limit.** Stacks, native memory and the runtime share the rest.
 13. **Prove it with `dotnet-counters`, `dotnet-stack` and `dotnet-trace`**, and export the same meters, so the next incident is a graph and not a search.
+
+## Next steps
+
+- [Ch 3 · ASP.NET Core minimal APIs, middleware and DI](#net-aspnetcore)
+- [Ch 5 · HttpClient, resilience and caching](#net-http-resilience)
 
 ## Sources
 

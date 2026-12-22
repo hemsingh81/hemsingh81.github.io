@@ -5,6 +5,17 @@ date: 2026-12-12
 summary: The setting, the people, the problem list and the .NET systems for a .NET 10 and Azure course told as a story, for a developer moving into a principal role. Also reading paths, key words and a map of where related topics live on this site.
 ---
 
+This page starts the .NET track with a story about ParcelPath, a parcel tracking company. It's also your map to every chapter.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what problem ParcelPath meets in its first week
+- Explain why a quiet CPU graph can hide a starving thread pool
+- Find the chapter that solves each problem
+- Choose a reading path that fits what you need now
+
 ## In short
 
 This track teaches **modern .NET on Azure at principal level**. It covers:
@@ -59,6 +70,11 @@ At the end, you can:
 | LTS / STS | Long-term support / standard-term support releases |
 
 ## Week one: two weeks to peak
+
+This is your first week as the new principal engineer. Read it as a story. Each problem you meet becomes a chapter later.
+
+> [!TIP]
+> Don't try to learn every term now. Each chapter explains its own.
 
 ### Tuesday 1 December, 09:00: the badge and the inventory
 
@@ -255,6 +271,8 @@ pie showData
 
 ## The premise
 
+Here you learn what ParcelPath does, which dates matter, and what this track does and doesn't cover.
+
 ### What ParcelPath is
 
 ParcelPath is a UK platform for tracking parcels and booking deliveries.
@@ -327,6 +345,8 @@ That is the job of this track. It owns the **.NET how**: which lifetime, which A
 
 ## Meet the cast
 
+The same people appear on every page. This table shows each person's role and what they care about.
+
 Each person has one fixed role on every page of this track.
 
 | Who | Role | Where they shine | What they care about |
@@ -350,6 +370,8 @@ These are the people outside ParcelPath, described by role:
 | **An external load-testing partner** | Helps Yatin build the twice-peak test before the ninth |
 
 ## The crisis map
+
+Every chapter begins with a problem or a deadline. This section shows all of them in one place.
 
 Every chapter starts with an incident, a problem that almost happened, or a hard deadline. This is the whole map:
 
@@ -409,6 +431,8 @@ quadrantChart
 > **Aha!** The cheapest fixes protected peak the most. Removing a classic release's production rights is one setting. Changing a singleton to scoped is one line. Changing from an SDK base image to a runtime one is one line in a Dockerfile. The .NET 8 upgrade matters more for the whole year than for these two weeks. So it goes in January with a plan, not in peak week with only hope.
 
 ## ParcelPath's .NET estate, before and after
+
+Here you see the systems as they are now, and as they should look later. It makes each problem visible.
 
 This is Friday's whiteboard, made tidy. Every warning sign on it becomes a chapter.
 
@@ -598,6 +622,8 @@ Scaling out did not help, because the number of replicas was not the problem. Ea
 
 ## The 5-step loop
 
+Every chapter teaches in the same order. Knowing the order helps you find things quickly.
+
 Every chapter teaches with the same steps, in the same order:
 
 ```mermaid
@@ -657,6 +683,8 @@ Code in this track targets .NET 10 and C# 14 unless a chapter says something els
 > **Interview tip:** An interviewer may ask "which .NET version would you use for a new service?". Do not only name one. Say which support type it has and when its support ends. Say what that means for how often you upgrade forty services. Say what would make you choose differently. The version number is the least interesting part of the answer.
 
 ## The cross-link map
+
+Some ideas are taught elsewhere on this site. These tables show where, and what this track adds.
 
 This track has one rule above all others: **teach .NET once, here, and link to the general ideas where they are taught.** When a chapter touches something that another track already teaches, it does three things:
 
@@ -773,6 +801,8 @@ The tables below list every topic that this track links to, the exact sections, 
 
 ## Master table of contents
 
+This is the list of every page in the track, with one line about each.
+
 | # | Page | One line |
 |---|---|---|
 | — | [The ParcelPath story and cross-link map](#net-story) | The setting, people, problem list, systems and every link out of this track (you are here) |
@@ -846,6 +876,8 @@ gantt
 ```
 
 ## Choose your reading path
+
+You don't have to read everything in order. Pick the path that matches your goal.
 
 Start with what you need this month:
 
@@ -942,6 +974,8 @@ flowchart TB
 
 ## A promise before you begin
 
+This section says what you can expect from the track, including the mistakes ParcelPath makes on the way.
+
 This track will not only tell you that async is good and blocking is bad. It will show you exactly which thread waits, which counter proves it, which analyzer catches it, and which test would have failed.
 
 It also will not pretend that ParcelPath does everything right.
@@ -964,6 +998,46 @@ The goal is not to memorise every API in .NET 10. The goal is to look at any .NE
 Go back to 12:10 on day one. A p99 of 14 seconds, CPU at 18% and eleven days to peak. Let us start with what is new, and then look at why the threads stopped.
 
 **Next:** [Ch 1 · What's new in .NET 10 and C# 14](#net-modern-dotnet)
+
+## Check your knowledge
+
+**1. At 12:10 the tracking API is very slow. Why is the CPU at only 18%?**
+
+<details><summary>Show answer</summary>
+
+Threads are blocked while they wait for carriers. A blocked thread uses no CPU. This is thread pool starvation.
+
+</details>
+
+**2. Why did scaling from 12 to 30 replicas not help?**
+
+<details><summary>Show answer</summary>
+
+The number of replicas was not the problem. Each new replica's thread pool starved in the same way. New replicas were also slow to start.
+
+</details>
+
+**3. All the unit tests passed. Why did they miss the problem?**
+
+<details><summary>Show answer</summary>
+
+The mock carrier client returned an already finished task. So the blocking call never had to wait in a test.
+
+</details>
+
+## Summary
+
+- ParcelPath is a UK platform for tracking parcels and booking deliveries, with about 40 .NET services.
+- One blocking call starved the thread pool and pushed p99 to 14 seconds.
+- Starvation is a waiting problem: CPU looks low while the service is slow.
+- Fix the system, not the person. End an incident review with a control that stops the mistake.
+- Each problem from week one is solved in its own chapter.
+
+## Next steps
+
+- [Ch 1 · What's new in .NET 10 and C# 14](#net-modern-dotnet)
+- [Cheat sheet and .NET on Azure decision matrix](#net-cheatsheet)
+- [Ch 2 · Async, threads and memory](#net-async-memory)
 
 ## Sources
 

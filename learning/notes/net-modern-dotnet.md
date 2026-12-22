@@ -5,6 +5,17 @@ date: 2026-12-12
 summary: How ParcelPath moved 11 services off .NET 8, which had no support since 10 November 2026, two weeks before peak. It covers the .NET support policy (LTS, STS, staying on the latest patch and why .NET 10 was chosen over .NET 11 for this upgrade), what C# 14, the .NET 10 runtime and libraries, the SDK, ASP.NET Core 10 and EF Core 10 change for services, the breaking changes that hurt when you jump from .NET 8, the upgrade method (global.json, Directory.Build.props, central package management, NuGet audit, analyzers and the GitHub Copilot upgrade agent), releasing the change across 40 services with canary revisions, and what .NET 11 tells us.
 ---
 
+This chapter is about moving services to .NET 10 and C# 14. You'll see what support really means, what changes, and how to upgrade safely.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what LTS, STS and "supported" mean for your services
+- Choose between .NET 10 and .NET 11 for an upgrade
+- Find the breaking changes that can hurt when you jump from .NET 8
+- Plan an upgrade in waves with canary revisions
+
 ## In short
 
 .NET releases a new major version every November.
@@ -69,6 +80,8 @@ Microsoft's .NET Upgrade Assistant is **deprecated** (old, to be removed). Micro
 | Multi-target | Build one library for more than one .NET version |
 
 ## The support cliff two weeks before peak
+
+This story shows why the upgrade mattered. Eleven services had no support, and the busiest time of the year was close.
 
 ### Tuesday 1 December, 10:30: the column that stopped you
 
@@ -194,6 +207,11 @@ gantt
 The rest of this chapter explains each part: the support policy, what is new, what breaks, how to upgrade, how to release it, and what .NET 11 tells you about the next upgrade.
 
 ## How it works under the hood
+
+Here you learn the release dates first. Then you see what C# 14, the runtime, the libraries and the frameworks change.
+
+> [!IMPORTANT]
+> You're only supported on the latest patch. Being on .NET 10 is not enough.
 
 ### The release train: LTS, STS and patch Tuesdays
 
@@ -626,6 +644,8 @@ mindmap
 
 ## Boundaries, trade-offs and anti-patterns
 
+An upgrade can change how working code behaves. This section covers the breaking changes, the timing, and the limits.
+
 ### The breaking changes that bit ParcelPath
 
 **In plain English:** a breaking change is anything in a new version that can make working code behave differently. Most of them will not affect you. The job is to find the few that do, and turn each one into a test.
@@ -722,6 +742,8 @@ quadrantChart
 > - If a service fails its checks close to an important period, keep it on the old runtime. Write down that someone accepts the risk, add other protections, and upgrade it first afterwards.
 
 ## Templates: the upgrade method step by step
+
+This section gives you a method you can repeat. You list, prepare, test, release in waves, and then stop the problem returning.
 
 ### Step 1: the inventory
 
@@ -972,6 +994,8 @@ flowchart LR
 > **Interview tip:** If asked "should we move to .NET 11?", give the dates first: same end of support as .NET 10, one patch so far, and the services are already on 10. Then say what you would do instead: a trial branch on one typical service to learn Runtime Async and C# 15, and a plan to move all services to .NET 12 within six months of its release.
 
 ## Azure and code implementation
+
+These files and commands put the method into practice. You'll see the settings, the start-up code, the pipeline gate and the queries.
 
 ### 1. `global.json`: pin the SDK
 
@@ -1331,6 +1355,8 @@ AppRequests
 
 ## War stories
 
+These short stories show what goes wrong when the ideas in this chapter are missed. Each one ends with a lesson you can reuse.
+
 > **War story:** *The green build that turned the audit off.* A team at a company much like ParcelPath upgraded to .NET 10 and got `NU1903` errors from indirect packages during restore. To unblock a release, they set `NuGetAuditMode` to `direct` in their props file, "just for this sprint". Eight months later, a penetration tester (a hired attacker) used the security hole in the indirect parser that the audit had reported all along. The props change was still there, with no ticket and no end date. **Lesson:** never turn an alarm down to make it stop ringing. Fix the parent package, set the indirect version centrally, or hide exactly one warning with an owner and a date.
 
 > **War story:** *The quiet error dashboard.* A team upgraded to ASP.NET Core 10. Their alert "unhandled exceptions per minute", built on counting logs, went to zero and stayed there. For nine days, everyone celebrated how stable the new runtime was. Then a retailer reported failed bookings. Their custom `IExceptionHandler` returned `true`, so the middleware stopped logging the exceptions. **Lesson:** after an upgrade, a number that suddenly gets better is as suspicious as one that gets worse. Alert on response status metrics, and turn handled-exception logging back on.
@@ -1338,6 +1364,8 @@ AppRequests
 > **War story:** *The service nobody owned.* During a penetration test, a company found an internal API still on a runtime that had had no support for two years. It had no owner in the service list. Its pipeline had been turned off after teams were reorganised. It was still running only because nobody had switched it off. The upgrade took a day. Finding someone who could approve the change took three weeks. **Lesson:** keeping runtimes up to date is an ownership problem before it is a technical one. A pipeline check that fails on an unsupported runtime only helps if every service has a pipeline and an owner.
 
 ## Interview corner
+
+Use this section to practise. Each question comes with a model answer, so try your own answer first.
 
 **Q1. Explain .NET's LTS and STS releases. Which would you choose for a fleet of 40 services today, and why?**
 
@@ -1448,6 +1476,11 @@ Learn in staging, release in January. Have a written risk acceptance, other prot
 8. **Release in waves with canary revisions**, shared libraries first, with written pass rules and the old revision kept running.
 9. **Timing is a decision about risk.** Learn the upgrade in staging before a freeze and release it after, with a written risk acceptance and an emergency branch. This is better than eleven production changes in peak week.
 10. **.NET 11 shows the next upgrade**: Runtime Async, C# 15 unions, stricter hosting and higher hardware needs. Try it now, and move all services to .NET 12.
+
+## Next steps
+
+- [Ch 2 · Async, threads and memory](#net-async-memory)
+- [Cheat sheet and .NET on Azure decision matrix](#net-cheatsheet)
 
 ## Sources
 

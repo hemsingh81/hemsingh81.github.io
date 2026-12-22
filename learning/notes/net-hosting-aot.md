@@ -5,6 +5,17 @@ date: 2026-12-12
 summary: How ParcelPath cut the time a new tracking API replica needs to serve from 25 seconds to about 6, and fixed the slow first start of the label-printing Functions app. Covers SDK container publishing without a Dockerfile, .NET 10 base images (chiseled, composite, Alpine, Azure Linux distroless), non-root by default, ReadyToRun, trimming and Native AOT (what works in ASP.NET Core and why EF Core AOT is still experimental), start-up and memory trade-offs, honest startup, readiness and liveness probes, and how to choose between App Service, Container Apps, Azure Functions isolated worker on Flex Consumption and AKS.
 ---
 
+This chapter is about how fast a new copy of your service can start serving. It covers container images, start-up code, Native AOT and where .NET runs.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what time-to-serve is made of
+- Choose a base image and a compilation mode
+- Fix health probes so readiness means warm
+- Choose between Container Apps, App Service, Functions and AKS
+
 ## In short
 
 A new replica (one more running copy of your service) is useless until it serves traffic. **Time-to-serve** is the time from "the platform decided to add a replica" to "that replica answered its first real request well". At peak (the busiest time), this time matters a lot. It decides whether scale-out (adding replicas) saves you or arrives too late.
@@ -66,6 +77,8 @@ ParcelPath's result after this chapter (illustrative, from its own peak rehearsa
 | Peak | The busiest time |
 
 ## The peak rehearsal that scaled too slowly
+
+This story shows new replicas arriving too late. It breaks the delay into parts you can fix.
 
 ### Thursday 3 December, 06:00: the second rehearsal
 
@@ -200,6 +213,11 @@ timeline
 ```
 
 ## How it works under the hood
+
+You follow start-up from the image download to the first good response. Then you see compilation choices, probes and hosting.
+
+> [!IMPORTANT]
+> Keep dependencies out of the liveness probe. Readiness should pass only after a real warm-up.
 
 ### Recap: layers, and why size is time
 
@@ -867,6 +885,8 @@ flowchart TD
 
 ## Boundaries, trade-offs and anti-patterns
 
+Each choice has a price. This section says when to use them and when to leave things alone.
+
 ### When to use it
 
 - **SDK container publishing** for every standard ASP.NET Core, worker and console service. You get non-root images on Microsoft bases, with no Dockerfile to fall out of date.
@@ -918,6 +938,8 @@ flowchart TD
 > - Leave App Service apps where they are until a planned move.
 
 ## Templates, formulas and checklists
+
+These give you safe container defaults, publish profiles, a start-up budget and commands to measure it.
 
 ### Template 1: container defaults for every service
 
@@ -1055,6 +1077,11 @@ The table and column names in the KQL comment depend on how your environment sen
 - [ ] Functions on the isolated worker, .NET 10, Flex Consumption, ReadyToRun, always-ready sized for the first wave.
 
 ## Azure and code implementation
+
+Here you see each service's setup, from a ReadyToRun image to a Native AOT edge service and Functions.
+
+> [!TIP]
+> Measure start-up before and after each change. Fix the biggest step first.
 
 ### 1. tracking-api: ReadyToRun on a composite image, with honest readiness
 
@@ -1582,6 +1609,8 @@ Shirish's reply to the summary was one line: "Make the template the default for 
 
 ## War stories
 
+These short stories show what goes wrong when the ideas in this chapter are missed. Each one ends with a lesson you can reuse.
+
 > **War story:** *The 25-second replica.* This was ParcelPath's own rehearsal. Scale-out started on time, but each replica needed 25 seconds to serve. The reasons: an 11-second download of a 900 MB image built on the SDK. Also, start-up code loaded every secret one by one, with a readiness probe that checked every 10 seconds. p99 reached 3.9 s for four minutes. **Lesson:** measure time-to-serve step by step, on new nodes, and fix the biggest step first. Scale rules cannot make up for slow replicas.
 
 > **War story:** *Tests passed, empty JSON.* A team moved a minimal API to Native AOT. Every test passed, because the tests ran the JIT build. In production, some responses were empty objects and one endpoint threw an error. Two response types were not in the `JsonSerializerContext`. **Lesson:** treat AOT warnings as errors, and run the contract tests against the published container. The full study is in [Native AOT returns empty JSON that JIT tests missed](#sa-m10/h-q479-native-aot-returns-empty-json-that-jit-tests-missed).
@@ -1593,6 +1622,8 @@ Shirish's reply to the summary was one line: "Make the template the default for 
 > **War story:** *Nine hundred images and no SBOMs.* When a critical security flaw (CVE) like the big OpenSSL ones appears, the question is "which images contain it?". A company with SDK-based images, apt packages and no SBOMs takes days to answer. Chiseled bases have fewer parts that can be attacked, and SBOMs turn the answer into a simple query. The full incident is in [Friday CVE across 900 images without SBOMs](#sa-m19/h-q938-friday-cve-across-900-images-without-sboms).
 
 ## Interview corner
+
+Use this section to practise. Each question comes with a model answer, so try your own answer first.
 
 **Q1. A service scales out on time, but new replicas do not help for 25 seconds. How do you find where the time goes?**
 
@@ -1696,6 +1727,11 @@ The cron rule, for a ramp you can predict. Size it with the spare-capacity formu
 8. **Scale ahead for ramps you can predict.** Size the warm minimum with ramp rate times time-to-serve.
 9. **Functions: isolated worker on Flex Consumption.** Support for in-process and .NET 8 ended on 10 November 2026. Linux Consumption cannot run .NET 10.
 10. **Do not move platforms before peak.** Fix images, start-up and probes where you are.
+
+## Next steps
+
+- [Ch 8 · Aspire for local development and deployment](#net-aspire)
+- [Ch 9 · Azure DevOps multi-stage YAML pipelines](#net-azure-devops)
 
 ## Sources
 

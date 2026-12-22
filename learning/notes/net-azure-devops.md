@@ -5,6 +5,18 @@ date: 2026-12-12
 summary: How ParcelPath closed the old classic release path that let a hotfix reach production with no approval and a stored secret. Covers multi-stage YAML, deployment strategies, extends templates with required template checks, environments, approvals and checks, workload identity federation and the 2027 issuer retirement, Managed DevOps Pools, Key Vault-linked secrets and the limits of masking, .NET caching and test results, Container Apps canaries and App Service slots, and a comparison with GitHub Actions.
 ---
 
+This chapter shows how to build a safe road from code to production with Azure DevOps YAML pipelines. The goal is that nobody can quietly skip a check.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain stages, jobs, environments and templates
+- Choose where to put approvals and checks
+- Fix pipeline access so it uses no stored secrets
+- Choose the right kind of build agent
+- Plan a move from classic releases to YAML
+
 ## In short
 
 A **pipeline** (an automatic set of steps) is a promise about how code reaches production. A **classic release pipeline** keeps that promise in a setup that anyone with edit rights can quietly change. A **multi-stage YAML pipeline** keeps the *steps* in Git, where they are reviewed like code. It keeps the *gates* (checks that can stop a run) on the **resources** the pipeline uses. There, only the owners of those resources can change them. That split is the whole idea of this chapter.
@@ -46,6 +58,8 @@ ParcelPath's rule after this chapter: **no person and no pipeline edit can put c
 | Hotfix | An urgent fix to production |
 
 ## The hotfix that skipped the queue
+
+This story shows a change that reached production by a side door. A freeze in a calendar invite did not stop it.
 
 ### Day one: a freeze that lived in a calendar invite
 
@@ -145,6 +159,11 @@ At Thursday's review, **Prachi Naik** asked the question that everyone was think
 The proper cache fix from Ch 3 went through the new production-only pipeline for `retailer-config-api` as an emergency change. It came from `main`, through a pull request, with two approvers, in business hours. Nobody had to remember any of those rules, because the environment enforced them. This chapter builds that pipeline, which later grew into the January template.
 
 ## How it works under the hood
+
+You see a pipeline as a whole, then its parts: deployments, templates, checks, connections, agents and secrets.
+
+> [!IMPORTANT]
+> Put gates on protected resources, not in the pipeline file. Editing the pipeline can't reach them there.
 
 ### A pipeline in one picture
 
@@ -732,6 +751,8 @@ So the reason to move is not a deadline. It is that classic releases keep **appr
 
 ## Boundaries, trade-offs and anti-patterns
 
+This section covers when YAML pipelines fit, what they cost, and how they compare with GitHub Actions.
+
 ### When to use it
 
 - **Multi-stage YAML for every service**, with build and deploy in one pipeline, so the artefact that was tested is the artefact that ships.
@@ -803,6 +824,8 @@ Neither is safer by default. Both are unsafe if the people who can change the ga
 ParcelPath stays on Azure DevOps, where its code, task boards and pipelines already are. For a new start with code on GitHub, GitHub Actions with environments and OIDC is the natural default. The wider comparison of the platforms is in [Azure DevOps vs GitHub Actions](#azs-observability-devops/h-azure-devops-vs-github-actions). The GitHub side of supply chain protection is in [GitHub Advanced Security, its Azure DevOps sibling, and Defender for Cloud](#sec-devsecops/h-github-advanced-security-its-azure-devops-sibling-and-defender-for-cloud).
 
 ## Templates, checklists and YAML
+
+These templates give every service the same safe shape, including a path for urgent changes during a freeze.
 
 ### Template 1: the template repository
 
@@ -982,6 +1005,11 @@ The order of work:
 5. Then **disable** (do not delete) the classic release, so its history stays readable.
 
 ## Azure and code implementation
+
+Here you set up identity, a freeze check, builds, canaries, slot swaps and project settings.
+
+> [!CAUTION]
+> Masking secrets in logs is only a best effort. Keep as few secrets as you can.
 
 ### 1. A federated service connection on a user-assigned managed identity
 
@@ -1298,6 +1326,8 @@ Check the current settings pages for the exact labels.
 
 ## War stories
 
+These short stories show what goes wrong when the ideas in this chapter are missed. Each one ends with a lesson you can reuse.
+
 > **War story:** *The fast lane.* This was ParcelPath's own 2 December. An automatic `hotfix/*` trigger, with approvals switched off "for now" in 2025, deployed an unreviewed one-line fix for the branding leak at 16:40. It was just before the peak freeze, through a connection with Contributor on the whole subscription and a stored secret. The fix was correct, so it was nearly not noticed. The wiki told people to branch hotfixes from the last release tag. That would have removed three weeks of changes through the same open path. **Lesson:** a gate that lives inside the thing it guards is not a gate. Put checks on resources and check the branch with a static check. Write the freeze into a check, and give every pipeline the smallest identity that works.
 
 > **War story:** *The rename that broke every deployment.* A company tidied its Azure DevOps project names on a Friday afternoon. On Monday, every federated deployment failed with `AADSTS70021`. Their old-issuer federated credentials matched subjects that contained the old project name. Nobody had connected "rename the project" with "change the Entra credentials". **Lesson:** the subject is part of the identity. Copy it, never type it. Change to the Entra issuer, whose subject Microsoft says never changes, before the retirement on 1 July 2027 forces you.
@@ -1305,6 +1335,8 @@ Check the current settings pages for the exact labels.
 > **War story:** *The pool that could do anything.* A platform team gave their agent pool's managed identity Owner rights on production "so pipelines don't need connections". A pull request check pipeline from an internal contributor ran on the same pool. A test helper script used that automatic identity to "clean up" a resource group that it thought was for tests. **Lesson:** identities that shared agents carry automatically go around every check on each stage. Keep deploy rights on service connections with checks, and treat pools as protected resources. The wider pattern is in [Q935. Shared build agents with Contributor everywhere](#sa-m19/h-q935-shared-build-agents-with-contributor-everywhere).
 
 ## Interview corner
+
+Use this section to practise. Each question comes with a model answer, so try your own answer first.
 
 **Q1. Why move a working classic release pipeline to YAML?**
 
@@ -1397,6 +1429,11 @@ Masking replaces the exact registered value, which here is the whole JSON docume
 8. **Microsoft-hosted by default, Managed DevOps Pools for private networks, self-hosted almost never.** No production rights on pool identities.
 9. **Masking is only a best effort.** It does not hide parts of values, encoded forms or parts of structured secrets. Fewer secrets is better than better masking.
 10. **For .NET: locked restores with a NuGet cache, and Microsoft.Testing.Platform with TRX published. Then canaries on Container Apps with revision labels, and rollback on App Service by swapping back.**
+
+## Next steps
+
+- [Ch 10 · Testing and quality gates for .NET services](#net-testing)
+- [Ch 7 · Containers, Native AOT and where .NET runs](#net-hosting-aot)
 
 ## Sources
 

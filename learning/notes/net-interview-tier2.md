@@ -5,6 +5,17 @@ date: 2026-12-12
 summary: Twenty practical .NET on Azure questions, from thread-pool starvation, ValueTask, allocations and GC in containers to EF Core query shape and concurrency, the standard resilience handler, retry storms, HybridCache, Azure SDK client and credential lifetimes, Key Vault and App Configuration refresh, images and Native AOT, the Functions isolated worker, multi-stage YAML with approvals, workload identity federation and Testcontainers. Each one has a ParcelPath answer and interviewer follow-ups.
 ---
 
+This page has intermediate .NET interview questions, with answers. They cover speed, resilience, identity, hosting and pipelines.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain thread pool starvation and how to prove it
+- Fix slow data access and risky retry settings
+- Choose safe credential, configuration and container setups
+- Explain how to ship code and database changes safely
+
 ## In short
 
 This is part 2 of the .NET & Azure interview questions: **Q19–Q38**.
@@ -95,6 +106,8 @@ Keep the [cheat sheet and decision matrix](#net-cheatsheet) open. To read the st
 ## Runtime performance
 
 ### Q19. What is thread-pool starvation? Why did ParcelPath's tracking API reach a 14-second p99 with CPU at 18%?
+
+> **The idea:** Starvation means all the threads are busy waiting, not working. So requests pile up while the CPU stays low.
 
 **Short answer:** Thread-pool starvation happens when pool threads are **blocked and waiting** instead of working. So waiting work cannot run, including the continuations that would free those threads. Once the pool is past its minimum size, it adds threads slowly. So latency goes up in steps while CPU stays low.
 
@@ -200,6 +213,8 @@ Write it down as a known risk, with an owner.
 
 ### Q20. `Task` vs `ValueTask`: when does `ValueTask` pay off, and what are its rules?
 
+> **The idea:** `ValueTask` can save memory when a result is usually ready at once. In exchange, you must follow strict rules when you use it.
+
 **Short answer:** `ValueTask<T>` avoids creating a `Task<T>` object when a method **usually finishes without waiting**, such as a cache hit. It helps only on busy paths where that is the normal case, and where you have measured memory pressure.
 
 It has strict rules:
@@ -283,6 +298,8 @@ If memory use and gen0 GCs go down and p99 does not get worse, keep it. If neith
 ---
 
 ### Q21. How do you cut allocations on a hot path, and when shouldn't you bother?
+
+> **The idea:** An allocation is memory your code creates, which must be cleaned up later. Measure first, then remove the biggest waste on busy paths.
 
 **Short answer:** Measure first: how fast memory is created, how often gen0 GC runs, and which code creates the most. Then remove the large, unnecessary allocations in this order:
 
@@ -371,6 +388,8 @@ flowchart LR
 
 ### Q22. Server GC, Workstation GC and DATAS: how does the GC behave in a container, and how do you size a .NET replica on Container Apps?
 
+> **The idea:** The garbage collector sizes itself from what it can see inside the container. So the CPU and memory limits change how it behaves.
+
 **Short answer:** ASP.NET Core uses **Server GC** by default. It has one heap and one GC thread per logical CPU, and is tuned for high throughput.
 
 Since .NET 9, **DATAS** (dynamic adaptation to application sizes) is on by default with Server GC. It starts with one heap and adds heaps only when GC cost needs it. This keeps memory close to the size of the live data.
@@ -455,6 +474,8 @@ flowchart TB
 ## Data access with EF Core
 
 ### Q23. The tracking page fires 120 queries per request. How do you find and fix N+1 and cartesian explosion in EF Core?
+
+> **The idea:** N+1 sends far too many small queries. A cartesian explosion sends one query that returns far too many rows.
 
 **Short answer:**
 
@@ -555,6 +576,8 @@ EF Core turns the navigations inside `Select` into joins and a correlated count 
 
 ### Q24. When do compiled queries, compiled models, no-tracking queries and `ExecuteUpdate` help, and how do you prove it?
 
+> **The idea:** Each of these features removes one specific cost. Know which cost you have before you pick one, and measure the result.
+
 **Short answer:** Each one removes a specific cost.
 
 - **No-tracking** removes change-tracker work on read-only queries.
@@ -634,6 +657,8 @@ flowchart TB
 ---
 
 ### Q25. How do you handle concurrency in EF Core? Two depot scanners update the same parcel at once.
+
+> **The idea:** Optimistic concurrency takes no lock. Instead, it checks at save time whether someone else changed the row first.
 
 **Short answer:** Use **optimistic concurrency** (no lock; check for changes when you save). A concurrency token is added to the `WHERE` of every update. On SQL Server, this is a `rowversion` column mapped with `[Timestamp]` or `IsRowVersion()`.
 
@@ -733,6 +758,8 @@ for (var attempt = 1; ; attempt++)
 
 ### Q26. Walk me through the standard resilience handler. How would you configure it for a carrier API?
 
+> **The idea:** The handler puts several safety rules around each HTTP call. Know the defaults before you change them for a partner.
+
 **Short answer:** `AddStandardResilienceHandler()` from `Microsoft.Extensions.Http.Resilience` wraps an `HttpClient` in five Polly v8 strategies (rules for handling failure). From outside to inside:
 
 | Order | Strategy | Default |
@@ -826,6 +853,8 @@ The tracking endpoint does not wait the full 2 s. It calls the carrier with its 
 
 ### Q27. What is a retry storm? How did ParcelPath's carrier slowdown become one, and how do you stop it?
 
+> **The idea:** Retries add load just when a service is struggling. If several layers retry, the calls multiply.
+
 **Short answer:** A retry storm is when **retries multiply the load on a service that is already struggling**. Each layer retries by itself. So three layers with four tries each can turn one user tap into 64 calls. The service gets slower, more calls time out, and more retries start.
 
 Stop it with:
@@ -908,6 +937,8 @@ flowchart LR
 ---
 
 ### Q28. HybridCache: how does it work, what does its stampede protection cover, and what doesn't it cover?
+
+> **The idea:** A hybrid cache keeps data in local memory and optionally in a shared store. Its protection against repeated loading has a limit.
 
 **Short answer:** `HybridCache` (package `Microsoft.Extensions.Caching.Hybrid`) combines two cache levels:
 
@@ -1007,6 +1038,8 @@ Never output-cache responses that differ by user without putting the difference 
 
 ### Q29. How should you manage Azure SDK client and credential lifetimes in an ASP.NET Core service?
 
+> **The idea:** A client and a credential are built to be reused. Creating them for every request wastes time and connections.
+
 **Short answer:** Azure SDK clients (`SecretClient`, `BlobServiceClient`, `ServiceBusClient`, `CosmosClient` and others) are **thread-safe and made to be reused**. Create one per resource per app and register each as a **singleton**, best with `AddAzureClients`.
 
 Create **one credential** (the sign-in object) and share it, because each credential object has its own token cache. Clients that hold connections (`ServiceBusClient`, `CosmosClient`) must live a long time, and be disposed only at shutdown.
@@ -1101,6 +1134,8 @@ flowchart LR
 ---
 
 ### Q30. Production authenticated as the wrong identity. How do credential chains work, and how do you make production deterministic?
+
+> **The idea:** A credential chain tries several ways to sign in and takes the first that works. That can be the wrong one.
 
 **Short answer:** `DefaultAzureCredential` tries a **chain** (a list of sign-in methods) in order. The first one that works wins:
 
@@ -1203,6 +1238,8 @@ Then read the Azure.Identity log for the exact failure.
 ---
 
 ### Q31. How do you load and refresh Key Vault secrets and App Configuration settings in a .NET service, without restarts or start-up storms?
+
+> **The idea:** Settings and secrets belong in different stores. Loading and refreshing them should not slow start-up or need a restart.
 
 **Short answer:**
 
@@ -1312,6 +1349,8 @@ ParcelPath uses a sentinel for the carrier-routing settings, where a half-applie
 
 ### Q32. ParcelPath's images are 900 MB and scale-out is slow at peak. How do you build a small, fast-starting .NET container image?
 
+> **The idea:** A smaller image downloads faster, so new replicas can serve sooner. Build with the SDK, but run on a small runtime image.
+
 **Short answer:**
 
 - Use a **multi-stage build** (an SDK image to build, a runtime image to run), or `dotnet publish -t:PublishContainer`.
@@ -1415,6 +1454,8 @@ On Container Apps, check the current docs for the supported diagnostics options.
 
 ### Q33. Native AOT: what do you gain, what breaks, and which ParcelPath services should use it?
 
+> **The idea:** Native AOT turns the app into native code before it runs. You gain fast start-up, but you lose code generation at run time.
+
 **Short answer:** Native AOT (ahead of time) compiles the app fully before it runs, into **one native program file**.
 
 - Gains: no JIT, faster start-up, less memory, and a small image on the `runtime-deps` base.
@@ -1510,6 +1551,8 @@ The answer comes from the build output, not from guesses.
 ---
 
 ### Q34. Azure Functions isolated worker: what changed from the in-process model, and how did you migrate label-print?
+
+> **The idea:** In the isolated model, your code runs in its own process, apart from the Functions host. So you control more of it.
 
 **Short answer:** **Support for the in-process model ended on 10 November 2026**, the same day as .NET 8.
 
@@ -1616,6 +1659,8 @@ public sealed class PrintLabel(ILabelRenderer renderer, ILogger<PrintLabel> log)
 ## Shipping: pipelines, identity and tests
 
 ### Q35. A hotfix reached production without approval through a classic release pipeline. Design the multi-stage YAML pipeline that replaces it.
+
+> **The idea:** The safety checks must sit where a pipeline edit can't remove them. Build once, then promote the same artefact.
 
 **Short answer:**
 
@@ -1754,6 +1799,8 @@ Add a named group of emergency approvers. Critical fixes still go through the sa
 
 ### Q36. What is workload identity federation in an Azure DevOps service connection, and what changes in 2027?
 
+> **The idea:** Federation lets a pipeline sign in with a short-lived token. There is no stored secret to leak or expire.
+
 **Short answer:** A **workload identity federation** service connection lets a pipeline job get an Entra token **with no secret at all**.
 
 - Azure DevOps gives the job a short-lived OIDC token.
@@ -1816,6 +1863,8 @@ This is what the trust looks like, in outline. The exact issuer and subject are 
 ---
 
 ### Q37. A regression passed 2,000 mocked unit tests. How do you write integration tests with `WebApplicationFactory` and Testcontainers that are fast and not flaky?
+
+> **The idea:** A test is only as good as what it runs against. Real dependencies in containers catch what mocks can't.
 
 **Short answer:** A regression is something that worked before and is now broken. A flaky test passes and fails at random.
 
@@ -1944,6 +1993,8 @@ Split the tests. Pull requests run the fast, most useful tests. The full set run
 
 ### Q38. How do you ship EF Core migrations through the pipeline without breaking running replicas?
 
+> **The idea:** Old and new versions of your app run at the same time during a release. So a schema change must work for both.
+
 **Short answer:**
 
 - Create the migration as an **artefact at build time** (an idempotent SQL script or a migration bundle), and review it.
@@ -2056,6 +2107,20 @@ Do not run "down" migrations blindly in production. Most real rollbacks are fixe
 - [Cheat sheet and .NET on Azure decision matrix](#net-cheatsheet) and [the ParcelPath story](#net-story).
 - Chapters: [what's new in .NET 10 and C# 14](#net-modern-dotnet), [async, threads and memory](#net-async-memory), [ASP.NET Core](#net-aspnetcore), [EF Core 10](#net-efcore), [HttpClient, resilience and caching](#net-http-resilience), [Azure SDK and identity](#net-azure-sdk-identity), [containers and Native AOT](#net-hosting-aot), [Aspire](#net-aspire), [Azure DevOps pipelines](#net-azure-devops), [testing](#net-testing).
 - Related tracks: [Security Tier 2](#sec-interview-tier2), [System Design Tier 2](#sd-interview-tier2), [Design Patterns: resilience](#dp-resilience), [Databases: schema migrations](#db-schema-migrations), [Kubernetes: AKS vs Container Apps](#k8s-aks-vs-aca), and the Solution Architect answers on [.NET runtime](#sa-m09), [web APIs and data access](#sa-m10) and [caching](#sa-m11).
+
+## Summary
+
+- Start from the symptom and prove the cause with tools.
+- Blocked threads give high latency with low CPU.
+- Give one layer in each call chain the job of retrying.
+- Reuse clients and credentials, and choose production credentials on purpose.
+- Put release controls on resources, and test against real dependencies.
+
+## Next steps
+
+- [Interview · Tier 3, principal scenarios on .NET at scale](#net-interview-tier3)
+- [Ch 5 · HttpClient, resilience and caching](#net-http-resilience)
+- [Ch 10 · Testing and quality gates for .NET services](#net-testing)
 
 ## Sources
 

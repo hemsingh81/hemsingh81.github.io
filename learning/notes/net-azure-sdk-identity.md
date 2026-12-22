@@ -5,6 +5,17 @@ date: 2026-12-12
 summary: A leftover service principal (an app identity with a secret) won DefaultAzureCredential's chain at ParcelPath. Every new tracking-api replica then took 40 seconds longer to start. In a test service, the chain signed in as a developer. This page shows how ParcelPath fixed both. Topics: the Azure SDK for .NET design (Azure.Core clients, options, the HTTP pipeline, retries and diagnostics); client lifetimes and thread safety; the Azure.Identity credential families; DefaultAzureCredential's chain with fail-fast and resilient modes; AZURE_TOKEN_CREDENTIALS; ManagedIdentityCredential with a client ID and ChainedTokenCredential; Microsoft.Extensions.Azure registration; the Key Vault configuration provider and reload; Azure App Configuration with sentinel refresh, Key Vault references and feature flags; passwordless Azure SQL, Service Bus and Storage; and identity for local development.
 ---
 
+This chapter shows how a .NET service talks to Azure without stored passwords. It also covers how to load settings so new replicas start quickly.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how Azure SDK clients, the pipeline and tokens work
+- Choose the right credential for a laptop and for production
+- Fix slow start-up caused by the credential chain or configuration
+- Choose what goes in App Configuration and what goes in Key Vault
+
 ## In short
 
 The **Azure SDK for .NET** is a family of client libraries (`Azure.Storage.Blobs`, `Azure.Messaging.ServiceBus`, `Azure.Security.KeyVault.Secrets` and many more). They are all built on one shared core, **Azure.Core**. Learn the core once, and every client behaves the same way:
@@ -46,6 +57,8 @@ The ideas behind managed identity, tokens and Key Vault belong to the security t
 | Cache | A saved copy, so you need not ask again |
 
 ## The 40-second start-up
+
+This story shows replicas that started too slowly. The cause was in how the service signed in and loaded settings.
 
 ### Wednesday 2 December: "one line to connect any service"
 
@@ -188,6 +201,11 @@ The target you agreed with Shirish, to be done before Tuesday 15 December:
 Prachi asked to own the fix to her own change. That was the right choice, and the rest of this chapter is what she built.
 
 ## How it works under the hood
+
+You learn about clients first, then credentials, then configuration and passwordless connections.
+
+> [!IMPORTANT]
+> Build one credential per process and one client per target. Share them as singletons.
 
 ### The Azure SDK for .NET in one picture
 
@@ -729,6 +747,8 @@ A developer's laptop has no managed identity. The developer is the identity, and
 
 ## Boundaries, trade-offs and anti-patterns
 
+This section says when these tools fit, when they don't, and where their limits are.
+
 ### When to use it
 
 - **`ManagedIdentityCredential` with a user-assigned client ID** for every service on App Service, Functions, Container Apps or a VM. Use `WorkloadIdentityCredential` on AKS.
@@ -770,6 +790,8 @@ A developer's laptop has no managed identity. The developer is the identity, and
 > **How to choose:** in every deployed environment, build one `ManagedIdentityCredential` with the service's user-assigned client ID, before anything else in `Program.cs`. Pass it to App Configuration, Key Vault references, `AddAzureClients` and SqlClient. Use App Configuration with labels and a sentinel for settings and flags. Keep Key Vault for the secrets that remain after going passwordless. Turn off local auth on every data service. On laptops, use a short developer chain or `AZURE_TOKEN_CREDENTIALS=dev`, with roles only on dev resources.
 
 ## Templates, checklists and commands
+
+Use these to record each service's identity, layer its settings and check who it really signs in as.
 
 ### Template 1: the service identity record
 
@@ -856,6 +878,11 @@ AADNonInteractiveUserSignInLogs
 ```
 
 ## Azure and code implementation
+
+Here the rules become code and Bicep.
+
+> [!CAUTION]
+> `DefaultAzureCredential` is for laptops. In deployed services, use `ManagedIdentityCredential` with a client ID.
 
 ### 1. The credential, chosen once
 
@@ -1238,6 +1265,8 @@ A new developer's first-day steps are `az login`, joining `grp-parcelpath-devs`,
 
 ## War stories
 
+These short stories show what goes wrong when the ideas in this chapter are missed. Each one ends with a lesson you can reuse.
+
 > **War story:** *The helpful package.* This is ParcelPath's own week one. A shared library change that built `DefaultAzureCredential` four times removed keys from 14 services. It also added 40 seconds to every new tracking-api replica. Two-year-old service principal variables were still set on the Container App. So `EnvironmentCredential`, first in the chain, won four times per replica. Every token request went out through a busy firewall, while the App Configuration provider quietly retried for up to 100 seconds. The same change let a test service on a VM with no identity sign in as a developer. **Lesson:** easy defaults belong on laptops. In a deployed service, the code should say exactly which identity it is, once.
 
 > **War story:** *The thousand pools.* A team moved to SqlClient's `AccessTokenCallback` and wrote the callback as a lambda inside a scoped factory. So every request built a new function. The callback is part of the connection pool key, so every request got its own pool. The database saw thousands of logins an hour. Connections that should have been reused were opened, authenticated and thrown away. **Lesson:** one static callback per process, and read the pool key rules before you customise authentication.
@@ -1247,6 +1276,8 @@ A new developer's first-day steps are `az login`, joining `grp-parcelpath-devs`,
 > **War story:** *The flag that never died.* A kill switch added for a carrier outage stayed in the code for two years, always on. During a regional incident, the App Configuration store could not be reached for a short time. A service that had marked the source optional started with default values. The flag counted as off. The long-dead old code path ran in production for the first time in two years. **Lesson:** remove flags when their job is done, and decide on purpose what an unreachable settings store means at start-up.
 
 ## Interview corner
+
+Use this section to practise. Each question comes with a model answer, so try your own answer first.
 
 **Q1. Why should Azure SDK clients be singletons, and what goes wrong if they aren't?**
 
@@ -1343,6 +1374,11 @@ Configuration providers run while settings are being loaded, before the containe
 7. **Use App Configuration for settings and flags, and Key Vault for secrets.** Use a sentinel for refresh, and keep the start-up timeout inside your readiness limit.
 8. **Go passwordless, then turn local auth off.** Only the platform switch makes leaked keys useless.
 9. **Developer identities stay on developer machines**, with data roles on dev resources only.
+
+## Next steps
+
+- [Ch 7 · Containers, Native AOT and where .NET runs](#net-hosting-aot)
+- [Ch 8 · Aspire for local development and deployment](#net-aspire)
 
 ## Sources
 

@@ -5,6 +5,17 @@ date: 2026-12-12
 summary: A cache was made a singleton (one instance for the whole app) so that it would work. It held on to a scoped DbContext (database session meant for one request). One retailer then saw another retailer's logo and returns address at ParcelPath. This chapter teaches the ASP.NET Core 10 knowledge that stops it happening again. Topics: the hosting model and request pipeline; middleware order (exception handling, HSTS, routing, authentication, rate limiting, output caching); minimal APIs and controllers with route groups; endpoint filters, TypedResults and .NET 10 built-in validation; DI lifetimes, captive dependencies and scope validation in every environment; keyed services; options validated on start; ProblemDetails and the .NET 10 exception-handler change; the built-in rate limiter; built-in OpenAPI generation (3.1 by default in .NET 10); health checks; and a Microsoft.Identity.Web recap.
 ---
 
+This chapter explains how an ASP.NET Core API handles a request. It helps you avoid serious bugs, such as one customer seeing another customer's data.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the host, the middleware pipeline and the DI container
+- Choose the right lifetime for a service
+- Find captive dependencies with scope validation and build validation
+- Build minimal APIs with validation, ProblemDetails, rate limits and health checks
+
 ## In short
 
 ASP.NET Core is a small engine with three big parts. If you understand these three parts, most production bugs in an API become easy to explain.
@@ -49,6 +60,8 @@ Here are the fixes, and the rest of this chapter:
 | Token | A signed pass that shows who the caller is |
 
 ## The branding that belonged to someone else
+
+This story shows a real symptom: a tracking page with another retailer's logo. It leads to the cause and the fix.
 
 ### Tuesday 1 December: the cache that never cached
 
@@ -194,6 +207,11 @@ timeline
 ```
 
 ## How it works under the hood
+
+You follow a request from start-up to the endpoint. On the way, you meet middleware, routing, lifetimes, options and error handling.
+
+> [!IMPORTANT]
+> A service may only depend on services that live at least as long as it does.
 
 ### The hosting model: from Program.cs to a listening socket
 
@@ -764,6 +782,8 @@ Two framework points matter for this chapter:
 
 ## Boundaries, trade-offs and anti-patterns
 
+This section tells you where these tools fit, where they don't, and what they cost.
+
 ### When to use it
 
 - **Minimal APIs with route groups** for every new HTTP service, especially if you may use Native AOT.
@@ -810,6 +830,8 @@ Two framework points matter for this chapter:
 > </details>
 
 ## Templates, checklists and tests
+
+These templates help you choose lifetimes, check the pipeline order, review DI changes and test tenant isolation.
 
 ### Template 1: the lifetime decision table
 
@@ -926,6 +948,11 @@ dotnet-counters monitor --process-id 1 --counters Microsoft.AspNetCore.Hosting,M
 ```
 
 ## Azure and code implementation
+
+Here you see the fixed service in code. It covers start-up, the cache, endpoints, errors, probes and the pipeline gate.
+
+> [!WARNING]
+> Scope validation is on only in Development by default. Turn it on in every environment.
 
 ### 1. Program.cs for retailer-config-api
 
@@ -1290,6 +1317,8 @@ Tushar adds one stage to every service's Azure DevOps pipeline. It builds, then 
 
 ## War stories
 
+These short stories show what goes wrong when the ideas in this chapter are missed. Each one ends with a lesson you can reuse.
+
 > **War story:** *The cache that started working.* This is ParcelPath's own week one. A `RetailerRulesCache` had a zero hit rate because it was scoped. So a developer made it a singleton, and it worked: 99% hits. It also held on to a root-scoped `ParcelDbContext` that every request then shared. The retailer for the query filter was stored on it. Two months later, a scale-out near peak traffic created empty replicas. Two cache misses raced, and a retailer's tracking page showed another retailer's logo and returns address. The `DbContext` concurrency warnings had been in the logs all along. **Lesson:** turn on scope validation everywhere. Alert on any `DbContext` concurrency exception. Prove tenant isolation with tests that send requests together on an empty cache, and do not rely on review.
 
 > **War story:** *The middleware with a memory.* A team wrote request-logging middleware that took a scoped `ICorrelationContext` in its constructor. Conventional middleware is built once. So every request logged the correlation ID (tracking number) of the very first request after start-up. Support spent a week chasing "duplicate" requests that were really thousands of different ones. **Lesson:** put scoped services in `InvokeAsync` parameters, or use `IMiddleware`. Scope validation catches this one at start-up.
@@ -1299,6 +1328,8 @@ Tushar adds one stage to every service's Azure DevOps pipeline. It builds, then 
 > **War story:** *The setting that waited for Saturday.* A service read a carrier's webhook signing key through `IOptions<T>.Value`, only inside the webhook handler. A settings change on Friday left the key empty. All health checks passed. The first webhook, at 03:00 on Saturday, threw `OptionsValidationException`, and it kept failing until Monday. **Lesson:** use `ValidateOnStart`, so the bad revision never takes traffic.
 
 ## Interview corner
+
+Use this section to practise. Each question comes with a model answer, so try your own answer first.
 
 **Q1. Explain the three DI lifetimes in ASP.NET Core and the rule that connects them.**
 
@@ -1398,6 +1429,11 @@ Every replica fails liveness, and the platform restarts them all at once. A data
 8. **Use ProblemDetails for every error.** In .NET 10, log inside your `IExceptionHandler`.
 9. **Return 429 when you rate-limit, count by verified identity, and remember limits are per replica.** Contract quotas belong at the gateway.
 10. **OpenAPI is built in since .NET 9, and 3.1 is the default in .NET 10.** Generate it at build time and review it as a contract.
+
+## Next steps
+
+- [Ch 4 · EF Core 10 data access and performance](#net-efcore)
+- [Ch 2 · Async, threads and memory](#net-async-memory)
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-12
 summary: ParcelPath's tracking page made 120 SQL round trips per lookup, and another page had a 40,000-row cartesian explosion. This page shows how it got to three statements from one compiled, projected query. Topics: DbContext lifetime and pooling; tracking vs no-tracking; projections; Include vs split queries; compiled queries and compiled models; ExecuteUpdate and ExecuteDelete; safe raw SQL; rowversion concurrency tokens; execution strategies and why user transactions conflict with them; connection resiliency and Entra authentication against Azure SQL; migration bundles and scripts in Azure Pipelines; what EF Core 10 changed; and when to drop to Dapper.
 ---
 
+This chapter is about reading and writing data with EF Core 10. It helps you keep two numbers small: trips to the database and rows returned.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what a `DbContext` and the change tracker do
+- Choose how to load related data
+- Find queries that make too many round trips or rows
+- Fix lost updates and retry problems safely
+- Ship database migrations without running them at start-up
+
 ## In short
 
 **EF Core** is an object-relational mapper (ORM). You write LINQ (C# queries) against C# classes. It writes the SQL, runs it, and turns rows back into objects. It saves you work, and used well it is fast. Used carelessly, it hides the two things that decide database speed: **how many round trips** (calls to the database and back) a request makes, and **how many rows** each one returns.
@@ -51,6 +63,8 @@ Key facts to remember:
 | p99 | 99 out of 100 requests are faster than this time |
 
 ## The tracking page that asked 120 questions
+
+This story shows one request that made 120 round trips. It explains why that hurts at busy times.
 
 ### Tuesday 1 December: the data layer nobody owned
 
@@ -219,6 +233,11 @@ It did not matter. The rest of this chapter explains why. The Dapper section at 
 Fixes 1 to 3 are live by Tuesday 8 December. On Wednesday 9 December there is a load test at twice the peak. Tracking lookups make **three** SQL calls on a cache miss instead of 120. The tracking p99 stays under the 300 ms target. Database CPU is about a third of what the replay showed. The retailer detail call returns **82 rows in two statements**, not 40,000 rows in one. At normal lunchtime load the p99 settles at about **120 ms**.
 
 ## How it works under the hood
+
+You learn how EF Core turns C# into SQL. Then you see loading, splitting, compiling, bulk updates, retries and migrations.
+
+> [!TIP]
+> For each endpoint, count the round trips and the rows. Set limits for both in tests.
 
 ### What a DbContext is, and why it lives for one request
 
@@ -859,6 +878,8 @@ If both live in one service, **share the connection and transaction** (`db.Datab
 
 ## Boundaries, trade-offs and anti-patterns
 
+EF Core is not the best tool for every query. This section gives the fit, the limits and the costs.
+
 ### When to use it
 
 - **EF Core for services with transactions** and a real business model: writes, rules that must always hold, migrations, query filters for tenants.
@@ -906,6 +927,8 @@ If both live in one service, **share the connection and transaction** (`db.Datab
 > **How to choose:** use a projection into a DTO for every read. Keep `Include` for object graphs you will change. Split sibling lists, or better, make separate calls built for the job. Compile only the busiest queries with a fixed shape. Update many rows in one statement, with the check in the `WHERE`. Protect shared rows with `rowversion`. Let `UseAzureSql` retry, and wrap every transaction of your own in the execution strategy. Ship migrations as a bundle with a reviewed script. Use Dapper only for a measured busy path or SQL that LINQ cannot express.
 
 ## Templates, checklists and commands
+
+These cards and tests help you review a query before it reaches production.
 
 ### Template 1: the query-shape review card
 
@@ -1038,6 +1061,11 @@ dotnet ef migrations bundle --self-contained --target-runtime linux-x64 --output
 Watch the query cache hit rate and the number of active contexts. Counter and meter names have changed between EF versions, so check the current docs for the list.
 
 ## Azure and code implementation
+
+Here you see the ideas as code, from registration to migrations in the pipeline.
+
+> [!CAUTION]
+> `ExecuteUpdate` and `ExecuteDelete` skip the change tracker and concurrency checks. Put your checks in the `WHERE`.
 
 ### 1. Registration: pooled contexts, UseAzureSql and managed identity
 
@@ -1443,6 +1471,8 @@ Each service that moves to EF Core 10 before peak has this checklist in its upgr
 
 ## War stories
 
+These short stories show what goes wrong when the ideas in this chapter are missed. Each one ends with a lesson you can reuse.
+
 > **War story:** *The tracking page that asked 120 questions.* This is ParcelPath's own week one. Lazy-loading proxies, turned on years earlier for an admin screen, turned a mapping function into 120 queries in a row per lookup. At 40% of peak rate the pool ran out, and the p99 reached 6.8 seconds. One projection, compiled and split, made it three statements. In the load test at twice the peak a week later, the p99 stayed under 300 ms. **Lesson:** the number of round trips per request is a design choice. Measure it for each endpoint, set a limit in tests, and never let reading a property become I/O.
 
 > **War story:** *The double booking after a failover.* A delivery-booking team (not ParcelPath's) turned on retries and wrapped their transaction in the execution strategy, exactly as the docs say. Weeks later, a failover dropped a connection during `COMMIT`. In fact the commit had succeeded. The strategy ran the delegate again, and the insert with a database-made key created a second booking for the same slot. Nobody noticed until a driver arrived twice. **Lesson:** retries make "we do not know the result" a normal event. Use keys made by the client, a unique constraint on the business key, or a `verifySucceeded` check. Then a replay can tell that the first try worked.
@@ -1452,6 +1482,8 @@ Each service that moves to EF Core 10 before peak has this checklist in its upgr
 > **War story:** *The bulk update that undid itself.* A job ran `ExecuteUpdateAsync` to add loyalty points to every active account. Then, in the same context, it took one account (loaded earlier in the job), changed its points and called `SaveChanges`. The tracked copy still had the old value plus the change. So `SaveChanges` wrote it back and erased the bulk update for that account. Learn documents exactly this order of steps. **Lesson:** `ExecuteUpdate` and `ExecuteDelete` know nothing about the change tracker. Keep bulk writes and tracked writes to the same rows in separate units of work.
 
 ## Interview corner
+
+Use this section to practise. Each question comes with a model answer, so try your own answer first.
 
 **Q1. What's the N+1 problem in EF Core, and how do you find and fix it?**
 
@@ -1577,6 +1609,11 @@ A bundle, run once by a migration identity before the rollout, with the idempote
 10. **Ship migrations as a bundle plus a reviewed script.** Run them once with a separate identity, never at start-up.
 11. **EF Core 10 is the LTS version to build on.** Read its breaking changes before you upgrade from .NET 8, especially `json`, parameter names and `Application Name`.
 12. **Dapper is a small, precise tool, not a rescue plan.**
+
+## Next steps
+
+- [Ch 5 · HttpClient, resilience and caching](#net-http-resilience)
+- [Ch 10 · Testing and quality gates for .NET services](#net-testing)
 
 ## Sources
 

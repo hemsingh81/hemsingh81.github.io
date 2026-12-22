@@ -5,6 +5,17 @@ date: 2026-12-12
 summary: Eighteen basic .NET questions, from value types, records, nullable reference types and LINQ deferred execution to async/await, DI lifetimes, middleware, minimal APIs, configuration, EF Core tracking, N+1 and migrations, HttpClient and the .NET support lifecycle. Each one has a ParcelPath answer, red flags and likely follow-up questions.
 ---
 
+This page has the basic .NET interview questions, with answers. Use it to check that your foundations are solid before an interview.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain core C# ideas such as value types, records and nullable reference types
+- Explain what `async` and `await` really do
+- Choose the right DI lifetime and put middleware in the right order
+- Find common EF Core and `HttpClient` mistakes
+
 ## In short
 
 This is part 1 of the .NET & Azure interview questions: **Q1–Q18, the basics**. Interviews for senior, lead or architect roles still start with some of these.
@@ -111,6 +122,8 @@ Keep the [cheat sheet and .NET on Azure decision matrix](#net-cheatsheet) open w
 
 ### Q1. What is the real difference between value types and reference types, and where do they live in memory?
 
+> **The idea:** A value type variable holds the data itself. A reference type variable holds the address of an object, so two variables can share it.
+
 **Short answer:** A variable of a **value type** holds the data itself. Examples are `struct`, `enum`, `int`, `DateTime` and `record struct`. So when you assign it, you copy the data.
 
 A variable of a **reference type** holds a reference (an address) to an object on the managed heap (the memory area that .NET cleans up). Examples are `class`, `record`, `string`, arrays and delegates. So when you assign it, you copy the reference. Both variables see the same object.
@@ -209,6 +222,8 @@ The catch is the indexer. `list[3]` returns a copy, so you cannot change an item
 
 ### Q2. What are records, and when would you use a `record`, a `record struct` or a plain class?
 
+> **The idea:** A record is for data that is defined by its values. The compiler writes the equality code for you, so two records with equal values are equal.
+
 **Short answer:** A **record** is a type where the compiler writes extra code for you:
 
 - **value-based equality** (equal if the values are equal);
@@ -295,6 +310,8 @@ Sometimes the type has more than a few fields, or is passed around a lot. Then c
 
 ### Q3. What do nullable reference types actually guarantee, and how would you switch them on in an old codebase?
 
+> **The idea:** Nullable reference types are a check the compiler makes for you. They warn you about nulls, but nothing enforces them while the app runs.
+
 **Short answer:** Nullable reference types (C# 8) work only **when the code compiles**. They are marks plus a check of how values move through your code. With `<Nullable>enable</Nullable>`:
 
 - `string` means "should never be null";
@@ -361,6 +378,8 @@ Since .NET 9, `System.Text.Json` can respect these marks. You opt in with `JsonS
 ---
 
 ### Q4. What is deferred execution in LINQ, and how does `IEnumerable` differ from `IQueryable`?
+
+> **The idea:** Writing a LINQ query usually only describes the work. The work happens when you read the results, and where it runs depends on the type.
 
 **Short answer:** Most LINQ operators do not run when you call them. They only build a **description** of the query. The work happens when something **enumerates** it (reads the results): `foreach`, `ToList`, `Count`, `First`, `Any`. Each time you enumerate, the query runs again.
 
@@ -439,6 +458,8 @@ Do not call it "always, just in case". Calling `ToList` in the middle of an `IQu
 
 ### Q5. What are `IDisposable` and `IAsyncDisposable` for, and who is responsible for disposing what?
 
+> **The idea:** The garbage collector frees memory, but not things such as connections and files. Disposing frees them, and whoever creates an object disposes it.
+
 **Short answer:** The garbage collector (the automatic memory cleaner) frees **memory**, not **resources**. `IDisposable.Dispose()` frees resources at a moment you choose: connections, sockets, file handles, timers, linked cancellation sources. `IAsyncDisposable.DisposeAsync()` does the same when cleanup needs I/O (reading or writing), such as saving a buffer or closing an AMQP link. Use `using` and `await using`.
 
 The rule of ownership: **whoever creates it disposes it**. If the DI container created a service, the container disposes it. So never dispose a dependency that was injected into you.
@@ -498,6 +519,8 @@ Two dangers:
 ## Async basics
 
 ### Q6. What does `async`/`await` actually do, and why doesn't it create a thread?
+
+> **The idea:** `await` lets a method pause and give its thread back. It continues later, so no thread sits waiting for the input or output.
 
 **Short answer:** The compiler rewrites an `async` method into a **state machine** (code that can pause and continue later). At each `await` on a task that is not finished:
 
@@ -575,6 +598,8 @@ If every awaited task is already complete (for example, a cache hit), the method
 ---
 
 ### Q7. What is sync-over-async, and why does `.Result` hurt an ASP.NET Core service at peak?
+
+> **The idea:** Sync-over-async forces a thread to stop and wait for async work. Under load, the pool runs out of free threads.
 
 **Short answer:** Sync-over-async means a thread stops and waits for an async operation. You see it as `.Result`, `.Wait()` or `.GetAwaiter().GetResult()`. The stuck thread waits for a continuation that needs **another** pool thread to run.
 
@@ -665,6 +690,8 @@ To prepare data at start-up, a `BackgroundService` or `IHostedLifecycleService` 
 
 ### Q8. How should cancellation flow through an API, and when would you use `ValueTask` instead of `Task`?
 
+> **The idea:** Cancellation is a polite "please stop" that your code must pass on. `ValueTask` is only for busy methods that usually finish without waiting.
+
 **Short answer:** Accept a `CancellationToken` (a "please stop" signal) in every async method that does I/O. Pass it all the way down: to EF Core, `HttpClient`, Redis and Service Bus. In ASP.NET Core, a `CancellationToken` parameter on an endpoint is connected to `HttpContext.RequestAborted`. So when a retailer closes the page, the database query is cancelled. Cancellation is **cooperative**: code must check the token or pass it on.
 
 Use `ValueTask` only when a method on a busy path **usually finishes without waiting**, such as a cache hit. Then follow its rules: await it once, and never from two places at once. By default, use `Task`.
@@ -742,6 +769,8 @@ ParcelPath's tracking cache wrapper is a fair case for `ValueTask`. About nine l
 ## ASP.NET Core building blocks
 
 ### Q9. Explain singleton, scoped and transient lifetimes. What is a captive dependency?
+
+> **The idea:** A lifetime says how long an object lives. Trouble starts when a long-lived service keeps a short-lived one.
 
 **Short answer:**
 
@@ -848,6 +877,8 @@ Validation catches the second case, not the first.
 ---
 
 ### Q10. How does the ASP.NET Core middleware pipeline work, and why does order matter?
+
+> **The idea:** Middleware is a chain that each request passes through. Each step only sees what the earlier steps did, so order changes behaviour.
 
 **Short answer:** Middleware are parts that each request passes through, in the order you register them in `Program.cs`. Each one gets the `HttpContext` and a `next` delegate (the call to the next part). It can:
 
@@ -959,6 +990,8 @@ A limiter keyed on a header that the client sends lets one caller use up another
 
 ### Q11. Minimal APIs or controllers: how do you choose in .NET 10?
 
+> **The idea:** Both styles use the same engine underneath. The choice is mostly about which structure suits your team and service.
+
 **Short answer:** Both use the same routing, model binding, authentication and DI underneath.
 
 - **Minimal APIs** connect endpoints to lambdas or methods with less extra code. They use route groups and endpoint filters, return `TypedResults`, support Native AOT, and in .NET 10 get built-in validation.
@@ -1041,6 +1074,8 @@ Without it, you must check `ModelState.IsValid` yourself, and people forget.
 ---
 
 ### Q12. How does configuration work in ASP.NET Core, and what does the options pattern add?
+
+> **The idea:** Configuration comes from layers of sources, and later ones win. The options pattern turns settings into a typed class that you can validate.
 
 **Short answer:** Configuration is a stack of **providers** (sources of settings) that are merged into key-value pairs. For `WebApplication.CreateBuilder`, the default order is below, from lowest to highest priority. Later providers win.
 
@@ -1151,6 +1186,8 @@ Then the change reaches every replica (running copy) within the refresh time. Wr
 
 ### Q13. What is change tracking in EF Core, and when do you turn it off?
 
+> **The idea:** EF Core remembers the original values of the entities it loads. That is how it saves changes, and it costs memory when you only read.
+
 **Short answer:** A `DbContext` is a **unit of work** with an **identity map** (one object for each database row).
 
 - When a tracking query loads entities, EF Core keeps a snapshot (a copy of the values) of each one.
@@ -1248,6 +1285,8 @@ Usually the right answer is to load it with tracking from the start.
 ---
 
 ### Q14. What is the N+1 query problem in EF Core, and how do you find and fix it?
+
+> **The idea:** N+1 means one query for a list, then one more for every item. It stays hidden with little data and hurts with real data.
 
 **Short answer:** N+1 means one query to load a list, then **one more query for each item** to load related data. The usual causes are **lazy loading** (data loaded only when you first touch it) or a query inside a loop. It looks fine with 5 rows in development and fails with 100 rows in production.
 
@@ -1350,6 +1389,8 @@ Choose split queries when several large collections multiply the number of rows.
 
 ### Q15. How do EF Core migrations work, and how should they reach production?
 
+> **The idea:** A migration is code that describes a change to the database structure. In production, run it as its own reviewed step.
+
 **Short answer:** A migration is a C# class that `dotnet ef migrations add` generates. It describes schema (database structure) changes, with `Up` and `Down`. EF Core finds the changes by comparing the current model with the **model snapshot** from the previous migration. The database records applied migrations in `__EFMigrationsHistory`.
 
 In production:
@@ -1437,6 +1478,8 @@ Check `__EFMigrationsHistory` and the schema. Fix it with a new migration. Never
 ## Calling other services
 
 ### Q16. Why shouldn't you create a new `HttpClient` per request, and what does `IHttpClientFactory` fix?
+
+> **The idea:** A connection is costly to open, so you want to reuse it. You also want to notice when the server's address changes.
 
 **Short answer:** Each `HttpClient` you create and dispose has its own connection pool. Disposing it closes its connections. This leaves sockets (network connection ends) in `TIME_WAIT`. So one new client per request under load uses up local ports, and on Azure, outbound SNAT ports (the ports used to reach the internet).
 
@@ -1527,6 +1570,8 @@ ParcelPath uses a typed client for each external partner. It also uses keyed reg
 
 ### Q17. Explain the .NET support lifecycle. What do LTS and STS mean for ParcelPath?
 
+> **The idea:** Every .NET version is supported for a fixed time. You're only supported if you also run the latest patch.
+
 **Short answer:** A new major .NET version comes out every **November**.
 
 - Even-numbered releases are **LTS** (Long Term Support, three years).
@@ -1611,6 +1656,8 @@ Stop when you cannot accept more risk. Protect whatever is left in other ways, a
 ---
 
 ### Q18. What is new in C# 14 and .NET 10 that you would actually mention in an interview?
+
+> **The idea:** Interviewers want to know you follow the platform. Pick a few new features and say why they matter.
 
 **Short answer:** C# 14 (with .NET 10, November 2025) adds:
 
@@ -1744,6 +1791,20 @@ timeline
 - [The ParcelPath story and cross-link map](#net-story) and the [cheat sheet and .NET on Azure decision matrix](#net-cheatsheet).
 - Chapters: [what's new in .NET 10 and C# 14](#net-modern-dotnet), [async, threads and memory](#net-async-memory), [ASP.NET Core minimal APIs, middleware and DI](#net-aspnetcore), [EF Core 10](#net-efcore), [HttpClient, resilience and caching](#net-http-resilience), [the Azure SDK and passwordless identity](#net-azure-sdk-identity), [containers and Native AOT](#net-hosting-aot), [Aspire](#net-aspire), [Azure DevOps pipelines](#net-azure-devops), [testing and quality gates](#net-testing).
 - Related tracks: [Managed identities and Key Vault](#sec-managed-identity), [Zero-downtime schema changes](#db-schema-migrations), [Distributed caching](#sd-caching), [Circuit breaker, bulkhead, timeout and retry](#dp-resilience), and the Solution Architect encyclopedia's [.NET runtime and concurrency answers](#sa-m09) and [.NET web APIs and data access answers](#sa-m10).
+
+## Summary
+
+- Give the one-sentence answer first. Go deeper when the interviewer asks.
+- Say what the runtime or framework really does, and how it fails in production.
+- Blocking on async code can starve the thread pool.
+- A singleton must not keep a scoped `DbContext`.
+- Count your database queries and reuse HTTP connections.
+
+## Next steps
+
+- [Interview · Tier 2, performance, resilience, identity and pipelines](#net-interview-tier2)
+- [Ch 2 · Async, threads and memory](#net-async-memory)
+- [Cheat sheet and .NET on Azure decision matrix](#net-cheatsheet)
 
 ## Sources
 

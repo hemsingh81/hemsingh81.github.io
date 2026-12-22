@@ -5,6 +5,17 @@ date: 2026-12-12
 summary: How ParcelPath replaced a 40-step wiki page and a three-day laptop setup with one command. Covers what Aspire is in December 2026 (version 17, no longer ".NET Aspire"), the AppHost and its resource model, what happens when you type aspire run, service discovery and configuration injection, service defaults and their production traps, hosting and client integrations for SQL Server, Azure Managed Redis, the Service Bus emulator and other Azure resources, the dashboard on a laptop and on its own, closed-box tests with Aspire.Hosting.Testing, aspire publish and aspire deploy to Container Apps (and why azd is no longer the default), what Aspire is not, and a step-by-step adoption plan for 40 services two weeks before peak.
 ---
 
+Aspire describes a system of many services in code, so you can run and test it on your laptop. This chapter shows how it can cut a new starter's setup time.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what the AppHost, the dashboard and service defaults do
+- Explain the two halves of an integration
+- Compare local running and testing with production hosting
+- Plan how to adopt Aspire one slice at a time
+
 ## In short
 
 **Aspire** is Microsoft's toolkit, driven by code, for running, testing and describing a distributed application (one made of many services). You write one small program, the **AppHost**. It lists your services, databases, caches and brokers (message queues), and says how they connect. Then one command, `aspire run`, starts everything on your laptop:
@@ -52,6 +63,8 @@ ParcelPath's result after this chapter: the next new hire, due in January, goes 
 | Secret | A password or key that must stay private |
 
 ## The three-day laptop
+
+This story shows why setup took three days. The steps lived in a wiki and in people's heads.
 
 ### Tuesday 1 December, 09:30: forty steps
 
@@ -151,6 +164,11 @@ The target you agreed with Shirish:
 - **No production change before 15 December.** The AppHost is a project used only in development. Changes to service code wait until January.
 
 ## How it works under the hood
+
+You learn the AppHost first. Then you see what runs, how services find each other, how to test and how to deploy.
+
+> [!NOTE]
+> Aspire is not a production orchestrator. In production, Container Apps or Kubernetes keeps services running.
 
 ### The mental model: a recipe, a kitchen and a printed menu
 
@@ -811,6 +829,8 @@ mindmap
 
 ## Boundaries, trade-offs and anti-patterns
 
+This section says when Aspire helps, when it doesn't, and what it costs to keep.
+
 ### When to use it
 
 - **Any system with more than two parts that developers run on their laptops.** The AppHost is the runnable description you did not have.
@@ -861,6 +881,8 @@ mindmap
 > </details>
 
 ## Templates, commands and adoption plan
+
+These give you an AppHost, shared service defaults, a short README, a plan for 40 services and the commands.
 
 ### Template 1: the tracking-slice AppHost
 
@@ -1149,6 +1171,11 @@ aspire destroy --environment Review
 
 ## Azure and code implementation
 
+Here you see client integrations, slice tests, review environments and the standalone dashboard in code.
+
+> [!IMPORTANT]
+> Only the latest Aspire release is supported. Give upgrades an owner.
+
 ### 1. A service using client integrations
 
 When the booking API moves to .NET 10 (January), its `Program.cs` uses the shared defaults and client integrations. Names match the AppHost resources.
@@ -1342,6 +1369,8 @@ That works because both apps already use the OpenTelemetry SDK through the Azure
 
 ## War stories
 
+These short stories show what goes wrong when the ideas in this chapter are missed. Each one ends with a lesson you can reuse.
+
 > **War story:** *The three-day laptop.* This was ParcelPath's own week one. There was a 40-step wiki page, seven terminals, a schema two migrations behind, and a shared dev queue. The new laptop became a competing consumer and lost 300 of Yatin's test messages. The developer did nothing wrong. The system had no runnable description of itself. **Lesson:** if the connections in your system are described only in words, every laptop is a different environment. Put them in an AppHost and give every developer their own broker.
 
 > **War story:** *The probes that worked only on laptops.* A team added the Aspire template's service defaults to about a dozen services. They pointed their Container Apps health probes at `/health`. It worked in every local run and every Development deployment. In Production, `MapDefaultEndpoints` added nothing, the probes got 404, and the new revision of the first rollout never became healthy. The old revision kept serving, so nobody noticed for a day, until an urgent fix could not ship. **Lesson:** read what the template does in each environment. Add probe addresses on purpose, on internal paths, in every environment.
@@ -1351,6 +1380,8 @@ That works because both apps already use the OpenTelemetry SDK through the Azure
 > **War story:** *Retries times retries.* A service already had a carefully set retry and circuit-breaker pipeline for a partner API. Adding service defaults put the standard resilience handler on every `HttpClient`. So each logical call could become several attempts, each with its own inner retries. When the partner became slow, the service multiplied its load at exactly the wrong moment. **Lesson:** resilience defaults are defaults, not extras. Use one pipeline for each client. Turn the default off where a tuned pipeline already exists.
 
 ## Interview corner
+
+Use this section to practise. Each question comes with a model answer, so try your own answer first.
 
 **Q1. What is Aspire, and what problem does it solve?**
 
@@ -1458,6 +1489,11 @@ Not while the platform's pipeline is the source of truth. Two ways to change pro
 7. **Slice tests start the same AppHost** with `Aspire.Hosting.Testing`. They are closed-box and slower, and worth having a few for each slice.
 8. **`aspire deploy` is the default way to deploy now, not azd**, and it is still marked Preview. Use it freely for dev and review. For production, keep one source of truth.
 9. **Adopt slice by slice, by pain and by risk.** Two weeks before peak, ParcelPath changed no production code and still cut onboarding from three days to about 25 minutes.
+
+## Next steps
+
+- [Ch 9 · Azure DevOps multi-stage YAML pipelines](#net-azure-devops)
+- [Ch 10 · Testing and quality gates for .NET services](#net-testing)
 
 ## Sources
 

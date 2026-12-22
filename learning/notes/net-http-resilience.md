@@ -5,6 +5,17 @@ date: 2026-12-12
 summary: A carrier slowed down in peak week at ParcelPath. The results were a 64-fold retry storm, SNAT exhaustion (no outgoing ports left) on App Service and 41 duplicate slot bookings. This page shows how that became one written client contract per dependency. Topics: HttpClient and SocketsHttpHandler lifetimes; IHttpClientFactory, named and typed clients; the standard resilience handler's real defaults and validation rules; Retry-After and 429s; retry budgets; idempotency per operation; hedging; HybridCache and its per-instance stampede protection; output caching for the public tracking endpoint; and Azure Managed Redis underneath.
 ---
 
+This chapter is about calling other services over HTTP. It shows how one slow partner stays a small problem instead of taking your service down.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why one `HttpClient` per call runs out of connections
+- Choose a client lifetime that handles DNS changes
+- Fix retry settings so calls don't multiply
+- Choose between HybridCache, output caching and Redis
+
 ## In short
 
 Every ParcelPath service calls something else over HTTP: a carrier, another ParcelPath service or a retailer's webhook. How you make those calls decides whether one slow partner is a small problem or an outage. This chapter covers three layers.
@@ -65,6 +76,8 @@ ParcelPath's rule after this chapter: **every outgoing dependency has a written 
 | Little's law | Work in progress = arrival rate × time each one takes |
 
 ## The night the carriers slowed down
+
+This story shows a slow carrier causing trouble in the booking service. It counts how one tap became many calls.
 
 At 19:20 on the first evening of peak week, Devika's laptop made a sound. It was an email from a retailer's operations desk. The subject was in capital letters: TWO DRIVERS BOOKED FOR ONE PARCEL. Three desks away, Tushar was looking at a box on App Service's diagnostics page that he had never seen red before. Carrier A had been slow for forty minutes. Nobody at ParcelPath had changed any code that week. To see how a slow partner led to double bookings and dead sockets, start with what was running.
 
@@ -216,6 +229,11 @@ It was peak week and the freeze was on. So every change had to be small and go t
   - a test that injects faults (makes a carrier slow and rate-limited), as a gate in the pipeline.
 
 ## How it works under the hood
+
+You start with connections, then timeouts and retries, then caching.
+
+> [!IMPORTANT]
+> In each chain of calls, give only one layer the job of retrying.
 
 ### HttpClient, handlers and the connection pool
 
@@ -752,6 +770,8 @@ The cache design itself (tiers, clustering policy, eviction, saving to disk) is 
 
 ## Boundaries, trade-offs and anti-patterns
 
+This section helps you pick a tool, and warns you when not to use it.
+
 ### When to use what
 
 - **`IHttpClientFactory` with typed clients** for every outgoing HTTP dependency in an ASP.NET Core or worker service. One typed client per dependency, with its settings in one place.
@@ -795,6 +815,8 @@ The cache design itself (tiers, clustering policy, eviction, saving to disk) is 
 > **How to choose:** give every outgoing dependency one typed client from `IHttpClientFactory`, with the standard resilience handler set for that dependency. Set the attempt timeout near its p99 and the total timeout under the caller's patience. Allow retries only for operations that are safe to repeat or have a key, and only at the layer closest to the dependency. Use jitter, `Retry-After` and a budget. Put a limiter under the partner's contract and a breaker in front of a fallback. Cache reads in HybridCache over Azure Managed Redis, with short L1 lifetimes and jittered L2 lifetimes. Hedge only the slow tail of reads on healthy dependencies.
 
 ## Templates, formulas and runbooks
+
+These help you write down each client's rules, check how retries multiply, and fix socket problems.
 
 ### Template 1: the client contract
 
@@ -934,6 +956,11 @@ On 15 December this query would have shown `carrier-gateway` with an average of 
 > **Watch out!** Sampling (keeping only some records) changes the counts. The Azure Monitor OpenTelemetry Distro for .NET keeps 5 traces a second by default, so `count()` shows too few dependency calls. Add up the `ItemCount` column for totals. Averages per operation only make sense when whole traces are kept or dropped together.
 
 ## Azure and code implementation
+
+Here you see typed clients, rate limits, safe booking, hedging, caching and fault tests in code.
+
+> [!CAUTION]
+> By default, retry applies to every HTTP method, including `POST`. A retried booking can happen twice.
 
 All code targets **.NET 10 and C# 14**. ParcelPath standardises on the LTS release, not .NET 11 (an STS release, out since 10 November 2026). [Ch 1](#net-modern-dotnet) explains why. The packages are `Microsoft.Extensions.Http.Resilience` and `Microsoft.Extensions.Caching.Hybrid` from the .NET 10 set. Option names below match Learn as of December 2026. Where a name is newer or experimental, it is marked "shape only — check the current docs".
 
@@ -1390,6 +1417,8 @@ builder.Services.AddOpenTelemetry()
 
 ## War stories
 
+These short stories show what goes wrong when the ideas in this chapter are missed. Each one ends with a lesson you can reuse.
+
 > **War story:** *The 64-fold evening.* This is ParcelPath's own 15 December, the first evening of peak week. A national carrier slowed from about 400 ms to 8 seconds. Three layers each made a sensible retry choice, and one of them knew nothing about `Retry-After`. The result was up to 64 calls per booking tap to a partner that was already struggling. A four-year-old `new HttpClient()` in an App Service app turned the slowness into SNAT exhaustion, and blind `POST` retries booked 41 duplicate delivery slots. The tracking path, fixed a week earlier with a short deadline and a cached fallback, kept its p99 all evening. **Lesson:** retries belong to the whole call chain, not to one client. Name one owner, budget the rest, and give every `POST` a plan for being repeated.
 
 > **War story:** *The cache that cached nothing.* A team added output caching to a public API, passed code review and moved on. Weeks later, a load test showed a 0% hit rate. Every caller sent an API key, the authentication handler turned it into a signed-in identity, and the default output cache policy never caches authenticated requests. Then someone proposed a "fix": cache everything. That would have sent one tenant's responses to another. **Lesson:** measure the hit rate before you rely on a cache. Separate tenants in the cache key on purpose, and never by putting the secret itself in the key.
@@ -1397,6 +1426,8 @@ builder.Services.AddOpenTelemetry()
 > **War story:** *The breaker that never opened.* A service called a payment partner about 40 times a minute through the standard handler with default settings. The partner failed for 20 minutes, and the breaker never opened. The default minimum of 100 calls in a 30-second window was never reached. Every request paid the full retry cost, and users waited for the whole 30-second total timeout. **Lesson:** the defaults suit busy clients. For dependencies with little traffic, lower `MinimumThroughput`, shorten the total timeout and test the breaker on purpose.
 
 ## Interview corner
+
+Use this section to practise. Each question comes with a model answer, so try your own answer first.
 
 **Q1. Why is creating an `HttpClient` per request a problem, and what are the correct lifetimes?**
 
@@ -1527,6 +1558,11 @@ A hedge, because the calls are read-only and Carrier B has two independent endpo
 8. **HybridCache joins calls within one instance, and removes items only locally and in L2.** Keep L1 short, add jitter to L2, and build last-known-good for failures.
 9. **By default, output caching skips authenticated requests.** Separate tenants on purpose, never by secret, and test it across tenants.
 10. **Put Redis on Azure Managed Redis with Entra sign-in,** and treat it as a dependency with its own timeouts.
+
+## Next steps
+
+- [Ch 6 · The Azure SDK, passwordless identity and configuration](#net-azure-sdk-identity)
+- [Ch 7 · Containers, Native AOT and where .NET runs](#net-hosting-aot)
 
 ## Sources
 

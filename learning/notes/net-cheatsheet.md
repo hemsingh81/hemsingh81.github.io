@@ -5,6 +5,17 @@ date: 2026-12-12
 summary: One page to keep open in design reviews, incidents and interviews. It has the .NET support dates and upgrade checklist, async rules, DI lifetimes, how to choose an EF Core query shape, HttpClient and resilience defaults, how to choose caching and credentials, hosting and test-type tables, an AOT readiness checklist, Aspire in short, a pipeline YAML skeleton and a list of diagnostic commands.
 ---
 
+This page helps you decide quickly. It collects the choices, defaults and commands for .NET on Azure in one place.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose a .NET version, a host, a cache and a credential for a service
+- Find the default timeouts, retries and lifetimes quickly
+- Choose the kind of test that catches a given bug
+- Find the right diagnostic command when a service is slow or stuck
+
 ## In short
 
 ParcelPath's engineers keep this page open during peak. It does not teach. The chapters do that. This page **decides**: which .NET version, DI lifetime, query shape, timeout, cache, credential, host, test and diagnostic command. Every section ends with the chapter that explains why.
@@ -27,6 +38,11 @@ Platforms change. As of 12 December 2026:
 Default settings change between minor versions. So use everything here as a starting point, and check the current docs before you build.
 
 ## How to use this page
+
+Start with your question. The table sends you to the section that answers it.
+
+> [!NOTE]
+> Defaults change between minor versions. Treat this page as a starting point and check the current docs.
 
 | Your question | Go to |
 |---|---|
@@ -60,6 +76,8 @@ Default settings change between minor versions. So use everything here as a star
 | Peak week starts | Tuesday 15 December 2026 | |
 
 ## Support lifecycle and the upgrade checklist
+
+Use this to see which versions are supported and what to check when you upgrade.
 
 ### LTS and STS at a glance
 
@@ -142,6 +160,8 @@ More detail: [Ch 1 · What's new in .NET 10 and C# 14](#net-modern-dotnet).
 
 ## Async, threads and memory: do and don't
 
+Use this to check async code and container memory settings.
+
 ### Async do and don't
 
 | Do | Don't | Why |
@@ -184,6 +204,8 @@ app.MapGet("/track/{parcelId}", async (string parcelId, ITrackingService svc, Ca
 More detail: [Ch 2 · Async, threads and memory](#net-async-memory).
 
 ## ASP.NET Core: DI lifetimes and the middleware order
+
+Use this to pick a service lifetime and to put middleware in the right order.
 
 ### DI lifetime chooser
 
@@ -245,6 +267,8 @@ More detail: [Ch 3 · ASP.NET Core minimal APIs, middleware and DI](#net-aspnetc
 
 ## The EF Core 10 query-shape chooser
 
+Use this to pick how a query loads its data.
+
 | You need | Use | Watch out for |
 |---|---|---|
 | A read-only DTO for an API response | **Projection** (read only the needed fields) with `Select` into the DTO, which includes `AsNoTracking` | Do not return entities. Serialisers can trigger lazy loads (hidden extra queries) |
@@ -301,6 +325,8 @@ flowchart TD
 More detail: [Ch 4 · EF Core 10 data access and performance](#net-efcore).
 
 ## HttpClient and resilience defaults
+
+Use this to see what the standard handler does before you change it.
 
 ### Which HttpClient pattern
 
@@ -373,6 +399,8 @@ More detail: [Ch 5 · HttpClient, resilience and caching](#net-http-resilience).
 
 ## The caching chooser
 
+Use this to pick where to keep cached data.
+
 | Option | Where the data lives | Stampede protection | Cross-instance invalidation | Use it for |
 |---|---|---|---|---|
 | `IMemoryCache` | This process | No | No | Small reference data, one copy per instance |
@@ -405,6 +433,8 @@ builder.Services.AddHybridCache(o => o.DefaultEntryOptions = new HybridCacheEntr
 More detail: [Ch 5 · HttpClient, resilience and caching](#net-http-resilience).
 
 ## The credential chooser and Azure SDK rules
+
+Use this to pick how a service signs in to Azure.
 
 | Where the code runs | Credential | Why |
 |---|---|---|
@@ -470,6 +500,8 @@ More detail: [Ch 6 · The Azure SDK, passwordless identity and configuration](#n
 
 ## The hosting chooser
 
+Use this to pick where a .NET service should run.
+
 | Question | App Service | Container Apps | Functions (isolated worker) | AKS |
 |---|---|---|---|---|
 | **What you ship** | Code or a container | A container | Functions code | Containers plus Kubernetes manifests |
@@ -517,6 +549,8 @@ More detail: [Ch 7 · Containers, Native AOT and where .NET runs](#net-hosting-a
 
 ## Native AOT readiness checklist
 
+Check these points before you decide to use Native AOT.
+
 Check every line before you set `PublishAot` on a service.
 
 1. **It is a minimal API, gRPC service or worker.** These are not supported: MVC controllers, Razor Pages, Blazor Server, Session, SPA middleware, OData and authentication other than JWT.
@@ -548,6 +582,8 @@ Check every line before you set `PublishAot` on a service.
 More detail: [Ch 7 · Containers, Native AOT and where .NET runs](#net-hosting-aot).
 
 ## Aspire at a glance
+
+This is a short view of what Aspire does and doesn't do.
 
 | Aspire is | Aspire isn't |
 |---|---|
@@ -595,6 +631,8 @@ mindmap
 More detail: [Ch 8 · Aspire for local development and deployment](#net-aspire).
 
 ## Azure DevOps pipeline YAML skeleton
+
+This is a starting shape for a safe pipeline.
 
 Every ParcelPath service follows this shape. Approvals, checks and locks are set on the **environments**, not in the YAML. So the person who writes the pipeline cannot remove them.
 
@@ -683,6 +721,8 @@ More detail: [Ch 9 · Azure DevOps multi-stage YAML pipelines](#net-azure-devops
 
 ## The test-type chooser
 
+Use this to match a kind of bug with the test that finds it.
+
 | Test type | Catches | Tooling | Runs | ParcelPath budget |
 |---|---|---|---|---|
 | **Unit** | Logic errors in one class | xUnit v3 or MSTest on Microsoft.Testing.Platform | Every build | Seconds; thousands of tests |
@@ -716,6 +756,8 @@ More detail: [Ch 9 · Azure DevOps multi-stage YAML pipelines](#net-azure-devops
 More detail: [Ch 10 · Testing and quality gates for .NET services](#net-testing).
 
 ## The diagnostics command card
+
+Use these commands when a service is slow, stuck or using too much memory.
 
 Install once with `dotnet tool install --global <tool>`. Or run without installing from the .NET 10 SDK with `dnx dotnet-counters ...`. All four tools need the same user as the target process (or root). On Linux they also need the same `TMPDIR`.
 
@@ -833,6 +875,8 @@ More detail: [Ch 2 · Async, threads and memory](#net-async-memory) for the runt
 
 ## The .NET on Azure decision matrix
 
+This puts the main choices side by side in one table.
+
 The whole page in one table. A team gets the ParcelPath default without a design review. You may do something different, but you must write down the reason.
 
 | Decision | ParcelPath default | Do something different when | Chapter |
@@ -859,6 +903,8 @@ The whole page in one table. A team gets the ParcelPath default without a design
 | Diagnostics | Counters first, then trace, dump or gcdump | `collect-linux` when you need the real CPU picture | [Ch 2](#net-async-memory) |
 
 ## Rules of thumb
+
+These short rules help when you have no time to read a chapter.
 
 **Runtime and language**
 
@@ -908,6 +954,12 @@ The whole page in one table. A team gets the ParcelPath default without a design
 26. Counters first, because they are free. Traces next. Dumps last, and keep them private.
 27. `dotnet-gcdump` pauses the process with a full GC. Never run it on the busiest pod at the top of peak.
 28. Check `dotnet-trace list-profiles` before you copy a command from an old blog post.
+
+## Next steps
+
+- [The ParcelPath story and cross-link map](#net-story)
+- [Ch 1 · What's new in .NET 10 and C# 14](#net-modern-dotnet)
+- [Ch 2 · Async, threads and memory](#net-async-memory)
 
 ## Sources
 
