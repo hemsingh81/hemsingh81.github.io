@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Twenty-two intermediate-to-senior Angular questions on signals, RxJS, async resources, enterprise forms, interceptors, rendering and performance, each with a QuickCart answer, red flags and the hard follow-ups interviewers use to find the edges of your knowledge.
 ---
 
+This page holds 22 questions on signals, RxJS, forms, HTTP and speed. They ask where things break, not just how they work. For each one, practise naming the failure and the fix.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain when to use signals and when to use observables
+- Describe how common production failures happen and how to fix them
+- Answer questions on forms, interceptors and routing
+- Explain how to make a large Angular app faster
+
 ## In short
 
 This is part 2 of the Angular interview bank: **Q19–Q40**. Tier 1 asked "do you know the building blocks?". Tier 2 asks "do you know where they **break**?". Every question here includes a well-known production failure:
@@ -20,6 +31,8 @@ Interviewers love these, because a memorised definition does not survive the sec
 > **Aha!** A mid-level answer names the API. A senior answer names the API, **how it fails**, the fix, and what the fix costs. Practise saying all four.
 
 ## How to use this tier
+
+Read this first. It shows what interviewers listen for at this level.
 
 [Tier 1](#ng-interview-tier1) explains the scoring and the five-step answer method (clarify, mechanism, modern vs legacy, trade-offs and failures, proof). In this tier, interviewers focus more on two of them:
 
@@ -42,6 +55,8 @@ Interviewers love these, because a memorised definition does not survive the sec
 ## Signals in depth
 
 ### Q19. Signals or observables: what's the difference, and when do you use each?
+
+> **The idea:** A signal holds a value you can read now. An observable delivers values as time passes.
 
 **Short answer:**
 
@@ -111,6 +126,8 @@ RxJS handles time (group the feed every 250 ms). The signal keeps the result. `c
 ---
 
 ### Q20. `computed`, `effect` or `linkedSignal`: how do you choose?
+
+> **The idea:** Ask what you need: a calculated value, a calculated value the user can change, or an action in the outside world.
 
 **Short answer:**
 
@@ -214,6 +231,8 @@ All three move data **out** of Angular's signals into something that does not un
 
 ### Q21. What are the common `effect` pitfalls, and what does `untracked` do?
 
+> **The idea:** An effect watches everything it reads, even in places you don't notice. `untracked` lets you read without being watched.
+
 **Short answer:** An effect tracks **every** signal that it reads during a run, also signals read deep inside functions that it calls. `untracked(() => …)` runs code without tracking what it reads. The classic problems are:
 
 - hidden dependencies;
@@ -290,6 +309,8 @@ An effect that reads and writes the same signal starts itself again and can loop
 ## RxJS that survives production
 
 ### Q22. Explain `switchMap`, `mergeMap`, `concatMap` and `exhaustMap`.
+
+> **The idea:** All four run a new job for each new value. They differ in what happens if the earlier job is still running.
 
 **Short answer:** All four take each value from the outer stream, turn it into an inner observable (usually an HTTP call) and join the results. They differ when a new value arrives **while the old inner observable still runs**:
 
@@ -392,6 +413,8 @@ The same cancelling is dangerous for writes. Unsubscribing only stops the **brow
 
 ### Q23. When do you use the different subjects, and how does `shareReplay` work?
 
+> **The idea:** Subjects differ in what a late subscriber receives. `shareReplay` lets many subscribers share one source.
+
 **Short answer:**
 
 - A `Subject` sends events to current subscribers and remembers nothing.
@@ -466,6 +489,8 @@ export class OrderFeed {
 ---
 
 ### Q24. How do memory leaks happen in Angular apps, and how does `takeUntilDestroyed` help?
+
+> **The idea:** A leak means something that should be gone is still being held. A subscription that is never ended is a common cause.
 
 **Short answer:** A leak happens when something long-lived keeps a reference to something that should be gone. Examples: a subscription to an endless stream, a global event listener, a timer, a third-party widget never destroyed, or a root service that stores components or DOM nodes. `takeUntilDestroyed()` completes a stream when its component, directive or service is destroyed. Put it **last** in the pipe. Prove the fix with heap snapshots (memory pictures).
 
@@ -549,6 +574,8 @@ Look for growing counts of the component class and for **detached** DOM elements
 
 ### Q25. What are the pitfalls of `toSignal` and `toObservable`?
 
+> **The idea:** These two functions join signals and observables. Their timing and first values can surprise you.
+
 **Short answer:**
 
 - `toSignal` subscribes **immediately** when created and stays subscribed until its injection context is destroyed.
@@ -623,6 +650,8 @@ step.set(3);
 ---
 
 ### Q26. Explain `resource`, `httpResource` and `rxResource`.
+
+> **The idea:** These tools load async data and hand it to you as signals. They are for reading data, not for changing it.
 
 **Short answer:** They turn async data into **signals**, and they are stable in v22.
 
@@ -729,6 +758,8 @@ stateDiagram-v2
 
 ### Q27. How do typed reactive forms and async validators work?
 
+> **The idea:** Typed forms let the compiler check each field's value. Async validators are slower checks that must finish.
+
 **Short answer:** Typed reactive forms (since v14) work out each field's value type. So `form.getRawValue()` matches your model, and mistakes such as sending a price as text become compile errors. Use `NonNullableFormBuilder`, so `reset()` goes back to the first value instead of `null`. Async validators (checks that take time) return an observable or promise of errors. They run only after the sync validators pass, set the field to `PENDING`, are cancelled when the value changes again, and **must complete**.
 
 **Full answer:**
@@ -801,6 +832,8 @@ The `timer(300)` wait works because Angular unsubscribes from the old async chec
 ---
 
 ### Q28. What is `ControlValueAccessor`, and how do you build one properly?
+
+> **The idea:** Angular forms don't know your custom input. This adapter passes values and events between them.
 
 **Short answer:** `ControlValueAccessor` (CVA) is the adapter (connector) between Angular forms and your own input component.
 
@@ -915,6 +948,8 @@ export class MoneyInput implements FormValueControl<number | null> {
 
 ### Q29. Signal Forms vs reactive forms: what's different, and which would you choose?
 
+> **The idea:** The main difference is the source of the data. Signal Forms start from your signal model, while reactive forms build control objects.
+
 **Short answer:** Signal Forms (stable in v22, in `@angular/forms/signals`, needs v21+) build a form **from a signal model**. `form(model, schemaFn)` returns a tree of fields. Each field's state (`value`, `valid`, `errors`, `touched`, `pending`, `disabled`) is a signal. You declare the validation rules in a schema function. Reactive forms build a separate tree of `FormControl` objects with observable `valueChanges`. For new forms in a signal-first codebase, Signal Forms are a good default. Existing reactive forms stay, and helper tools let you move step by step.
 
 **Full answer:**
@@ -1010,6 +1045,8 @@ export class SellerBasicsForm {
 ## HTTP and routing
 
 ### Q30. How do functional interceptors work, and how do you build a single-flight token refresh?
+
+> **The idea:** An interceptor is one checkpoint for every request. Single-flight means many failed requests share one token refresh.
 
 **Short answer:** A functional interceptor is a function `(req, next) => Observable<HttpEvent>` that you register with `provideHttpClient(withInterceptors([...]))`. It can use `inject()`. It runs in list order for requests and in reverse for responses. Requests cannot change, so you `clone()` them to change them.
 
@@ -1122,6 +1159,8 @@ export class AuthTokens {
 
 ### Q31. How do guards and resolvers work, and what are their limits?
 
+> **The idea:** A guard answers "may this navigation happen?". A resolver fetches data first, and neither one protects your data.
+
 **Short answer:** Functional guards decide if navigation may continue.
 
 - `canMatch` decides if a route can match at all. It can stop a lazy chunk from loading and let another route with the same path match.
@@ -1213,6 +1252,8 @@ flowchart TB
 
 ### Q32. How do `@defer` triggers work, and how does `@defer` behave with SSR?
 
+> **The idea:** `@defer` delays code until it is needed. On the server, you need to know what the user sees before that.
+
 **Short answer:** `@defer` puts the standalone parts used in a block into a lazy chunk. It draws them when a trigger fires: `on idle` (the default), `on viewport`, `on interaction`, `on hover`, `on immediate`, `on timer(…)`, or `when` a condition is true. There are separate `prefetch on …` triggers to download early. On the server, a plain `@defer` block renders its **`@placeholder`**, not its content. With incremental hydration (on by default in v22), `hydrate on …` triggers let the server render the **real content**. The browser hydrates it (makes it interactive) later, and event replay keeps early clicks.
 
 **Full answer:**
@@ -1291,6 +1332,8 @@ stateDiagram-v2
 
 ### Q33. What are the OnPush rules, and what changed in v22?
 
+> **The idea:** An OnPush component is checked only when Angular has a reason. Changing data in place gives it no reason.
+
 **Short answer:** Angular checks an OnPush component only when it is **marked dirty** (needs a refresh):
 
 - an input gets a new reference (from a template binding or `ComponentRef.setInput`);
@@ -1352,6 +1395,8 @@ The lesson: run the upgrade on a branch, with a list of third-party components a
 ---
 
 ### Q34. How do you render very large lists efficiently?
+
+> **The idea:** A long list is slow because of too many elements and too much work per row. Reduce both.
 
 **Short answer:** Work in three layers:
 
@@ -1428,6 +1473,8 @@ A bad height guess makes the scroll jump. That is worse than no virtual scroll.
 
 ### Q35. What causes NG0100 (`ExpressionChangedAfterItHasBeenChecked`), and how do you fix it properly?
 
+> **The idea:** Angular checks that values don't change while it is drawing. The error means data flowed the wrong way.
+
 **Short answer:** In development mode, after a change detection pass, Angular runs a second pass to check that no binding changed. If one changed, it throws NG0100. That means data went **backwards** during drawing. Usually a child changed parent state in a lifecycle hook, or a getter returned a new value on every call. Fix the data flow, not the error message: calculate the value earlier or use `computed`. `setTimeout` only hides it.
 
 **Full answer:**
@@ -1491,6 +1538,8 @@ With signals, recent Angular versions can refresh views that a signal marked dur
 ---
 
 ### Q36. How do you reduce bundle size in an Angular app?
+
+> **The idea:** Smaller downloads start faster. Measure what is big before you change anything.
 
 **Short answer:** Measure first, with build statistics and CLI budgets (size limits). Then attack the biggest items:
 
@@ -1563,6 +1612,8 @@ To see what is in a bundle, build with `ng build --stats-json`. Load the statist
 ---
 
 ### Q37. How does `NgOptimizedImage` help Core Web Vitals?
+
+> **The idea:** Images often decide how fast a page feels and whether it jumps. This directive makes good habits the default.
 
 **Short answer:** Core Web Vitals are three page quality numbers, measured at the 75th percentile (75 of 100 real visits are this good or better):
 
@@ -1642,6 +1693,8 @@ Incremental hydration also helps, because less JavaScript is hydrating on the ma
 ## Architecture, testing and zoneless
 
 ### Q38. How do you choose a state-management approach?
+
+> **The idea:** The main goal is one copy of each fact. Choose the smallest tool that achieves it.
 
 **Short answer:** Use the simplest tool that keeps **one source of truth**.
 
@@ -1725,6 +1778,8 @@ export const CartStore = signalStore(
 ---
 
 ### Q39. How do you test components that use signals and HTTP?
+
+> **The idea:** Test what a user can see and do. Fake only the network.
 
 **Short answer:**
 
@@ -1812,6 +1867,8 @@ The exact calls to run effects and resources changed between versions, so check 
 ---
 
 ### Q40. What does zoneless change detection mean, and what breaks when you adopt it?
+
+> **The idea:** Without Zone.js, Angular no longer guesses when something changed. Your code must tell it, mostly through signals.
 
 **Short answer:** Zone.js changed the browser's async functions, so Angular could guess when "something may have changed" and check the app. Zoneless removes zone.js. Angular then runs change detection only when something tells it:
 
@@ -1905,6 +1962,19 @@ For SSR, zone.js told Angular when the app was "done". Zoneless apps use `Pendin
 | Good LCP, INP, CLS? | 2.5 s or less, 200 ms or less, 0.1 or less |
 | Is a route guard security? | No; the API is |
 | Zoneless default since? | v21 for new apps |
+
+## Summary
+
+- Signals hold state, and observables handle events over time.
+- Name the failure first: races, leaks, double writes and repeated token refreshes.
+- Guards help users, but the server must protect the data.
+- Measure before you make something faster.
+
+## Next steps
+
+- [Interview bank · Tier 3, principal and architect](#ng-interview-tier3)
+- [Chapter 6 · RxJS mastery and signal interop](#ng-rxjs)
+- [Chapter 5 · Signals, the new reactive core](#ng-signals)
 
 ## Sources
 

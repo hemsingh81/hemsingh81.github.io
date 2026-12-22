@@ -5,7 +5,20 @@ date: 2026-12-01
 summary: How Gopal's 300-widget live dashboard hit a 600 ms INP under Zone.js and template getters, how signals build a lazy, memoised, glitch-free reactive graph, when to reach for signal, computed, linkedSignal, effect and untracked (and when not to), and the strictly typed Angular 22 store that fixed it.
 ---
 
+A signal is a value that knows who is reading it. So when it changes, Angular redoes only the work that depends on it. This chapter shows how that fixed a frozen live dashboard at QuickCart.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what a signal is and how readers are tracked
+- Choose between `signal`, `computed`, `linkedSignal` and `effect`
+- Explain why changing an object in place does not update the screen
+- Fix a slow dashboard by replacing getters with computed values
+
 ## In short
+
+Here is the chapter on one screen: the problem, the idea and the tools you'll use.
 
 A **signal** is a value in a box that knows who is reading it. When the value changes, Angular knows *exactly* which calculations and views depend on it. It redoes only those. It no longer checks the whole tree on every mouse move "just in case".
 
@@ -36,6 +49,8 @@ This chapter:
 | Side effect | A change outside the calculation, such as saving or logging |
 
 ## The crisis
+
+This story shows a screen that freezes when the user moves the mouse. A recording of where time goes reveals the cause.
 
 ### Year 2, fulfilment centre, 06:40
 
@@ -153,6 +168,11 @@ No. It replaces a slow screen with a wrong one. `ngOnInit` runs once, but the fe
 </details>
 
 ## How it works in plain English
+
+This section starts with one signal and builds up to the whole graph. Each tool gets a small example.
+
+> [!IMPORTANT]
+> A signal only notices a different object. Replace arrays and objects instead of changing them inside.
 
 ### What a signal is: a spreadsheet cell
 
@@ -793,6 +813,8 @@ export class ZoneTile {
 
 ## Modern vs legacy, and the trade-offs
 
+This section helps you pick the right tool. Try `computed` before anything more complex.
+
 ### The primitives, one by one
 
 | API | Why | When to use | When NOT to use | Pros | Cons |
@@ -866,6 +888,8 @@ flowchart TB
 </details>
 
 ## The production code
+
+Here is the rebuilt dashboard: a store that owns the state, simple tiles and one canvas drawing.
 
 The rebuilt dashboard has three parts:
 
@@ -1450,11 +1474,18 @@ Two days later, Gopal said: "I forgot the dashboard existed. That's a compliment
 
 ## War stories
 
+This incident shows why effects that copy values are risky.
+
+> [!CAUTION]
+> Two effects that write to each other can loop for ever and freeze the page.
+
 > **Production war story:** *The effect that kept starting itself.* A month after the rebuild, Yash added an "edit order note" panel. One effect copied the selected order into a `draft` signal. A second effect copied `draft` back into the store "to keep the list the same". Each write started the other effect. At 14:20 on a Tuesday, Gopal's dashboard used a whole CPU core at 100% and froze. The fix removed both effects. The draft became a `linkedSignal` over `selectedOrder`, and saving became a clear `save()` command. New review rule: **an effect that writes a signal must explain why it cannot be a `computed` or `linkedSignal`.**
 
 > **Production war story:** *The counter that stopped at 37.* For an hour one morning, the "late" counter on carrier lane 4 stayed at 37, although the lane was clearly getting empty. A helper did `lane.orders.push(order)` on an array held inside a signal. The reference was the same, so there was no notification, and the saved value stayed 37. The quick fix was a spread (`...`) to copy the array. The lasting fix was to type all signal state as `readonly`, so the compiler rejects `push`.
 
 ## Interview corner
+
+These questions compare the signal tools. Say when you'd use each one.
 
 **Q: What's the difference between `computed` and `effect`?**
 A `computed` *produces a value*. It is pure, lazy, memoised and read-only. An `effect` *does something* when signals change. It is scheduled, runs at least once, and talks to APIs that do not use signals, such as storage or logging. An effect that only calls `.set()` on another signal should be a `computed` or `linkedSignal`. More in [Interview bank · Tier 2](#ng-interview-tier2).
@@ -1533,6 +1564,12 @@ The effect also depends on `filteredOrders`, so it logs on every feed message, a
 8. **Signals in templates make updates targeted:** the work depends on what changed, not on the page size.
 
 Next: the dashboard is fast. But Gopal's browser tab crashes after six hours, the search box shows results for "head" after you have typed "headphones", and a double-click refunds Ishita twice. Go to [Chapter 6: RxJS mastery and signal interop](#ng-rxjs).
+
+## Next steps
+
+- [Chapter 6 · RxJS mastery and signal interop](#ng-rxjs)
+- [Chapter 10 · State management architecture](#ng-state)
+- [Chapter 11 · Change detection internals and zoneless Angular](#ng-change-detection)
 
 ## Sources
 

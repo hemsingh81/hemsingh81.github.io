@@ -5,7 +5,21 @@ date: 2026-12-01
 summary: How a search race, a six-hour memory leak and a double refund taught QuickCart to think in time and lifetime, with the four flattening operators, error and retry placement, leak hunting, takeUntilDestroyed, toSignal and toObservable, the stable resource APIs in Angular 22, and a clear rule for when to use signals and when to use observables.
 ---
 
+RxJS is a library for values that arrive over time, like key presses and server messages. This chapter uses three real QuickCart bugs to show how to handle them. You'll also learn when to use a signal instead.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what an observable is and what subscribing means
+- Choose between `switchMap`, `mergeMap`, `concatMap` and `exhaustMap`
+- Place error handling and retries correctly
+- Find and fix a memory leak caused by a subscription
+- Choose between signals and observables for a job
+
 ## In short
+
+Keep two questions in mind: what is the value now, and what happens over time?
 
 Signals answer "what is the value **now**?". RxJS answers "what happens **over time**?". For example: what should happen when a new key press arrives while the last search is still running? When a WebSocket (a live connection) drops? When a nervous support agent double-clicks **Refund**?
 
@@ -37,6 +51,8 @@ This chapter:
 | Teardown | The cleanup that runs when you unsubscribe |
 
 ## The crisis
+
+Three problems arrive at once: a wrong search result, a crashing tab and a double refund. The story shows what they share.
 
 It is Monday, 09:12, one week later. Hema's reconciliation spreadsheet (the sheet that checks money records match) arrives in the engineering channel with one red row. **QC-20417** was refunded twice: €498 paid out for a €249 pair of headphones. By 09:30, the incident channel has more: a search ticket about headboards, and a photo of Gopal's warehouse PC showing "Aw, Snap!" (Chrome's crash page) for the third time this month. Naina reads all three and asks for one post-mortem, not three.
 
@@ -115,6 +131,11 @@ Naina Oberoi reads the three reports. "Three teams, three bugs. Do they have the
 The code never answered these questions, so JavaScript answered them by accident. RxJS lets us answer them on purpose, with one word each. And Angular's signal interop (the link between signals and RxJS) shows where RxJS should stop."
 
 ## How it works in plain English
+
+This section starts with what an observable is. Then it covers operators, errors, memory leaks and the link with signals.
+
+> [!CAUTION]
+> Don't use `switchMap` for writes. Cancelling happens only in the browser, so the server may still do the work.
 
 ### Observables: a conveyor belt
 
@@ -703,6 +724,8 @@ Cross between the two **on purpose**: use `toObservable` when a signal needs a t
 
 ## Modern vs legacy, and the trade-offs
 
+This section compares the tools side by side. It ends with a short rule for choosing.
+
 ### The flattening operators
 
 | Operator | Why | When to use | When NOT to use | Pros | Cons |
@@ -744,6 +767,11 @@ React has no built-in streams. It handles races with an `AbortController` in `us
 4. **Does it never finish?** It needs `takeUntilDestroyed`, or a `toSignal` that cleans up for you.
 
 ## The production code
+
+Here are the three fixes in complete files: search, refunds and the helpers around them.
+
+> [!IMPORTANT]
+> A write that causes harm when repeated, such as a refund, needs protection against a second click.
 
 The code is Angular 22 with strict types. File names follow the CLI's style from v20 (`product-search.ts`); older projects use `product-search.component.ts`. HTTP uses the default fetch backend, so `app.config.ts` has no `withFetch()`.
 
@@ -1294,11 +1322,15 @@ export class ProductAutosave {
 
 ## War stories
 
+This incident shows how one sharing setting can keep a connection open after nobody needs it.
+
 > **Production war story:** *The socket that lived longer than Admin.* After the leak fix, Chetan saw that the live feed servers held about twice as many connections as there were Admin users. Someone had added `shareReplay(1)` to the feed "so new widgets get the last message". The short form keeps `refCount` off. So the socket stayed open after every widget unsubscribed, even after the user had left Admin for the Storefront preview. Changing to `share()` (the feed sends a fresh snapshot anyway) halved the number of connections in one night.
 
 > **Production war story:** *`takeUntil` in the wrong place.* An older Admin screen had `takeUntil(this.destroy$)` *before* a `switchMap` to a polling `interval` (asking again every few seconds). Destroying the component ended the outer stream. But the inner interval, created after the `takeUntil`, kept asking the stock API every 5 seconds for the rest of the session. A lint rule (automatic code check) now enforces "`takeUntil` and `takeUntilDestroyed` go last".
 
 ## Interview corner
+
+Practise explaining each operator with one example. That is what interviewers listen for.
 
 **Q: Explain the difference between `switchMap`, `mergeMap`, `concatMap` and `exhaustMap`.**
 The difference is what happens when a new value arrives while the previous inner observable is running. `switchMap` cancels it (search). `mergeMap` runs both, with an optional limit (uploads). `concatMap` puts the new one in a queue (autosave). `exhaustMap` ignores the new one (refund, login). Practise more in [Interview bank · Tier 2](#ng-interview-tier2).
@@ -1377,6 +1409,12 @@ Long-living sources that never finish: the WebSocket feed, timers, router events
 8. **The frontend makes double submits unlikely. Only an idempotency key makes them impossible.**
 
 Next: the Admin and Storefront are still shipped as one bundle of 4.8 MB. A curious shopper can open `/admin/refunds` by typing the URL. And Radhika is about to lose 40 minutes of edits to the Back button. Go to [Chapter 7: Routing, guards and lazy loading](#ng-routing).
+
+## Next steps
+
+- [Chapter 7 · Routing, guards and lazy loading](#ng-routing)
+- [Chapter 9 · HTTP, interceptors and security](#ng-http)
+- [Chapter 10 · State management architecture](#ng-state)
 
 ## Sources
 

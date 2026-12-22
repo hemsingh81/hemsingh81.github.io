@@ -5,7 +5,20 @@ date: 2026-12-01
 summary: Tarun's first storefront had one giant AppModule, a SharedModule with 140 declarations, strict mode off and a 4-minute build. This chapter turns it into a standalone, strictly typed Angular 22 app, and teaches the four-tree picture that explains the rest of Angular.
 ---
 
+This chapter gives you a simple picture of how a modern Angular app works. You'll see why QuickCart's first app was hard to work with, and how to set up a clean one. Every later chapter builds on this picture.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what modern Angular 22 gives you by default
+- Describe the four trees that exist while an app runs
+- Compare standalone components with NgModules
+- Set up a strict, standalone app with a clear folder structure
+
 ## In short
+
+Start here to see the whole chapter on one screen. It says what Angular is and what "modern" means in version 22.
 
 Angular is not a small library that you add to a page. It is a **platform** (a full set of tools that work together). The router, forms, HTTP, dependency injection, testing, server-side rendering and i18n (many languages) are all included. They share one version number.
 
@@ -39,6 +52,8 @@ This chapter gives you a simple picture that explains all of this: **four trees*
 | LTS | Long-term support: only security and serious fixes |
 
 ## The crisis
+
+This story shows the problem before the answer. You'll see what goes wrong when an app is built from an old tutorial.
 
 ### Monday, launch month, 09:05
 
@@ -161,6 +176,8 @@ No. `noImplicitAny` only complains about an `any` that the compiler had to *gues
 </details>
 
 ## How it works in plain English
+
+This section explains the ideas one at a time: the platform, the four trees, app start-up, strict mode and the build tools.
 
 ### Angular is a platform, not a library
 
@@ -854,6 +871,8 @@ Riya writes this rule in the README: **stay on a supported major version, upgrad
 
 ## Modern vs legacy, and the trade-offs
 
+This section compares the new way with the old way. For each choice, you'll see why and when to use it.
+
 ### Standalone components versus NgModules
 
 | | Detail |
@@ -931,6 +950,8 @@ Measure first. The change that saves the most hours each week wins, the same as 
 Riya makes one more clear decision in launch month: **no SSR yet**. The shop opens in one city with a small product list, and she prefers to ship. This is a fair trade-off. [Chapter 12](#ng-ssr) shows what it costs QuickCart two years later.
 
 ## The production code
+
+Here you see the ideas working together in real files. Follow how they connect, from the URL to the cart badge.
 
 This is the QuickCart storefront starting app after Riya's week: a strict, standalone, zoneless Angular 22 app. File names use the v20+ style (`product-card.ts`, not `product-card.component.ts`). No component sets `changeDetection`, because OnPush is the v22 default.
 
@@ -1499,6 +1520,11 @@ The schematic (automatic code tool) did about 80% of the work. The rest needed h
 
 ## War stories
 
+These short incidents show how things go wrong in real teams. Read each lesson.
+
+> [!IMPORTANT]
+> A change to the build tool can also change the deploy. Test the deploy, not only the build.
+
 > **Production war story:** *The builder change that deleted the website.* (QuickCart, launch month.) Riya's builder pull request passed every check. But the deploy script still copied `dist/quickcart-storefront`. That folder now held a `browser` folder and no `index.html` at the top. Staging (the test site) returned 404 for eleven minutes. The lesson: a change to the build tool also changes the **deploy**. So test the deploy, not only the build ([Chapter 16](#ng-azure-deploy)).
 
 > **Production war story:** *Strict mode in one huge pull request.* (A common public pattern.) A team turns on every strict option at once. They get a couple of thousand errors. They "fix" them with `!` assertions, `as any` and `// @ts-ignore`. The build passes, but the code is *less* safe, because the false types are now permanent. Riya's way: **one option at a time**. Fix properly, merge, repeat, and use lint to ban new `@ts-ignore`.
@@ -1506,6 +1532,8 @@ The schematic (automatic code tool) did about 80% of the work. The rest needed h
 > **Production war story:** *Two carts.* (A common pattern from the NgModule time.) A `CartService` is in the `providers` of a shared module. Each lazy-loaded module that imports it gets a **separate instance**, because each lazy module creates a child injector. The header and the cart page show different carts. QuickCart meets a similar bug in [Chapter 4](#ng-di).
 
 ## Interview corner
+
+Practise saying these answers out loud. Start with the main point, then give the reason.
 
 **Q: Why did Angular make standalone components the default?**
 Locality. An NgModule decided what a component could use, from a different file. This caused "not a known element" and "pipe not found" errors far from the cause, confusing tests and providers loaded early by mistake. Standalone components list their own `imports`. This matches Ivy's locality principle, makes lazy loading simpler with `loadComponent`, and shows the bundler each dependency clearly. More in [Tier 1](#ng-interview-tier1).
@@ -1582,6 +1610,12 @@ No. Go one major at a time: v20 to v21 to v22, so each version's migrations run.
 - The **application builder** (esbuild and Vite) turns minutes into seconds. Remember that output moves to `dist/<project>/browser`.
 - Organise **by feature**. A folder named `shared` with no owner will become a module with 140 declarations.
 - Angular now releases **one major version a year**, with 12 months of active support plus 12 months of LTS. v20 is already out of support.
+
+## Next steps
+
+- [Chapter 2 · Templates, control flow and component communication](#ng-templates)
+- [Chapter 4 · Dependency injection in depth](#ng-di)
+- [Chapter 17 · Migrating a legacy Angular app](#ng-migration)
 
 ## Sources
 

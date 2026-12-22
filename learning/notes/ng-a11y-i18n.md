@@ -5,18 +5,23 @@ date: 2026-12-01
 summary: A check before launch, three new languages and three different buttons pushed QuickCart to plain HTML elements, focus control, live regions, Angular Aria and the CDK, design tokens with one shared component library, and translation at build time with @angular/localize.
 ---
 
+A good app works for everyone, in more than one language, and looks the same across teams. This chapter covers accessibility, translation and design systems. You'll see the problems QuickCart faced before its EU launch.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how a screen reader understands your page
+- Use plain HTML elements before ARIA
+- Control keyboard focus and announce silent updates
+- Share design tokens and components across apps
+- Translate an app with `@angular/localize`
+
 ## In short
 
+Here are the three problems and what you'll learn to fix them.
+
 Some apps only work with a mouse, only speak English and have three different "Buy" buttons. Such an app is not ready for Europe. This chapter fixes all three.
-
-You will learn:
-
-- how assistive technology (tools such as screen readers) reads your page;
-- why plain HTML beats ARIA (extra accessibility attributes);
-- how to control focus and speak silent updates;
-- where Angular Aria, the CDK and Angular Material fit;
-- how design tokens and one shared `Button` end the "seventeen blues" problem;
-- how `@angular/localize` releases German, French and Japanese without joining pieces of text.
 
 ## Words you need
 
@@ -38,6 +43,8 @@ You will learn:
 | RTL | Right-to-left writing, such as Arabic |
 
 ## The crisis
+
+Three problems arrive before launch: an accessibility check, new languages and too many button styles.
 
 ### Monday, six weeks before the EU launch
 
@@ -131,6 +138,11 @@ mindmap
 ```
 
 ## How it works in plain English
+
+This section covers accessibility first, then design systems, then languages and formats.
+
+> [!IMPORTANT]
+> Use a real button or link when you can. ARIA changes what is announced, but it adds no keyboard support.
 
 ### Why accessibility matters: people, business and law
 
@@ -771,6 +783,8 @@ Japanese can use only `other`. Polish can add `few` and `many`.
 
 ## Modern vs legacy, and the trade-offs
 
+These tables compare your options for controls, styles and translation.
+
 ### Native HTML vs ARIA on generic elements
 
 | | Native element (`<button>`, `<select>`, `<dialog>`) | `<div>` plus ARIA plus scripts |
@@ -858,6 +872,11 @@ A runtime library. The main reason is that the **text changes more often than th
 </details>
 
 ## The production code
+
+Here are working examples, from a combobox to the build settings for translation.
+
+> [!TIP]
+> Give translators a description with each marked text. It tells them where the words are used.
 
 All code targets Angular 22 with the CLI's v20+ file names (`combobox.ts`, `combobox.html`). Older projects use the `.component.ts` ending. The code works the same.
 
@@ -1564,6 +1583,8 @@ ng build --configuration production # dist/storefront/browser/en, de, fr, ja
 
 ## War stories
 
+This incident shows why keyboard handling also matters for other languages.
+
 > **Production war story:** *The Enter key that chose for you.* Two weeks after the Japan launch, support sees orders going to the wrong prefecture (region). The prefecture combobox in the address form acted on Enter. But Japanese shoppers press Enter to *confirm* characters in their IME. So the first Enter picked whatever option happened to be active. One `if (event.isComposing) return;` fixed it.
 >
 > **Lesson:** keyboard handling is part of internationalisation. Test with a real IME, not only with translated strings.
@@ -1596,6 +1617,8 @@ sequenceDiagram
 > **Lesson:** test layouts with your longest language, or with pseudo-localised text made a third longer on purpose. Use `min-inline-size` and not fixed widths.
 
 ## Interview corner
+
+Practise these answers. Say what the user experiences, then how you fix it.
 
 **Q: What is the first rule of ARIA?**
 If a plain element already has the meaning and behaviour you need, use it. ARIA only changes what the accessibility tree *says*. It adds no keyboard support, so `role="button"` on a `<div>` is a promise you must keep by hand. More in [Tier 1](#ng-interview-tier1).
@@ -1676,6 +1699,12 @@ Voice control users: "click Add to cart" does not match the name "Purchase". The
 10. **Plan for longer text, IMEs and right-to-left** from the first day.
 
 Next: the shop speaks three new languages and works with a keyboard. But a release breaks the coupon field while 2,400 unit tests all pass. Go to [Chapter 14: Testing strategy](#ng-testing).
+
+## Next steps
+
+- [Chapter 14 · Testing strategy](#ng-testing)
+- [Chapter 8 · Enterprise forms: reactive forms and Signal Forms](#ng-forms)
+- [Chapter 12 · SSR, hydration and Core Web Vitals](#ng-ssr)
 
 ## Sources
 

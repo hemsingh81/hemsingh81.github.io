@@ -5,7 +5,21 @@ date: 2026-12-01
 summary: How a 401 storm logged out hundreds of QuickCart shoppers, and how functional interceptors, the fetch backend, single-flight token refresh, correlation IDs, safe retries, caching, sanitisation, CSP, Trusted Types, XSRF and the BFF pattern fixed it in Angular 22.
 ---
 
+Almost every screen asks a server for data. This chapter shows how to handle those calls in one place, and how to keep them safe. A real incident logs out hundreds of shoppers, and you'll learn why.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what an interceptor does and why order matters
+- Refresh a login token once, even when many requests fail
+- Retry only requests that are safe to repeat
+- Explain how Angular protects against XSS and CSRF
+- Choose a safe place for login tokens
+
 ## In short
+
+Calls to the server can fail in many ways. This page handles them all through one short chain.
 
 Every QuickCart screen talks to the backend through `HttpClient`. In year 3, this becomes dangerous:
 
@@ -37,6 +51,8 @@ Modern Angular gives you one place to handle all of it: a short chain of **funct
 > **Go deeper:** the [Security and Identity track](#sec-story) covers this chapter's security parts in full: the [BFF and token-handler pattern](#sec-oauth-flows/h-the-bff-and-token-handler-pattern-tokens-never-reach-the-browser), [CSRF and SameSite](#sec-owasp-web-api/h-6-csrf-and-samesite-requests-the-user-never-meant) and [how to validate a JWT](#sec-tokens).
 
 ## The crisis
+
+One hard week brings five problems: logouts, unknown errors, weak networks and two security risks.
 
 ### Monday 09:00, year 3: the 401 storm
 
@@ -118,6 +134,11 @@ It only delays the storm. Fourteen 401 errors at the same time still race at hou
 </details>
 
 ## How it works in plain English
+
+This section starts with `HttpClient` and interceptors. Then it covers tokens, errors, retries, caching and security.
+
+> [!WARNING]
+> Never trust seller or user content. Bypassing the sanitiser for it can run an attacker's script.
 
 ### `HttpClient`: a typed post office
 
@@ -610,6 +631,8 @@ Finally, the **supply chain** (the code that you take from others). Popular npm 
 
 ## Modern vs legacy, and the trade-offs
 
+This table says why and when to use each tool, and what it costs.
+
 | Concept | Why | When to use | When NOT to use | Pros | Cons |
 |---|---|---|---|---|---|
 | **Functional interceptors** | One place for rules that apply to all requests | Auth, tracking, errors, retries, caching | Rules for one endpoint; converting data objects | Tiny; the order is visible in one array | Order bugs are silent |
@@ -645,6 +668,11 @@ It belongs in an API service. Loading extra data for one page is knowledge about
 > **How to choose:** Put rules that apply to every request in interceptors. Put knowledge of specific endpoints in typed API services. Put tokens on the server. If an interceptor needs an `if` for one URL, the knowledge is in the wrong place: give the place that makes the call an `HttpContextToken`.
 
 ## The production code
+
+Here is QuickCart's HTTP layer in small files, one job each. The order of the interceptors matters.
+
+> [!IMPORTANT]
+> Retry only requests that are safe to repeat. A repeated order or payment can charge a customer twice.
 
 This is QuickCart's HTTP layer for Angular 22. File names use the CLI's style from v20 (`auth-interceptor.ts`). Older projects use endings such as `.interceptor.ts` and `.component.ts`.
 
@@ -1168,6 +1196,8 @@ Then Angular needs no `AuthSession`, no refresh queue and no `Authorization` hea
 
 ## War stories
 
+These incidents show what happens when a safety rule is skipped.
+
 > **Production war story:** *The retry that placed two orders.* This is a well-known case in mobile shopping apps. An app retries every request when it times out. On a slow network, `POST /orders` succeeds but the response is lost. So the app places a second order, and customers see two charges. **Lesson:** retry only idempotent requests, and give write retries that you cannot avoid an idempotency key. Yash's pull request was blocked for exactly this, and he now explains the rule to new team members.
 
 > **Production war story:** *The tracking that disappeared.* After QuickCart's upgrade to v22, Chetan sees that records of browser calls almost vanish from Application Insights. Years ago, the browser library had been set up to watch XHR with fetch watching turned off, and Angular now uses fetch by default. There was no error; the data just stopped. **Lesson:** after you change the HTTP backend, check the monitoring settings and the network tab. QuickCart's own `traceparent` interceptor kept traces joined the whole time. That is a good reason to own the first step yourself.
@@ -1175,6 +1205,8 @@ Then Angular needs no `AuthSession`, no refresh queue and no `Authorization` hea
 > **Production war story:** *The cache that showed someone else's account.* During a holiday sale, a large online game shop changed its cache settings while it was fighting a flood of traffic. Account pages with other people's details were shown to the wrong visitors. **Lesson:** never cache personal data in a shared layer. In Angular server rendering, filter personal endpoints out of the transfer cache and mark personal HTML `private, no-store`.
 
 ## Interview corner
+
+Practise explaining the order of interceptors and the refresh problem. Both are common questions.
 
 **Q: In what order do functional interceptors run?**
 They run in array order on the way out, and in reverse order on the way back. Things that wrap everything go first. Things done on each try (auth) go last, so retries get new tokens. More in the [Tier 2 bank](#ng-interview-tier2).
@@ -1256,6 +1288,12 @@ No. A script on your own origin can read the `XSRF-TOKEN` cookie and send the he
 11. **The best token is one that the browser never holds.** Use a BFF by default, and MSAL Angular when there is no server.
 
 Next: the HTTP layer is solid. But the cart badge says 2, the cart page says 3 and the mini-cart says 1. Go to [Chapter 10: State management architecture](#ng-state).
+
+## Next steps
+
+- [Chapter 6 · RxJS mastery and signal interop](#ng-rxjs)
+- [Chapter 10 · State management architecture](#ng-state)
+- [Chapter 16 · Deploying Angular to Azure](#ng-azure-deploy)
 
 ## Sources
 

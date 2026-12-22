@@ -5,7 +5,21 @@ date: 2026-12-01
 summary: How one line in a component's providers array split QuickCart's cart in two, and how injector hierarchies, inject(), InjectionToken, provider recipes, multi providers, initialisers, route-level injectors and the injection context fix it, with region config, feature flags, analytics sinks, a swappable payment provider and tests that override them.
 ---
 
+Dependency injection is how Angular hands your code the things it needs. Where you register a service decides how many copies exist. Get this wrong and two parts of one screen can show different data.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what dependency injection does and why it helps
+- Follow how Angular searches the injector tree
+- Choose where to register a service
+- Use tokens and provider recipes for values that are not classes
+- Replace a dependency in a test
+
 ## In short
+
+The short version is here. The key idea is that the place you register a service decides who shares it.
 
 **Dependency injection (DI)** means a class *asks* for what it needs. It does not build it. Angular finds the answer in a **tree of injectors** (objects that create and hold services). The place where you register something in that tree decides **how many copies exist and who shares them**.
 
@@ -34,6 +48,8 @@ This chapter is about choosing the right place on purpose, every time.
 | Injection context | The short time when `inject()` is allowed |
 
 ## The crisis
+
+This story starts with a test that passes and ends with a cart that shows the wrong number. Watch for the one line that causes it.
 
 ### Year 2, Friday evening: a green test
 
@@ -120,6 +136,8 @@ Riya writes one question on the whiteboard:
 The name for the answer is **dependency injection**. That is this chapter.
 
 ## How it works in plain English
+
+This section explains the injector tree first. Then it shows the tools: tokens, recipes, initialisers and scopes.
 
 ### What DI is, and why you want it
 
@@ -720,6 +738,11 @@ There are two carts again. The header is outside the checkout route, so its sear
 
 ## Modern vs legacy, and the trade-offs
 
+This section compares old and new ways to register and request services.
+
+> [!TIP]
+> Use `providedIn: 'root'` by default. Make the scope smaller only when you need more instances or a shorter life.
+
 ### Side by side
 
 | Job | Legacy Angular | Modern Angular |
@@ -769,6 +792,11 @@ There are two carts again. The header is outside the checkout route, so its sear
 > Use an **`InjectionToken`** for anything that is not a class. Use an **abstract class** for versions you can swap. Use **`multi`** for plugin lists. Use a **`provideX()` function** for every app-wide setup. And each time you type `providers: [`, ask Riya's whiteboard question: *how many of these will exist, and who shares them?*
 
 ## The production code
+
+These examples show injection used for real jobs: config, flags, analytics, payments and tests.
+
+> [!IMPORTANT]
+> Code that runs in the browser can be read by users. Feature flags hide unfinished work, but they don't protect it.
 
 All code targets Angular 22 with strict TypeScript, standalone components (the default since v19) and the CLI's file names from v20 (`cart-service.ts`, `checkout-page.ts`). Older projects use `cart.service.ts` and `checkout-page.component.ts`. QuickCart's apps are zoneless (they do not use Zone.js), which is the default for new apps since v21. Nothing here is secret: API hosts and flags are public anyway. Anything secret stays on the server ([`#services-security`](#services-security)).
 
@@ -1643,6 +1671,8 @@ Pallavi's result for the new checkout tests: **1.8 seconds**, zero sandbox payme
 
 ## War stories
 
+These incidents show a shared service that was not really shared.
+
 > **Production war story:** *The singleton that was not one.* This was common in older Angular apps. A lazy-loaded NgModule imported a shared module that listed `AuthService` in its `providers`. Each lazy module got its **own** child injector, and so its own `AuthService`. Users signed in on one page and appeared signed out on another. That is why `forRoot()` existed. **Lesson:** the place where a provider is **registered** decides the scope, not the place where the class is written. `providedIn: 'root'` removes the trap.
 
 > **Production war story:** *The initialiser that blocked the whole app.* In year 2, QuickCart's first flags loader used an app initialiser with no timeout. One evening the flags endpoint took 40 seconds to answer. For those 40 seconds, every new visitor saw a white page. Chetan Mehta's dashboards showed a healthy API and a shop that was "up", because the HTML was served correctly. **Lesson:** anything that blocks startup needs a timeout and a default. Flags should fail **closed (off) and fast**, never slowly.
@@ -1650,6 +1680,8 @@ Pallavi's result for the new checkout tests: **1.8 seconds**, zero sandbox payme
 > **Production war story:** *`inject()` after `await`.* A developer changed a resolver to load the product first and then call `inject(Analytics)` to log the view. In production, product pages threw `NG0203`, but only when the data was not in the cache and the `await` really waited. **Lesson:** get all your dependencies at the top, before the first `await`. The injection context only lasts while the code runs without waiting.
 
 ## Interview corner
+
+Practise explaining the search order clearly. Say each step in turn.
 
 **Q: Explain step by step how Angular finds the answer for `inject(X)`.**
 It starts at the injector of the element that asks. It goes up the element tree to the root component. If nothing matches, it switches to the environment injector that was used to create the view (for routed components, the route's injector). Then root, then platform. Finally the NullInjector throws `NG0201`. The first match wins, and each provider makes one instance for each injector. More in [Tier 2](#ng-interview-tier2).
@@ -1721,6 +1753,12 @@ With no timeout, the visitor sees a white page for 40 seconds, because the app i
 9. **Config for each region is a token, not an `if`.** One build, runtime config, and tests that change region with one line.
 
 Next: QuickCart Admin launches. Gopal's live order dashboard checks 300 widgets on every mouse move, and this teaches the team why signals exist. Go to [Chapter 5: Signals, the new reactive core](#ng-signals).
+
+## Next steps
+
+- [Chapter 5 · Signals, the new reactive core](#ng-signals)
+- [Chapter 10 · State management architecture](#ng-state)
+- [Chapter 14 · Testing strategy](#ng-testing)
 
 ## Sources
 

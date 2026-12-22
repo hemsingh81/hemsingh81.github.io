@@ -5,7 +5,21 @@ date: 2026-12-01
 summary: QuickCart sent an empty page to crawlers and link previews, had a 5.8 second LCP on a cheap phone, and had layout shift and hydration mismatches. The fix used render modes for each route, incremental hydration, NgOptimizedImage, budgets and real user Core Web Vitals.
 ---
 
+A normal Angular app sends an almost empty page and builds it in the browser. That is slow on cheap phones and looks blank to search bots. This chapter shows how to send real HTML first and wake it up safely.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Compare browser rendering, server rendering and prerendering
+- Choose a render mode for each route
+- Explain hydration and fix mismatch errors
+- Measure and improve the three Core Web Vitals
+- Keep personal data out of HTML that can be cached
+
 ## In short
+
+This is the whole idea in a few lines. The three key words are rendering, hydration and speed.
 
 A single-page app (one page that JavaScript fills in) sends the browser an empty page and a lot of JavaScript. It then asks the browser to build everything. On a fast laptop that is fine. On a cheap phone with weak mobile data it is slow. To a crawler (search robot) or a link-preview bot, it is a blank page.
 
@@ -39,6 +53,8 @@ This chapter covers:
 | Bundle | The JavaScript files the browser downloads |
 
 ## The crisis
+
+Before a big launch, links show no preview and the page is slow on a phone. The story finds out why.
 
 ### Year 3, six weeks before the EU and US launch
 
@@ -108,6 +124,11 @@ Riya Malhotra draws three boxes on the whiteboard:
 Riya says, "That is enough, if we don't try to render the cart on the server."
 
 ## How it works in plain English
+
+This section explains the ways to serve a page, then hydration, then speed measurements.
+
+> [!WARNING]
+> Never put personal data in HTML that can be cached. Another visitor could receive it.
 
 ### Four ways to serve a page: the restaurant
 
@@ -758,6 +779,8 @@ Six weeks later, Asha's phone shows a different shop. The numbers are illustrati
 
 ## Modern vs legacy, and the trade-offs
 
+These tables help you choose a render mode and compare older ways with newer ones.
+
 ### Render modes
 
 | | CSR only | SSR everywhere | Prerender | Hybrid per route |
@@ -833,6 +856,11 @@ Angular's incremental hydration belongs to the "islands" family (only small part
 > Then hydrate at once only what a shopper touches first. Delay the rest with hydrate triggers. Let real user p75 data, not your laptop, tell you when you are done.
 
 ## The production code
+
+Here is the shop's server rendering setup. Some files are marked "shape only", so check the guide for your version.
+
+> [!IMPORTANT]
+> The server and the browser must build the same page structure. Time, random values and browser-only data can break this.
 
 This is QuickCart's shop SSR setup, written for Angular 22. The SSR APIs (`server.ts`, `app.config.server.ts` and `app.routes.server.ts`) are **shape only**. They changed several times between v17 and v20, so check the SSR guide for your exact version. File names follow the v20+ CLI style, such as `product-page.ts`. Older projects use `product-page.component.ts`.
 
@@ -1552,6 +1580,8 @@ Every request for `main-*.js` or a style file now reaches Angular first. The `**
 
 ## War stories
 
+This incident shows how a tool that shrinks HTML can break hydration.
+
 > **Production war story: the CDN that ate the comments.** This is a well-known public pattern. A team turns on their CDN's "auto-minify HTML" (shrink HTML) feature to save a few kilobytes. Overnight, hydration fails on every page, with errors that do not happen on their own machines. The shrinking tool removed HTML comments, and Angular uses comment nodes as markers for views and containers in server-rendered HTML. The Angular hydration guide warns about exactly this. QuickCart's rule came from reading that page: anything that rewrites HTML between `server.ts` and the browser must leave comments alone.
 
 > **Production war story: "Hi Manoj" for everyone.** In the second week of the SSR release, the header's mini-cart was rendered on the server on product pages for a short time, using the shopper's session cookie. Front Door saved product pages for 60 seconds. For about four minutes, until the change was rolled back, every newly saved page greeted later visitors as the person whose visit had filled the cache.
@@ -1587,6 +1617,8 @@ sequenceDiagram
 > Lazy-loading the LCP image is one of the most common LCP mistakes on the web. `NgOptimizedImage` warns about it in development, but the test used a plain `<img>`. QuickCart now gives every experiment the same image rules, and the RUM dashboard compares LCP for each version.
 
 ## Interview corner
+
+Use an online shop to explain your choices. Say which page uses which mode, and why.
 
 **Q: CSR, SSR, prerendering: when would you use each on an e-commerce site?**
 - **Prerender** pages that change slowly and are the same for everyone: home, categories, content.
@@ -1678,6 +1710,12 @@ The server only waits for work it knows about. Report the SDK's work with `Pendi
 - **Core Web Vitals**: LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1, all at the 75th percentile of real visits.
 - **`NgOptimizedImage`, critical CSS, budgets, bundle analysis and `@defer`** are the main Angular tools for LCP and CLS.
 - **Test data finds bugs; real user data is the truth.** Measure on phones like Asha's, with `web-vitals`, by route and device.
+
+## Next steps
+
+- [Chapter 16 · Deploying Angular to Azure](#ng-azure-deploy)
+- [Chapter 7 · Routing, guards and lazy loading](#ng-routing)
+- [Chapter 11 · Change detection internals and zoneless Angular](#ng-change-detection)
 
 ## Sources
 

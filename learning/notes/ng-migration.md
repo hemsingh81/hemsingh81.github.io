@@ -5,7 +5,21 @@ date: 2026-12-01
 summary: How QuickCart climbed NorthStar's Angular 8 warehouse portal to Angular 22 one major at a time with no feature freeze, using ng update and the official schematics, RxJS 7, ESLint, Playwright and Vitest, the v22 OnPush default, a zoneless checklist and a strangler fig into QuickCart Admin.
 ---
 
+Old apps slowly become hard to build and risky to change. This chapter shows how to move an Angular 8 app to Angular 22 while work carries on. The secret is small, safe steps.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Assess an old app before you change it
+- Upgrade one major version at a time with `ng update`
+- Replace dead tools for testing and linting
+- Run schematics to modernise code after upgrading
+- Choose between a rewrite, step-by-step upgrades and the strangler method
+
 ## In short
+
+The plan is short: protect, upgrade, clean up, then move. Here it is in order.
 
 A legacy (old) Angular app does not die in one day. It slowly gets worse until one morning nobody can build it. The fix is simple and reliable:
 
@@ -37,6 +51,8 @@ You keep shipping features all the time.
 | Canary | Release to one small group first |
 | Strangler fig | Build new parts beside the old app and move routes over |
 ## The crisis
+
+A night-shift failure shows that only one old machine can still build an important system.
 
 ### 02:47, a Tuesday in year 4
 
@@ -126,6 +142,11 @@ You and Jayant spend a morning checking everything. This is the portal, honestly
 That afternoon you give Hema a number: **two developers for about five months**. Jayant works with them, and features keep shipping the whole time. This chapter shows how.
 
 ## How it works in plain English
+
+This section explains why apps age, how to assess one and how each upgrade step works.
+
+> [!IMPORTANT]
+> Build a safety net of tests first. Then upgrade one major version at a time.
 
 ### Why apps rot: the staircase
 
@@ -657,6 +678,8 @@ No. At v17, control flow was still in developer preview, and `*ngIf` and similar
 
 ## Modern vs legacy, and the trade-offs
 
+These tables compare the techniques and the three main strategies.
+
 ### The migration techniques
 
 | Technique | Why | When to use | When NOT to use | Pros | Cons |
@@ -700,6 +723,11 @@ flowchart TB
 ```
 
 ## The production code
+
+Here is real before-and-after code from the upgrade, from start-up to tests.
+
+> [!CAUTION]
+> Be careful when removing the `Eager` setting. A component with plain fields may stop updating on screen.
 
 All code below comes from the portal's real upgrade. "Before" code is Angular 8 style, and "after" code is Angular 22. The old portal uses `.component.ts` file names. New files use the v20+ CLI names (`dock-board.ts`). `ng update` does not rename files, and you do not have to.
 
@@ -1232,11 +1260,15 @@ QuickCart did not need it. On v22, the portal's features moved into Admin's Nx m
 
 ## War stories
 
+These incidents show why shortcuts and hidden habits cause long problems.
+
 > **Production war story:** *The thirteen-version jump.* A team set every `@angular/*` package straight to the latest major and forced the install. After two weeks of fixes it compiled. But none of the in-between migrations had run: the typed forms rename, the router changes, the builder config. Runtime bugs kept appearing for months. They went back and upgraded one hop a week. That finished sooner than the "shortcut". **Lesson:** the handrail exists only one step at a time.
 
 > **Production war story:** *The label printer that waited for a zone.* In the zoneless trial on staging, labels stopped printing, with no errors. The print service waited for `NgZone.onStable`, so the label template was drawn before it called the printer. Without Zone.js, `onStable` never fires, so it waited forever. A Playwright test that checked "label job sent" found it before production. The fix was `afterNextRender` in the print component. **Lesson:** search for `NgZone` before you remove Zone.js. Test the side effects, not only the screen.
 
 ## Interview corner
+
+Practise these answers. Give the safe order of steps and the reason.
 
 **Q: Why can't you jump from Angular 8 straight to 22?**
 Each major's migrations expect the previous major's code, and `ng update` moves `@angular/core` one major at a time. More in the [Tier 3 bank](#ng-interview-tier3).
@@ -1312,6 +1344,12 @@ They are the only tests that do not care which Angular version is below. Written
 8. **Run it as a programme:** phases with end conditions, one dashboard, canaries, and a weekly page for leaders.
 
 That is the last chapter. The old portal is now history. Next, test yourself with interview questions in the [practical bank](#ng-interview-practical).
+
+## Next steps
+
+- [Chapter 14 · Testing strategy](#ng-testing)
+- [Chapter 11 · Change detection internals and zoneless Angular](#ng-change-detection)
+- [Chapter 15 · Monorepos, micro-frontends and many teams](#ng-micro-frontends)
 
 ## Sources
 

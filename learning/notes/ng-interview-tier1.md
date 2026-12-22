@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Eighteen core Angular and TypeScript interview questions, from standalone components and control flow to dependency injection, routing, forms, the compiler and security, each with a short answer, a full QuickCart answer, red flags and realistic follow-ups.
 ---
 
+This page holds 18 core Angular and TypeScript interview questions. Every Angular interview starts near here, so clear answers build trust early. Practise saying each short answer out loud.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what Angular is and when to choose it
+- Describe components, templates, directives and pipes in plain words
+- Explain how dependency injection finds a service
+- Answer questions on routing, forms, HTTP and security
+
 ## In short
 
 This is part 1 of the Angular interview bank: **Q1–Q18, core Angular and TypeScript**. Every Angular interview starts with these questions. Your answers decide if the interviewer trusts the rest of your answers.
@@ -20,6 +31,8 @@ Each question gives you:
 > **Aha!** "Core" does not mean "easy". A senior interviewer can spend 15 minutes on "why does `@for` need `track`?". They want to know if you understand identity, DOM reuse and change detection, or only the syntax.
 
 ## How to use this bank
+
+This section shows how answers are judged and how to shape yours. Read it before the first question.
 
 ### How answers are scored
 
@@ -65,6 +78,8 @@ In this bank, "proof" means QuickCart: its public **Storefront** and its interna
 ## Angular in one breath
 
 ### Q1. What is Angular, and when would you choose it over React or Vue?
+
+> **The idea:** Angular is a full toolkit, not just a way to draw screens. It suits long-lived apps with many developers who benefit from one way of working.
 
 **Short answer:** Angular is a complete TypeScript framework from Google, with clear rules on how to build. It gives you:
 
@@ -137,6 +152,8 @@ You cannot upgrade AngularJS in place; you have to migrate. Anyone who still run
 ---
 
 ### Q2. Standalone components vs NgModules: what changed, and how does an app start without an `AppModule`?
+
+> **The idea:** The question is who says what a template may use. A standalone component lists it itself, instead of a module doing it from another file.
 
 **Short answer:** With NgModules, a template could use whatever its module imported. So you had to read the modules to know what a template could use. A standalone component lists its own dependencies in `imports`. Standalone is the default since v19, so you no longer write `standalone: true`. Apps start with `bootstrapApplication(App, appConfig)`. Providers for the whole app are in `app.config.ts` as `provide*()` functions.
 
@@ -229,6 +246,8 @@ In both cases, keep it fast, because nothing appears until it finishes. Decide w
 
 ### Q3. Explain property, attribute and event binding, and interpolation.
 
+> **The idea:** A binding connects your data to the page. Know which direction the value goes, and whether you set a property or an HTML attribute.
+
 **Short answer:**
 
 - Property binding `[prop]` sets a **DOM property** on an element, or a component input.
@@ -288,6 +307,8 @@ Since v22 makes OnPush the default, Angular runs template expressions only when 
 ---
 
 ### Q4. Why does `@for` require `track`, and how does built-in control flow differ from `*ngIf` and `*ngFor`?
+
+> **The idea:** When a list changes, Angular must know which row is which. A stable identity lets it keep the rows that did not really change.
 
 **Short answer:** `track` tells Angular how to identify each item. Then it can **reuse** the DOM for items that are still there, and only create, move or remove what changed. Without a good identity, every refresh destroys and creates rows again. Then you lose images, focus, scroll position and typed input.
 
@@ -367,6 +388,8 @@ sequenceDiagram
 
 ### Q5. Compare `input()`, `output()` and `model()` with `@Input()` and `@Output()`.
 
+> **The idea:** Data goes into a child through inputs and events come out through outputs. The signal versions let you calculate from inputs directly.
+
 **Short answer:** `input()` creates a read-only **signal** input. You can build values from it with `computed` and react to it without `ngOnChanges`. `input.required()` makes the compiler require the parent to pass it. `output()` creates a small event emitter. `model()` is a writable signal input with a matching `xChange` output, for two-way binding. The decorators still work, but signal APIs are the modern default, and migrations exist.
 
 **Full answer:**
@@ -438,6 +461,8 @@ The parent writes `<qc-qty-stepper [(qty)]="quantity" max="5" (limitReached)="sh
 ---
 
 ### Q6. When do you use content projection, and when `ngTemplateOutlet`?
+
+> **The idea:** Both let a parent supply content to a child. The difference is who decides when and how often that content is drawn.
 
 **Short answer:** Content projection (`<ng-content>`) lets a parent put ready-made HTML into slots (places) in a child, such as a panel with a title slot and a buttons slot. The parent **creates** that content, once. `ngTemplateOutlet` lets a child **draw a template** that the parent gives. It can draw it as many times as it wants, when it wants, with a context object. An example is a list where the parent decides how each row looks. Use projection for page layout. Use templates for repeated, conditional, lazy or data-aware drawing.
 
@@ -537,6 +562,8 @@ flowchart TB
 
 ### Q7. How do lifecycle hooks work in a signals world?
 
+> **The idea:** Lifecycle hooks are moments in a component's life. With signals, many jobs no longer need a hook, because values update themselves.
+
 **Short answer:** The hooks still exist and work, but signals replace most of them:
 
 - Build values with `computed` instead of `ngOnChanges`.
@@ -632,6 +659,8 @@ stateDiagram-v2
 
 ### Q8. What kinds of directives are there, and when do you write each?
 
+> **The idea:** A directive adds behaviour to the screen. The three kinds differ in whether they bring a template, change an element or add and remove parts.
+
 **Short answer:** There are three kinds:
 
 - **Components** are directives with a template.
@@ -720,6 +749,8 @@ Here the effect is used correctly: it sends a signal value to a non-signal API, 
 
 ### Q9. What is the difference between pure and impure pipes?
 
+> **The idea:** A pipe changes how a value looks. The key difference is how often Angular runs it again.
+
 **Short answer:** A **pure** pipe (the default) runs again only when its input values change: a new simple value or a new object reference. Angular keeps the last result for each place where the pipe is used. An **impure** pipe (`pure: false`) runs on **every** change detection pass of its component. Pure pipes are cheap and predictable. Impure pipes are for rare cases such as `AsyncPipe`, and often cause slow pages.
 
 **Full answer:**
@@ -795,6 +826,8 @@ flowchart TB
 
 ### Q10. How does view encapsulation work, and how do you style the host element?
 
+> **The idea:** Each component's styles should stay inside that component. Angular does this for you, and `:host` styles the component's own element.
+
 **Short answer:** By default (`ViewEncapsulation.Emulated`), the compiler adds unique attributes to a component's elements. It rewrites the CSS selectors to match only those attributes. So styles do not leak in or out. `ShadowDom` uses a real shadow root (a closed part of the page). `None` makes styles global. `:host` styles the component's own element, and `:host(.x)` styles it under a condition. CSS custom properties (CSS variables) are the clean way to set themes across components.
 
 **Full answer:**
@@ -857,6 +890,8 @@ Shreya's design tokens (named design values) are CSS custom properties (`--qc-su
 ## Dependency injection
 
 ### Q11. How does dependency injection work in Angular, and what does `providedIn: 'root'` do?
+
+> **The idea:** A class asks for what it needs instead of creating it. That makes the parts easy to swap, especially in tests.
 
 **Short answer:** A class does not create its own dependencies with `new`. It asks for them with `inject()`, and an **injector** gives an instance based on registered **providers** (recipes). `@Injectable({ providedIn: 'root' })` registers the service in the app's root injector. There is one shared instance, created at first use. It is removed from the bundle if nothing injects it (tree-shaking). DI makes code easy to swap, configure for each environment, and test.
 
@@ -939,6 +974,8 @@ There is a migration: `ng generate @angular/core:inject`.
 
 ### Q12. Explain hierarchical injectors using a real bug.
 
+> **The idea:** Angular looks for a service in a tree, nearest place first. Registering it twice can quietly create two copies.
+
 **Short answer:** Angular has a tree of injectors. **Element injectors** come from `providers` on components and directives, and follow the component tree. **Environment injectors** come from the root, from lazy routes with `providers`, and from the platform. A lookup goes up the element injectors first, then the environment injectors, and takes the **first** match. So if a component lists a service in `providers`, it (and its children) gets a **separate instance**.
 
 **Full answer:**
@@ -1002,6 +1039,8 @@ The fix was one line: delete `providers: [CartService]` from the cart page. `@In
 ## TypeScript for Angular
 
 ### Q13. Which TypeScript features matter most in Angular code?
+
+> **The idea:** TypeScript checks your code before it runs. Strict settings catch missing values early, but types don't check data from the network.
 
 **Short answer:**
 
@@ -1102,6 +1141,8 @@ The `tsconfig.json` of a new CLI project turns on `strict` and Angular's `strict
 
 ### Q14. How does routing work, and how do you lazy-load routes?
 
+> **The idea:** A route connects a web address to a screen. Lazy loading downloads that screen's code only when someone visits it.
+
 **Short answer:** You write an array of `Routes` that connect URL paths to components. You register it with `provideRouter(routes)`, and the matched component appears in a `<router-outlet>`. You navigate with `routerLink` or the `Router` service. Lazy loading uses `loadComponent` (one component) or `loadChildren` (a set of child routes) with a dynamic `import()`. So the code is in a separate chunk that downloads only on the first visit.
 
 **Full answer:**
@@ -1179,6 +1220,8 @@ sequenceDiagram
 ---
 
 ### Q15. Template-driven or reactive forms?
+
+> **The idea:** The main difference is where the form's model lives. It can be built from the template, or written clearly in TypeScript.
 
 **Short answer:**
 
@@ -1262,6 +1305,8 @@ protected readonly form = this.fb.group({
 
 ### Q16. How does `HttpClient` work, and what do you need to know about its observables?
 
+> **The idea:** An `HttpClient` call is only a plan until someone subscribes. That explains repeated requests and how cancelling works.
+
 **Short answer:** `HttpClient` methods return **cold** observables. Nothing is sent until you subscribe. Each subscription sends a **new** request. The observable sends one value and completes. If you unsubscribe before the response, the request is cancelled. Errors arrive as `HttpErrorResponse`. Register it with `provideHttpClient()`. In v22 the fetch-based backend is the default.
 
 **Full answer:**
@@ -1325,6 +1370,8 @@ For **reads** inside components, modern code often uses `httpResource()`. It giv
 ## Under the hood, and security
 
 ### Q17. What are AOT compilation and Ivy, and why do they matter?
+
+> **The idea:** Browsers don't understand Angular templates. The compiler turns them into JavaScript at build time.
 
 **Short answer:** **AOT** (ahead-of-time) compilation turns your templates into JavaScript at build time. So the browser never reads templates, and the compiler is not sent to the browser. **Ivy**, the default compiler and runtime since v9, compiles each component into plain functions. These create and update the DOM directly, with no virtual DOM. Together they give smaller bundles, faster start, template type checks at build time, and better security.
 
@@ -1400,6 +1447,8 @@ All of these would otherwise fail silently or at runtime.
 ---
 
 ### Q18. What does Angular do for security, and where do you still have to be careful?
+
+> **The idea:** Angular treats values as unsafe and cleans them by default. The risk comes when you switch that off or go around it.
 
 **Short answer:** Angular treats all values as not trusted by default. Interpolation is **escaped**, so text cannot become HTML. Bindings into risky places (`[innerHTML]`, URLs such as `[href]`, resource URLs such as an iframe's `[src]`) are **sanitised** (cleaned) or rejected. You can switch this off with `DomSanitizer.bypassSecurityTrust…()`, which is the most dangerous API in the framework. You still must be careful with direct DOM access, third-party libraries, server-side checks, CSRF (forged requests) and headers such as CSP.
 
@@ -1481,6 +1530,19 @@ In development, Angular logs a warning when cleaning removes content. That is ho
 | Is a route guard a security boundary? | No; the API is |
 | Is zone.js in a new v22 app? | No; zoneless is the default since v21 |
 | What error means "inject outside an injection context"? | NG0203 |
+
+## Summary
+
+- Say a short answer first, then add detail and a real example.
+- Standalone components, signals and built-in control flow are the modern defaults.
+- Dependency injection is a tree, and the first match wins.
+- Angular protects output by default, but the server must still check permissions.
+
+## Next steps
+
+- [Interview bank · Tier 2, signals, RxJS, forms and performance](#ng-interview-tier2)
+- [Chapter 1 · The modern Angular mental model](#ng-mental-model)
+- [Modern Angular cheat sheet](#ng-cheatsheet)
 
 ## Sources
 

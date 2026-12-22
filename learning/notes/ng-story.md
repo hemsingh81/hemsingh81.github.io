@@ -5,7 +5,20 @@ date: 2026-12-01
 summary: The story, the people, the list of crises, reading paths and practice setup for a full course told as a story. It takes QuickCart's Storefront and Admin from a broken tutorial prototype to large-company Angular 22 on Azure.
 ---
 
+This page introduces the story behind the whole Angular course. You'll meet QuickCart, its two apps and the people, and pick a way to read. Spend a few minutes here and every chapter will make more sense.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the two QuickCart apps and what each one needs from Angular
+- Explain why QuickCart stays with Angular, and when it is the wrong choice
+- Choose a reading path that fits your goal
+- Set up your practice kit on a laptop
+
 ## In short
+
+This section tells you what the course teaches and how it teaches it.
 
 This section teaches **modern Angular**. That means Angular 22, written the way a principal engineer (very senior engineer) would write it in December 2026.
 
@@ -42,6 +55,8 @@ Four interview pages and a [cheat sheet](#ng-cheatsheet) complete the set.
 | Migration | Moving code from an old way to a new way |
 
 ## Launch month: the demo that fell over
+
+The course opens with a failure. It shows you why the old tutorial style stops working.
 
 It is 4:02 p.m. on a Thursday. QuickCart's storefront should go live in eleven days. The team is in a small meeting room.
 
@@ -105,6 +120,8 @@ She already has one name. **Riya Malhotra** had an interview last week for a sen
 You are the second new hire.
 
 ## Monday morning
+
+Here you see where your work starts, and what the team finds in the code.
 
 You and Riya start on the same morning. The whole engineering team still sits at one long desk. The backend people are already busy with their own crisis. That is the [Messaging story](#messaging-story), at the same time, in the same building.
 
@@ -172,6 +189,10 @@ You learn each lesson the way real teams do: at the worst time, while someone im
 
 ## The premise
 
+This section describes the business and its two frontend apps. The apps ask for very different things.
+
+**Think of it like this:** a shop window and a stock room belong to one shop. But you design them for different people.
+
 QuickCart sells electronics and home goods. It starts in one city. Then it expands into the EU, the US and APAC (Asia and the Pacific). Its busiest day of the year is **Black Friday**.
 
 The backend is ASP.NET Core on Azure. Tarun's team owns it. Later, **Vivek Chauhan** builds the APIs that your frontend calls.
@@ -233,6 +254,11 @@ Every page keeps three promises:
 3. **Honest trade-offs.** Every modern API has a cost, and a case where you should not use it. You see both.
 
 ## Why Angular for QuickCart
+
+This section explains a technology choice the honest way. It gives reasons for Angular, and cases where you shouldn't use it.
+
+> [!TIP]
+> When you defend a framework choice, give reasons about your own project. Speed tests of tiny apps tell you very little.
 
 On Friday, you give Naina one page. It has no benchmarks (speed tests). Speed tests of "hello world" apps tell you almost nothing about a shop with nine teams and a Black Friday. The page has a table instead.
 
@@ -307,6 +333,8 @@ Three years later, QuickCart buys NorthStar Logistics. It finds that NorthStar's
 
 ## Meet the cast
 
+These are the people you'll work with. Knowing what each one cares about helps you follow their questions.
+
 Naina, Tarun, Pallavi, Chetan, Jayant, Hema, Ishita, Manoj and Harish are **the same people as in the [Messaging track](#messaging-story)**. While you fix the frontend, they live through the backend story at the same time. Each person has the same role in both tracks.
 
 | Character | Role | When they join | What they care about |
@@ -355,6 +383,8 @@ Everyone else is called only by role: "an on-call engineer", "a seller in Lyon",
 
 ## The growth timeline and crisis map
 
+This map shows which problem each stage of growth brings, and which chapter solves it.
+
 Each stage of QuickCart's growth breaks something new in the frontend. Here is the whole map.
 
 | Stage | Scale | The crisis | Chapter |
@@ -384,6 +414,8 @@ Each stage of QuickCart's growth breaks something new in the frontend. Here is t
 > **Aha!** The **team grows with the architecture**. Three people do not need a monorepo with module boundaries. Nine teams cannot work without one. The best architecture for launch month would be very bad in year 4, and the reverse is also true.
 
 ## How the architecture evolves
+
+Here you see how the design grows step by step. Each change happens because something forced it.
 
 Here is the journey in one picture. A crisis forces each step. A conference talk never does.
 
@@ -480,6 +512,8 @@ Notice what is *not* in that picture: one micro-frontend for every team. The Sto
 
 ## What "modern Angular" means in December 2026
 
+This section lists the defaults you get in Angular 22, and what each one replaced.
+
 "Modern Angular" is not a version number. It is a set of defaults (what you get without choosing). You can write 2019-style code in an Angular 22 app, and many teams do. The table shows what a new Angular 22 project gives you, and what each default replaced.
 
 | Default in Angular 22 | In plain English | Since | Replaces | Chapter |
@@ -542,6 +576,8 @@ The danger is code that the migration cannot change: **compiled third-party libr
 
 ## How every chapter works
 
+Every chapter from 1 to 17 has the same shape. Learn it once and you can find things quickly.
+
 Chapters 1 to 17 all follow the same steps, problem first. Once you know them, you can find anything quickly.
 
 1. **The crisis.** A real incident at QuickCart, with times, numbers and people. This shows why you should care.
@@ -582,6 +618,8 @@ Watch for these boxes:
 > **Production war story:** A short incident worth remembering.
 
 ## Choose your reading path
+
+You don't have to read everything in order. Pick the path that matches you today.
 
 You do not need to read every page in order. Pick the path that fits you now.
 
@@ -651,6 +689,11 @@ You already write good Angular. You want the decisions that shape all the fronte
 In each chapter, first read the "Modern vs legacy, and the trade-offs" section. The architecture is explained there.
 
 ## Your lab kit
+
+This section helps you set up your laptop, so you can try the code yourself.
+
+> [!IMPORTANT]
+> Each Angular version supports certain Node.js versions. Check the compatibility table on angular.dev before you install.
 
 Everything here is free and runs on a laptop. You need no Azure subscription until [Chapter 16](#ng-azure-deploy).
 
@@ -800,6 +843,8 @@ These take about twenty minutes. They teach more than an hour of reading.
 
 ## The master table of contents
 
+Use this table to jump to any page. It shows the problem each page solves.
+
 | Page | The crisis | What you'll own afterwards |
 |---|---|---|
 | [The QuickCart frontend story](#ng-story) | (this page) | The premise, the cast, the map and a lab kit |
@@ -827,6 +872,8 @@ These take about twenty minutes. They teach more than an hour of reading.
 | [Interview bank · Live coding](#ng-interview-practical) | | Live coding, debugging exercises and frontend system design |
 
 ## Vocabulary
+
+Come back here when a word is new to you. Each entry points to the chapter that teaches it.
 
 You need about thirty words. Here are honest meanings, with the chapter that teaches each one fully.
 
@@ -871,6 +918,8 @@ You need about thirty words. Here are honest meanings, with the chapter that tea
 
 ## A promise before you begin
 
+A short note to calm your nerves. The core of Angular is smaller than it looks.
+
 People say Angular is big. It is, like a kitchen with many drawers. You will not open most of them on the first day. You will be happy they exist on the day you need them.
 
 The core is small:
@@ -891,6 +940,45 @@ That is why this is a story. You see each idea fail before you see it work. This
 - answer the interview questions that separate a mid-level Angular developer from a principal.
 
 Ready? It is Monday morning in launch month. Riya has just found the 140th declaration in `shared.module.ts`, and 300 products still say NaN. Go to [Chapter 1](#ng-mental-model).
+
+## Check your knowledge
+
+**1. What are QuickCart's two frontend apps?**
+
+<details><summary>Show answer</summary>
+
+The Storefront is the public shop. The Admin app is for forms, tables and dashboards. They ask almost opposite things from Angular.
+
+</details>
+
+**2. Name one case where the page says not to choose Angular.**
+
+<details><summary>Show answer</summary>
+
+A mostly static content site, such as a blog or docs. A static site generator or an islands framework sends less JavaScript with less work.
+
+</details>
+
+**3. What does a chapter show you before it shows the code?**
+
+<details><summary>Show answer</summary>
+
+It shows a real crisis, then how it works in plain English, then modern versus legacy and the trade-offs.
+
+</details>
+
+## Summary
+
+- The course follows one story: QuickCart's Storefront and Admin apps, built with Angular 22.
+- The two apps need different things, so they make different design choices.
+- Angular fits QuickCart, but it is not the right choice for every project.
+- Chapters 1 to 17 share the same steps, starting with the problem.
+- Pick a reading path: new to Angular, upgrading, interview, or architect.
+
+## Next steps
+
+- [Chapter 1 · The modern Angular mental model](#ng-mental-model)
+- [Modern Angular cheat sheet](#ng-cheatsheet)
 
 ## Sources
 

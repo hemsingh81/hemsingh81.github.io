@@ -5,22 +5,27 @@ date: 2026-12-01
 summary: How QuickCart replaced hand-built, per-environment deploys with one immutable build promoted through GitHub Actions to Static Web Apps and Container Apps behind Azure Front Door, with runtime config, chunk-error recovery, safe rollbacks and real-user monitoring.
 ---
 
+A deploy puts your new version in front of real users. This chapter shows how to make it safe and boring on Azure. You'll also learn why old browser tabs break after a release.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose where to host an Angular SPA and an SSR app on Azure
+- Explain which files can be cached for a long time
+- Build once and use the same build in every environment
+- Recover when an old tab can't load a file
+- Release safely and roll back quickly
+
 ## In short
+
+Three habits change in this chapter. After them, a release should feel ordinary.
 
 A deploy should be a **boring button**, not a 14-step wiki page. In this chapter QuickCart changes three things:
 
 - It stops building on a laptop.
 - It stops putting API URLs inside the bundles (the built JavaScript files).
 - It stops learning about browser failures from support tickets.
-
-You will learn:
-
-- what `ng build` really produces;
-- where each kind of Angular app runs on Azure (Static Web Apps for the Admin SPA; App Service or Container Apps for the SSR storefront);
-- how Azure Front Door caches the app;
-- why old tabs throw chunk-load errors, and how to stop them;
-- how to **build once and deploy many**;
-- how to see what real users experience with Application Insights.
 
 
 ## Words you need
@@ -42,6 +47,8 @@ You will learn:
 | OIDC | A sign-in standard that uses short-lived tokens |
 | Canary | Send a small part of the traffic to the new version first |
 ## The crisis
+
+A release day with a long manual list goes wrong. The story shows where each mistake came from.
 
 **Year 4, week 30. Thursday, 15:30. Release day.**
 
@@ -102,6 +109,11 @@ You write five problems on the whiteboard:
 > - It reports what browsers really experience.
 
 ## How it works in plain English
+
+This section starts with what a build produces. Then it covers hosting, caching, the pipeline and monitoring.
+
+> [!IMPORTANT]
+> Files with a hash in the name can be cached for a long time. Files that keep the same name, such as `index.html`, must not.
 
 ### What `ng build` actually produces
 
@@ -608,6 +620,8 @@ Then clear the edge cache once (`az afd endpoint purge` with the affected paths)
 
 ## Modern vs legacy, and the trade-offs
 
+These tables compare hosting, config and deploy methods.
+
 ### Hosting options
 
 | | Static Web Apps | Blob static website + Front Door | App Service (Linux, Node) | Container Apps |
@@ -689,6 +703,11 @@ Use Static Web Apps (or Blob behind Front Door). It is just files, so you do not
 </details>
 
 ## The production code
+
+Here are the config files, server code and pipelines. The Azure definitions are "shape only", so check the references.
+
+> [!CAUTION]
+> Old tabs may ask for files that the new release removed. Keep the old files and offer a reload.
 
 All code targets Angular 22 and uses the CLI's v20+ file naming (`runtime-config.ts`, not `runtime-config.service.ts`; older projects use endings such as `.service.ts` and `.component.ts`). In QuickCart's Nx workspace, `RuntimeConfig`, `Telemetry`, `UpdateNotice` and `UpdateBanner` are in one shared library that both apps use. The paths below are made shorter so they are easy to read. The Azure resource definitions are **shape only** (they show the structure): check the Bicep and CLI references for current property names and API versions.
 
@@ -1957,6 +1976,8 @@ In Front Door routing, the most exact pattern wins, so `/api/*` and `/remotes/*`
 
 ## War stories
 
+This incident shows how a monitoring tool can break payments.
+
 > **Production war story:** **The header PayGate did not expect.** A week after RUM went live, Pallavi's dashboard showed a problem. Card payments failed for every shopper in the 25% sample, and only for them. The Application Insights SDK added correlation headers to **every** call to another origin, including PayGate's tokenisation (card-to-token) endpoint. PayGate's CORS preflight did not allow `traceparent` or `Request-Id`. So the browser blocked the request before it left. Because of sampling, it looked random.
 >
 > Fix: `correlationHeaderExcludedDomains` for PayGate's domains. Even better, turn on correlation only for QuickCart's own API hosts. Also add a test that runs the payment step with telemetry **on**. Lesson: telemetry is code that runs in production. Test it like code.
@@ -1970,6 +1991,8 @@ In Front Door routing, the most exact pattern wins, so `/api/*` and `/remotes/*`
 > - preview builds can never get production config.
 
 ## Interview corner
+
+Practise saying where each app should run and why.
 
 **Q: Where would you host an Angular SPA and an Angular SSR app on Azure, and why?**
 SPA: Azure Static Web Apps (navigation fallback, Entra ID sign-in, PR previews, linked APIs). SSR: App Service (Linux, Node) or Azure Container Apps, because SWA does not support Angular SSR. Put Front Door Standard or Premium in front for caching, compression and WAF. More in [Interview bank, Tier 3](#ng-interview-tier3).
@@ -2056,6 +2079,12 @@ Traffic is split for each request. So the chunk request went to the old revision
 - **Real-user monitoring** with the Application Insights browser SDK, correlated with backend traces, plus Core Web Vitals from real phones like Asha's.
 - Evaluate **feature flags** from App Configuration on the server; send results, not rules.
 - Set **CSP, HSTS** and friends in SWA config, the SSR server or Front Door rules.
+
+## Next steps
+
+- [Chapter 17 · Migrating a legacy Angular app](#ng-migration)
+- [Chapter 12 · SSR, hydration and Core Web Vitals](#ng-ssr)
+- [Chapter 15 · Monorepos, micro-frontends and many teams](#ng-micro-frontends)
 
 ## Sources
 

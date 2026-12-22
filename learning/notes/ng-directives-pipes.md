@@ -5,7 +5,21 @@ date: 2026-12-01
 summary: A zoom directive that leaked memory, a pipe that ran 40,000 times a minute and one trusted seller description teach QuickCart to write attribute and structural directives, combine behaviour with hostDirectives, keep pipes pure, touch the DOM only in SSR-safe render hooks, and let Angular's sanitiser do its job.
 ---
 
+This chapter is about two small tools: directives, which add behaviour to an element, and pipes, which change how a value is shown. Used badly, they cause leaks, slow pages and security holes. You'll learn the rules that keep them safe.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the three kinds of directive
+- Write a directive that changes only its own host element
+- Choose between a pipe and `computed()`
+- Keep pipes pure and touch the DOM in a way that works on the server
+- Explain why you should not bypass Angular's sanitiser
+
 ## In short
+
+These four rules are the heart of the chapter. Read them first, then see where each one comes from.
 
 Three bugs from QuickCart's fifth month teach four rules:
 
@@ -33,6 +47,8 @@ Three bugs from QuickCart's fifth month teach four rules:
 | Zone.js | A library that told Angular when to check the screen |
 
 ## The crisis
+
+Two incidents start this chapter. One makes pages slow, and one puts users at risk.
 
 ### Month 5, Tuesday: the page that got slower the longer you browsed
 
@@ -134,6 +150,11 @@ Riya writes three lines on the whiteboard:
 Yash looks at the floor. Riya does not leave him like that. "Each of those is the top answer somewhere on the internet. So we will learn how these things work inside. Then the next top answer cannot fool any of us."
 
 ## How it works in plain English
+
+This section explains directives first, then pipes, then safe DOM work and security.
+
+> [!WARNING]
+> Turning off the sanitiser for content from other people can let their script run inside your site.
 
 ### Three kinds of directive
 
@@ -619,6 +640,8 @@ The URL sanitiser changes it to `unsafe:javascript:alert(document.cookie)` and l
 
 ## Modern vs legacy, and the trade-offs
 
+This section helps you choose the right tool for a job. Start with the simplest one that works.
+
 ### Side by side
 
 | Job | Legacy Angular | Modern Angular |
@@ -681,6 +704,11 @@ flowchart TB
 ```
 
 ## The production code
+
+Here are seven small, complete examples. Each one fixes a real problem from the story.
+
+> [!IMPORTANT]
+> Hiding a button with a permission directive is not security. The API must still check the permission.
 
 All code is for Angular 22 with strict TypeScript and strict templates.
 
@@ -1516,6 +1544,8 @@ const clean: string = sanitizer.sanitize(SecurityContext.HTML, untrustedHtml) ??
 
 ## War stories
 
+These incidents show what happens when something is left behind after a page is gone.
+
 > **Production war story:** *The tooltips that lived longer than their pages.* A team added tooltip bubbles to `<body>` to get around `overflow: hidden`. That is the right idea. They removed them on `mouseleave` but not on **destroy**. If the page changed while a tooltip was open, the bubble stayed over the next page for ever. **Lesson:** anything you add outside your host needs `DestroyRef` cleanup. "The user always moves the mouse away first" is not a cleanup plan.
 
 > **Production war story:** *The label that stopped at "5 minutes ago".* After a move to zoneless, a dashboard's "updated 5 minutes ago" stopped changing. An impure pipe read `Date.now()`. Under Zone.js, other background timers started change detection often enough to look correct. Zoneless removed this accidental heartbeat. **Lesson:** an impure pipe that "works" usually depends on change detection that something else starts. Make time a clear signal.
@@ -1523,6 +1553,8 @@ const clean: string = sanitizer.sanitize(SecurityContext.HTML, untrustedHtml) ??
 > **Production war story:** *`unsafe:` saved the day.* In year 2, a seller set their store website to a `javascript:` URL. Angular showed it as `unsafe:javascript:…`, and the click did nothing. A warning in a support engineer's console led to the report. Vivek added an API check (only `https:` URLs) that afternoon. **Lesson:** the sanitiser works every day that you leave it on. Check in the API too.
 
 ## Interview corner
+
+Use these to practise explaining pipes, directives and security in a few sentences.
 
 **Q: Pure vs impure pipes: what's the difference, and why do impure pipes hurt?**
 A pure pipe runs only when its arguments change (by value for simple types, by reference for objects). Angular saves the last result for each place. An impure pipe runs on every check of its view. This multiplies with the number of rows and how often checks happen. An old value in a pure pipe means something changed an object in place earlier: replace it, do not change it. More in [Tier 1](#ng-interview-tier1).
@@ -1601,6 +1633,11 @@ The first three: scripts and event attributes are removed, and the URL gets an `
 8. **Angular cleans HTML and URL bindings and refuses untrusted resource URLs.** Treat `bypassSecurityTrust*` as banned for user content. The safest HTML is no HTML.
 
 Next: a year later, QuickCart's header says the cart is empty, but the cart page shows three items. The cause is one line in a `providers` array. Go to [Chapter 4: Dependency injection in depth](#ng-di).
+
+## Next steps
+
+- [Chapter 4 · Dependency injection in depth](#ng-di)
+- [Chapter 12 · SSR, hydration and Core Web Vitals](#ng-ssr)
 
 ## Sources
 

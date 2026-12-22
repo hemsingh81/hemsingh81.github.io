@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Eighteen principal and architect Angular questions, from change detection internals and a zoneless migration to micro-frontends, security, observability and upgrade governance, each with a QuickCart answer, red flags and hard interviewer follow-ups.
 ---
 
+This page holds 18 questions for principal and architect roles. They ask if a company can trust you with its whole frontend. A good answer covers cost, risk and many teams, not only code.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain change detection, signals and hydration in depth
+- Plan large changes without stopping feature work
+- Choose between options for many teams and explain the cost
+- Describe how you would govern speed, security, testing and upgrades
+
 ## In short
 
 This is the hardest part of the Angular interview bank: **Q41–Q58**. [Tier 1](#ng-interview-tier1) checked that you know the framework. [Tier 2](#ng-interview-tier2) checked that you can use signals, RxJS, forms and performance tools under pressure. Tier 3 asks a different question: **can a company trust you with all of its frontend?** That means nine teams, two apps, ten locales (language and country settings), a Black Friday peak, and a new Angular major every year that nobody may skip.
@@ -12,6 +23,8 @@ This is the hardest part of the Angular interview bank: **Q41–Q58**. [Tier 1](
 Every answer is set in QuickCart's year 4. QuickCart Storefront is public, server-rendered and used mostly on phones. QuickCart Admin is internal, with big tables, big forms and live dashboards. Behind both is an ASP.NET Core BFF (a backend for the frontend) on Azure. The customers are in the EU, the US and APAC. If you have not met the people yet, start with [the QuickCart frontend story](#ng-story).
 
 ## How principal-level answers differ
+
+Start here. It shows how these answers differ from senior ones.
 
 At this level, **knowing how Angular works is only the entry ticket, not the answer**. The real test: can you make a good decision when nine teams disagree, the migration cannot stop feature work, and the CFO wants to know what the business gets?
 
@@ -50,6 +63,8 @@ Every question below has a **Short answer** (what you say in the first 30 second
 ## Change detection and reactivity internals
 
 ### Q41. Walk me through Angular change detection end to end, from the Zone.js era to zoneless. Then tell me how you'd land the v22 OnPush default across nine teams.
+
+> **The idea:** Separate two questions: when should Angular check the screen, and what should it check? Then plan the change in safe steps.
 
 **Short answer:** Change detection (how Angular updates the screen) answers two separate questions.
 
@@ -147,6 +162,8 @@ export class StockBadge {
 
 ### Q42. Design a zoneless migration plan for QuickCart Admin: 500 components, nine teams, no feature freeze.
 
+> **The idea:** The switch is one setting for the whole app. The real work is getting each component ready before you flip it.
+
 **Short answer:** Zoneless is a switch for the whole app, but the preparation is per component. So do the component work first, while still on Zone.js:
 
 - make components work with OnPush and use signals;
@@ -243,6 +260,8 @@ Then promise a before-and-after chart, and give it to her.
 
 ### Q43. Explain the signal reactive graph: push and pull, glitch-freedom and laziness. Where can signals still bite you in production?
 
+> **The idea:** A change only marks values as possibly old. The new value is worked out later, when someone reads it.
+
 **Short answer:** Signals form a graph of producers (signals) and consumers (`computed`, effects and templates).
 
 - A write **pushes** only a cheap "you may be old" message and raises a version number. Nothing is calculated yet.
@@ -323,6 +342,8 @@ Add CDK virtual scrolling, so only the about 30 visible rows are drawn. Then mea
 ## Server rendering and the edge
 
 ### Q44. Explain SSR, hydration and incremental hydration internals. Product pages throw hydration mismatches in 2% of sessions. How do you debug that at scale?
+
+> **The idea:** Hydration reuses the server's HTML, so server and browser must build the same structure. To find a rare mismatch, collect data.
 
 **Short answer:**
 
@@ -407,6 +428,8 @@ What happens inside:
 ---
 
 ### Q45. Design the render-mode strategy for QuickCart Storefront, route by route, with edge caching on Azure Front Door. Black Friday traffic is 20× normal.
+
+> **The idea:** Ask two things about each page: is it the same for every visitor, and how fresh must it be?
 
 **Short answer:** Decide for each route with two questions: *is the HTML the same for every visitor?* and *how fresh must it be?*
 
@@ -498,6 +521,8 @@ If the SSR tier is full, send the client-rendered frame instead of a 5xx error. 
 
 ### Q46. Nine frontend teams share one repo with 28-minute builds. Checkout wants daily releases, Catalog weekly. Monorepo or micro-frontends?
 
+> **The idea:** Slow builds and team clashes are usually boundary and tool problems. Splitting releases is a separate choice with its own cost.
+
 **Short answer:** Almost always start with a well-organised monorepo. Slow builds, merge conflicts and teams breaking each other are tool and boundary problems. Nx solves them: enforced library boundaries, building only what changed, and a shared build cache. Add trunk-based development (small merges into one main branch) and feature flags, and every team can release daily.
 
 Use micro-frontends (separately deployed app parts) only where you really need independent deployment across a team or technical border. Accept the runtime cost: shared libraries, different versions, duplicate code and harder end-to-end testing. Micro-frontends can also live inside the monorepo, so it is not only one or the other.
@@ -559,6 +584,8 @@ At QuickCart, the Storefront stays one app to deploy, because joining parts at r
 ---
 
 ### Q47. With Native Federation, how do you manage shared dependencies and version skew between the Admin shell and its remotes?
+
+> **The idea:** Separately released parts still run in one browser page. They must agree which libraries they share and which versions.
 
 **Short answer:**
 
@@ -632,6 +659,8 @@ flowchart TB
 
 ### Q48. Design QuickCart's design system and accessibility programme for nine teams, with the European Accessibility Act in force.
 
+> **The idea:** A design system gives teams the same building blocks. Accessibility needs checks, owners and deadlines, like security does.
+
 **Short answer:**
 
 - One design system, owned by a small platform team and open to contributions.
@@ -697,6 +726,8 @@ test('checkout has no WCAG A or AA violations', async ({ page }) => {
 
 ### Q49. QuickCart launches in ten locales. Build-time or runtime i18n? Design the architecture.
 
+> **The idea:** Split the text into three kinds: button and label text, product content and number or date formats. Each has a different owner.
+
 **Short answer:** First split the problem.
 
 - **UI strings** (button and label text) belong to engineering and change with releases.
@@ -759,6 +790,8 @@ flowchart LR
 ---
 
 ### Q50. Design the state architecture for nine teams. When do you use a service with signals, SignalStore or classic NgRx Store, and where does server state live?
+
+> **The idea:** First sort the state by what it is. Much of it is a copy of server data and doesn't belong in a global store.
 
 **Short answer:** Sort state into types before you choose a library.
 
@@ -841,6 +874,8 @@ export class CartStore {
 ## Quality, performance and security governance
 
 ### Q51. How do you govern performance budgets across nine teams, and measure real users' Core Web Vitals in Application Insights?
+
+> **The idea:** Check speed in two places: before the code is merged, and on real users' devices afterwards.
 
 **Short answer:** Run two loops.
 
@@ -928,6 +963,8 @@ Fix, then check each build with field data, not in the lab.
 ---
 
 ### Q52. Design QuickCart's frontend security architecture: XSS, CSP, Trusted Types, token handling and the supply chain.
+
+> **The idea:** Use several layers, so one mistake isn't enough for an attacker. Keep sign-in tokens out of the browser.
 
 **Short answer:** Several layers of defence.
 
@@ -1018,6 +1055,8 @@ The CSP `connect-src` allowed list is the safety net: code that tries to send da
 
 ### Q53. Design a testing strategy for nine teams. The E2E suite takes 70 minutes and is flaky. Fix it.
 
+> **The idea:** Slow and unreliable tests lose people's trust. Move most checks to faster tests and treat flakiness as a bug.
+
 **Short answer:** Move towards fast tests of real behaviour:
 
 - many component and integration tests (Vitest, Angular Testing Library and component harnesses) that draw real templates and fake only the HTTP edge;
@@ -1081,6 +1120,8 @@ CI runs `npx playwright test --shard=1/6` on six machines. A test that fails and
 ---
 
 ### Q54. Design frontend observability for QuickCart: errors, source maps and correlation with backend traces.
+
+> **The idea:** Join what happens in the browser to what happens on the server. One trace ID lets you follow a request.
 
 **Short answer:**
 
@@ -1176,6 +1217,8 @@ export class TelemetryErrorHandler implements ErrorHandler {
 
 ### Q55. Design zero-downtime frontend deployments. After every deploy, users with old tabs get chunk-load errors. Fix it for good.
 
+> **The idea:** Old tabs keep running old code after a release. The server must still serve the files they ask for.
+
 **Short answer:** A frontend deploy is a version-difference problem. Old HTML and JavaScript keep running in open tabs for hours, while the server has new files. So:
 
 - give every file a hash and **keep old files for days** (only add, never delete on release);
@@ -1258,6 +1301,8 @@ provideRouter(
 
 ### Q56. NorthStar's Angular 8 warehouse portal (NgModules, Karma, Protractor, TSLint, RxJS 6) must join QuickCart Admin. No feature freeze. Plan it.
 
+> **The idea:** Replace the old app piece by piece while users see one product. Protect it with tests first.
+
 **Short answer:** No big-bang rewrite, no freeze.
 
 1. First put black-box Playwright tests (they test only what users see) around the old portal.
@@ -1313,6 +1358,8 @@ Feature requests are sorted against the plan. If the route has moved, build it i
 ---
 
 ### Q57. QuickCart is starting a B2B portal for business buyers: bulk orders, quotes and approvals. Angular or React?
+
+> **The idea:** Choose from your people and what you already have, not from speed tests. Write down why.
 
 **Short answer:** Decide from your organisation, not from speed tests; both can build it well. At QuickCart, Angular fits better:
 
@@ -1371,6 +1418,8 @@ flowchart TB
 ---
 
 ### Q58. Angular now ships one major a year, and v20 just left LTS. Design upgrade governance for nine teams.
+
+> **The idea:** An upgrade is regular work, not a surprise. Give it an owner, a calendar and a rule for supported versions.
 
 **Short answer:** Make upgrades a platform team job on a calendar, not a task that each team plans alone. The policy:
 
@@ -1446,6 +1495,19 @@ Measure it: days behind the latest major, apps on a supported version (target 10
 | Q50 | [Chapter 10](#ng-state) |
 | Q51–Q54 | [Chapter 12](#ng-ssr), [Chapter 9](#ng-http), [Chapter 14](#ng-testing), [observability](#services-observability) |
 | Q55–Q58 | [Chapter 16](#ng-azure-deploy), [Chapter 17](#ng-migration), [deployments](#services-deployments) |
+
+## Summary
+
+- Say the decision, its cost and the number that proves it worked.
+- Prefer small steps you can undo to a single big change.
+- Fix boundaries and tooling before splitting the app.
+- Give speed, security, accessibility and upgrades a clear owner.
+
+## Next steps
+
+- [Interview bank · Live coding, debugging and frontend system design](#ng-interview-practical)
+- [Chapter 15 · Monorepos, micro-frontends and many teams](#ng-micro-frontends)
+- [Chapter 17 · Migrating a legacy Angular app](#ng-migration)
 
 ## Sources
 

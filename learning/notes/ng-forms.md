@@ -5,7 +5,21 @@ date: 2026-12-01
 summary: How QuickCart rebuilt a 60-field EU seller onboarding form with strongly typed reactive forms, debounced async validation, a locale-aware money input built on ControlValueAccessor and JSON-driven country sections, then moved it to Signal Forms, and how to choose between the three form systems.
 ---
 
+Forms are where users give you data, so small mistakes cost real money. This chapter rebuilds a large seller sign-up form at QuickCart. You'll learn typed forms, good checks and the newer Signal Forms.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose between template-driven forms, reactive forms and Signal Forms
+- Build a strongly typed reactive form
+- Write sync, cross-field and async validators
+- Connect your own input with `ControlValueAccessor`
+- Avoid losing data from disabled fields
+
 ## In short
+
+Big forms fail in small ways. This list shows what went wrong and what you'll build instead.
 
 Big forms fail in simple ways: a value of the wrong type, a validator (check) that runs on every key press, a disabled field that silently disappears from the data sent to the server. QuickCart's sign-up form for EU sellers hit all of them on launch day, and a €1,299 espresso machine went on sale for €1.30.
 
@@ -39,6 +53,8 @@ It ends with a decision table, so you know which form system to use.
 | Onboarding | The sign-up steps for a new user or seller |
 
 ## The crisis
+
+A launch day story shows how a wrong price goes on sale. Each mistake comes from a default behaviour.
 
 ### Year 3: QuickCart opens its marketplace in the EU
 
@@ -131,6 +147,11 @@ Yash, quietly: "At 3 a.m., nobody lists an espresso machine for a euro."
 That's this chapter.
 
 ## How it works in plain English
+
+This section starts with where a form keeps its data. Then it covers types, checks, errors, custom inputs and Signal Forms.
+
+> [!IMPORTANT]
+> `form.value` leaves out disabled controls. Use `getRawValue()` when you need every value.
 
 ### Three ways to build a form
 
@@ -608,6 +629,8 @@ The model still holds both warehouses, because hidden fields keep their values. 
 
 ## Modern vs legacy, and the trade-offs
 
+This section helps you pick a form style. It also says when a dynamic form is worth it.
+
 ### Untyped vs typed reactive forms
 
 | | Untyped (before v14, or `UntypedFormGroup`) | Typed |
@@ -676,6 +699,11 @@ The popular React choices (React Hook Form, TanStack Form) keep form state outsi
 > Whatever you choose: whole-number money, a real money input, async checks that wait for a pause and can be cancelled, `getRawValue()` or values from the model, errors shown after touch, and a server that checks everything again.
 
 ## The production code
+
+Here is the rebuilt sign-up form, piece by piece: pure rules first, then checks, inputs and screens.
+
+> [!TIP]
+> Keep the rules in pure functions with no Angular code. Forms and tests can then share them.
 
 This is the rebuilt sign-up form. First, the complete reactive version that was released the week after launch. Then the money input, then the dynamic country sections. Finally, the same core form in Signal Forms, which QuickCart now uses for new forms. All code is Angular 22: standalone, `inject()`, signal inputs, the `host` property and built-in control flow, with the file names from v20 (`money-input.ts`; older projects use `.component.ts`).
 
@@ -2404,6 +2432,11 @@ The order in which QuickCart moves over:
 
 ## War stories
 
+This incident shows why reading numbers needs to know the user's language.
+
+> [!CAUTION]
+> A comma and a dot mean different things in different countries. Parse money carefully and set a maximum.
+
 > **Production war story:** *The German decimal point that made a price 100 times bigger.* The first MoneyInput only knew the separators of its own locale. A seller in Hamburg, with the German locale, typed "1299.00" in the English style. The parser removed the "group separator" and stored 129,900 euros. A `max` validator had been added "just in case", with a limit of €100,000 at the time (today's code allows up to €5,000,000). It rejected the price with "That's higher than we allow. Check the decimal separator", and the seller fixed it in two seconds. **Lesson:** reading money needs a rule for unclear cases (a single separator followed by one or two digits is a decimal point) *and* a maximum limit. Use both protections.
 
 > **Production war story:** *The form that waited for ever.* A team wrote an async validator that returned `control.valueChanges.pipe(debounceTime(300), switchMap(...))`. It looked clever. But `valueChanges` never ends, so the validator's Observable never completed. The control stayed `PENDING` for ever, and the Submit button (disabled while pending) never came back. This is a well-known trap in reactive forms. **Lesson:** an async validator must return an Observable that **completes**. Use `timer(...)` plus `switchMap` to an HTTP call, which completes by itself, or add `take(1)` / `first()`.
@@ -2411,6 +2444,8 @@ The order in which QuickCart moves over:
 > **Production war story:** *Red from the first second.* The first new design showed every validation error as soon as the page loaded: 31 red messages before the seller had typed a letter. Shreya's recordings of sessions showed sellers scrolling to the bottom, seeing a wall of red, and leaving. Showing errors only after a field is touched, plus a list of errors on submit, raised completion from 17% to 64% within a month (together with the money and VAT fixes). **Lesson:** the timing of validation is part of user experience, not just a technical detail. Test it with real people.
 
 ## Interview corner
+
+Use these questions to practise. Explain the problem first, then your fix.
 
 **Q: Why is `form.value` typed as `Partial` in typed reactive forms, and what do you use instead?**
 Disabled controls are left out of `value`, so any field may be missing. Use `getRawValue()` when you need every value, including disabled ones, and convert it to your API type with a clear function. Mention `nonNullable` and `NonNullableFormBuilder` for controls that should reset to their starting value and not to `null`. More in the [Tier 1 bank](#ng-interview-tier1).
@@ -2491,6 +2526,11 @@ Signal Forms for the new one. Keep the old one reactive and typed, and move it s
 10. **Signal Forms start from the model and are stable in v22.** Your model is the truth, rules attach to paths, and `submit()` handles touched state, validity and server errors. Migrate with `compatForm` and `SignalFormControl`, not all at once.
 
 Next: the sign-up form can finally be sent, and Vivek's API starts to return 401 errors (not logged in) in groups of fourteen. Go to [Chapter 9: HTTP, interceptors and security](#ng-http).
+
+## Next steps
+
+- [Chapter 9 · HTTP, interceptors and security](#ng-http)
+- [Chapter 13 · Accessibility, internationalisation and design systems](#ng-a11y-i18n)
 
 ## Sources
 

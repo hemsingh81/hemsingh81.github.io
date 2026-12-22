@@ -5,7 +5,21 @@ date: 2026-12-01
 summary: Why QuickCart's cart badge, cart page and mini-cart showed three different numbers. The fix in Angular 22 used kinds of state, a single source of truth, service-with-signals, NgRx SignalStore, classic NgRx, optimistic updates, cross-tab sync and the URL as state.
 ---
 
+State is what your app remembers right now. This chapter shows why one cart can show three different numbers, and how to stop it. The main idea is simple: keep one copy of each fact, with one owner.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the five kinds of state and where each one lives
+- Keep one source of truth that many screens read
+- Build shared state with a service and signals
+- Choose between a signal service, NgRx SignalStore and classic NgRx
+- Update the screen early and undo safely when the server says no
+
 ## In short
+
+Read this first. It tells you the two questions behind most state bugs.
 
 State bugs are rarely caused by the *library*. They come from two questions: **how many copies of the truth do you keep, and who may change them?**
 
@@ -45,6 +59,8 @@ It also covers:
 | Effect | Code that runs again when a signal it reads changes |
 
 ## The crisis
+
+One cart shows three numbers. The story finds how many copies of the truth were hiding in the code.
 
 ### Saturday 10:12, year 3: three numbers, one cart
 
@@ -118,6 +134,11 @@ Riya counts on the whiteboard: `cartCount$`, `cart$`, the cart page's own field,
 "Three days for the cart," you say. "The pattern is the real fix. After that, every new feature asks one question first: *what kind of state is this, and where does it live?*"
 
 ## How it works in plain English
+
+This section starts with the kinds of state and three simple rules. Then it moves to stores, updates and saved data.
+
+> [!IMPORTANT]
+> Make a new copy instead of editing shared data in place. Then Angular can see that something changed.
 
 ### Five kinds of state
 
@@ -605,6 +626,8 @@ With `withComponentInputBinding()` ([Chapter 7](#ng-routing)), query params arri
 
 ## Modern vs legacy, and the trade-offs
 
+This table compares the ways to hold state. Start with the simplest one that works.
+
 | Approach | Why | When to use | When NOT to use | Pros | Cons |
 |---|---|---|---|---|---|
 | **Local signal** | Cheapest state | One component's UI | Shared data | No extra code | Cannot be shared |
@@ -664,6 +687,8 @@ Put filters in the URL. Keep the selected row as a local signal or a `linkedSign
 </details>
 
 ## The production code
+
+Here is the cart built in three ways, with one shared set of rules.
 
 The code shows the cart in three ways, with one shared set of rules and three screens reading one source. File names use the CLI's v20+ style (`cart-store.ts`). Older projects use endings like `.service.ts` and `.component.ts`.
 
@@ -1278,6 +1303,11 @@ The six-hour leak. A root store is never destroyed. So the `EventSource` feed op
 
 ## War stories
 
+This incident shows why cancelling a request doesn't cancel the work on the server.
+
+> [!CAUTION]
+> Don't use `switchMap` for add-to-cart or other writes. The server may already have handled the request.
+
 > **Production war story:** *The cart that cancelled itself.* Before the rewrite, Yash's first SignalStore draft used `switchMap` for add-to-cart. Ishita tapped "+" three times quickly. `switchMap` cancelled the first two requests in the browser. But the server had already received and handled them. The screen showed 1 and the server had 3. It was the same bug the chapter started with, in a new form. Yash found it himself in the network tab, and the operator table above is his.
 >
 > **Lesson:** cancelling an HTTP request stops you *listening*. It does not take the request back. Writes use `mergeMap` or `concatMap`, and the browser matches its data with the server.
@@ -1310,6 +1340,8 @@ sequenceDiagram
 > **Lesson:** server state is a cache. Treat it like one. Keep your global store for what the server does not know.
 
 ## Interview corner
+
+Practise naming the kind of state first, then its home.
 
 **Q: What are the different kinds of state in a frontend app, and where should each live?**
 Server state (a cache: use resources, a store over the API, or a query library), client UI state (local signals), form state (forms), URL state (route and query params) and session state (a root service). Most bugs come from storing one kind as if it were another. More in the [Tier 2 bank](#ng-interview-tier2).
@@ -1382,6 +1414,12 @@ When you can name the need: audit history, time travel, many teams needing one p
 10. **The URL is state.** Filters in query params plus `httpResource` need no store at all.
 
 Next: Black Friday arrives. The shop page refreshes every second, and a picture slider stops updating after the v22 upgrade. Go to [Chapter 11: Change detection internals and zoneless Angular](#ng-change-detection).
+
+## Next steps
+
+- [Chapter 5 · Signals, the new reactive core](#ng-signals)
+- [Chapter 6 · RxJS mastery and signal interop](#ng-rxjs)
+- [Chapter 11 · Change detection internals and zoneless Angular](#ng-change-detection)
 
 ## Sources
 

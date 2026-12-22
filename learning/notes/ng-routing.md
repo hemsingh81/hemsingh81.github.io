@@ -5,7 +5,21 @@ date: 2026-12-01
 summary: How QuickCart cut a 4.8 MB bundle with lazy routes, kept shoppers out of Admin with canMatch, saved Radhika's edits with canDeactivate, and used resolvers, input binding, preloading, @defer and view transitions to make navigation feel instant.
 ---
 
+The router turns a web address into a screen. It also decides which code to download and who may enter. This chapter fixes three QuickCart problems that come from getting those choices wrong.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the steps of one navigation
+- Split an app into smaller downloads with lazy loading
+- Choose between `canMatch`, `canActivate` and `canDeactivate`
+- Load data with resolvers or inside the component
+- Explain why a route guard is not security
+
 ## In short
+
+The router makes three decisions on every click. Here is what goes wrong when each one is missed.
 
 The router (the part of Angular that handles page addresses) decides three things on every click: **which code to download**, **who may enter** and **what happens to the page you are leaving**. QuickCart got all three wrong at the same time:
 
@@ -35,6 +49,8 @@ This chapter fixes all three with lazy routes, functional guards (`canMatch`, `c
 | SPA | One web page that changes its content without reloading |
 
 ## The crisis
+
+Three stories show a download that is too big, a page anyone can reach and work that gets lost.
 
 ### Year 2: one app to rule them all
 
@@ -139,6 +155,11 @@ Naina asks her two questions. First: "What does it cost?"
 That's this chapter.
 
 ## How it works in plain English
+
+This section follows one navigation from start to finish. Then it looks at each tool: lazy loading, guards, data and preloading.
+
+> [!WARNING]
+> A route guard only changes what the user sees. The API must check permission on every request.
 
 ### The router as a building
 
@@ -793,6 +814,8 @@ These four small features make a single-page app feel finished.
 
 ## Modern vs legacy, and the trade-offs
 
+This section compares old and new routing styles, and says when each tool fits.
+
 ### Lazy loading
 
 | | Legacy | Modern |
@@ -870,6 +893,8 @@ These four small features make a single-page app feel finished.
 > - And never, ever treat a guard as security.
 
 ## The production code
+
+Here is QuickCart's routing after the review, with guards, a resolver, preloading and `@defer` blocks.
 
 This is QuickCart's routing after the post-mortem. The Storefront and Admin are in one app (until [Chapter 15](#ng-micro-frontends) splits them), with every guard, a resolver, a preloading rule and three `@defer` blocks. It is Angular 22: standalone components, signals, `inject()`, the `host` property and built-in control flow. Files use the CLI's names from v20 (`product-page.ts`); older projects use `.component.ts`. New v22 apps are zoneless and use OnPush by default. So there is no `provideZonelessChangeDetection()` call and no `changeDetection` setting below.
 
@@ -1991,6 +2016,11 @@ The chart library is 600 kB. Gopal looks at the order table first, so the chart 
 
 ## War stories
 
+This incident shows how a speed setting quietly undid a protection.
+
+> [!CAUTION]
+> `canMatch` doesn't stop the preloader. Preloading everything can download sections the user can't open.
+
 > **Production war story:** *The preloader that undid the guard.* A month after the fix, Yash saw that the first visit to the cart from the product page felt slow, and he turned on `PreloadAllModules` to help. It worked. It also made every shopper download all of Admin in the background, about 3 MB, because `canMatch` does not stop the preloader. Nobody noticed for two weeks. Then a shopper with a limited data plan wrote to ask why QuickCart's home page "downloads 3 MB after it has finished loading". **Lesson:** preloading is a decision you must make on purpose. Choose routes one by one, check roles in the rule, and add a CI check. For example, a Playwright test loads the home page as a shopper and checks that no request matches the names of admin chunks.
 
 > **Production war story:** *The resolver that froze the click.* The order detail page in Admin used a resolver that loaded the order, its payments, its shipments and its audit history. That was four API calls, about 2.4 seconds at busy times. The old page stayed on screen, nothing moved, and staff clicked again. Each extra click started a new navigation, which cancelled the first and started all four calls again. **Lesson:** a resolver should load only what decides whether the page exists. Here, that was the order itself (to show 404 for a bad ID). Everything else moved into `httpResource` calls in the component, and a navigation progress bar was added to the app shell.
@@ -1998,6 +2028,8 @@ The chart library is 600 kB. Gopal looks at the order table first, so the chart 
 > **Production war story:** *`NG0203` at 3 a.m.* A developer changed the role guard to check a feature flag first: `await flags.ready()`, *then* `inject(AuthStore)`. In development, the flags were already saved, so the promise finished instantly and all seemed fine. In production, the first navigation after a fresh start threw `NG0203: inject() must be called from an injection context`. The night team saw an empty Admin page. Chetan's alert fired at 03:12. **Lesson:** in any guard, resolver or async function near an `effect`, make all the `inject()` calls first, then `await`.
 
 ## Interview corner
+
+These questions test whether you know what each guard does. Say when you'd use each one.
 
 **Q: What's the difference between `canMatch` and `canActivate`?**
 `canMatch` runs while the router is matching routes. If it returns `false`, the router treats the route as if it did not exist and keeps looking. So the lazy chunk is never downloaded, and the user usually sees a "not found" page. `canActivate` runs after a route has matched (and its code has loaded) and decides whether the user may enter. Use `canMatch` for "this section does not exist for you" and `canActivate` for "sign in first". Neither one is security. More in the [Tier 1 bank](#ng-interview-tier1).
@@ -2087,6 +2119,12 @@ On the server, on every refunds endpoint. Guards only decide what the browser sh
 11. **Finish the experience:** view transitions (stable in v22.3), scroll restoration, titles, and an error handler for missing old chunks.
 
 Next: Radhika's next request is a form with 60 fields for new EU sellers, and a price that reaches the API as the string "1,299.00". Go to [Chapter 8: Enterprise forms](#ng-forms).
+
+## Next steps
+
+- [Chapter 8 · Enterprise forms: reactive forms and Signal Forms](#ng-forms)
+- [Chapter 12 · SSR, hydration and Core Web Vitals](#ng-ssr)
+- [Chapter 15 · Monorepos, micro-frontends and many teams](#ng-micro-frontends)
 
 ## Sources
 

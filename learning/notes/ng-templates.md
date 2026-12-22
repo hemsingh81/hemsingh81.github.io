@@ -5,7 +5,20 @@ date: 2026-12-01
 summary: A category page with 2,000 products rebuilt every row on each Add to cart. Quantity buttons showed a different number from the cart. A filter object was shared by mistake. These bugs teach QuickCart built-in control flow, keyed lists with track, signal inputs, outputs and model, content projection, queries and typed template outlets.
 ---
 
+This chapter is about what appears on the screen, and how components pass data to each other. Three real QuickCart bugs show why these rules matter. Once you know who owns the data, many bugs disappear.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Use bindings, `@if`, `@for`, `@switch` and `@let` in a template
+- Choose a good `track` key for a list
+- Choose between `input()`, `output()` and `model()`
+- Build reusable components with content projection and template outlets
+
 ## In short
+
+This is the short version of the chapter. Keep the one question at the end in mind as you read.
 
 A template is like a recipe. Angular compiles it into code. Every binding (link between data and screen) is a promise: "keep this part of the screen the same as this value".
 
@@ -36,6 +49,8 @@ One question is behind all of it: **who owns this data, and how does everyone el
 | `ng-template` | HTML that is not created until someone asks |
 
 ## The crisis
+
+The story shows three bugs that users can see. Try to guess the cause of each one before you read on.
 
 ### Month 3, a Tuesday
 
@@ -183,6 +198,13 @@ She writes the plan:
 That's this chapter.
 
 ## How it works in plain English
+
+This section goes from the basics of a template to communication between components. Each part builds on the one before.
+
+**Think of it like this:** a parent hands a child a note, and the child rings a bell to answer. Data goes down, and events come up.
+
+> [!IMPORTANT]
+> A new object counts as a change, even when its values are the same. Keep this rule in mind for bindings.
 
 ### A template is a recipe, compiled into code
 
@@ -836,6 +858,8 @@ The Angular style guide recommends class and style bindings instead of `NgClass`
 
 ## Modern vs legacy, and the trade-offs
 
+This section compares the new template features with the older ones. The tables help you pick.
+
 ### Built-in control flow versus `*ngIf`, `*ngFor` and `*ngSwitch`
 
 | | Detail |
@@ -919,6 +943,11 @@ The Angular style guide recommends class and style bindings instead of `NgClass`
 > - Never let a child change an object it was given.
 
 ## The production code
+
+Here are the ideas in complete files. Notice which component owns each value.
+
+> [!CAUTION]
+> Don't share one object that both a parent and a child can change. It is a very common team bug.
 
 All files are Angular 22, standalone, strictly typed and OnPush by default. They use the v20+ file names (`product-card.ts`). Older projects call the same files `product-card.component.ts`. The `Product` types, `startingPrice`, `assertNever`, `ProductApi` and `CartStore` come from [Chapter 1](#ng-mental-model).
 
@@ -1535,6 +1564,8 @@ With `strictTemplates`, `order` is an `OrderSummary` and `i` is a `number`. If y
 
 ## War stories
 
+This section shows a small change that looked safe and broke the screen.
+
 > **Production war story:** *The quantity that moved.* (QuickCart, month 4.) A well-meant code change made a cart list use `track $index` "because the ids were strings and it looked simpler".
 >
 > - A shopper set quantity 4 on the third line, then removed the first line.
@@ -1549,6 +1580,8 @@ With `strictTemplates`, `order` is an `OrderSummary` and `i` is a `number`. If y
 > **Production war story:** *Three tabs, three requests.* (QuickCart, month 5.) The product page's Specs, Reviews and Questions tabs used `@if` around `<ng-content>`. So all three panels were created on load and made all three API calls on every product view. This tripled the traffic to the reviews service. Nobody noticed until the bill for the reviews service arrived. The fix was the `ng-template` tab pattern from this chapter. The lesson: **passed content belongs to the parent, and the parent always creates it.**
 
 ## Interview corner
+
+These questions check the ideas you just learned. Answer each one in your own words first.
 
 **Q: Why does `@for` require `track`, and what should you track by?**
 So Angular can match old rows to new items by identity and reuse their DOM and component state, instead of destroying and creating them again. Track by a stable, unique id from the data. Object identity fails when data is fetched or rebuilt again. `$index` fails when the list changes order, adds items or filters, because state stays with positions. More in [Tier 1](#ng-interview-tier1).
@@ -1575,6 +1608,37 @@ A generic (works with any type) `DataTable<T>` owns the loop, keys, header, empt
 - **Never change an object you were given.** Read-only types, new objects for changes and frozen defaults make the filter bug impossible.
 - Signal queries: **view** is what you wrote, **content** is what your parent wrote.
 - `ng-content` is for layout slots and is always created. `ngTemplateOutlet` with a typed context is for later or repeated drawing.
+
+## Check your knowledge
+
+**1. Why should you track list rows by a stable id and not by `$index`?**
+
+<details><summary>Show answer</summary>
+
+With `$index`, state stays with the position. When the list changes, a row's state can end up next to a different item.
+
+</details>
+
+**2. Which way does data travel with `input()` and `output()`?**
+
+<details><summary>Show answer</summary>
+
+`input()` carries data down from parent to child. `output()` sends an event up from child to parent.
+
+</details>
+
+**3. Does `@if` hide content with CSS when the condition is false?**
+
+<details><summary>Show answer</summary>
+
+No. It removes the content from the DOM, and adds it when the condition is true.
+
+</details>
+
+## Next steps
+
+- [Chapter 3 · Directives, pipes and safe DOM work](#ng-directives-pipes)
+- [Chapter 5 · Signals, the new reactive core](#ng-signals)
 
 ## Sources
 

@@ -5,7 +5,21 @@ date: 2026-12-01
 summary: A Black Friday countdown timer checked the whole shop page dozens of times a second, and CarouselKit froze after the v22 OnPush default. Signals give targeted refresh. See how QuickCart moved to zoneless Angular without breaking code that waited on NgZone.onStable.
 ---
 
+Change detection is how Angular keeps the screen matching your data. If it runs too often or checks too much, the page feels slow. This chapter explains what starts it, what it checks and how to make it do less.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what a change detection pass does
+- Compare the Eager and OnPush strategies
+- List what makes Angular check an OnPush view again
+- Explain how a zoneless app knows when to update
+- Profile a slow page and fix the cause
+
 ## In short
+
+The whole chapter is about one question. Has anything on screen changed?
 
 Change detection is Angular asking one question: "has anything shown on screen changed since last time?" Where the answer is yes, it updates the DOM (the page in the browser).
 
@@ -36,6 +50,8 @@ This chapter shows how it works inside, and what breaks when the defaults change
 | Scheduler | The part that decides when a pass runs |
 
 ## The crisis
+
+A countdown timer makes a shop page work far too hard. A carousel also freezes after an upgrade.
 
 ### Black Friday year 3, nine days out
 
@@ -110,6 +126,11 @@ timeline
 ```
 
 ## How it works in plain English
+
+This section builds up from one pass to zoneless apps. Then it covers common errors and tools for measuring.
+
+> [!NOTE]
+> From v22, a component with no `changeDetection` setting is OnPush. Older libraries are not changed for you.
 
 ### What change detection actually is: the stock-take
 
@@ -687,6 +708,8 @@ This is where the Doorbuster Wall ended up. The numbers are illustrative but rea
 
 ## Modern vs legacy, and the trade-offs
 
+This section compares the old defaults with the new ones, and shows ways to tell Angular about a change.
+
 ### Eager vs OnPush
 
 | | Eager (check-always) | OnPush (v22 default) |
@@ -758,6 +781,11 @@ No. Keep Zone.js for now and turn on event coalescing. Start with the lowest com
 </details>
 
 ## The production code
+
+Here are the fixes that went live, shown before and after.
+
+> [!IMPORTANT]
+> Pass a new array or object to an OnPush child. Changing the old one in place won't update it.
 
 This is the code QuickCart released for Black Friday, written for Angular 22. It uses the CLI's v20+ file names, such as `deal-countdown.ts`. Older projects use `deal-countdown.component.ts`. The components have no `changeDetection` setting, because OnPush is the v22 default. On v21 or earlier, add `ChangeDetectionStrategy.OnPush` yourself.
 
@@ -1309,6 +1337,8 @@ describe('DealCountdown', () => {
 
 ## War stories
 
+This incident shows how one outside script can keep Angular busy all day.
+
 > **Production war story: the analytics script that never slept.** For weeks, QuickCart Admin felt slow all day on Gopal's warehouse PC. Angular DevTools showed about ten passes a second on a page where nothing was happening. The cause was a session analytics script. It was loaded inside the Angular zone and checked the DOM every 100 ms, so Zone.js rang the bell every time. The quick fix was to load the script inside `runOutsideAngular()`. The lasting fix was zoneless, where nobody can ring the bell by accident. This kind of zone pollution is well known with maps, chart libraries, chat windows and analytics SDKs.
 
 > **Production war story: the `markForCheck()` that did nothing.** Yash's first CarouselKit fix called `markForCheck()` in the parent of the top banner every five seconds. It compiled and ran, and it did nothing. `markForCheck()` marks *parents*, never children. Next he tried `detectChanges()` on the parent. That runs downward, but it still skips a clean OnPush child. Only a whiteboard drawing of the view tree made "upward, not downward" clear to him. The wrapper in this chapter is his.
@@ -1316,6 +1346,8 @@ describe('DealCountdown', () => {
 > **Production war story: the removed price panel.** Earlier that year, an engineer made the Admin pricing screen faster. They called `detach()` on a side panel and refreshed it by hand when the selected product changed. Months later, someone else added a signal-driven "bulk discount applied" banner to the same panel. Signals do not refresh a detached view. For 40 minutes on a sale day, sellers saw old prices (before discount) in the panel. The table next to it showed the new, discounted ones. The fix was to delete the `detach()`. With OnPush and signals, the panel was already cheap. `detach()` is a promise to manage a view by hand **forever**, also for people who never knew about the promise.
 
 ## Interview corner
+
+Practise the one-minute explanation. It is a very common opening question.
 
 **Q: What is change detection in Angular, in one minute?**
 Angular turns templates into update functions. Each one reads its bindings again, compares them with the old values and updates the DOM where they differ. A pass walks the view tree from the root down. The cost depends on two things. First, what starts a pass (Zone.js, or direct messages in zoneless apps). Second, which views a pass skips (OnPush and signals). More basics are in [Tier 1](#ng-interview-tier1).
@@ -1411,6 +1443,12 @@ No. Production skips the checking pass, so it silently shows an old value. Fix t
 - **New apps are zoneless since v21.** `NgZone` events never fire, so use render hooks, `PendingTasks` and `whenStable()` instead.
 - **NG0100 means data changed after it was checked.** Fix the data flow. Do not hide it with `setTimeout`.
 - **Measure with both tools, and judge by INP from real users.**
+
+## Next steps
+
+- [Chapter 12 · SSR, hydration and Core Web Vitals](#ng-ssr)
+- [Chapter 5 · Signals, the new reactive core](#ng-signals)
+- [Chapter 14 · Testing strategy](#ng-testing)
 
 ## Sources
 

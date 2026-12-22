@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: A packed, easy-to-scan Angular 22 reference. It has an old-to-new table, one-line API examples, decision trees, simple rules, folder layouts, checklists and the CLI commands you will really use.
 ---
 
+This page is a quick reference for modern Angular. Use it when you're writing code and need a fast reminder. For the reasons behind each rule, follow the chapter links.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Find the modern replacement for an old Angular pattern
+- Look up the right API for a common job
+- Choose between options with the decision trees
+- Check your app for speed, security and accessibility
+
 ## In short
 
 Keep this page open in a second browser tab while you write code. It is packed with information on purpose. Each row, snippet (short code piece) and rule is explained fully in a chapter. Follow the links when you need to know *why*.
@@ -14,6 +25,8 @@ Everything here is for **Angular 22** as of December 2026. Some snippets are mar
 New to Angular? Read [the QuickCart frontend story](#ng-story) first. Upgrading an old app? Start with the first table below, then go to [Chapter 17](#ng-migration).
 
 ## Legacy to modern in one table
+
+Use this table when you read old code. It shows what to write instead today.
 
 The left column is what you find in most real code, such as Tarun's launch-month prototype and NorthStar's Angular 8 portal. Legacy means old. The right column is what you write today.
 
@@ -79,6 +92,11 @@ The left column is what you find in most real code, such as Tarun's launch-month
 > **Watch out!** "Deprecated" does not mean "removed". `*ngIf`, `*ngFor` and `*ngSwitch` still work in v22. Plan the change with `ng generate @angular/core:control-flow`. Do not rewrite everything in a hurry.
 
 ## Core APIs in one line each
+
+This section is a memory aid. Each line shows one API in its shortest form.
+
+> [!NOTE]
+> Some snippets are marked "shape only". Check the exact names in the docs for your version.
 
 ### Signals
 
@@ -592,6 +610,8 @@ test('adding to cart updates the badge', async ({ page }) => {
 
 ## Decision trees
 
+Follow the questions from the top. The answer at the end is a good starting choice.
+
 ### Signal or Observable?
 
 ```mermaid
@@ -701,6 +721,8 @@ flowchart TB
 
 ## Rules of thumb
 
+These short rules cover most daily choices.
+
 1. **Signals for state, RxJS for events over time.** If the template reads it, it is probably a signal ([Ch 5](#ng-signals), [Ch 6](#ng-rxjs)).
 2. **Calculate with `computed`. Never copy values in an `effect`.** An effect that writes a signal usually means a `computed` is missing ([Ch 5](#ng-signals)).
 3. **Use effects only when nothing else works.** Use them for localStorage, logging, canvas and outside widgets ([Ch 5](#ng-signals)).
@@ -736,6 +758,8 @@ flowchart TB
 33. **Measure real users, not only Lighthouse.** Test scores on your laptop say little about Asha's phone ([Ch 12](#ng-ssr), [Ch 16](#ng-azure-deploy)).
 
 ## Folder structure blueprint
+
+Here you see two ways to arrange files, for one app and for many teams.
 
 ### A standalone app (the Storefront in year 2)
 
@@ -854,6 +878,8 @@ flowchart TB
 
 ## Performance checklist
 
+Go through this list before a release to check speed.
+
 **Loading**
 
 - Every route except the first page is lazy (`loadComponent`, `loadChildren`) ([Ch 7](#ng-routing)).
@@ -888,6 +914,8 @@ flowchart TB
 - Real-user monitoring with the Application Insights browser SDK shows numbers from real phones ([Ch 16](#ng-azure-deploy)).
 
 ## Security checklist
+
+Use this list to check that unsafe content and access rules are handled.
 
 This diagram shows where each check happens:
 
@@ -929,6 +957,8 @@ flowchart LR
 
 ## Accessibility checklist
 
+These checks help people who use a keyboard or a screen reader.
+
 - Use a `button` for actions and an `a` with `href` (or `routerLink`) for moving to a page. Never a clickable `div` ([Ch 13](#ng-a11y-i18n)).
 - Every input has a visible `label`. Errors are linked with `aria-describedby`, and invalid fields set `aria-invalid` ([Ch 8](#ng-forms), [Ch 13](#ng-a11y-i18n)).
 - Everything works with a keyboard. Focus (the active element) is always visible. Only modal dialogs trap focus (CDK `FocusTrap`) ([Ch 13](#ng-a11y-i18n)).
@@ -944,6 +974,8 @@ flowchart LR
 - Before each launch, someone completes checkout using only a keyboard, and again with a screen reader ([Ch 13](#ng-a11y-i18n)).
 
 ## CLI commands you'll actually use
+
+Here are the commands for daily work and for migrations.
 
 ```bash
 # Create
@@ -1000,6 +1032,8 @@ npx @angular/cli mcp
 
 ## Angular 22 defaults at a glance
 
+This table shows what you get without choosing, and how to change it.
+
 | Setting | Angular 22 behaviour | How to opt out, or back in |
 |---|---|---|
 | Components | Standalone | `standalone: false` to declare a component in an NgModule |
@@ -1021,6 +1055,11 @@ npx @angular/cli mcp
 | Releases | One major every 12 months, four to six minors each; v23 expected around June 2027 | |
 | Support | From v22: 12 months active plus 12 months LTS. v22: active to June 2027, LTS to June 2028. v21: LTS to June 2027. v20: out of support since 28 November 2026 | |
 | Node.js and TypeScript minimums | Change per release | Check the version compatibility table on angular.dev |
+
+## Next steps
+
+- [The QuickCart frontend story](#ng-story)
+- [Chapter 17 · Migrating a legacy Angular app](#ng-migration)
 
 ## Sources
 

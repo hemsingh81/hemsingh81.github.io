@@ -5,7 +5,21 @@ date: 2026-12-01
 summary: A broken coupon box got past 2,400 passing unit tests and a slow, unreliable 70-minute E2E suite. QuickCart rebuilt its tests around the testing trophy with Vitest, zoneless TestBed, Angular Testing Library, harnesses, HttpTestingController, Playwright and contract checks against the .NET API.
 ---
 
+A good test fails when something is really broken, and passes when it works. This chapter shows how thousands of passing tests still missed a checkout bug. You'll learn which tests to write and how.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what each kind of test is good for
+- Test components the way a user uses them
+- Fake the network without faking your own code
+- Write a few reliable end-to-end tests with Playwright
+- Catch a mismatch between the frontend and the API
+
 ## In short
+
+The goal is confidence, not a high test count. Here is the plan for getting it.
 
 A set of tests is not useful because it is big or passes. It is useful when it fails for real bugs and passes for working code, quickly and reliably.
 
@@ -37,6 +51,8 @@ It also covers Vitest, zoneless TestBed, Angular Testing Library, harnesses, `Ht
 | Idempotency key | An ID that stops a request being done twice |
 
 ## The crisis
+
+A broken coupon box gets past a large test set. The review asks what those tests were really checking.
 
 ### Tuesday, two weeks before the Christmas sale
 
@@ -140,6 +156,11 @@ About **9%** of runs fail for no real reason. So retries are set to 3, and devel
 "So we have many tests and very little trust in them," Aditi says. "Let us change that."
 
 ## How it works in plain English
+
+This section starts with which tests to write. Then it shows the tools for each layer, from small functions to whole journeys.
+
+> [!IMPORTANT]
+> A test that only repeats how the code works can't catch wrong code. Check what the user sees.
 
 ### What a test is for: confidence per minute
 
@@ -654,6 +675,8 @@ Make `items` a signal or a signal `input()`. Change it the way the app does (`fi
 
 ## Modern vs legacy, and the trade-offs
 
+These tables compare tools and help you decide where to spend your effort.
+
 ### Test runners
 
 | | Vitest (default) | Karma and Jasmine | Jest (community preset) |
@@ -735,6 +758,11 @@ Not all at once. Protractor has not been maintained for a long time. So first wr
 </details>
 
 ## The production code
+
+Here are complete test examples, one for each kind of thing you'll need to test.
+
+> [!TIP]
+> Generate API types from the backend's description. A renamed field then fails the build.
 
 All code targets Angular 22 with the CLI's v20+ file names (`coupon-field.ts`, `coupon-field.spec.ts`). Older projects use `.component.ts`; the tests are the same. Every test file imports from `vitest` itself, so it works with or without Vitest globals.
 
@@ -2129,6 +2157,8 @@ On the API side, Vivek's pipeline adds one step before release. It compares the 
 
 ## War stories
 
+These incidents show tests that looked fine but protected nothing.
+
 > **Production war story:** *The fake that agreed with everyone.* The coupon incident in one sentence: a unit test faked `HttpClient`, checked that `post` was called with `{ couponCode }`, and was changed in the same commit as the bug.
 >
 > **Lesson:** a test that repeats how the code works cannot catch wrong code. Put the source of truth outside your head: generated contract types, a fake server that checks like the real one, and a quick test against the real API.
@@ -2142,6 +2172,8 @@ On the API side, Vivek's pipeline adds one step before release. It compares the 
 > **Lesson:** never wait for time. Wait for a condition.
 
 ## Interview corner
+
+Practise explaining the testing trophy. Say what goes at each level and why.
 
 **Q: Testing pyramid or testing trophy? What goes where in an Angular app?**
 The trophy suits modern frontends. Static analysis (strict types, strict templates, lint, generated API types) is at the base. Unit tests cover pure logic such as pipes and validators. Most effort goes into integration tests that render real components with real services and fake only HTTP. A few Playwright journeys cover the paths that make money. The deciding question is where the edge you do not own is. More in [Tier 2](#ng-interview-tier2).
@@ -2225,6 +2257,12 @@ You cannot tell. Coverage shows which lines ran, not what was checked. Look for 
 11. **Coverage is a minimum, not a target.**
 
 Next: QuickCart now has nine frontend teams in one code repository, 28-minute builds and merge conflicts in `app.routes.ts`. Go to [Chapter 15: Monorepos, micro-frontends and many teams](#ng-micro-frontends).
+
+## Next steps
+
+- [Chapter 16 · Deploying Angular to Azure](#ng-azure-deploy)
+- [Chapter 9 · HTTP, interceptors and security](#ng-http)
+- [Chapter 17 · Migrating a legacy Angular app](#ng-migration)
 
 ## Sources
 

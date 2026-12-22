@@ -5,7 +5,21 @@ date: 2026-12-01
 summary: Nine teams fought over one code repository and builds took 28 minutes. QuickCart moved to an Nx workspace with strict boundaries and cached builds of only what changed. Then, only where it paid off, it used a shell with Checkout and Catalog micro-frontends.
 ---
 
+When many teams share one codebase, builds get slow and changes get stuck. This chapter shows how to set clear boundaries and speed up builds. Only then does it ask if you need micro-frontends.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the difference between a monorepo and a monolith
+- Set library boundaries that tools can enforce
+- Speed up builds with affected commands and caching
+- Decide when micro-frontends are worth their cost
+- Share data between frontends safely
+
 ## In short
+
+The key point comes first: this is mostly a people problem, not a tool problem.
 
 Nine teams in one Angular app is really a **problem of how people are organised**, although it looks like a build tool problem.
 
@@ -37,6 +51,8 @@ For QuickCart the answer is "two of them": a shell plus Checkout and Catalog rem
 | Coupling | Parts that depend on each other |
 
 ## The crisis
+
+Nine teams share one app, and a tiny fix has to wait. The story shows why.
 
 **Year 4, week 11. Monday, 09:12.**
 
@@ -101,6 +117,11 @@ Only one of them, and not in the way he means. The route was deleted because nin
 </details>
 
 ## How it works in plain English
+
+This section fixes boundaries first, then speed. Micro-frontends come last, with their full cost.
+
+> [!IMPORTANT]
+> Fix boundaries and build speed first. Add micro-frontends only when teams really need separate release times.
 
 ### Conway's law: the codebase copies the org chart
 
@@ -635,6 +656,8 @@ Better options, in order:
 
 ## Modern vs legacy, and the trade-offs
 
+These tables compare the options and say when not to use micro-frontends.
+
 ### Nx monorepo, boundaries and caching vs a plain workspace
 
 | | Nx workspace with boundaries | Affected plus caching |
@@ -723,6 +746,11 @@ Stay a library. Every row of the table points that way. The problem is CI time (
 > 5. Every year, ask if each remote is still worth having.
 
 ## The production code
+
+Here are the config files and code for the workspace, the shell and the remotes. Some are marked "shape only".
+
+> [!NOTE]
+> Where a file is marked "shape only", create it with the official generator and then compare.
 
 All code targets Angular 22 and uses the CLI's v20+ file names (`cart-page.ts`, not `cart-page.component.ts`; older projects use `.component.ts`). Nx and Native Federation config is marked **shape only** where options change between versions. Create the real files with the official generators, then compare.
 
@@ -1385,6 +1413,8 @@ The CLI creates file names with a hash. So publish the element in a **versioned 
 
 ## War stories
 
+This incident shows how two copies of one library can break injection.
+
 > **Production war story:** **One token, two identities.** In week 19, Aditi's E2E run on staging failed on the first checkout page: `NullInjectorError: No provider for InjectionToken SESSION_CONTEXT`, although the shell clearly provided it. The Checkout remote had an older hand-written `share({...})` list that left out `@quickcart/shared/contracts`. So it loaded its **own** copy of the library, and with it a second token object. Injection tokens match by **identity**, not by name ([Chapter 4](#ng-di)'s lesson in a new form).
 >
 > Fix: `shareAll` in both configs, plus a start-up check in the shell that logs an error if the contracts library is run twice. In federation, "shared" is a fact **while running**: check the network tab, not only the config.
@@ -1396,6 +1426,8 @@ The CLI creates file names with a hash. So publish the element in a **versioned 
 > **Production war story:** **The distributed monolith (a well-known public pattern).** A company splits its frontend into twelve micro-frontends, one for each team. A year later every release still needs four of them released in a fixed order. They share a global store, import each other's exposed modules and depend on each other's CSS. They pay all the costs of splitting and get none of the independence. The usual cure is to merge most remotes back into monorepo libraries, and keep only the one or two that need their own release rhythm. QuickCart started there.
 
 ## Interview corner
+
+Practise these answers. Start by saying where code lives and how it is released.
 
 **Q: What is the difference between a monorepo and a monolith?**
 A monorepo is where code **lives** (one repository). A monolith is how it is **released** (one unit). QuickCart runs a monorepo with one shell and two remotes that are released on their own. More in [Interview bank, Tier 3](#ng-interview-tier3).
@@ -1473,6 +1505,12 @@ The drawer misses it, because DOM events are not played again. Let a long-living
 - **Native Federation** joins apps at run time on the esbuild builder through import maps. Share Angular as a **strict singleton**, and give every remote a backup.
 - **Share contracts, not state.**
 - Most teams should stop at a **modular monolith in Nx**. QuickCart stopped at two remotes, on purpose.
+
+## Next steps
+
+- [Chapter 16 · Deploying Angular to Azure](#ng-azure-deploy)
+- [Chapter 4 · Dependency injection in depth](#ng-di)
+- [Chapter 17 · Migrating a legacy Angular app](#ng-migration)
 
 ## Sources
 

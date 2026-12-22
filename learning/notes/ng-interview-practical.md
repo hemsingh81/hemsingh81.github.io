@@ -5,7 +5,20 @@ date: 2026-12-01
 summary: Ten Angular 22 live-coding drills with complete solutions, six debugging scenarios from symptom to fix, and three worked frontend system design rounds, each with the follow-ups interviewers ask next and how to answer them.
 ---
 
+In a practical interview, you write code, find bugs or design a system while someone watches. This page gives you drills, debugging cases and design rounds to practise. A simple solution that you can explain is a strong start.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain your thinking while you write code
+- Build common Angular features such as a search box and a cart store
+- Debug a problem with a repeatable method
+- Lead a frontend system design discussion
+
 ## In short
+
+This section says what the page covers and how each drill is laid out.
 
 This is the hands-on part of the Angular interview bank. The other three pages test what you **know**. This one tests what you can **do** while an interviewer watches:
 
@@ -18,6 +31,8 @@ Every drill (practice task) uses QuickCart and Angular 22. Each one has a comple
 > **Aha!** In a practical round, a simple solution that works, explained clearly, beats a clever one that is half finished. Get something working in the first 15 minutes. Then improve it while you explain.
 
 ## How frontend interview loops run
+
+Here you learn what each round is for, and how to talk while you code.
 
 ### The rounds
 
@@ -67,6 +82,11 @@ Some habits that score well:
 ---
 
 ## Live-coding drills
+
+Try each drill yourself first. Then compare your answer with the solution.
+
+> [!TIP]
+> Say your plan before you type. Get the simple case working first, then improve it.
 
 Every solution uses Angular 22 defaults: standalone, OnPush by default, signals that work without Zone.js, `inject()`, built-in control flow and the v20+ file names (`product-search.ts`; older projects use `product-search.component.ts`).
 
@@ -1105,6 +1125,11 @@ protected readonly shown = linkedSignal<Product | undefined, Product | undefined
 
 ## Debugging scenarios
 
+Each case starts with what you would see. Work towards the cause before you read the fix.
+
+> [!IMPORTANT]
+> Your method matters more than a lucky guess. Repeat the problem and read the real error first.
+
 In a debugging round, the interviewer cares more about your **method** than the fix:
 
 1. repeat the problem;
@@ -1275,6 +1300,8 @@ export const serverTimeout: HttpInterceptorFn = (req, next) =>
 ---
 
 ## Frontend system design rounds
+
+These rounds ask you to design a whole screen or platform. Think about the browser, the user and the network.
 
 ### The framework
 
@@ -1506,6 +1533,38 @@ export const routes: Routes = [
 7. **Question the starting idea** when it is expensive: micro-frontends, virtual scrolling and optimistic updates all have simpler options to name first.
 
 Want the theory again? Try the [Tier 1](#ng-interview-tier1), [Tier 2](#ng-interview-tier2) and [Tier 3](#ng-interview-tier3) banks, or read the [cheat sheet](#ng-cheatsheet) again.
+
+## Check your knowledge
+
+**1. What steps does the page give for a debugging round?**
+
+<details><summary>Show answer</summary>
+
+Repeat the problem, read the real error, make a guess and test it cheaply. Then fix the root cause and add a test.
+
+</details>
+
+**2. Why is cancelling and cleanup worth showing in live coding?**
+
+<details><summary>Show answer</summary>
+
+It shows seniority. Examples are `switchMap`, `takeUntilDestroyed`, host listeners and resources that cancel old loads.
+
+</details>
+
+**3. In a calculated value, when should you use `computed` and when an effect?**
+
+<details><summary>Show answer</summary>
+
+Use `computed` for calculated values, and `linkedSignal` if the value can also be changed. Use effects only for the outside world.
+
+</details>
+
+## Next steps
+
+- [Interview bank · Tier 1, core Angular and TypeScript](#ng-interview-tier1)
+- [Interview bank · Tier 2, signals, RxJS, forms and performance](#ng-interview-tier2)
+- [Chapter 14 · Testing strategy](#ng-testing)
 
 ## Sources
 
