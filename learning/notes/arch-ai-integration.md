@@ -5,6 +5,18 @@ date: 2026-12-12
 summary: MelaPass adds an AI help assistant and AI-written event descriptions to its ticketing platform, and learns a reusable design for adding language models to an existing app on Azure, with an AI gateway in API Management, an orchestration service, grounding, safety layers, slow jobs through a queue, quality testing and cost controls.
 ---
 
+Calling an AI model is easy, but running it safely in a real product is much harder. This chapter shows you the parts you need around the model, and why.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why an AI model needs extra parts around it.
+- Describe what the AI gateway and the orchestration service each do.
+- Explain how grounding helps the model answer from your own facts.
+- Choose safety layers and async patterns for an AI feature.
+- Choose which parts you need at each stage.
+
 ## In short
 
 Calling a large language model (LLM, an AI that reads and writes text) takes five lines of code. Running one safely inside a real product needs a few more parts around it. They are almost always the same parts. This chapter gives you those parts as one **reference architecture**: a standard drawing you can use in any existing app.
@@ -50,6 +62,8 @@ MelaPass builds all of it early in year three, for two features: an "Ask MelaPas
 | 429 | The error "too many requests" |
 
 ## The MelaPass moment
+
+This story shows two features MelaPass wants: a help assistant for fans and a writing button for organisers. It also shows why a quick test version isn't enough.
 
 It is 08:40 on a Monday early in year three. For once, Rajendra Vaidya's phone has been quiet all weekend. The West Europe stamp (a full copy of the system) from [Chapter 9](#arch-change-scale-patterns/h-deployment-stamps) is live. The waiting room handled the Diwali on the Common drop. For the first time in two years, there is no emergency. So Milind Dabholkar, the product manager, brings two ideas to the Monday meeting.
 
@@ -121,6 +135,8 @@ Then he wrote the seven parts on the board. There is one for each line of Rajend
 > **In plain English:** adding AI to an app is mostly normal system design. The model is one new dependency. It is unusually clever, slow, expensive and unpredictable. Every pattern in this track still applies. This chapter shows which ones, and adds the few new ones.
 
 ## The reference architecture in one picture
+
+This section gives you the whole design before the details. A **language model** is an AI that reads and writes text. It's clever, but slow, costly and easy to mislead.
 
 **In plain English:** a language model is a new kind of dependency. It is clever, slow, costly and easy to mislead. The reference architecture is a small set of services around it. So it hears only from your own code, answers only from your own facts, spends only what you allow, and leaves a record of everything it did.
 
@@ -223,6 +239,10 @@ They get a normal answer about pushchairs, with sources. The tool is **offered**
 > 🔗 **Deep dive:** the [AI Playbook's request flow](#azure-big-picture/h-how-a-request-actually-flows) walks through the same journey for a support assistant. The [RAG track's one question, end to end](#rag-story/h-one-question-end-to-end) shows it in full live-system detail.
 
 ## Piece 1: The AI gateway
+
+The **AI gateway** is the one door that every model call goes through. It knows who is calling and how much they may use.
+
+A **token** is a small piece of text that the model reads or writes. Models count your usage in tokens.
 
 ### AI gateway: The Simple Concept
 
@@ -443,6 +463,11 @@ Rajendra checks the reply body and the gateway logs to see which. If it is the q
 
 ## Piece 2: The orchestration layer
 
+The **orchestration layer** is your own server code that decides how to use the model. It owns the prompts (instructions), the tools and the search.
+
+> [!IMPORTANT]
+> The model must never choose whose data it sees. That comes from the signed-in user.
+
 ### Orchestration layer: The Simple Concept
 
 The head waiter turns "something spicy, no nuts" from table six into a proper order: the house recipe, the allergy note, the right ingredients from the pantry, and the right chef. Diners never write kitchen orders themselves, and they never see the recipe book.
@@ -616,6 +641,8 @@ The model chooses whose events it sees. The tool takes `organiserId` as an input
 
 ## Piece 3: Grounding with your data
 
+**Grounding** means giving the model your own facts with each question. Without them, it may make things up.
+
 ### Grounding: RAG in one picture
 
 The visiting chef makes something up when nobody gives them ingredients. The beta's refund answer was exactly that. The model filled the gap with what ticket websites *usually* say. **Grounding** means giving the model the right facts with every question, and telling it to answer only from them.
@@ -695,6 +722,11 @@ Not the search index. Gate times are **facts that change often and have a fixed 
 > 🔗 **Deep dive:** start with [the two pipelines: the librarian and the reader](#azure-rag-search/h-the-two-pipelines-the-librarian-and-the-reader) and [access control, the leak you must never ship](#azure-rag-search/h-step-9-access-control-the-leak-you-must-never-ship) in the AI Playbook. For more detail, the RAG track covers [chunking](#rag-chunking), [hybrid search and reranking](#rag-hybrid-rerank) and [security-trimmed RAG](#rag-memory-security).
 
 ## Piece 4: Safety layers
+
+No single safety check is good enough. So you use several small ones, and each catches a different problem.
+
+> [!CAUTION]
+> Writing "please don't do that" in a prompt is only a request. Put real checks in your code.
 
 ### Safety layers: The Simple Concept
 
@@ -804,6 +836,8 @@ You can accept a smaller step. Save the passing draft automatically as a **previ
 > 🔗 **Deep dive:** in the LLMOps track: [Layered guardrails: airport security for text](#llmops-guardrails/h-layered-guardrails-airport-security-for-text), [the APIM llm-content-safety policy](#llmops-guardrails/h-the-apim-llm-content-safety-policy) and [output checks that can't be talked round](#llmops-guardrails/h-6-c-output-checks-that-can-t-be-talked-round). In the security track: [LLM01 Prompt Injection](#sec-owasp-llm/h-llm01-prompt-injection), [LLM05 Improper Output Handling](#sec-owasp-llm/h-llm05-improper-output-handling) and [LLM06 Excessive Agency](#sec-owasp-llm/h-llm06-excessive-agency). In the AI Playbook: [checks after the model: trust, but verify](#azure-production/h-3-checks-after-the-model-trust-but-verify).
 
 ## Piece 5: Async patterns for slow generations
+
+Some AI writing takes a long time. **Async** means you accept the job at once and do it later, so the user doesn't have to wait.
 
 ### Async generation: The Simple Concept
 
@@ -998,6 +1032,8 @@ The help assistant stayed direct (synchronous) and streamed, because a fan at th
 
 ## Piece 6: Observability and evaluation
 
+**Observability** means recording what happened. **Evaluation** means testing how good the answers are. You need both, because AI often fails quietly.
+
 ### Observability: what to record
 
 Normal services fail loudly. AI features usually fail **quietly**: the call succeeds, the answer reads well, and it is wrong. So you need **observability** (recording what happened on each call) and **evaluation** (measuring how good the answers are).
@@ -1083,6 +1119,8 @@ A change must be as good as or better than the current version on the golden set
 
 ## Piece 7: Cost and latency controls
 
+You pay and wait for every piece of text the model reads and writes. This section shows how to keep both small. **Latency** means the waiting time.
+
 ### Cost and latency: the levers
 
 **In plain English:** you pay for every word you send to the model and every word it writes back, and you wait for both. Cost and latency controls are habits that keep both small. Send less. Ask for less. Use the smallest model that does the job well. Never pay twice for the same thing.
@@ -1148,6 +1186,8 @@ The pull request almost certainly put the fan's name or the current time at the 
 
 ## Where each piece runs on Azure
 
+Here you match each part to an Azure service. Use the table first, then follow the diagram.
+
 Here is the whole reference architecture as MelaPass runs it, with the exact service and resource names.
 
 | Piece | Azure service | MelaPass resource | Why this one |
@@ -1205,6 +1245,11 @@ Fans and organisers come in through the same public front door as everything els
 
 ## Which pieces do you need at each stage
 
+You don't need every part on day one. This table shows what to add as your feature grows.
+
+> [!TIP]
+> Even a first test version should keep keys and prompts on the server, never in the app.
+
 Not every app needs every part on day one. Here is the honest view, from MelaPass's journey and from what usually works elsewhere.
 
 | Piece | Stage 1: prototype, internal users only | Stage 2: first feature live for customers | Stage 3: several AI features or teams | Stage 4: regulated, or very high traffic |
@@ -1240,6 +1285,8 @@ These can wait: a full AI gateway with pools, semantic caching, async generation
 
 ## Anti-patterns and common mistakes
 
+An **anti-pattern** is a common design that looks fine but causes trouble. Each row shows the harm and the fix.
+
 | # | The bad practice | Why it hurts | The fix |
 |---|---|---|---|
 | 1 | **Calling the model from the frontend** | Keys and prompts are public. Anyone can spend your quota. Prompt changes need an app release | Server-side orchestration, and the client talks only to your own API |
@@ -1255,6 +1302,8 @@ These can wait: a full AI gateway with pools, semantic caching, async generation
 
 ## War stories
 
+These short stories show how AI features can go wrong in real use. Look for the lesson in each one.
+
 > **War story: the gate time from the wrong event.** A month after launch, a fan asked "what time do the gates open?" on the Holi Colour Run page and was told 17:30, which was the Riverside T20 gate time. The FAQ operation's semantic cache was separated by language but not by event, and the two questions had exactly the same words. Nobody was harmed, but three fans arrived early. Ganesh added `vary-by` on the event id. Rajendra added a golden-set case that asks the same question for two events. The cache lifetime was reduced to 10 minutes. The lesson: "similar question" is not "same answer".
 
 > **War story: the fireworks that were not booked.** In the second week of "Write it for me", a draft for a small Diwali event promised "a spectacular fireworks finale". The organiser's notes said nothing about fireworks, and the park did not allow them. The rule checker did not catch it, because "fireworks" is not a name or a date. The organiser caught it at the review step and reported it with the "this isn't right" button. The team added "only describe features listed in the notes" to the prompt. They also added a check for activity words that are not in the notes, and three cases to the golden set. The human check did its job, and the other layers learned from it.
@@ -1262,6 +1311,8 @@ These can wait: a full AI gateway with pools, semantic caching, async generation
 > **War story, from the wider world:** in February 2024, a Canadian tribunal (court) gave its ruling in *Moffatt v. Air Canada*. It said the airline was responsible for wrong information its website chatbot gave a customer about a bereavement fare (a ticket price after a family death). It rejected the argument that the chatbot was separate from the company. Ujwala printed the summary and pinned it next to the refund policy. The lesson for every AI feature: what your assistant says, your company said. Ground it, check it, and link to the real policy.
 
 ## Interview corner
+
+Use these questions to practise explaining the design. Try your own answer first, then compare.
 
 **Q1. Why put an AI gateway in front of model deployments, instead of letting each app call Foundry directly?**
 
@@ -1341,6 +1392,8 @@ Only for general questions, and with care. Semantic caching reuses an answer for
 
 ## Where to go deeper
 
+These links are optional. They lead to whole tracks on the separate parts.
+
 - [The Azure AI Playbook](#azure-big-picture): building AI features on Azure from zero, including [API Management as your AI gateway](#azure-production/h-api-management-as-your-ai-gateway), [Prompt Shields](#azure-production/h-guard-4-prompt-shields-the-injection-bouncer) and [the go-live checklist](#azure-production/h-the-go-live-checklist).
 - [The RAG track](#rag-story): grounding in full live-system detail, from [RAG vs long context vs fine-tuning](#rag-vs-long-context) to [multimodal, latency and resilience](#rag-multimodal-latency), which builds the gateway's pool, limits and semantic cache in full.
 - [The LLMOps track](#llmops-story): [CI/CD eval gates and safe rollouts](#llmops-cicd-gates), [telemetry, tracing and drift](#llmops-telemetry), [guardrails and red teaming](#llmops-guardrails) and [AI FinOps and semantic caching](#llmops-finops).
@@ -1348,6 +1401,11 @@ Only for general questions, and with care. Semantic caching reuses an answer for
 - [Agentic SDLC: direct API, Foundry or a gateway?](#agentic-scorecard/h-direct-api-foundry-or-a-gateway): the same gateway decision for AI coding tools.
 - [Design Patterns: claim check, async request-reply and valet key](#dp-claim-check-async): the three patterns used to build the drafts flow.
 - In this track: [Chapter 6](#arch-gateway-bff) for API Management and the BFFs, [Chapter 7](#arch-resilience) for retries, timeouts, breakers and budgets, [Chapter 8](#arch-data-workflow-patterns) for the claim check and the outbox, [Chapter 9](#arch-change-scale-patterns) for queues, competing consumers and stamps, and [the decision matrix](#arch-decision-matrix) to compare every pattern side by side.
+
+## Next steps
+
+- [The decision matrix, every pattern side by side](#arch-decision-matrix)
+- [Chapter 6 · API gateway and backend-for-frontend](#arch-gateway-bff)
 
 ## Sources
 

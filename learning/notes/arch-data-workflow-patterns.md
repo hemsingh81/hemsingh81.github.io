@@ -5,6 +5,18 @@ date: 2026-12-06
 summary: Four everyday cloud-native patterns that keep MelaPass honest under load. A saga with compensations for booking, a transactional outbox so no paid order goes silent, cache-aside on Azure Managed Redis for the catalogue, and a claim check for huge venue seat maps.
 ---
 
+When data lives in several services, things can easily stop matching. This chapter shows four habits that keep orders, messages and files safe and fast.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how a saga undoes earlier steps when a later one fails.
+- Describe how an outbox stops a saved order losing its message.
+- Choose what to keep in a cache, and for how long.
+- Explain how a claim check moves big files without filling the message broker.
+- Choose the right pattern for a data problem.
+
 ## In short
 
 By month 19, MelaPass is a set of small services on Azure Container Apps that talk through Service Bus (a message broker, which passes messages between services). This is good for speed, but it brings a new kind of problem. One fan's booking now touches three services and two databases. There is no single "undo" button any more. This chapter teaches four patterns that fill the gaps.
@@ -44,6 +56,8 @@ None of them is new or clever, and that is the point. These habits make the diff
 | Claim check | Store a big file, and send only a note saying where it is |
 
 ## The MelaPass moment
+
+This story shows what goes wrong on a busy sale day. Then the four patterns fix the problems one by one.
 
 It is month 19. The **Monsoon Beats** concert tour goes on sale at 10:00 on a Saturday. By 10:20 the first three cities are sold out. It looks like a great success. Then, on Monday at 08:15, Rajendra Vaidya opens the support inbox on the big screen. He was on call all weekend and is living on vending-machine coffee. The top email says: "You've taken my money. Where is my ticket? I've refreshed forty times." There are 36 more like it. Then he shows four problems on the screen.
 
@@ -99,6 +113,11 @@ Read it from left to right. Fans come in through Front Door and API Management, 
 > **In plain English:** a distributed system (many services working together) is like a team of people in different rooms. You cannot make them all sign one form at the same moment. You can make each one sign their own form, note who signed, and have a plan to tear up forms if something goes wrong.
 
 ## Saga
+
+A **saga** splits one big business action into small steps. Each step that can be undone has an "undo" step.
+
+> [!IMPORTANT]
+> Write the undo step before you write the do step, whenever an action crosses services.
 
 ### Saga: The Simple Concept
 
@@ -404,6 +423,11 @@ Marking the booking **Cancelling first** closes the gap. From that moment, the w
 
 ## Transactional outbox
 
+The **outbox** solves one problem: you save an order, but the message about it gets lost. It saves both together, and sends the message later.
+
+> [!IMPORTANT]
+> A message can be sent twice. Whoever receives it must handle a repeat safely.
+
 ### Transactional outbox: The Simple Concept
 
 Picture a small post office counter in a village shop. You hand over a parcel and pay.
@@ -667,6 +691,8 @@ What to change:
 > 🔗 **Deep dive:** [Messaging: the insight, make it one write](#messaging-outbox/h-the-insight-make-it-one-write) explains why distributed transactions will not save you. [Messaging: the relay as a single-leader BackgroundService](#messaging-outbox/h-3-the-relay-a-single-leader-backgroundservice) builds the live relay. [Messaging: the inbox, the outbox's twin](#messaging-outbox/h-the-inbox-the-outbox-s-twin) explains the consumer side.
 
 ## Cache-aside
+
+A **cache** is a fast copy of data that is used often. The app looks there first, and goes to the database only when it must.
 
 ### Cache-aside: The Simple Concept
 
@@ -959,6 +985,8 @@ The fix is the version in the key. Change `catalogue:event:{id}:v1` to `:v2` in 
 
 ## Claim check
 
+A **claim check** keeps a big file in storage and sends only a small note that says where it is.
+
 ### Claim check: The Simple Concept
 
 Think about a cloakroom at a theatre.
@@ -1218,6 +1246,8 @@ The rule: **only move forward**. `booking-api` stores the highest version it has
 
 ## Common mistakes
 
+These are the traps teams fall into with these four patterns. Check your design against each one.
+
 | # | The mistake | Why it hurts | The fix |
 |---|---|---|---|
 | 1 | Writing a saga step without its compensation ("we'll add the undo later") | The first real failure leaves data half-done, like the 1,180 stuck seats | Design the undo step in the same pull request as the do step, and test the failure path first |
@@ -1304,6 +1334,8 @@ That is about 33 extra reads a second, which a catalogue database hardly notices
 
 ## Where to go deeper
 
+These links are optional. They explain each pattern in stricter detail.
+
 - [Design Patterns: Saga, choreography vs orchestration](#dp-saga): pivots, isolation problems, and the story of an event nobody was listening for.
 - [Messaging: the dual-write trap and the outbox](#messaging-outbox): relay designs, change data capture options on Azure, the inbox, clean-up and monitoring.
 - [Messaging: the checkout saga with Durable Functions](#messaging-failures/h-7-the-checkout-saga-with-durable-functions): a complete orchestrator with retries and dead-letter handling.
@@ -1312,6 +1344,11 @@ That is about 33 extra reads a second, which a catalogue database hardly notices
 - [Design Patterns: Claim check, async request-reply and valet key](#dp-claim-check-async): the three large-file patterns together.
 - [Azure Services Field Guide: Azure Managed Redis](#azs-databases/h-azure-managed-redis) and [Azure Service Bus](#azs-integration/h-azure-service-bus): production settings for the two services this chapter uses most.
 - In this track: [Chapter 3](#arch-event-driven) for the `OrderPlaced` fan-out, [Chapter 4](#arch-serverless) for Durable Functions basics, [Chapter 5](#arch-cqrs) for the read model, [Chapter 7](#arch-resilience) for retries and circuit breakers, [Chapter 9](#arch-change-scale-patterns) for what happens in year two, and [the decision matrix](#arch-decision-matrix) to compare every pattern.
+
+## Next steps
+
+- [Chapter 9 · Strangler fig, load levelling and stamps](#arch-change-scale-patterns)
+- [Chapter 7 · Cloud resilience patterns](#arch-resilience)
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-06
 summary: The card payment company becomes slow during a big ticket sale and checkout gets stuck, so MelaPass learns retry, timeout, circuit breaker, bulkhead, sidecar and ambassador, how they fit together, and how to build them on Azure Container Apps with .NET 10, Polly v8 and Dapr.
 ---
 
+Sooner or later, something your app calls will be slow or broken. This chapter gives you a few simple habits that stop one problem from taking everything else down.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why a slow service can be worse than a dead one.
+- Choose a safe timeout and retry for a network call.
+- Describe how a circuit breaker opens and closes.
+- Choose how to keep one failure in its own area with bulkheads.
+- Compare a sidecar with an ambassador.
+
 ## In short
 
 Every service you call will be slow or broken some day. Resilience patterns (habits that help a system survive failures) are small, simple rules. They stop one bad dependency (a service you rely on) from freezing your whole system:
@@ -49,6 +61,8 @@ In this chapter, MelaPass has a bad morning in month 18. After that, it adds all
 | p99 | 99 out of 100 calls are faster than this time |
 
 ## The MelaPass moment
+
+This story shows a confusing kind of failure. Nothing has crashed and no errors appear, but everything is waiting.
 
 Saturday, 10:04. Rajendra is at his kitchen table with the on-call laptop, a cold paratha and two browser tabs. The left tab is MelaPass's dashboard. In ninety seconds, the checkout line has gone from green to amber to red. The right tab is the status page of the card payment partner. It says, in green letters, **"All systems operational."**
 
@@ -119,6 +133,8 @@ It hurt. Each new replica filled up with stuck calls, just like the old ones. So
 
 ## How the patterns stack together
 
+You'll usually use several patterns around the same call. This section shows the whole picture before you meet each one.
+
 You almost never use only one pattern. You wrap several around each call, one inside another, like the layers of an onion.
 
 Think of sending a parcel with a courier:
@@ -186,6 +202,8 @@ They never get a chance. The first try used 1.9 of the 2 seconds. The retry wait
 > 🔗 **Deep dive:** [The order inside one pipeline: Polly's rule](#dp-resilience/h-the-order-inside-one-pipeline-polly-s-rule) · [Double retries: the multiplication audit](#dp-resilience/h-double-retries-the-multiplication-audit) · [Polly v8 resilience with Microsoft.Extensions.Http.Resilience](#services-resilience/h-step-5-polly-v8-resilience-with-microsoft-extensions-http-resilience)
 
 ## Health endpoints and graceful degradation
+
+A **health endpoint** is how the platform asks your app, "are you OK?". **Graceful degradation** means the rest still works, with fewer features, when one part is sick.
 
 Two small ideas support every pattern in this chapter.
 
@@ -269,6 +287,11 @@ It is safe **if** `booking-api` checks the price again when the fan holds seats,
 > 🔗 **Deep dive:** [Pattern: Health Endpoint Monitoring](#dp-ops-security/h-pattern-health-endpoint-monitoring) · [Why a liveness probe that checks the database kills the whole cluster](#k8s-pod-lifecycle/h-why-a-liveness-probe-that-checks-the-database-kills-the-whole-cluster) · [Health checks, liveness vs readiness](#services-observability/h-step-9-health-checks-liveness-vs-readiness)
 
 ## Retry
+
+**Retry** means trying again after a short wait. It only helps with short problems that are likely to pass.
+
+> [!WARNING]
+> Never retry a payment without an **idempotency key** (a unique label). The fan could pay twice.
 
 ### Retry: The Simple Concept
 
@@ -468,6 +491,8 @@ Cost: nothing to add, but every retry is one more call during an incident. Team 
 
 ## Timeout
 
+A **timeout** is the longest you're willing to wait for an answer. Every call over the network needs one.
+
 ### Timeout: The Simple Concept
 
 You book a taxi that says "5 minutes". After 20 minutes it is still not there. So you cancel and book another way. Your evening has a deadline, so your patience has a limit.
@@ -653,6 +678,8 @@ Cost: none. Complexity: low in code, medium to plan across hops. Delay: the wors
 > 🔗 **Deep dive:** [Pattern: Timeout](#dp-resilience/h-pattern-timeout) · [Timeouts and deadlines](#services-resilience/h-timeouts-and-deadlines)
 
 ## Circuit breaker
+
+A **circuit breaker** stops calling a service that keeps failing. After a pause, it checks again with a small test.
 
 ### Circuit breaker: The Simple Concept
 
@@ -868,6 +895,8 @@ Cost: none in Azure. Complexity: medium, because of the fallbacks. Delay: much b
 
 ## Bulkhead
 
+A **bulkhead** gives each kind of work its own limited set of resources. If one kind of work goes wrong, it can't use up everything.
+
 ### Bulkhead: The Simple Concept
 
 A large ship is divided into watertight rooms. The walls between them are called **bulkheads**. If the ship gets a hole, water fills one room. The doors are closed and the ship stays up. Without these walls, one hole fills the whole ship.
@@ -1080,6 +1109,8 @@ Cost: bulkheads in code are free. Separate compute means you pay for unused capa
 
 ## Sidecar
 
+A **sidecar** is a helper program that runs next to your app. It does the connection work, so your code can focus on business work.
+
 ### Sidecar: The Simple Concept
 
 Picture a motorcycle with a **sidecar** (a small seat on wheels) fixed to its side. It goes everywhere the motorcycle goes. It carries the map and the tools, so the rider can think only about riding.
@@ -1274,6 +1305,8 @@ Cost: each sidecar uses some of the replica's CPU and memory. Complexity: medium
 > 🔗 **Deep dive:** [Pattern: Sidecar](#dp-sidecar-ambassador/h-pattern-sidecar) · [Dapr on Azure Container Apps](#messaging-dapr-keda/h-6-dapr-on-azure-container-apps) · [Resiliency as configuration, and the metric that makes it visible](#messaging-dapr-keda/h-4-resiliency-as-configuration-and-the-metric-that-makes-it-visible)
 
 ## Ambassador
+
+An **ambassador** is a special sidecar. It handles all your app's calls to one outside system.
 
 ### Ambassador: The Simple Concept
 
@@ -1478,6 +1511,8 @@ Cost: a small container per replica. Complexity: low to medium. Delay: a local s
 
 ## Putting the six together at MelaPass
 
+This section shows where each pattern ended up. It's a good place to see how they work as a team.
+
 Here is where each pattern ended up after month 18, in one table:
 
 | Pattern | Where it lives | Key setting (illustrative) | What it protects |
@@ -1510,6 +1545,8 @@ The partner had exactly the same bad morning. The difference is that MelaPass no
 > **Try this yourself:** call a fake "partner" endpoint that sleeps 0 to 5 seconds at random and returns 503 one time in five. Add `AddStandardResilienceHandler()`. Change one setting at a time and watch what happens.
 
 ## Common mistakes
+
+These mistakes can make a bad day much worse. Check each one against your own calls.
 
 1. **No timeout, or the 100-second default.** One slow service holds all your resources. **Fix:** set a timeout for one try and a total timeout on every client, shorter than the caller's.
 2. **Retrying at every layer.** Three layers with three tries each turn one click into 27 calls. **Fix:** retry in one layer only, closest to the failing service, and remove the others.
@@ -1577,6 +1614,8 @@ At full scale there can be 5 × 4 = **20** sessions, more than the box office ca
 
 ## Where to go deeper
 
+These links are optional. They give exact limits, tests and more examples.
+
 - [Circuit breaker, bulkhead, timeout and retry](#dp-resilience): the strict Design Patterns version of four of these patterns. It also covers fallback and [hedging](#dp-resilience/h-pattern-hedging) (sending a second try before the first one ends), with exact limits for each pattern.
 - [Proving it: metrics, Azure Load Testing and Chaos Studio](#dp-resilience/h-proving-it-metrics-azure-load-testing-and-chaos-studio): how to show that your resilience settings really work before a real drop.
 - [Sidecar, ambassador and consolidation](#dp-sidecar-ambassador): both helper patterns in detail, including when to join containers together again.
@@ -1587,6 +1626,11 @@ At full scale there can be 5 × 4 = **20** sessions, more than the box office ca
 - [Azure Chaos Studio: how it works](#sre-postmortems-chaos/h-azure-chaos-studio-how-it-works): adding delay and faults on purpose to test all of this.
 - [Azure Container Apps](#azs-compute/h-azure-container-apps): live-system settings for the platform that every MelaPass service runs on.
 - In this track: the seat hold and payment become a proper saga with undo steps in [Chapter 8](#arch-data-workflow-patterns). The virtual waiting room that smooths ticket drops is in [Chapter 9](#arch-change-scale-patterns). Every pattern is compared side by side in [the decision matrix](#arch-decision-matrix).
+
+## Next steps
+
+- [Chapter 8 · Saga, outbox, cache-aside and claim check](#arch-data-workflow-patterns)
+- [Chapter 6 · API gateway and backend-for-frontend](#arch-gateway-bff)
 
 ## Sources
 

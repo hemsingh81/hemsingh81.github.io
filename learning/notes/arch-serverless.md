@@ -5,6 +5,18 @@ date: 2026-12-06
 summary: How MelaPass moves ticket PDFs, refund batches and nightly venue payments to Azure Functions on Flex Consumption, runs refunds as a Durable Functions workflow, and learns triggers, bindings, scale to zero and cold starts, with Container Apps and Logic Apps as other serverless options, explained for beginners.
 ---
 
+Some jobs run only now and then, or arrive in big sudden rushes. This chapter shows how Azure can run that code for you, so you don't have to look after servers.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what serverless means, and what it doesn't mean.
+- Choose a trigger and binding for a small job.
+- Describe scale to zero and cold starts.
+- Explain how Durable Functions keeps its place in a long process.
+- Choose when not to use serverless.
+
 ## In short
 
 **Serverless** does not mean "no servers". It means **you do not look after the servers**. You give Azure a small piece of code and say "run this when *that* happens". Azure finds a machine and runs your code. It adds more machines when work piles up. When there is nothing to do, it runs **nothing at all**, so you pay nothing for idle (waiting) time.
@@ -48,6 +60,8 @@ The refunds become a **Durable Functions** workflow (a series of steps). It surv
 | Lease | A lock that ends after a set time |
 
 ## The MelaPass moment
+
+This story shows why the team needs a new way to run some jobs. A long refund script stops partway, and nobody was there to notice.
 
 It is 06:40 on a grey Tuesday. Ganesh opens his laptop on the kitchen table. The terminal (command window) has stopped. The last line says `Refunding order 4,112 of 9,000...` and the cursor blinks after it. Did 4,112 go through? Did 4,113 start? The laptop went to sleep in the night and left no note. By nine, a finance analyst is asking the question nobody can answer: "Which fans have their money back?"
 
@@ -110,6 +124,8 @@ flowchart LR
 On the left are three jobs that run on machines MelaPass pays for all day, or on a laptop. On the right are the same jobs as functions in one function app, `func-melapass-tickets-prod-uks`. It uses machines only while there is work.
 
 ## The Simple Concept
+
+**Serverless** doesn't mean there are no servers. It means you don't look after them. You give Azure a small piece of code and say when to run it.
 
 Think of the **motion-sensor lights** in an office corridor.
 
@@ -214,6 +230,11 @@ Each PDF is a new blob in the watched container. `{name}` matches anything, so e
 </details>
 
 ## How It Works (The Flow)
+
+This section follows three real jobs, and then a long refund process. Each one shows a different serverless idea.
+
+> [!TIP]
+> Start with the first flow. A **trigger** is what starts a function, and most of the other ideas build on it.
 
 MelaPass has three serverless flows. Each one shows a different idea.
 
@@ -508,6 +529,8 @@ At 21:58 the hour is 21, so the orchestrator skips the timer and schedules `Emai
 
 ## The Microsoft / Azure Stack
 
+Here you choose the Azure pieces. The **plan** decides how your functions get machines and how you pay.
+
 ### Every component, mapped
 
 | Component in the flow | Azure service | Why this one | Alternative |
@@ -675,6 +698,8 @@ Step 2 is easy to forget. Serverless adds copies very easily, but the things it 
 
 ## Real-World Use Case
 
+This section shows the refund workflow doing its first real job. The key point is that it remembers which steps are already done.
+
 **The Monsoon Beats Manchester refunds.**
 
 The cancelled show from the start of this chapter becomes the first real job for the refund workflow. Three weeks after the laptop problem, it is ready. Milind Dabholkar, the product manager, has a deadline: "Every fan refunded within 48 hours, and every fan told."
@@ -778,6 +803,11 @@ The 4,000 waiting ones notice nothing. Their state is in storage, and they wake 
 
 ## Trade-offs (Pros & Cons)
 
+Serverless saves you work and idle cost, but you give up some control. Use this section to check whether your job suits it.
+
+> [!CAUTION]
+> Functions can grow very fast and overload your database or a partner's API. Always set a maximum instance count.
+
 | Pros | Cons |
 |---|---|
 | **Scale to zero**: no cost for idle time on spiky or rare jobs | **Cold starts**: the first request after a quiet time is slower |
@@ -822,6 +852,8 @@ The 4,000 waiting ones notice nothing. Their state is in storage, and they wake 
 > 🔗 **Deep dive:** [2. Azure Functions: the taxi](#services-compute/h-2-azure-functions-the-taxi) compares Functions with other ways to run code. [Azure Functions](#azs-compute/h-azure-functions) gives the live-system setup. [Workflows: Logic Apps vs Functions vs Data Factory vs Fabric Data Factory](#azs-integration/h-workflows-logic-apps-vs-functions-vs-data-factory-vs-fabric-data-factory) compares the workflow tools side by side.
 
 ## Common mistakes
+
+These are the mistakes that catch teams who are new to serverless. Each one has a fix.
 
 1. **Starting new Linux apps on the old Consumption plan.** Copied guides still do it. **Fix:** use **Flex Consumption** for new apps. Plan to move Linux Consumption apps before it retires after 2028-09-30.
 2. **Putting a timer inside a service that makes copies.** Every replica runs the timer, as MelaPass's triple payout showed. **Fix:** use a Functions **timer trigger** (one run per schedule) or a scheduled Container Apps job. Make the job idempotent anyway.
@@ -889,6 +921,8 @@ The orchestrator **replays** its code from the start each time it wakes up. `Dat
 
 ## Where to go deeper
 
+These links are optional. They give you more detail when you need it.
+
 - [2. Azure Functions: the taxi](#services-compute/h-2-azure-functions-the-taxi): where Functions fits among App Service, Container Apps and AKS.
 - [3. Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment): the Container Apps side, including scale to zero.
 - [Azure Functions](#azs-compute/h-azure-functions): live-system settings, plans and checklists from the Azure Services Field Guide.
@@ -897,6 +931,11 @@ The orchestrator **replays** its code from the start each time it wakes up. `Dat
 - [Container Apps: KEDA scale rules and a warm minimum](#sd-scaling/h-container-apps-keda-scale-rules-and-a-warm-minimum): KEDA rules and minimum replicas, from the System Design track.
 - [Step 7: the checkout saga with Durable Functions](#services-resilience/h-step-7-the-checkout-saga-with-durable-functions): a longer Durable Functions workflow with undo steps.
 - Next in this track: [Chapter 5 · CQRS](#arch-cqrs), where the event page's 50,000 views a minute get their own read model (a copy of data made for reading).
+
+## Next steps
+
+- [Chapter 5 · CQRS, separating reads from writes](#arch-cqrs)
+- [Chapter 3 · Event-driven architecture](#arch-event-driven)
 
 ## Sources
 

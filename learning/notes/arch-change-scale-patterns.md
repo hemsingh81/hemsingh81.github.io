@@ -5,6 +5,18 @@ date: 2026-12-06
 summary: Year two at MelaPass. The strangler fig retires the last of the monolith path by path behind API Management, a virtual waiting room levels the Diwali on the Common drop with a Service Bus queue and KEDA-scaled competing consumers, and a second deployment stamp opens in West Europe behind Front Door.
 ---
 
+Systems have to change and grow without breaking. This chapter shows how to replace an old app bit by bit, handle huge crowds and run a second copy of your platform.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how to retire an old app one route at a time.
+- Describe how a queue protects a weak system from a sudden crowd.
+- Explain what a deployment stamp is.
+- Compare adding more copies of one part with adding a whole stamp.
+- Choose when each pattern is worth its cost.
+
 ## In short
 
 The patterns in this chapter are about **change** and **scale** (handling more load) over time. They are not about what happens inside one request.
@@ -44,6 +56,8 @@ All three have the same idea: grow without a sudden breaking point.
 | RU | Request unit: how Azure Cosmos DB measures and bills work |
 
 ## The MelaPass moment
+
+This story sets out three goals for year two. Each one needs a different pattern.
 
 It is 09:00 on the first Monday of year two. It is raining. Before anyone else arrives, Ujwala Sabnis writes three words on the whiteboard: **OFF. WALL. EUROPE.** Then she calls the whole team in.
 
@@ -107,6 +121,11 @@ timeline
 > **In plain English:** scaling *up* means a bigger machine. Scaling *out* means more copies of one part. The three patterns in this chapter are about scaling **safely**. You replace parts while the system runs, you make peaks smooth, and you copy the whole system when one copy is not enough.
 
 ## Strangler fig
+
+The **strangler fig** pattern replaces an old system piece by piece while it keeps running. You move one small job at a time.
+
+> [!TIP]
+> Keep each step small and easy to undo. Then a problem affects only one piece.
 
 ### Strangler fig: The Simple Concept
 
@@ -397,6 +416,11 @@ Sticky routing hides the problem. One owner removes the cause.
 
 ## Queue-based load levelling
 
+Sometimes much more work arrives than a part of your system can do. A **queue** (a waiting line) lets the work wait and be done at a steady speed.
+
+> [!IMPORTANT]
+> The queue doesn't make the work faster. Limit the number of workers to what the later parts can handle.
+
 ### Queue-based load levelling: The Simple Concept
 
 **In plain English:** sometimes far more work arrives at once than one part of your system can handle. You do not make that part bigger. You put a waiting line in front of it. Everyone gets a place, and the part works through the line at a speed it can keep up.
@@ -673,6 +697,8 @@ A surprise crowd is still caught, and a quiet drop feels instant.
 > 🔗 **Deep dive:** [System Design: the virtual waiting room and the lottery](#sd-case-flash-sale/h-deep-dive-2-the-virtual-waiting-room-and-the-lottery) goes deep on fairness and bots. [Messaging: KEDA, a thermostat that reads the queue](#messaging-dapr-keda/h-keda-a-thermostat-that-reads-the-queue) and [KEDA on Azure Container Apps](#messaging-dapr-keda/h-8-keda-on-azure-container-apps) explain the scaling side. [Services: queue-based load levelling, the restaurant ticket rail](#services-scale/h-queue-based-load-levelling-the-restaurant-ticket-rail) shows another example in detail.
 
 ## Deployment stamps
+
+A **deployment stamp** is a full second copy of your platform. Each copy serves a different group of customers.
 
 ### Deployment stamps: The Simple Concept
 
@@ -976,6 +1002,8 @@ Stamps are for splitting **customers**, not for splitting **one event**.
 
 ## Common mistakes
 
+These are the traps that catch teams when they change or grow a system. Each one has a fix.
+
 | # | The mistake | Why it hurts | The fix |
 |---|---|---|---|
 | 1 | Planning one big rewrite instead of a strangler fig | Months with no releases, a risky switch day, and a half-finished rewrite if plans change | Put a façade in front and move one route group at a time, lowest risk first |
@@ -1057,6 +1085,8 @@ Not a stamp. None of the reasons apply: no residency need and a lot of spare cap
 
 ## Where to go deeper
 
+These links are optional. They go further into each pattern.
+
 - [Design Patterns: Strangler fig, branch by abstraction and ACL](#dp-strangler-acl): the strict version of the pattern, with the anti-corruption layer and branch by abstraction.
 - [Services: Deployments and releases](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting): canaries, traffic splitting and feature flags for the moves.
 - [System Design: Flash-sale checkout](#sd-case-flash-sale): a full design of a drop, with the waiting room, the stock gate, bots and the thundering herd (everyone arriving at once).
@@ -1066,6 +1096,11 @@ Not a stamp. None of the reasons apply: no residency need and a lot of spare cap
 - [System Design: Multi-region and disaster recovery](#sd-multi-region): RPO, RTO, failover and data residency in depth.
 - [Azure Services Field Guide: Azure Front Door, with WAF](#azs-networking/h-azure-front-door-with-waf): production settings for the global router.
 - In this track: [Chapter 6](#arch-gateway-bff) for API Management as the front door, [Chapter 7](#arch-resilience) for circuit breakers, [Chapter 8](#arch-data-workflow-patterns) for the booking saga that the waiting room feeds, and [the decision matrix](#arch-decision-matrix) to compare every pattern side by side.
+
+## Next steps
+
+- [Chapter 10 · AI integration reference architecture](#arch-ai-integration)
+- [The decision matrix, every pattern side by side](#arch-decision-matrix)
 
 ## Sources
 

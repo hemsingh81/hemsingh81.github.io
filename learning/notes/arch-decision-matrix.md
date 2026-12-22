@@ -5,6 +5,17 @@ date: 2026-12-06
 summary: All 22 architecture patterns from the MelaPass story compared side by side on scalability, complexity, cost, latency and team size, with the best Azure tools, a problem-to-pattern lookup, the combinations that work and the ones that clash.
 ---
 
+This page puts all the patterns from the track side by side. Use it when you have a problem and you're not sure which pattern fits.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Compare the patterns on load, complexity, cost, delay and team size.
+- Find the pattern that fits a problem you have.
+- Choose patterns that work well together.
+- Find the combinations and bad practices to avoid.
+
 ## In short
 
 It is 16:40 on a Thursday. Sudhir's design review starts in twenty minutes. Pournima has ten chapter tabs open and a sticky note that says "queue? cache? both?". "I want every trade-off (what you gain and lose) on one sheet," she says. This page is that sheet.
@@ -42,6 +53,10 @@ The ratings here are **opinions based on experience**, not measurements. They co
 | Anti-pattern | A common design that causes trouble |
 
 ## The master comparison table
+
+This section compares every pattern in two tables. The first gives ratings. The second gives Azure tools and when to use each one.
+
+**Think of it like this:** a car showroom chart helps you pick three cars to try. It doesn't pick the car for you.
 
 The matrix is split into two tables, so you can still read it on a phone. The first table gives the ratings. The second gives the best Azure tools, and "use it when" and "avoid it when" in one line each. Each pattern name links to the exact section of the chapter that teaches it.
 
@@ -369,6 +384,11 @@ The tables give the result. These cards give you a feeling for each one.
 
 ## How to read the ratings
 
+Read these notes before you trust a rating. The ratings are opinions from experience, not measurements.
+
+> [!IMPORTANT]
+> "Low" or "High" only compares the patterns with each other. Your own numbers may be different.
+
 Read these four honest notes before you trust any cell in that table.
 
 **1. Ratings are relative, not absolute.** "High complexity" for deployment stamps means "harder than a cache". It does not mean "too hard for you". Every rating compares the 22 patterns with each other, at roughly MelaPass's size.
@@ -414,6 +434,8 @@ Same row, opposite answers. That is why the cell says "Low (spiky work); High (s
 > **Interview tip:** when you present a matrix like this, say "these are opinions based on experience" before anyone else does. Then explain one rating in detail, with its trade-off. This shows you know the matrix is a summary of reasons, not a replacement for thinking.
 
 ## Pick a pattern from your problem
+
+Start here if you know what's wrong but not which pattern to use. Find your problem, then follow it to the pattern.
 
 Most people do not come to a pattern by its name. They come with a problem. Find the row that sounds like your problem, then read the chapter.
 
@@ -508,6 +530,8 @@ None. Service Bus delivers at least once. So if `notify-worker` restarts before 
 
 ## Patterns that work together and patterns that clash
 
+Patterns are rarely used alone. This section shows which ones help each other and which ones cause trouble together.
+
 Patterns are rarely used alone. Some pairs are so common that they are almost one pattern. Others look sensible alone and do serious harm together.
 
 **The everyday analogy:** salt in the soup is good, and salt in the sauce is good, but both together can spoil the meal. Two good patterns can double one thing: retries, copies or rules in the wrong place. Where the analogy is not the same: you taste salt at once. Clashes stay hidden until drop day.
@@ -569,6 +593,8 @@ A clash: **cache-aside on decision data**. A "F12 is free" that is one second ol
 > 🔗 **Deep dive:** for the strict differences between patterns that look alike, see [Boundary pairs people confuse](#dp-cheatsheet/h-boundary-pairs-people-confuse) in the Design Patterns cheat sheet. See especially [Retry vs circuit breaker vs bulkhead](#dp-cheatsheet/h-retry-vs-circuit-breaker-vs-bulkhead) and [CQRS vs event sourcing](#dp-cheatsheet/h-cqrs-vs-event-sourcing).
 
 ## MelaPass from month 0 to year three
+
+This section shows the order in which MelaPass added patterns. It reminds you that you don't need them all at once.
 
 Here is the whole journey again, this time as a list of decisions. Each row is one moment when a problem became bad enough to pay for a pattern.
 
@@ -660,6 +686,8 @@ No. There were no EU fans yet, so a second copy would double running costs for n
 
 ## Anti-patterns to avoid
 
+An **anti-pattern** is a common design that looks fine but causes trouble. Check your own system against this list.
+
 These are the mistakes this track saw most often, at MelaPass or on the way there. Each one has a fix.
 
 1. **Microservices on day one.** If you split before you know the boundaries, you get all the costs of a distributed system and none of the benefits. **Fix:** start with a layered monolith, make it modular, and split only when you can name the problem the split will fix.
@@ -684,6 +712,8 @@ These are the mistakes this track saw most often, at MelaPass or on the way ther
 </details>
 
 ## Your learning path from here
+
+These links are your next steps. Pick the one that matches what you want to learn.
 
 This track is the easy first step. These pages take the same ideas further.
 

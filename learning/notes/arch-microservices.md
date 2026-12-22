@@ -5,6 +5,18 @@ date: 2026-12-06
 summary: Split MelaPass's one big app into catalogue-api, booking-api, payments-api, tickets-worker and notify-worker on Azure Container Apps. Learn how to draw service boundaries, choose sync or async calls, give each service its own data, deploy each one on its own, and know when AKS is worth it.
 ---
 
+One big app is simple until many people need to change it at the same time. This chapter shows you how to split it into small services, and what that split will cost you.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what a microservice is and how it differs from a module.
+- Choose service boundaries around business jobs.
+- Choose between waiting for an answer and sending a message.
+- Explain why each service must own its data.
+- Find the common mistakes that turn services into one tangled system.
+
 ## In short
 
 **Microservices architecture** means you build one product from several small services.
@@ -49,6 +61,8 @@ Between month 10 and month 14, MelaPass split its monolith (one big app) into fi
 | Dead-letter queue | A place for messages that keep failing |
 
 ## The MelaPass moment
+
+This story shows why the team wants to change. A one-letter fix has to wait days, and it restarts checkout too. You'll also see the plan: move one service at a time.
 
 It is Thursday, 16:40, a week after the drop (a big ticket sale). Pournima's fix changes only one letter: the confirmation email says "Diwali on the Commons".
 
@@ -174,6 +188,11 @@ If the leak comes back, it can only crash `tickets-worker`. The PDFs simply wait
 
 ## The Simple Concept
 
+Microservices means one product built from several small services. Each service does one business job and can be changed on its own.
+
+> [!IMPORTANT]
+> Each service owns its data. No other service reads or changes its database directly.
+
 ### The analogy: from one restaurant to a food court
 
 In Chapter 1, MelaPass was one curry house: one building, one kitchen and one store room. When the tandoor (clay oven) caught fire, the whole restaurant closed.
@@ -294,6 +313,8 @@ Ten words appear again and again when an app becomes several services. Each has 
 > 🔗 **Deep dive:** [Design Patterns Ch 2 · Bounded contexts and context mapping](#dp-modular-monolith-ddd/h-pattern-bounded-contexts-and-context-mapping) explains how to find boundaries properly. [Services Ch 2 · Sizing services](#services-breaking-monolith/h-sizing-services-as-small-as-needed-not-as-small-as-possible) explains how big each one should be.
 
 ## How It Works (The Flow)
+
+Now you'll follow one purchase through the new design. Watch which calls wait for an answer and which only send a message.
 
 Let's follow one purchase through the month-14 design. A fan wants two tickets for the **Riverside T20** semi-final. (The final comes later, in [Chapter 7](#arch-resilience), and it is not a calm day.)
 
@@ -671,6 +692,8 @@ Slow hurts more. A refused connection fails in milliseconds, and the request is 
 
 ## The Microsoft / Azure Stack
 
+This section shows where the services run on Azure. MelaPass uses **Azure Container Apps**, so the team doesn't have to manage a cluster (group of servers).
+
 ### Mapping each part to Azure
 
 | Component in the flow | Azure service (MelaPass name) | Why this one | Alternative |
@@ -870,6 +893,8 @@ Even then, options like **AKS Automatic**, generally available since September 2
 
 ## Real-World Use Case
 
+Here the design meets a real sale. You'll see how the team prepares each service on its own for the Monsoon Beats tour.
+
 ### The Monsoon Beats second leg, five months later
 
 **The problem.** In month 14, the **Monsoon Beats** tour announces a second part: six more cities, all on sale at 10:00 on a Saturday. Milind expects about 15,000 fans in the first ten minutes. Everyone remembers the month-9 Diwali on the Common drop. Ujwala asks the only question she cares about.
@@ -923,6 +948,11 @@ Most large food-delivery and ride-booking apps are built this way. They have sep
 
 ## Trade-offs (Pros & Cons)
 
+Smaller services give you freedom, but the whole system gets harder to run. Read both columns before you decide to split.
+
+> [!CAUTION]
+> Don't rewrite everything at once. Take out one service at a time, starting with the piece that causes the most pain.
+
 | Area | Pros | Cons |
 |---|---|---|
 | **Cost** | Scale only the busy parts. Workers can scale to zero when idle. | More things to pay for: registry, broker, several databases, more telemetry. Cheap at low volume only if you design for scale to zero. |
@@ -967,6 +997,8 @@ The team is small and the boundaries are guesses. Every service would add a pipe
 > 🔗 **Deep dive:** [Services Ch 2 · Step 6: know when NOT to use microservices](#services-breaking-monolith/h-step-6-know-when-not-to-use-microservices) and [Services Ch 2 · The distributed monolith: the worst of both worlds](#services-breaking-monolith/h-the-distributed-monolith-the-worst-of-both-worlds) explain more about when not to split.
 
 ## Common mistakes
+
+These mistakes are easy to make when you first split an app. Each one has a clear fix.
 
 1. **Building a distributed monolith.** Services share a database or must be deployed together. You pay for the network and get no independence. **Fix:** one database per service, and contracts that let each service deploy alone.
 2. **Splitting by technical layer.** With a "data service", a "validation service" and a "UI service", every feature touches every service. **Fix:** split by business job (catalogue, booking, payments), with layers **inside** each service.
@@ -1037,6 +1069,8 @@ Any two of these:
 
 ## Where to go deeper
 
+These links are optional. They go further into splitting, data, messaging and hosting.
+
 - [Services Ch 2 · Breaking the monolith](#services-breaking-monolith): domain-driven design, event storming, and taking out services step by step.
 - [Services Ch 3 · Who owns the data?](#services-data): database per service, using different database types, and querying across services.
 - [Services Ch 6 · Messaging and events](#services-messaging): the four Azure messaging services and how to choose between them.
@@ -1047,6 +1081,11 @@ Any two of these:
 - [Kubernetes Ch 11 · AKS vs Azure Container Apps](#k8s-aks-vs-aca): the full comparison, for when "later" arrives.
 - [Security Ch 4 · Managed identities and Key Vault](#sec-managed-identity): how services prove who they are without secrets.
 - [Chapter 3 · Event-driven architecture](#arch-event-driven): how one `OrderPlaced` event goes to tickets, email, loyalty and analytics.
+
+## Next steps
+
+- [Chapter 3 · Event-driven architecture](#arch-event-driven)
+- [Chapter 1 · Monolithic and layered architecture](#arch-monolith-layered)
 
 ## Sources
 

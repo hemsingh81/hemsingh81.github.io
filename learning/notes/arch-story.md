@@ -5,6 +5,18 @@ date: 2026-12-06
 summary: The start of a beginner-friendly tour of architecture patterns on Azure, with the MelaPass ticketing story, the cast, the growth timeline, every pattern with an everyday analogy and how each chapter works.
 ---
 
+This page introduces MelaPass, the ticket company you'll follow through the whole track. It also shows you which pattern solves which problem. Read it first, and the later chapters will be much easier to follow.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Describe the problem MelaPass faces when tickets go on sale.
+- Identify the people in the story and what each one cares about.
+- Explain why each pattern appears only when a problem needs it.
+- Find the chapter that matches your problem.
+- Choose a reading path that fits you.
+
 ## In short
 
 This track teaches the main software architecture patterns in plain English. Each pattern has one everyday analogy (comparison). You also learn how to build each one on Microsoft Azure.
@@ -49,6 +61,8 @@ This page is your map.
 
 ## 09:58 on drop day
 
+The story starts two minutes before a big ticket sale. It shows you why ticket sales are such a hard test for software.
+
 It is 09:58 on a Wednesday. It is your third day at MelaPass. Nobody in the office is talking.
 
 Every screen shows the same countdown. At 10:00, tickets go on sale for **Diwali on the Common**. It is the biggest festival MelaPass has ever sold. Milind Dabholkar, the product manager, stands behind Ganesh Mirajkar's desk. His arms are folded tight.
@@ -91,6 +105,8 @@ That is what this track is about: the year and a bit after that morning.
 
 ## Meet the cast
 
+Here you meet the people who appear in every chapter. Each one asks about the design from their own job, so you see it from many sides.
+
 You will meet the same people in every chapter. Each one looks at the architecture from their own job.
 
 | Who | Role | What they care about | What they'll ask you |
@@ -107,6 +123,8 @@ You will meet the same people in every chapter. Each one looks at the architectu
 > **Watch out!** Ganesh is not the bad person in this story. The first version of almost every successful product is a monolith, and it should be. His design let one leak stop checkout. But judge a design by the time when it was made.
 
 ## Meet MelaPass
+
+This section explains what the company sells and who uses it. These needs matter, because they shape every design choice later.
 
 **What it sells.** MelaPass sells tickets in the UK for festivals, concerts, cricket matches and theatre. Its biggest events are **Diwali on the Common**, the **Monsoon Beats** concert tour, the **Riverside T20** cricket final and the **Holi Colour Run**. Prices are in pounds (£).
 
@@ -145,6 +163,11 @@ The chart shows why ticketing teaches so much. On a normal afternoon, MelaPass n
 
 ## The growth timeline
 
+You'll see how MelaPass grows from one app into a much bigger platform. The key idea is simple: a pattern is added only when a real problem forces it.
+
+> [!IMPORTANT]
+> Don't try to use every pattern from the start. In this story, each one has to earn its place by solving a problem.
+
 Each pattern appears only when a problem forces it, and not before. Here is the whole journey. It goes from Ganesh's first six weeks to a second region in year two.
 
 ```mermaid
@@ -181,6 +204,8 @@ Here is the same journey as a table, with the chapter for each part:
 > **In plain English:** architecture is a series of small decisions. You make each one when you have enough evidence. It is not one big drawing made on day one. In months 0 to 2, a monolith was the cheapest way to find out if anyone wanted the product.
 
 ## The pattern map
+
+This table is your map of the track. A **pattern** is a known way to solve a common problem. Each row gives an everyday picture, the problem and the chapter.
 
 This table shows the whole track. Each pattern has one **everyday analogy**, and its chapter uses the same one. The third column is the MelaPass problem that the pattern removes.
 
@@ -253,6 +278,8 @@ mindmap
 > **Watch out!** A pattern map is not a shopping list. MelaPass needs each of the 22 only after a year and a bit. A start-up that uses them all on day one spends its money on technical setup instead of selling tickets.
 
 ## The final architecture at a glance
+
+This section shows where the story ends, in year two. You don't need to understand every box yet. Just follow one fan buying one ticket.
 
 This is where the story ends: the MelaPass platform in year two. Do not worry if half the boxes mean nothing to you yet. By the end of the track, you will know which chapter added each one.
 
@@ -371,6 +398,11 @@ The West Europe stamp is an identical copy.
 
 ## How every chapter works
 
+Every pattern is taught in the same order. You start with the simple idea, then see how it works and where it runs on Azure.
+
+> [!TIP]
+> If a chapter feels hard, read only the simple concept first. Then come back for the details.
+
 Every pattern in this track is taught in the same five parts, in the same order. So you always know where you are.
 
 | Part | What it gives you, in one line |
@@ -402,6 +434,8 @@ Look out for these boxes:
 
 ## Choose your reading path
 
+Not everyone needs the same route. Use this section to pick the order that fits your goal.
+
 Read in order if you can, because the story builds step by step. If you cannot, pick the row that sounds like you.
 
 | You are | Read in this order | Why |
@@ -428,12 +462,16 @@ flowchart TB
 
 ## What you need before you start
 
+Here is what you should already know. The list is short, so don't worry if you're new to system design.
+
 - **You can build a web API.** If you have written a small API that talks to a database, you are ready. Code examples use C# on .NET 10, the current long-term support release. They are short and have comments.
 - **A basic idea of HTTP and SQL.** Requests, responses, status codes, tables and a `SELECT`.
 - **No distributed-systems experience** (systems spread across many machines). Every term is explained the first time it appears, and in the glossary below.
 - **An Azure subscription, if you want to try things.** Most services here are cheap at low use. But some charge you even when they are doing nothing. So delete each resource group when you are done.
 
 ## Glossary
+
+This section explains the new words you'll meet. You don't need to learn them now. Come back when you need one.
 
 Here are thirty words you will meet in this track. Each one links to the chapter that teaches it.
 
@@ -472,6 +510,8 @@ Here are thirty words you will meet in this track. Each one links to the chapter
 
 ## How this track connects to the rest of the Lab
 
+This track keeps things simple. When you want more detail on a topic, these other tracks take you further.
+
 This track is the easy first step. For more detail, use the other tracks below.
 
 | Track | Start here | What it adds | Go there when |
@@ -490,11 +530,51 @@ This track is the easy first step. For more detail, use the other tracks below.
 
 ## A promise before you begin
 
+This last part explains how to think about the patterns. Each one helps with one thing and costs you something else.
+
 This track rarely says "always" or "never". Sudhir says "it depends, and here's on what". He is not avoiding the question. That is the job. Every pattern makes one thing better and something else worse. The skill is knowing what you gain and what you lose.
 
 Go back to the whiteboard. There is one box that says "the monolith". There are 40,000 fans who will come back for the next drop. Let us start where Ganesh started, with one kitchen that does everything.
 
 **Next:** [Chapter 1 · Monolithic and layered (N-tier) architecture](#arch-monolith-layered)
+
+## Check your knowledge
+
+**1. How many fans will MelaPass see in the first minute of the Diwali sale, compared with a normal day?**
+
+<details><summary>Show answer</summary>
+
+Around 40,000 fans in sixty seconds. On a normal Tuesday, MelaPass sees only a few hundred people an hour.
+
+</details>
+
+**2. What did Ganesh build first, and was it a mistake?**
+
+<details><summary>Show answer</summary>
+
+He built one ASP.NET Core app on Azure App Service with one Azure SQL Database, in six weeks. It was the right choice, because it got MelaPass to market.
+
+</details>
+
+**3. When does a new pattern appear in the story?**
+
+<details><summary>Show answer</summary>
+
+Only when a problem forces it, and not before. For example, the month 9 memory leak starts the move towards services.
+
+</details>
+
+## Summary
+
+- MelaPass is a UK company that sells tickets, and its busiest moment is the ticket drop.
+- It starts as a layered monolith: one app and one database. That was the right first choice.
+- Each pattern is added only when a real problem forces it.
+- Every pattern has one everyday analogy, and is taught in the same five parts.
+- There is no "always" or "never". Every pattern makes one thing better and something else worse.
+
+## Next steps
+
+- [Chapter 1 · Monolithic and layered (N-tier) architecture](#arch-monolith-layered)
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-06
 summary: How MelaPass gave its web site, mobile app and venue scanners one safe front door with Azure Front Door and Azure API Management. Web and mobile each got their own backend-for-frontend, and the gateway was kept from turning into a new monolith.
 ---
 
+When you have several services, every app has to find them and sign in to them. This chapter shows you one shared front door, and a small helper for each kind of app.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what an API gateway does at the front door of your services.
+- Compare a gateway with a backend-for-frontend (BFF).
+- Describe how a BFF builds one small response for a phone.
+- Choose when you need a gateway or a BFF, and when you don't.
+- Find business rules that don't belong in a gateway.
+
 ## In short
 
 Once you have several services, every client app needs to know:
@@ -53,6 +65,8 @@ The big danger is that the gateway slowly collects business rules until it becom
 | WAF | Web application firewall: blocks known attacks |
 
 ## The MelaPass moment
+
+This story shows the problem first. A phone on a weak signal has to make many calls before it can show one screen.
 
 It is Monday, 09:30. Rupali puts her phone in the middle of the meeting table, screen up, and starts a stopwatch. The event home screen shows a loading circle. Somebody coughs. Somebody checks their own phone. At eight seconds, the page finally appears. "That," she says, "is what a fan sees at the gate of the Holi Colour Run. Most of them have given up after four seconds."
 
@@ -134,6 +148,11 @@ On a weak signal, usually the download. With illustrative (example) festival num
 </details>
 
 ## API gateway
+
+An **API gateway** is one address that every app calls. It checks who is calling and sends each request to the right service.
+
+> [!IMPORTANT]
+> A gateway only protects traffic that goes through it. Your services must not keep a public address of their own.
 
 ### API gateway: The Simple Concept
 
@@ -616,6 +635,8 @@ No. That is traffic between your own services, which should stay inside the Cont
 
 ## Backend-for-frontend
 
+A **backend-for-frontend** (BFF) is a small service made for one kind of app. It collects data from several services and returns only what the screen needs.
+
 ### Backend-for-frontend: The Simple Concept
 
 Imagine a busy company with two directors and one set of departments: sales, finance and operations.
@@ -1032,6 +1053,11 @@ As usual, Ujwala asked about cost. Two extra container apps cost very little, be
 
 ## The "gateway becomes a monolith" trap
 
+It's tempting to add one small rule to the gateway, and then another. This section shows why that ends badly.
+
+> [!CAUTION]
+> Keep prices, seats and refunds out of the gateway. Those rules belong in the services.
+
 Three weeks after the new front door went live, Milind came to the daily team meeting with a request. "Loyalty members should get early-bird prices (cheaper early prices) when Diwali on the Common goes on sale again later this year. The booking team is busy until next month. Couldn't we add a policy in API Management that takes 10% off when the token says 'gold member'? It is only a few lines."
 
 It **was** only a few lines. That is exactly how the trap works.
@@ -1124,6 +1150,8 @@ The last row is the hidden danger. The code that writes receipts and calculates 
 
 ## Common mistakes
 
+These are the traps teams meet after adding a gateway or a BFF. Each one has a fix.
+
 1. **Leaving services public "for now".** The gateway is in place, but the services still have public addresses, so attackers simply go around it. **Fix:** make services internal (Container Apps internal ingress) and accept traffic only from the gateway. Also check that API Management accepts traffic only from your Front Door.
 2. **Rate limiting by IP address behind Front Door.** Every request seems to come from Front Door's addresses, so thousands of fans share one limit. **Fix:** limit by something that identifies the caller. Use the token's subject, the subscription key, or Front Door's client IP header (check the current docs for its name).
 3. **Skipping authorisation because the gateway "did security".** The gateway checked the token, so `booking-api` returned any ticket for any ticket ID. **Fix:** the gateway authenticates. Every service still authorises (is this fan allowed to see this ticket?).
@@ -1197,6 +1225,8 @@ No. The limit stops one noisy caller, but 40,000 polite callers can still send t
 
 ## Where to go deeper
 
+These links are optional. They cover gateway policies and BFF ownership in more detail.
+
 - [Services: Azure Front Door and its cousins](#services-gateways/h-azure-front-door-and-its-cousins): a longer comparison of Front Door, Application Gateway, Application Gateway for Containers, Traffic Manager and Load Balancer.
 - [Services: Azure API Management, the reception desk](#services-gateways/h-azure-api-management-the-reception-desk): API Management's policies and products in more detail.
 - [Services: Rate limiting, the nightclub bouncer](#services-gateways/h-rate-limiting-the-nightclub-bouncer): the methods behind rate limits.
@@ -1206,6 +1236,11 @@ No. The limit stops one noisy caller, but 40,000 polite callers can still send t
 - [Azure Services: Load balancing and the edge](#azs-networking/h-load-balancing-and-the-edge): Front Door, Application Gateway and Load Balancer set up for live use.
 - [Security: The BFF and token-handler pattern](#sec-oauth-flows/h-the-bff-and-token-handler-pattern-tokens-never-reach-the-browser) and [On-Behalf-Of](#sec-oauth-flows/h-on-behalf-of-apis-calling-apis-for-a-user): how `web-bff` keeps tokens safe and how a BFF calls services for a user.
 - In this track: [Chapter 5](#arch-cqrs) for the read model the BFFs call. [Chapter 7](#arch-resilience) for the timeouts, retries and circuit breakers around every BFF call.
+
+## Next steps
+
+- [Chapter 7 · Cloud resilience patterns](#arch-resilience)
+- [Chapter 5 · CQRS, separating reads from writes](#arch-cqrs)
 
 ## Sources
 

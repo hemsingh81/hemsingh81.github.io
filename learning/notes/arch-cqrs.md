@@ -5,6 +5,18 @@ date: 2026-12-06
 summary: How MelaPass kept bookings correct while the event page got 50,000 views a minute. It split reads from writes with CQRS, using a read model in Cosmos DB and Azure Managed Redis, kept up to date by events.
 ---
 
+Most apps are read far more often than they're changed. This chapter shows you how to split those two jobs, so people who only look don't slow down people who buy.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the difference between a command and a query.
+- Compare simple CQRS with full CQRS.
+- Describe how a read model is kept up to date.
+- Explain why a stale read doesn't have to break a booking.
+- Choose when CQRS is more than you need.
+
 ## In short
 
 Most apps read much more than they write. A ticket drop is the moment a popular sale opens. During a drop, MelaPass reads about eighty times more than it writes. Thousands of fans keep refreshing the event page. Only a few of them actually book.
@@ -44,6 +56,8 @@ You can start small: two separate sets of code over one database. Later, you can
 | Lag | How far behind something is |
 
 ## The MelaPass moment
+
+This story shows the problem first. So many people look at one page that paying customers have to wait.
 
 It is 10:03 on the day of a ticket drop. The room is very quiet and tense.
 
@@ -134,6 +148,8 @@ Holds are added to `seat-events` in Cosmos DB, which the crowd never touched. Or
 </details>
 
 ## The Simple Concept
+
+**CQRS** means you use separate code to change things and to show things. A **command** changes something. A **query** only looks at it.
 
 **In plain English:** CQRS uses separate code for "change something" and "show me something". Often the data is separate too. This is because the two jobs need opposite things: changes need care, and showing needs speed.
 
@@ -226,6 +242,13 @@ It secretly turns the busiest query into a command. That means 830 writes a seco
 </details>
 
 ## How It Works (The Flow)
+
+You'll take this in two steps. First the code is split over one database. Then the busy page gets its own small store.
+
+A **read model** is that store. It holds the answer ready, in the shape the screen needs.
+
+> [!IMPORTANT]
+> The read model is only a copy. Every command must check the real data again before it changes anything.
 
 MelaPass took the two steps Sudhir promised.
 
@@ -581,6 +604,8 @@ Nothing happens to them. The buggy projector wrote wrong **counts** with correct
 
 ## The Microsoft / Azure Stack
 
+This section is the shopping list. Each job in the flow gets one Azure service.
+
 **In plain English:** this is the shopping list. Each job in the flow gets one Azure service that does it cheaply and well.
 
 Every box in the flow matches one Azure service. MelaPass already had most of them. CQRS added one container, one function and a cache.
@@ -755,6 +780,8 @@ He is right about that risk: deleting cannot put an old page back. But this page
 
 ## Real-World Use Case
 
+Here you see CQRS used on MelaPass's busiest screen, the event page. The team does the small step first.
+
 **The feature:** the event page for the second Monsoon Beats London date, and the "what's on" list that links to it.
 
 **The problem.** Six weeks earlier, the event page got 50,000 views a minute. It pushed `sqldb-booking` to 100% CPU and slowed saving paid orders to 9 seconds. About 1,900 fans were lost at the payment page. Milind expected the second date to be bigger.
@@ -816,6 +843,11 @@ In the review after the sale, Rajendra showed a graph nobody had watched during 
 </details>
 
 ## Trade-offs (Pros & Cons)
+
+CQRS solves one problem and gives you a new one. You now have a copy that you must keep fresh and watch.
+
+> [!TIP]
+> Use full CQRS only for the few screens that need it. For most screens, a normal table is enough.
 
 **In plain English:** CQRS swaps one problem for another. Before, one database did two jobs badly. Now you look after a copy that must be kept fresh, watched and sometimes rebuilt.
 
@@ -889,6 +921,8 @@ Three MelaPass screens that failed the test:
 > 🔗 **Deep dive:** a materialized view is a saved, ready answer. The strict limits of it and of CQRS are in [Design Patterns: Pattern CQRS](#dp-cqrs-event-sourcing/h-pattern-cqrs) and [Pattern Materialized View](#dp-cqrs-event-sourcing/h-pattern-materialized-view). CQRS in a microservices data design, with code, is in [Services: CQRS, explained simply](#services-data/h-cqrs-explained-simply).
 
 ## Common mistakes
+
+These are the usual traps with read models. Check your design against each one.
 
 1. **Starting with full CQRS everywhere.** A team gives every screen its own store on day one. Then it spends months looking after projectors for pages nobody visits. **Fix:** start with simple CQRS in code. Move only the busy screens to separate stores, one at a time.
 2. **Letting the read model make decisions.** The checkout reads "3 seats free" from the cache and sells without checking again. **Fix:** every command checks the truth again on the write side. The read model is for showing, never for deciding.
@@ -966,6 +1000,8 @@ Every request misses Redis and uses point reads on `event-page-view`. Each repli
 
 ## Where to go deeper
 
+These links are optional. They explain the same ideas in more detail.
+
 - [Services: CQRS, explained simply](#services-data/h-cqrs-explained-simply): CQRS as part of "each service owns its data", with ways to query across services.
 - [Services: Code, CQRS on Azure, end to end](#services-data/h-code-cqrs-on-azure-end-to-end): a longer C# example of commands, events and a read model.
 - [Design Patterns: Pattern CQRS](#dp-cqrs-event-sourcing/h-pattern-cqrs): the strict version, with the limits of the pattern and how it differs from similar ones.
@@ -975,6 +1011,11 @@ Every request misses Redis and uses point reads on `event-page-view`. Each repli
 - [System Design: The consistency spectrum](#sd-consistency/h-the-consistency-spectrum): strong, eventual and everything between, explained properly.
 - [Azure Services: Azure Cosmos DB](#azs-databases/h-azure-cosmos-db) and [Azure Managed Redis](#azs-databases/h-azure-managed-redis): live-system settings for both stores.
 - In this track: [Chapter 3](#arch-event-driven) for where seat events come from. [Chapter 6](#arch-gateway-bff) for how web and mobile get the page through a gateway. And [Chapter 8](#arch-data-workflow-patterns) for the outbox and cache-aside.
+
+## Next steps
+
+- [Chapter 6 · API gateway and backend-for-frontend](#arch-gateway-bff)
+- [Chapter 3 · Event-driven architecture](#arch-event-driven)
 
 ## Sources
 

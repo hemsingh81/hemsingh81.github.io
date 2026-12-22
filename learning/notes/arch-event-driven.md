@@ -5,6 +5,18 @@ date: 2026-12-06
 summary: How MelaPass stops booking-api from calling everyone, announces one OrderPlaced event through a Service Bus topic, and stores its seat ledger as a history of SeatHeld, SeatReleased and SeatSold events in Cosmos DB. Explained for beginners with examples, text diagrams, Azure reference designs and honest trade-offs.
 ---
 
+Sometimes one service waits for another that is slow, and the user waits too. In this chapter you'll learn a different way: a service announces what happened, and others react later.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the difference between a message, a command and an event.
+- Choose between Service Bus, Event Grid and Event Hubs.
+- Explain how one event reaches many listeners with a topic.
+- Describe how event sourcing stores every change.
+- Choose when to call directly and when to announce an event.
+
 ## In short
 
 In [Chapter 2](#arch-microservices), MelaPass split into small services. That solved one problem: one bug no longer took down everything. But a new problem stayed. The services still talked to each other by direct calls. One service called the next and waited. That one called another and waited. When one was slow, everyone behind it was slow too.
@@ -51,6 +63,8 @@ By the end:
 | Snapshot | A saved summary of the state at one point |
 
 ## The MelaPass moment
+
+This story shows the problem first. A small side feature slows down checkout during a big sale, because checkout waits for it.
 
 It is 10:04, the morning the **Monsoon Beats** tour goes on sale. A big screen in the operations corner shows checkout's latency (waiting time). The flat line has suddenly shot up. Rajendra's phone buzzes, then buzzes again. The support inbox gets the same subject line forty times a minute: "Did my order go through?"
 
@@ -141,6 +155,11 @@ The left side is the Monsoon Beats checkout. Tickets and email are already annou
 The right side is where this chapter ends: one announcement, and four listeners that each work at their own speed.
 
 ## Event-driven architecture
+
+In this design, parts of a system tell each other **what happened**. They use a shared place in the middle, called a **broker**. Nobody stands and waits for the others.
+
+> [!IMPORTANT]
+> Messages can arrive twice or out of order. Every consumer (receiver) must be able to handle that safely.
 
 ### Event-driven architecture: The Simple Concept
 
@@ -531,6 +550,8 @@ Note that (d) is also a good **event** for other listeners (`PaymentDeclined` fo
 
 ## Publish/subscribe
 
+Here one announcement reaches many listeners, and each gets its own copy. You add a new listener without changing the sender.
+
 ### Publish/subscribe: The Simple Concept
 
 Think of a **magazine subscription**.
@@ -910,6 +931,11 @@ Add one internal `venue-feed` subscription. Its consumer sends each venue only i
 
 ## Event sourcing
 
+Most systems keep only the latest state. **Event sourcing** keeps every change that led to it, in order. It's powerful, but it's also the hardest idea in this chapter.
+
+> [!CAUTION]
+> Stored events last for ever, even wrong ones. You fix a mistake by adding a new event, not by editing an old one.
+
 ### Event sourcing: The Simple Concept
 
 Think of an old-style **bank passbook**.
@@ -1265,6 +1291,8 @@ Three rules make this safe:
 
 ## Common mistakes
 
+These are the traps teams fall into when they start using events. Check your design against each one.
+
 1. **Sending commands that look like events.** An "event" called `SendTicketEmail` has one real listener and an instruction in its name. **Fix:** name facts in the past tense (`OrderPlaced`). Send real commands to a **queue** with one owner.
 2. **Believing each message arrives exactly once.** Service Bus delivers at least once, so a restart can mean a repeat. **Fix:** make every consumer idempotent, with a natural key or an inbox table, before it goes live.
 3. **Expecting duplicate detection to do the consumer's job.** It only drops repeated **sends** within a set time. **Fix:** keep it on, and still make consumers idempotent.
@@ -1339,6 +1367,8 @@ No. A topic copies each message only into the subscriptions that exist when the 
 
 ## Where to go deeper
 
+These links are optional. Use them when you want more detail on brokers and messaging.
+
 - [Messages, events and commands: three kinds of letters](#services-messaging/h-messages-events-and-commands-three-kinds-of-letters): the same words, with more examples from the Services track.
 - [The four Azure messaging services at a glance](#services-messaging/h-the-four-azure-messaging-services-at-a-glance): Service Bus, Event Grid, Event Hubs and Storage Queues side by side.
 - [Three products, three promises](#messaging-choosing/h-three-products-three-promises): how to choose a broker by what it promises, not by its list of features.
@@ -1348,6 +1378,11 @@ No. A topic copies each message only into the subscriptions that exist when the 
 - [Pattern: Event Sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing): the strict version that focuses on boundaries, with its Azure and C# code.
 - [Azure Service Bus](#azs-integration/h-azure-service-bus): production settings, tiers and checklists.
 - Next in this track: [Chapter 4 · Serverless architecture](#arch-serverless), where ticket PDFs, refunds and venue payouts move to Azure Functions.
+
+## Next steps
+
+- [Chapter 4 · Serverless architecture](#arch-serverless)
+- [Chapter 5 · CQRS, separating reads from writes](#arch-cqrs)
 
 ## Sources
 
@@ -1366,4 +1401,3 @@ No. A topic copies each message only into the subscriptions that exist when the 
 - Cosmos DB change feed modes: https://learn.microsoft.com/azure/cosmos-db/nosql/change-feed-modes
 - Cosmos DB partitioning overview: https://learn.microsoft.com/azure/cosmos-db/partitioning-overview
 - Cosmos DB consistency levels: https://learn.microsoft.com/azure/cosmos-db/consistency-levels
-
