@@ -7,40 +7,73 @@ summary: A time-boxed framework for system design interviews, from clarifying re
 
 ## In short
 
-A system design interview is not a quiz with one right answer. It's **45 minutes of watching how you think**: do you ask the right questions, size the problem with real numbers, sketch a sensible design, go deep where it matters, and talk honestly about trade-offs and failure? This page gives you a time-boxed framework, a scoring rubric for each level, a complete mock interview using PulseStream's "trending hashtags", the mistakes that sink strong engineers, and a three-week plan that uses every page in this section.
+A system design interview is not a quiz with one right answer. It is **45 minutes where someone watches how you think**:
+
+- Do you ask the right questions?
+- Do you find the size of the problem with real numbers?
+- Do you draw a sensible design?
+- Do you go deep where it matters?
+- Do you talk honestly about trade-offs and failure?
+
+This page gives you:
+
+- a step-by-step method with a time limit for each step;
+- a scoring table for each job level;
+- a full mock (practice) interview using PulseStream's "trending hashtags";
+- the mistakes that make strong engineers fail;
+- a three-week plan that uses every page in this section.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Interviewer | The person who asks you the questions |
+| Candidate | The person being interviewed (you) |
+| Requirements | What the system must do, and how well |
+| Trade-off | What you lose to get something else |
+| Deep dive | A detailed look at one hard part |
+| QPS | Queries (requests) per second |
+| API | The set of calls that one program offers to another |
+| Partition key | The field that decides where each piece of data is stored |
+| Cache | A small, fast copy of data that is used often |
+| Edge | Servers close to the user |
+| Stale | Old; not updated yet |
+| Deduplication | Removing repeated items |
+| Hot key | One key that gets far more traffic than others |
+| SLO | A reliability target |
 
 ## What interviewers actually assess
 
-Picture the interviewer with a scorecard and six boxes. They aren't checking whether you named the same database they would have. They're checking **signals**.
+Imagine the interviewer with a score sheet with six boxes. They do not check if you chose the same database as they would. They check for **signals** (signs of skill).
 
 | Signal | What they look for | The question in their head |
 |---|---|---|
-| **Requirements clarity** | You pin down what to build, for whom, at what scale, before drawing anything | "Would this person build the right thing?" |
-| **Estimation** | Quick, reasonable numbers that drive real decisions | "Can they tell 100 QPS from 100,000 QPS, and does it change their design?" |
-| **Design** | A clean, working high-level architecture with clear data flow | "Does this actually work end to end?" |
-| **Trade-offs** | You name alternatives and explain why you chose one | "Do they understand *why*, or are they reciting?" |
-| **Depth** | You can go deep on 2–3 hard parts (storage, consistency, hot keys, failure) | "Where's the ceiling of their knowledge?" |
-| **Communication** | You drive the conversation, think out loud, check in, adapt to hints | "Would I enjoy designing with this person?" |
+| **Requirements clarity** | You find out what to build, for whom, and how big, before you draw anything | "Would this person build the right thing?" |
+| **Estimation** | Quick, sensible numbers that drive real decisions | "Can they tell 100 QPS from 100,000 QPS, and does it change their design?" |
+| **Design** | A clean, working overall design with a clear flow of data | "Does this really work from start to end?" |
+| **Trade-offs** | You name other options and say why you chose one | "Do they understand *why*, or are they repeating from memory?" |
+| **Depth** | You can go deep on 2–3 hard parts (storage, consistency, hot keys, failure) | "Where does their knowledge stop?" |
+| **Communication** | You lead the talk, think aloud, check with them and use their hints | "Would I enjoy designing with this person?" |
 
 ### The rubric by level
 
-The same question is scored differently depending on the level you're interviewing for.
+The rubric (scoring table) changes with the job level you apply for.
 
 | Signal | Mid-level (SDE II) | Senior | Staff / Principal |
 |---|---|---|---|
-| **Requirements** | Asks about core features and rough scale | Separates functional from non-functional; names the hardest requirement | Questions the requirement itself; finds what the business really needs; scopes ruthlessly |
-| **Estimation** | Gets QPS and storage roughly right with help | Estimates unprompted and uses numbers to pick components | Estimates the **cost drivers** and the bottleneck; knows where the numbers are fragile |
-| **Design** | A working design with standard components | A sound design with caching, partitioning and async processing where needed | A design that evolves: v1 now, v2 at 10×, with migration paths |
-| **Trade-offs** | Names one alternative when asked | Compares 2–3 options with clear criteria | Weighs trade-offs across cost, team, operations, risk and time |
-| **Depth** | Solid on one area | Deep on 2–3 areas: storage, consistency, scaling | Deep anywhere the interviewer pushes; spots second-order effects |
-| **Failure thinking** | Mentions replicas and retries | Designs for partial failure: timeouts, idempotency, backpressure | Designs for regional failure, bad deploys, abuse and recovery; talks about SLOs |
-| **Communication** | Clear when guided | Drives the interview with light guidance | Drives completely; teaches the interviewer something; manages time |
+| **Requirements** | Asks about main features and rough size | Separates what it does from how well it does it; names the hardest requirement | Questions the requirement itself; finds what the business really needs; cuts the scope firmly |
+| **Estimation** | Gets QPS and storage about right with help | Estimates without being asked and uses numbers to choose parts | Estimates what **drives the cost** and the bottleneck; knows which numbers are weak |
+| **Design** | A working design with standard parts | A solid design with caching, partitioning and async (background) work where needed | A design that can grow: version 1 now, version 2 at 10×, with a way to move between them |
+| **Trade-offs** | Names one other option when asked | Compares 2–3 options with clear rules | Compares across cost, team, operations, risk and time |
+| **Depth** | Good in one area | Deep in 2–3 areas: storage, consistency, scaling | Deep wherever the interviewer asks; sees knock-on effects |
+| **Failure thinking** | Mentions replicas and retries | Designs for partial failure: timeouts, idempotency (safe to repeat), backpressure (telling senders to slow down) | Designs for a whole region failing, bad releases, misuse and recovery; talks about SLOs |
+| **Communication** | Clear when guided | Leads the interview with a little help | Leads fully; teaches the interviewer something; manages time |
 
-> **Aha!** At senior and above, **the interviewer's hints are a test too**. "Have you thought about what happens if that cache goes down?" isn't small talk. It means "go deep here now". Strong candidates hear the hint, acknowledge it, and pivot: "Good point, let me look at that failure mode."
+> **Aha!** For senior level and higher, **the interviewer's hints are also a test**. "Have you thought about what happens if that cache goes down?" is not small talk. It means "go deep here now". Strong candidates hear the hint, accept it and change direction: "Good point, let me look at that failure case."
 
 ## The time-boxed framework
 
-Forty-five minutes disappears fast. Give each phase a budget and keep an eye on the clock.
+Forty-five minutes goes very fast. Give each step a time limit and watch the clock.
 
 ```mermaid
 flowchart TB
@@ -53,46 +86,46 @@ flowchart TB
   S7 --> S8["8 · Wrap-up<br/>~2 min"]
 ```
 
-The times are a guide, not a law. If the interviewer wants to spend 25 minutes on one deep dive, follow them. That's where the score is.
+The times are a guide, not a law. The interviewer may want to spend 25 minutes on one deep dive. Then follow them. That is where the score is.
 
 ### Step 1: Clarify requirements (~5 minutes)
 
-Never start drawing. Start asking. You're looking for the **two or three requirements that decide the architecture**.
+Never start by drawing. Start by asking. You are looking for the **two or three requirements that decide the design**.
 
 **Functional requirements** (what it does):
 - Who are the users? What are the 3 most important actions?
-- What's in scope for this interview, and what can we skip? (Login, payments, admin tools are usually out.)
-- Read-heavy or write-heavy?
+- What is included in this interview, and what can we skip? (Login, payments and admin tools are usually left out.)
+- Is it mostly reading or mostly writing?
 - Any real-time needs (live updates, notifications)?
 
 **Non-functional requirements** (how well it does it):
 - **Scale:** daily active users, requests per second, data size, growth.
 - **Latency:** what must feel instant? (p99 under 200 ms? under 1 second?)
-- **Availability:** can it be down for a minute? Which parts are critical?
-- **Consistency:** is stale data acceptable? For how long? Which data must never be wrong?
+- **Availability:** can it be down for a minute? Which parts are most important?
+- **Consistency:** is old (stale) data OK? For how long? Which data must never be wrong?
 - **Durability:** can we ever lose data? Which data?
-- **Geography and compliance:** global users? Data residency rules?
+- **Location and law:** users all over the world? Rules about where data must stay?
 - **Cost:** any budget constraints?
 
-Then **say back** the requirements in one breath, and **write them down** where the interviewer can see them: "So: 100M DAU, read-heavy 100:1, p99 reads under 200 ms, feed can be a few seconds stale, posts must never be lost. Did I miss anything?"
+Then **repeat the requirements** in one go. **Write them down** where the interviewer can see them: "So: 100M DAU, mostly reads (100:1), p99 reads under 200 ms, the feed can be a few seconds old, posts must never be lost. Did I miss anything?"
 
-> **Watch out!** Don't ask twenty questions in a row like a form. Ask the questions whose answers **change your design**. "Should the trending list be per country?" changes the design. "What colour is the button?" doesn't.
+> **Watch out!** Do not ask twenty questions in a row like a form. Ask questions whose answers **change your design**. "Should the trending list be per country?" changes the design. "What colour is the button?" does not.
 
 ### Step 2: Back-of-the-envelope estimates (~4 minutes)
 
-Use round numbers and say your assumptions aloud. The goal is **orders of magnitude**, not precision. See [Numbers every engineer should know](#sd-numbers) for the latency table and the conversions.
+Use round numbers and say your assumptions aloud. You need **rough size**, not exact numbers. See [Numbers every engineer should know](#sd-numbers) for the latency table and the conversions.
 
-The four estimates you'll do in almost every interview:
+You will make these four estimates in almost every interview:
 1. **QPS:** `DAU × actions per user per day ÷ 86,400`, then × 2–10 for peak.
 2. **Storage:** `items per day × size × retention`.
 3. **Bandwidth:** `QPS × response size`.
-4. **Memory for cache:** the hot fraction × size (often "20% of data gets 80% of reads").
+4. **Memory for cache:** the popular part × size (often "20% of data gets 80% of reads").
 
-Then **use the numbers**: "That's ~50,000 reads per second at peak, too many for one database, so we'll need caching and replicas." An estimate that doesn't change any decision was wasted time.
+Then **use the numbers**: "That is ~50,000 reads per second at peak. That is too many for one database, so we need caching and replicas." An estimate that changes no decision was a waste of time.
 
 ### Step 3: API design (~3 minutes)
 
-Define the 3–5 core operations. Pick a style and say why (REST for public CRUD, gRPC between services, WebSockets/SSE for live updates).
+Define the 3–5 main operations. Choose a style and say why. For example: REST for public create, read, update and delete; gRPC between services; WebSockets/SSE for live updates.
 
 ```text
 POST /v1/posts                  { text, mediaIds[] }           → { postId }
@@ -100,11 +133,11 @@ GET  /v1/feed?cursor=…&limit=20                                 → { items[],
 GET  /v1/trending?region=IN&window=1h                           → { hashtags[] }
 ```
 
-Mention **pagination** (cursor, not offset), **idempotency keys** for writes that matter, and **rate limits**. One sentence each is enough.
+Mention **pagination** (returning results page by page; use a cursor, not an offset), **idempotency keys** (so a repeated write happens once) for important writes, and **rate limits**. One sentence each is enough.
 
 ### Step 4: Data model (~4 minutes)
 
-List the main entities, their key fields, the **access patterns**, and a storage choice per entity. Pick the **partition key** out loud, because that's where scale and hotspots live.
+List the main objects and their key fields. List the **access patterns** (how each is read). Choose storage for each. Say the **partition key** aloud, because size problems and hotspots come from it.
 
 | Entity | Key fields | Main access pattern | Store | Partition key |
 |---|---|---|---|---|
@@ -113,47 +146,47 @@ List the main entities, their key fields, the **access patterns**, and a storage
 
 ### Step 5: High-level design (~8 minutes)
 
-Draw the boxes and arrows for the **main read path and the main write path**. Keep it simple first: client → edge → gateway → services → data, plus async processing where needed. Walk one request through it end to end.
+Draw the boxes and arrows for the **main read path and the main write path**. Keep it simple first: client → edge → gateway → services → data, plus background work where needed. Follow one request through it from start to end.
 
-Say what's **deliberately simple** for now: "I'll start with one region and add multi-region if we have time."
+Say what you keep **simple on purpose** for now: "I will start with one region and add more regions if we have time."
 
 ### Step 6: Deep dives (~15 minutes)
 
-This is where most of the score is. Pick the **2–3 hardest parts**, or follow the interviewer's lead. Typical deep dives:
-- The **hot path**: the operation that runs 100,000 times a second.
+This is where most of the score is. Choose the **2–3 hardest parts**, or follow the interviewer. Common deep dives:
+- The **hot path** (busiest path): the operation that runs 100,000 times a second.
 - **Storage and partitioning**: shard key, hotspots, rebalancing.
-- **Consistency**: what can be stale, what can't, and how you guarantee it.
-- **Fan-out or aggregation**: feeds, counters, top-K.
-- **Failure**: what happens when X dies.
+- **Consistency**: what can be old, what cannot, and how you make sure of it.
+- **Fan-out or adding up**: feeds, counters, top-K (the K most popular items).
+- **Failure**: what happens when X stops working.
 
-For each: state the problem, give 2 options, pick one with a reason, and name the cost of your choice.
+For each: say the problem, give 2 options, choose one with a reason, and say what your choice costs.
 
 ### Step 7: Bottlenecks, failure modes and trade-offs (~4 minutes)
 
-Walk the design looking for:
-- **Single points of failure.** What has no replica?
+Go through the design and look for:
+- **Single points of failure.** What has no second copy?
 - **Hotspots.** One celebrity, one hashtag, one shard.
-- **Overload.** Retry storms, thundering herds, slow dependencies (see [Chapter 8](#sd-resilience)).
-- **Data loss windows.** Async replication, caches as sources of truth.
-- **Cost.** The one component that dominates the bill.
+- **Overload.** Retry storms, thundering herds (many requests at once), slow services that you depend on (see [Chapter 8](#sd-resilience)).
+- **Times when data can be lost.** Copying to replicas later (async), caches used as the only true copy.
+- **Cost.** The one part that makes most of the bill.
 
 ### Step 8: Wrap-up (~2 minutes)
 
-Summarise in 30 seconds: "Here's the design, here's why, here's what I'd do next with more time: multi-region, abuse detection, and an evaluation of exact vs approximate counting." Ending with **what you'd improve** shows judgement.
+Sum up in 30 seconds: "Here is the design, here is why, and here is what I would do next with more time: many regions, abuse detection (finding misuse), and a check of exact vs rough counting." Ending with **what you would improve** shows good judgement.
 
 ## A full mock interview: PulseStream's trending hashtags
 
-Here's a complete 45-minute interview, condensed. **I** is the interviewer; **C** is the candidate. Notice how the candidate drives, uses numbers and adapts to hints.
+Here is a full 45-minute interview, made shorter. **I** is the interviewer; **C** is the candidate. See how the candidate leads, uses numbers and follows hints.
 
 ### Minutes 0–5: requirements
 
 > **I:** Design the "Trending hashtags" feature for PulseStream. Users see the top trending hashtags.
 >
-> **C:** Let me make sure I build the right thing. Is trending global, or per country or region?
+> **C:** Let me make sure I build the right thing. Is trending for the whole world, or for each country or region?
 >
 > **I:** Per country, plus a global list.
 >
-> **C:** Over what time window? "Most used in the last hour" behaves very differently from "today".
+> **C:** Over what time period? "Most used in the last hour" works very differently from "today".
 >
 > **I:** Last hour, and last 24 hours.
 >
@@ -161,37 +194,37 @@ Here's a complete 45-minute interview, condensed. **I** is the interviewer; **C*
 >
 > **I:** Within about a minute is fine.
 >
-> **C:** Do we count every use equally, or should one user posting the same tag 500 times count once? And do we need spam protection?
+> **C:** Do we count every use the same? Or should one user posting the same tag 500 times count once? And do we need spam protection?
 >
-> **I:** Good question. One user should count once per tag per window. Assume a basic bot filter exists upstream.
+> **I:** Good question. One user should count once per tag per time window. Assume a simple bot filter already exists before this.
 >
 > **C:** How many items in the list? Top 10?
 >
 > **I:** Top 10, maybe top 50 later.
 >
-> **C:** And exact counts, or is "approximately the top 10" OK? It changes the design a lot.
+> **C:** And do you want exact counts, or is "about the top 10" OK? It changes the design a lot.
 >
-> **I:** The ranking should be right for clearly trending tags. Small errors near the bottom are fine.
+> **I:** The order should be right for tags that are clearly trending. Small mistakes near the bottom are fine.
 >
-> **C:** Let me play it back. Top 10 hashtags per country and globally, over 1-hour and 24-hour windows, refreshed within a minute, one count per user per tag per window, approximate counting acceptable for the long tail. Reads must be fast: this is on the home screen. Right?
+> **C:** Let me repeat it. Top 10 hashtags per country and for the world, over 1-hour and 24-hour windows. Updated within a minute. One count per user per tag per window. Rough counting is OK for the many rare tags. Reads must be fast, because this is on the home screen. Right?
 >
 > **I:** Yes.
 
-**Why this scores well:** the candidate found the three requirements that decide the architecture: **windows**, **freshness** and **exact vs approximate**. They asked about deduplication, which most candidates miss.
+**Why this scores well:** the candidate found the three requirements that decide the design: **time windows**, **freshness** (how new the data is) and **exact vs rough**. They asked about removing duplicates, which most candidates miss.
 
 ### Minutes 5–9: estimates
 
-> **C:** Let me size it. 100M DAU. Say 20M posts a day and 500M comments a day. If \~30% of posts and \~5% of comments contain hashtags, averaging 2 tags each: (6M + 25M) × 2 ≈ **60M hashtag events a day**. That's 60M ÷ 86,400 ≈ **700 events a second** on average. Peaks around big Drops could be 10×, so I'll design for **\~10,000 events a second**.
+> **C:** Let me find the size. 100M DAU. Say 20M posts a day and 500M comments a day. Say \~30% of posts and \~5% of comments have hashtags, with 2 tags each on average: (6M + 25M) × 2 ≈ **60M hashtag events a day**. That is 60M ÷ 86,400 ≈ **700 events a second** on average. Peaks around big Drops could be 10×. So I will design for **\~10,000 events a second**.
 >
-> Reads: the trending widget loads with the home screen. Say 100M DAU × 10 home-screen loads a day = 1 billion reads a day ≈ **12,000 reads a second**, peaking around **50,000–100,000**. But it's the **same small list** for everyone in a country, so it's perfectly cacheable.
+> Reads: the trending box loads with the home screen. Say 100M DAU × 10 home screen loads a day = 1 billion reads a day ≈ **12,000 reads a second**, with peaks around **50,000–100,000**. But it is the **same small list** for everyone in a country. So it is very easy to cache.
 >
-> Distinct hashtags: maybe 5–10 million distinct tags a day, mostly used once or twice. The long tail is huge.
+> Different hashtags: maybe 5–10 million different tags a day, mostly used once or twice. There are a huge number of rare tags (the "long tail").
 >
-> **C:** So writes are modest, reads are high but trivially cacheable, and the hard part is **counting top-K over sliding windows across millions of distinct keys**, plus deduplication per user.
+> **C:** So writes are not large. Reads are high but very easy to cache. The hard part is **finding the top-K over sliding time windows across millions of different tags**, and counting each user once.
 
-**Why this scores well:** the numbers immediately told the candidate where the difficulty is, and where it isn't.
+**Why this scores well:** the numbers at once showed the candidate where the hard part is, and where it is not.
 
-The candidate's three numbers, and the decision each one drove:
+This picture shows the candidate's three numbers, and the decision that each one led to:
 
 ```mermaid
 flowchart TB
@@ -202,24 +235,24 @@ flowchart TB
 
 ### Minutes 9–12: API
 
-> **C:** One read API for clients:
+> **C:** One read API for apps:
 > `GET /v1/trending?scope=IN&window=1h` → `{ generatedAt, items: [{ tag, score, rank }] }`
-> And the write side is internal: services publish a `HashtagUsed` event `{ tag, userId, postId, country, timestamp }` when posts and comments are created. No new client write API.
+> The write side is internal (only for our own services). When posts and comments are created, the services send a `HashtagUsed` event `{ tag, userId, postId, country, timestamp }`. Apps get no new write API.
 
 ### Minutes 12–16: data model
 
 > **C:**
 > - **Event stream:** `HashtagUsed` events, partitioned by **tag**, so one tag's counts are computed in one place.
-> - **Dedup state:** per (tag, window, user), "seen" markers with a TTL equal to the window.
-> - **Counts:** per (scope, window, tag) → count.
-> - **Result:** per (scope, window) → the top-50 list, precomputed. That's tiny: 250 scopes × 2 windows × 50 entries.
+> - **Duplicate check data:** for each (tag, window, user), a "seen" mark with a TTL (expiry time) equal to the window.
+> - **Counts:** for each (scope, window, tag) → count. A scope is one country or the whole world.
+> - **Result:** for each (scope, window) → the top-50 list, made in advance. That is very small: 250 scopes × 2 windows × 50 entries.
 
 ### Minutes 16–24: high-level design
 
 ```mermaid
 flowchart TB
   PS["Post and comment services"] -->|"HashtagUsed events"| EH["Event stream<br/>partitioned by tag"]
-  EH --> SP["Stream processor<br/>dedup, windowed counts"]
+  EH --> SP["Stream processor<br/>remove duplicates, count per window"]
   SP --> TK["Top-K aggregator<br/>per country and global"]
   TK --> RS["Results store<br/>top-50 per scope and window"]
   C["Mobile app"] --> CDN["Edge cache<br/>TTL 30 s"]
@@ -227,23 +260,39 @@ flowchart TB
   API --> RS
 ```
 
-> **C:** Write path: services publish events to a stream (on Azure, Event Hubs). A stream processor (Azure Stream Analytics or Spark Structured Streaming on Databricks, or our own consumers) does three things: drops duplicate (user, tag, window) events, maintains windowed counts per tag per country, and every 30 seconds emits the top candidates. An aggregator merges the per-partition candidates into the true top-50 per scope and writes them to a results store, say Redis sorted sets.
+> **C:** Write path: services send events to a stream (on Azure, Event Hubs). A stream processor handles the events as they arrive. It can be Azure Stream Analytics, Spark Structured Streaming on Databricks, or our own consumers. It does three things:
 >
-> Read path: the app calls the Trending API, which is behind the edge cache with a 30-second TTL. Since everyone in India sees the same list, the CDN absorbs nearly all of the 100,000 reads a second. The API itself might see only a few hundred requests a second.
+> - removes duplicate (user, tag, window) events;
+> - keeps counts per tag per country for each time window;
+> - every 30 seconds, sends out the top candidates.
+>
+> Then an aggregator (a part that adds results together) joins the candidates from all partitions into the true top-50 for each scope. It writes them to a results store, for example Redis sorted sets.
+>
+> Read path: the app calls the Trending API, which sits behind the edge cache with a 30-second TTL. Everyone in India sees the same list, so the CDN answers almost all of the 100,000 reads a second. The API itself may get only a few hundred requests a second.
 
 ### Minutes 24–39: deep dives
 
-> **I:** Let's go deeper on the counting. You said "windowed counts". How do you do a sliding 1-hour window over millions of tags?
+> **I:** Let's look more at the counting. You said "windowed counts". How do you do a sliding 1-hour window (always the last 60 minutes) over millions of tags?
 >
-> **C:** Two options. **Exact sliding windows**: keep every event for an hour and count. Accurate, but memory-heavy with millions of distinct tags. **Hopping windows with buckets**: split the hour into 60 one-minute buckets per tag. Each minute, add the newest bucket and subtract the bucket that fell out of the window. That's 60 small counters per active tag, which is much cheaper, and "within a minute" freshness matches our requirement exactly. I'd choose buckets.
+> **C:** Two options.
+>
+> - **Exact sliding windows**: keep every event for an hour and count. It is accurate, but uses a lot of memory with millions of different tags.
+> - **Hopping windows with buckets** (the window moves in small steps): split the hour into 60 one-minute buckets per tag. Each minute, add the newest bucket and subtract the one that left the window.
+>
+> That is 60 small counters per active tag, which is much cheaper. "Within a minute" freshness matches our requirement exactly. I would choose buckets.
 >
 > For 24 hours: 24 one-hour buckets per tag, built from the minute buckets.
 >
-> **I:** Millions of distinct tags, most used once. Do you keep counters for all of them?
+> **I:** There are millions of different tags, and most are used once. Do you keep counters for all of them?
 >
-> **C:** That's the long-tail problem. Two techniques. First, a **Count-Min Sketch**: a fixed-size table of counters with several hash functions, which estimates any tag's count in constant memory. It can over-count, never under-count, and the error is bounded by the sketch size. Second, a **heavy-hitters heap**: keep exact counters only for tags whose sketch estimate passes a threshold, plus a min-heap of the current top-K. A tag used twice never gets an exact counter. Since the interviewer said small errors at the bottom are fine, this fits perfectly.
+> **C:** That is the long-tail problem. I use two methods.
+>
+> - First, a **Count-Min Sketch**. It is a fixed-size table of counters with several hash functions. It estimates any tag's count with a constant amount of memory. It can count too high, never too low. The table size limits the error.
+> - Second, a **heavy-hitters heap** (a list of the most used tags). I keep exact counters only for tags whose estimate passes a set level. I also keep a min-heap (the smallest item is on top) of the current top-K.
+>
+> A tag used twice never gets an exact counter. You said small errors at the bottom are fine, so this fits very well.
 
-What happens to each event in that answer:
+This picture shows what happens to each event in that answer:
 
 ```mermaid
 flowchart TB
@@ -255,11 +304,17 @@ flowchart TB
   heap -->|"every 30 s"| out["Top candidates<br/>to the aggregator"]
 ```
 
-> **I:** Partitioning by tag. What happens when one hashtag explodes? Say #AnushkaDrop gets 40% of all events.
+> **I:** You partition by tag. What happens when one hashtag suddenly gets very popular? Say #AnushkaDrop gets 40% of all events.
 >
-> **C:** Then one stream partition gets 40% of the load: a classic hot key. Fix: **two-stage aggregation**. Partition the first stage by a **salted key**, (tag + random 0–15), so #AnushkaDrop spreads across 16 partitions. Each partial counter emits every few seconds; a second stage, partitioned by the real tag, sums 16 partial counts. That's cheap because it's 16 numbers, not millions of events.
+> **C:** Then one stream partition gets 40% of the load. This is a common "hot key" problem. The fix is **counting in two stages**.
+>
+> - In stage one, I add a random number to the key (a **salted key**): tag + random 0–15. So #AnushkaDrop spreads over 16 partitions.
+> - Each one sends its part count every few seconds.
+> - Stage two is partitioned by the real tag. It adds the 16 part counts.
+>
+> That is cheap, because it is 16 numbers, not millions of events.
 
-The two stages, drawn out:
+The two stages as a picture:
 
 ```mermaid
 flowchart LR
@@ -273,84 +328,100 @@ flowchart LR
   sum --> topk["Top-K per scope"]
 ```
 
-> **I:** And the deduplication per user?
+> **I:** And removing duplicate users?
 >
-> **C:** Exact dedup means remembering every (user, tag) pair for the window. For the hot tags, that's tens of millions of pairs. Options: a set per tag with a TTL (exact, heavy), or a **probabilistic structure**: a HyperLogLog per (tag, bucket) gives an approximate count of **distinct users**, which is literally what we want to rank by. HyperLogLog uses about 12 KB per counter regardless of how many users, with roughly 1% error. Redis supports it natively. So the score becomes "distinct users per tag per window", deduplication included.
+> **C:** To do it exactly, we must remember every (user, tag) pair for the window. For popular tags, that is tens of millions of pairs. There are two options:
+>
+> - a set per tag with a TTL (exact, but uses a lot of memory);
+> - a **probabilistic structure** (gives a close answer, not an exact one). A HyperLogLog per (tag, bucket) gives a rough count of **different users**. That is exactly what we want to rank by.
+>
+> HyperLogLog uses about 12 KB per counter, however many users there are, with about 1% error. Redis supports it. So the score becomes "different users per tag per window", and duplicates are already removed.
 >
 > **I:** Nice. Last one: the stream processor crashes. What happens?
 >
-> **C:** The stream keeps the events (retention of at least a day), and the processor **checkpoints** its offsets and state. On restart it resumes from the last checkpoint and replays a few seconds of events. Replay could double-count those seconds. HyperLogLog is idempotent for re-adds of the same user, so dedup protects us. For plain counters I'd make the checkpoint and the state update atomic, or accept a tiny over-count. Meanwhile, readers keep seeing the last published list, a little stale, which is far better than an empty widget. I'd alert if `generatedAt` is older than 3 minutes.
+> **C:** The stream keeps the events (for at least a day). The processor saves **checkpoints** (its position and its data) as it works. After a restart, it continues from the last checkpoint and reads a few seconds of events again.
+>
+> - Reading them again could count those seconds twice.
+> - HyperLogLog does not change when the same user is added again, so it protects us.
+> - For simple counters, I would save the checkpoint and the count in one step, or accept a very small extra count.
+>
+> While this happens, users still see the last published list. It is a little old, which is much better than an empty box. I would send an alert if `generatedAt` is older than 3 minutes.
 
 ### Minutes 39–43: bottlenecks and trade-offs
 
 > **C:** Things I'd watch:
-> - **Freshness vs cost:** a 30-second refresh is cheap; per-second refresh would multiply aggregation cost for little user value.
-> - **Abuse:** coordinated campaigns can game trends; the dedup by distinct users helps, and we'd add a trust score per account later.
-> - **Accuracy:** sketches can over-count rare tags, which matters only near the cut-off; we could verify the top-50 candidates with exact counters.
-> - **Single region:** if the stream's region fails, trending goes stale but doesn't break the app. That's acceptable degradation for a non-critical feature.
+> - **Freshness vs cost:** updating every 30 seconds is cheap. Updating every second would cost much more, with little value to users.
+> - **Misuse:** groups can work together to push a trend. Counting different users helps, and later we would add a trust score per account.
+> - **Accuracy:** sketches can count rare tags too high. This only matters near the cut-off. We could check the top-50 candidates with exact counters.
+> - **Single region:** if the stream's region fails, trending gets old but the app still works. For a feature that is not critical, that is an acceptable loss of quality.
 
 ### Minutes 43–45: wrap-up
 
-> **C:** Summary: events flow into a stream partitioned by tag with salting for hot tags, a two-stage processor maintains per-minute buckets using HyperLogLog for distinct users, an aggregator publishes top-50 lists every 30 seconds to Redis, and the edge cache serves reads. With more time I'd add velocity scoring (trending means *rising*, not just *big*), per-region processing for residency, and abuse defences.
+> **C:** Summary: events go into a stream partitioned by tag, with salting for hot tags. A two-stage processor keeps per-minute buckets and uses HyperLogLog to count different users. An aggregator writes top-50 lists to Redis every 30 seconds. The edge cache serves reads. With more time, I would add speed scoring (trending means *growing*, not only *big*), processing inside each region for data rules, and protection against misuse.
 
 ### The scorecard
 
 | Signal | Rating | Why |
 |---|---|---|
-| Requirements | Strong | Found windows, freshness, approximate vs exact and dedup |
-| Estimation | Strong | Numbers drove the design (cache absorbs reads; long tail is the hard part) |
-| Design | Strong | Clean write and read paths; precomputed results |
+| Requirements | Strong | Found windows, freshness, rough vs exact and duplicates |
+| Estimation | Strong | Numbers drove the design (cache handles reads; long tail is the hard part) |
+| Design | Strong | Clean write and read paths; results made in advance |
 | Trade-offs | Strong | Exact vs buckets; sketches; freshness vs cost |
 | Depth | Strong | Count-Min Sketch, heavy hitters, salting, HyperLogLog, checkpoints |
-| Failure | Good | Crash recovery and stale-but-available; could add multi-region |
-| Communication | Strong | Drove the interview, played requirements back, followed every hint |
+| Failure | Good | Recovers after a crash and still shows old data; could add more regions |
+| Communication | Strong | Led the interview, repeated requirements back, followed every hint |
 
-**Result: hire at senior; strong signal toward staff.** For a clear staff signal, the candidate could have raised the "velocity, not volume" product question earlier, and discussed the cost of the pipeline vs a simpler batch job.
+**Result: hire at senior level; strong sign of staff level.** For a clear staff result, the candidate could have raised the product question "speed of growth, not total count" earlier. They could also have compared the cost of this pipeline with a simpler batch job (a job that runs now and then).
 
 ## Driving vs being driven
 
-A strong candidate **drives**: they set the agenda, announce transitions ("Now that the high-level design is clear, I'd like to go deep on the counting. Does that work for you?"), and keep track of time.
+A strong candidate **leads** the interview. They set the plan, say when they move on, and watch the time. For example: "The overall design is clear now. I would like to go deep on the counting. Is that OK?"
 
-But driving isn't ignoring the interviewer. The best pattern:
+But leading does not mean ignoring the interviewer. The best steps:
 
-1. **Propose:** "I suggest we look at X next."
-2. **Check:** "Or is there an area you'd like to focus on?"
-3. **Follow:** if they redirect, go with them immediately and gracefully.
+1. **Suggest:** "I suggest we look at X next."
+2. **Check:** "Or is there an area you want to focus on?"
+3. **Follow:** if they change direction, go with them at once and politely.
 
-If you're stuck, **think out loud**. "I'm weighing two options here: A, which is simpler but has this problem, and B…" Silence scores zero; visible reasoning scores even when you don't reach the answer.
+If you are stuck, **think aloud**. "I am comparing two options here: A, which is simpler but has this problem, and B…" Silence gets zero. Thinking aloud gets points even if you do not reach the answer.
 
 ## Handling "what if…" follow-ups
 
-Follow-ups are where the level is decided. The pattern that works every time:
+The follow-up questions decide your level. This pattern works every time:
 
-1. **Restate the scenario** in one sentence, so you're both clear.
-2. **Name the impact:** what breaks, and for whom?
+1. **Repeat the case** in one sentence, so you both understand it.
+2. **Name the effect:** what breaks, and for whom?
 3. **Give two options**, with their costs.
-4. **Pick one**, and say what you'd monitor.
+4. **Choose one**, and say what you would monitor.
 
 Example: "What if the cache cluster goes down?"
 
-> "So all reads would hit the API and the results store directly. At 100,000 requests a second, that would overload the store, so it's an outage, not a slowdown. Option one: serve a static fallback list from the edge, a few minutes stale. Option two: request coalescing in the API, so one request per scope refreshes while others wait. I'd do both: the edge fallback for availability, coalescing to protect the store. And I'd alert on edge cache hit ratio dropping below 95%."
+> "All reads would then go to the API and the results store. At 100,000 requests a second, the store would be overloaded. So it would stop working, not only slow down.
+>
+> - Option one: serve a fixed backup list from the edge, a few minutes old.
+> - Option two: request coalescing (joining the same requests) in the API. One request per scope refreshes the data while the others wait.
+>
+> I would do both: the edge backup so users still get a list, and coalescing to protect the store. I would also alert if the edge cache hit ratio (share of requests it answers) drops below 95%."
 
 ## Anti-patterns that sink strong engineers
 
 | Anti-pattern | What it looks like | Why it hurts | Do this instead |
 |---|---|---|---|
 | **Jumping to boxes** | Drawing Kafka and Redis in minute one | You design before you know the problem | Spend 5 minutes on requirements first |
-| **Buzzword soup** | "We'll use microservices, Kubernetes, Kafka, GraphQL and a service mesh" | Signals memorisation, not judgement | Introduce each component only to solve a stated problem |
-| **No numbers** | "It needs to scale" | You can't justify any choice | Estimate QPS, storage and the hot path; use them |
-| **Ignoring failure** | A design where nothing ever breaks | Real systems fail constantly | Walk the design asking "what if this dies?" |
-| **Over-engineering** | Multi-region active-active for a 1,000-user internal tool | Shows poor cost judgement | Design for the stated scale, explain how it would evolve |
-| **One true answer** | Defending a choice as "obviously right" | Interviewers want trade-offs | "I'd pick X because…, at the cost of…" |
-| **Monologue** | 20 minutes without checking in | Misses hints, runs out of time | Check in at every transition |
-| **Deep dive too early** | 15 minutes on the database index before any design exists | No complete picture | High level first, then depth |
-| **Ignoring the hint** | Interviewer asks about hot keys; candidate continues with auth | Missed the most important signal | Pivot immediately to what they asked |
+| **Buzzword soup** (many trendy names) | "We'll use microservices, Kubernetes, Kafka, GraphQL and a service mesh" | Shows memory, not judgement | Add each part only to solve a problem you stated |
+| **No numbers** | "It needs to scale" | You cannot explain any choice | Estimate QPS, storage and the hot path; use them |
+| **Ignoring failure** | A design where nothing ever breaks | Real systems fail all the time | Go through the design asking "what if this stops?" |
+| **Over-engineering** (building too much) | Many active regions for an internal tool with 1,000 users | Shows poor cost judgement | Design for the size given; explain how it would grow |
+| **One true answer** | Defending a choice as "obviously right" | Interviewers want trade-offs | "I would choose X because…, and the cost is…" |
+| **Monologue** (only you talk) | 20 minutes without checking with them | You miss hints and run out of time | Check with them at every new step |
+| **Deep dive too early** | 15 minutes on a database index before any design exists | No full picture | Overall design first, then detail |
+| **Ignoring the hint** | Interviewer asks about hot keys; candidate continues with login | You missed the most important signal | Change at once to what they asked |
 
 ## Talking about Azure without sounding vendor-locked
 
-You'll often interview at companies on other clouds, or with interviewers who care about concepts, not products. The trick: **concept first, product second, alternatives third.**
+You will often interview at companies that use other clouds, or with people who care about ideas, not products. The method: **idea first, product second, other options third.**
 
-> "I need a durable, partitioned event log with replay. On Azure that's **Event Hubs**, which also speaks the Kafka protocol; elsewhere it's Kafka itself or Kinesis. The design only assumes 'partitioned log with consumer offsets'."
+> "I need a log of events that is saved safely, split into partitions, and can be read again. On Azure, that is **Event Hubs**, which also works with the Kafka protocol. Elsewhere it is Kafka itself or Kinesis. The design only assumes a 'partitioned log with consumer offsets'."
 
 | Concept | Azure | Common equivalents |
 |---|---|---|
@@ -367,31 +438,31 @@ You'll often interview at companies on other clouds, or with interviewers who ca
 | Search | Azure AI Search | OpenSearch/Elasticsearch |
 | Stream processing | Stream Analytics, Databricks | Kinesis Analytics/Flink, Dataflow |
 
-> **Aha!** Naming the managed service you'd actually use, with a reason, scores better than abstract boxes. "Cosmos DB, because we need multi-region writes with tunable consistency" shows real-world judgement, as long as you can also explain what it does underneath.
+> **Aha!** Name the managed service you would really use, and give a reason. This scores better than plain boxes. "Cosmos DB, because we need writes in many regions and we can tune consistency" shows real experience. But you must also be able to explain what it does inside.
 
 ## Every classic question has one "make-or-break" deep dive
 
-Most interview problems look different on the surface but hinge on **one core difficulty**. Spot it early and spend your deep-dive time there.
+Most interview problems look different, but each one depends on **one main difficulty**. Find it early and spend your deep-dive time there.
 
 | Classic question | The make-or-break deep dive | The trap most candidates fall into | Read |
 |---|---|---|---|
-| URL shortener | Generating short, unique IDs at scale without a single counter bottleneck | Hashing long URLs and ignoring collisions | [Case study 1](#sd-case-url-shortener), [Ch 9](#sd-coordination) |
-| Rate limiter | The algorithm, and keeping counts consistent across many gateway nodes | Per-node counters that let users multiply their limit | [Case study 1](#sd-case-url-shortener), [Ch 8](#sd-resilience) |
-| Flash sale | Inventory contention: never overselling under a stampede | Decrementing a shared counter in a relational row with 1M concurrent buyers | [Case study 2](#sd-case-flash-sale) |
-| News feed | Fan-out on write vs read, and the celebrity problem | Pushing a celebrity's post into 40M feeds synchronously | [Case study 3](#sd-case-news-feed) |
-| Chat | Ordering, delivery receipts and connection management | Treating chat as request/response polling | [Case study 4](#sd-case-chat) |
-| Video platform | The upload and transcoding pipeline, and CDN delivery cost | Streaming uploads through the API servers | [Case study 5](#sd-case-video) |
-| Nearby search | Geo-indexing: geohash, quadtree or a database geo-index | Scanning every store and computing distances | [Case study 6](#sd-case-proximity) |
-| Key-value store | Partitioning, replication and consistency (quorums) | Hand-waving "it's replicated" | [Ch 4](#sd-replication-sharding), [Ch 7](#sd-consistency) |
-| Distributed cache | Eviction, stampedes and invalidation | "Just add Redis" with no failure plan | [Ch 6](#sd-caching) |
-| Search / typeahead | Inverted indexes, ranking and prefix structures | `LIKE '%term%'` on the primary database | [Ch 10](#sd-data-pipelines) |
-| Global system of any kind | RPO/RTO per feature and conflict handling | "Active-active, so zero data loss" | [Ch 11](#sd-multi-region) |
+| URL shortener | Making short, unique IDs at large size without one counter that everything waits for | Hashing long URLs and ignoring collisions (two URLs getting the same code) | [Case study 1](#sd-case-url-shortener), [Ch 9](#sd-coordination) |
+| Rate limiter | The method, and keeping counts the same across many gateway servers | Each server counts alone, so users get several times their limit | [Case study 1](#sd-case-url-shortener), [Ch 8](#sd-resilience) |
+| Flash sale | Many buyers for the same stock: never sell too much when they all come at once | Lowering one counter in a database row with 1M buyers at the same time | [Case study 2](#sd-case-flash-sale) |
+| News feed | Fan-out on write vs read, and the celebrity problem | Pushing a celebrity's post into 40M feeds while the user waits | [Case study 3](#sd-case-news-feed) |
+| Chat | Message order, delivery receipts and managing connections | Treating chat as asking again and again (polling) | [Case study 4](#sd-case-chat) |
+| Video platform | The upload and conversion pipeline, and CDN delivery cost | Sending uploads through the API servers | [Case study 5](#sd-case-video) |
+| Nearby search | Indexing by location: geohash, quadtree or a database geo-index | Checking every store and calculating each distance | [Case study 6](#sd-case-proximity) |
+| Key-value store | Partitioning, replication and consistency (quorums) | Saying only "it's replicated" with no detail | [Ch 4](#sd-replication-sharding), [Ch 7](#sd-consistency) |
+| Distributed cache | Removing old items, stampedes and invalidation (removing outdated data) | "Just add Redis" with no plan for failure | [Ch 6](#sd-caching) |
+| Search / typeahead (suggestions while typing) | Inverted indexes, ranking and structures for word beginnings | `LIKE '%term%'` on the main database | [Ch 10](#sd-data-pipelines) |
+| Global system of any kind | RPO/RTO per feature and handling conflicts | "All regions are active, so we lose no data" | [Ch 11](#sd-multi-region) |
 
-> **Mini-challenge:** cover the middle column. For each question, say the make-or-break deep dive out loud before you look. If you can do all eleven, your preparation is in good shape.
+> **Mini-challenge:** cover the middle column. For each question, say the make-or-break deep dive aloud before you look. If you can do all eleven, you are well prepared.
 
 ## A reusable answer template
 
-Copy this into your notes and practise filling it in for any problem.
+Copy this into your notes. Practise filling it in for any problem.
 
 ```text
 1. REQUIREMENTS
@@ -432,7 +503,7 @@ Copy this into your notes and practise filling it in for any problem.
 
 ## A three-week preparation plan
 
-Fifteen to thirty minutes on weekdays, longer at weekends. Each week ends with a mock interview, out loud, timed.
+Fifteen to thirty minutes on weekdays, longer at weekends. Each week ends with a timed mock interview, spoken aloud.
 
 **Week 1: the building blocks**
 
@@ -458,7 +529,7 @@ Fifteen to thirty minutes on weekdays, longer at weekends. Each week ends with a
 | 13 | [Interview Tier 2](#sd-interview-tier2) | Answer 5 questions out loud, with follow-ups |
 | 14 | [Case study 2 · Global flash-sale checkout](#sd-case-flash-sale) | **Mock 2:** flash sale, timed |
 
-**Week 3: full designs and the staff bar**
+**Week 3: full designs and the staff level**
 
 | Day | Read | Practise |
 |---|---|---|
@@ -470,7 +541,7 @@ Fifteen to thirty minutes on weekdays, longer at weekends. Each week ends with a
 | 20 | This page, again | Fill the template for a problem you've never seen |
 | 21 | Rest, then one final mock | **Mock 3:** a random case study, with a friend playing interviewer |
 
-> **Try this yourself:** record your mock interviews (audio is enough). Listen back once. You'll hear the long silences, the skipped requirements and the "um, so basically" habits that you'd never notice in the moment. One listen is worth five more practice runs.
+> **Try this yourself:** record your mock interviews (sound is enough). Listen once. You will hear the long silences, the requirements you skipped and the "um, so basically" habits. You never notice these while speaking. One listen is worth five more practice runs.
 
 ## Sources
 

@@ -7,23 +7,51 @@ summary: Latency numbers, powers of two, availability nines, Little's Law and a 
 
 ## In short
 
-System design decisions are arguments about **numbers**: how many requests, how much data, how long each step takes, how much downtime is acceptable. You don't need exact numbers. You need the **right order of magnitude**, fast, on a whiteboard. This page gives you the reference numbers to memorise, a repeatable estimation method, and four fully worked PulseStream estimates you can copy in any interview or design review.
+When we design a system, we argue about **numbers**:
+
+- How many requests?
+- How much data?
+- How long does each step take?
+- How much downtime (time when it does not work) is acceptable?
+
+You do not need exact numbers. You need the **right order of magnitude** (roughly how big: tens, thousands or millions). You need it fast, on a whiteboard.
+
+This page gives you the numbers to remember, a method for estimates, and four worked PulseStream estimates. You can copy them in any interview or design review.
 
 > **Related tracks:** [Databases in Depth: Database internals and latency cheat sheet](#db-cheatsheet); [Observability and SRE: SRE and KQL cheat sheet](#sre-cheatsheet).
 
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Estimate | A quick, rough calculation |
+| Latency | How long one request takes |
+| QPS | Queries (requests) per second |
+| Peak | The busiest time |
+| DAU | Daily active users: people who use the app in one day |
+| Availability | The share of time that the system works |
+| Round trip | A message goes there and an answer comes back |
+| Cache | A small, fast copy of data that is used often |
+| Bandwidth | How much data moves each second |
+| Ingress / egress | Data coming in / data going out |
+| Concurrency | How many things happen at the same time |
+| Fan-out | One event is sent to many receivers |
+| Replica | A second copy of data or a server |
+| Bottleneck | The one part that slows everything else |
+
 ## The hook: Ira's napkin
 
-It's 4 p.m., two days after the launch-week meltdown (see [the PulseStream story](#sd-story)). The Pune office still smells of last night's pizza, and the whiteboard still says "WHY 100%??" in Sid's handwriting. Anushka has agreed to go live again on Saturday. Ishaan has already told 40,000 sneaker collectors.
+It is 4 p.m., two days after the launch-week failure (see [the PulseStream story](#sd-story)). The Pune office still smells of last night's pizza. The whiteboard still says "WHY 100%??" in Sid's handwriting. Anushka has agreed to go live again on Saturday. Ishaan has already told 40,000 sneaker collectors.
 
-Sid has a plan: "Let's move to Kubernetes, put the database on its own cluster, add Kafka for comments and a Redis cluster for everything."
+Sid has a plan. "Let's move to Kubernetes. Let's put the database on its own group of servers. Let's add Kafka for comments and a Redis cluster for everything."
 
-Ira doesn't say no. She takes a paper napkin and a pen. "Before we buy anything, tell me the numbers. How many viewers on Saturday?"
+Ira does not say no. She takes a paper napkin and a pen. "Before we buy anything, tell me the numbers. How many viewers on Saturday?"
 
 "Maybe 20,000?" says Ishaan.
 
 "How often does each browser ask for new comments?"
 
-"Every second," says Sid. "That's what killed us."
+"Every second," says Sid. "That is what broke us."
 
 Ira writes: **20,000 viewers × 1 request per second = 20,000 requests per second.**
 
@@ -33,15 +61,19 @@ You check the logs from Thursday. "About one comment per hundred viewers per min
 
 Ira writes: **20,000 ÷ 100 = 200 comments per minute ≈ 3–4 comments per second.**
 
-She circles the two numbers. "So we're doing 20,000 reads per second to deliver **4 new things per second**. That's not a scaling problem. That's a design problem. If the server *pushed* new comments instead of being asked 20,000 times a second, we'd need roughly one message per second per viewer, in batches. One decent server can hold that many open connections."
+She draws a circle around the two numbers. "So we do 20,000 reads every second to deliver **4 new things every second**. That is not a scaling problem. It is a design problem. The server should *push* (send) new comments. The browsers should not ask 20,000 times a second. Then we send about one message per second to each viewer, in groups. One good server can keep that many connections open."
 
-Sid stares at the napkin. "So we don't need Kubernetes on Saturday."
+Sid looks at the napkin. "So we do not need Kubernetes on Saturday."
 
-"Not on Saturday," says Ira. "We need **push instead of poll**, the database on its own machine, and the videos off the database disk. Three changes. Two days."
+"Not on Saturday," says Ira. "We need three changes, and we have two days:
 
-Saturday's stream hit 23,000 viewers. Nothing fell over.
+- **push instead of poll** (the server sends; the browser does not keep asking);
+- the database on its own machine;
+- the videos off the database disk."
 
-Here's Ira's napkin as a picture:
+Saturday's stream had 23,000 viewers. Nothing failed.
+
+This picture shows Ira's napkin:
 
 ```mermaid
 flowchart TB
@@ -53,13 +85,20 @@ flowchart TB
   FIX --> SAT["Saturday: 23,000 viewers<br/>nothing fell over"]
 ```
 
-> **Aha!** Ten minutes of arithmetic replaced a month of infrastructure work. **Estimation is not about being exact. It's about finding the one number that changes the decision.** Here, it was the ratio: 20,000 reads per second for 4 writes per second. That ratio *screamed* "wrong pattern", not "need more servers".
+> **Aha!** Ten minutes of simple maths saved a month of setup work. **An estimate does not need to be exact. It needs to find the one number that changes the decision.** Here, it was the ratio: 20,000 reads per second for 4 writes per second. That ratio showed that the method was wrong. It did not show a need for more servers.
 
 ## Latency numbers every engineer should know
 
-These numbers come from a famous list popularised by **Jeff Dean** at Google and **Peter Norvig**, updated here for modern hardware. Treat them as **approximate orders of magnitude**, not specifications. Real values depend on hardware, load and distance, so **measure your own** before you rely on them. What matters is the **ratios**: memory is about 100× slower than an L1 cache hit, a network round trip inside a datacentre is thousands of times slower than memory, and crossing an ocean is hundreds of times slower again.
+These numbers come from a famous list. **Jeff Dean** at Google and **Peter Norvig** made it popular. Here they are updated for modern hardware.
 
-**In plain English:** every request is a chain of waits: for the chip, for memory, for disk, for the network. These numbers tell you roughly how long each wait is, so you can see which link in the chain will dominate before you build it.
+- Treat them as **rough sizes**, not exact rules.
+- Real values depend on hardware, load and distance. So **measure your own** before you rely on them.
+- What matters is the **ratios** (how much bigger one is than another).
+- Memory (RAM) is about 100× slower than an L1 cache hit (the tiny memory inside the chip).
+- A round trip inside a datacentre is thousands of times slower than memory.
+- Crossing an ocean is hundreds of times slower again.
+
+**In plain English:** every request is a chain of waits: for the chip, memory, disk and network. These numbers tell you about how long each wait is. So you can see which wait will be the biggest before you build.
 
 | Operation | Approximate time | Order of magnitude | Notes |
 |---|---|---|---|
@@ -68,84 +107,86 @@ These numbers come from a famous list popularised by **Jeff Dean** at Google and
 | L2 cache reference | \~4 ns | 10⁰ ns | |
 | L3 cache reference | \~10–40 ns | 10¹ ns | Shared across cores |
 | Main memory (RAM) reference | \~100 ns | 10² ns | About 100× L1 |
-| Send 1 KB over a 10 Gbps network | \~1 µs | 10³ ns | Just the bits on the wire |
+| Send 1 KB over a 10 Gbps network | \~1 µs | 10³ ns | Only the time to put the bits on the wire |
 | Read 4 KB at random from an NVMe SSD | \~20–100 µs | 10⁴–10⁵ ns | Older SATA SSDs: \~100–150 µs |
-| Read 1 MB sequentially from memory | \~tens of µs | 10⁴ ns | Bound by memory bandwidth |
+| Read 1 MB sequentially from memory | \~tens of µs | 10⁴ ns | Limited by memory speed |
 | Read 1 MB sequentially from NVMe SSD | \~0.2–1 ms | 10⁵–10⁶ ns | A few GB/s |
 | Round trip within one datacentre | \~0.5 ms | 10⁵ ns | Same building, same network |
-| Round trip between availability zones in one Azure region | under \~2 ms | 10⁶ ns | Microsoft designs zones for a round trip of less than about 2 ms |
+| Round trip between availability zones (separate buildings) in one Azure region | under \~2 ms | 10⁶ ns | Microsoft designs zones for a round trip of less than about 2 ms |
 | Disk (HDD) seek | \~2–10 ms | 10⁶–10⁷ ns | Spinning disks: avoid for random reads |
 | Read 1 MB sequentially from an HDD | \~5–10 ms | 10⁷ ns | Plus the seek |
 | DNS lookup, not cached | \~20–120 ms | 10⁷–10⁸ ns | Cached: near zero |
 | Round trip between Azure regions on the same continent | \~10–70 ms | 10⁷ ns | Depends on distance |
-| Round trip between continents | \~80–300 ms | 10⁸ ns | Speed of light in fibre, plus routing |
-| TLS + TCP connection setup to a far server | 1–3 round trips | | Why connection reuse and edge termination matter ([Ch 1](#sd-networking)) |
+| Round trip between continents | \~80–300 ms | 10⁸ ns | Speed of light in fibre cable, plus routing |
+| TLS + TCP connection setup to a far server | 1–3 round trips | | This is why reusing connections and ending them near the user matter ([Ch 1](#sd-networking)) |
 
-> **Watch out!** Microsoft publishes measured **round-trip latency between Azure regions** on Microsoft Learn ("Azure network round-trip latency statistics"). When your design depends on cross-region latency, look up the actual pair of regions you're using. "Same continent" can mean 15 ms (two regions in Western Europe) or 70 ms (east and west coasts of the US).
+> **Watch out!** Microsoft publishes measured **round-trip times between Azure regions** on Microsoft Learn ("Azure network round-trip latency statistics"). If your design depends on time between regions, look up the two regions you use. "Same continent" can mean 15 ms (two regions in Western Europe) or 70 ms (east and west coasts of the US).
 
 #### Each number, made memorable
 
-A number sticks when you can picture it, use it and know when to stop trusting it. For each row: what it feels like, a worked estimate (illustrative unless the page already gives it), and where it stops being true.
+You remember a number when you can picture it and use it. You must also know when to stop trusting it. Each row below shows what it feels like, a worked estimate, and when it stops being true. The estimates are illustrative (examples only) unless the page already gives them.
 
 | Number | Feels like | Worked estimate | Stops being true when |
 |---|---|---|---|
-| **L1 hit, \~1 ns** | The pen already in your hand | Summing a million integers that sit in cache takes around a millisecond | The data outgrows the core's small L1, or two cores keep writing the same cache line (false sharing) |
-| **Branch mispredict, \~3–5 ns** | Taking the wrong motorway exit and doubling back | An unpredictable `if` over a million random values can cost a few extra milliseconds; sorted data costs almost nothing | The pattern is predictable, or the code is branch-free |
-| **RAM, \~100 ns** | A book from the shelf across the room | Walking a million-node linked list ≈ 1M × 100 ns = **100 ms**; scanning a million-item array takes a few ms, because the prefetcher reads ahead | Access is sequential (prefetching hides it), or memory sits on another CPU socket (slower) |
-| **1 KB on 10 Gbps, \~1 µs** | The time to *post* a letter, not deliver it | 10,000 one-KB messages = 10 ms of wire time; the per-message overhead costs far more | The link is slower (1 Gbps is 8 µs), and it never includes the round trip, which is \~500× longer |
-| **NVMe random 4 KB, \~20–100 µs** | Fetching a file from the cabinet down the corridor | A query needing 200 random page reads that miss the buffer pool ≈ 200 × 100 µs = **20 ms** | The disk is busy (latency climbs with queue depth), or it's a network-attached cloud disk, often nearer a millisecond (check your disk type) |
-| **1 MB sequential from RAM, tens of µs** | Flicking through a book in your hands | Scanning a 1 GB in-memory table ≈ 1,000 × \~30 µs ≈ **30 ms** | The data no longer fits in RAM and the machine starts paging |
-| **1 MB sequential from NVMe, \~0.2–1 ms** | Reading a chapter aloud | A full scan of a 100 GB table at \~2 GB/s ≈ **50 seconds** | A cloud disk's throughput cap (MB/s per disk tier) throttles you long before the device does |
-| **Datacentre round trip, \~0.5 ms** | Walking to a colleague's desk | An endpoint making 20 sequential Redis or SQL calls waits ≈ **10 ms** on the network alone | Calls cross zones (2–4× more), pass through extra proxies or sidecars, or the network is congested (the tail gets long) |
-| **Cross-zone round trip, under \~2 ms** | Popping to the next building | Synchronous replication to another zone adds \~1–2 ms per commit; a job doing 500 commits one after another gains \~1 second | It's a design target for the round trip, not a per-request promise, and it says nothing about cross-region |
-| **HDD seek, \~10 ms** | Driving to the shop for milk | 1,000 random reads ≈ **10 seconds**: launch week's comment writes, queued behind video files | The workload is sequential (spinning disks stream happily), or you're on SSDs, as almost everyone now is |
-| **Uncached DNS, \~20–120 ms** | Ringing directory enquiries | A page that looks up six third-party domains one after another spends up to \~0.7 s on DNS (browsers usually overlap them) | The answer is cached: then it's near zero |
-| **Same-continent regions, \~10–70 ms** | A domestic flight | Synchronous geo-replication at a 30 ms round trip caps one serial writer at \~**33 commits a second** | Pairs vary widely: look up your actual pair |
-| **Cross-continent, \~80–300 ms** | Posting a letter overseas | A chatty app making 8 sequential calls from São Paulo to Pune (330 ms) waits ≈ **2.6 seconds** | Never for writes (physics wins); for reads, an edge cache makes the distance irrelevant |
-| **TCP + TLS setup, 1–3 round trips** | Introductions before a meeting | 3 × 150 ms = **450 ms** for every new long-distance connection | The connection is reused (zero), or HTTP/3 merges the handshakes ([Ch 1](#sd-networking)) |
+| **L1 hit, \~1 ns** | The pen already in your hand | Adding a million numbers that are in cache takes around a millisecond | The data is bigger than the core's small L1. Or two cores keep writing the same cache line (false sharing). |
+| **Branch mispredict, \~3–5 ns** (the chip guesses wrong at an `if`) | Taking the wrong road and turning back | An `if` that is hard to guess, over a million random values, can cost a few extra milliseconds. Sorted data costs almost nothing. | The pattern is easy to guess, or the code has no branches |
+| **RAM, \~100 ns** | A book from the shelf across the room | Walking a linked list of a million nodes ≈ 1M × 100 ns = **100 ms**. Reading an array of a million items takes a few ms, because the chip reads ahead. | You read in order (reading ahead hides the wait), or the memory belongs to another CPU chip (slower) |
+| **1 KB on 10 Gbps, \~1 µs** | The time to *post* a letter, not to deliver it | 10,000 messages of one KB = 10 ms of wire time. The extra work for each message costs much more. | The link is slower (1 Gbps is 8 µs). It never includes the round trip, which is \~500× longer. |
+| **NVMe random 4 KB, \~20–100 µs** (a fast disk) | Getting a file from the cabinet down the corridor | A query needs 200 random page reads that are not in memory ≈ 200 × 100 µs = **20 ms** | The disk is busy (requests wait in a queue), or it is a cloud disk over the network, often nearer a millisecond (check your disk type) |
+| **1 MB sequential from RAM, tens of µs** | Turning quickly through a book in your hands | Reading a 1 GB table in memory ≈ 1,000 × \~30 µs ≈ **30 ms** | The data no longer fits in RAM, and the machine starts using the disk |
+| **1 MB sequential from NVMe, \~0.2–1 ms** | Reading a chapter aloud | Reading all of a 100 GB table at \~2 GB/s ≈ **50 seconds** | A cloud disk's speed limit (MB/s for each disk type) slows you long before the device does |
+| **Datacentre round trip, \~0.5 ms** | Walking to a teammate's desk | An endpoint that makes 20 Redis or SQL calls one after another waits ≈ **10 ms** on the network alone | Calls cross zones (2–4× more), go through extra proxies or sidecars, or the network is busy (some calls take very long) |
+| **Cross-zone round trip, under \~2 ms** | Going to the next building | Copying to another zone before saying "done" adds \~1–2 ms per commit (save). A job with 500 commits one after another takes \~1 second more. | It is a design goal for the round trip, not a promise for each request. It says nothing about cross-region. |
+| **HDD seek, \~10 ms** (an old spinning disk) | Driving to the shop for milk | 1,000 random reads ≈ **10 seconds**: launch week's comment writes, waiting behind video files | You read in order (spinning disks do this well), or you use SSDs, as almost everyone does now |
+| **Uncached DNS, \~20–120 ms** | Calling a phone help line to get a number | A page that looks up six outside domains one after another spends up to \~0.7 s on DNS (browsers usually do several at once) | The answer is cached: then it is near zero |
+| **Same-continent regions, \~10–70 ms** | A flight inside one country | If each write waits for another region at a 30 ms round trip, one writer working one at a time does at most \~**33 commits a second** | Pairs of regions differ a lot: look up your pair |
+| **Cross-continent, \~80–300 ms** | Posting a letter to another country | An app that makes 8 calls one after another from São Paulo to Pune (330 ms) waits ≈ **2.6 seconds** | Never stops being true for writes (physics decides). For reads, a cache near the user makes the distance not matter. |
+| **TCP + TLS setup, 1–3 round trips** | Saying hello to each other before a meeting | 3 × 150 ms = **450 ms** for every new long-distance connection | The connection is reused (zero), or HTTP/3 joins the setup steps ([Ch 1](#sd-networking)) |
 
-> **Boundary check:** these are orders of magnitude for **one** operation on an idle system. Under load, queues form in front of every resource, and p99 latency can be 10× the typical value. Use the table to compare designs, then measure the real thing at the percentile you promise.
+> **Boundary check:** (where this idea stops being true) these are rough sizes for **one** operation on a system that is not busy. Under load, queues form in front of every resource. The p99 latency (the slowest 1 in 100) can be 10× the normal value. Use the table to compare designs. Then measure the real system at the percentile you promise.
 
 ### Four rules hiding in that table
 
-1. **Memory is fast, disk is slow, network is slower, and oceans are slowest.** Design so the common path touches memory, the occasional path touches disk, and almost nothing crosses an ocean synchronously.
-2. **Sequential beats random.** Reading 1 MB in one go from an SSD is much faster per byte than 256 random 4 KB reads. This is *why* LSM-trees and logs exist ([Ch 5](#sd-storage-engines)).
-3. **Round trips dominate.** A request that makes 10 sequential calls to a database 1 ms away spends at least 10 ms waiting on the network, however fast the database is. Batch, parallelise, or cache.
-4. **Distance is physics.** Light in optical fibre travels roughly 200,000 km per second. Mumbai to New York is about 12,500 km in a straight line, so even a perfect fibre round trip takes about 125 ms. Real routes are longer. No amount of money fixes physics; only **moving the data closer** does ([Ch 1](#sd-networking), [Ch 11](#sd-multi-region)).
+1. **Memory is fast, disk is slow, network is slower, and oceans are slowest.** Design so that the common path uses memory, the rare path uses disk, and almost nothing waits for a reply across an ocean.
+2. **Reading in order is better than random reading.** Reading 1 MB in one go from an SSD is much faster per byte than 256 random 4 KB reads. This is *why* LSM-trees and logs exist ([Ch 5](#sd-storage-engines)).
+3. **Round trips are the main cost.** A request makes 10 calls, one after another, to a database 1 ms away. It waits at least 10 ms on the network, however fast the database is. Group the calls, run them together, or cache.
+4. **Nobody can change physics.** Light in fibre cable travels about 200,000 km per second. Mumbai to New York is about 12,500 km in a straight line. So even a perfect round trip takes about 125 ms. Real routes are longer. Money cannot fix this. Only **moving the data closer** can ([Ch 1](#sd-networking), [Ch 11](#sd-multi-region)).
 
-> **Mini-challenge:** the profile endpoint calls Redis 30 times in a loop, each call a same-zone round trip of about 0.5 ms. During a zone outage the app instances move to another zone, but Redis doesn't. What happens to the endpoint's latency, and what's the one-line fix?
+> **Mini-challenge:** the profile endpoint calls Redis 30 times in a loop. Each call is a round trip of about 0.5 ms in the same zone. During a zone failure, the app servers move to another zone, but Redis does not. What happens to the endpoint's latency? What is the one-line fix?
 
 <details><summary>Answer</summary>
 
-30 × 0.5 ms = 15 ms becomes 30 × \~2 ms = **\~60 ms**, with no code change at all: rule 3, round trips dominate. Fetch the 30 keys in one round trip (a multi-key get or a pipeline) and it's \~2 ms even across zones. The loop was always the bug; the zone move only exposed it.
+30 × 0.5 ms = 15 ms becomes 30 × \~2 ms = **\~60 ms**. No code changed. This is rule 3: round trips are the main cost.
+
+The fix: get all 30 keys in one round trip (a multi-key get or a pipeline). Then it takes \~2 ms, even across zones. The loop was always the bug. The zone move only showed it.
 
 </details>
 
 ### The humanised version
 
-Nanoseconds are hard to feel. Multiply everything by a billion, so an L1 cache hit takes **one second**:
+Nanoseconds are hard to feel. So multiply everything by a billion. Then an L1 cache hit takes **one second**:
 
 | Operation | Real time | If an L1 hit took 1 second… |
 |---|---|---|
-| L1 cache hit | \~1 ns | 1 second: a heartbeat |
+| L1 cache hit | \~1 ns | 1 second: one heartbeat |
 | Main memory | \~100 ns | \~1.7 minutes: make a cup of tea |
 | NVMe SSD random read | \~20–100 µs | \~5.5 hours to \~1.2 days: a long working day |
 | Datacentre round trip | \~0.5 ms | \~5.8 days: a week's holiday |
 | Cross-zone round trip | \~2 ms | \~23 days: most of a month |
-| HDD seek | \~10 ms | \~4 months: a whole season |
+| HDD seek | \~10 ms | \~4 months: a full season |
 | Cross-continent round trip | \~150 ms | \~4.75 years: a university degree |
 
-Where the analogy breaks: a human waits patiently. A CPU waiting on memory or the network isn't idle in a useful way; the thread it holds, and the connection and memory behind it, sit blocked until the answer comes back. That's what turns latency into a capacity problem in [Little's Law](#sd-numbers/h-little-s-law-the-one-formula-you-ll-use-every-week).
+This picture is not perfect. A person can wait and do other things. A CPU waiting for memory or the network is not free in a useful way. The thread (worker) stays blocked until the answer comes back. So do its connection and memory. That is why latency becomes a capacity problem in [Little's Law](#sd-numbers/h-little-s-law-the-one-formula-you-ll-use-every-week).
 
-> **Aha!** Now look at PulseStream's launch-week bug again. Every comment write waited behind video file writes on the **same disk**. In human terms, each comment was standing in a four-month queue behind "copy this 200 MB file". Putting the database on its own disk wasn't an optimisation; it was a rescue.
+> **Aha!** Now look at PulseStream's launch-week bug again. Every comment write waited behind video file writes on the **same disk**. In the "one second" scale, each comment stood in a four-month queue behind "copy this 200 MB file". Putting the database on its own disk was not a small improvement. It saved the system.
 
 ## Powers of two and data sizes
 
-Storage and memory are measured in powers of two. For estimation, **round them to powers of ten**. The error is small and the maths gets easy.
+We measure storage and memory in powers of two. For estimates, **round them to powers of ten**. The error is small and the maths becomes easy.
 
-**In plain English:** computers count in twos, people count in tens, and the two systems almost line up: 1,024 is nearly 1,000. Pretending they're equal makes mental arithmetic fast, at the price of a small, growing error.
+**In plain English:** computers count in twos and people count in tens. The two almost match: 1,024 is nearly 1,000. If you treat them as equal, you can do maths in your head. The price is a small error that grows.
 
-**The everyday analogy:** a baker's dozen. Calling 13 rolls "a dozen" is fine for planning a picnic and wrong for an invoice. Powers of two rounded to ten are the same: perfect for sizing, wrong for billing.
+**An everyday example:** you say "a dozen" when you have 13 rolls. That is fine for planning a picnic, but wrong for a bill. Rounded powers of two are the same: good for sizing, wrong for billing.
 
 | Power | Exact value | Approximately | Name |
 |---|---|---|---|
@@ -155,16 +196,24 @@ Storage and memory are measured in powers of two. For estimation, **round them t
 | 2⁴⁰ | \~1.1 × 10¹² | 1 trillion (10¹²) | 1 TB |
 | 2⁵⁰ | \~1.13 × 10¹⁵ | 1 quadrillion (10¹⁵) | 1 PB |
 
-**How wrong is the shortcut?** The error grows with each step: about 2.4% at KB, 4.9% at MB, 7.4% at GB, 10% at TB and 12.6% at PB. For a whiteboard estimate, irrelevant. For a 40 TB quota, 10% is 4 TB that isn't there.
+**How big is the error?** It grows with each step:
 
-> **Boundary check:** the rounding is for **deciding**, not for contracts. Memory and some cloud quotas are counted in binary units (GiB, TiB) while disk vendors and network speeds use decimal ones, so when a limit is close, convert exactly and read which unit the documentation means.
+- about 2.4% at KB;
+- 4.9% at MB;
+- 7.4% at GB;
+- 10% at TB;
+- 12.6% at PB.
 
-**Edge cases and exceptions:**
+On a whiteboard, this does not matter. On a 40 TB limit, 10% is 4 TB that you do not really have.
 
-- **Characters aren't bytes.** A 280-character comment in English is \~280 bytes in UTF-8; the same comment in Hindi (Devanagari) is \~840 bytes, at 3 bytes a character. PulseStream's Indian creators triple the comment storage estimate.
-- **JSON is fat, compression is thin.** Field names repeat in every object, so a "1 KB" record can be 2 KB on the wire, and then shrink 3–5× with compression. Say which size you mean.
+> **Boundary check:** rounding is for **deciding**, not for contracts. Memory and some cloud limits use binary units (GiB, TiB). Disk sellers and network speeds use decimal units. So when you are close to a limit, convert exactly. Read which unit the documents mean.
 
-Typical sizes to keep in your head (assumptions for estimation, not standards):
+**Special cases:**
+
+- **Characters are not bytes.** A 280-character comment in English is \~280 bytes in UTF-8. The same comment in Hindi (Devanagari) is \~840 bytes, at 3 bytes a character. PulseStream's Indian creators make the comment storage estimate three times bigger.
+- **JSON takes a lot of space, and compression helps.** Field names repeat in every object. So a "1 KB" record can be 2 KB when sent, and then shrink 3–5× with compression. Say which size you mean.
+
+Common sizes to remember (assumptions for estimates, not standards):
 
 | Thing | Rough size |
 |---|---|
@@ -180,27 +229,32 @@ Typical sizes to keep in your head (assumptions for estimation, not standards):
 | One minute of 1080p phone video as uploaded | \~50–150 MB |
 | One minute of streamed 720p video | \~10–20 MB (about 1.5–3 Mbps) |
 
-> **Watch out!** People often confuse **bits** and **bytes**. Network speeds are in **bits** per second (Mbps, Gbps); storage is in **bytes**. Divide bits by 8 to get bytes. A "1 Gbps" link moves at most about 125 MB per second.
+> **Watch out!** People often mix up **bits** and **bytes**. Network speeds are in **bits** per second (Mbps, Gbps). Storage is in **bytes**. Divide bits by 8 to get bytes. A "1 Gbps" link moves at most about 125 MB per second.
 
-> **Mini-challenge:** Tanvi needs to copy a 1 TB database backup to another region over a 1 Gbps link. Sid says, "A gigabit a second, a thousand gigabytes: about seventeen minutes." How long will it really take?
+> **Mini-challenge:** Tanvi must copy a 1 TB database backup to another region over a 1 Gbps link. Sid says, "A gigabit a second, a thousand gigabytes: about seventeen minutes." How long will it really take?
 
 <details><summary>Answer</summary>
 
-Sid mixed bits and bytes. 1 TB = 8,000 gigabits; at 1 Gbps that's **8,000 seconds, about 2.2 hours** at full line rate. Real transfers rarely sustain the line rate (protocol overhead, other traffic), so plan for about 3 hours, or ship it as a storage-to-storage copy that doesn't go through your link at all.
+Sid mixed up bits and bytes.
+
+- 1 TB = 8,000 gigabits.
+- At 1 Gbps, that is **8,000 seconds, about 2.2 hours** at full speed.
+
+Real copies rarely stay at full speed (extra protocol data, other traffic). So plan for about 3 hours. Or copy from storage to storage, so the data does not go through your link at all.
 
 </details>
 
 ## Time conversions
 
-**In plain English:** traffic is quoted per day, but servers fail per second. You need a fast, slightly pessimistic way to turn one into the other.
+**In plain English:** people give traffic numbers per day, but servers fail per second. You need a fast way to change one into the other. It should guess a little high.
 
-**The everyday analogy:** a wedding caterer told "600 guests over the evening" still has to know how many arrive in the ten minutes after the ceremony. Per-day is the guest list; per-second is the queue at the buffet.
+**An everyday example:** a wedding cook is told "600 guests over the evening". The cook still needs to know how many come in the ten minutes after the ceremony. Per day is the guest list. Per second is the queue at the food table.
 
 | Period | Seconds | Estimation shortcut |
 |---|---|---|
 | One minute | 60 | |
 | One hour | 3,600 | |
-| One day | 86,400 | **≈ 10⁵** (about 16% high: a safe overestimate) |
+| One day | 86,400 | **≈ 10⁵** (about 16% high: a safe guess on the high side) |
 | One month (30 days) | \~2.6 million | ≈ 2.5 × 10⁶ |
 | One year | \~31.5 million | ≈ 3 × 10⁷ ("π × 10⁷" is a famous approximation) |
 
@@ -211,9 +265,9 @@ The most useful conversion in system design:
 1 billion requests per day   ~ 12,000 requests per second
 ```
 
-Memorise those two lines and you can convert any "per day" number to "per second" in your head.
+Remember those two lines. Then you can change any "per day" number to "per second" in your head.
 
-**Worked example: where the average stops being true.** PulseStream's feed gets 3 billion requests a day, which the shortcut turns into 30,000 a second. Here's that same day as a server sees it (shape illustrative):
+**Worked example: when the average is not true.** PulseStream's feed gets 3 billion requests a day. The shortcut gives 30,000 a second. Here is what the server really sees on that day (the shape is illustrative):
 
 | Moment | Requests per second | Versus the average |
 |---|---|---|
@@ -222,15 +276,15 @@ Memorise those two lines and you can convert any "per day" number to "per second
 | 21:00 evening peak | \~100,000 | \~3× |
 | The first minute of an Anushka Drop | 1,000,000+ at the edge | 30× or more |
 
-> **Boundary check:** ÷ 10⁵ gives an **average**, and nothing is ever average. Its 16% overestimate is a rounding error next to a 3× daily peak or a 30× event, so always apply a peak factor and say which one.
+> **Boundary check:** dividing by 10⁵ gives an **average**, and real traffic is never average. The 16% extra is very small next to a 3× daily peak or a 30× event. So always multiply by a peak factor, and say which one.
 
 ## Availability: what the nines really mean
 
-**Availability** is the fraction of time a system works. Each extra "nine" cuts allowed downtime by 10×.
+**Availability** is the share of time that a system works. Each extra "nine" (99%, then 99.9%) makes the allowed downtime 10× smaller.
 
-**In plain English:** availability is the share of time (or of requests) that work. The "nines" are a shorthand for how little failure you're allowed, and each extra nine is ten times stricter.
+**In plain English:** availability is the share of time (or of requests) that work. The "nines" are a short way to say how much failure you are allowed. Each extra nine is ten times stricter.
 
-**The everyday analogy:** a corner shop that's "open 99% of the time" is shut 3.65 days a year. That's fine if it's one long holiday in August, and maddening if it's fifteen minutes every afternoon at school pick-up. Where the analogy breaks: your users don't plan around your holidays; the same downtime hurts far more in the evening peak or during a Drop than at 4 a.m.
+**An everyday example:** a small shop that is "open 99% of the time" is closed 3.65 days a year. That is fine if it is one long holiday in August. It is very annoying if it is fifteen minutes every afternoon when school ends. But users do not plan around your downtime. The same downtime hurts much more in the evening peak or during a Drop than at 4 a.m.
 
 | Availability | Downtime per year | Per month (\~30.4 days) | Per week |
 |---|---|---|---|
@@ -240,20 +294,27 @@ Memorise those two lines and you can convert any "per day" number to "per second
 | 99.99% ("four nines") | \~52.6 minutes | \~4.4 minutes | \~1.0 minute |
 | 99.999% ("five nines") | \~5.26 minutes | \~26 seconds | \~6 seconds |
 
-> **Aha!** At four nines, you can be down for about **four minutes a month**. That's less time than it takes a human to wake up, find a laptop and read an alert. **Anything above three nines requires automation**: automatic failover, automatic rollback, automatic scaling. Humans are simply too slow.
+> **Aha!** At four nines, you can be down for about **four minutes a month**. A person needs more time than that to wake up, find a laptop and read an alert. **Anything above three nines needs automation**: automatic failover (switch to a backup), automatic rollback (undo a release) and automatic scaling. People are too slow.
 
-**Worked example: PulseStream's month at three nines.** A 99.9% monthly target allows about **43.8 minutes** of downtime. One bad deploy (30 minutes to roll back) and one expired certificate (15 minutes) make 45: the whole month's allowance gone by the 12th. That allowance is an **error budget** ([SLIs, SLOs and error budgets](#sre-slos/h-error-budgets-a-spending-allowance)).
+**Worked example: PulseStream's month at three nines.**
 
-> **Boundary check:** a nine means nothing until you say **what** is measured and **where**. 99.99% of requests at the server can hide a mobile network that's broken for everyone in one city; 99.99% of minutes can hide a checkout that fails every Drop. An SLA is a contract about credits, not a measure of what users felt.
+- A 99.9% monthly target allows about **43.8 minutes** of downtime.
+- One bad release takes 30 minutes to undo.
+- One expired certificate (security file) takes 15 minutes.
+- Together they make 45 minutes. The whole month's allowance is gone by the 12th.
 
-**Edge cases and exceptions:**
+That allowance is called an **error budget** ([SLIs, SLOs and error budgets](#sre-slos/h-error-budgets-a-spending-allowance)).
 
-- **Partial outages.** If checkout fails but browsing works, are you "down"? Define availability per user journey, not per server.
-- **Blips your probes miss.** A probe every 5 minutes can't see a 2-minute outage. Measure from real requests, not just synthetic checks.
+> **Boundary check:** a nine means nothing until you say **what** you measure and **where**. 99.99% of requests at the server can hide a mobile network that is broken for everyone in one city. 99.99% of minutes can hide a checkout that fails in every Drop. An SLA is a contract about money back. It does not measure what users felt.
+
+**Special cases:**
+
+- **Part of the system is down.** If checkout fails but browsing works, are you "down"? Define availability for each user task, not for each server.
+- **Short failures that your checks miss.** A check every 5 minutes cannot see a 2-minute outage. Measure from real requests, not only from test checks.
 
 ### Composite availability: chains and pairs
 
-Real systems are made of components. Their availabilities combine in two ways.
+Real systems have many parts. You combine their availabilities in two ways.
 
 **In series** (a request needs *all* of them): multiply.
 
@@ -265,9 +326,9 @@ A_total ~ 0.9999 x 0.9995 x 0.9999 ~ 0.9993
         -> about 99.93%
 ```
 
-Every component you add **in the request path** lowers the total. A chain is always weaker than its weakest link.
+Every part you add **in the request path** lowers the total. A chain is always weaker than its weakest link.
 
-That multiplication assumes the request **needs** every link. Make a dependency optional (show default recommendations if the ranking service is down) and it leaves the chain: its failures stop counting against the total.
+That multiplication is only true if the request **needs** every part. You can make a part optional. For example, show default suggestions if the ranking service is down. Then it is no longer in the chain, and its failures do not count against the total.
 
 **In parallel** (a request needs *any one* of them): multiply the *failure* probabilities.
 
@@ -279,7 +340,7 @@ A_total = 1 - (0.001 x 0.001) = 0.999999
         -> "six nines" on paper
 ```
 
-Both shapes side by side, with the catch that the next callout explains:
+This picture shows both shapes. The callout after it explains the catch (the hidden problem):
 
 ```mermaid
 flowchart TB
@@ -297,17 +358,17 @@ flowchart TB
   end
 ```
 
-> **Watch out!** The parallel formula assumes failures are **independent**. They rarely are. Two regions running the same buggy deployment, the same expired certificate or the same misconfigured DNS fail *together*. Real multi-region availability is far below the paper maths. That's why [Ch 11](#sd-multi-region) obsesses over staggered deployments and independent failure domains.
+> **Watch out!** The parallel formula assumes that failures are **independent** (one does not cause the other). They rarely are. Two regions with the same buggy release, the same expired certificate or the same wrong DNS setting fail *together*. Real availability with many regions is far below the maths on paper. That is why [Ch 11](#sd-multi-region) insists on releasing to one region at a time, and on parts that fail separately.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Retries change the arithmetic.** A component that fails briefly and independently looks more available behind a retry, but retries during a real outage multiply load ([Ch 8 · How bad is a retry storm?](#sd-resilience/h-how-bad-is-a-retry-storm)).
+- **Retries change the maths.** A part that sometimes fails for a moment looks more available if you retry (try again). But retries during a real outage multiply the load ([Ch 8 · How bad is a retry storm?](#sd-resilience/h-how-bad-is-a-retry-storm)).
 
-> **Try this yourself:** Find the published SLA for three Azure services you use (each service has an SLA page on Microsoft's site). Multiply them for your request path. Then add your own code at a realistic 99.9%. The result is the best availability your users can see, before you've had a single bad deploy.
+> **Try this yourself:** Find the published SLA for three Azure services you use (each service has an SLA page on Microsoft's site). Multiply them for your request path. Then add your own code at a realistic 99.9%. The result is the best availability your users can see, even before one bad release.
 
 ## Little's Law: the one formula you'll use every week
 
-**Little's Law** (John D. C. Little, 1961) connects three things in any stable system:
+**Little's Law** (John D. C. Little, 1961) connects three things in any stable system (one where work does not keep piling up):
 
 ```text
 L = lambda x W
@@ -317,48 +378,53 @@ lambda = average arrival rate (requests per second)
 W = average time each item spends in the system (seconds)
 ```
 
-It works for requests in a server, people in a coffee queue, messages in a broker and connections in a database pool.
+It works for requests in a server, people in a coffee queue, messages in a queue and connections in a database pool (a set of ready connections).
 
-**In plain English:** how busy a system is right now equals how fast things arrive multiplied by how long each one stays. Speed up arrivals or slow down each item, and the crowd inside grows in proportion.
+**In plain English:** the number of things inside a system = how fast they arrive × how long each one stays. If they arrive faster, or each one stays longer, the crowd inside grows by the same amount.
 
-**The everyday analogy:** a restaurant seats 30 new diners an hour, and each stays an hour, so about 30 tables are full at any moment. If the kitchen slows and meals take two hours, the same 30 arrivals an hour need **60** tables. Same customers, twice the space. Where the analogy breaks: a restaurant turns people away at the door when it's full. A server doesn't, unless you build that door yourself ([Ch 8 · Load shedding and admission control](#sd-resilience/h-load-shedding-and-admission-control)).
+**An everyday example:**
 
-**Example 1: how many requests are in flight?**
+- A restaurant gets 30 new diners an hour. Each stays one hour. So about 30 tables are full at any moment.
+- The kitchen slows down, and each meal takes two hours. The same 30 arrivals an hour now need **60** tables.
+
+The customers are the same, but you need twice the space. One difference: a full restaurant sends people away at the door. A server does not, unless you build that door yourself ([Ch 8 · Load shedding and admission control](#sd-resilience/h-load-shedding-and-admission-control)).
+
+**Example 1: how many requests are running at once?**
 PulseStream's API receives 100,000 requests per second, and each takes 50 ms on average.
-L = 100,000 × 0.05 = **5,000 requests in flight at any moment**. If each server can safely handle 200 at once, you need at least 25 servers, plus headroom.
+L = 100,000 × 0.05 = **5,000 requests running at any moment**. If each server can safely handle 200 at once, you need at least 25 servers, plus some spare.
 
 **Example 2: how big must the database connection pool be?**
 The feed service runs 2,000 database queries per second, each holding a connection for 20 ms.
-L = 2,000 × 0.02 = **40 connections busy on average**. Size the pool with headroom (say 60–80), and check the database's maximum connection limit across *all* instances.
+L = 2,000 × 0.02 = **40 connections busy on average**. Make the pool bigger than that (say 60–80). Also check the database's maximum number of connections across *all* app servers.
 
 **Example 3: why slow things are dangerous.**
-The payments provider slows from 200 ms to 5 seconds per call (W × 25). At the same arrival rate, the number of requests waiting on payments grows **25×**. Threads, connections and memory fill up, and everything else stalls. That's a cascading failure, explained by one formula. The fixes, timeouts, circuit breakers and bulkheads, are in [Ch 8](#sd-resilience).
+The payments service slows from 200 ms to 5 seconds per call (W × 25). Requests arrive at the same rate. So the number of requests waiting for payments grows **25×**. Threads, connections and memory fill up, and everything else stops. This is a cascading failure (one failure causes the next), and one formula explains it. The fixes are timeouts, circuit breakers and bulkheads, in [Ch 8](#sd-resilience).
 
-> **Aha!** Little's Law explains why **latency is a capacity problem**. Doubling the time each request takes doubles the resources you need, even if traffic doesn't change at all.
+> **Aha!** Little's Law shows why **latency is a capacity problem**. If each request takes twice as long, you need twice the resources, even if traffic does not change.
 
-> **Boundary check:** Little's Law holds for **long-run averages in a stable system**. If arrivals exceed what the system can finish, there's no steady state: the queue grows until something times out or falls over. It gives the average, not the p99, and it doesn't predict how waits explode as utilisation nears 100%.
+> **Boundary check:** Little's Law is true for **long-time averages in a stable system**. If requests arrive faster than the system can finish them, it never settles. The queue grows until something times out or fails. The law gives the average, not the p99. It also does not show how fast waits grow when the system gets close to 100% busy.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Retries raise λ.** In an incident, each failed call comes back two or three times, so arrivals rise exactly when W rises. Both terms grow at once.
-- **What "in the system" costs depends on the code.** With blocking calls, each in-flight request holds a thread; with async I/O it holds a little memory. Same L, very different breaking point.
+- **Retries raise λ (the arrival rate).** In an incident, each failed call comes back two or three times. So arrivals rise exactly when W rises. Both numbers grow at the same time.
+- **The cost of each waiting request depends on the code.** With blocking calls, each running request holds a thread. With async I/O (the thread does other work while waiting), it holds only a little memory. L is the same, but the system breaks at a very different point.
 
 ## The back-of-the-envelope method, step by step
 
-Use the same eight steps every time. Write each assumption down; the interviewer (or Ira) will grade your **reasoning**, not your final number.
+Use the same eight steps every time. Write down each assumption. The interviewer (or Ira) will score your **reasoning** (how you think), not your final number.
 
-1. **Users.** Start from daily active users (DAU) or monthly active users (MAU). If you're given MAU, a typical DAU/MAU ratio for an engaging app is \~20–50%. State your choice.
-2. **Actions per user per day.** How many times does each user do the thing you're designing (open the feed, upload, send a message)?
+1. **Users.** Start from daily active users (DAU) or monthly active users (MAU). If you only have MAU, a popular app often has a DAU/MAU ratio of \~20–50%. Say which you choose.
+2. **Actions per user per day.** How many times does each user do the thing you are designing (open the feed, upload, send a message)?
 3. **Requests per day → average QPS.** Requests/day ÷ 10⁵ ≈ average requests per second.
-4. **Peak QPS.** Multiply average by a **peak factor**: \~2–3× for normal daily peaks, \~10× or more for events (a Drop, a match final, New Year's Eve). Systems are sized for the peak, not the average.
-5. **Read/write split.** Most consumer systems are read-heavy (often 10:1 to 100:1). Writes and reads scale differently, so estimate both.
-6. **Storage.** Size per item × new items per day × retention days × (1 + index and metadata overhead) × replication factor (if you pay for copies yourself).
-7. **Bandwidth.** Ingress = write QPS × request size. Egress = read QPS × response size. Convert bytes/s to bits/s (×8) when talking about network links.
-8. **Memory for cache and servers.** Cache: apply the **80/20 rule** (about 20% of items get about 80% of reads), so cache \~20% of a day's or week's hot data. Servers: peak QPS ÷ QPS per server (from a load test) ÷ target utilisation (\~0.6–0.7), plus spare capacity for failures.
+4. **Peak QPS.** Multiply the average by a **peak factor**: \~2–3× for normal daily peaks, \~10× or more for events (a Drop, a cricket or football final, New Year's Eve). Size the system for the peak, not the average.
+5. **Read/write split.** Most consumer apps mostly read (often 10:1 to 100:1). Writes and reads scale in different ways, so estimate both.
+6. **Storage.** Size per item × new items per day × days you keep them × (1 + extra space for indexes and metadata) × number of copies (if you pay for copies yourself).
+7. **Bandwidth.** Ingress (data in) = write QPS × request size. Egress (data out) = read QPS × response size. For network links, change bytes/s to bits/s (×8).
+8. **Memory for cache and servers.** Cache: use the **80/20 rule** (about 20% of items get about 80% of reads). So cache \~20% of the data used in a day or week. Servers: peak QPS ÷ QPS per server (from a load test) ÷ target busy level (\~0.6–0.7), plus spare servers for failures.
 
-Then **sanity-check**: does the answer make sense? If you've calculated that a chat app needs 40 PB of RAM, something is off by a factor of 1,000.
+Then **sanity-check** (ask: does this answer make sense?). If your chat app needs 40 PB of RAM, something is wrong by a factor of 1,000.
 
-> **Boundary check:** an estimate is for **choosing a design**, not for signing a capacity contract. One assumption (usually the peak factor or the per-server throughput) dominates the answer, so name it, and replace it with a load-test number before you buy anything.
+> **Boundary check:** an estimate helps you **choose a design**. It is not a promise about capacity. One assumption usually decides the answer (often the peak factor or what one server can do). So name it. Before you buy anything, replace it with a number from a load test.
 
 ```mermaid
 flowchart TB
@@ -378,10 +444,10 @@ flowchart TB
 
 **The question:** How much traffic does PulseStream's home feed get, and how much cache does it need? (Full design: [Case 3](#sd-case-news-feed).)
 
-**Assumptions (say them out loud):**
+**Assumptions (say them aloud):**
 - 100 million DAU.
-- Each user opens the app about 10 times a day, and each session loads the first feed page plus about 2 more pages while scrolling: **\~30 feed-page requests per user per day**.
-- Each page has 20 posts. The API returns post metadata only (\~1 KB per post); thumbnails and videos come from the CDN, not the API.
+- Each user opens the app about 10 times a day. Each visit loads the first feed page and about 2 more while scrolling: **\~30 feed-page requests per user per day**.
+- Each page has 20 posts. The API returns only the post details (\~1 KB per post). Small images and videos come from the CDN, not the API.
 - About 10% of DAU post something each day: **10 million new posts per day**.
 
 **Traffic:**
@@ -394,7 +460,7 @@ Peak QPS (x 3)   ~ 100,000 QPS
 Post writes/day  = 10M ~ 100 writes/s average,
                    ~300/s peak
 Read:write ratio ~ 300 : 1
-                   -> aggressively read-optimised design
+                   -> design mainly for fast reads
 ```
 
 **Bandwidth (API only):**
@@ -404,10 +470,10 @@ Response size    = 20 posts x 1 KB    = ~20 KB
 Peak egress      = 100,000 x 20 KB    = 2 GB/s ~ 16 Gbps
 ```
 
-That's a lot for one region, but fine spread across regions and compressed (JSON compresses well, often 3–5×).
+That is a lot for one region. It is fine when spread across regions and compressed (JSON compresses well, often 3–5×).
 
-**Cache for precomputed feeds:**
-If PulseStream precomputes each active user's feed as a list of post IDs (fan-out on write, [Case 3](#sd-case-news-feed)):
+**Cache for feeds made in advance:**
+PulseStream can prepare each active user's feed early, as a list of post IDs (fan-out on write, [Case 3](#sd-case-news-feed)):
 
 ```text
 Feed cache = 100M users x 500 post IDs x 8 bytes
@@ -423,12 +489,12 @@ Hot set (last ~3 days, most reads hit recent posts) ~ 30 GB
 ```
 
 **What the numbers tell you:**
-- Feed **reads** dominate: design for reads first.
-- 800 GB of feed cache won't fit in one Redis node. You'll **shard the cache** ([Ch 6](#sd-caching)).
-- Post bodies are small; a 30 GB hot set is easy.
-- Writes are tiny (\~300/s), *except* when one post must be copied into **40 million** follower feeds. That's the celebrity problem, and it's why Anushka's posts need a different path ([Case 3](#sd-case-news-feed)).
+- Feed **reads** are by far the biggest load: design for reads first.
+- 800 GB of feed cache will not fit in one Redis server. You will **shard the cache** (split it across servers, [Ch 6](#sd-caching)).
+- Post bodies are small. A 30 GB set of popular data is easy.
+- Writes are very small (\~300/s), *except* when one post must be copied into **40 million** follower feeds. That is the celebrity problem. It is why Anushka's posts need a different path ([Case 3](#sd-case-news-feed)).
 
-> **Boundary check:** this estimate stops being true if each post's payload grows (rich cards multiply the 20 KB), or if many users are inactive: precomputing feeds for everyone when a third open the app wastes most of the 800 GB.
+> **Boundary check:** this estimate stops being true if each post gets bigger (rich cards make the 20 KB much bigger). It also changes if many users are inactive. If only a third open the app, making feeds for everyone wastes most of the 800 GB.
 
 ## Worked estimate 2: video uploads, storage and egress
 
@@ -437,7 +503,7 @@ Hot set (last ~3 days, most reads hit recent posts) ~ 30 GB
 **Assumptions:**
 - 1% of DAU upload one video per day: **1 million uploads per day**.
 - Average upload: a 60-second phone video, **\~50 MB**.
-- PulseStream transcodes each upload into 4 renditions (1080p, 720p, 480p, 240p) totalling about **60% of the original** (\~30 MB), and keeps the original.
+- PulseStream transcodes (converts) each upload into 4 versions (1080p, 720p, 480p, 240p). Together they are about **60% of the original** (\~30 MB). It also keeps the original.
 - Each DAU watches \~30 videos a day, for \~15 seconds each on average, at \~2 Mbps (mostly 720p on mobile).
 
 **Upload (ingress):**
@@ -458,7 +524,7 @@ Per year         ~ 80 TB x 365 ~ 29 PB/year
                  (logical size, before redundancy)
 ```
 
-Azure Blob Storage handles the copies for you according to the redundancy option you pick (LRS, ZRS, GRS and so on), and the price per GB reflects that choice. You don't multiply by 3 yourself, but you **do** pay more per GB for more redundancy.
+Azure Blob Storage makes the copies for you. You choose the redundancy (copy) option: LRS, ZRS, GRS and so on. The price per GB depends on it. So you do not multiply by 3 yourself, but you **do** pay more per GB for more copies.
 
 **Viewing (egress):**
 
@@ -470,23 +536,23 @@ Peak (x 2-3) ~ 2-3 Tbps
 ```
 
 **What the numbers tell you:**
-- **Never** route uploads or video bytes through your API servers. 14 Gbps of uploads would need a fleet of servers doing nothing but copying bytes. Clients upload **directly to Blob Storage** with a short-lived SAS token ([Ch 10](#sd-data-pipelines)).
-- Egress is measured in **terabits per second**. Only a CDN can serve that, and **egress becomes one of your biggest cost lines**. Efficient codecs and smart default qualities save real money.
-- 29 PB a year means **lifecycle policies** matter: move originals to cooler tiers after 30 days, or delete them once transcoding is verified.
+- **Never** send uploads or video data through your API servers. 14 Gbps of uploads would need many servers doing nothing but copying bytes. The app uploads **directly to Blob Storage** with a short-life SAS token (temporary access key, [Ch 10](#sd-data-pipelines)).
+- Egress is measured in **terabits per second**. Only a CDN can serve that, and **egress becomes one of your biggest costs**. Good video compression formats and smart default quality save real money.
+- 29 PB a year means **lifecycle policies** (rules for old files) matter. Move originals to cheaper storage after 30 days, or delete them after you check the converted copies.
 
-> **Boundary check:** the egress figure assumes 15 seconds per video at 2 Mbps. Autoplay, a higher default quality or longer watching each move it linearly, so re-run it whenever the player's defaults change.
+> **Boundary check:** the egress number assumes 15 seconds per video at 2 Mbps. Autoplay, a higher default quality or longer watching each raise it in the same proportion. So calculate again when the video player's defaults change.
 
 ## Worked estimate 3: live comments and WebSocket connections
 
-**The question:** How many real-time connections must PulseStream hold, and how do live comments fan out? (Patterns: [Ch 1](#sd-networking); full design: [Case 4](#sd-case-chat).)
+**The question:** How many real-time connections must PulseStream keep open, and how do live comments reach everyone? (Patterns: [Ch 1](#sd-networking); full design: [Case 4](#sd-case-chat).)
 
 **Assumptions:**
-- 100M DAU, each spending **\~30 minutes a day** with the app open.
-- Usage peaks in the evening at about **2.5×** the daily average.
+- 100M DAU, each with the app open for **\~30 minutes a day**.
+- The busiest time is in the evening, at about **2.5×** the daily average.
 - Anushka's biggest live stream: **2 million** simultaneous viewers.
 - About 2% of viewers comment once a minute during a stream.
 
-**Concurrent connections, using Little's Law:**
+**Connections open at once, using Little's Law:**
 
 ```text
 Average concurrency = DAU x (minutes online per day / 1,440)
@@ -500,29 +566,29 @@ Peak (x 2.5)        ~ 5 million connections
 ```text
 Comments in   = 2M x 2% per minute = 40,000 comments/min
               ~ 670 comments/s
-Naive fan-out = 670 x 2M viewers
+Simple fan-out  = 670 x 2M viewers
               ~ 1.3 billion deliveries/s
               <- impossible, and unreadable
 ```
 
-No human can read 670 comments per second anyway. So the design **samples and batches**: each viewer receives one batch per second containing at most \~10 highlighted comments.
+No person can read 670 comments per second anyway. So the design **picks a few and groups them**. Each viewer gets one group per second with at most \~10 chosen comments.
 
 ```text
 Batched fan-out = 2M viewers x 1 batch/s
                 = 2 million messages/s
 ```
 
-The two fan-out designs side by side:
+The two designs side by side:
 
 ```mermaid
 flowchart TB
   IN["2 million viewers<br/>2% comment once a minute"] --> C["About 670 comments per second"]
-  C -->|"naive: every comment to every viewer"| N["About 1.3 billion deliveries per second<br/>impossible, and unreadable"]
-  C -->|"sample and batch"| S["One batch per viewer per second<br/>at most about 10 highlighted comments"]
-  S --> B["2 million messages per second<br/>a sizing problem, not physics"]
+  C -->|"simple: every comment to every viewer"| N["About 1.3 billion deliveries per second<br/>impossible, and unreadable"]
+  C -->|"pick a few and group them"| S["One batch per viewer per second<br/>at most about 10 highlighted comments"]
+  S --> B["2 million messages per second<br/>a problem you can solve by sizing"]
 ```
 
-Still big, but now it's a sizing problem for a real-time service, not physics.
+This is still big. But now a real-time service can handle it if you give it the right size. It no longer breaks the laws of physics.
 
 **Servers or service units:**
 
@@ -533,23 +599,23 @@ WebSockets (measure this!):
 plus headroom, spread across zones
 ```
 
-With a managed service such as **Azure Web PubSub**, capacity is bought in **units**, each supporting a fixed number of concurrent connections and messages. Divide your peak connections by the per-unit connection limit (**check the current limits on Microsoft Learn**), and check the message quota against your fan-out.
+With a managed service (Azure runs it for you) such as **Azure Web PubSub**, you buy capacity in **units**. Each unit supports a fixed number of open connections and messages. Divide your peak connections by the limit per unit (**check the current limits on Microsoft Learn**). Also check the message limit against your fan-out.
 
 **What the numbers tell you:**
-- **Connection count**, not request rate, is the main sizing dimension for real-time features.
-- The comments feature is designed by the **fan-out maths**: sampling and batching aren't nice-to-haves, they're the only way the feature can exist at this size.
+- For real-time features, you size mainly by the **number of connections**, not the number of requests.
+- The **fan-out maths** decides the design of comments. Picking and grouping are not extra features. Without them, the feature cannot work at this size.
 
-> **Boundary check:** "50,000 sockets per server" is the shakiest number here. It depends on memory per connection, TLS, message rate and the runtime, so measure it. And the 2.5× evening peak doesn't hold for a global event, when everyone joins in the same minute.
+> **Boundary check:** "50,000 sockets per server" is the least certain number here. It depends on memory per connection, TLS, message rate and the runtime, so measure it. Also, the 2.5× evening peak is not true for a world event, when everyone joins in the same minute.
 
 ## Worked estimate 4: a Drop's checkout peak
 
-**The question:** Anushka announces a Drop of **10,000 pairs** of limited sneakers. How hard is checkout hit? (Full design: [Case 2](#sd-case-flash-sale).)
+**The question:** Anushka announces a Drop of **10,000 pairs** of limited sneakers. How hard does it hit checkout? (Full design: [Case 2](#sd-case-flash-sale).)
 
 **Assumptions:**
 - **5 million** users are waiting when the Drop opens.
-- Almost all of them tap "Buy" within the first **10 seconds**.
-- Impatient users tap or retry about **3 times** each.
-- The payment provider allows \~**500 payment authorisations per second** for PulseStream.
+- Almost all of them tap "Buy" in the first **10 seconds**.
+- Users who do not want to wait tap or retry about **3 times** each.
+- The payment service allows \~**500 payment approvals per second** for PulseStream.
 
 **The burst:**
 
@@ -566,7 +632,7 @@ Success rate = 10,000 / 5,000,000 = 0.2%
 Time to authorise 10,000 payments at 500/s = 20 seconds
 ```
 
-Here's the funnel those numbers force on the design:
+These numbers force the design into this funnel (wide at the top, narrow at the bottom):
 
 ```mermaid
 flowchart TB
@@ -579,27 +645,31 @@ flowchart TB
 ```
 
 **What the numbers tell you:**
-- **99.8% of requests will be told "sold out" or "you're in the queue".** The design's main job is to say "no" cheaply and fairly, at the edge, *before* the request touches a database.
-- Inventory is only **10,000 units**. That's small enough for a single, fast, atomic counter (for example, a Redis `DECR`), so the hard part isn't storage. It's **admission control**: a waiting room, rate limits and a queue in front of checkout ([Ch 8](#sd-resilience), [Case 2](#sd-case-flash-sale)).
-- The payment provider (500/s) is the **true bottleneck**. Everything upstream should be shaped to feed it at a steady 500/s, not to hit it with 1.5 million/s.
+- **99.8% of requests will be told "sold out" or "you are in the queue".** The design's main job is to say "no" cheaply and fairly, near the user, *before* the request reaches a database.
+- There are only **10,000 units** of stock. One fast, safe counter is enough (for example, a Redis `DECR`). So storage is not the hard part. The hard part is **controlling who gets in**: a waiting room, rate limits and a queue before checkout ([Ch 8](#sd-resilience), [Case 2](#sd-case-flash-sale)).
+- The payment service (500/s) is the **real bottleneck**. Everything before it should feed it at a steady 500/s, not send it 1.5 million/s.
 
-> **Aha!** Notice that the biggest number in this estimate (1.5 million requests/s) is mostly **requests you deliberately reject**. Estimation often shows that the right design doesn't serve the peak; it **refuses most of it gracefully**.
+> **Aha!** The biggest number here (1.5 million requests/s) is mostly **requests that you reject on purpose**. Estimates often show this: the right design does not serve the whole peak. It **politely refuses most of it**.
 
-> **Boundary check:** the burst assumes users give up after three taps. Retries inside the app, or a "try again" button with no back-off, can multiply it again. And the 500 authorisations a second is the provider's limit for **you**; check it with them before the Drop, not during it ([Case 2 · Admission and inventory](#sd-case-flash-sale/h-admission-and-inventory)).
+> **Boundary check:** this assumes users stop after three taps. Automatic retries in the app, or a "try again" button with no waiting time, can multiply the load again. Also, 500 approvals a second is the service's limit for **you**. Check it with them before the Drop, not during it ([Case 2 · Admission and inventory](#sd-case-flash-sale/h-admission-and-inventory)).
 
 ## Capacity planning on Azure: methods, not magic numbers
 
-Azure services each have their own unit of capacity. Here's how to think about the main ones. Limits change, so **always check the current numbers on Microsoft Learn** before you write them into a design.
+Each Azure service measures capacity in its own unit. Here is how to think about the main ones. Limits change, so **always check the current numbers on Microsoft Learn** before you put them in a design.
 
 ### Cosmos DB: request units (RU/s)
 
-Cosmos DB bills and throttles in **request units (RUs)**. Microsoft defines one RU as roughly the cost of a **point read of a 1 KB item** by ID and partition key. Writes, queries and larger items cost more.
+Cosmos DB charges and limits you in **request units (RUs)**. Microsoft says one RU is about the cost of a **point read of a 1 KB item** (reading one item by ID and partition key). Writes, queries and bigger items cost more.
 
 **Method:**
-1. Measure each operation's RU charge in a test (the response headers tell you the RU charge per request).
-2. Multiply by its peak rate and sum: `total RU/s = Σ (operations/s × RU per operation)`.
-3. Add headroom (\~20–30%) and consider **autoscale** throughput for spiky workloads.
-4. Check the per-partition limits. Each **physical partition** has a maximum throughput and storage, and each **logical partition** (all items with one partition key value) has a maximum size. Commonly cited figures are about 10,000 RU/s and 50 GB per physical partition and 20 GB per logical partition; check the current numbers. These limits are why **partition key choice** matters so much ([Ch 4](#sd-replication-sharding)).
+1. Measure the RU cost of each operation in a test (the response headers show it for each request).
+2. Multiply by its peak rate and add them up: `total RU/s = Σ (operations/s × RU per operation)`.
+3. Add some spare (\~20–30%). Think about **autoscale** (capacity goes up and down automatically) if traffic jumps a lot.
+4. Check the limits per partition:
+   - Each **physical partition** (real storage block) has a maximum speed and size.
+   - Each **logical partition** (all items with the same partition key value) has a maximum size.
+   - Commonly quoted numbers are about 10,000 RU/s and 50 GB per physical partition, and 20 GB per logical partition. Check the current numbers.
+   - These limits are why the **partition key choice** matters so much ([Ch 4](#sd-replication-sharding)).
 
 ```text
 Example:
@@ -611,19 +681,19 @@ Example:
 
 ### Event Hubs: throughput and partitions
 
-In the Standard tier, capacity is bought in **throughput units**. Each has long been documented as allowing about 1 MB/s or 1,000 events/s of ingress, and about 2 MB/s of egress (check current figures; Premium and Dedicated tiers use different units). **Partitions** decide how many consumers can read in parallel.
+In the Standard tier, you buy **throughput units**. The documents have long said that each allows about 1 MB/s or 1,000 events/s coming in, and about 2 MB/s going out (check current numbers; Premium and Dedicated tiers use different units). **Partitions** decide how many readers can work at the same time.
 
 **Method:**
-1. Peak ingress MB/s and events/s → required throughput units (take the higher of the two).
-2. Peak consumer parallelism → partition count (one consumer per partition per consumer group). Partitions are hard or impossible to change later on some tiers, so plan for growth.
-3. Egress = ingress × number of consumer groups reading it.
+1. Peak MB/s and events/s coming in → throughput units needed (take the higher of the two).
+2. How many readers must work at once at peak → partition count (one reader per partition per consumer group). On some tiers, you cannot easily change partitions later, so plan for growth.
+3. Data going out = data coming in × number of consumer groups that read it.
 
 ### Azure Managed Redis: memory first, then throughput
 
 **Method:**
 1. Memory = number of keys × (key size + value size + per-key overhead of roughly 50–100 bytes).
-2. Add \~25% for fragmentation and growth, and double it if you need a replica.
-3. Check operations per second against the SKU's throughput **by load testing**; for large caches, use a clustered SKU and spread keys across shards.
+2. Add \~25% for wasted space (fragmentation) and growth. Double it if you need a replica.
+3. Check by **load testing** that the chosen size (SKU) can do your operations per second. For large caches, use a clustered SKU and spread the keys across shards.
 
 ```text
 Example: 100M session keys
@@ -635,17 +705,17 @@ Example: 100M session keys
 ### App Service, Container Apps and VMs: requests per instance
 
 **Method:**
-1. **Load-test** one instance to find the requests per second it handles at your target p95 latency. Don't guess this number.
-2. `instances = peak RPS ÷ (RPS per instance × target utilisation of ~0.6–0.7)`.
-3. Add **N+1** (or more) so losing one instance, or a whole availability zone, doesn't overload the rest. Zone-redundant plans spread instances across zones and have minimum instance counts (check current rules).
-4. Set autoscale **minimum** to your normal peak need, not to 1, so the first minute of a spike doesn't hit a cold, tiny fleet ([Ch 3](#sd-scaling)).
+1. **Load-test** one server (instance). Find how many requests per second it handles at your target p95 latency. Do not guess this number.
+2. `instances = peak RPS ÷ (RPS per instance × target busy level of ~0.6–0.7)`.
+3. Add **N+1** (at least one spare) so losing one server, or a whole availability zone, does not overload the others. Zone-redundant plans spread servers across zones and need a minimum number (check current rules).
+4. Set the autoscale **minimum** to what you need at a normal peak, not to 1. Then the first minute of a spike does not hit a few cold servers ([Ch 3](#sd-scaling)).
 
-> **Boundary check:** each method turns demand into the service's own unit, but every unit has a **per-partition or per-instance ceiling** that averages hide. 50,000 RU/s spread evenly is easy; 50,000 RU/s with one hot partition key is throttling. Check the hottest key, not just the total.
+> **Boundary check:** each method changes demand into the service's own unit. But every unit has a **limit per partition or per server**, and averages hide it. 50,000 RU/s spread evenly is easy. 50,000 RU/s with one very busy partition key gets throttled (slowed or refused). Check the busiest key, not only the total.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Bigger items cost more than you think.** RU charges grow with item size and the number of indexed properties. Measure with real documents, not a 1 KB test item.
-- **Redis memory isn't just your data.** Replication buffers, fragmentation and background saves can briefly need extra memory. Keep headroom.
+- **Bigger items cost more than you think.** RU cost grows with item size and the number of indexed fields. Measure with real documents, not a 1 KB test item.
+- **Redis memory is more than your data.** Copying to replicas, wasted space and background saves can need extra memory for a short time. Keep some spare.
 
 ```text
 Example: 100,000 peak RPS; one instance handles
@@ -658,15 +728,15 @@ instances = 100,000 / (2,000 x 0.65) ~ 77
 
 | Mistake | Why it hurts | Fix |
 |---|---|---|
-| Sizing for the **average** | The system falls over at the daily peak or the first big event | Always apply a peak factor and say which one |
-| Confusing **bits and bytes** | Bandwidth off by 8× | Network in bits/s, storage in bytes; divide by 8 |
-| Forgetting **replication and indexes** | Storage off by 2–5× | Add index overhead and replica copies explicitly |
-| Ignoring the **read/write split** | You optimise writes in a 300:1 read system | Estimate reads and writes separately |
-| **False precision** ("34,722 QPS") | Wastes time and suggests you don't know what matters | Round to one significant figure: "about 35K" |
+| Sizing for the **average** | The system fails at the daily peak or the first big event | Always multiply by a peak factor and say which one |
+| Mixing up **bits and bytes** | Bandwidth wrong by 8× | Network in bits/s, storage in bytes; divide by 8 |
+| Forgetting **replication and indexes** | Storage wrong by 2–5× | Add index space and replica copies clearly |
+| Ignoring the **read/write split** | You improve writes in a system with 300 reads for each write | Estimate reads and writes separately |
+| **False precision** (too exact: "34,722 QPS") | Wastes time and suggests you do not know what matters | Round to one main digit: "about 35K" |
 | Forgetting **fan-out** | One write becomes 40 million writes | Ask "who receives this?" for every write |
-| Forgetting **retries** | Real load during an incident is 2–3× the "real" demand | Include retry amplification in peak estimates |
-| Assuming **independent failures** | Paper availability far above reality | Look for shared dependencies: DNS, identity, deployments, certificates |
-| Treating **latency** as separate from capacity | Slow dependencies exhaust threads and pools | Use Little's Law: concurrency = rate × time |
+| Forgetting **retries** | Real load during an incident is 2–3× the "real" demand | Include retries in peak estimates |
+| Assuming **independent failures** | Availability on paper is far above reality | Look for shared parts: DNS, login, releases, certificates |
+| Treating **latency** as different from capacity | Slow services use up threads and connection pools | Use Little's Law: concurrency = rate × time |
 | Never **sanity-checking** | 40 PB of RAM for a chat app | Compare with something you know: "Is that more than a big company's whole datacentre?" |
 
 ## The one-page cheat sheet
@@ -712,7 +782,7 @@ METHOD
 
 ## Mini-challenges
 
-> **Mini-challenge 1:** PulseStream has 100M DAU. Each user sends 20 direct messages a day, each about 200 bytes, kept for 5 years. Ignoring replication, how much storage do messages need?
+> **Mini-challenge 1:** PulseStream has 100M DAU. Each user sends 20 direct messages a day. Each is about 200 bytes and is kept for 5 years. Without counting copies, how much storage do messages need?
 
 <details><summary>Answer</summary>
 
@@ -720,47 +790,50 @@ METHOD
 
 </details>
 
-> **Mini-challenge 2:** A request path goes Front Door → API Management → your API → Redis → Cosmos DB. Suppose each component is 99.95% available (an illustrative number, not a real SLA). What's the best availability you can promise?
+> **Mini-challenge 2:** A request goes Front Door → API Management → your API → Redis → Cosmos DB. Suppose each part is 99.95% available (an example number, not a real SLA). What is the best availability you can promise?
 
 <details><summary>Answer</summary>
 
-0.9995⁵ ≈ **0.9975**, about **99.75%**: roughly 1.8 hours of downtime a month. Every extra hop in the critical path costs you.
+0.9995⁵ ≈ **0.9975**, about **99.75%**: about 1.8 hours of downtime a month. Every extra step in the main path costs you.
 
 </details>
 
-> **Mini-challenge 3:** The search service handles 5,000 requests per second with an average latency of 80 ms. During an incident, latency rises to 2 seconds. How many requests are in flight before and during?
+> **Mini-challenge 3:** The search service handles 5,000 requests per second with an average latency of 80 ms. During an incident, latency rises to 2 seconds. How many requests are running before and during?
 
 <details><summary>Answer</summary>
 
-Before: 5,000 × 0.08 = **400**. During: 5,000 × 2 = **10,000**, a 25× jump. If each server has 200 worker threads and there are 10 servers (2,000 total), the system is saturated, and requests start queuing and timing out. Timeouts and load shedding ([Ch 8](#sd-resilience)) exist for exactly this.
+- Before: 5,000 × 0.08 = **400**.
+- During: 5,000 × 2 = **10,000**, a 25× jump.
+
+Say each server has 200 worker threads and there are 10 servers (2,000 total). Then the system is full. Requests start to wait and time out. Timeouts and load shedding ([Ch 8](#sd-resilience)) exist for exactly this.
 
 </details>
 
-> **Mini-challenge 4:** Anushka has 40 million followers. If PulseStream copied each of her posts into every follower's precomputed feed, and each insert took 0.1 ms of one worker's time, how long would one post take with 100 workers?
+> **Mini-challenge 4:** Anushka has 40 million followers. Suppose PulseStream copies each of her posts into every follower's ready-made feed. Each insert takes 0.1 ms of one worker's time. How long would one post take with 100 workers?
 
 <details><summary>Answer</summary>
 
-40M × 0.1 ms = 4,000 seconds of work ÷ 100 workers = **40 seconds per post**, and she posts several times a day while other celebrities do the same. That's why celebrity posts are **pulled at read time** instead of pushed ([Case 3](#sd-case-news-feed)).
+40M × 0.1 ms = 4,000 seconds of work ÷ 100 workers = **40 seconds per post**. She posts several times a day, and other celebrities do the same. That is why celebrity posts are **pulled when someone reads** instead of pushed ([Case 3](#sd-case-news-feed)).
 
 </details>
 
-> **Mini-challenge 5:** You need a Redis cache for 50 million user profiles at \~1 KB each, and only the most active 20% need to be cached. How much memory, with one replica?
+> **Mini-challenge 5:** You need a Redis cache for 50 million user profiles at \~1 KB each. Only the most active 20% need to be cached. How much memory do you need, with one replica?
 
 <details><summary>Answer</summary>
 
-50M × 20% = 10M profiles × (1 KB + \~100 B overhead) ≈ **11 GB**, + 25% headroom ≈ 14 GB, × 2 for the replica ≈ **28 GB**.
+50M × 20% = 10M profiles × (1 KB + \~100 B extra) ≈ **11 GB**, + 25% spare ≈ 14 GB, × 2 for the replica ≈ **28 GB**.
 
 </details>
 
 ## Key takeaways
 
-- **Orders of magnitude beat precision.** Know that memory is \~100 ns, a datacentre round trip is \~0.5 ms and crossing an ocean is \~100+ ms. The ratios drive designs.
+- **Rough size is more useful than exact numbers.** Memory is \~100 ns, a datacentre round trip is \~0.5 ms and crossing an ocean is \~100+ ms. These ratios shape designs.
 - **1 day ≈ 10⁵ seconds.** 1 million per day ≈ 12 per second.
 - **Size for the peak**, and say which peak factor you used.
 - **Estimate reads and writes separately**, and always ask about **fan-out**.
 - **Little's Law** (concurrency = rate × time) turns latency into capacity.
-- **Each nine costs 10×**, and serial dependencies multiply.
-- On Azure, translate demand into each service's capacity unit (**RU/s, throughput units, memory, instances**), and check current limits before you commit.
+- **Each nine costs 10×**, and parts in a chain multiply.
+- On Azure, change demand into each service's capacity unit (**RU/s, throughput units, memory, instances**). Check the current limits before you decide.
 
 ## Sources
 
