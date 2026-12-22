@@ -2,85 +2,133 @@
 title: Chapter 13 · Accessibility, design systems and i18n
 track: React
 date: 2026-12-01
-summary: PulseStream goes global in Spanish, Japanese and Hindi and fails its accessibility audit, so the team learns semantic HTML and ARIA, focus and live regions, headless libraries, design tokens with Tailwind v4, one shared Button, and i18n with ICU messages and the Intl APIs.
+summary: PulseStream goes global in Spanish, Japanese and Hindi and fails its accessibility audit. The team learns semantic HTML and ARIA, focus and live regions, headless libraries, design tokens with Tailwind v4, one shared Button, and i18n with ICU messages and the Intl APIs.
 ---
 
 ## In short
 
-Accessibility, design systems and internationalisation are one project: **one source of truth for how every piece of UI is named, styled, worded and operated.** This chapter gets keyboard, screen-reader and focus behaviour right (mostly by using HTML properly), replaces three Button styles with one token-driven Button, and lets the same components speak Spanish, Japanese and Hindi through ICU messages and the `Intl` APIs.
+Three topics are really one project:
+
+- **accessibility** (people with any body or device can use the app);
+- **design systems** (one shared set of UI parts and styles);
+- **internationalisation**, or i18n (making the app work in many languages).
+
+All need **one source of truth for how every piece of the screen is named, styled, worded and used.**
+
+This chapter:
+
+- fixes keyboard, screen reader and focus behaviour (mostly by using HTML correctly);
+- replaces three Button styles with one Button that uses design tokens (named style values);
+- makes the same components work in Spanish, Japanese and Hindi with ICU messages and the `Intl` APIs.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Accessibility | People can use the app, whatever their body or device |
+| Screen reader | A program that reads the screen aloud |
+| Semantic HTML | Using the right HTML element for the job |
+| ARIA | Extra attributes that tell screen readers what something is |
+| Focus | The element that gets the keyboard input now |
+| Modal | A window on top of the page that you must close first |
+| Live region | A page area whose changes are read aloud |
+| Headless library | Ready behaviour with no styles |
+| Design token | A named style value, such as a colour |
+| Locale | A language plus a region, such as `en-IN` |
+| i18n | Short for internationalisation |
+| RTL | Right-to-left writing, as in Arabic |
+| WCAG | The main web accessibility rules |
 
 ## The crisis
 
 **Year 3, two weeks after PulseStream Web moved to Next.js** ([Chapter 12](#react-server-components)).
 
-Ishaan Kapoor (CEO) ends the all-hands with a slide that says only: **"Global. Seven weeks."** PulseStream will launch in Spanish, Japanese and Hindi, and Anushka Rathore's first worldwide Drop goes live the same night. Because PulseStream now sells in Spain, legal has commissioned an external accessibility audit.
+Ishaan Kapoor (CEO) ends the all-company meeting with one slide: **"Global. Seven weeks."** PulseStream will start in Spanish, Japanese and Hindi. Anushka Rathore's first worldwide Drop goes live on the same night. PulseStream now sells in Spain. So the legal team has asked an outside company for an accessibility audit (check).
 
-Seven weeks is 35 working days. On Monday morning, that sounds like plenty.
+Seven weeks is 35 working days. On Monday morning, that sounds like a lot.
 
-**Monday, 09:30.** The audit lands: **212 issues, 31 critical.** The top of the list:
+**Monday, 09:30.** The audit results arrive: **212 problems, 31 of them critical.** At the top of the list:
 
-1. The size picker on every Drop page is a `div`-built dropdown. **It can't be reached with Tab, opened with Enter or moved with arrow keys.** Without a mouse, you can't buy a hoodie.
-2. When a Drop's "flash tier" drops the price from ₹1,499 to ₹1,299, **screen readers say nothing.** "Only 12 left" and "Sold out" are silent too.
-3. Closing the checkout modal sends focus to `body`, back at the top of the page.
-4. There is no visible focus indicator: a launch-week CSS reset contains `outline: none`.
+1. The size picker on every Drop page is a dropdown built from `div`s. **You cannot reach it with Tab, open it with Enter or move in it with arrow keys.** Without a mouse, you cannot buy a hoodie.
+2. A Drop's "flash tier" (a short price cut) lowers the price from ₹1,499 to ₹1,299. **Screen readers say nothing.** "Only 12 left" and "Sold out" are also silent.
+3. When the checkout modal closes, focus goes to `body`, back at the top of the page.
+4. You cannot see where the focus is. A CSS reset added for the launch contains `outline: none`.
 
-**10:15.** Avni Chaturvedi (product designer, design-system lead and the team's accessibility champion) unplugs the mouse in the big meeting room. "Tab." Focus vanishes. Twenty-three presses later it reaches the Buy button, because there's no skip link; the size picker is skipped entirely. She turns on VoiceOver: the dropdown is announced as *"Medium, group"*. She triggers a test price change. Nothing.
+**10:15.** Avni Chaturvedi is the product designer, design system lead and the team's accessibility champion. She unplugs the mouse in the big meeting room.
 
-> **From the audit report:** "A blind tester in Madrid could not choose a size and abandoned the purchase."
+- She presses "Tab" and the focus disappears. After 23 presses it reaches the Buy button, because there is no skip link (a link that jumps past the menu).
+- The size picker is skipped completely.
+- She turns on VoiceOver (Apple's screen reader). It calls the dropdown *"Medium, group"*.
+- She makes a test price change. Nothing is said.
 
-**11:00.** Avni shows three screenshots: the Web team's `PrimaryButton`, PulseBoard's `Btn` and the Drops team's `className="cta"`. Three purples, three radii, three spinners; one is a `div`.
+> **From the audit report:** "A blind tester in Madrid could not choose a size and gave up the purchase."
 
-**14:00.** Mihir Agarwal (junior React developer) runs a **pseudo-localisation** build, which brackets every translatable string and makes it 40% longer:
+**11:00.** Avni shows three screenshots: the Web team's `PrimaryButton`, PulseBoard's `Btn` and the Drops team's `className="cta"`. There are three purples, three corner shapes and three loading spinners. One of the buttons is a `div`.
 
-- 340 hard-coded strings, a cart badge that says "1 items", and messages glued together like `"You have " + count + " items"`.
+**14:00.** Mihir Agarwal (junior React developer) runs a **pseudo-localisation** build. This is a fake translation: it puts brackets around every text that needs translation and makes it 40% longer. He finds:
+
+- 340 texts written directly in the code, a cart badge that says "1 items", and messages joined from pieces, like `"You have " + count + " items"`.
 - Prices printed with `` `₹${(price / 100).toFixed(2)}` ``.
-- `toLocaleDateString()` with no locale: the server (UTC, `en-US`) and Kunal's browser in Pune (`en-IN`, IST) disagree, and React logs hydration mismatches.
-- "Buy now" wraps onto three lines in Japanese. In Hindi, the brand font has no Devanagari glyphs, and `line-height: 1` clips the vowel signs above the letters.
+- `toLocaleDateString()` with no locale. The server (UTC, `en-US`) and Kunal's browser in Pune (`en-IN`, IST) get different results. React logs hydration mismatches.
+- "Buy now" breaks into three lines in Japanese. In Hindi, the brand font has no Devanagari letters (the Hindi script). And `line-height: 1` cuts off the vowel marks above the letters.
 
-> **Ishaan:** "Can we buy one of those accessibility widgets? One script tag and done?"
+> **Ishaan:** "Can we buy one of those accessibility widgets? We add one script and we are done?"
 >
-> **Avni:** "An overlay can't make a `div` keyboard-operable. It adds a toolbar on top of a broken page."
+> **Avni:** "An overlay (an extra layer added on top) cannot make a `div` work with the keyboard. It adds a toolbar on top of a broken page."
 >
 > **Ira Deshpande (CTO):** "Seven weeks. What do we cut?"
 >
-> **You:** "Nothing on the audit list. We **delete** things instead: the custom dropdown, two of the three Buttons and every hard-coded string. Avni owns the design system, Tejas's Web Platform team owns i18n, and every new component ships with a keyboard test."
+> **You:** "We cut nothing from the audit list. Instead we **delete** things: the custom dropdown, two of the three Buttons and every text written in the code. Avni owns the design system. Tejas's Web Platform team owns i18n. Every new component comes with a keyboard test."
 
-> **Aha!** Most accessibility bugs in React apps aren't React bugs. They're HTML bugs: someone rebuilt a `button`, `select` or `dialog` from `div`s and forgot the 30 behaviours the browser gives the real element for free.
+> **Aha!** Most accessibility bugs in React apps are not React bugs. They are HTML bugs. Someone rebuilt a `button`, `select` or `dialog` from `div`s. They forgot the 30 behaviours that the browser gives the real element for free.
 
 ## How it works in plain English
 
 ### 1. Why accessibility matters: people, business and law
 
-**In plain English:** accessibility means people can use the product whatever body, senses, device or situation they bring to it.
+**In plain English:** accessibility means people can use the product, whatever their body, senses, device or situation.
 
-**The everyday analogy:** a station's step-free ramp is built for wheelchairs, then used all day by prams, suitcases and sprained ankles. Where the analogy breaks: a ramp is visible; a missing keyboard handler is invisible to every mouse user, which is why audits find hundreds.
+**The everyday analogy:** a ramp at a station is built for wheelchairs. Then people with prams, suitcases and hurt ankles use it all day. Where the analogy is not true: you can see a ramp. A missing keyboard handler is invisible to everyone who uses a mouse. That is why audits find hundreds of them.
 
-**People.** The World Health Organization estimates that about 1.3 billion people (roughly 1 in 6) live with a significant disability, and many more have *situational* limits, like Savita on her budget phone in bright sunlight with text zoomed to 200%.
+**People.** The World Health Organization estimates that about 1.3 billion people (about 1 in 6) live with a significant disability. Many more have limits from their *situation*. For example, Savita uses a cheap phone in bright sun with text zoomed to 200%.
 
-**Business.** Everyone who can't operate the size picker is a lost sale.
+**Business.** Each person who cannot use the size picker is a lost sale.
 
-**Law**, in general terms: **WCAG 2.2 Level AA** (the W3C's Web Content Accessibility Guidelines) is the usual technical target. The **European Accessibility Act** has applied to many products and services in the EU, **including e-commerce, since 28 June 2025**, with technical expectations generally aligned with WCAG through the standard EN 301 549. In the United States, lawsuits over inaccessible websites are common. This isn't legal advice: your legal team decides your obligations; your job is to build it right.
+**Law**, in general terms:
+
+- **WCAG 2.2 Level AA** (the Web Content Accessibility Guidelines from W3C, the web standards group) is the usual technical target.
+- The **European Accessibility Act** has applied to many products and services in the EU, **including e-commerce, since 28 June 2025**. Its technical rules generally follow WCAG through the standard EN 301 549.
+- In the United States, court cases about websites that are not accessible are common.
+
+This is not legal advice. Your legal team decides your duties. Your job is to build it correctly.
 
 **A real-life worked example: four shoppers, one size picker.**
 
 | Shopper | Limit | What the `div` dropdown does |
 |---|---|---|
-| A tester in Madrid | Blind, VoiceOver (permanent) | Hears "Medium, group"; can't open it |
-| A creator with RSI | Keyboard only (permanent) | Tabs straight past it |
+| A tester in Madrid | Blind, uses VoiceOver (permanent) | Hears "Medium, group" and cannot open it |
+| A creator with RSI (pain from repeated movement) | Keyboard only (permanent) | Tab jumps past it |
 | Kunal, wrist in a cast after cricket | One hand (temporary) | Misses the small target |
-| Savita, outdoors at noon | Glare, 200% zoom (situational) | Clipped, low-contrast chips |
+| Savita, outside at noon | Strong sunlight, 200% zoom (situation) | Small buttons are cut off and faint |
 
-Fix it for one, fix it for all four.
+If you fix it for one person, you fix it for all four.
 
-WCAG rests on four principles, **POUR**: content must be **Perceivable** (price changes are announced, not only shown), **Operable** with any input (the size picker works with a keyboard), **Understandable** (errors say what to fix) and **Robust** (real roles, names and states). WCAG 2.2 added criteria that hit React apps directly: **Focus Not Obscured**, **Target Size (Minimum)** (24 by 24 CSS pixels, with exceptions), **Dragging Movements**, **Accessible Authentication** and **Redundant Entry**.
+WCAG has four main ideas, called **POUR**:
 
-> **Boundary check:** AA conformance is a floor, not proof of usability: a page can pass and still need forty Tab presses to reach Buy. And an audit is a snapshot unless tests guard it.
+- **Perceivable:** people can notice it (price changes are spoken, not only shown).
+- **Operable:** it works with any input (the size picker works with a keyboard).
+- **Understandable:** error messages say what to fix.
+- **Robust:** elements have real roles, names and states.
+
+WCAG 2.2 added rules that affect React apps directly: **Focus Not Obscured**, **Target Size (Minimum)** (24 by 24 CSS pixels, with exceptions), **Dragging Movements**, **Accessible Authentication** and **Redundant Entry** (not asking for the same data twice).
+
+> **Boundary check:** AA is the lowest level to aim for. It does not prove the app is easy to use. A page can pass and still need forty Tab presses to reach Buy. An audit only shows one moment, unless tests protect the result.
 
 ### 2. The accessibility tree: what assistive technology actually sees
 
-**In plain English:** a screen reader never sees your pixels, only a simpler description the browser writes: what each thing is, its name and its state.
+**In plain English:** a screen reader never sees your pixels. It gets a simpler description that the browser writes: what each thing is, its name and its state.
 
-Your JSX becomes DOM. From the DOM, the browser builds the **accessibility tree** and hands it to the operating system. Screen readers, voice control and switch devices read that tree, not your pixels.
+Your JSX becomes DOM. From the DOM, the browser builds the **accessibility tree** and gives it to the operating system. Screen readers, voice control and switch devices (input by one or a few buttons) read this tree, not your pixels.
 
 ```mermaid
 flowchart LR
@@ -90,7 +138,7 @@ flowchart LR
   P --> S["Screen reader, voice control,<br/>switch device"]
 ```
 
-Each node in that tree has four things:
+Each item in that tree has four things:
 
 | Property | Question it answers | Comes from |
 |---|---|---|
@@ -99,29 +147,29 @@ Each node in that tree has four things:
 | **State** | What condition is it in? | `disabled`, `checked`, `aria-expanded`, `aria-selected` |
 | **Value** | What does it hold? | An input's value, a slider's position |
 
-**The everyday analogy:** think of the DOM as a building and the accessibility tree as the floor plan read aloud over the phone. If the plan says "room" for every door, nobody finds the exit. Where the analogy breaks: NVDA, VoiceOver and TalkBack each read the plan in their own words and order.
+**The everyday analogy:** the DOM is a building. The accessibility tree is the building plan read aloud over the phone. If the plan says "room" for every door, nobody finds the exit. Where the analogy is not true: NVDA, VoiceOver and TalkBack (three screen readers) each read the plan in their own words and order.
 
-**A real-life worked example: the size picker, heard.**
+**A real-life worked example: how the size picker sounds.**
 
 | | `div` dropdown | Native radios in a `fieldset` |
 |---|---|---|
-| Role | generic | radio, in a group |
+| Role | generic (no meaning) | radio button, in a group |
 | Name | "Medium" | "M", in group "Size" (from `legend`) |
 | State | none | checked or not; disabled if sold out |
-| VoiceOver says | "Medium, group" | "M, radio button, 3 of 6, Size" (wording varies) |
+| VoiceOver says | "Medium, group" | "M, radio button, 3 of 6, Size" (words may differ) |
 
 **Edge cases and exceptions:**
 
-- **`display: none` removes a node from the tree.** For text only screen readers need, use an `sr-only` class.
-- **`aria-hidden="true"` on a parent hides focusable children too**, so focus lands on something unnamed. Never wrap anything focusable in it.
+- **`display: none` removes an element from the tree.** For text that only screen readers need, use an `sr-only` class.
+- **`aria-hidden="true"` on a parent also hides children that can take focus.** Then focus lands on something with no name. Never put anything focusable inside it.
 
-React doesn't make anything accessible by itself; it renders DOM. JSX passes `aria-*` attributes through unchanged (hyphenated), and booleans become `"true"` or `"false"`.
+React does not make anything accessible by itself. It only creates DOM. JSX passes `aria-*` attributes through unchanged (with the hyphen). True and false become `"true"` or `"false"`.
 
 ### 3. Semantic HTML first, and the first rule of ARIA
 
-**In plain English:** HTML already has buttons, links and choices with keyboard support built in. Use them; ARIA is a label for when nothing native fits.
+**In plain English:** HTML already has buttons, links and choices that work with a keyboard. Use them. ARIA is only a label for when no built-in element fits.
 
-**The everyday analogy:** a door painted on a wall. ARIA hangs a sign saying "DOOR" on the painting; nobody can walk through. Where the analogy breaks: script can cut a real door, but then you own the hinges forever.
+**The everyday analogy:** a door painted on a wall. ARIA puts a sign saying "DOOR" on the painting. Nobody can walk through it. Where the analogy is not true: with JavaScript you can make a real door, but then you must look after it forever.
 
 Compare the two size pickers:
 
@@ -137,52 +185,82 @@ Compare the two size pickers:
 </select>
 ```
 
-A real `button` or `select` gives you focusability, Enter and Space activation, a role, a name, a disabled state, form participation and high-contrast styling for free. A `div` gives you a rectangle.
+A real `button` or `select` gives you all of this for free:
 
-**ARIA** (Accessible Rich Internet Applications) is a set of attributes that change what the accessibility tree *says*. The **first rule of ARIA**, from the W3C's *Using ARIA* note: if a native element already has the semantics and behaviour you need, use it instead of adding a role to something else. The ARIA Authoring Practices Guide is blunter: "No ARIA is better than bad ARIA."
+- it can take focus;
+- Enter and Space work;
+- it has a role, a name and a disabled state;
+- it works in forms;
+- it works with high-contrast styling.
 
-**ARIA changes semantics, never behaviour.** `role="button"` makes a screen reader say "button", but the element still isn't focusable, doesn't fire on Enter or Space and doesn't submit forms.
+A `div` gives you only a box.
 
-**A real-life worked example: faking one button.** Mihir lists what the Drops team's `div` "cta" needs: `tabIndex`, `role`, Enter, Space on key *up* without scrolling, a disabled state and `forced-colors` CSS. Six things a `button` gives free; deleting the `div` was cheaper.
+**ARIA** (Accessible Rich Internet Applications) is a set of attributes that change what the accessibility tree *says*. The W3C note *Using ARIA* gives the **first rule of ARIA**: if a built-in element already has the meaning and behaviour you need, use it. Do not add a role to something else. The ARIA Authoring Practices Guide says it more strongly: "No ARIA is better than bad ARIA."
+
+**ARIA changes meaning, never behaviour.** With `role="button"`, a screen reader says "button". But the element still cannot take focus, does not react to Enter or Space and does not submit forms.
+
+**A real-life worked example: making a fake button.** Mihir lists what the Drops team's `div` "cta" needs:
+
+- `tabIndex`;
+- `role`;
+- Enter;
+- Space when the key is released, without scrolling;
+- a disabled state;
+- `forced-colors` CSS.
+
+A `button` gives these six things for free. Deleting the `div` was less work.
 
 | You need | Use | Not |
 |---|---|---|
 | An action | `button` | `div` with `role="button"` |
-| Navigation | `a` with `href` | `span` with `onClick` |
+| Going to another page | `a` with `href` | `span` with `onClick` |
 | One choice from a few | Radio inputs in a `fieldset` | A custom dropdown |
-| One choice from many | `select`, or a combobox from a library | A `div` list |
-| A modal | `dialog` with `showModal()`, or a headless library | A positioned `div` |
+| One choice from many | `select`, or a combobox (search box with a list) from a library | A list of `div`s |
+| A modal | `dialog` with `showModal()`, or a headless library | A `div` placed on top |
 
-> **Watch out!** `aria-label` on a plain `div` with no role is ignored by many screen readers: a name needs something to be the name *of*.
+> **Watch out!** Many screen readers ignore `aria-label` on a plain `div` with no role. A name needs something to be the name *of*.
 
-> **Boundary check:** a `select` can't show avatars or search asynchronously, and styles only a little (fully stylable `select` is arriving in some browsers; check support). When native can't do the job, move to a headless library, not a hand-rolled `div`.
+> **Boundary check:** a `select` cannot show pictures or search on a server, and you can style it only a little. (Fully stylable `select` is arriving in some browsers; check support.) When the built-in element cannot do the job, use a headless library, not a `div` you write yourself.
 
 **Edge cases and exceptions:**
 
-- **A `button` in a `form` defaults to `type="submit"`**, so "Show size guide" submits checkout. The design-system Button defaults to `type="button"`.
-- **An `a` without `href` isn't focusable.** No destination means it's a button.
+- **A `button` inside a `form` has `type="submit"` by default.** So "Show size guide" would submit checkout. The design system Button has `type="button"` by default.
+- **An `a` with no `href` cannot take focus.** If it goes nowhere, it is a button.
 
 > **Mini-challenge:** A contractor writes `<div role="button" tabIndex={0} onClick={buy}>Buy now</div>`. A keyboard user tabs to it and presses Space. What happens?
 
 <details><summary>Answer</summary>
 
-The page scrolls and nothing is bought. A `div`'s `onClick` fires only for pointer clicks, and Space's default on a page is to scroll. Use a real `button`.
+The page scrolls and nothing is bought. The `onClick` of a `div` runs only for mouse or touch clicks. On a page, Space scrolls by default. Use a real `button`.
 
 </details>
 
 ### 4. Keyboard support and focus management
 
-**In plain English:** focus is where keyboard input goes. When the page changes under the user, your code must move it on purpose.
+**In plain English:** focus is where keyboard input goes. When the page changes for the user, your code must move focus on purpose.
 
-**The everyday analogy:** the "you are here" dot on a shopping-centre map. Sending focus to `body` after a modal is a lift that always returns you to the ground-floor entrance. Where the analogy breaks: a screen-reader user can't glance around; they re-listen from the top.
+**The everyday analogy:** the "you are here" dot on a shopping mall map. Sending focus to `body` after a modal is like a lift that always takes you back to the front door. Where the analogy is not true: a screen reader user cannot look around. They must listen again from the top.
 
-**Tab order is DOM order.** `tabIndex={0}` adds an element to it, `tabIndex={-1}` makes it focusable from code only, and a positive `tabIndex` is never right. **Focus must be visible**: `:focus-visible` shows a ring for keyboard users without flashing it on mouse clicks.
+**Tab order is the DOM order.**
 
-**Modals** must move focus in on open, keep Tab inside, close on Escape and **return focus to the trigger**. The native `dialog` opened with `showModal()` uses the top layer, makes the rest of the page inert and closes on Escape; modern browsers also restore focus on close (verify across your support matrix). Headless libraries handle all four everywhere.
+- `tabIndex={0}` adds an element to the Tab order.
+- `tabIndex={-1}` lets only code focus it.
+- A positive `tabIndex` is never right.
 
-**Route changes in single-page apps** are silent: a client-side navigation swaps DOM, and focus stays on a link that may be gone. After navigation, update the document title and move focus to the new page's `h1` (rendered with `tabIndex={-1}`). PulseBoard's small `RouteFocusManager` does this in an effect keyed on `useLocation().pathname`, skipping the first render. Next.js App Router ships a route announcer; check its docs for what it covers.
+**You must be able to see the focus.** `:focus-visible` shows a ring for keyboard users without showing it on mouse clicks.
 
-**Roving tabindex** gives composite widgets (toolbars, tab lists, grids) a single Tab stop: one item has `tabIndex={0}`, the rest `-1`, and arrow keys move both focus and the `0`. PulseBoard's chart toolbar keeps the active index in state and button refs in an array.
+**Modals** must do four things:
+
+- move focus inside when they open;
+- keep Tab inside;
+- close on Escape;
+- **give focus back to the button that opened them**.
+
+The built-in `dialog` opened with `showModal()` uses the top layer, makes the rest of the page inert (switched off) and closes on Escape. Modern browsers also give focus back on close (check this on all browsers you support). Headless libraries do all four everywhere.
+
+**Page changes in single-page apps** are silent. A change in the browser swaps the DOM, and focus may stay on a link that is gone. After a page change, update the document title and move focus to the new page's `h1` (with `tabIndex={-1}`). PulseBoard's small `RouteFocusManager` does this in an effect that runs when `useLocation().pathname` changes. It skips the first render. Next.js App Router has a built-in route announcer (it speaks page changes). Check its docs for what it covers.
+
+**Roving tabindex** gives a group of controls (toolbars, tab lists, grids) only one Tab stop. One item has `tabIndex={0}` and the others have `-1`. Arrow keys move both the focus and the `0`. PulseBoard's chart toolbar keeps the active number in state and the button refs in a list.
 
 ```text
 Tab --> [ Bold ] [ Italic ] [ Link ]   Tab --> next widget
@@ -191,43 +269,43 @@ Tab --> [ Bold ] [ Italic ] [ Link ]   Tab --> next widget
         tabIndex -1  0         -1
 ```
 
-The alternative is **`aria-activedescendant`**: real focus stays on one element (usually a text input), and the attribute points at the id of the option that is *visually* active. Comboboxes use it because the user must keep typing in the input while arrowing through suggestions.
+The other way is **`aria-activedescendant`**. The real focus stays on one element (usually a text input). The attribute holds the id of the option that *looks* active. Comboboxes use it, because the user must keep typing while moving through suggestions with the arrows.
 
-> **Watch out!** In right-to-left layouts, ArrowRight moves *backwards*. Hand-rolled widgets forget; React Aria reads it from the locale.
+> **Watch out!** In right-to-left layouts, ArrowRight moves *back*. Widgets you write yourself often forget this. React Aria gets it from the locale.
 
 **A real-life worked example: Kunal closes checkout with Escape.**
 
 | Step | Before | After |
 |---|---|---|
-| Modal opens | Focus stays behind it | Focus on the modal heading |
-| Tab six times | Walks into the page behind | Cycles inside the modal |
-| Escape, then close | Nothing, then focus on `body` (23 Tabs back) | Closes; focus on "Checkout" |
+| Modal opens | Focus stays behind it | Focus is on the modal heading |
+| Tab six times | Moves into the page behind | Goes round inside the modal |
+| Escape, then close | Nothing happens, then focus is on `body` (23 Tabs to get back) | It closes; focus is on "Checkout" |
 
-> **Boundary check:** trap focus only in **modal** UI. Popovers, toasts and chat panels must let Tab leave. "Return focus to the trigger" assumes the trigger still exists.
+> **Boundary check:** keep focus inside only for **modal** windows. Popovers, toasts (short pop-up messages) and chat panels must let Tab leave. "Give focus back" assumes the opening button still exists.
 
 **Edge cases and exceptions:**
 
-- **The trigger unmounted** ("Add to bag" became "In your bag"). Focus the replacement or the nearest heading, never `body`.
-- **Safari on macOS skips links and buttons on Tab by default.** Testers need the "Press Tab to highlight each item" setting or Option+Tab, or they log phantom bugs.
+- **The opening button is gone** ("Add to bag" became "In your bag"). Focus the new button or the nearest heading, never `body`.
+- **Safari on macOS skips links and buttons on Tab by default.** Testers need the "Press Tab to highlight each item" setting, or Option+Tab. Otherwise they report bugs that are not real.
 
 ### 5. Live regions: making changes audible
 
-**In plain English:** screen-reader users hear only what they're on, unless you mark an area "speak this when it changes".
+**In plain English:** screen reader users hear only what they are on. To have something else spoken, you must mark an area "read this when it changes".
 
-**The everyday analogy:** a station announcer calls platform changes, not every passing train; "stand clear" interrupts. Where the analogy breaks: each screen reader queues messages its own way.
+**The everyday analogy:** a station speaker announces a change of platform, not every train that passes. "Stand back" interrupts at once. Where the analogy is not true: each screen reader puts messages in order in its own way.
 
-A screen reader reads what has focus, plus changes inside a **live region**: an element it watches and announces when the content changes.
+A screen reader reads the focused item. It also reads changes inside a **live region**. This is an element that it watches and reads aloud when the content changes.
 
 | Markup | Behaviour | Use for |
 |---|---|---|
-| `aria-live="polite"` or `role="status"` | Waits until the user is idle | Price changes, "Added to cart", result counts |
-| `aria-live="assertive"` or `role="alert"` | Interrupts immediately | "Sold out", payment failed |
+| `aria-live="polite"` or `role="status"` | Waits until the user is not busy | Price changes, "Added to cart", number of results |
+| `aria-live="assertive"` or `role="alert"` | Interrupts at once | "Sold out", payment failed |
 
-Three rules make live regions work:
+Live regions need three rules:
 
-1. **The region must already be in the DOM, empty, before the message arrives.** A region mounted with its text is often not announced.
-2. **Announce meaning, not every tick.** A viewer count must never be live; announce thresholds ("Only 10 left") and settled values.
-3. **Debounce.** During a flash tier the price can change several times a second; announce where it settles.
+1. **The region must already be in the DOM, empty, before the message arrives.** A region that appears together with its text is often not read.
+2. **Announce what matters, not every change.** Never make a viewer count live. Announce limits ("Only 10 left") and values that have stopped changing.
+3. **Debounce (wait until changes stop).** During a flash tier, the price can change several times a second. Announce where it stops.
 
 ```mermaid
 sequenceDiagram
@@ -244,38 +322,38 @@ sequenceDiagram
   R->>R: waits for a pause, then speaks
 ```
 
-PulseStream keeps **one polite and one assertive region at the app root** and exposes an `announce()` function through context, so a page full of product cards doesn't create fifty competing regions. The code is in the production section.
+PulseStream keeps **one polite and one urgent region at the root of the app**. It offers an `announce()` function through context. So a page with many product cards does not create fifty regions that compete. The code is in the production section.
 
-**A real-life worked example: one flash tier, one sentence.** With `settleMs` at 1,500:
+**A real-life worked example: one flash tier, one sentence.** `settleMs` (the wait time) is 1,500:
 
 | Time | Price | `LivePrice` |
 |---|---|---|
 | 20:00:00.0 | ₹1,499 → ₹1,349 | Starts a 1.5 s timer |
-| 20:00:00.6 | ₹1,349 → ₹1,299 | Cancels it, starts another |
-| 20:00:02.1 | quiet | Announces "Price dropped to ₹1,299.00" once |
+| 20:00:00.6 | ₹1,349 → ₹1,299 | Cancels it and starts a new one |
+| 20:00:02.1 | no change | Says "Price dropped to ₹1,299.00" once |
 
-> **Boundary check:** a live region is a courtesy, not a guarantee; a busy screen reader may drop the message and nothing repeats it. "Sold out" must also be visible in the page, and regions never carry long text.
+> **Boundary check:** a live region does not promise anything. A busy screen reader may drop the message, and nothing repeats it. "Sold out" must also be visible on the page. Regions never hold long text.
 
 **Edge cases and exceptions:**
 
-- **The same message twice** changes nothing, so nothing is spoken; the announcer re-keys the `span` to force a new node.
-- **A region in a route that unmounts** loses its pending message; another reason they live at the root.
+- **The same message twice** changes nothing, so nothing is spoken. The announcer changes the `key` of the `span` to make a new element.
+- **A region inside a page that unmounts** loses its waiting message. This is another reason to put regions at the root.
 
-> **Mini-challenge:** The price goes ₹1,499 → ₹1,299, then 800 ms later back to ₹1,499. What is announced?
+> **Mini-challenge:** The price goes from ₹1,499 to ₹1,299. After 800 ms it goes back to ₹1,499. What is announced?
 
 <details><summary>Answer</summary>
 
-Nothing, correctly. The second change runs the cleanup, cancelling the timer, and the new effect sees the price equals `lastAnnounced` and returns early. The price never settled anywhere new.
+Nothing, and this is correct. The second change runs the cleanup, which cancels the timer. The new effect sees that the price equals `lastAnnounced` and stops. The price never stayed at a new value.
 
 </details>
 
 ### 6. `useId` and label associations
 
-**In plain English:** labels find inputs by id, and a server-rendered id must match the browser's. `useId` guarantees that.
+**In plain English:** a label finds its input by an id. The id made on the server must match the one in the browser. `useId` makes sure of this.
 
-**The everyday analogy:** cloakroom tickets numbered by your place in the queue: two cloakrooms counting the same queue print the same ticket. `Math.random()` is a raffle. Where the analogy breaks: the queue is the component tree, so a server-only branch renumbers everyone after it.
+**The everyday analogy:** coat tickets are numbered by your place in the line. Two counters that count the same line print the same number. `Math.random()` is like drawing a lottery number. Where the analogy is not true: the line is the component tree. So a part that renders only on the server changes the number of everyone after it.
 
-Every input needs a `label` linked with `htmlFor`, and errors linked with `aria-describedby`. Those ids must be **unique on the page and identical on server and client**, or hydration breaks. `Math.random()` differs between the two; `useId` derives the id from the component's position in the tree, so both agree.
+Every input needs a `label` linked with `htmlFor`. Errors are linked with `aria-describedby`. These ids must be **unique on the page and the same on server and client**, or hydration breaks. `Math.random()` gives a different value on each side. `useId` builds the id from the component's place in the tree, so both sides agree.
 
 ```tsx
 // Inside the design system's TextField
@@ -289,68 +367,78 @@ return (
 );
 ```
 
-Call `useId` once per component and add suffixes, treat the value as opaque, and **never use it for list keys**. Form errors and focus are covered in [Chapter 10](#react-forms).
+Call `useId` once in each component and add endings to it. Do not try to understand the value. **Never use it as a list key.** [Chapter 10](#react-forms) covers form errors and focus.
 
 **Edge cases and exceptions:**
 
-- **Two React roots on one page** can collide. Give each an `identifierPrefix` when creating or hydrating it.
-- **The id format has changed between React versions.** Never parse it or put it unescaped in a CSS selector.
+- **Two React roots on one page** can make the same id. Give each an `identifierPrefix` when you create or hydrate it.
+- **The id format has changed between React versions.** Never read parts of it, and never put it in a CSS selector without escaping it.
 
 ### 7. Motion, contrast, zoom and target size
 
-**In plain English:** usable for people who get dizzy, see faint text poorly, zoom to 200% or tap on a moving bus.
+**In plain English:** the app must work for people who get dizzy, see faint text badly, zoom to 200% or tap on a moving bus.
 
-**The everyday analogy:** road signs: high contrast, big enough at speed, never flashing for fun. Where the analogy breaks: a sign has one size; your page must hold up at every zoom, in both themes.
+**The everyday analogy:** road signs have strong colours, are big enough to read while driving and never flash for fun. Where the analogy is not true: a sign has one size. Your page must work at every zoom level, in light and dark themes.
 
-- **Reduced motion.** Respect `prefers-reduced-motion`; Tailwind's `motion-safe:` and `motion-reduce:` variants make it one word. That includes the page animations of the stable `<ViewTransition>` in React 19.3.
-- **Contrast.** WCAG AA needs **4.5:1** for normal text, **3:1** for large text and **3:1** for UI parts such as borders and focus rings. Check every token pair once, in the design system.
-- **Zoom and reflow.** Text must resize to 200% and reflow at 320 CSS pixels wide. Use `rem` and never disable pinch zoom.
-- **Target size.** At least 24 by 24 CSS pixels; PulseStream uses 44 for touch.
-- **Forced colours.** Windows high-contrast mode replaces your colours: focus rings drawn with `box-shadow` disappear, real `outline`s survive.
-- **Focus not obscured.** A sticky "Buy now" bar can hide the focused field; add `scroll-padding` equal to its height.
+- **Reduced motion.** Respect `prefers-reduced-motion`. Tailwind's `motion-safe:` and `motion-reduce:` make this one word. This includes page animations from the stable `<ViewTransition>` in React 19.3.
+- **Contrast** (difference between text and background). WCAG AA needs **4.5:1** for normal text, **3:1** for large text and **3:1** for UI parts such as borders and focus rings. Check every colour pair once, in the design system.
+- **Zoom and reflow** (content moving to fit). Text must grow to 200% and fit a width of 320 CSS pixels. Use `rem` and never turn off pinch zoom.
+- **Target size.** At least 24 by 24 CSS pixels. PulseStream uses 44 for touch.
+- **Forced colours.** Windows high-contrast mode replaces your colours. Focus rings drawn with `box-shadow` disappear. Real `outline`s stay.
+- **Focus not obscured.** A "Buy now" bar fixed to the screen can hide the focused field. Add `scroll-padding` equal to the height of the bar.
 
-**A real-life worked example: the 400% test.** WCAG's reflow width, 320 CSS pixels, is a 1,280-pixel window at 400% zoom. Avni tries it: the fixed 360-pixel price-and-Buy row scrolls sideways; with `rem` sizes and `flex-wrap`, it stacks.
+**A real-life worked example: the 400% test.** WCAG's reflow width of 320 CSS pixels is the same as a 1,280-pixel window at 400% zoom. Avni tries it. The price-and-Buy row has a fixed width of 360 pixels, so it scrolls sideways. With `rem` sizes and `flex-wrap`, it stacks in two lines.
 
-> **Boundary check:** reduced motion means less motion, not no feedback: keep short fades, drop parallax.
+> **Boundary check:** reduced motion means less movement, not no feedback. Keep short fades and remove parallax (layers moving at different speeds).
 
 **Edge cases and exceptions:**
 
-- **Hover states need contrast checks too:** `bg-accent/90` behind `text-accent-ink` can fail where the resting pair passed.
-- **Autoplaying video is motion.** Anything moving on its own for over five seconds needs a pause control (WCAG's "Pause, Stop, Hide"), so ClipKit previews get one.
+- **Hover states also need a contrast check.** `bg-accent/90` behind `text-accent-ink` can fail where the normal colours passed.
+- **Video that plays by itself is motion.** Anything that moves by itself for more than five seconds needs a pause button (WCAG's "Pause, Stop, Hide"). So ClipKit previews get one.
 
 ### 8. Headless component libraries vs building your own
 
-**In plain English:** someone else's tested keyboard, focus and screen-reader logic, with your styles on top.
+**In plain English:** you use someone else's tested keyboard, focus and screen reader code, and add your own styles.
 
-**The everyday analogy:** a **headless** library gives you behaviour and ARIA wiring with no styles: the engine and gearbox; you build the body. Where the analogy breaks: a body that blocks the mirrors (no focus ring, faint text) makes the car unsafe, however good the engine.
+**The everyday analogy:** a **headless** library gives you behaviour and ARIA with no styles. It is like getting the engine of a car, and you build the body. Where the analogy is not true: a body that blocks the mirrors (no focus ring, faint text) makes the car unsafe, however good the engine is.
 
 | Library | What it is | Notes |
 |---|---|---|
-| **React Aria** (Adobe) | Hooks (`useComboBox`) and React Aria Components | Deep behaviour: touch and pointer normalisation, RTL, locale-aware dates |
-| **Radix UI** primitives | Unstyled primitives: Dialog, Popover, DropdownMenu, Select, Tabs and more | `asChild` renders your own element |
-| **shadcn/ui** | Not a dependency: a CLI **copies component source** into your repo | Built on Radix primitives and Tailwind (check its docs for other bases); you own the code |
+| **React Aria** (Adobe) | Hooks (`useComboBox`) and React Aria Components | Very complete behaviour: the same for touch and mouse, right-to-left, dates for each locale |
+| **Radix UI** primitives | Basic parts with no styles: Dialog, Popover, DropdownMenu, Select, Tabs and more | `asChild` renders your own element |
+| **shadcn/ui** | Not a dependency: a command-line tool **copies component code** into your repo | Built on Radix primitives and Tailwind (check its docs for other bases); you own the code |
 | Others | Ariakit, Headless UI, Base UI | Check each project's component list |
 
-Why not build your own combobox? The APG behaviour list is long, and the hardest parts aren't even on it: **IME composition** (Japanese users press Enter to confirm a character conversion, which must not select an option), mobile screen readers that navigate by swipe, virtual keyboards, RTL arrow keys and async results.
+Why not build your own combobox? The APG (ARIA Authoring Practices Guide) list of behaviours is long. The hardest parts are not even on it:
 
-PulseStream's decision: the six-option **size picker** becomes **native radio inputs** styled as chips (zero ARIA), and PulseBoard's async **"Invite a co-host"** search uses **React Aria's ComboBox**. The design system wraps both, so product teams never touch ARIA.
+- **IME composition** (input tools for languages such as Japanese: the user presses Enter to confirm a character, and this must not select an option);
+- mobile screen readers that move by swiping;
+- on-screen keyboards;
+- right-to-left arrow keys;
+- results that arrive later.
 
-**A real-life worked example: one decision per widget.** The 4-option language switcher stays a native `select`; the checkout modal is a wrapped native `dialog`; only the async co-host search needed a library.
+PulseStream decided this:
 
-> **Boundary check:** headless covers behaviour, not appearance: contrast, focus rings, target size and labels are still yours. It's also a dependency with its own releases; keep its keyboard tests in your suite.
+- The six-option **size picker** becomes **built-in radio inputs** that look like chips (no ARIA at all).
+- PulseBoard's **"Invite a co-host"** search, with results from the server, uses **React Aria's ComboBox**.
+- The design system wraps both, so product teams never touch ARIA.
+
+**A real-life worked example: one decision for each control.** The 4-option language switcher stays a built-in `select`. The checkout modal is a wrapped built-in `dialog`. Only the co-host search needed a library.
+
+> **Boundary check:** headless covers behaviour, not looks. Contrast, focus rings, target size and labels are still your job. It is also a dependency with its own releases. Keep keyboard tests for it in your own tests.
 
 **Edge cases and exceptions:**
 
-- **Copied shadcn/ui code doesn't get upstream fixes.** Record the copied version and re-diff on a schedule.
-- **`asChild` needs a child that spreads props and `ref`**, or the trigger silently loses its ARIA wiring.
+- **Copied shadcn/ui code does not get fixes from the original.** Write down which version you copied and compare again on a schedule.
+- **`asChild` needs a child that passes on props and `ref`.** If it does not, the trigger silently loses its ARIA connections.
 
 ### 9. Anatomy of an accessible combobox
 
-**In plain English:** a search box with suggestions, where typing stays in the box while arrows move a highlight.
+**In plain English:** a search box with suggestions. You keep typing in the box while the arrow keys move a highlight.
 
-**The everyday analogy:** you keep talking to a hotel concierge (focus stays in the input) while they point at a name on the board (`aria-activedescendant`). Where the analogy breaks: on touch screens, screen-reader users swipe straight to the board, so options must work when touched directly.
+**The everyday analogy:** you keep talking to a hotel helper (focus stays in the input) while they point at a name on a board (`aria-activedescendant`). Where the analogy is not true: on touch screens, screen reader users swipe straight to the board. So options must also work when touched.
 
-A combobox is a text input plus a popup listbox. Real DOM focus never leaves the input:
+A combobox is a text input with a popup list. The real DOM focus never leaves the input:
 
 ```mermaid
 flowchart TB
@@ -365,13 +453,13 @@ flowchart TB
 
 | Key | Behaviour |
 |---|---|
-| ArrowDown / ArrowUp | Opens on the first / last option; when open, moves the highlight |
+| ArrowDown / ArrowUp | Opens on the first / last option. When open, moves the highlight. |
 | Alt + ArrowDown | Opens without moving the highlight |
-| Enter | Accepts the highlighted option and closes |
-| Escape | Closes the list; if already closed, clears the input |
-| Typing | Filters the options and announces the result count |
+| Enter | Selects the highlighted option and closes |
+| Escape | Closes the list. If it is already closed, clears the input. |
+| Typing | Filters the options and announces the number of results |
 
-The production section has a complete hand-built version, so you can see every wire, and then the React Aria version PulseBoard actually ships.
+The production section has a full version built by hand, so you can see every connection. Then it shows the React Aria version that PulseBoard really uses.
 
 **A real-life worked example: Anushka adds a co-host.**
 
@@ -382,20 +470,20 @@ The production section has a complete hand-built version, so you can see every w
 | ArrowDown | true | 0 | "tokyo.thrift, 1 of 1" |
 | Enter | false | -1 | "tokyo.thrift"; the value is set |
 
-> **Boundary check:** `aria-activedescendant` support is uneven outside current desktop screen readers, which is why PulseBoard ships React Aria.
+> **Boundary check:** support for `aria-activedescendant` is not equal outside current desktop screen readers. That is why PulseBoard uses React Aria.
 
 **Edge cases and exceptions:**
 
-- **Enter with nothing highlighted** isn't prevented, so inside a `form` it submits. Decide deliberately.
-- **Option ids follow the filtered index**, so typing renumbers them; that's why typing resets `activeIndex` to -1.
+- **Enter with nothing highlighted** is not blocked, so inside a `form` it submits. Decide what you want.
+- **Option ids follow the position in the filtered list.** So typing changes the numbers. That is why typing sets `activeIndex` back to -1.
 
 ### 10. Design systems: tokens, variants and one Button
 
-**In plain English:** the shared kit every team builds from (tokens, components, rules), so each decision is made once.
+**In plain English:** a design system is a shared kit that every team builds from (tokens, components, rules). Each decision is made only once.
 
-**The everyday analogy:** a restaurant chain's central kitchen: branches choose dishes, not how to make the sauce. Where the analogy breaks: a new sauce reaches every branch tomorrow; a renamed prop reaches a team only when it upgrades.
+**The everyday analogy:** a restaurant chain has one central kitchen. Each branch chooses its dishes, but not how to make the sauce. Where the analogy is not true: a new sauce reaches every branch tomorrow. A renamed prop reaches a team only when it upgrades.
 
-A design system is layered. Each layer may use only the layers below it:
+A design system has layers. Each layer may use only the layers below it:
 
 ```mermaid
 flowchart TB
@@ -414,70 +502,80 @@ flowchart TB
   C --> P --> PG
 ```
 
-- **Primitive tokens** are raw values (`--pulse-600`) that components never use. **Semantic tokens** give values a job (`--accent`, `--ink`, `--surface`); dark mode and future brands change only this layer.
-- **Tailwind v4's `@theme`** turns semantic tokens into utilities: `--color-accent` becomes `bg-accent` and `outline-accent`. They stay CSS variables at runtime, so themes switch without re-rendering React.
-- **Variants** (`primary`, `ghost`, `danger`) live in one typed map, hand-written or with a helper like `cva` (class-variance-authority). Product code picks a variant name, never a colour.
-- **Polymorphism.** One Button renders a `button` for actions and an `a` for navigation, via a discriminated union on `href`. [Chapter 2](#react-components) compares the generic `as` prop and Radix-style `asChild`.
-- **Documentation.** A catalogue such as Storybook (check its docs for the accessibility add-on) shows every variant and state; stories double as fixtures for interaction and **visual regression** tests ([Chapter 14](#react-testing)).
-- **Versioning.** In the monorepo ([Chapter 17](#react-architecture)), `@pulse/ui` is a semver'd workspace package. A renamed prop is a **major** release with a codemod, after one release of development-only deprecation warnings; a tool such as Changesets keeps the changelog.
+- **Primitive tokens** are raw values (`--pulse-600`) that components never use directly. **Semantic tokens** give a value a job (`--accent`, `--ink`, `--surface`). Dark mode and future brands change only this layer.
+- **Tailwind v4's `@theme`** turns semantic tokens into utility classes: `--color-accent` becomes `bg-accent` and `outline-accent`. They stay CSS variables while the app runs, so themes change without rendering React again.
+- **Variants** (`primary`, `ghost`, `danger`) are in one typed list. You can write it by hand or use a helper such as `cva` (class-variance-authority). Product code chooses a variant name, never a colour.
+- **Polymorphism** (one component, different elements). One Button renders a `button` for actions and an `a` for links. A discriminated union (a type that depends on `href`) controls this. [Chapter 2](#react-components) compares the generic `as` prop and the Radix-style `asChild`.
+- **Documentation.** A catalogue such as Storybook (check its docs for the accessibility add-on) shows every variant and state. The same stories are used as test data for interaction tests and **visual regression** tests (comparing screenshots) ([Chapter 14](#react-testing)).
+- **Versioning.** In the monorepo (one repository for many projects, [Chapter 17](#react-architecture)), `@pulse/ui` is a workspace package with semantic versions. A renamed prop is a **major** release with a codemod. Before that, one release shows deprecation warnings in development only. A tool such as Changesets keeps the change history.
 
-**A real-life worked example: three Buttons become one** (illustrative counts). A codemod moves 412 `PrimaryButton` and 186 `Btn` call sites to `Button`; the 57 `className="cta"` sites are done by hand, because 9 are `div`s. Release 1 warns in development; release 2, a major, deletes the old two.
+**A real-life worked example: three Buttons become one** (illustrative counts).
 
-> **Boundary check:** a design system is a product with owners, not a folder. Centralise too early and every screen waits on Avni's team.
+- A codemod moves 412 `PrimaryButton` and 186 `Btn` uses to `Button`.
+- The 57 `className="cta"` uses are changed by hand, because 9 of them are `div`s.
+- Release 1 shows warnings in development. Release 2, a major one, deletes the old two.
+
+> **Boundary check:** a design system is a product with owners, not a folder. If you centralise too early, every screen waits for Avni's team.
 
 **Edge cases and exceptions:**
 
-- **Two copies of `@pulse/ui` in one bundle** mean two contexts; the monorepo's single-version policy prevents it.
+- **Two copies of `@pulse/ui` in one bundle** mean two contexts. The monorepo rule of one version for each package stops this.
 
 > **Mini-challenge:** `<Button className="bg-danger">Cancel Drop</Button>` is red in development and purple in production. Why?
 
 <details><summary>Answer</summary>
 
-Both `bg-accent` (the primary variant) and `bg-danger` apply, and CSS picks the rule later in the **stylesheet**, not the `class` attribute; builds can order generated CSS differently. Use `variant="danger"`, or merge classes with `tailwind-merge`.
+Both `bg-accent` (the primary variant) and `bg-danger` apply. CSS uses the rule that comes later in the **stylesheet**, not in the `class` attribute. Different builds can put the CSS in a different order. Use `variant="danger"`, or join classes with `tailwind-merge`.
 
 </details>
 
 ### 11. Theming and dark mode with CSS variables
 
-**In plain English:** dark mode is new values for the same colour names, so switching is one attribute and no React work.
+**In plain English:** dark mode gives new values to the same colour names. So you switch with one attribute and React does nothing.
 
-**The everyday analogy:** stage lighting: the crew changes the gels, nobody repaints the set. Where the analogy breaks: if the server doesn't know the choice, the first paint is wrong.
+**The everyday analogy:** in a theatre, workers change the colour filters on the lights. Nobody paints the set again. Where the analogy is not true: if the server does not know the choice, the first screen is wrong.
 
-Don't re-render the tree through React context to switch colours. Put **semantic tokens in CSS variables**:
+Do not re-render the tree through React context to change colours. Put **semantic tokens in CSS variables**:
 
-- Each token is defined once with the CSS `light-dark()` function, which picks a value from the element's `color-scheme` (supported in current major browsers; check your support matrix). `[data-theme="dark"]` forces `color-scheme: dark`; no attribute follows the OS.
-- For an explicit choice, the server reads a cookie and renders `data-theme` on `html` so the first paint is right (this makes the layout dynamic), or a tiny blocking script in `head` sets it, with `suppressHydrationWarning` on `html`.
-- `color-scheme` also makes native scrollbars and form controls follow. Check contrast **in both themes**.
+- Each token is defined once with the CSS `light-dark()` function. It picks a value from the element's `color-scheme` (supported in current major browsers; check the browsers you support). `[data-theme="dark"]` forces `color-scheme: dark`. With no attribute, it follows the operating system.
+- If the user chose a theme, there are two options. The server reads a cookie and sets `data-theme` on `html`, so the first screen is right (this makes the layout dynamic). Or a tiny blocking script in `head` sets it, with `suppressHydrationWarning` on `html`.
+- `color-scheme` also changes the built-in scrollbars and form controls. Check contrast **in both themes**.
 
-**A real-life worked example: the white flash.** Anushka picked dark; her OS is light. With no `data-theme` from the server, the page painted light, then flipped. Now the server reads her cookie and renders `data-theme="dark"`.
+**A real-life worked example: the white flash.** Anushka chose dark, but her operating system is set to light. The server sent no `data-theme`. So the page appeared light and then changed. Now the server reads her cookie and sends `data-theme="dark"`.
 
-> **Boundary check:** `light-dark()` takes colours only; images and illustrations need their own switch. And reading the cookie makes the layout dynamic, losing static caching for that HTML.
+> **Boundary check:** `light-dark()` works only with colours. Images and drawings need their own switch. Also, reading the cookie makes the layout dynamic, so that HTML can no longer be cached as static.
 
 ### 12. Internationalisation: the moving parts
 
-**In plain English:** no sentence, number, date or price is baked into code, so a new language is a new file, not a rewrite.
+**In plain English:** no sentence, number, date or price is written into the code. So a new language is a new file, not a new program.
 
-**The everyday analogy:** adapting a recipe for another country: cups become grams, not just words translated. An ICU message is a recipe card with labelled blanks. Where the analogy breaks: your blanks are filled at runtime, with no cook to use judgement.
+**The everyday analogy:** you change a recipe for another country. You change cups to grams, not only the words. An ICU message is a recipe card with labelled empty spaces. Where the analogy is not true: your spaces are filled while the app runs, with no cook to think about it.
 
-**i18n** (internationalisation) makes the code *able* to speak many languages; **l10n** (localisation) is the translations and formats themselves. Locales are BCP 47 tags such as `es-MX`, `ja-JP` and `hi-IN`.
+- **i18n** (internationalisation) makes the code *able* to speak many languages.
+- **l10n** (localisation) is the actual translations and formats.
+- Locales are written as BCP 47 tags (a standard code), such as `es-MX`, `ja-JP` and `hi-IN`.
 
-**Never concatenate sentences.** Word order, plurals and grammatical gender differ by language. Use **ICU MessageFormat**, which FormatJS and (through a plugin) i18next both support:
+**Never join sentences from pieces.** Word order, plurals and grammatical gender differ between languages. Use **ICU MessageFormat**. FormatJS supports it, and i18next supports it through a plugin:
 
 ```
 {count, plural, =0 {Your cart is empty} one {# item in your cart} other {# items in your cart}}
 {direction, select, down {Price dropped to {price}} up {Price went up to {price}} other {Price is now {price}}}
 ```
 
-`plural` picks a branch by the language's **plural category** from Unicode CLDR data; `#` is the formatted number, and `=0` matches an exact value before categories are checked. `select` picks a branch by a string (direction, gender, status). `other` is always required and is the fallback. Languages don't share plural rules:
+- `plural` picks a part by the language's **plural category** (from Unicode CLDR data, a shared database of language rules). `#` is the formatted number. `=0` matches an exact value and is checked before categories.
+- `select` picks a part by a word (direction, gender, status).
+- `other` is always required and is the fallback.
+
+Languages do not share the same plural rules:
 
 | Language | Categories (CLDR) | Surprise |
 |---|---|---|
 | English | one, other | "0 items" uses `other` |
-| Spanish | one, other, and `many` for some very large round numbers in recent CLDR | A missing `many` branch falls back to `other` |
+| Spanish | one, other, and `many` for some very large round numbers in recent CLDR | If the `many` part is missing, `other` is used |
 | Japanese | other only | No grammatical plural at all |
 | Hindi | one, other | `one` covers **both 0 and 1** |
 
-So a plural message picks its branch in a fixed order:
+So a plural message chooses its part in a fixed order:
 
 ```mermaid
 flowchart TB
@@ -489,40 +587,40 @@ flowchart TB
   has -->|"no"| oth["Fall back to other"]
 ```
 
-> **Try this yourself:** In a browser console, run `new Intl.PluralRules("hi").select(0)`, then `new Intl.PluralRules("en").select(0)`. Then try `new Intl.NumberFormat("hi-IN", { style: "currency", currency: "INR" }).format(12345678)` and look at the digit grouping.
+> **Try this yourself:** In a browser console, run `new Intl.PluralRules("hi").select(0)`, then `new Intl.PluralRules("en").select(0)`. Then try `new Intl.NumberFormat("hi-IN", { style: "currency", currency: "INR" }).format(12345678)` and look at how the digits are grouped.
 
-**The `Intl` APIs** are built into every modern browser and Node.js:
+**The `Intl` APIs** are built into every modern browser and into Node.js:
 
 | API | Example | Watch for |
 |---|---|---|
-| `Intl.NumberFormat` | `₹1,23,45,678.00` in `hi-IN`, `￥1,299` in `ja-JP` | Lakh and crore grouping; the yen has no minor units |
+| `Intl.NumberFormat` | `₹1,23,45,678.00` in `hi-IN`, `￥1,299` in `ja-JP` | Lakh and crore grouping (Indian style); the yen has no minor units (no small coins like paise) |
 | `Intl.DateTimeFormat` | A Drop start time in the viewer's time zone | Always pass `timeZone` on the server |
 | `Intl.RelativeTimeFormat` | "in 3 hours", "明日" | In Hindi, "कल" means both "yesterday" and "tomorrow" |
-| `Intl.ListFormat` | "Anushka, Kunal and 3 others" | Conjunctions differ by language |
-| `Intl.Segmenter` | Truncating Japanese text at word boundaries | Japanese has no spaces between words |
+| `Intl.ListFormat` | "Anushka, Kunal and 3 others" | Words like "and" differ by language |
+| `Intl.Segmenter` | Cutting Japanese text short between words | Japanese has no spaces between words |
 
-> **Aha!** **The currency comes from the data; the format comes from the viewer.** A creator in Madrid prices a Drop in euros; Kunal in Pune sees euros, formatted the `en-IN` way.
+> **Aha!** **The currency comes from the data. The format comes from the viewer.** A creator in Madrid sets a Drop price in euros. Kunal in Pune sees euros, written the `en-IN` way.
 
-**Hydration.** A date formatted with the server's default locale and time zone, then again in the browser, gives different text and a hydration error. Pass `locale` and `timeZone` explicitly.
+**Hydration.** The server formats a date with its own default locale and time zone. The browser then formats it again. The text differs, and you get a hydration error. Always pass `locale` and `timeZone`.
 
-**A real-life worked example: one price, three viewers.** A hoodie stored as `{ amountMinor: 129900, currency: "INR" }`:
+**A real-life worked example: one price, three viewers.** A hoodie is stored as `{ amountMinor: 129900, currency: "INR" }`:
 
 | Locale | Shown |
 |---|---|
 | `en-IN` (Kunal) | ₹1,299.00 |
-| `es-ES` (Madrid) | 1299,00 INR (comma decimal, ISO code, no grouping for four digits) |
+| `es-ES` (Madrid) | 1299,00 INR (comma for decimals, currency code, no grouping for four digits) |
 | `ja-JP` | ₹1,299.00 |
 
-A yen price `{ amountMinor: 1299, currency: "JPY" }` shows ￥1,299, not ￥12.99, because JPY has no minor digits. Check these in your own console.
+A yen price `{ amountMinor: 1299, currency: "JPY" }` shows ￥1,299, not ￥12.99. This is because JPY has no minor digits. Check these in your own console.
 
-> **Boundary check:** `Intl` output isn't frozen. A 2023 CLDR update put a narrow no-break space before "AM" in English times and broke exact-string tests. Never snapshot formatted strings across environments; a server and browser on different ICU data can disagree even with `locale` and `timeZone` set.
+> **Boundary check:** `Intl` output can change over time. A 2023 CLDR update put a narrow no-break space before "AM" in English times. It broke tests that compared exact text. Never compare formatted text across different environments. A server and browser with different ICU data can give different results even with `locale` and `timeZone` set.
 
 **Edge cases and exceptions:**
 
-- **Unshipped locale:** `es-MX` falls back to `es` messages but keeps the region for formatting.
-- **A key missing in one language** only warns at runtime; fail CI on it.
+- **A locale you do not ship:** `es-MX` uses the `es` messages but keeps the region for formatting.
+- **A key missing in one language** only gives a warning while the app runs. Make CI fail on it.
 
-**Locale routing in Next.js.** The App Router has no built-in i18n routing, so the usual shape is:
+**Language in the URL in Next.js.** The App Router has no built-in i18n routing. So the usual design is:
 
 ```mermaid
 flowchart LR
@@ -534,57 +632,62 @@ flowchart LR
   MS --> CC["Client Components get<br/>only the keys they need"]
 ```
 
-- `app/[locale]/` is a dynamic segment, and `generateStaticParams` prerenders each locale.
-- `proxy.ts` (it replaced `middleware.ts` in Next.js 16) redirects un-prefixed URLs using a `NEXT_LOCALE` cookie, then `Accept-Language`.
-- The layout sets `lang` and `dir`, and the metadata API's `alternates.languages` publishes `hreflang` links. Libraries such as next-intl package this pattern.
+- `app/[locale]/` is a dynamic segment (a changing part of the URL). `generateStaticParams` prerenders each locale.
+- `proxy.ts` (it replaced `middleware.ts` in Next.js 16) redirects URLs with no language. It uses a `NEXT_LOCALE` cookie, then the `Accept-Language` header.
+- The layout sets `lang` and `dir` (writing direction). The metadata API's `alternates.languages` publishes `hreflang` links (they tell search engines about other language versions). Libraries such as next-intl package this pattern.
 
-**Loading messages per locale.** Each locale is a JSON file loaded with a dynamic `import()`, so the bundler splits them and Kunal never downloads Japanese. Server Components render most strings on the server; Client Components receive only the namespaces they use.
+**Loading messages for each locale.** Each locale is a JSON file loaded with a dynamic `import()`. So the bundler splits them, and Kunal never downloads Japanese. Server Components render most texts on the server. Client Components get only the groups of texts they use.
 
-**Text expansion.** Spanish UI text often runs 20–30% longer than English. Never give text a fixed width; let buttons wrap.
+**Longer text.** Spanish screen text is often 20–30% longer than English. Never give text a fixed width. Let buttons break onto two lines.
 
-**Typography.**
+**Fonts and letters.**
 
-- **Hindi (Devanagari)** has vowel signs above and below the letters and a joining headline: it needs a taller line height, and letter-spacing breaks it.
-- **Japanese** fonts hold thousands of glyphs: load them subset by `unicode-range` (CJK fonts in `next/font` usually need `preload: false`; check its docs). Set `lang="ja"` so the browser picks Japanese glyph shapes for characters shared with Chinese.
+- **Hindi (Devanagari)** has vowel marks above and below letters, and a line joining letters at the top. It needs taller lines. Extra space between letters breaks it.
+- **Japanese** fonts have thousands of characters. Load only parts of them with `unicode-range` (CJK fonts, for Chinese, Japanese and Korean, in `next/font` usually need `preload: false`; check its docs). Set `lang="ja"`, so the browser shows Japanese shapes for characters shared with Chinese.
 
-**RTL readiness.** No launch language is right-to-left, but Urdu and Arabic are on the roadmap:
+**Getting ready for right-to-left (RTL).** No launch language is right-to-left, but Urdu and Arabic are planned:
 
-- Set `dir` on `html` from the locale and use **CSS logical properties** (`margin-inline-start`). Tailwind's `ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*` and `end-*` map to them; `rtl:` variants handle exceptions.
-- Mirror directional icons, but not logos or media controls.
-- Mark user-generated text, like chat messages and bios, with `dir="auto"`, and wrap usernames in `bdi`.
+- Set `dir` on `html` from the locale and use **CSS logical properties** (`margin-inline-start`, which follows the writing direction). Tailwind's `ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*` and `end-*` use them. Use `rtl:` variants for special cases.
+- Mirror icons that show direction, but not logos or media buttons.
+- Mark text written by users, such as chat messages and bios, with `dir="auto"`. Wrap usernames in `bdi`.
 
 ### 13. Testing accessibility
 
-**In plain English:** tools find mechanical faults (a missing label); only people find judgement faults (is this announcement useful?).
+**In plain English:** tools find mechanical faults (a missing label). Only people find faults that need judgement (is this message useful?).
 
-**The everyday analogy:** a roadworthiness test: a machine checks the brakes, a person drives round the block. Where the analogy breaks: your page changes daily, so the machine runs on every pull request.
+**The everyday analogy:** a car safety check: a machine checks the brakes, and a person drives around the street. Where the analogy is not true: your page changes every day, so the machine runs on every pull request.
 
-Automated tools find only part of real problems, so PulseStream tests in layers:
+Automatic tools find only some of the real problems. So PulseStream tests in layers:
 
 | Layer | Tool | Catches |
 |---|---|---|
-| Lint | `eslint-plugin-jsx-a11y` | Missing `alt`, click handlers on non-interactive elements |
-| Component tests | Testing Library **role queries** | If a test can't find it by role and name, neither can a screen reader |
-| Component tests | axe-core in Vitest | Missing names, broken ARIA references (no contrast: jsdom has no layout) |
+| Lint | `eslint-plugin-jsx-a11y` | Missing `alt`, click handlers on elements that are not interactive |
+| Component tests | Testing Library **role queries** | If a test cannot find it by role and name, a screen reader cannot either |
+| Component tests | axe-core in Vitest | Missing names, broken ARIA links (no contrast check: jsdom, a fake browser, has no layout) |
 | Page tests | Playwright with `@axe-core/playwright` | Real rendering, contrast and focus |
-| Manual | Keyboard only; NVDA, VoiceOver and TalkBack; 200% zoom | Judgement: "is this announcement useful?" |
+| By hand | Keyboard only; NVDA, VoiceOver and TalkBack; 200% zoom | Judgement: "is this message useful?" |
 
-Avni's rule: **every new component ships with a keyboard test, and every release gets a screen-reader pass on the top five journeys.** [Chapter 14](#react-testing) wires this into CI.
+Avni's rule: **every new component comes with a keyboard test, and every release gets a screen reader check on the top five user paths.** [Chapter 14](#react-testing) adds this to CI.
 
-**A real-life worked example: the audit's top four, by layer.** The `div` dropdown: lint and role queries. Focus sent to `body`: a Playwright keyboard test. `outline: none`: visual regression on a focused state or a manual pass, since axe doesn't judge focus visibility. The silent price: only the manual screen-reader pass.
+**A real-life worked example: the audit's top four, by layer.**
 
-> **Boundary check:** zero axe violations means "no detectable rule broken", not "accessible": two of the four worst findings were invisible to every tool.
+- The `div` dropdown: lint and role queries catch it.
+- Focus sent to `body`: a Playwright keyboard test.
+- `outline: none`: a screenshot test of a focused element, or a check by hand. axe does not judge if focus is visible.
+- The silent price change: only the check by hand with a screen reader.
+
+> **Boundary check:** zero axe errors means "no rule that a tool can detect is broken". It does not mean "accessible". Two of the four worst problems were invisible to every tool.
 
 **Edge cases and exceptions:**
 
-- **`data-testid` queries pass for unnamed elements.** Prefer role queries.
-- **PayFlex's payment iframe** may be skipped by tools; cover it in Playwright.
+- **`data-testid` queries pass even for elements with no name.** Use role queries.
+- **Tools may skip PayFlex's payment iframe** (a page inside a page). Cover it in Playwright.
 
-> **Mini-challenge:** Kunal's cart is empty. The Hindi message is `{count, plural, one {आपके कार्ट में # आइटम है} other {आपके कार्ट में # आइटम हैं}}`, with no `=0` branch. Which branch is used, and what does Kunal see?
+> **Mini-challenge:** Kunal's cart is empty. The Hindi message is `{count, plural, one {आपके कार्ट में # आइटम है} other {आपके कार्ट में # आइटम हैं}}`, with no `=0` part. Which part is used, and what does Kunal see?
 
 <details><summary>Answer</summary>
 
-The `one` branch, because Hindi's CLDR `one` category covers both 0 and 1. Kunal sees the singular sentence with "0" in it, which reads oddly. Add an explicit `=0` branch ("आपका कार्ट खाली है"); exact matches are checked before categories.
+The `one` part, because Hindi's CLDR `one` category covers both 0 and 1. Kunal sees the sentence for one item with "0" in it, which reads strangely. Add an `=0` part ("आपका कार्ट खाली है"). Exact matches are checked before categories.
 
 </details>
 
@@ -594,62 +697,62 @@ The `one` branch, because Hindi's CLDR `one` category covers both 0 and 1. Kunal
 
 | Option | Why | When to use | When NOT to use | Pros | Cons |
 |---|---|---|---|---|---|
-| Native HTML | The browser implements behaviour | Almost always first | Rich options (avatars, async search) | Free, robust, fast | Limited `select` styling |
-| React Aria | Deep, tested behaviour | Complex widgets, many locales | Two simple widgets | Best i18n and input handling | Bigger API; you write all styles |
-| Radix primitives | Unstyled building blocks | Dialogs, menus, popovers, tabs | Widgets it lacks | Simple API, `asChild` | Fewer locale-aware widgets |
-| shadcn/ui | Copy-in source | Bootstrapping fast | Can't maintain copied code | You own everything | Manual upgrades, drift |
-| Build your own | Full control | Truly novel widgets | Comboboxes, date pickers, menus | No dependency | Months of edge cases |
+| Native HTML | The browser does the behaviour | Almost always first | Rich options (pictures, server search) | Free, reliable, fast | Little `select` styling |
+| React Aria | Deep, tested behaviour | Complex controls, many locales | Two simple controls | Best i18n and input handling | Bigger API; you write all styles |
+| Radix primitives | Building parts with no styles | Dialogs, menus, popovers, tabs | Controls it does not have | Simple API, `asChild` | Fewer controls that know the locale |
+| shadcn/ui | Code you copy in | Starting fast | You cannot look after copied code | You own everything | Upgrades by hand; copies move apart from the original |
+| Build your own | Full control | Truly new controls | Comboboxes, date pickers, menus | No dependency | Months of special cases |
 
 ### Design-system choices
 
 | Choice | Options | Pick when |
 |---|---|---|
-| Token source | Tailwind `@theme` + CSS variables; CSS-in-JS theme objects | CSS variables always; runtime CSS-in-JS has costs with Server Components ([Chapter 2](#react-components)) |
-| Variants | Typed maps; `cva` | Maps for a few components; a helper when compound variants multiply |
-| Conflicting classes | `tailwind-merge`, or `className` for layout only | Merge if consumers override styles often |
-| Polymorphism | Discriminated union on `href`; generic `as`; `asChild` slot | Union for button-or-link; `asChild` when wrapping router `Link` components |
+| Where tokens live | Tailwind `@theme` + CSS variables; CSS-in-JS theme objects | Always CSS variables. CSS-in-JS that runs in the browser has costs with Server Components ([Chapter 2](#react-components)). |
+| Variants | Typed maps; `cva` | Maps for a few components. A helper when many variants combine. |
+| Classes that conflict | `tailwind-merge`, or `className` for layout only | Merge if users of the component often change styles |
+| Polymorphism | Discriminated union on `href`; generic `as`; `asChild` slot | A union for button-or-link. `asChild` when wrapping router `Link` components. |
 
-With `cva`, the same map becomes `cva(base, { variants, defaultVariants })`, and `VariantProps<typeof buttonVariants>` derives the prop types (check its docs).
+With `cva`, the same list becomes `cva(base, { variants, defaultVariants })`. `VariantProps<typeof buttonVariants>` creates the prop types (check its docs).
 
 ### i18n libraries
 
 | | FormatJS / react-intl | i18next / react-i18next |
 |---|---|---|
-| Message syntax | ICU MessageFormat natively | Own JSON format with `_one` / `_other` plural keys; ICU via a plugin |
-| Loading | You load messages; a CLI extracts and precompiles them | Plugins: HTTP backends, language detection, namespaces, lazy loading |
-| Server Components | `createIntl` from `@formatjs/intl` needs no React context | An instance per request; check the docs for App Router patterns |
-| Pick when | Translators work in ICU; strict `Intl` formatting | Namespaces and lazy loading at scale, or i18next already in use |
+| Message format | ICU MessageFormat built in | Its own JSON format with `_one` / `_other` plural keys; ICU through a plugin |
+| Loading | You load messages. A command-line tool collects and compiles them. | Plugins: loading from a server, finding the language, namespaces (groups), lazy loading |
+| Server Components | `createIntl` from `@formatjs/intl` needs no React context | One instance per request. Check the docs for App Router patterns. |
+| Choose when | Translators work in ICU; you want strict `Intl` formatting | You need namespaces and lazy loading in a large app, or already use i18next |
 
-PulseStream Web chose **FormatJS**: the translation vendor works in ICU, and `createIntl` fits Server Components. PulseBoard kept its existing i18next setup, with ICU strings through the plugin.
+PulseStream Web chose **FormatJS**. The translation company works in ICU, and `createIntl` fits Server Components. PulseBoard kept its i18next setup, with ICU texts through the plugin.
 
-> **Legacy vs modern:** Old design systems wrapped every component in `forwardRef`; in React 19 `ref` is a normal prop, so the Button below just spreads it. `defaultProps` no longer works on function components; use parameter defaults. HOCs like `injectIntl` and `withTranslation()` became hooks (`useIntl`, `useTranslation`), and class components' `componentDidUpdate` focus logic became a ref and an effect.
+> **Legacy vs modern:** Old design systems wrapped every component in `forwardRef`. In React 19, `ref` is a normal prop, so the Button below just passes it on. `defaultProps` no longer works on function components; use default values in the parameters. Wrapper functions like `injectIntl` and `withTranslation()` became hooks (`useIntl`, `useTranslation`). Focus logic in a class component's `componentDidUpdate` became a ref and an effect.
 
-**Other frameworks.** The Angular track's CDK ships `FocusTrap`, `LiveAnnouncer` and roving-focus key managers, and Angular's built-in i18n builds one bundle per locale. Vue apps usually use vue-i18n.
+**Other frameworks.** The Angular track's CDK (component kit) has `FocusTrap`, `LiveAnnouncer` and classes for keyboard focus movement. Angular's built-in i18n builds one bundle for each locale. Vue apps usually use vue-i18n.
 
 ### Common mistakes
 
-- `role="button"` on a `div` without key handling; a positive `tabIndex`; `outline: none`.
-- Placeholder text as the only label; `aria-hidden="true"` on something focusable.
-- A live region mounted together with its first message, or a viewer counter made `assertive`.
-- Concatenated strings, `toFixed(2)` prices, or the currency guessed from the locale.
-- `toLocaleString()` without a locale and time zone in code that runs on server and client.
-- Fixed-width buttons that cut off "Comprar ahora", and `margin-left` everywhere, so RTL becomes a rewrite.
+- `role="button"` on a `div` with no key handling; a positive `tabIndex`; `outline: none`.
+- Placeholder text as the only label; `aria-hidden="true"` on something that can take focus.
+- A live region that appears together with its first message, or a viewer count made `assertive`.
+- Texts joined from pieces, prices made with `toFixed(2)`, or the currency guessed from the locale.
+- `toLocaleString()` with no locale and time zone in code that runs on server and client.
+- Fixed-width buttons that cut off "Comprar ahora", and `margin-left` everywhere, so RTL needs a full rewrite.
 
-> **How to choose:** Native element if it exists; otherwise a headless library's widget styled with your tokens; build your own only after reading the APG pattern, with keyboard, screen-reader and IME tests. Every colour in tokens, every string in ICU, every number, date and price through `Intl`.
+> **How to choose:** Use a built-in element if one exists. If not, use a headless library's control with your tokens. Build your own only after reading the APG pattern, with keyboard, screen reader and IME tests. Put every colour in tokens and every text in ICU. Format every number, date and price with `Intl`.
 
-> **Mini-challenge:** Aarav wants creators to schedule a Drop for "Friday 20:00". Native `datetime-local`, React Aria's date picker, or hand-built? And what's hard either way?
+> **Mini-challenge:** Aarav wants creators to schedule a Drop for "Friday 20:00". Should you use the built-in `datetime-local`, React Aria's date picker, or build your own? And what is hard in every case?
 
 <details><summary>Answer</summary>
 
-React Aria: locale-aware, keyboard-operable and time-zone-capable; hand-built is months of edge cases. The hard part is the zone: store an instant plus the creator's zone, and format it per viewer with `Intl.DateTimeFormat`.
+Choose React Aria. It knows the locale, works with the keyboard and handles time zones. Building it yourself means months of special cases. The hard part is the time zone. Store the exact moment plus the creator's time zone. Format it for each viewer with `Intl.DateTimeFormat`.
 
 </details>
 
 ## The production code
 
-The slice of the monorepo that came out of the seven weeks: React 19.3, Next.js 16.4.x (latest patch), Tailwind CSS v4, strict TypeScript. Plain functions with typed props; no `React.FC`, which adds nothing typed props don't already give.
+This is the part of the monorepo that came out of the seven weeks: React 19.3, Next.js 16.4.x (latest patch), Tailwind CSS v4 and strict TypeScript. We use simple functions with typed props. No `React.FC`, which adds nothing that typed props do not already give.
 
-Here's how one colour travels through `tokens.css` to the Button, and why switching themes needs no React re-render:
+This shows how one colour moves from `tokens.css` to the Button, and why changing themes needs no React re-render:
 
 ```mermaid
 flowchart LR
@@ -1026,7 +1129,7 @@ export function SizePicker({ legend, soldOutLabel, sizes, value, onChange }: Siz
 }
 ```
 
-The hand-built combobox keeps two pieces of state, `isOpen` and `activeIndex`. Together they form this small machine, which the keyboard test further down walks through:
+The hand-built combobox keeps two pieces of state, `isOpen` and `activeIndex`. Together they make this small state machine (a set of states and moves between them). The keyboard test further down walks through it:
 
 ```mermaid
 stateDiagram-v2
@@ -1296,7 +1399,7 @@ export function pickMessages(messages: Messages, prefixes: readonly string[]): M
 }
 ```
 
-Server Components skip React context: `apps/web/src/i18n/server.ts` wraps `createIntl` (from `@formatjs/intl`) in React's `cache()`, giving each request one formatter per locale.
+Server Components do not use React context. `apps/web/src/i18n/server.ts` wraps `createIntl` (from `@formatjs/intl`) in React's `cache()`. So each request gets one formatter for each locale.
 
 **apps/web/src/i18n/intl-client-provider.tsx**
 
@@ -1356,7 +1459,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
 }
 ```
 
-The `proxy.ts` redirect is about twenty lines: if the first path segment passes `isLocale`, continue; otherwise redirect to the cookie's or `Accept-Language`'s locale. Copy the shape from the Next.js internationalization guide.
+The `proxy.ts` redirect is about twenty lines. If the first part of the path passes `isLocale`, continue. If not, redirect to the locale from the cookie or from `Accept-Language`. Copy the shape from the Next.js internationalization guide.
 
 **packages/ui/src/combobox.test.tsx** (the keyboard test and the axe test; [Chapter 14](#react-testing) covers the setup)
 
@@ -1442,41 +1545,48 @@ describe("Combobox", () => {
 });
 ```
 
-> **Watch out!** The harness says "1 results" on purpose: the component doesn't own grammar. In the app, `resultsText` is an ICU plural message.
+> **Watch out!** The test setup says "1 results" on purpose: the component does not handle grammar. In the app, `resultsText` is an ICU plural message.
 
 ### Production guardrails
 
-- [ ] No `onClick` on a `div` (lint rule); every interactive element has a `:focus-visible` style.
-- [ ] Modals return focus to their trigger; route changes focus the `h1` and update the title.
-- [ ] One polite and one assertive region at the root; counters never live; announcements debounced.
-- [ ] Every input has a `label`; errors linked with `useId` and `aria-describedby`.
-- [ ] Colours only from semantic tokens, contrast-checked in both themes; 44 px touch targets.
-- [ ] One Button, TextField and Combobox in `@pulse/ui`, each with stories, keyboard, axe and visual tests.
-- [ ] No hard-coded strings (lint rule); ICU plurals; money as `{ amountMinor, currency }` through `Intl`; dates pass `timeZone`.
-- [ ] Correct `lang` and `dir`; `dir="auto"` on user text; logical CSS properties.
-- [ ] Pseudo-localisation in CI and a screen-reader pass on the top five journeys before each release.
+- [ ] No `onClick` on a `div` (lint rule). Every interactive element has a `:focus-visible` style.
+- [ ] Modals give focus back to the button that opened them. Page changes move focus to the `h1` and update the title.
+- [ ] One polite and one urgent live region at the root. Counters are never live. Messages are debounced.
+- [ ] Every input has a `label`. Errors are linked with `useId` and `aria-describedby`.
+- [ ] Colours come only from semantic tokens, with contrast checked in both themes. Touch targets are 44 px.
+- [ ] One Button, TextField and Combobox in `@pulse/ui`, each with stories and keyboard, axe and screenshot tests.
+- [ ] No texts written into the code (lint rule). ICU plurals. Money as `{ amountMinor, currency }` formatted with `Intl`. Dates pass `timeZone`.
+- [ ] Correct `lang` and `dir`; `dir="auto"` on text from users; logical CSS properties.
+- [ ] Pseudo-localisation in CI, and a screen reader check on the top five user paths before each release.
 
 ## War stories
 
-> **Production war story: the overlay that fixed nothing.** A pattern seen across the industry: a company installs a one-line accessibility overlay, announces compliance and keeps getting complaints, because an overlay can't add keyboard support to a `div` dropdown. The fix is always the same boring work: semantic HTML, labels and focus, tested with real assistive technology.
+> **Production war story: the overlay that fixed nothing.** This happens in many companies. A company adds a one-line accessibility overlay and announces that it now follows the rules. Complaints keep coming, because an overlay cannot add keyboard support to a `div` dropdown. The fix is always the same plain work: semantic HTML, labels and focus, tested with real screen readers and similar tools.
 
-> **Production war story: the viewer count that wouldn't shut up.** During a Drop rehearsal, a well-meaning engineer put the live viewer count inside `aria-live="assertive"` "so blind viewers know it's popular". A screen-reader tester heard "twelve thousand four hundred and one … four hundred and nine …" every second and never reached the Buy button. The fix: counters are never live; thresholds ("Only 10 left") are polite, and "Sold out" is assertive, once.
+> **Production war story: the viewer count that would not stop talking.** During a Drop practice run, an engineer meant well. They put the live viewer count inside `aria-live="assertive"` "so blind viewers know it is popular". A screen reader tester heard "twelve thousand four hundred and one … four hundred and nine …" every second. The tester never reached the Buy button. The fix: counters are never live. Limits ("Only 10 left") are polite. "Sold out" is urgent, and said once.
 
-> **Production war story: Enter means "convert", not "choose".** PulseBoard's first hand-built co-host search selected the highlighted option on Enter. Japanese creators press Enter to confirm a kana-to-kanji conversion, so every search instantly picked a random suggestion. Spanish and Hindi testers never saw it. The fix was one line (`if (event.nativeEvent.isComposing) return;`), then a switch to React Aria, which had handled composition all along.
+> **Production war story: Enter means "convert", not "choose".** PulseBoard's first hand-built co-host search selected the highlighted option on Enter. Japanese creators press Enter to confirm a change from kana to kanji (two Japanese writing systems). So every search picked a random suggestion at once. Spanish and Hindi testers never saw this. The fix was one line (`if (event.nativeEvent.isComposing) return;`). Then the team moved to React Aria, which had handled this all along.
 
 ## Interview corner
 
 **Q: What is the first rule of ARIA, and what does it mean in a React codebase?**
-Use a native element if it has the semantics and behaviour you need. ARIA changes what assistive technology hears, never how the element behaves, so `role="button"` still needs focus and key handling. In React: `button` for actions, `a` for navigation, headless libraries for complex widgets. More in [Tier 1](#react-interview-tier1).
+If a built-in element has the meaning and behaviour you need, use it. ARIA changes what screen readers say. It never changes how the element behaves. So `role="button"` still needs focus and key handling. In React, use `button` for actions, `a` for links, and headless libraries for complex controls. More in [Tier 1](#react-interview-tier1).
 
 **Q: How do you make a live-updating price accessible without spamming screen readers?**
-Mount one polite region, empty, at the app root behind an `announce()` function. Debounce until the price settles, announce meaningful changes, never stream counters, and keep the assertive region for urgent events like "Sold out". More in [Tier 2](#react-interview-tier2).
+Put one polite region, empty, at the root of the app, behind an `announce()` function. Wait until the price stops changing. Announce only changes that matter and never read counters. Keep the urgent region for events like "Sold out". More in [Tier 2](#react-interview-tier2).
 
-**Q: Seven teams, three Button styles. How do you build the design system?**
-Semantic tokens as CSS variables, headless behaviour underneath, one typed component per concept with variants instead of booleans, stories as tests, semver with codemods, and lint rules that block raw colours. More in [Tier 3](#react-interview-tier3).
+**Q: Seven teams have three Button styles. How do you build the design system?**
+- Semantic tokens as CSS variables.
+- Headless behaviour below.
+- One typed component for each idea, with variants and not many true/false props.
+- Stories used as tests.
+- Semantic versions with codemods.
+- Lint rules that block raw colours.
 
-**Q: Why can't you just concatenate translated strings?**
-Word order, plural categories and gender agreement differ by language: Japanese has no grammatical plural, and Hindi's `one` includes zero. Use ICU messages with `plural` and `select`, and format numbers, currency and dates with `Intl`. Try the live exercise in [Live coding](#react-interview-practical).
+More in [Tier 3](#react-interview-tier3).
+
+**Q: Why can you not just join translated pieces of text?**
+Word order, plural categories and gender rules differ between languages. Japanese has no grammatical plural, and Hindi's `one` includes zero. Use ICU messages with `plural` and `select`. Format numbers, money and dates with `Intl`. Try the live exercise in [Live coding](#react-interview-practical).
 
 ## Check your understanding
 
@@ -1484,59 +1594,59 @@ Word order, plural categories and gender agreement differ by language: Japanese 
 
 <details><summary>Answer</summary>
 
-Semantics (role, name, state). Never behaviour: focus, key handling and form participation come from a native element or your code.
+ARIA changes the meaning (role, name, state). It never changes behaviour. Focus, key handling and working in forms come from a built-in element or from your code.
 
 </details>
 
-2. A live region is mounted together with its first message. What's likely?
+2. A live region appears together with its first message. What will probably happen?
 
 <details><summary>Answer</summary>
 
-Silence: screen readers announce changes to regions they were already watching. Mount it empty first.
+Nothing is said. Screen readers announce changes only in regions they were already watching. Put the empty region on the page first.
 
 </details>
 
-3. Kunal's Hindi cart count is 0; the message has only `one` and `other`. Which runs?
+3. Kunal's Hindi cart count is 0. The message has only `one` and `other`. Which part is used?
 
 <details><summary>Answer</summary>
 
-`one`, which in Hindi covers 0 and 1. Add `=0`, checked before categories.
+`one`, which in Hindi covers 0 and 1. Add `=0`, which is checked before the categories.
 
 </details>
 
-4. Why `useId` rather than `Math.random()`?
+4. Why use `useId` and not `Math.random()`?
 
 <details><summary>Answer</summary>
 
-Ids must match on server and client; `useId` derives them from tree position, random values don't match.
+Ids must be the same on server and client. `useId` builds them from the position in the tree. Random values do not match.
 
 </details>
 
-5. A `ThemeContext` passing colours, or CSS-variable tokens with `data-theme` on `html`?
+5. Which is better: a `ThemeContext` that passes colours, or CSS variable tokens with `data-theme` on `html`?
 
 <details><summary>Answer</summary>
 
-Tokens: no React re-render, and native controls follow `color-scheme`.
+The tokens: React does not re-render, and built-in controls follow `color-scheme`.
 
 </details>
 
-6. axe reports zero violations. Name two audit findings it could not have caught.
+6. axe reports zero errors. Name two audit problems it could not have found.
 
 <details><summary>Answer</summary>
 
-The silent price change and the invisible focus ring; both need a person, or a visual test of the focused state.
+The silent price change and the invisible focus ring. Both need a person, or a screenshot test of the focused element.
 
 </details>
 
 ## Key takeaways
 
-1. **Native HTML first**; ARIA changes semantics, never behaviour.
-2. **Focus is state you manage**: visible rings, modals that return focus, focus moved on route changes.
-3. **Live regions must exist before they speak.** Announce meaning, debounce, never counters.
-4. **Headless libraries for complex widgets**: IME, mobile screen readers and RTL are where hand-built ones fail.
-5. **Tokens drive everything**: semantic CSS variables through Tailwind v4 `@theme`, one Button, variants not booleans.
-6. **ICU messages and `Intl`**, never concatenation. Currency from the data, format from the viewer.
-7. **Test in layers**: role queries, axe, and real screen readers used by humans.
+1. **Built-in HTML first.** ARIA changes meaning, never behaviour.
+2. **You must manage focus:** visible rings, modals that give focus back, and focus moved on page changes.
+3. **Live regions must exist before they speak.** Announce what matters, wait for values to settle, never counters.
+4. **Headless libraries for complex controls.** Hand-built ones fail on IME, mobile screen readers and right-to-left.
+5. **Tokens control everything:** semantic CSS variables through Tailwind v4 `@theme`, one Button, variants not true/false props.
+6. **ICU messages and `Intl`**, never joined pieces. The currency comes from the data and the format from the viewer.
+7. **Test in layers:** role queries, axe, and real screen readers used by people.
 
 ## Sources
 
