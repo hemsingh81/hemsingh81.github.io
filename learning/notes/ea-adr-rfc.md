@@ -7,54 +7,73 @@ summary: In month 2 NexaCorp argues about Cosmos DB vs Azure SQL for the third t
 
 ## In short
 
-An organisation that can't remember its decisions will keep making them again, at full price, every time someone new arrives. This chapter fixes that with three small, boring, powerful habits:
+If an organisation cannot remember its decisions, it will make them again and again. It pays the full price every time someone new arrives. This chapter fixes that with three small, simple, powerful habits:
 
-- **Architecture decision records (ADRs).** A one-to-two-page note in the repo that says what was decided, why, and what it costs. Michael Nygard's 2011 format has five parts: **Title, Status, Context, Decision, Consequences**. MADR is a richer variant that adds the options you considered and how you scored them.
-- **RFCs (requests for comments).** A written proposal that people can comment on for a fixed time *before* a big decision. The RFC is the conversation; the ADR is the record of how it ended.
-- **A review board that unblocks.** Most decisions don't need approval at all; they need *advice*. You keep formal approval for the few one-way doors, put a service-level agreement on every review, and run the whole thing asynchronously first.
+- **Architecture decision records (ADRs).** A note of one to two pages in the repo (code store). It says what was decided, why, and what it costs. Michael Nygard's 2011 format has five parts: **Title, Status, Context, Decision, Consequences**. MADR is a fuller version that adds the options you considered and how you scored them.
+- **RFCs (requests for comments).** A written proposal that people can comment on for a fixed time *before* a big decision. The RFC is the discussion. The ADR is the record of how it ended.
+- **A review board that unblocks.** Most decisions do not need approval at all; they need *advice*. You keep formal approval only for the few one-way doors (choices that are very hard to undo). You set a time limit on every review, and you do the whole thing in writing first, without meetings.
 
-By the end you'll have:
+By the end you will have:
 
 - a complete, filled-in **ADR-0007** (Azure SQL Hyperscale for the policy ledger, not Cosmos DB);
 - an **MADR-style ADR**;
-- a filled **RFC-012** (consolidating the two payment services);
-- an **ARB charter with SLAs**;
+- a filled **RFC-012** (joining the two payment services into one);
+- an **ARB charter with SLAs** (the board's rules and promised response times);
 - a **decision log index**;
-- the GitHub and Azure DevOps wiring that makes all of it a pull request rather than a meeting.
+- the GitHub and Azure DevOps setup that makes all of it a pull request and not a meeting.
 
-> **Aha!** ADRs are not documentation. Documentation describes what the system *is*. An ADR describes why it *became* that way, which is the one thing you can never reverse-engineer from the code.
+> **Aha!** ADRs are not documentation. Documentation describes what the system *is*. An ADR describes why it *became* that way. You can never work that out from the code.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| ADR | A short record of one decision and why |
+| MADR | A fuller ADR template that lists the options |
+| RFC | A written proposal that people comment on |
+| ARB | Architecture review board: the group that approves big designs |
+| SLA | A promised time limit |
+| Superseded | Replaced by a newer decision |
+| Deprecated | No longer applies, and nothing replaces it |
+| One-way door | A decision that is very hard to undo |
+| Two-way door | A decision that is easy to undo |
+| Relitigate | Argue again about something already decided |
+| Spike | A short experiment to learn something |
+| Ledger | The main record of money and policies |
+| Trade-off | Getting one good thing by giving up another |
+| Pull request | A proposed change that others review before it is added |
 
 ## The organisational crisis
 
 ### Month 2, Tuesday, 10:40: the third time
 
-It's month 2 of your new job as NexaCorp's principal architect. You're in the third-floor kitchen waiting for the kettle when your laptop chimes three times in ten seconds. The preview reads *"Why is the ledger on SQL?"*, and the reaction count under it is already climbing. A staff engineer who joined the Policy team three weeks ago has posted in the `#eng-architecture` Teams channel:
+It is month 2 of your new job as NexaCorp's principal architect. You are in the third-floor kitchen, waiting for the kettle, when your laptop chimes three times in ten seconds. The preview reads *"Why is the ledger on SQL?"*, and the number of reactions under it is already going up. A staff engineer (very senior engineer) who joined the Policy team three weeks ago has posted in the `#eng-architecture` Teams channel:
 
-> "Quick one. Why is the policy ledger on Azure SQL? We're going to hit scale limits. Cosmos DB would give us elastic throughput and multi-region writes. Happy to put together a spike."
+> "Quick one. Why is the policy ledger on Azure SQL? We're going to hit scale limits. Cosmos DB would give us throughput that grows as needed, and writes in several regions. Happy to run a spike."
 
-It's a reasonable question from a capable engineer. By lunchtime the thread has 140 replies. By the afternoon it has three camps:
+It is a fair question from a good engineer. By lunchtime the thread has 140 replies. By the afternoon it has three groups:
 
-- **The Cosmos camp** quotes partition-level throughput figures and a conference talk.
-- **The SQL camp** says "we decided this already" but can't say when, by whom, or why.
-- **The tired camp** says "not this again" and mutes the channel.
+- **The Cosmos group** quotes throughput numbers per partition (data slice) and a conference talk.
+- **The SQL group** says "we decided this already" but cannot say when, who decided, or why.
+- **The tired group** says "not this again" and mutes the channel.
 
-Saurabh Kohli, the brilliant but blunt senior engineer you've started mentoring, sends you a private message:
+Saurabh Kohli is a brilliant but very direct senior engineer you have started mentoring. He sends you a private message:
 
 > "This is the third time. We had this exact fight about eighteen months ago and again last spring. Same arguments, same people, same ending. Nobody wrote it down."
 
-He's right. You go looking for the original decision. You find:
+He is right. You look for the original decision. You find:
 
 - a Teams chat from a year and a half ago between two people, one of whom has since left;
-- a Confluence page called "Ledger DB thoughts" that ends mid-sentence;
-- a slide in a quarterly review that says "SQL for ledger ✅" with no reasoning.
+- a Confluence page called "Ledger DB thoughts" that stops in the middle of a sentence;
+- a slide in a quarterly review that says "SQL for ledger ✅" with no reasons.
 
-That's it. The reasoning that kept NexaCorp's most regulated data on a relational database (multi-row transactions, audit reporting, point-in-time restore) lived in one person's head, and that person now works somewhere else.
+That is all. There were good reasons to keep NexaCorp's most regulated data on a relational database (transactions across many rows, audit reporting, restore to any point in time). Those reasons lived in one person's head, and that person now works somewhere else.
 
-What's at stake isn't really a database. If the spike goes ahead, two Policy engineers spend a month on it in the run-up to the EU launch. If it "succeeds", it starts a migration of seven years of regulated history that nobody has costed. And if it fails, the fourth debate is already booked for whenever the next confident newcomer arrives. The kettle clicked off ten minutes ago. You haven't noticed.
+The real issue is not a database. If the spike goes ahead, two Policy engineers spend a month on it just before the EU launch. If it "succeeds", it starts a move of seven years of regulated history that nobody has costed. If it fails, the fourth argument will happen as soon as the next confident new person arrives. The kettle switched off ten minutes ago. You have not noticed.
 
 ### What the third debate actually cost
 
-You do the sums on a sticky note, because you'll need them for Sushant:
+You do the sums on a sticky note, because you will need them for Sushant:
 
 | Item | First debate | Second debate | Third debate |
 |---|---|---|---|
@@ -64,17 +83,17 @@ You do the sums on a sticky note, because you'll need them for Sushant:
 | Outcome | "Stay on SQL" | "Stay on SQL" | Not yet decided |
 | Written record | Teams chat | None | This thread |
 
-Roughly 240 engineer-hours, which is six weeks of one engineer, spent reaching the same conclusion three times. And that's one decision. When you ask around, people name a dozen more that "keep coming back":
+That is roughly 240 engineer-hours, or six weeks of one engineer, spent to reach the same answer three times. And that is only one decision. When you ask around, people name a dozen more that "keep coming back":
 
 - the message broker;
 - the front-end framework;
-- whether the two payment services should merge;
+- whether the two payment services should become one;
 - the API gateway;
 - how teams should get Azure subscriptions.
 
 ### The archaeology
 
-You spend two days with Saurabh doing decision archaeology: listing every significant architecture decision anyone can remember from the last two years and finding where its reasoning lives.
+You spend two days with Saurabh doing decision archaeology (digging up old decisions). You list every important architecture decision anyone can remember from the last two years, and find where its reasons are written.
 
 ```mermaid
 pie title Where 41 remembered decisions were recorded
@@ -85,24 +104,24 @@ pie title Where 41 remembered decisions were recorded
     "Nowhere at all" : 9
 ```
 
-Nine decisions had no record anywhere. Seventeen lived in chat, which is searchable in theory and useless in practice: a chat thread has no status, no owner, no "this replaces that", and no way to tell a joke from a ruling.
+Nine decisions had no record anywhere. Seventeen were only in chat. In theory you can search chat, but in practice it does not help. A chat thread has no status, no owner and no "this replaces that". You cannot even tell a joke from a ruling.
 
 ### Two failures, one root cause
 
-On Thursday you meet Sushant Grover, the CTO and your boss. He's had Gayatri Khanna, the VP of Product, in his office that morning.
+On Thursday you meet Sushant Grover, the CTO and your boss. That morning, Gayatri Khanna, the VP of Product, was in his office.
 
-> "Gayatri says architecture is a bottleneck. She cited the old review board: nine weeks to get a design looked at. And now she's watching the Policy team burn a week arguing about databases. She wants to know what architecture is *for*."
+> "Gayatri says architecture is a bottleneck (the thing that slows everyone down). She talked about the old review board: nine weeks to get a design looked at. And now she sees the Policy team lose a week arguing about databases. She wants to know what architecture is *for*."
 
 You tell him there are two failures, and they look like opposites:
 
-1. **Decision amnesia.** Decisions aren't recorded, so they get relitigated. Every new hire, every reorg and every bad quarter reopens them.
-2. **Decision bottleneck.** The previous enterprise architecture team over-corrected by routing everything through a weekly architecture review board (ARB). It approved designs in a meeting, kept no record a team could find later, and had a nine-week queue. So teams stopped asking. That's how NexaCorp ended up with two payment services.
+1. **Decision amnesia (forgetting).** Decisions are not recorded, so people argue them again. Every new person, every reorganisation and every bad quarter opens them again.
+2. **Decision bottleneck.** The old enterprise architecture team went too far the other way. It sent everything through a weekly architecture review board (ARB). The board approved designs in a meeting, kept no record a team could find later, and had a nine-week queue. So teams stopped asking. That is how NexaCorp got two payment services.
 
-The root cause is the same: **NexaCorp has no system for making, recording and revisiting decisions.** It has meetings and it has chat.
+The root cause is the same: **NexaCorp has no system for making, recording and checking decisions again.** It has meetings and it has chat.
 
-> **Watch out!** The tempting fix for amnesia is *more* governance: "all decisions must go through the ARB." That makes the bottleneck worse, teams route around it again, and you get amnesia plus a queue. The fix has to be *lighter* than what's there now, not heavier.
+> **Watch out!** The tempting fix for forgetting is *more* control: "all decisions must go through the ARB." That makes the bottleneck worse. Teams go around it again, and you get forgetting plus a queue. The fix must be *lighter* than what is there now, not heavier.
 
-Sushant gives you the brief in one sentence:
+Sushant gives you the task in one sentence:
 
 > "Fix how we decide, not what we decide. And I want Gayatri to say architecture got faster."
 
@@ -110,26 +129,26 @@ Sushant gives you the brief in one sentence:
 
 ### An ADR is a ship's log, not a law book
 
-**In plain English:** an ADR is a short note that says "we chose this, here's why, and here's what it costs us", saved where the next person will find it. It exists because code shows *what* you built but never *why*, and the why is the thing that stops a sound decision being undone by someone who wasn't in the room.
+**In plain English:** an ADR is a short note that says "we chose this, here is why, and here is what it costs us". It is saved where the next person will find it. Code shows *what* you built but never *why*. The why stops someone who was not there from undoing a good decision.
 
-**The everyday analogy:** a ship's captain doesn't keep a log so the crew can obey it. The log exists so that when something goes wrong three weeks later, anyone can read *what was known, what was decided and why* at each moment. Nobody rewrites last Tuesday's entry because the weather changed; they write a new entry. Where the analogy breaks: a ship's log records everything, minute by minute. An ADR records only the moments where you chose between real options. Nobody needs an entry for "engines still running".
+**The everyday analogy:** a ship's captain does not keep a log (diary) so the crew can obey it. The log exists so that if something goes wrong three weeks later, anyone can read *what was known, what was decided and why* at each moment. Nobody rewrites last Tuesday's entry because the weather changed; they write a new entry. Where the comparison fails: a ship's log records everything, minute by minute. An ADR records only the moments when you chose between real options. Nobody needs an entry for "engines still running".
 
-An architecture decision record works the same way. Michael Nygard described the format in his 2011 blog post "Documenting Architecture Decisions". It has five parts:
+An architecture decision record works in the same way. Michael Nygard described the format in his 2011 blog post "Documenting Architecture Decisions". It has five parts:
 
 | Section | What goes in it | NexaCorp example (ADR-0007) |
 |---|---|---|
 | **Title** | A short noun phrase with a number. | "ADR-0007: Use Azure SQL Hyperscale for the policy ledger" |
 | **Status** | Proposed, Accepted, Deprecated or Superseded. | Accepted |
-| **Context** | The forces at play: facts, constraints, pressures. Neutral, no opinions yet. | Ledger needs multi-row ACID, audit reporting, 7-year retention; current tier near its storage ceiling. |
-| **Decision** | What you'll do, in active voice: "We will…". | "We will move the ledger to Azure SQL Hyperscale." |
-| **Consequences** | Everything that follows, good *and* bad. | Better headroom and fast restore; no multi-region writes; Cosmos remains the choice for quote sessions. |
+| **Context** | The forces in play: facts, limits, pressures. Neutral, no opinions yet. | Ledger needs multi-row ACID (safe transactions), audit reporting, 7-year retention; current tier is near its storage limit. |
+| **Decision** | What you will do, in direct words: "We will…". | "We will move the ledger to Azure SQL Hyperscale." |
+| **Consequences** | Everything that follows, good *and* bad. | More room to grow and fast restore; no multi-region writes; Cosmos stays the choice for quote sessions. |
 
-Nygard's key ideas are small and sharp:
+Nygard's main ideas are small and clear:
 
-- **Short.** One or two pages. If it's longer, it's probably an RFC or a design doc wearing an ADR's name.
+- **Short.** One or two pages. If it is longer, it is probably an RFC or a design document with the wrong name.
 - **One decision per record.** Not "the payments architecture". One decision.
-- **Numbered and sequential.** ADR-0007 is always ADR-0007, even after it's superseded.
-- **Immutable once accepted.** You don't edit the decision. You write a new ADR that supersedes it, and you mark the old one "Superseded by ADR-0019".
+- **Numbered in order.** ADR-0007 is always ADR-0007, even after it is replaced.
+- **Fixed once accepted.** You do not edit the decision. You write a new ADR that replaces it, and you mark the old one "Superseded by ADR-0019".
 - **Kept with the code.** In the repo, in plain text, reviewed like code.
 
 ```mermaid
@@ -157,68 +176,68 @@ mindmap
       Follow-up work
 ```
 
-> **Aha!** The most valuable section is **Consequences**, and the most valuable part of it is the *bad* consequences. "We accept that the ledger can't take multi-region writes" is the sentence that stops the fourth debate, because the next person who arrives saying "but Cosmos does multi-region writes" finds that you knew, weighed it, and chose anyway.
+> **Aha!** The most valuable section is **Consequences**, and the most valuable part of it is the *bad* consequences. "We accept that the ledger cannot take writes in several regions" is the sentence that stops the fourth argument. The next person says "but Cosmos does multi-region writes". Then they find that you knew, thought about it, and chose anyway.
 
 #### Worked example: the fourth newcomer meets ADR-0007
 
-Fast-forward to month 3. A new joiner on the Claims team asks the same Cosmos DB question in the same channel. Saurabh replies with one link. The joiner spends ten minutes on the Context and the scoring table, finds their real worry (EU growth may double write volume), sees that ADR-0007 already schedules a capacity review every 6 months against its assumptions, and adds their concern to the next one. Under 20 minutes of one person, against about 112 engineer-hours for the third debate, and the concern went somewhere with a date on it.
+Now jump to month 3. A new person on the Claims team asks the same Cosmos DB question in the same channel. Saurabh replies with one link. The new person spends ten minutes on the Context and the scoring table. They find their real worry (EU growth may double the number of writes). They see that ADR-0007 already plans a capacity check every 6 months against its assumptions. They add their worry to the next check. That is under 20 minutes of one person, compared with about 112 engineer-hours for the third argument. And the worry now has a date.
 
-> **Boundary check:** an ADR stops *uninformed* relitigation, not *informed* change. If the context really has moved (volumes tripled, a new regulation landed), the record should make reopening easy, through a superseding ADR. And a record is only as good as its Context: "we chose SQL because it's better" ends no debates at all.
+> **Boundary check:** an ADR stops people arguing again *without knowing the facts*. It does not stop change *based on new facts*. If the situation really has changed (volumes are three times bigger, a new law has arrived), the record should make it easy to reopen, with a new ADR that replaces it. And a record is only as good as its Context: "we chose SQL because it is better" ends no arguments at all.
 
 **Edge cases and exceptions:**
 
-- **The decision predates ADRs.** Backfill it, labelled "Backfilled from year 1", with the context you can still reconstruct and a line on what you couldn't. A partial, honest record beats a confident myth.
+- **The decision is older than your ADRs.** Write it now, labelled "Backfilled from year 1", with the context you can still find and a line about what you could not. A part record that is honest is better than a confident story that is not true.
 
 ### Nygard vs MADR: pick the lightest one that works
 
-**In plain English:** both are templates for the same note. Nygard's is a postcard: five headings, one page. MADR is a form with extra boxes for the options you weighed, the drivers you weighed them against, and how you'll check the decision is followed. Use the extra boxes only when there are real alternatives worth showing.
+**In plain English:** both are templates for the same note. Nygard's is like a postcard: five headings, one page. MADR is like a form with extra boxes: the options you compared, what mattered when you compared them, and how you will check the decision is followed. Use the extra boxes only when there are real alternatives to show.
 
-**The everyday analogy:** a till receipt versus an itemised invoice. For a coffee, the receipt is all anyone needs. For a wedding reception, the couple wants every line itemised, because someone will ask later why the fish course cost that much. Where the analogy breaks: an invoice lists what you bought, while an MADR's most valuable lines are the options you *didn't* buy, and why.
+**The everyday analogy:** a shop receipt and a bill that lists every item. For a coffee, the receipt is enough. For a wedding party, the couple wants every line listed, because someone will ask later why the fish course cost so much. Where the comparison fails: a bill lists what you bought. The most valuable lines in an MADR are the options you *did not* buy, and why.
 
-MADR (originally "Markdown Architectural Decision Records", now usually expanded as "Markdown Any Decision Records") is a community template hosted at adr.github.io. It keeps Nygard's spirit and adds structure for decisions with real alternatives. Check the current MADR release for exact section names; the shape is stable:
+MADR (first called "Markdown Architectural Decision Records", now usually "Markdown Any Decision Records") is a community template at adr.github.io. It keeps Nygard's idea and adds structure for decisions with real alternatives. Check the current MADR release for the exact section names; the general shape does not change:
 
 | Nygard (2011) | MADR (richer variant) | When the extra matters |
 |---|---|---|
 | Title | Title | — |
-| Status | Status, date, deciders, consulted, informed | When you need to show *who* was asked (audits, cross-team decisions). |
+| Status | Status, date, deciders, consulted, informed | When you need to show *who* was asked (audits, decisions across teams). |
 | Context | Context and problem statement | — |
 | — | **Decision drivers** | When people disagree about what matters most. |
 | — | **Considered options** | When there were real alternatives, which is most of the time. |
 | Decision | Decision outcome, with justification | — |
 | Consequences | Consequences: good and bad | — |
-| — | **Confirmation** | When you want a check that the decision is being followed (a test, a policy, a review). |
-| — | Pros and cons of each option | When the next person will ask "did you consider X?" |
+| — | **Confirmation** | When you want a check that the decision is followed (a test, a policy, a review). |
+| — | Pros and cons of each option | When the next person will ask "did you think about X?" |
 | — | More information, links | Always useful. |
 
 The house rule you set at NexaCorp:
 
-- **Nygard** for small, local, reversible decisions. Five headings, one page.
+- **Nygard** for small, local decisions that can be undone. Five headings, one page.
 - **MADR** for anything with more than one serious option or more than one team affected.
 
 **Worked example: one team, two decisions, two formats.** In month 2 the Policy team writes two records in the same week:
 
 | | ADR-0004: Cosmos DB for quote sessions | ADR-0007: ledger on Hyperscale |
 |---|---|---|
-| Options seriously weighed | One; it records a year-1 choice that nobody disputes | Four, A to D |
-| Format | Nygard, five headings | MADR-style: drivers, scoring, confirmation |
+| Options seriously compared | One; it records a year-1 choice that nobody disagrees with | Four, A to D |
+| Format | Nygard, five headings | MADR style: drivers, scoring, confirmation |
 | Length | Under a page | About two pages |
 
-The tell is the "Considered options" box. If it would hold one item, the MADR boxes are empty ceremony; use Nygard.
+Look at the "Considered options" box. If it would hold only one item, the MADR boxes are empty routine, so use Nygard.
 
-> **Boundary check:** a richer template doesn't make a better decision. A scoring table can lend false precision: 4.55 against 4.15 looks decisive, but people chose the weights. Show the weights before the scores, and treat a close result as the start of a conversation, not a verdict.
+> **Boundary check:** a fuller template does not make a better decision. A scoring table can look more exact than it is: 4.55 against 4.15 looks clear, but people chose the weights. Show the weights before the scores. Treat a close result as the start of a discussion, not a final answer.
 
 **Edge cases and exceptions:**
 
-- **A Nygard ADR grows options during review.** Convert it to MADR in the same pull request. The number doesn't change.
-- **Two repos use different templates.** That's fine if both have Status, Context, Decision and Consequences. Make the index and any lint check depend only on those four.
+- **A Nygard ADR gets more options during review.** Change it to MADR in the same pull request. The number does not change.
+- **Two repos use different templates.** That is fine if both have Status, Context, Decision and Consequences. Make the index and any lint (automatic format) check depend only on those four.
 
 ### The lifecycle: how a decision is born, lives and retires
 
-**In plain English:** an ADR's status tells you whether to trust it today. A decision is proposed, then accepted or rejected, and later it may be replaced by a newer one or simply stop mattering. The status line is the one part you may change after acceptance.
+**In plain English:** an ADR's status tells you whether to trust it today. A decision is proposed, then accepted or rejected. Later a newer one may replace it, or it may just stop mattering. The status line is the only part you may change after acceptance.
 
-**The everyday analogy:** a library catalogue card for a book with a newer edition. The old card isn't torn up; it's stamped "see 3rd edition", so anyone who finds it is sent to the current one. Where the analogy breaks: a library still lends the old edition, but a superseded ADR is no longer something you may follow. It's history, kept so you can see how you got here.
+**The everyday analogy:** a library card for a book that has a newer edition. Nobody tears up the old card. They stamp it "see 3rd edition", so anyone who finds it is sent to the current one. Where the comparison fails: a library still lends the old edition, but you may no longer follow a superseded ADR. It is history, kept so you can see how you got here.
 
-An ADR moves through a small number of states. Nygard named four; most teams add **Rejected** so that ideas you said no to are remembered too (that's where half the relitigating comes from).
+An ADR moves through a few states. Nygard named four. Most teams add **Rejected**, so that ideas you said no to are remembered too (half of the repeat arguments come from those).
 
 ```mermaid
 stateDiagram-v2
@@ -235,43 +254,43 @@ stateDiagram-v2
 
 Three rules make the lifecycle work:
 
-1. **Proposed lives in a pull request.** While the PR is open, the ADR is a draft and comments are welcome. When it merges, the status changes to Accepted (or Rejected) in the same commit.
-2. **Accepted is immutable.** You may fix a typo or add a link. You may not change the decision or quietly rewrite the context. If the decision changes, you write a new ADR.
-3. **Superseding is two-way.** The new ADR says "Supersedes ADR-0007". The old one gets a single-line status change: "Superseded by ADR-0019". Someone who lands on the old record is always one click from the current truth.
+1. **Proposed lives in a pull request.** While the PR is open, the ADR is a draft and comments are welcome. When it is merged, the status changes to Accepted (or Rejected) in the same commit.
+2. **Accepted does not change.** You may fix a typing mistake or add a link. You may not change the decision or quietly rewrite the context. If the decision changes, you write a new ADR.
+3. **Replacing works both ways.** The new ADR says "Supersedes ADR-0007". The old one gets a one-line status change: "Superseded by ADR-0019". Someone who finds the old record is always one click from the current truth.
 
-> **Watch out!** "Deprecated" and "Superseded" are not the same. **Superseded** means "this decision was replaced by a better one; read that". **Deprecated** means "this no longer applies, and nothing replaces it", such as an ADR about a product NexaCorp has shut down. Mixing them up sends readers looking for a replacement that doesn't exist.
+> **Watch out!** "Deprecated" and "Superseded" are not the same. **Superseded** means "a better decision replaced this one; read that". **Deprecated** means "this no longer applies, and nothing replaces it". An example is an ADR about a product NexaCorp has closed. If you mix them up, readers look for a replacement that does not exist.
 
-**Worked example: how ADR-0005 became history.** ADR-0005, backfilled in month 2, said internal commands use Azure Service Bus. In month 3 the Payments team needed every command for one customer processed in order, which a plain queue with competing consumers doesn't promise. Here's what happened:
+**Worked example: how ADR-0005 became history.** ADR-0005 was written up in month 2 from an older choice. It said internal commands use Azure Service Bus. In month 3 the Payments team needed every command for one customer to be handled in order. A plain queue with several consumers working at once does not promise that. Here is what happened:
 
 1. RFC-011 proposes Service Bus sessions for payment commands, keyed by customer. Comments close after five working days.
 2. Nitin, as approver, accepts it.
-3. One pull request adds ADR-0011, which restates the whole rule (Service Bus for internal commands) and adds sessions where ordering matters. Because it restates rather than patches, it replaces ADR-0005 completely.
+3. One pull request adds ADR-0011. It states the whole rule again (Service Bus for internal commands) and adds sessions where order matters. Because it states everything again and does not just patch, it replaces ADR-0005 completely.
 4. The same pull request changes one line in ADR-0005, to "Superseded by ADR-0011", and updates both rows of the index.
 
-The ordering mechanics themselves are in [Messaging · Service Bus — Sessions: a personal banker per customer](#messaging-service-bus/h-sessions-a-personal-banker-per-customer).
+How the ordering itself works is in [Messaging · Service Bus — Sessions: a personal banker per customer](#messaging-service-bus/h-sessions-a-personal-banker-per-customer).
 
-> **Boundary check:** the lifecycle tells you what the organisation *decided*, not what the systems *do*. An Accepted ADR that nobody implemented looks exactly like one that's live. That's why the Confirmation section and the link to delivery work matter, and why "accepted but not delivered" gets a monthly look.
+> **Boundary check:** the lifecycle tells you what the organisation *decided*, not what the systems *do*. An Accepted ADR that nobody built looks exactly like one that is live. That is why the Confirmation section and the link to delivery work matter, and why "accepted but not delivered" gets a monthly check.
 
 **Edge cases and exceptions:**
 
-- **A new ADR replaces only part of an old one.** Don't mark the old one Superseded; that sends readers away from the half that still holds. Either restate the whole decision in the new ADR and supersede cleanly, or keep both Accepted and add "Amended by ADR-0019 for X" as a link.
-- **Two open pull requests both try to supersede ADR-0007.** The second to merge hits a conflict on ADR-0007's status line, which is the point. Make the authors talk before either merges.
-- **A rejected idea comes back.** Good ideas are sometimes early. Write a new ADR that references the rejected one and says what changed. Never flip the old record from Rejected to Accepted.
+- **A new ADR replaces only part of an old one.** Do not mark the old one Superseded, because that sends readers away from the half that is still true. Either state the whole decision again in the new ADR and replace cleanly, or keep both Accepted and add "Amended by ADR-0019 for X" as a link.
+- **Two open pull requests both try to replace ADR-0007.** The second one to merge gets a conflict on ADR-0007's status line, and that is good. Make the authors talk before either one is merged.
+- **A rejected idea comes back.** Sometimes good ideas are early. Write a new ADR that points to the rejected one and says what changed. Never change the old record from Rejected to Accepted.
 
 ### What deserves an ADR: one-way and two-way doors
 
-**In plain English:** some decisions are cheap to undo and some aren't. Sort them first, then give each the amount of process it deserves: almost none for the cheap ones, real care for the expensive ones.
+**In plain English:** some decisions are cheap to undo and some are not. Sort them first. Then give each the amount of process it deserves: almost none for the cheap ones, real care for the expensive ones.
 
-**The everyday analogy:** a haircut versus a tattoo. Both change how you look. You'll happily let a friend talk you into a new haircut on a Saturday, because it grows back in six weeks. A tattoo deserves a sketch, a night's sleep and a second opinion. Where the analogy breaks: a decision can drift from haircut to tattoo while you're not looking. A new database with no data is a haircut; the same database after a year of regulated history is a tattoo.
+**The everyday analogy:** a haircut and a tattoo. Both change how you look. You will happily let a friend talk you into a new haircut on a Saturday, because it grows back in six weeks. A tattoo deserves a drawing, a night's sleep and a second opinion. Where the comparison fails: a decision can change from haircut to tattoo while you are not looking. A new database with no data is a haircut. The same database after a year of regulated history is a tattoo.
 
-Not every decision needs a record. If you require ADRs for everything, you'll get 400 ADRs that nobody reads, and the important ones will drown.
+Not every decision needs a record. If you ask for ADRs for everything, you will get 400 ADRs that nobody reads, and the important ones will be lost among them.
 
-Jeff Bezos's 2015 letter to Amazon shareholders described two kinds of decisions:
+Jeff Bezos's 2015 letter to Amazon shareholders described two kinds of decision:
 
-- **Type 1, one-way doors.** Consequential and hard or impossible to reverse. Walk through and you can't easily walk back. These deserve slow, careful thought.
-- **Type 2, two-way doors.** Changeable and reversible. If you don't like what's on the other side, you walk back. These should be made quickly by small groups or individuals.
+- **Type 1, one-way doors.** Very important, and hard or impossible to undo. Once you walk through, you cannot easily walk back. These deserve slow, careful thought.
+- **Type 2, two-way doors.** Can be changed and undone. If you do not like what is on the other side, you walk back. Small groups or single people should make these quickly.
 
-The architect's job is to sort decisions into the right door *before* deciding how much process they get. Most organisations get this wrong in both directions: they agonise over two-way doors (which library to use for date formatting) and wave through one-way doors (a primary data store for regulated data).
+The architect's job is to sort decisions into the right door *before* deciding how much process they get. Most organisations get this wrong in both directions. They worry a lot over two-way doors (which library formats dates) and quickly approve one-way doors (the main data store for regulated data).
 
 ```mermaid
 flowchart TD
@@ -293,95 +312,97 @@ flowchart TD
     Q3 -->|"No"| NONE
 ```
 
-Here's how NexaCorp's own decisions sort:
+Here is how NexaCorp's own decisions sort:
 
 | Decision | Door | Why | Record |
 |---|---|---|---|
-| Primary data store for the policy ledger | One-way | Migrating regulated data with seven years of history is a multi-quarter project. | MADR + RFC, ARB decides (ADR-0007) |
+| Main data store for the policy ledger | One-way | Moving regulated data with seven years of history is a project of several quarters. | MADR + RFC, ARB decides (ADR-0007) |
 | Merging the two payment services | One-way | Org change, data migration, customer impact. | RFC-012, then ADR-0013 |
-| Message broker for payment commands | One-way-ish | Every producer and consumer couples to it. | MADR + RFC |
-| Moving one service from App Service to Container Apps | Two-way | Reversible in a sprint; the platform team supports both. | Short ADR in the team's repo |
+| Message broker for payment commands | One-way-ish | Every producer and consumer depends on it. | MADR + RFC |
+| Moving one service from App Service to Container Apps | Two-way | Can be undone in a sprint; the platform team supports both. | Short ADR in the team's repo |
 | Choosing a logging library inside one service | Two-way | Local, cheap to swap. | No ADR; the PR description |
-| Adopting a sixth front-end framework | One-way for the org | Hiring, shared components, security patching for years. | MADR, advice from the platform team; see [Chapter 5](#ea-tech-strategy) |
+| Adopting a sixth front-end framework | One-way for the org | Hiring, shared components, security fixes for years. | MADR, advice from the platform team; see [Chapter 5](#ea-tech-strategy) |
 
-> **Aha!** Reversibility isn't a fact about the technology. It's a fact about *your* situation. Swapping a database for a new service with no data is a two-way door. Swapping the same database under seven years of regulated policy history is a one-way door. Ask "how hard is it for **us**, **now**, to undo?"
+> **Aha!** Whether something can be undone is not a fact about the technology. It is a fact about *your* situation. Swapping a database for a new service with no data is a two-way door. Swapping the same database under seven years of regulated policy history is a one-way door. Ask "how hard is it for **us**, **now**, to undo?"
 
 **Worked example: two NexaCorp decisions through the tree.**
 
-| Question in the tree | Moving one service from App Service to Container Apps | Primary data store for the policy ledger |
+| Question in the tree | Moving one service from App Service to Container Apps | Main data store for the policy ledger |
 |---|---|---|
-| Hard or costly to reverse within 6 months? | No: the platform team supports both, and the move back is a sprint | Yes: seven years of regulated history |
+| Hard or costly to undo within 6 months? | No: the platform team supports both, and moving back takes a sprint | Yes: seven years of regulated history |
 | Affects more than one team or a shared platform? | (not asked) | Yes: Finance, Data, Payments, Policy |
 | Will someone ask why in a year? | Yes: someone always asks why one service is different | (not asked) |
 | Result | Short Nygard ADR, the team decides | MADR plus RFC, the ARB decides |
 
-> **Boundary check:** the door tree sorts a decision at one moment. It doesn't stop a hundred two-way doors adding up to a one-way one: each team's "small" choice of a database can still leave you with thirty databases (that's [Chapter 5](#ea-tech-strategy)). Re-sort a decision whenever its data, users or dependants grow.
+> **Boundary check:** the door tree sorts a decision at one moment. It does not stop a hundred two-way doors adding up to a one-way one. Each team's "small" choice of database can still leave you with thirty databases (that is [Chapter 5](#ea-tech-strategy)). Sort a decision again whenever its data, users or dependants grow.
 
 **Edge cases and exceptions:**
 
-- **The door closes over time.** A feature flag store with no data is two-way; after a year of every team reading it, it isn't. Add "re-check the door" to the six-monthly review of any platform decision.
-- **A two-way door with a one-way side effect.** Trying a new vendor SDK is reversible; sending it customer data for the trial may not be. Sort by the hardest-to-reverse part, not the headline.
+- **The door closes over time.** A feature flag store with no data is two-way. After a year of every team reading it, it is not. Add "check the door again" to the six-monthly review of any platform decision.
+- **A two-way door with a one-way side effect.** Trying a new vendor SDK can be undone. Sending it customer data for the trial may not be. Sort by the part that is hardest to undo, not by the headline.
 
-> **Mini-challenge:** Mohit's team wants to switch the payment service's internal JSON serialiser to a faster library. Another team wants to change the *event schema* that payment publishes to six consumers. Which needs an ADR, and what kind?
+> **Mini-challenge:** Mohit's team wants to change the library that turns data into JSON inside the payment service, to a faster one. Another team wants to change the *event schema* (the shape of the message) that payment sends to six consumers. Which needs an ADR, and what kind?
 
 <details><summary>Answer</summary>
 
-The serialiser swap is a two-way door inside one service: no ADR, a clear PR description is enough. The event schema change crosses six consumers, so it's harder to reverse (every consumer must change in step) and it affects more than one team. It needs at least an MADR with advice from the consumer teams, and probably a short RFC because the six consumers will need time to comment. The schema mechanics themselves are covered in [Messaging · Ch 10 · Schemas, testing and migration](#messaging-schemas).
+The library swap is a two-way door inside one service. No ADR is needed; a clear PR description is enough.
+
+The event schema change affects six consumers. It is harder to undo, because every consumer must change at the same time, and it affects more than one team. It needs at least an MADR with advice from the consumer teams. It probably also needs a short RFC, because the six consumers will need time to comment. The schema details are covered in [Messaging · Ch 10 · Schemas, testing and migration](#messaging-schemas).
 
 </details>
 
 ### Writing blamelessly: the context is a time capsule
 
-**In plain English:** write the record as a calm account of what you knew and what you traded, not as a defence or an accusation. People reopen decisions they don't trust, and they don't trust records that sound like spin.
+**In plain English:** write the record as a calm account of what you knew and what you gave up. Do not write it as a defence or an attack. People reopen decisions they do not trust, and they do not trust records that sound like spin.
 
-**The everyday analogy:** an air-accident investigator's report. It never says "the pilot was careless". It says what the instruments showed, what the procedures allowed and what happened next, so the next crew can learn from it without anyone needing to be defended. Where the analogy breaks: an investigator writes after the crash, with hindsight. You write before the outcome is known, which is exactly why the context must stay frozen as "what we knew then".
+**The everyday analogy:** an air-accident investigator's report. It never says "the pilot was careless". It says what the instruments showed, what the rules allowed and what happened next. The next crew can learn from it and nobody needs to defend themselves. Where the comparison fails: an investigator writes after the crash, knowing the result. You write before the result is known. That is why the context must stay frozen as "what we knew then".
 
-Most ADRs fail not because they're missing but because they're written as either a sales pitch or a confession. A good ADR reads like a calm witness statement.
+Most ADRs do not fail because they are missing. They fail because they are written like a sales talk or like a confession. A good ADR reads like a calm witness statement.
 
-**Write the context as the facts at the time.** The next reader needs to know what you knew, not what you hoped. Then, when circumstances change, they can tell whether the decision is still right or just old.
+**Write the context as the facts at that time.** The next reader needs to know what you knew, not what you hoped. Then, when things change, they can tell if the decision is still right or just old.
 
 | Instead of this | Write this |
 |---|---|
-| "Cosmos DB is wrong for us." | "At current volumes (about 400 writes per second at peak, illustrative), multi-document transactions across policies would need a single logical partition, which our access pattern can't guarantee." |
-| "The Commerce team built a duplicate service without asking." | "Two teams built payment services in parallel in year 1. At that time the review queue was nine weeks and there was no shared catalogue of services in flight." |
+| "Cosmos DB is wrong for us." | "At current volumes (about 400 writes per second at peak, illustrative), multi-document transactions across policies would need a single logical partition, which our access pattern cannot guarantee." |
+| "The Commerce team built a duplicate service without asking." | "Two teams built payment services at the same time in year 1. At that time the review queue was nine weeks and there was no shared list of services being built." |
 | "We had no choice." | "We considered four options. Two were ruled out by the regulatory reporting requirement. Of the remaining two, we chose…" |
 | "This is the best practice." | "This trades X for Y. We accept Y because…" |
 
 Three habits keep ADRs blameless:
 
-1. **Describe forces, not faults.** "The queue was nine weeks" explains a duplicate service better than "Team X ignored the process", and it points at the system you can fix.
-2. **Name what you gave up.** If the consequences have no negatives, nobody will trust the positives.
-3. **Write for the stranger.** Assume the reader joins in two years, has never met anyone in the room, and is smart. Spell out acronyms once. Link to sources.
+1. **Describe forces, not faults.** "The queue was nine weeks" explains a duplicate service better than "Team X ignored the process". It also points at the system you can fix.
+2. **Name what you gave up.** If the consequences have nothing bad in them, nobody will trust the good ones.
+3. **Write for a stranger.** Assume the reader joins in two years, has never met anyone in the room, and is smart. Write each short form in full once. Link to sources.
 
-> **Watch out!** Never edit an accepted ADR's context to look smarter in hindsight. If you learn something new, write it in the *new* ADR's context: "ADR-0007 assumed write volume would stay under X. In year 2 it reached 3X, so…". That honest chain is what makes the log trustworthy.
+> **Watch out!** Never edit an accepted ADR's context to look smarter later. If you learn something new, write it in the context of the *new* ADR: "ADR-0007 assumed write volume would stay under X. In year 2 it reached 3X, so…". This honest chain is what makes people trust the log.
 
-**Worked example: rewriting the payhub sentence.** Saurabh's first draft of the ADR-0013 context said: "SME Payments bypassed the review board and built payhub without approval." Mohit's team would read that, and they'd be right to bristle. Here's the rewrite you agree together, and what changed:
+**Worked example: rewriting the payhub sentence.** Saurabh's first draft of the ADR-0013 context said: "SME Payments bypassed the review board and built payhub without approval." Mohit's team would read that and be angry, and they would be right. Here is the new version you agree together, and what changed:
 
 | Draft | Rewrite | What changed |
 |---|---|---|
 | "bypassed the review board" | "the review queue was nine weeks at the time" | A fault became a force you can fix |
-| "without approval" | "there was no shared catalogue of services in flight" | Names the missing system, not the missing virtue |
-| (nothing on cost) | "each new payment method has since taken about two quarters, built twice" | Adds the consequence that justifies the decision |
+| "without approval" | "there was no shared catalogue of services in flight" | Names the missing system, not a missing good quality |
+| (nothing on cost) | "each new payment method has since taken about two quarters, built twice" | Adds the result that justifies the decision |
 
-> **Boundary check:** blameless doesn't mean vague. You still name systems, numbers and dates, and you still record that a decision turned out wrong. What you leave out is judgement of individuals. Matters of conduct belong in a people process, never in a repo that every engineer can read.
+> **Boundary check:** blameless does not mean unclear. You still name systems, numbers and dates, and you still record that a decision turned out wrong. You leave out judgement of people. Questions about behaviour belong in a people process, never in a repo that every engineer can read.
 
 **Edge cases and exceptions:**
 
-- **The honest context is commercially sensitive.** A vendor's price or a contract break clause shouldn't sit in a repo every contractor can read. Write "a commercial constraint (see the restricted procurement file, ref…)" and keep the detail where access is controlled.
-- **The context includes a known security weakness.** Describe the risk at the level a defender needs ("this service is not yet behind the private endpoint pattern"), never the step-by-step that would help an attacker.
+- **The honest context is commercially sensitive.** A vendor's price or a clause for ending a contract should not sit in a repo that every contractor can read. Write "a commercial limit (see the restricted procurement file, ref…)" and keep the detail where access is controlled.
+- **The context includes a known security weakness.** Describe the risk at the level a defender needs ("this service is not yet behind the private endpoint pattern"). Never give the step-by-step that would help an attacker.
 
 ### ADRs live in the repo, next to the code they govern
 
-**In plain English:** keep each decision record in the same repository as the code it's about, so it's reviewed, versioned and found the same way the code is.
+**In plain English:** keep each decision record in the same repository as the code it is about. Then it is reviewed, versioned and found in the same way as the code.
 
-**The everyday analogy:** a recipe card taped inside the spice cupboard, not filed in a binder in the loft. The cook sees it every time they reach for the cumin, and when they change the recipe they cross out the old card in front of everyone.
+**The everyday analogy:** a recipe card taped inside the spice cupboard, not filed in a folder in the attic. The cook sees it every time they reach for the cumin. When they change the recipe, they cross out the old card in front of everyone.
 
-Wiki pages rot because nobody reviews them. Code doesn't rot as fast because every change goes through a pull request. So put ADRs where the code is:
+Wiki pages go out of date because nobody reviews them. Code goes out of date less quickly because every change goes through a pull request. So put ADRs where the code is:
 
 ```text
 payments-platform/
   docs/adr/
-    README.md          <- the index, generated or hand-kept
+    README.md          <- the index, generated or written by hand
     0000-template.md
     0001-record-architecture-decisions.md
     0002-use-azure-container-apps-for-stateless-services.md
@@ -393,14 +414,14 @@ payments-platform/
     pull_request_template.md
 ```
 
-Conventions that save arguments later:
+Rules that save arguments later:
 
-- **Number with four digits, zero-padded**, so files sort properly: `0007-…md`.
-- **File name = number + slug of the title.** The slug never changes, even if the title is polished.
-- **ADR-0001 is always "Record architecture decisions"**, the decision to use ADRs at all. It sounds silly. It's the record new joiners read first, and it explains the house rules.
-- **One place per scope.** A decision local to one service lives in that service's repo. A decision that spans teams lives in a central `architecture-decisions` repo. The index in each repo links to the other.
+- **Number with four digits, with zeros in front**, so files sort properly: `0007-…md`.
+- **File name = number + slug (short URL form) of the title.** The slug never changes, even if you improve the title.
+- **ADR-0001 is always "Record architecture decisions"**: the decision to use ADRs at all. It sounds silly. It is the record new people read first, and it explains the house rules.
+- **One place for each scope.** A decision about one service lives in that service's repo. A decision for several teams lives in a central `architecture-decisions` repo. The index in each repo links to the other.
 
-The flow from idea to record is just a pull request with the right reviewers:
+Going from idea to record is just a pull request with the right reviewers:
 
 ```mermaid
 flowchart LR
@@ -417,30 +438,30 @@ flowchart LR
     E -->|"No"| G --> H
 ```
 
-> **Aha!** Merging a *rejected* ADR feels strange the first time. Do it anyway. "We considered moving the ledger to Cosmos DB in month 2 and said no, for these reasons" is exactly the record that would have saved NexaCorp three debates.
+> **Aha!** Merging a *rejected* ADR feels strange the first time. Do it anyway. "We considered moving the ledger to Cosmos DB in month 2 and said no, for these reasons" is exactly the record that would have saved NexaCorp three arguments.
 
-> **Try this Monday:** Open your most important repo. Create `docs/adr/0001-record-architecture-decisions.md` with five headings. Then write ADR-0002 about a decision your team made in the last month that someone has already asked "why?" about. That's your first real one, and it'll take 30 minutes.
+> **Try this Monday:** Open your most important repo. Create `docs/adr/0001-record-architecture-decisions.md` with five headings. Then write ADR-0002 about a decision your team made in the last month that someone has already asked "why?" about. That is your first real one, and it will take 30 minutes.
 
-**Worked example: "why is this service on Container Apps?"** In month 4 a new hire on Policy finds that `quote-api` runs on Azure Container Apps while two sibling services still run on App Service. Here's the trail they follow, without asking anyone:
+**Worked example: "why is this service on Container Apps?"** In month 4 a new person on Policy finds that `quote-api` runs on Azure Container Apps, while two related services still run on App Service. Here is the trail they follow, without asking anyone:
 
-1. `git log --follow` on the Container Apps Bicep file shows the commit that moved it, which references `AB#4380`.
+1. `git log --follow` on the Container Apps Bicep file shows the commit that moved it, which mentions `AB#4380`.
 2. The same pull request added `docs/adr/0002-use-azure-container-apps-for-stateless-services.md`.
-3. ADR-0002's Consequences say the two App Service siblings stay put until their next major change, because they hold in-process session state.
+3. ADR-0002's Consequences say the two App Service services stay where they are until their next big change, because they keep session state in their own memory.
 
-> **Boundary check:** "in the repo" works when the people who need the record can read the repo. Auditors, product managers and other business units often can't. Publish the folder read-only (as a wiki, below) rather than copying it; a copy starts drifting on the day it's made.
+> **Boundary check:** "in the repo" works when the people who need the record can read the repo. Auditors, product managers and other business units often cannot. Publish the folder as read-only (as a wiki, below) and do not copy it. A copy starts to differ on the day you make it.
 
 **Edge cases and exceptions:**
 
-- **The decision spans twenty repos.** Put it in the central `architecture-decisions` repo and add a one-line pointer ADR in each affected repo's index. Never copy the full text into twenty places.
-- **The repo is archived or deleted.** Its ADRs vanish with it. Before archiving, move any still-relevant cross-team ADRs to the central repo and leave a redirect line in the index.
+- **The decision covers twenty repos.** Put it in the central `architecture-decisions` repo and add a one-line pointer ADR in the index of each affected repo. Never copy the full text into twenty places.
+- **The repo is archived or deleted.** Its ADRs disappear with it. Before archiving, move any cross-team ADRs that still matter to the central repo, and leave a redirect line in the index.
 
 ### RFCs: thinking out loud before you decide
 
-**In plain English:** an RFC is a written proposal you share *before* deciding, with a fixed date by which people must comment. It lets everyone affected have a say without a meeting, and it ends in a decision on a known day.
+**In plain English:** an RFC is a written proposal you share *before* deciding, with a fixed date for comments. Everyone affected can have a say without a meeting, and it ends in a decision on a known day.
 
-**The everyday analogy:** a planning notice tied to a lamppost. Your neighbour wants to build an extension. The council pins up the plans, says "comments by the 14th", and on the 15th a named officer decides. The quiet neighbour's letter counts as much as the loud one's, and the date stops the argument running for ever. Where the analogy breaks: the council is a neutral referee. In an RFC the author often belongs to the team that wants the outcome, so the decider must be someone who can say no.
+**The everyday analogy:** a building-plan notice tied to a lamppost. Your neighbour wants to make their house bigger. The council puts up the plans, says "comments by the 14th", and on the 15th a named officer decides. The quiet neighbour's letter counts as much as the loud one's, and the date stops the argument going on for ever. Where the comparison fails: the council is a neutral judge. In an RFC the author often belongs to the team that wants the result, so the person who decides must be someone who can say no.
 
-An ADR records a decision. But big decisions need a place to be *argued* first, in writing, where the quiet engineer in another time zone gets the same voice as the loud one in the meeting room. That place is the **RFC**, a request for comments.
+An ADR records a decision. But big decisions need a place to be *argued* first, in writing. There, the quiet engineer in another time zone has the same voice as the loud one in the meeting room. That place is the **RFC**, a request for comments.
 
 The name comes from the internet's own standards process, where RFCs have been published since 1969. In engineering organisations it means something lighter: a written proposal, open for comments for a fixed time, that ends in a decision.
 
@@ -451,20 +472,20 @@ The difference is simple:
 | Purpose | Explore and propose | Record the outcome |
 | Tense | "We propose…" | "We will…" |
 | Length | 3–10 pages | 1–2 pages |
-| Life | Open, then closed | Permanent, append-only |
-| Changes | Edited freely while open | Immutable once accepted |
+| Life | Open, then closed | Permanent, only new entries are added |
+| Changes | Edited freely while open | Does not change once accepted |
 | Output | A decision | The memory of that decision |
 
-Every RFC that ends in a decision produces at least one ADR. Not every ADR needs an RFC; most are small enough to go straight to a pull request.
+Every RFC that ends in a decision produces at least one ADR. Not every ADR needs an RFC. Most are small enough to go straight to a pull request.
 
 The RFC workflow has four stages:
 
-1. **Draft.** The author (usually the team proposing the change) writes the problem, options and recommendation. They share it informally with two or three people to catch obvious gaps.
-2. **Comment period.** The RFC is published, with a fixed closing date: five working days for most, ten for org-wide changes. Comments go in the document or the discussion thread, not in side chats.
-3. **Decision.** On the closing date, the named decider decides: accept, accept with changes, or reject. They write a short summary of the comments and how each was handled.
-4. **ADR.** The outcome becomes an ADR (or several). The RFC is marked closed and links to them.
+1. **Draft.** The author (usually the team proposing the change) writes the problem, options and recommendation. They share it informally with two or three people to find clear gaps.
+2. **Comment period.** The RFC is published with a fixed closing date: five working days for most, ten for changes across the whole organisation. Comments go in the document or the discussion thread, not in side chats.
+3. **Decision.** On the closing date, the named decider decides: accept, accept with changes, or reject. They write a short summary of the comments and how each one was handled.
+4. **ADR.** The result becomes an ADR (or several). The RFC is marked closed and links to them.
 
-Here's how RFC-012, the proposal to consolidate NexaCorp's two payment services, actually moved:
+Here is how RFC-012, the proposal to join NexaCorp's two payment services, actually moved:
 
 ```mermaid
 sequenceDiagram
@@ -490,34 +511,34 @@ sequenceDiagram
     M->>A: ADR-0013 opened as a pull request
 ```
 
-> **Watch out!** An RFC with no closing date is a petition, not a process. Without a date, the person with the most stamina wins, and the RFC drifts for months. Put the closing date in the title if you have to: "RFC-012 (comments close day 10)".
+> **Watch out!** An RFC with no closing date is only a request, not a process. Without a date, the person who can argue longest wins, and the RFC goes on for months. Put the closing date in the title if you must: "RFC-012 (comments close day 10)".
 
-> **Ivory tower alert:** If your RFC template is twelve pages long and needs a cost model, a security review and a capacity plan before anyone may comment, you've rebuilt the nine-week queue in document form. The first draft should be allowed to be rough. The *decision* needs rigour; the *conversation* needs to start early.
+> **Ivory tower alert:** Your RFC template may be twelve pages long and ask for a cost model, a security review and a capacity plan before anyone may comment. Then you have built the nine-week queue again, as a document. The first draft is allowed to be rough. The *decision* needs care. The *discussion* needs to start early.
 
-> **Boundary check:** an RFC buys better decisions with calendar time. Five to ten working days is cheap for a one-way door and absurd for a two-way one. An RFC also can't produce consensus where interests truly conflict; it makes the conflict visible on time, and then a named decider has to choose.
+> **Boundary check:** an RFC buys better decisions with calendar time. Five to ten working days is cheap for a one-way door and silly for a two-way one. An RFC also cannot create agreement where interests really clash. It makes the clash visible on time, and then a named decider has to choose.
 
 **Edge cases and exceptions:**
 
-- **Nobody comments.** Silence isn't agreement. If the named reviewers for an affected team haven't commented by day 3, the driver messages them directly. If they still say nothing, the decider records "no response from X" and proceeds.
-- **A killer comment arrives the day after closing.** If it reveals a fact the decision depends on (a regulator's rule, say), reopen for a short, named extension. If it's a preference, add it to the record and move on.
-- **The comment period hits a holiday or a peak.** Count working days, and don't open org-wide RFCs over the renewal peak or a holiday fortnight. People can't comment on a plan while they're keeping the lights on.
+- **Nobody comments.** Silence is not agreement. If the named reviewers for an affected team have not commented by day 3, the driver messages them directly. If they still say nothing, the decider records "no response from X" and goes ahead.
+- **A very serious comment arrives the day after closing.** If it shows a fact the decision depends on (a regulator's rule, say), reopen for a short, named extra period. If it is only a preference, add it to the record and move on.
+- **The comment period hits a holiday or a busy peak.** Count working days, and do not open organisation-wide RFCs during the renewal peak or a two-week holiday. People cannot comment on a plan while they are busy keeping the service running.
 
 ### Who decides: the advice process, DACI and RAPID
 
-**In plain English:** before any decision, agree *who* makes it. Most arguments that never end are really arguments about who gets to decide, dressed up as arguments about technology.
+**In plain English:** before any decision, agree *who* makes it. Most arguments that never end are really about who gets to decide, even when they sound like arguments about technology.
 
-**The everyday analogy:** planning a wedding. The couple decides the venue. They ask both families for advice and they listen, but they don't need a vote. The venue's caterer has a real veto, though: if the kitchen can't feed 200, it doesn't matter how much everyone loves the barn. That's the advice process with one "Agree" role. Where the analogy breaks: a wedding happens once, while an architecture decision lives on, so the record of who decided matters long after the day.
+**The everyday analogy:** planning a wedding. The couple decides the place. They ask both families for advice and they listen, but they do not need a vote. The food company at the place has a real veto (right to say no), though. If the kitchen cannot feed 200, it does not matter how much everyone loves the barn. That is the advice process with one "Agree" role. Where the comparison fails: a wedding happens once, but an architecture decision lives on. So the record of who decided matters long after the day.
 
-The most common reason decisions get relitigated isn't missing documentation. It's that nobody was clearly *the decider*, so everyone felt they had a veto. You need a decision-rights model, and there are three worth knowing.
+The most common reason decisions get argued again is not missing documentation. It is that nobody was clearly *the decider*, so everyone felt they had a veto. You need a model of decision rights (who may decide), and three are worth knowing.
 
-**The advice process.** Anyone can make a decision, as long as they first seek advice from (1) everyone meaningfully affected and (2) people with expertise. They must *consider* the advice; they don't have to *follow* it. The decision-maker owns the outcome. The idea comes from the self-management movement in organisational design. Andrew Harmel-Law applied it to software architecture in "Scaling the Practice of Architecture, Conversationally" on martinfowler.com (2021), and it's the single most useful idea in this chapter.
+**The advice process.** Anyone can make a decision, if they first ask for advice from (1) everyone really affected and (2) people with expert knowledge. They must *consider* the advice; they do not have to *follow* it. The person who decides owns the result. The idea comes from the self-management movement in organisation design. Andrew Harmel-Law applied it to software architecture in "Scaling the Practice of Architecture, Conversationally" on martinfowler.com (2021). It is the single most useful idea in this chapter.
 
-**DACI.** A role chart for one decision:
+**DACI.** A table of roles for one decision:
 
 - **D**river: runs the process and writes the RFC.
 - **A**pprover: the one person who decides.
 - **C**ontributors: people whose input is needed.
-- **I**nformed: people told of the outcome.
+- **I**nformed: people told the result.
 
 **RAPID.** A model from management consulting with five roles:
 
@@ -529,12 +550,12 @@ The most common reason decisions get relitigated isn't missing documentation. It
 
 | Model | Who decides | Best for | Danger |
 |---|---|---|---|
-| Advice process | The person or team closest to the problem | Two-way doors, team-level and most cross-team decisions | Advice not genuinely sought; "I asked, nobody replied" |
-| DACI | One named approver | One-way doors needing a single accountable owner | Approver becomes a bottleneck if overused |
-| RAPID | One named decider, with formal "Agree" vetoes | Decisions with regulatory or legal gates (PCI, GDPR) | Too many "Agree" roles turns into consensus by veto |
-| Consensus | Everyone | Almost nothing at 260 engineers | Loudest or most stubborn person wins; decisions take months |
+| Advice process | The person or team closest to the problem | Two-way doors, team decisions and most cross-team decisions | Advice not really asked for; "I asked, nobody replied" |
+| DACI | One named approver | One-way doors that need one accountable owner | The approver becomes a bottleneck if used too much |
+| RAPID | One named decider, with formal "Agree" vetoes | Decisions with legal or regulatory gates (PCI, GDPR) | Too many "Agree" roles becomes agreement by veto |
+| Consensus | Everyone | Almost nothing at 260 engineers | The loudest or most stubborn person wins; decisions take months |
 
-NexaCorp's rule: **the advice process by default, DACI for one-way doors, RAPID only when Jagdish's team needs a formal Agree** (PCI DSS scope, GDPR lawful basis, AI governance).
+NexaCorp's rule: **the advice process by default, DACI for one-way doors, and RAPID only when Jagdish's team needs a formal Agree** (PCI DSS scope, GDPR lawful basis, AI governance).
 
 ```mermaid
 quadrantChart
@@ -555,47 +576,47 @@ quadrantChart
     Service internal cache: [0.65, 0.15]
 ```
 
-> **Aha!** "Consult, not approve" is the phrase that changes the culture. For two-way doors, the architect's job is to be *consulted*, so their advice is heard and recorded, but the team decides. For one-way doors, someone named *approves*. When teams discover that 80% of decisions no longer need a permission slip, they stop routing around architecture and start inviting it in.
+> **Aha!** "Consult, not approve" is the phrase that changes the culture. For two-way doors, the architect is *consulted* (asked for advice), so their advice is heard and recorded, but the team decides. For one-way doors, a named person *approves*. Teams then find that 80% of decisions no longer need permission. They stop going around architecture and start inviting it in.
 
 **Worked example: RFC-012's roles, in each model.**
 
 | Role | Advice process | DACI | RAPID |
 |---|---|---|---|
-| Mohit Chawla | Proposer, but it isn't one team's call | Driver | Recommend |
+| Mohit Chawla | Proposer, but it is not one team's decision | Driver | Recommend |
 | Sushant Grover | — | Approver | Decide |
 | Jagdish Naidu | Advice giver | Contributor | Agree, on PCI DSS scope only |
 | Nitin Ahluwalia, Ankita Bhosale | Advice givers | Contributors | Input |
 | Gayatri Khanna | Advice giver | Contributor | Input |
 
-The advice process column is the giveaway. RFC-012 changes two teams' ownership, so no single team "closest to the problem" can own it. That's what makes it a DACI decision, with one RAPID-style Agree because card data is involved.
+The advice process column shows the answer. RFC-012 changes which two teams own what, so no single team "closest to the problem" can own it. That makes it a DACI decision, with one RAPID-style Agree because card data is involved.
 
-> **Boundary check:** a decision-rights model settles *who* decides, not whether they decide *well*. DACI with a distracted approver is just a slower queue, and "I posted it in a channel nobody reads" isn't seeking advice.
+> **Boundary check:** a decision-rights model settles *who* decides, not whether they decide *well*. DACI with a distracted approver is just a slower queue. And "I posted it in a channel nobody reads" is not asking for advice.
 
 **Edge cases and exceptions:**
 
-- **The approver leaves mid-RFC.** Name a new approver in the RFC header before the closing date, and record the change. An RFC with no decider defaults to the status quo, which is a decision too.
-- **An Agree role vetoes for reasons outside its remit.** Jagdish's Agree covers PCI DSS scope. If his objection is about the migration timetable, it's Input, not a veto. Write the scope of each Agree into the RFC header, as RFC-012 does.
+- **The approver leaves in the middle of an RFC.** Name a new approver at the top of the RFC before the closing date, and record the change. An RFC with no decider ends with nothing changing, which is also a decision.
+- **An Agree role vetoes for reasons outside its area.** Jagdish's Agree covers PCI DSS scope. If he objects to the migration timetable, that is Input, not a veto. Write the area of each Agree at the top of the RFC, as RFC-012 does.
 
 ### Architecture review boards: unblock, don't gatekeep
 
-**In plain English:** a review board is a small group of experienced people who look at the few decisions that are expensive to undo. Its job is to make those decisions better and faster, and to stay out of the way of everything else.
+**In plain English:** a review board is a small group of experienced people who look at the few decisions that are expensive to undo. Its job is to make those decisions better and faster, and to stay out of the way of everything else. (To "gatekeep" is to control who may pass.)
 
-**The everyday analogy:** the triage nurse in A&E. Most people who walk in don't need a consultant; they need a quick look, some advice and to be sent on their way. The nurse sorts in minutes, and only the serious cases get the specialist team. The old board made every patient, sprained ankle or chest pain, wait nine weeks for the same appointment. Where the analogy breaks: patients can't treat themselves, but most teams can make good two-way-door decisions alone. The board's advice is a help, not a prescription.
+**The everyday analogy:** the nurse at the door of a hospital emergency room. Most people who walk in do not need a senior doctor. They need a quick look, some advice and to be sent on. The nurse sorts them in minutes, and only the serious cases go to the specialist team. The old board made every patient, with a twisted ankle or chest pain, wait nine weeks for the same appointment. Where the comparison fails: patients cannot treat themselves, but most teams can make good two-way-door decisions alone. The board's advice helps; it is not an order.
 
-An architecture review board is a small group that looks at decisions that are expensive to undo. That's all it should be. The trouble is what it tends to become.
+An architecture review board is a small group that looks at decisions that are expensive to undo. That is all it should be. The problem is what it often becomes.
 
 The old NexaCorp ARB, as you found it in week 1:
 
 - met every second Thursday for two hours;
-- reviewed everything "significant", which was undefined, so teams sent everything or nothing;
-- required a 40-slide pack;
+- reviewed everything "significant", which was not defined, so teams sent everything or nothing;
+- asked for a 40-slide pack;
 - approved or rejected in the room;
-- kept minutes in a shared mailbox;
+- kept minutes (meeting notes) in a shared mailbox;
 - had a nine-week queue.
 
-The result was predictable. Teams either waited nine weeks or didn't ask. Mohit's team didn't ask, and built a payment service. Nitin's team had asked, was in the queue, and built one too while waiting.
+You could guess the result. Teams either waited nine weeks or did not ask. Mohit's team did not ask, and built a payment service. Nitin's team had asked, was in the queue, and built one too while waiting.
 
-Here's how that felt from a team's side:
+Here is how that felt from a team's side:
 
 ```mermaid
 journey
@@ -613,15 +634,15 @@ journey
       Decision never written down: 1: Team, ARB
 ```
 
-And here's the redesign you propose. Its principles fit on one card:
+And here is the new design you propose. Its principles fit on one card:
 
-1. **Async first.** Reviews happen in writing, in a pull request or discussion thread. The meeting is for the hard cases only.
-2. **Time-boxed SLAs.** Every request gets triage within 1 working day, advice within 3, and a decision on a one-way door within 10. If the ARB misses its SLA, the team may proceed with the advice they have, and the ARB records why it was late.
-3. **Consult, don't approve, for two-way doors.** The ARB's role is advice. The team decides and writes the ADR.
-4. **Approve only one-way doors**, and only those crossing team boundaries or touching regulated data.
-5. **Rotating membership.** Domain architects plus two rotating senior engineers from delivery teams each quarter, so the board isn't a separate caste.
-6. **Office hours.** Twice a week, 45 minutes, drop-in, no slides. Most questions die happily here.
-7. **The ARB measures itself.** Median time to decision, percentage within SLA, and the number of decisions reopened.
+1. **Writing first.** Reviews happen in writing, in a pull request or discussion thread. The meeting is only for the hard cases.
+2. **SLAs with time limits.** Every request gets triage (first sorting) within 1 working day and advice within 3. A decision on a one-way door comes within 10. If the ARB misses its time limit, the team may go ahead with the advice they have, and the ARB records why it was late.
+3. **Consult, do not approve, for two-way doors.** The ARB gives advice. The team decides and writes the ADR.
+4. **Approve only one-way doors**, and only those that cross team boundaries or touch regulated data.
+5. **Changing membership.** Domain architects plus two senior engineers from delivery teams, who change each quarter. So the board is not a separate class of people.
+6. **Office hours.** Twice a week, 45 minutes, anyone can drop in, no slides. Most questions are settled here.
+7. **The ARB measures itself.** Median (middle) time to a decision, percentage within SLA, and the number of decisions reopened.
 
 ```mermaid
 flowchart TD
@@ -641,39 +662,41 @@ flowchart TD
     ADV -.->|"No reply in time"| LATE --> ADR1
 ```
 
-> **Ivory tower alert:** If the ARB's approval rate is 100%, it's a rubber stamp and should stop meeting. If it's below 70%, teams are bringing it ideas too late, or the ARB is designing systems for them. The healthy band is around 85–95% "accept, often with changes". Most of the value should be in the *changes*, delivered early.
+> **Ivory tower alert:** If the ARB approves 100%, it just stamps everything and should stop meeting. If it approves less than 70%, teams bring ideas too late, or the ARB is designing systems for them. The healthy range is around 85–95% "accept, often with changes". Most of the value should be in the *changes*, given early.
 
-**Worked example: one week of requests through the new flow.** Here's an illustrative week in month 4:
+**Worked example: one week of requests through the new flow.** Here is an illustrative week in month 4:
 
 | Request | Triage (day 1) | Route | Outcome |
 |---|---|---|---|
 | "Can we use Redis for session cache in `quote-api`?" | Question | Office hours | Answered in 10 minutes, no ADR |
 | Change the claims event schema (4 consumers) | Two-way door, cross-team | Advice in 3 days | Team writes MADR |
-| Add a new primary store for card tokens | One-way door, PCI DSS | RFC, 10 days | ARB decides, Jagdish's Agree |
-| Rename a shared API's base path | Two-way door | Advice missed SLA (reviewer ill) | Team proceeds on day 4, late note logged |
+| Add a new main store for card tokens | One-way door, PCI DSS | RFC, 10 days | ARB decides, Jagdish's Agree |
+| Rename a shared API's base path | Two-way door | Advice missed SLA (reviewer ill) | Team goes ahead on day 4, late note logged |
 
-> **Boundary check:** "proceed if late" is for advice, not for every one-way door. A team can't proceed on a PCI DSS scope change because the board was slow; a formal Agree must still be given. What the board owes that team instead is an escalation to Sushant the day the SLA is missed.
+> **Boundary check:** "go ahead if we are late" is for advice, not for every one-way door. A team cannot change PCI DSS scope just because the board was slow. A formal Agree must still be given. What the board owes that team is to raise it with Sushant on the day the time limit is missed.
 
 **Edge cases and exceptions:**
 
-- **The decision SLA and a 10-day RFC collide.** Ten working days from request can't also include an org-wide 10-day comment period plus triage. NexaCorp's charter counts the decision SLA from request, or from the RFC's closing date if that's later, and says so (see Template 4).
-- **A team games triage by calling everything two-way.** Spot-check a sample of two-way calls each month. If one turns out to be a one-way door, fix the triage guidance, not just the team.
+- **The decision SLA and a 10-day RFC clash.** Ten working days from the request cannot also include a 10-day comment period for the whole organisation plus triage. NexaCorp's charter counts the decision SLA from the request, or from the RFC's closing date if that is later, and says so (see Template 4).
+- **A team cheats triage by calling everything two-way.** Check a sample of two-way calls each month. If one turns out to be a one-way door, fix the triage guidance, not only the team.
 
-> **Mini-challenge:** in month 5 the ARB's dashboard shows 98% of requests within SLA, a median of 2 days to decision, and an approval rate of 100%. Gayatri is delighted. Should you be?
+> **Mini-challenge:** in month 5 the ARB's dashboard shows 98% of requests within SLA, a median of 2 days to a decision, and an approval rate of 100%. Gayatri is delighted. Should you be?
 
 <details><summary>Answer</summary>
 
-Only partly. Speed is fixed, but 100% approval is the rubber-stamp signal from the alert above: either reviews come too late to change anything, or the board has stopped saying anything uncomfortable. Look at the "accepted with changes" share and the decisions reopened within 12 months. If both are near zero, the board is fast and useless. You want fast *and* changing things early.
+Only partly. The speed problem is fixed. But 100% approval is the warning sign from the alert above, that the board just stamps things. Either reviews come too late to change anything, or the board has stopped saying anything uncomfortable.
+
+Look at the share "accepted with changes" and the number of decisions reopened within 12 months. If both are near zero, the board is fast and useless. You want it to be fast *and* to change things early.
 
 </details>
 
 ### The redesign, in Sushant's office
 
-You take the redesign to Sushant and Gayatri together. Gayatri is sceptical.
+You take the new design to Sushant and Gayatri together. Gayatri does not believe it yet.
 
 > "So it's the same board with a nicer logo?"
 
-You show her three numbers you'll commit to by the end of month 4:
+You show her three numbers you promise to reach by the end of month 4:
 
 | Measure | Old ARB (week 1) | Target (month 4) |
 |---|---|---|
@@ -681,13 +704,13 @@ You show her three numbers you'll commit to by the end of month 4:
 | Share of requests answered within SLA | not measured | 90% or more |
 | Share of decisions needing an ARB meeting | 100% | 20% or less |
 
-And one promise: **if the ARB misses its SLA, the team proceeds.** The board carries the cost of its own slowness, not the product teams.
+And one promise: **if the ARB misses its SLA, the team goes ahead.** The board pays the cost of being slow, not the product teams.
 
 Gayatri reads it twice.
 
-> "If you hit those, I'll say so at the leadership offsite. If you don't, I'll say that too."
+> "If you hit those, I'll say so at the leadership offsite (meeting away from the office). If you don't, I'll say that too."
 
-Fair. Here's the rollout:
+That is fair. Here is the rollout:
 
 ```mermaid
 timeline
@@ -699,15 +722,15 @@ timeline
     Month 6 : ADR index linked from the capability map : Reopened decisions down to near zero
 ```
 
-> **War story:** In the first month after the redesign, the ARB missed its SLA twice. Both times, the team proceeded, and both times the ARB wrote one line in the decision log: "Late: reviewer on leave, no cover." The third month it hit 100%, because the late notes were visible to every VP. Measuring yourself in public is the fastest way to get fast.
+> **War story:** In the first month after the redesign, the ARB missed its SLA twice. Both times, the team went ahead. Both times the ARB wrote one line in the decision log: "Late: reviewer on leave, no cover." In the third month it hit 100%, because every VP could see the late notes. Measuring yourself in public is the fastest way to become fast.
 
 ### The decision system: how it all connects
 
-**In plain English:** a decision record is far more useful when you can get to it from the things people actually ask about: a capability, an application, a team, or a piece of work. Linking them turns a pile of documents into something you can query.
+**In plain English:** a decision record is much more useful when you can reach it from the things people actually ask about: a capability, an application, a team or a piece of work. Linking them turns a pile of documents into something you can search with questions.
 
-**The everyday analogy:** a family tree. One birth certificate tells you one fact. Join the certificates by "parent of" and "married to", and suddenly you can answer "who's my second cousin?" in a minute.
+**The everyday analogy:** a family tree. One birth certificate tells you one fact. Join the certificates by "parent of" and "married to", and suddenly you can answer "who is my second cousin?" in a minute.
 
-At this point you have four kinds of artefact: RFCs, ADRs, the ARB's decision log, and the work items that deliver each decision. They only become a *system* when they link to each other and to the things the business cares about: capabilities, applications and teams from [Chapter 2](#ea-capabilities).
+At this point you have four kinds of document: RFCs, ADRs, the ARB's decision log, and the work items (tasks) that deliver each decision. They only become a *system* when they link to each other, and to the things the business cares about: capabilities, applications and teams from [Chapter 2](#ea-capabilities).
 
 ```mermaid
 erDiagram
@@ -722,33 +745,35 @@ erDiagram
     REPO ||--o{ ADR : "stores"
 ```
 
-With those links you can answer questions that used to take a week of archaeology:
+With those links you can answer questions that used to need a week of digging:
 
 - "Which decisions govern the Payments capability?" Follow capability → application → ADR.
 - "Why is the ledger on Hyperscale?" ADR-0007, with its context and the options rejected.
-- "Is ADR-0007 still current?" Its status says Accepted, and no ADR supersedes it.
+- "Is ADR-0007 still current?" Its status says Accepted, and no ADR replaces it.
 - "What delivered it?" The linked work items and pull requests.
 - "Who should we ask?" The deciders listed in the ADR, or the team that owns the application now.
 
-**Worked example: Jagdish's audit question, answered by following links.** In month 6 Jagdish needs every decision that touches card data, for the PCI DSS assessor:
+**Worked example: Jagdish's audit question, answered by following links.** In month 6 Jagdish needs every decision that touches card data, for the PCI DSS assessor (outside checker):
 
 1. Start at the capability map: **Payment processing** and **Tokenise card** ([Chapter 2](#ea-capabilities)).
 2. Follow "is supported by" to the applications: `commerce-payments`, `payhub` and the two token vaults.
-3. Follow "is governed by" to the ADRs: 0011 (payment commands), 0013 (consolidation) and two team-level ADRs on tokenisation.
+3. Follow "is governed by" to the ADRs: 0011 (payment commands), 0013 (consolidation) and two team ADRs on tokenisation.
 4. Follow "is delivered by" to the work items, to show which decisions are already live.
 
-> **Boundary check:** the system is only as complete as its weakest link. An ADR with no application tag is invisible to the capability query, so make the tag a required field in the ADR pull-request template. And none of this needs an expensive EA tool on day one; a CSV of application-to-ADR links answers most questions.
+> **Boundary check:** the system is only as complete as its weakest link. An ADR with no application tag cannot be found by the capability search. So make the tag a required field in the ADR pull-request template. And none of this needs an expensive EA tool on day one. A CSV (simple table file) of application-to-ADR links answers most questions.
 
 **Edge cases and exceptions:**
 
-- **An application is renamed or split.** Old ADRs point at a name that no longer exists. Keep application IDs stable in the EA repository and link ADRs to IDs, not display names.
-- **One ADR governs many applications.** Fine; that's what "one to many" is for. But if an ADR governs *everything*, it's a principle, and principles belong on [principle cards](#ea-what-is/h-template-1-architecture-principle-cards-eight-filled-in), not in the decision log.
+- **An application is renamed or split.** Old ADRs point at a name that no longer exists. Keep application IDs the same in the EA repository, and link ADRs to IDs, not display names.
+- **One ADR governs many applications.** That is fine; it is what "one to many" means. But if an ADR governs *everything*, it is a principle. Principles belong on [principle cards](#ea-what-is/h-template-1-architecture-principle-cards-eight-filled-in), not in the decision log.
 
-> **Mini-challenge:** It's month 9. NexaCorp's EU expansion means the policy ledger now needs a read copy in a second region, and someone asks whether ADR-0007 is "wrong now". What do you do with ADR-0007?
+> **Mini-challenge:** It is month 9. NexaCorp is growing in the EU, so the policy ledger now needs a read copy in a second region. Someone asks whether ADR-0007 is "wrong now". What do you do with ADR-0007?
 
 <details><summary>Answer</summary>
 
-Nothing, at first. Read its context and consequences. ADR-0007 recorded that Hyperscale gives read scale-out and geo-replication options but not multi-region writes, and that the ledger needed a single write region. A read copy in a second region is probably compatible, so the team writes a new, small ADR ("ADR-0024: Add a geo-replica of the policy ledger for EU reads") that *references* ADR-0007 without superseding it. Only if the requirement becomes multi-region *writes* is ADR-0007's core decision in question, and then a new ADR supersedes it with fresh context. The DR mechanics are in [System Design · Ch 11 · Multi-region and disaster recovery](#sd-multi-region).
+Nothing, at first. Read its context and consequences. ADR-0007 recorded that Hyperscale can spread reads across copies and copy data to other regions, but cannot take writes in several regions. It also recorded that the ledger needed only one write region.
+
+A read copy in a second region probably fits with that. So the team writes a new, small ADR ("ADR-0024: Add a geo-replica of the policy ledger for EU reads"). It *mentions* ADR-0007 but does not replace it. ADR-0007's main decision is only in question if the need becomes *writes* in several regions. Then a new ADR replaces it, with new context. The DR (disaster recovery) details are in [System Design · Ch 11 · Multi-region and disaster recovery](#sd-multi-region).
 
 </details>
 
@@ -761,57 +786,57 @@ ADRs are cheap enough to start on day one. The rest of the decision system shoul
 | Organisation stage | Signal | What to put in place |
 |---|---|---|
 | 1 team, under 10 engineers | Anyone has asked "why did we do this?" twice | ADRs in the repo, Nygard format. No RFCs, no ARB. |
-| 3–8 teams, 20–60 engineers | Decisions start to cross team boundaries; new hires reopen settled questions | ADRs per repo plus a shared index; lightweight RFCs for cross-team changes; the advice process |
+| 3–8 teams, 20–60 engineers | Decisions start to cross team boundaries; new people reopen settled questions | ADRs per repo plus a shared index; simple RFCs for cross-team changes; the advice process |
 | 10–25 teams, 80–300 engineers (NexaCorp) | Duplicate services; platform choices affect everyone; regulators ask for evidence | Central decision repo, RFC process with closing dates, ARB with SLAs, DACI for one-way doors |
-| 25+ teams, multiple business units | Several architecture functions; decisions conflict across divisions | Federated ARBs per domain, a thin enterprise ARB for cross-domain one-way doors, ADR links in the EA repository |
-| Regulated (payments, insurance, health) at any size | Auditors ask "how was this decided, and by whom?" | MADR with deciders and dates; RAPID "Agree" for compliance; retention rules for records |
+| 25+ teams, several business units | Several architecture functions; decisions clash between divisions | Separate ARBs for each domain, a small enterprise ARB for cross-domain one-way doors, ADR links in the EA repository |
+| Regulated (payments, insurance, health) at any size | Auditors ask "how was this decided, and by whom?" | MADR with deciders and dates; RAPID "Agree" for compliance; rules for how long to keep records |
 
 ### When NOT to use it
 
-- **Two-way doors.** Don't write an ADR for the choice of an assertion library. A PR description is enough.
-- **A team of three in discovery.** If you're testing whether a product should exist at all, decisions change weekly. A running "decision log" bullet list in the README is fine; formal ADRs can come later.
-- **Retroactive justification.** Don't write an ADR to make a decision you've already regretted look planned. Write a *new* ADR that records the change of mind honestly.
-- **As a substitute for talking.** An RFC isn't a way to avoid a difficult conversation with Nitin. If two VPs disagree, the RFC surfaces it; a conversation resolves it.
-- **In the middle of an incident.** Fix it. Write the ADR afterwards, if a lasting decision came out of it.
+- **Two-way doors.** Do not write an ADR to choose a test assertion library. A PR description is enough.
+- **A team of three still exploring.** If you are testing whether a product should exist at all, decisions change every week. A running "decision log" bullet list in the README is fine. Formal ADRs can come later.
+- **Excuses after the fact.** Do not write an ADR to make a decision you already regret look planned. Write a *new* ADR that honestly records that you changed your mind.
+- **Instead of talking.** An RFC is not a way to avoid a difficult talk with Nitin. If two VPs disagree, the RFC brings it into view. A conversation solves it.
+- **In the middle of an incident.** Fix the problem. Write the ADR afterwards, if a lasting decision came out of it.
 
-> **Ivory tower alert:** The surest sign that governance has gone too far is when teams write ADRs *for the ARB* rather than *for their future selves*. If ADRs are full of words like "aligned with strategic enterprise principles" and empty of real trade-offs, they've become compliance paperwork. Kill the template's mandatory sections until the documents get honest again.
+> **Ivory tower alert:** The clearest sign that control has gone too far is when teams write ADRs *for the ARB* and not *for their future selves*. Some ADRs are full of words like "aligned with strategic enterprise principles" and have no real trade-offs. Then they are only compliance paperwork. Remove the template's required sections until the documents are honest again.
 
 ### Hard boundaries and failure modes
 
 | Failure mode | What it looks like | Why it happens | The fix |
 |---|---|---|---|
-| **ADR graveyard** | 200 ADRs, half outdated, statuses never updated | Writing is rewarded, maintenance isn't | Quarterly 30-minute status sweep per domain; supersede or deprecate in bulk |
-| **ADR theatre** | ADRs written after the fact with no real options | ADRs required for compliance, not used for thinking | Require at least two genuine options and one real negative consequence |
-| **Novel-length ADRs** | 12-page "ADRs" | Confusing ADRs with design docs | Two-page limit; long analysis goes in an RFC or design doc linked from the ADR |
+| **ADR graveyard** | 200 ADRs, half out of date, statuses never updated | People are rewarded for writing, not for keeping up to date | A 30-minute status check per domain each quarter; replace or deprecate many at once |
+| **ADR theatre** | ADRs written after the fact with no real options | ADRs required for compliance, not used to think | Require at least two real options and one real bad consequence |
+| **Novel-length ADRs** | 12-page "ADRs" | ADRs mixed up with design documents | Two-page limit; long analysis goes in an RFC or design document linked from the ADR |
 | **RFC for everything** | Teams wait 10 days to rename a field | Fear of being blamed | Publish the decision tree; two-way doors skip RFCs |
 | **Consensus trap** | RFCs never close because one person objects | No named decider | Every RFC names a decider and a closing date |
-| **ARB as approval gate** | Nine-week queue; shadow decisions | Approval used where advice would do | Consult, don't approve, for two-way doors; SLAs with "proceed if late" |
-| **Rubber-stamp ARB** | 100% approval, no changes requested | Reviews too late or too political | Review earlier; measure "accepted with changes" |
-| **Decisions in chat** | "We agreed in the Teams thread" | Chat is easier than a PR | If it isn't merged, it isn't decided; link the thread from the ADR |
-| **Edited history** | Accepted ADR's decision quietly changed | Embarrassment | Branch protection on `docs/adr`; supersede instead |
-| **Orphan ADRs** | ADR accepted, never implemented | No link to delivery | Link each ADR to a work item; review "accepted but not delivered" monthly |
+| **ARB as approval gate** | Nine-week queue; hidden decisions | Approval used where advice would be enough | Consult, do not approve, for two-way doors; SLAs with "proceed if late" |
+| **Rubber-stamp ARB** | 100% approval, no changes asked for | Reviews too late or too political | Review earlier; measure "accepted with changes" |
+| **Decisions in chat** | "We agreed in the Teams thread" | Chat is easier than a PR | If it is not merged, it is not decided; link the thread from the ADR |
+| **Edited history** | An accepted ADR's decision is quietly changed | Embarrassment | Branch protection on `docs/adr`; replace instead |
+| **Orphan ADRs** | ADR accepted, never built | No link to delivery | Link each ADR to a work item; check "accepted but not delivered" every month |
 
 ### How to choose
 
 One rule covers almost every case:
 
-> **Match the process to the door.** If a decision is easy to reverse, the team decides and writes, at most, a short ADR after seeking advice. If it's hard to reverse *and* crosses teams or touches regulated data, write an RFC with a closing date, name one decider, and record the outcome in an MADR-style ADR. Everything in between gets the advice process and an ADR. And every review has an SLA, because a slow "yes" costs nearly as much as a wrong one.
+> **Match the process to the door.** If a decision is easy to undo, the team asks for advice, decides, and writes at most a short ADR. If it is hard to undo *and* crosses teams or touches regulated data, write an RFC with a closing date, name one decider, and record the result in an MADR-style ADR. Everything in between gets the advice process and an ADR. And every review has an SLA, because a slow "yes" costs almost as much as a wrong one.
 
-> **Mini-challenge:** a team of four building a new internal analytics tool asks whether they need RFCs and ARB reviews. Using the "When to use it" table and the door tree, what do you tell them?
+> **Mini-challenge:** a team of four building a new internal analytics tool asks if they need RFCs and ARB reviews. Using the "When to use it" table and the door tree, what do you tell them?
 
 <details><summary>Answer</summary>
 
-ADRs in their own repo, Nygard format, for anything someone will later ask "why?" about. No RFCs and no ARB, unless one decision touches regulated data or a shared platform. If the tool reads customer data, that single decision gets an MADR with advice from Tanuja's data team. Everything else stays with the team.
+Use ADRs in their own repo, in Nygard format, for anything that someone will later ask "why?" about. No RFCs and no ARB, unless a decision touches regulated data or a shared platform. If the tool reads customer data, that one decision gets an MADR with advice from Tanuja's data team. Everything else stays with the team.
 
 </details>
 
 ## Templates and artefacts
 
-Everything below is filled in with NexaCorp content so you can see what "good" looks like. Blank copy-paste versions of each live in [the template library](#ea-templates).
+Everything below is filled in with NexaCorp content, so you can see what "good" looks like. Blank copy-and-paste versions of each are in [the template library](#ea-templates).
 
 ### Template 1: ADR-0007, complete
 
-This is the record that ended the third Cosmos DB debate. It uses Nygard's five sections with MADR's options and scoring added, because it's a one-way door with real alternatives.
+This is the record that ended the third Cosmos DB argument. It uses Nygard's five sections, with MADR's options and scoring added, because it is a one-way door with real alternatives.
 
 ```markdown
 # ADR-0007: Use Azure SQL Hyperscale for the policy ledger, not Cosmos DB
@@ -953,21 +978,25 @@ Follow-up work:
 - System Design deep dives on storage engines and consistency (see below)
 ```
 
-> 🔗 **Deep dive:** ADR-0007 decides at the enterprise level and links out for the engineering. The storage-engine mechanics behind it are covered in detail in [System Design · Ch 5 · SQL vs NoSQL and storage engines — 2. ACID vs BASE](#sd-storage-engines/h-2-acid-vs-base), [B-tree vs LSM-tree](#sd-storage-engines/h-b-tree-vs-lsm-tree) and [Taming Azure SQL for the ledger](#sd-storage-engines/h-taming-azure-sql-for-the-ledger). Cosmos DB's partition-scoped behaviour is in [System Design · Ch 4 · Replication, partitioning and sharding — Azure Cosmos DB: logical and physical partitions](#sd-replication-sharding/h-azure-cosmos-db-logical-and-physical-partitions) and [Services · Ch 3 · Who owns the data? — Designing the Cosmos DB partition key](#services-data/h-designing-the-cosmos-db-partition-key-the-decision-you-can-t-easily-undo). Consistency trade-offs are in [System Design · Ch 7 · CAP, PACELC and consistency models — Cosmos DB's five consistency levels](#sd-consistency/h-cosmos-db-s-five-consistency-levels).
+> 🔗 **Deep dive:** ADR-0007 decides at the enterprise level and links to other pages for the engineering. How the storage engine works underneath is covered in detail in [System Design · Ch 5 · SQL vs NoSQL and storage engines — 2. ACID vs BASE](#sd-storage-engines/h-2-acid-vs-base), [B-tree vs LSM-tree](#sd-storage-engines/h-b-tree-vs-lsm-tree) and [Taming Azure SQL for the ledger](#sd-storage-engines/h-taming-azure-sql-for-the-ledger). How Cosmos DB works only inside one partition is in [System Design · Ch 4 · Replication, partitioning and sharding — Azure Cosmos DB: logical and physical partitions](#sd-replication-sharding/h-azure-cosmos-db-logical-and-physical-partitions) and [Services · Ch 3 · Who owns the data? — Designing the Cosmos DB partition key](#services-data/h-designing-the-cosmos-db-partition-key-the-decision-you-can-t-easily-undo). Consistency trade-offs are in [System Design · Ch 7 · CAP, PACELC and consistency models — Cosmos DB's five consistency levels](#sd-consistency/h-cosmos-db-s-five-consistency-levels).
 
-> **Aha!** Look at what ADR-0007 does *not* say: it doesn't say "Cosmos DB is bad". It says Cosmos is the right tool for quote sessions and the catalogue, and the wrong tool for a multi-entity regulated ledger *at NexaCorp, now*. The staff engineer who started the third debate read it, replied "makes sense, I hadn't seen the endorsement transaction", and went to work on the quote-session service, on Cosmos DB.
+> **Aha!** Look at what ADR-0007 does *not* say. It does not say "Cosmos DB is bad". It says Cosmos is the right tool for quote sessions and the catalogue. It is the wrong tool for a regulated ledger with many linked records *at NexaCorp, now*. The staff engineer who started the third argument read it. He replied "makes sense, I hadn't seen the endorsement (policy change) transaction", and went to work on the quote-session service, on Cosmos DB.
 
-> **Mini-challenge:** Saurabh argues that cost shouldn't count at all and reversibility should weigh 20%. Rescore ADR-0007. Does the decision change, and which drivers actually separate options A and C?
+> **Mini-challenge:** Saurabh argues that cost should not count at all, and that how easy it is to undo should count for 20%. Score ADR-0007 again. Does the decision change, and which drivers actually separate options A and C?
 
 <details><summary>Answer</summary>
 
-No. With cost at 0% and reversibility at 20%, A scores 4.65, C 4.35, D 4.00 and B 2.55. Look closer: A and C score the same on every driver except headroom (4 against 2) and cost (3 against 2). The whole A-versus-C choice rests on 0.3 points of headroom and 0.1 of cost. That's the sentence the rationale needs: "we're paying the Hyperscale premium for headroom". If anyone challenges the growth forecast, that's the one assumption to re-test, not the whole table.
+No. With cost at 0% and reversibility at 20%, A scores 4.65, C 4.35, D 4.00 and B 2.55.
+
+Look closer. A and C score the same on every driver except headroom (room to grow: 4 against 2) and cost (3 against 2). The whole choice between A and C depends on 0.3 points of headroom and 0.1 of cost.
+
+That is the sentence the reasoning needs: "we're paying the extra price of Hyperscale for headroom". If anyone questions the growth forecast, test that one assumption again, not the whole table.
 
 </details>
 
 ### Template 2: an MADR-style ADR from an RFC
 
-This is the record RFC-012 produced. It uses the MADR shape: problem, drivers, options, outcome, consequences, confirmation.
+This is the record that RFC-012 produced. It uses the MADR shape: problem, drivers, options, outcome, consequences, confirmation.
 
 ```markdown
 # ADR-0013: Consolidate the two payment services into one Payments capability
@@ -1040,7 +1069,7 @@ move behind an ACL over three quarters, after peak season.
   broker)
 ```
 
-> 🔗 **Deep dive:** The migration mechanics are covered in detail in [Design Patterns · Ch 6 · Strangler fig, branch by abstraction and ACL — Pattern: Anti-Corruption Layer](#dp-strangler-acl/h-pattern-anti-corruption-layer) and [Services · Ch 2 · Breaking the monolith — The distributed monolith: the worst of both worlds](#services-breaking-monolith/h-the-distributed-monolith-the-worst-of-both-worlds). Why one team should own a capability comes back in [Chapter 2](#ea-capabilities), and option 4 is weighed properly in [Chapter 4](#ea-build-buy).
+> 🔗 **Deep dive:** How the migration works is covered in detail in [Design Patterns · Ch 6 · Strangler fig, branch by abstraction and ACL — Pattern: Anti-Corruption Layer](#dp-strangler-acl/h-pattern-anti-corruption-layer) and [Services · Ch 2 · Breaking the monolith — The distributed monolith: the worst of both worlds](#services-breaking-monolith/h-the-distributed-monolith-the-worst-of-both-worlds). Why one team should own a capability comes back in [Chapter 2](#ea-capabilities), and option 4 is looked at properly in [Chapter 4](#ea-build-buy).
 
 ### Template 3: RFC-012, filled
 
@@ -1120,7 +1149,7 @@ after peak), people impact (resolved by Billing & Collections mission),
 vendor option (deferred to Ch 4 review). Accepted with changes.
 ```
 
-> **Watch out!** Section 9, the comment summary, is the part people skip, and it's the part that prevents the fourth debate. When the next person says "did anyone think about peak season?", the answer is one click away: yes, Nitin did, and here's how it changed the plan.
+> **Watch out!** People skip Section 9, the comment summary, and it is the part that prevents the fourth argument. When the next person says "did anyone think about the busy season?", the answer is one click away: yes, Nitin did, and here is how it changed the plan.
 
 ### Template 4: the ARB charter with SLAs
 
@@ -1180,7 +1209,7 @@ This charter is reviewed every 6 months. Changes go through an RFC.
 
 ### Template 5: the decision log index
 
-The index is the front page of `docs/adr/README.md`, generated by tooling or kept by hand.
+The index is the front page of `docs/adr/README.md`. A tool can generate it, or you can write it by hand.
 
 | ADR | Title | Status | Date | Domain | Deciders | Links |
 |---|---|---|---|---|---|---|
@@ -1197,11 +1226,11 @@ The index is the front page of `docs/adr/README.md`, generated by tooling or kep
 | 0011 | Service Bus sessions for payment commands | Accepted | Month 3 | Payments | Nitin Ahluwalia | RFC-011 |
 | 0013 | Consolidate the payment services | Accepted | Month 4 | Payments | Sushant Grover | RFC-012 |
 
-> **Aha!** Notice ADR-0006: a *rejected* decision with its own number. Notice the gap at 0012: an ADR number withdrawn before merge is still never reused. And notice "Backfilled": you didn't wait for new decisions to start the log. You wrote records for the ten most relitigated old ones in month 2, honestly dated "Backfilled from year 1".
+> **Aha!** Notice ADR-0006: a *rejected* decision with its own number. Notice the gap at 0012: an ADR number that was withdrawn before merging is still never used again. And notice "Backfilled": you did not wait for new decisions to start the log. In month 2 you wrote records for the ten old decisions that were argued most often, honestly marked "Backfilled from year 1".
 
 ## The Microsoft and Azure ecosystem
 
-None of this needs a new tool. It needs the tools NexaCorp already pays for, wired so that the right people see the right decision at the right time.
+None of this needs a new tool. It needs the tools NexaCorp already pays for, set up so the right people see the right decision at the right time.
 
 ```mermaid
 flowchart LR
@@ -1228,7 +1257,7 @@ flowchart LR
 
 ### ADRs in GitHub or Azure Repos
 
-**Folder and tooling.** Keep ADRs in `docs/adr` in the repo they govern, and cross-team ones in a central `architecture-decisions` repo. Nat Pryce's open-source **adr-tools** is a small set of shell scripts that handles numbering and superseding for you:
+**Folder and tooling.** Keep ADRs in `docs/adr` in the repo they govern, and cross-team ones in a central `architecture-decisions` repo. Nat Pryce's open-source **adr-tools** is a small set of shell scripts that handles numbering and replacing for you:
 
 ```bash
 # one-off setup: creates docs/adr and ADR-0001 "Record architecture decisions"
@@ -1244,9 +1273,9 @@ adr new -s 7 "Add multi-region writes to the policy ledger"
 adr generate toc > docs/adr/README.md
 ```
 
-Other community tools render ADRs as a browsable site or work with MADR templates (log4brains is one). Check each project's current maintenance status before standardising on it.
+Other community tools show ADRs as a website you can browse, or work with MADR templates (log4brains is one). Check whether each project is still maintained before you make it your standard.
 
-**CODEOWNERS** routes ADR pull requests to the right reviewers automatically. In GitHub the file lives at `.github/CODEOWNERS`; turn on "require review from code owners" in branch protection or a ruleset:
+**CODEOWNERS** (a file that names who must review which paths) sends ADR pull requests to the right reviewers automatically. In GitHub the file is at `.github/CODEOWNERS`. Turn on "require review from code owners" in branch protection or a ruleset:
 
 ```plaintext
 # .github/CODEOWNERS (architecture-decisions repo)
@@ -1256,9 +1285,9 @@ Other community tools render ADRs as a browsable site or work with MADR template
 /docs/rfc/                     @nexacorp/architecture-board
 ```
 
-In **Azure Repos**, the same effect comes from branch policies: "Automatically included reviewers" with a path filter such as `/docs/adr/*`, set as required. Check the current branch-policy options in the Azure DevOps docs.
+In **Azure Repos**, branch policies do the same: "Automatically included reviewers" with a path filter such as `/docs/adr/*`, set as required. Check the current branch-policy options in the Azure DevOps docs.
 
-**A pull request template** makes the door type explicit before anyone reviews:
+**A pull request template** states the door type clearly before anyone reviews:
 
 ```markdown
 <!-- .github/pull_request_template.md (ADR section) -->
@@ -1274,7 +1303,7 @@ In **Azure Repos**, the same effect comes from branch policies: "Automatically i
 - [ ] If superseding: old ADR's status updated in this PR
 ```
 
-**A small CI check** stops the commonest mistakes (duplicate numbers, missing status, edited accepted decisions):
+**A small CI check** (automatic check on each change) stops the most common mistakes (duplicate numbers, missing status, edited accepted decisions):
 
 ```yaml
 # .github/workflows/adr-lint.yml
@@ -1308,83 +1337,83 @@ jobs:
           done
 ```
 
-The second step only warns. Typos and new links are allowed; the warning asks a human to look.
+The second step only warns. Fixing typing mistakes and adding links is allowed; the warning asks a person to look.
 
-> **Boundary check:** tooling enforces shape, not judgement. The lint catches a missing status or an edited decision; it can't tell an honest consequence from a token one. And CODEOWNERS only *requires* review when branch protection or a ruleset says so (a worked GitHub ruleset is in [Agentic SDLC · SwiftLaunch: CODEOWNERS, a ruleset and a PR size check](#agentic-change-roi/h-1-swiftlaunch-codeowners-a-ruleset-and-a-pr-size-check-github)).
+> **Boundary check:** tools check the shape, not the judgement. The lint finds a missing status or an edited decision. It cannot tell an honest consequence from an empty one. And CODEOWNERS only *requires* review when branch protection or a ruleset says so (a worked GitHub ruleset is in [Agentic SDLC · SwiftLaunch: CODEOWNERS, a ruleset and a PR size check](#agentic-change-roi/h-1-swiftlaunch-codeowners-a-ruleset-and-a-pr-size-check-github)).
 
 **Edge cases and exceptions:**
 
-- **CODEOWNERS uses the last matching pattern.** A payment ADR matches both `/docs/adr/` and `/docs/adr/*payment*`, and only the later line applies, so the architecture board isn't a required reviewer on it. If you want both, list both teams on the later line.
-- **Two status formats.** adr-tools writes `## Status` as a heading with the value on the next line; ADR-0007 uses a `- **Status:**` bullet. The lint above accepts both. A check that knows only one form fails every record written in the other.
-- **Renaming an ADR file breaks inbound links.** The slug never changes; fix the title inside the file instead.
+- **CODEOWNERS uses the last pattern that matches.** A payment ADR matches both `/docs/adr/` and `/docs/adr/*payment*`, and only the later line applies. So the architecture board is not a required reviewer on it. If you want both, list both teams on the later line.
+- **Two status formats.** adr-tools writes `## Status` as a heading with the value on the next line. ADR-0007 uses a `- **Status:**` bullet. The lint above accepts both. A check that knows only one form fails every record written in the other.
+- **Renaming an ADR file breaks links to it.** The slug never changes; fix the title inside the file instead.
 
 ### RFCs in GitHub Discussions or Azure Boards
 
-- **GitHub Discussions** works well for RFCs: create an "RFC" category and a discussion category form in `.github/DISCUSSION_TEMPLATE/` so every RFC starts with the same fields (driver, approver, door type, closing date). Threaded comments keep the debate in one place, and you can mark the decider's closing comment as the answer.
+- **GitHub Discussions** works well for RFCs. Create an "RFC" category and a discussion category form in `.github/DISCUSSION_TEMPLATE/`, so every RFC starts with the same fields (driver, approver, door type, closing date). Threaded comments keep the discussion in one place, and you can mark the decider's closing comment as the answer.
 - **GitHub Projects** gives you an RFC board with a "Closes on" date field and columns for Draft, Open for comments, Deciding and Closed.
-- **Azure Boards** suits organisations that live in Azure DevOps. A custom work item type (say "Architecture Decision") with fields for door type, approver and closing date can be added through an inherited process; check the current process-customisation docs. Link each ADR's pull request to its work item, and from GitHub use the `AB#1234` syntax in commit messages or PR descriptions once the Azure Boards app is connected.
-- **Wiki.** Azure DevOps can publish a repo folder as a wiki ("publish code as wiki"), so `docs/adr` becomes browsable for people who never open a pull request, without becoming a second copy that drifts.
+- **Azure Boards** suits organisations that work mainly in Azure DevOps. You can add a custom work item type (say "Architecture Decision") with fields for door type, approver and closing date, through an inherited process. Check the current process-customisation docs. Link each ADR's pull request to its work item. From GitHub, use the `AB#1234` form in commit messages or PR descriptions once the Azure Boards app is connected.
+- **Wiki.** Azure DevOps can publish a repo folder as a wiki ("publish code as wiki"). Then people who never open a pull request can browse `docs/adr`, without a second copy that goes out of date.
 
 ### Confirming decisions with guardrails
 
-An ADR that says "ledger databases use Hyperscale" can be backed by an **Azure Policy** assignment with an `audit` effect on the database SKU, scoped to the ledger's resource group. A decision about "no public endpoints on data stores" can become a `deny`. Not every decision can be enforced as code, but the ones that can should say so in their Confirmation section. That bridge from decision to guardrail is the subject of [Chapter 7](#ea-governance), starting with [Azure Policy in plain English](#ea-governance/h-azure-policy-in-plain-english).
+An ADR that says "ledger databases use Hyperscale" can be supported by an **Azure Policy** assignment with an `audit` effect on the database SKU (service tier), scoped to the ledger's resource group. A decision about "no public endpoints on data stores" can become a `deny`. Not every decision can be enforced as code. The ones that can should say so in their Confirmation section. This link from decision to guardrail (automatic safety rule) is the subject of [Chapter 7](#ea-governance), starting with [Azure Policy in plain English](#ea-governance/h-azure-policy-in-plain-english).
 
 ### Microsoft's own guidance and EA repositories
 
-- The **Azure Well-Architected Framework** on Microsoft Learn includes guidance on keeping an architecture decision record as part of the architect's role; check the current page for its recommended fields.
-- The **Cloud Adoption Framework**'s governance guidance assumes decisions are recorded and reviewed; use ADRs as the evidence trail.
-- **EA repository tools** such as SAP LeanIX and Ardoq can typically link decisions or documents to applications and capabilities in their models. The exact feature set varies by product and plan, so check before you buy. The value is the link in the erDiagram above: capability → application → ADR.
-- **Agents read ADRs too.** If teams use AI coding agents, ADRs in the repo become constraints the agent can be told to respect. See [Agentic SDLC · Ch 3 · Requirements and spec-driven development — ADRs: the decisions an agent must respect](#agentic-requirements/h-adrs-the-decisions-an-agent-must-respect).
+- The **Azure Well-Architected Framework** on Microsoft Learn includes advice on keeping an architecture decision record as part of the architect's role. Check the current page for its recommended fields.
+- The **Cloud Adoption Framework**'s governance guidance expects decisions to be recorded and reviewed. Use ADRs as the trail of evidence.
+- **EA repository tools** such as SAP LeanIX and Ardoq can usually link decisions or documents to applications and capabilities in their models. The exact features differ by product and plan, so check before you buy. The value is the link in the diagram above: capability → application → ADR.
+- **AI agents read ADRs too.** If teams use AI coding agents, ADRs in the repo become rules the agent can be told to follow. See [Agentic SDLC · Ch 3 · Requirements and spec-driven development — ADRs: the decisions an agent must respect](#agentic-requirements/h-adrs-the-decisions-an-agent-must-respect).
 
-> **Try this Monday:** Add the PR template section above to one repo, and a CODEOWNERS line for `docs/adr/`. Nothing else. Within a month you'll see which teams write decisions down and which don't, without having sent a single "please comply" email.
+> **Try this Monday:** Add the PR template section above to one repo, and a CODEOWNERS line for `docs/adr/`. Nothing else. Within a month you will see which teams write decisions down and which do not, without sending one "please comply" email.
 
 ## War stories
 
-> **War story: the auditor and ADR-0007.** In month 6, a SOC 2 auditor asked why NexaCorp's regulated policy data had no multi-region write capability, and whether that was a risk that had been considered. A year earlier the answer would have been a week of archaeology and a nervous email. This time Jagdish sent one link: ADR-0007, with the context, the four options, the explicit "no multi-region writes, accepted" consequence, the RPO and RTO it was designed for, and the names of who decided and when. The auditor noted it as evidence of a designed control. Jagdish forwarded the thread to you with one line: "Do this for everything that touches card data."
+> **War story: the auditor and ADR-0007.** In month 6, a SOC 2 auditor asked why NexaCorp's regulated policy data could not take writes in several regions, and whether anyone had thought about that risk. A year earlier, the answer would have been a week of digging and a nervous email. This time Jagdish sent one link: ADR-0007. It had the context, the four options, the clear consequence "no multi-region writes, accepted", the RPO and RTO (how much data loss and downtime are allowed) it was designed for, and who decided and when. The auditor noted it as evidence of a control designed on purpose. Jagdish forwarded the thread to you with one line: "Do this for everything that touches card data."
 
-> **War story: sixty ADRs in a month.** In month 5 one team took ADRs to heart a little too hard. They wrote sixty in four weeks, including "Use camelCase for JSON fields" and "Prefer async methods". Nobody, including the team, could find the four that mattered. You didn't ban anything. You ran a 30-minute session with their tech lead using the one-way and two-way door tree, and they moved fifty-one of them to a `CONVENTIONS.md` file, deprecated three, and kept six. The lesson went into the ADR-0001 house rules: **"An ADR is for a decision someone might reasonably reverse. A convention is not a decision."**
+> **War story: sixty ADRs in a month.** In month 5 one team took ADRs a little too seriously. They wrote sixty in four weeks, including "Use camelCase for JSON fields" and "Prefer async methods". Nobody, not even the team, could find the four that mattered. You did not ban anything. You ran a 30-minute session with their tech lead using the one-way and two-way door tree. They moved fifty-one of them to a `CONVENTIONS.md` file, deprecated three, and kept six. The lesson went into the ADR-0001 house rules: **"An ADR is for a decision someone might reasonably reverse. A convention is not a decision."** (A convention is just an agreed habit.)
 
-> **War story: the RFC that never closed.** Before the closing-date rule, an RFC on API versioning sat open for eleven weeks. Two principal engineers disagreed, politely and at length, in 140 comments. Both were right about something. Nobody was named as the decider, so the default was the status quo, which was the worst of the options. When you introduced DACI, the RFC got an approver (Ankita, because the API gateway is a platform concern), a closing date five days out, and a decision on day five. The losing principal engineer wrote the ADR's "Consequences" section himself, including the risks he'd argued for. Disagree and commit works far better when the person who disagreed gets to write down what they warned about.
+> **War story: the RFC that never closed.** Before the closing-date rule, an RFC on API versioning stayed open for eleven weeks. Two principal engineers disagreed, politely and at great length, in 140 comments. Both were right about something. Nobody was named as the decider, so nothing changed, which was the worst option. When you introduced DACI, the RFC got an approver (Ankita, because the API gateway is a platform matter), a closing date five days later, and a decision on day five. The principal engineer who lost wrote the ADR's "Consequences" section himself, including the risks he had argued about. "Disagree and commit" works far better when the person who disagreed can write down what they warned about.
 
 ## Interview corner
 
-These questions come up in principal and enterprise architect interviews. Fuller answers are in [Interview bank · Tier 1, ADRs, governance, capability maps and TOGAF](#ea-interview-tier1), with executive-level scenarios in [Tier 3](#ea-interview-tier3).
+These questions come up in interviews for principal and enterprise architect roles. Fuller answers are in [Interview bank · Tier 1, ADRs, governance, capability maps and TOGAF](#ea-interview-tier1), with executive-level scenarios in [Tier 3](#ea-interview-tier3).
 
-**Q1. What's an ADR, and what makes a good one?**
+**Q1. What is an ADR, and what makes a good one?**
 
-A short, numbered, immutable record of one architecturally significant decision: Title, Status, Context, Decision, Consequences, in Nygard's format. A good one states the context as facts at the time, lists the real options, says "we will" in active voice, and is honest about the negative consequences. It lives in the repo and goes through pull-request review. The test of quality is whether a stranger two years later can tell if the decision still holds.
+It is a short, numbered record of one important architecture decision, which does not change once accepted. In Nygard's format it has Title, Status, Context, Decision, Consequences. A good one states the context as facts at the time, lists the real options, says "we will" in direct words, and is honest about the bad consequences. It lives in the repo and goes through pull-request review. The test of quality: can a stranger tell, two years later, if the decision still holds?
 
 **Q2. How do you decide which decisions need an ADR or an RFC?**
 
-Sort by reversibility and blast radius. Two-way doors that one team can undo in a sprint need no ADR, or a short one. Decisions crossing teams get an ADR after the advice process. One-way doors that cross teams or touch regulated data get an RFC with a closing date, one named decider, and an MADR-style ADR. The process matches the door, so most decisions are fast.
+Sort by how easy it is to undo and how far the damage could spread. Two-way doors that one team can undo in a sprint need no ADR, or a short one. Decisions that cross teams get an ADR after the advice process. One-way doors that cross teams or touch regulated data get an RFC with a closing date, one named decider, and an MADR-style ADR. The process matches the door, so most decisions are fast.
 
 **Q3. Do you believe in architecture review boards?**
 
-Yes, for a narrow job: decisions that are expensive to undo and cross team boundaries. No, as a gate for everything. A good ARB is async-first, has SLAs and a "proceed if we're late" rule, gives advice rather than approval for reversible decisions, rotates delivery engineers onto the board, and publishes its own metrics. Compare the answer in [Services · Interview · Principal and architect — Q57](#services-interview-principal/h-q57-how-do-you-run-architecture-decisions-across-many-teams-do-you-believe-in-architecture-review-boards) and the board role-play in [Design Patterns · Interview · Principal — Q58](#dp-interview-principal/h-q58-you-chair-the-architecture-review-board-run-the-review-of-a-proposal-that-uses-every-fashionable-pattern-at-once).
+Yes, for a narrow job: decisions that are expensive to undo and cross team boundaries. No, as a gate for everything. A good ARB works in writing first. It has SLAs and a "go ahead if we are late" rule. It gives advice, not approval, for decisions that can be undone. It brings delivery engineers onto the board in turns, and it publishes its own numbers. Compare the answer in [Services · Interview · Principal and architect — Q57](#services-interview-principal/h-q57-how-do-you-run-architecture-decisions-across-many-teams-do-you-believe-in-architecture-review-boards) and the board role-play in [Design Patterns · Interview · Principal — Q58](#dp-interview-principal/h-q58-you-chair-the-architecture-review-board-run-the-review-of-a-proposal-that-uses-every-fashionable-pattern-at-once).
 
 **Q4. A VP says architecture is a bottleneck. What do you do in your first 30 days?**
 
-Measure before defending: time from request to decision, share of requests that could have been two-way doors, and decisions reopened. Then cut the queue by moving reversible decisions to "consult, not approve", add SLAs with a proceed-if-late rule, start office hours, and publish the numbers to the VP every month. Invite them to judge you on those numbers. That's what happened with Gayatri, and it's the theme of [Chapter 10](#ea-leading-influence).
+I measure before I defend. I look at the time from request to decision, the share of requests that could have been two-way doors, and the decisions that were reopened. Then I cut the queue. Decisions that can be undone move to "consult, not approve". I add SLAs with a "go ahead if late" rule, start office hours, and publish the numbers to the VP every month. I invite them to judge me on those numbers. That is what happened with Gayatri, and it is the theme of [Chapter 10](#ea-leading-influence).
 
-**Q5. How do you stop the same decision being relitigated?**
+**Q5. How do you stop the same decision being argued again?**
 
-Record it with its context and its rejected options, including rejected ADRs with their own numbers. When someone reopens it, ask: "Which part of ADR-0007's context has changed?" If something has, write a new ADR that supersedes it. If nothing has, the conversation is over in five minutes rather than five weeks, and the newcomer learns where to look next time.
+Record it with its context and its rejected options, including rejected ADRs with their own numbers. When someone reopens it, ask: "Which part of ADR-0007's context has changed?" If something has, write a new ADR that replaces it. If nothing has, the talk is over in five minutes and not five weeks, and the new person learns where to look next time.
 
 ## Check your understanding
 
-1. **What's the most valuable part of an ADR, and why?**
+1. **What is the most valuable part of an ADR, and why?**
 
 <details><summary>Answer</summary>
 
-The bad consequences. "We accept no multi-region writes" shows the next person you knew the trade-off and chose anyway, which is what ends the next debate.
+The bad consequences. "We accept no multi-region writes" shows the next person that you knew the trade-off and chose it anyway. That is what ends the next argument.
 
 </details>
 
-2. **ADR-0007 is Accepted. You've learned write volume is triple its assumption. Do you edit its context?**
+2. **ADR-0007 is Accepted. You learn that write volume is three times what it assumed. Do you edit its context?**
 
 <details><summary>Answer</summary>
 
-No. Accepted records are immutable. Write a new ADR whose context says "ADR-0007 assumed X; we now see 3X", and supersede ADR-0007 only if the decision itself changes.
+No. Accepted records do not change. Write a new ADR whose context says "ADR-0007 assumed X; we now see 3X". Replace ADR-0007 only if the decision itself changes.
 
 </details>
 
@@ -1392,7 +1421,7 @@ No. Accepted records are immutable. Write a new ADR whose context says "ADR-0007
 
 <details><summary>Answer</summary>
 
-It becomes a petition. The person with the most stamina wins, or it drifts for months and the status quo wins by default, as in the eleven-week API versioning RFC.
+It becomes only a request. The person who can argue longest wins, or it goes on for months and nothing changes, as in the eleven-week API versioning RFC.
 
 </details>
 
@@ -1400,7 +1429,7 @@ It becomes a petition. The person with the most stamina wins, or it drifts for m
 
 <details><summary>Answer</summary>
 
-The team proceeds on the advice it has, and the ARB records the miss and the reason in the decision log. The cost of slowness lands on the board, not the team.
+The team goes ahead with the advice it has. The ARB records the miss and the reason in the decision log. The board pays the cost of being slow, not the team.
 
 </details>
 
@@ -1408,26 +1437,26 @@ The team proceeds on the advice it has, and the ARB records the miss and the rea
 
 <details><summary>Answer</summary>
 
-DACI with a RAPID-style Agree for Jagdish on PCI DSS scope. It changes two teams' ownership and cardholder data scope, so it needs one named approver and a formal compliance sign-off.
+DACI with a RAPID-style Agree for Jagdish on PCI DSS scope. The change affects two teams' ownership and the scope of cardholder data. So it needs one named approver and a formal compliance sign-off.
 
 </details>
 
 ## Key takeaways
 
-- **Decisions without memory get made again at full price.** NexaCorp spent about 240 engineer-hours reaching the same database decision three times.
-- **An ADR is a ship's log:** short, numbered, immutable, in the repo. Nygard's five sections cover most cases; MADR adds options, drivers and confirmation for the bigger ones.
-- **Statuses are a lifecycle**: Proposed, Accepted, Rejected, Deprecated, Superseded. Never edit an accepted decision; supersede it.
+- **Decisions that are forgotten get made again at full price.** NexaCorp spent about 240 engineer-hours reaching the same database decision three times.
+- **An ADR is a ship's log:** short, numbered, never edited, in the repo. Nygard's five sections cover most cases. MADR adds options, drivers and confirmation for bigger ones.
+- **Statuses are a lifecycle**: Proposed, Accepted, Rejected, Deprecated, Superseded. Never edit an accepted decision; replace it.
 - **Sort decisions into one-way and two-way doors first.** The door decides how much process a decision gets.
-- **Write blamelessly**: forces, not faults; name what you gave up; write for the stranger.
+- **Write without blame**: forces, not faults; name what you gave up; write for a stranger.
 - **RFCs are where you argue; ADRs are where you remember.** Every RFC has a closing date and one named decider.
-- **Advice process by default, DACI for one-way doors, RAPID when compliance needs a formal Agree.** Consensus doesn't scale to 260 engineers.
-- **An ARB should unblock:** async-first, SLAs with "proceed if late", consult rather than approve for reversible decisions, and public metrics.
+- **Advice process by default, DACI for one-way doors, RAPID when compliance needs a formal Agree.** Consensus does not work with 260 engineers.
+- **An ARB should unblock:** written work first, SLAs with "proceed if late", advice and not approval for decisions that can be undone, and public numbers.
 - **Link it all**: RFC → ADR → work item → application → capability, so that "why?" takes one click.
 
 ## Sources
 
 - Michael Nygard, "Documenting Architecture Decisions" (Cognitect blog, 2011).
-- adr.github.io: the ADR community site, including MADR (Markdown Any Decision Records) and a list of ADR tooling.
+- adr.github.io: the ADR community site, including MADR (Markdown Any Decision Records) and a list of ADR tools.
 - Nat Pryce, adr-tools (open source, GitHub).
 - Andrew Harmel-Law, "Scaling the Practice of Architecture, Conversationally" (martinfowler.com, 2021), on the advice process for architecture.
 - Jeff Bezos, 2015 Letter to Amazon Shareholders, on Type 1 and Type 2 decisions.
@@ -1435,7 +1464,7 @@ DACI with a RAPID-style Agree for Jagdish on PCI DSS scope. It changes two teams
 - Matthew Skelton and Manuel Pais, *Team Topologies* (IT Revolution, 2019).
 - Tanya Reilly, *The Staff Engineer's Path* (O'Reilly, 2022), on RFCs, design documents and decision-making.
 - Will Larson, *Staff Engineer: Leadership Beyond the Management Track* (2021), on writing design documents and decision records.
-- Nicole Forsgren, Jez Humble and Gene Kim, *Accelerate* (IT Revolution, 2018), and DORA research at dora.dev, on lightweight change approval and delivery performance.
+- Nicole Forsgren, Jez Humble and Gene Kim, *Accelerate* (IT Revolution, 2018), and DORA research at dora.dev, on light change approval and delivery performance.
 - Thoughtworks Technology Radar, which has long recommended lightweight architecture decision records.
 - Microsoft Learn: Azure Well-Architected Framework (architecture decision record guidance), Cloud Adoption Framework (governance), Azure Policy, Azure Repos branch policies, Azure Boards and GitHub integration, publishing a repo as a wiki.
 - GitHub Docs: CODEOWNERS, branch protection and rulesets, Discussions and discussion category forms, Projects.
