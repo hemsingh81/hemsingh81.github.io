@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Eighteen expert-level LLMOps (running LLM apps in production) scenarios. They go from a platform for 40 teams and trajectory scoring at scale to ASR SLOs, the $120K bill investigation, the groundedness detection retirement and EU AI Act readiness. Each is answered with FinPulse AI diagrams, red flags and hard follow-ups.
 ---
 
+These are the principal-level LLMOps design questions, with model answers. They ask you to design platforms, secure agents, control cost and meet rules.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Design an evaluation platform and registry for many teams
+- Evaluate single and multi-agent systems
+- Defend against prompt injection and lead an incident
+- Plan FinOps chargeback for shared capacity
+- Turn AI rules and standards into engineering controls
+
 ## In short
 
 Each tier checks more:
@@ -34,6 +46,8 @@ The questions are grouped into four parts:
 > **Interview tip:** Q56 joins two topics that interviewers often ask together. One is the ISO/IEC 42001 (AI management standard) evidence a bank customer wants. The other is how you run one set of controls under US, EU and UK rules that conflict. Expect a follow-up that moves from one to the other.
 
 ## How principal-level LLMOps answers differ
+
+This section shows the shape of a strong senior answer and how it is scored.
 
 A senior engineer knows how to run an evaluator (scoring tool). A principal knows **which risks matter for this business, which evidence proves they are controlled, what that evidence costs, and what risk is left**. Vasudha Pendse, FinPulse's VP Engineering, interviews every platform architect herself:
 
@@ -84,7 +98,11 @@ Each question below has a **Short answer**, a **Full answer** with FinPulse diag
 
 ## Part A · Platform design
 
+These questions ask you to design shared platforms for many teams.
+
 ### Q39. FinPulse now has 40 product teams that want to ship LLM features. Design the enterprise LLMOps platform they'll all use.
+
+> **The idea:** A platform should make the safe way the easy way. It owns shared services, while teams own their prompts and data.
 
 **Short answer:** Build a **paved road**: an easy, safe default path, not a checkpoint. It has:
 
@@ -211,6 +229,8 @@ My team's work should be building the road, not approving each car.
 ---
 
 ### Q40. Design FinPulse's evaluation platform: the system that runs every offline, CI and online evaluation for 40 teams.
+
+> **The idea:** An evaluation platform is a product: versioned data, shared evaluators, places to run them and a store for results.
 
 **Short answer:** Treat evaluation as a product with four parts:
 
@@ -350,6 +370,8 @@ If the set holds personal data it should not, the right fix is to remove and red
 
 ### Q41. Design a prompt and model registry for FinPulse. In month 4, a prompt edit merged with no gate and a model upgrade silently broke 30% of answers. Make that impossible.
 
+> **The idea:** Many parts change behaviour, not only the prompt. So version them together and move only tested bundles to production.
+
 **Short answer:** You do not release just a prompt. You release a **configuration bundle**, all versioned together and **immutable** (never changed) once published:
 
 - prompt template;
@@ -475,6 +497,8 @@ If we do route customer-facing traffic, I would test each model in the group aga
 
 ### Q42. FinPulse teams now use six model families from three providers. Design multi-model governance.
 
+> **The idea:** With many models, keep an approved list backed by evidence. Send every call through one gateway so the list is enforced.
+
 **Short answer:**
 
 - Keep a **model catalogue** (approved list). Each model has an approval state for each risk level, based on evidence:
@@ -580,7 +604,11 @@ The scheduled run also catches judge drift. If the same model scores differently
 
 ## Part B · Agents
 
+These questions cover evaluating agents and deciding how much they may do alone.
+
 ### Q43. Pulse Agent has seven tools and disputes transactions for customers. How do you evaluate it end to end?
+
+> **The idea:** An agent can say it succeeded when it did not. Score the real outcome, the path it took and what else it touched.
 
 **Short answer:** Score three things separately:
 
@@ -689,6 +717,8 @@ For actions that move money, pass^k is closer to what customers experience over 
 ---
 
 ### Q44. Pulse Agent handles 1.5 million conversations a month. How do you score trajectories at that scale without bankrupting the eval budget?
+
+> **The idea:** Judging every conversation costs too much. Run cheap checks on all of them and costly checks on a few.
 
 **Short answer:** Use a **funnel** (more checks on fewer cases):
 
@@ -799,6 +829,8 @@ If one tool's error or empty-result rate rose at the same time, the agent is pro
 
 ### Q45. FinPulse splits Pulse Agent into an orchestrator and three specialist agents: disputes, limits and card servicing. How do you evaluate a multi-agent system?
 
+> **The idea:** Several agents add new places to fail: the handoffs. Test each agent, each handoff and the whole job.
+
 **Short answer:** Test at three levels:
 
 - **each specialist** on its own test set, as in Q43;
@@ -888,6 +920,8 @@ mindmap
 ---
 
 ### Q46. Design safe autonomy levels for Pulse Agent, with human approval gates. How does an action earn more autonomy?
+
+> **The idea:** Trust is given per action, not per agent. An action earns more freedom only with evidence.
 
 **Short answer:** Set autonomy (how much it may do alone) **for each action, not for the whole agent**, from L0 (only advise) to L4 (fully alone). Give each tool action a level based on harm: how much money, can it be undone, who is affected.
 
@@ -989,6 +1023,8 @@ For spending limits, I would want the evidence thresholds above, a maximum amoun
 ---
 
 ### Q47. Design sandbox replay infrastructure for Pulse Agent: a way to re-run real conversations against new prompts and models safely.
+
+> **The idea:** Replay lets you re-run real conversations safely. The fake world must have no path to real systems.
 
 **Short answer:**
 
@@ -1093,7 +1129,14 @@ Failed replays are kept longer as regression cases. Cost limits the size: 2,000 
 
 ## Part C · Security
 
+These questions cover red teaming, injection and incidents.
+
+> [!IMPORTANT]
+> Contain the harm before you look for the root cause.
+
 ### Q48. In month 6, a red team found a 14% attack success rate against Pulse Agent. Design a red-team programme with ASR SLOs.
+
+> **The idea:** A red team attacks your system on purpose. A target and an error budget turn its findings into a managed number.
 
 **Short answer:** Treat attack success rate (ASR) as a **service level objective** (a target) with an error budget (how much failure is allowed). Measure it **for each attack type** with confidence intervals, not as one number.
 
@@ -1202,6 +1245,8 @@ The first rerun found 9 successes in 700 (1.29%, Wilson upper bound 2.43%, a sof
 
 ### Q49. Pulse Agent now reads uploaded bank statements, merchant emails and retrieved policy pages. Defend against indirect prompt injection at scale.
 
+> **The idea:** A document can carry hidden orders. Assume it will, and make sure following them cannot do harm.
+
 **Short answer:** Assume some content **will** contain instructions. Design so that following them cannot cause harm. Use layers:
 
 - **scan** untrusted content (Prompt Shields document attack detection is off by default in Foundry guardrails, so turn it on);
@@ -1295,6 +1340,8 @@ You can find these with a trace query. Matching records also helps: every refund
 ---
 
 ### Q50. Design jailbreak regression testing in CI, so the month-6 fee-waiver jailbreak can never come back.
+
+> **The idea:** An old attack can return after any change. Keep every attack as a test and run it again.
 
 **Short answer:**
 
@@ -1396,6 +1443,8 @@ If a prompt change only edits a comment, the hash of the built bundle does not c
 
 ### Q51. A customer posts screenshots showing Pulse Agent waived a $35 fee after a jailbreak. Lead the incident response.
 
+> **The idea:** In an incident, stop the harm first. Then find how far it spread, fix it and add a test.
+
 **Short answer:** Treat it as a **security incident with a money cost**.
 
 1. **Contain first:** use a feature flag to lower the action's autonomy, so fee waivers need human approval, with no deploy.
@@ -1477,6 +1526,8 @@ I would give a clear condition to close the incident (zero successes in replay a
 ---
 
 ### Q52. Content Safety groundedness detection, which Pulse Assist uses at runtime, is a preview feature retiring on 2027-04-30. What do you migrate to?
+
+> **The idea:** One service is doing two jobs: blocking answers live and measuring them. Plan a replacement for each.
 
 **Short answer:** It was doing two jobs. Separate them first: **blocking** ungrounded answers live, and **measuring** groundedness.
 
@@ -1563,7 +1614,14 @@ gantt
 
 ## Part D · Cost and compliance
 
+These questions cover migration, cost and compliance.
+
+> [!NOTE]
+> This is not legal advice. In an interview, show how you turn rules into engineering work.
+
 ### Q53. Rohini Tambe, the CFO, shows you a $120K token bill for one weekend. Walk me through the forensics, then make sure it can't happen again.
+
+> **The idea:** Split the bill by who, what and when before you fix anything. Each cause needs its own control.
 
 **Short answer:**
 
@@ -1700,6 +1758,8 @@ The other layers:
 
 ### Q54. FinPulse serves 60 partner banks and credit unions, plus 40 internal teams, from shared model capacity. Design FinOps chargeback.
 
+> **The idea:** To charge teams fairly, count every call at one gateway. Show the costs for a while before you bill.
+
 **Short answer:**
 
 - **Meter** (count) every call at the gateway, with tenant, team, feature and deployment labels.
@@ -1790,6 +1850,8 @@ The right test sends easy intents to a small, cheap model (for example a current
 ### Q55. FinPulse is expanding Pulse Assist and Pulse Agent to the EU. Prashant asks you to lead EU AI Act readiness on the technical side. What do you do?
 
 > **Watch out!** This is not legal advice. In an interview, show that you can turn the law into engineering work and evidence. Show that legal and compliance own the decisions on classification.
+
+> **The idea:** Legal duties follow how a system is used, not its product name. So list and classify each use first.
 
 **Short answer:**
 
@@ -1887,6 +1949,8 @@ If credit-limit decisions will be in scope, I would still build towards the high
 ### Q56. A bank customer asks FinPulse for ISO/IEC 42001 evidence. At the same time, you're running in the US, the EU and the UK, whose rules don't always agree. Design one control system that answers both.
 
 > **Watch out!** This is not legal advice. Jurisdiction-specific points below are examples to discuss with counsel, and some (especially US state laws and UK reforms) change often. Check the current position.
+
+> **The idea:** Don't build a separate system for each rule set. Build one list of controls and map it to all of them.
 
 **Short answer:**
 
@@ -2019,6 +2083,8 @@ Interviewers often end with quick checks. Aim for one or two sentences each.
 
 ## Questions to ask your interviewer
 
+Good questions show how you think. Pick a few that matter to you.
+
 At principal level, your questions are part of the test. Good ones show you think about the job the way they do:
 
 - "Which AI release in the last year would you most like to have stopped, and what would have caught it?"
@@ -2046,6 +2112,20 @@ At principal level, your questions are part of the test. Good ones show you thin
 | Understand how RAG is built before evaluating it | [The RAG story](#rag-story) |
 
 > 🔗 **Deep dive:** For the governance "why" (risk tiers, the model register, human oversight), read [Data and AI governance](#ea-data-ai) in the Enterprise Architecture track. For agent evaluation from the developer-tooling side, read [Evaluating agents and measuring quality](#agentic-evals) in the Agentic Development track. SLOs, error budgets and incident command in depth are covered in the [Observability and SRE track](#sre-story).
+
+## Summary
+
+- Build a platform that makes the safe path the easy path.
+- Score agents on outcome, path and side effects.
+- Design so that a hidden order cannot cause harm.
+- Meter cost at one gateway for each tenant and team.
+- Use one control library for several frameworks.
+
+## Next steps
+
+- [Interview bank · Tier 2, judge biases, CI/CD gates, tracing and semantic caching](#llmops-interview-tier2)
+- [Chapter 5 · Evaluating autonomous agents and tool-use workflows](#llmops-agent-eval)
+- [Chapter 10 · Enterprise AI governance, compliance and auditability](#llmops-governance)
 
 ## Sources
 

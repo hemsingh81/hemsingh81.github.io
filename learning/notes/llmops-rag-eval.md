@@ -5,7 +5,21 @@ date: 2026-12-02
 summary: How to split a wrong RAG answer into a retriever failure or a generator failure with a diagnostic decision tree, the exact maths of Recall@K, Precision@K, MRR, NDCG and hit rate on one worked ranked list, the RAG triad of context relevance, groundedness and answer relevance, how RAGAS metrics line up against the Foundry built-in evaluators, how to build labelled qrels, which thresholds to gate on, and how to run it all locally, in the cloud and in CI.
 ---
 
+A RAG app finds documents first, then answers from them. When an answer is wrong, either step could be the cause. This chapter shows you how to test each step and find the broken one.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why you score the retriever and the generator separately
+- Calculate Recall@K, Precision@K, MRR, hit rate and NDCG
+- Explain the three checks of the RAG triad
+- Find the stage that caused a wrong answer
+- Choose retrieval and answer gates
+
 ## In short
+
+This section shows the two parts of a RAG answer and the three ways to test them.
 
 A RAG answer is made by two parts. The **retriever** chooses what the model gets to read. The **generator** decides what to say about it. When an answer is wrong, you must know which part got it wrong. The fixes are completely different:
 
@@ -55,6 +69,8 @@ Key facts to remember:
 | Stale | Old and no longer true |
 
 ## The production AI crisis
+
+A customer gets a confident but wrong answer. The team cannot say which part failed.
 
 ### Month 1, Monday 09:05: the screenshot
 
@@ -159,6 +175,11 @@ By Friday you've agreed a plan with Vasudha and Lata:
 Kedar's prompt line is released too, the next week. By then the tests show that it improves Case B answers and breaks nothing else. He was right about the symptom. He just had no tools to see the other two causes.
 
 ## How it works under the hood
+
+This section walks you from a bad answer back to its cause. You'll use a decision tree and the RAG triad.
+
+> [!CAUTION]
+> A high groundedness score only means the answer matches the retrieved text. If that text is old, the answer can still be wrong.
 
 ### Two authors, one answer
 
@@ -527,6 +548,8 @@ The bottom loop matters most. Some production failures get past the gate. Each o
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn when these checks help, when to skip them and what they cannot prove.
+
 ### When to use it
 
 - **Retrieval metrics on qrels** whenever you change anything before the generator: chunk size, chunking method, embedding model, hybrid weights, reranker, filters, index schema or ingestion rules.
@@ -567,6 +590,8 @@ Delay and cost: every answer waits for a second model call. The judge cost rough
 > **Watch out!** A common mistake is to say "we added a reranker and Groundedness went up, so search is better". Groundedness can rise because the reranker now puts *one* very on-topic chunk first, and the model quotes it. At the same time Context Recall can fall, because the second chunk with the exceptions was pushed out. Always look at a search metric and an answer metric together.
 
 ## Metrics, datasets and thresholds
+
+One ranked list is used to work out every retrieval score by hand. Then you set the pass marks.
 
 ### One worked ranked list
 
@@ -986,6 +1011,8 @@ Don't decide on those numbers alone. On a 90-case slice the interval is about ±
 > **Interview tip:** you may be asked "what threshold should Groundedness be?". Don't start with a number. Say: "I set it from a labelled baseline. I gate on both the mean and the share of cases above a pass mark. I report it per slice. I check the confidence interval for the slice size. For a regulated fintech (finance technology company) answering fee questions, I also require zero contradictions of the reference, because groundedness can't see an old source."
 
 ## Azure and code implementation
+
+Now you build it. You record what was retrieved, score it, run Foundry evaluators and add a pull request gate.
 
 The build has six parts:
 
@@ -1450,6 +1477,8 @@ In the cloud job, the code uses the Azure CLI credential that `azure/login` sets
 
 ## War stories
 
+These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+
 > **War story:** *Groundedness 4.8, customers furious.* A team released a policy assistant. Its Groundedness mean was 4.8 and rising. Complaints still rose. The traces showed that search often returned the right document's **table of contents**, not the section itself. The model correctly answered "This is covered in section 7 of the policy." Grounded, on topic and completely useless. Context Recall against reference answers was 0.41. **Lesson:** all three triad links can look healthy while the answer helps nobody. Keep a reference-based metric in the gate, and read 20 real answers every week.
 
 > **War story:** *The reranker that improved every number but one.* A new cross-encoder reranker (a model that reads query and document together) raised NDCG@10 from 0.71 to 0.83, and the team celebrated. Answer quality didn't change. The context builder sent only the top 4 chunks to the model. NDCG@4 had gone only from 0.68 to 0.69. All the gain was at ranks 5 to 10, which the model never saw. **Lesson:** measure search at the K that reaches the prompt. Report the reranker's gain at that K before you pay for it.
@@ -1457,6 +1486,8 @@ In the cloud job, the code uses the Azure CLI credential that `azure/login` sets
 > **War story:** *The judge that knew the answer.* A test team used a strong model as the Groundedness judge. They saw that unsupported answers about general banking facts scored well. The judge knew those facts from its own training. It silently counted them as supported, even when the found context didn't contain them. For a fintech whose fees differ from "general knowledge", that is dangerous. **Lesson:** the judge prompt must say "judge only against the provided context, not your own knowledge". The calibration set must include claims that are true but unsupported. Chapter 4 covers judge prompt design.
 
 ## Interview corner
+
+Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. A RAG answer is wrong. How do you decide whether the retriever or the generator failed?**
 
@@ -1555,6 +1586,12 @@ On the bottom-right box: the context was old or conflicting, or the answer follo
 5. **Qrels are the valuable asset.** They are by section, graded, pooled and versioned, with replaced documents labelled 0 by rule.
 6. **Gate on the mean, the low scores and each slice.** Groundedness ≥ 4.0 mean, ≥ 90% scoring 4 or above, Relevance ≥ 4.0. Add search gates at the K that reaches the prompt, with confidence intervals that match each slice.
 7. **Run cheap metrics first.** Deterministic search metrics on every pull request. Judge metrics in the cloud gate. The triad without references on sampled live traffic.
+
+## Next steps
+
+- [Chapter 4 · LLM-as-a-judge, rubrics and human calibration](#llmops-llm-judge)
+- [Chapter 5 · Evaluating autonomous agents and tool-use workflows](#llmops-agent-eval)
+- [Chapter 2 · Golden evaluation datasets and synthetic data](#llmops-golden-datasets)
 
 ## Sources
 

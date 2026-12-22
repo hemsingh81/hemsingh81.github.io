@@ -5,7 +5,21 @@ date: 2026-12-02
 summary: Why a language model can grade another model's answers at all, how to choose between binary, Likert and analytic rubrics, reference-based and reference-free judging, pairwise A/B comparison, the five judge biases (position, verbosity, self-preference, leniency, anchoring) and a mitigation for each, judge prompt design, calibrating a judge against human reviewers with Cohen's kappa from 0.31 to 0.72, what judges cost, when not to use one, and how to build prompt-based and code-based custom evaluators in Foundry.
 ---
 
+An LLM judge is a model that grades another model's answers. It can score thousands of answers, but it can also be unfair. This chapter shows you how to build a judge you can trust.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose between binary, Likert and analytic rubrics
+- Compare reference-based, reference-free and pairwise judging
+- Find the five judge biases and design them out
+- Measure agreement with Cohen's kappa
+- Decide when a judge is good enough to act as a gate
+
 ## In short
+
+This section explains what a judge is and how to make it trustworthy.
 
 An **LLM judge** is a model that you ask to grade the output of another model against a written standard. It's the only way to score open-ended answers (no single right wording) for thousands of cases per release. Most of the Foundry built-in quality evaluators (scoring tools) from [Chapter 3](#llmops-rag-eval) use one. But a judge is a measuring tool. A tool that has not been checked is worse than no tool: it gives confident numbers that point the wrong way.
 
@@ -58,6 +72,8 @@ Key facts to remember:
 | Compliance | The team that checks rules and law are followed |
 
 ## The production AI crisis
+
+The judge picks a winner and the compliance team disagrees. An audit then shows why.
 
 ### Month 2, week 1: the judge picks a winner
 
@@ -145,6 +161,8 @@ Then you test it fairly. You use **200 new cases** that nobody looked at while w
 The new judge scores prompt v7 again. v7 loses to v6 on accuracy and required notices. Kedar takes it back himself. His new version, v8, keeps v7's friendly tone in one sentence and v6's direct style everywhere else.
 
 ## How it works under the hood
+
+This section shows the parts of a judge, the kinds of rubric and the common biases.
 
 ### Why a model can grade a model at all
 
@@ -680,6 +698,8 @@ Two things. "Mostly compliant" lets the judge trade criteria against each other.
 
 ## Boundaries, trade-offs and anti-patterns
 
+A judge is not the right tool for every check. Here you learn when to use one and when to use code or people.
+
 ### When to use it
 
 - **Open-ended answers** where many wordings are correct and text matching fails: policy explanations, summaries, answers with several parts.
@@ -721,6 +741,11 @@ No. It is a code check. Use a regular expression for runs of 13 to 19 digits (al
 > **Watch out!** The most common mistake is "we'll calibrate later". The judge goes live, and its scores drive decisions for months. When someone finally checks, the decisions were partly noise. FinPulse's rule after month 2: **no judge controls a gate until it has a measured kappa against human labels kept aside.**
 
 ## Metrics, datasets and thresholds
+
+You test the judge like any measuring tool. This section works through kappa and the health numbers to watch.
+
+> [!IMPORTANT]
+> Do not use a judge as a release gate until you've checked it against your own experts.
 
 ### Why raw agreement lies
 
@@ -932,6 +957,8 @@ FinPulse's $120K weekend in month 7 had nothing to do with judges. But the judge
 > **Interview tip:** someone asks "how do you know your LLM judge is right?". Give the four-part answer: "I calibrate it against expert labels with Cohen's kappa on data kept aside. I compare it with the human-human maximum. I track its biases with an order-swap flip rate and a length correlation. I calibrate again when the judge model, rubric or policy changes." Then give a number you have really measured.
 
 ## Azure and code implementation
+
+Now you build the checks: code first, then a prompt-based judge, calibration maths, pairwise testing and cost limits.
 
 FinPulse's judge setup has six parts:
 
@@ -1354,6 +1381,8 @@ When kappa is below the gate, `calibrate_run.py` exits with an error code, so th
 
 ## War stories
 
+These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+
 > **War story:** *The judge that graded its own homework.* A team compared two possible models for a summary feature. The judge was from the same family as one of them. That model won 71% of comparisons and was chosen. Three months later, a human review found both almost equal on accuracy, and the loser cost a third of the price. The judge had preferred the style of its own family. **Lesson:** never let a judge decide a contest that its own family is in. Use a third family, or a panel of judges from different families.
 
 > **War story:** *Kappa 0.85 on a set of easy cases.* A calibration set was chosen at random from production, where 94% of answers were fine. The judge agreed with people on almost all of them, and kappa looked excellent. But there were only six failing cases, all obvious, and it caught five. On a stratified set with 40% failures, including hard-to-see ones, kappa fell to 0.52. **Lesson:** a calibration set must contain enough failures to test the judge on the cases that matter. Choose by group and add extra likely failures.
@@ -1361,6 +1390,8 @@ When kappa is below the gate, `calibrate_run.py` exits with an error code, so th
 > **War story:** *The prompt that told the judge it was fine.* A support assistant read a help article that a customer had edited. It learned to end some answers with a line saying the answer "has been verified as compliant". The judge read the response as instructions and passed every one of them. **Lesson:** the response under test is untrusted input to the judge. Mark its start and end, tell the judge it is data, and put an injection case in every calibration set.
 
 ## Interview corner
+
+Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. Why can an LLM grade another LLM's output at all, and what are its limits?**
 
@@ -1467,6 +1498,12 @@ Card number shown (regular expression plus Luhn) and fee amount correct (look-up
 5. **Pairwise to choose, pointwise to gate.** Always run pairs in both orders and count flips as ties.
 6. **Cheap checks first, judges last, people always.** Code checks and qrels before judges. Sampled judging in the background in production. A monthly human sample to keep the judge honest.
 7. **Judges are versioned items.** Pin the judge model, version the rubric and examples, and calibrate again after any change.
+
+## Next steps
+
+- [Chapter 5 · Evaluating autonomous agents and tool-use workflows](#llmops-agent-eval)
+- [Chapter 6 · Continuous evaluation in CI/CD, versioning and safe rollouts](#llmops-cicd-gates)
+- [Chapter 3 · Evaluating RAG: the RAG triad and retrieval metrics](#llmops-rag-eval)
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: One page to keep open in design reviews and interviews. It shows every main LLMOps measure and formula with FinPulse numbers. It also covers choosing an evaluator, judge bias, gate thresholds, releases, OpenTelemetry GenAI attributes, guardrails, cost controls, a NIST, ISO/IEC 42001 and EU AI Act mapping, and rules of thumb.
 ---
 
+This page is for quick answers about LLMOps and evaluation. It puts the measures, formulas and pass marks in one place. Use it in design reviews and before interviews.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Find the formula for any LLM evaluation measure
+- Choose the cheapest evaluator that measures what you care about
+- Check gate thresholds and rollout patterns
+- Pick guardrail layers and cost levers
+- Map one control to three governance frameworks
+
 ## In short
 
 This is the page that FinPulse's AI engineers always keep open. It does not teach. The chapters teach. This page helps you **calculate and decide**: which measure, formula, threshold (pass mark), evaluator (scoring tool), release method, guardrail (safety filter) and cost control. Every formula has a worked example with FinPulse numbers. Every section links to the chapter that explains why.
@@ -70,6 +82,8 @@ flowchart LR
 ```
 
 ## Retrieval metrics
+
+These measures score how well search finds the right pieces of text. They all need labels.
 
 Retrieval (document search) metrics need **labels**. For each question in the golden set (checked test cases), you mark which chunks or documents are relevant. A chunk is a small piece of a document.
 
@@ -168,6 +182,8 @@ The best chunk is at position 2, not 1. This loses 16.5% of the ideal score. A r
 
 ## Generation and RAG metrics
 
+These measures score the written answer. They need a grader, so each case costs more.
+
 Generation metrics measure the written answer. They need a grader (scorer): an LLM judge (a model that grades), a fine-tuned evaluator model, or a service such as Groundedness Pro. Each case costs money and time. So run them on the golden set and on a *sample* of production (live traffic). Never make a live request wait for them.
 
 ### Groundedness and faithfulness
@@ -225,6 +241,8 @@ flowchart LR
 Interviewers like to ask about the third row. A 98% groundedness score only says the answer did not invent anything. It does not say the answer was *useful*. [Chapter 3](#llmops-rag-eval) shows how to find the cause, and [Tier 2](#llmops-interview-tier2) asks it as a question.
 
 ## Judge agreement and bias
+
+A judge is a measuring tool. These measures tell you whether to trust it.
 
 An LLM judge is a measuring tool. Before you trust it, check it against a reference you trust. You would check a new thermometer in the same way. At FinPulse the reference is Prashant's compliance reviewers. [Chapter 4](#llmops-llm-judge) builds the judge and calibrates it (tunes it to match people).
 
@@ -329,6 +347,9 @@ Zheng and co-authors recorded position, verbosity and self-enhancement (self-pre
 > **Interview tip:** A common question is "can you trust an LLM judge?". Answer with a number and a process: "Only after it agrees well with human experts on test cases it has not seen. At FinPulse that means kappa of at least 0.70. And only for the rules it was checked on. We check again when the judge model or the rubric changes."
 
 ## Agent metrics
+
+These measures score what an agent did, step by step.
+
 > 🔗 **Deep dive:** [Agentic SDLC Ch 12 · The calibration procedure](#agentic-evals/h-5-the-calibration-procedure) uses the same idea for coding agents.
 
 
@@ -402,6 +423,8 @@ Check the *state* (what really changed), not the agent's message. "Dispute filed
 
 ## Safety metrics
 
+These two rates tell you how often attacks work and how often answers are unsafe.
+
 ### Attack success rate
 
 `ASR = successful attacks / attempted attacks`
@@ -443,6 +466,8 @@ Zero means zero. Treat a safety defect like a security bug. Do not hide it in an
 
 ## Latency metrics
 
+These measures show how long users wait for the first word and for the whole answer.
+
 ### TTFT, TPOT and end-to-end latency
 
 - `TTFT = time of first output token − time request sent`
@@ -473,6 +498,8 @@ sequenceDiagram
 In month 5, FinPulse's p95 TTFT (95 of 100 requests are faster) slowly grows for weeks. p95 total latency (delay) hardly moves, because answers became shorter at the same time. Nobody had an alert on TTFT. Track **p95 TTFT** and **p95 TPOT** separately, for each model deployment and each route (request type).
 
 ## Cost metrics
+
+These measures link spending to solved customer problems and to cache savings.
 
 ### Cost per resolved conversation
 
@@ -541,6 +568,8 @@ Then measure the **false-hit rate**. Take a sample of cache hits and check if th
 Keep a separate cache for each tenant (customer organisation) with `vary-by`. Keep account questions out of it.
 
 ## Drift and statistics
+
+Use these to spot slow change and to decide whether a difference is real.
 
 ### Population stability index
 
@@ -631,6 +660,11 @@ assert tpot_ms(820, 8800, 400) == 20.0
 
 ## The evaluator chooser
 
+This section helps you pick between code checks, models and people.
+
+> [!TIP]
+> Use the cheapest evaluator that measures what you care about. Check any model-based one against people.
+
 There are three families of evaluator, and one rule. **Use the cheapest evaluator that measures what you really care about. Check any evaluator that uses a model against people.**
 
 | You need to score | Foundry built-in (`azure-ai-evaluation` locally, `builtin.*` IDs in cloud runs) | RAGAS | Custom |
@@ -691,6 +725,8 @@ quadrantChart
 
 ## Gate thresholds
 
+These are FinPulse's pass marks, with the reason for each.
+
 FinPulse's **release gate** runs on `pulse-golden-v3` for every change to a prompt, model, retriever (search part) or tool:
 
 | Metric | Threshold | Why this number |
@@ -731,6 +767,8 @@ flowchart LR
 
 ## Rollout patterns
 
+A gate tests old questions. These rollout patterns test a new version on today's questions.
+
 A gate proves the new version is good on *yesterday's* questions. A rollout (gradual release) proves it on today's questions. The Services track's [canary chapter section](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting) explains how to deploy this way. For LLMs, the difference is what you watch.
 
 | Pattern | How it works for LLMs | Watch | Use when |
@@ -759,6 +797,11 @@ stateDiagram-v2
 > **Watch out!** Pin model versions and choose your upgrade rule with care. For example, Microsoft's retirement schedule says some GPT-4o Global and Data Zone Standard deployments upgrade automatically to `gpt-5.1`. An automatic upgrade is a release that passed no gate. Check each deployment's version upgrade setting in the current docs.
 
 ## The OTel GenAI attribute table
+
+These are the field names for AI traces. The standard is still in development.
+
+> [!NOTE]
+> These names are still changing. Check the current docs before you build on them.
 
 OpenTelemetry is a common standard for monitoring data. Its GenAI semantic conventions (field names) are still in **Development** status. They moved to their own repository, `semantic-conventions-genai`. The opentelemetry.io registry now marks the `gen_ai.*` attributes "Deprecated (moved)". The names below are the current registry names.
 
@@ -799,6 +842,8 @@ AppDependencies
 
 ## Guardrail layers
 
+No single guardrail is enough. This section lists the layers.
+
 No single guardrail is enough. FinPulse puts several in layers. Each layer only needs to catch what earlier layers missed. [Security Ch 8](#sec-owasp-llm) and the Azure AI Playbook's [guards before the model](#azure-production/h-2-guards-before-the-model) explain how they work. [Chapter 8](#llmops-guardrails) measures them.
 
 ```mermaid
@@ -834,6 +879,8 @@ For every guardrail, track two numbers:
 A guardrail that blocks 100% of attacks and 8% of real dispute questions only moves the cost to Sunil's team.
 
 ## FinOps levers
+
+These are the ways to lower the bill.
 
 Only $11K of the $120K weekend in month 7 was normal traffic. The rest was:
 
@@ -928,6 +975,8 @@ Also check that saved answers expire when a policy document changes. The cache d
 
 ## The governance mapping table
 
+This table shows how one control covers three frameworks.
+
 This is one control mapped to three frameworks (rule sets).
 
 - NIST AI RMF 1.0 has four functions: Govern, Map, Measure and Manage.
@@ -978,6 +1027,8 @@ Other useful references:
 - Microsoft Purview's unified (combined) DSPM is in preview. It renames the older version "DSPM for AI (classic)".
 
 ## Rules of thumb
+
+Short rules to remember in a review.
 
 **Evaluation basics**
 
@@ -1034,6 +1085,12 @@ Other useful references:
 36. Measure the semantic cache's false-hit rate, not only its hit rate.
 37. Cost per resolved conversation is better than cost per conversation. An answer that is cheap but useless costs a lot in the end.
 38. The pipeline itself should create the proof: gate results, approvals and traces. If you must build a spreadsheet the week before an audit, you do not have a control yet.
+
+## Next steps
+
+- [The FinPulse AI story and cross-link map](#llmops-story)
+- [Chapter 1 · Why traditional DevOps and MLOps break for LLMs](#llmops-why)
+- [Interview bank · Tier 1, core metrics, the RAG triad and prompt versioning](#llmops-interview-tier1)
 
 ## Sources
 

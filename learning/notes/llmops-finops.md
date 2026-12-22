@@ -5,7 +5,21 @@ date: 2026-12-02
 summary: How a $120K weekend token bill happened at FinPulse, and how to stop the next one with unit economics, token budgets, context trimming, prompt caching, tenant-scoped semantic caching in APIM and Azure Managed Redis, model cascades, per-tenant token limits, honest PTU decisions, real-time budget alerts and retry storm prevention.
 ---
 
+Every word an LLM reads or writes costs money. A retry loop or a scraper can make a large bill very quickly. This chapter shows you how to control cost and delay without losing quality.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Measure cost per conversation and per resolved ticket
+- Set a token budget for every request and agent run
+- Use prompt caching and semantic caching safely
+- Route requests to the cheapest model that passes the gate
+- Stop retries from multiplying
+
 ## In short
+
+This section shows what drives the bill and the seven ways to control it.
 
 An LLM bill is like a taxi meter that runs on words. Three things move the meter:
 
@@ -50,6 +64,8 @@ Delay is linked to cost, because the same tokens cause both. An answer from the 
 | PTU | Provisioned throughput unit: model capacity you reserve and pay for |
 
 ## The production AI crisis
+
+A large token bill arrives after one weekend. The team works out what happened.
 
 ### Month 7, Monday 07:40: the email from Rohini
 
@@ -146,6 +162,11 @@ Rohini asks the question every CFO asks: "What should this assistant cost, per c
 > **War story:** public reports of surprise cloud AI bills have the same pattern again and again: a leaked key or a key visible in the client app, no limit per key, and billing alerts that arrive a day late. OWASP lists this risk as LLM10 Unbounded Consumption (use with no limit). The Security track covers the attack side in [LLM10 Unbounded Consumption](#sec-owasp-llm/h-llm10-unbounded-consumption). This chapter covers the cost engineering.
 
 ## How it works under the hood
+
+This section follows the cost of one conversation, then adds each control in turn.
+
+> [!CAUTION]
+> A semantic cache can show one customer's answer to another. Keep it separate by tenant and permissions.
 
 ### The cost stack of one conversation
 
@@ -710,6 +731,8 @@ Delay across the whole pipeline (parallel search, reranker limits, streaming cit
 
 ## Boundaries, trade-offs and anti-patterns
 
+Saving money can lower quality. Here you learn when each control helps and when to leave it out.
+
 ### When to use it
 
 - **Unit economics and token budgets: always, from the first day in production.** They are cheap once traces record token counts and a "resolved" signal.
@@ -758,6 +781,8 @@ Delay across the whole pipeline (parallel search, reranker limits, streaming cit
 > **Watch out!** The semantic cache is a **security boundary**, not only a speed feature. A cache hit across tenants shows one partner's data to another, against your contracts. Treat `vary-by` changes like firewall changes: reviewed, tested with a probe across tenants, and logged.
 
 ## Metrics, datasets and thresholds
+
+You work through unit costs, cache hit rates, routing savings and a cost gate in CI.
 
 ### Unit economics, with worked numbers
 
@@ -954,6 +979,11 @@ The expected cost uses the golden set's token counts, last week's mix of routes 
 > **Boundary check:** the cost gate sees the golden set, not real traffic. A change that only makes long multi-turn conversations bigger, which the golden set has few of, can pass the gate and still raise the bill. The production trend of cost per resolved ticket is the safety net.
 
 ## Azure and code implementation
+
+Now you put each control in one layer with one owner: the app or the gateway.
+
+> [!TIP]
+> Give retries one owner. Three reasonable retry layers together can cause a retry storm.
 
 The target design puts every cost control in a layer owned by one team:
 
@@ -1544,6 +1574,8 @@ steps:
 
 ## War stories
 
+These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+
 > **War story:** *The cache that crossed tenants.* In month 9, a code cleanup moved the tenant `vary-by` into a shared policy piece. A typing mistake made it read a header that no longer existed. Every request became "unknown", so all tenants shared one partition. The weekly cross-tenant test (the same fee question as two tenants with different fees) caught it nine hours after the release. Twelve customers of one large partner had seen another partner's ATM fee. **Prashant Dhamdhere** treated it as an incident that must be reported under the partner contract. The fixes: the test now runs in CI, and the gateway skips the cache whenever the tenant is "unknown".
 
 > **War story:** *The cascade that looked like a win.* The first cascade cut model cost by 61% in a week. Two weeks later, Sunil's team noticed unclear answers to "how do I raise my limit?". The cheap checks passed. But Relevance on that intent had fallen from 4.3 to 3.4, fewer problems were solved, and cost per resolved ticket on that intent *rose*. The fix was an escaped-error gate per intent and sending limit questions to the large model. Measure a cascade by cost per resolved ticket, never by cost per call.
@@ -1551,6 +1583,8 @@ steps:
 > **War story:** *The prompt that stopped caching.* The prompt cache share fell from 29% to 2% overnight, and the prefix hash on the spans had changed. Someone had added "Today's date is …" to the first line of the system prompt. Moving the date into the changing part fixed it the same day. CI now warns whenever the first 1,024 tokens of a prompt change.
 
 ## Interview corner
+
+Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. Your LLM bill tripled over a weekend. Walk me through the first hour.**
 
@@ -1645,6 +1679,12 @@ It would have limited the bill, but turned the abuse and retry storm into slowne
 5. **Route and cascade with proof.** Test each route on the golden set, limit escaped errors, and keep high-risk intents on the large model. No deprecated models in the routing table.
 6. **The gateway is the guard.** `llm-token-limit` per tenant on a checked claim, `llm-emit-token-metric` with dimensions you will act on, and alerts in minutes, not days.
 7. **One owner for retries.** Obey `Retry-After`, set timeouts above p99, and remember that a call that timed out is still billed.
+
+## Next steps
+
+- [Chapter 10 · Enterprise AI governance, compliance and auditability](#llmops-governance)
+- [Chapter 7 · Production telemetry, tracing and drift detection](#llmops-telemetry)
+- [Chapter 6 · Continuous evaluation in CI/CD, versioning and safe rollouts](#llmops-cicd-gates)
 
 ## Sources
 

@@ -5,7 +5,21 @@ date: 2026-12-02
 summary: How FinPulse turned a failed EU bank due-diligence review into an engineering programme, by mapping NIST AI RMF, NIST AI 600-1, ISO/IEC 42001 and the EU AI Act as amended by the Digital Omnibus onto model risk tiers, a PII redaction pipeline, per-answer lineage, immutable audit logs, model and system cards, DSPM for AI and an automated evidence pack.
 ---
 
+Governance means you can show what your AI system did, and who approved it. This chapter turns the main rules and standards into engineering work you can automate.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what an auditor needs your system to show
+- Compare NIST AI RMF, ISO/IEC 42001 and the EU AI Act
+- Choose controls by model risk tier
+- Record the lineage of each answer in a log that can't be changed
+- Build an evidence pack for each release
+
 ## In short
+
+This section shows that governance is mostly technical work, and names the frameworks involved.
 
 Governance (rules and proof for how you run AI) sounds like paperwork. For an LLM platform it is mostly technical work. When a regulator (government rule checker), an auditor (independent checker) or a bank's risk team asks a question, they really ask if your system can **show what it did**:
 
@@ -50,6 +64,8 @@ This chapter turns the frameworks into engineering:
 | Data subject | The person that personal data is about |
 
 ## The production AI crisis
+
+A questionnaire arrives and the team cannot prove how the system behaves.
 
 ### Month 8, Monday 09:15: the questionnaire
 
@@ -110,6 +126,11 @@ Prashant puts the plan in one sentence for the board: *"We'll treat governance a
 > **Aha!** Auditors rarely ask "do you have a policy?". They ask "show me". For an audit, a control you cannot prove is a control you do not have. That is why this chapter is about pipelines, not written policies.
 
 ## How it works under the hood
+
+This section explains each framework in engineering terms, then the abilities that create proof.
+
+> [!IMPORTANT]
+> This chapter is not legal advice. Ask qualified lawyers which duties apply to you, and check the current official text.
 
 ### Governance as a flight recorder
 
@@ -783,6 +804,8 @@ As an illustration, the 14 minutes were: 2 minutes to find the lineage record, 5
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn when these controls fit, when they are too much and what they cannot guarantee.
+
 ### When to use it
 
 - **Risk tiers, a register and system cards: as soon as you have more than one AI system,** or one that touches customers. They are cheap, and every later control depends on them.
@@ -827,6 +850,8 @@ As an illustration, the 14 minutes were: 2 minutes to find the lineage record, 5
 > </details>
 
 ## Metrics, datasets and thresholds
+
+Governance can be measured too. You track evidence, lineage, personal data leaks, audit checks and speed.
 
 Governance has metrics like any other engineering work. FinPulse reports these to Prashant every month and to the board's risk committee every quarter.
 
@@ -914,6 +939,8 @@ FinPulse's targets: Tier 0 the same day, Tier 1 two working days, Tier 2 one wee
 </details>
 
 ## Azure and code implementation
+
+Now you build redaction, lineage records, audit logs and the pipeline that seals the evidence.
 
 Everything below uses managed identity (an Azure identity for a service, with no password) or workload identity federation (sign-in with no stored secrets). There are no keys or passwords in connection strings. Exact SDK, resource and property names are shape only — check the current docs before you copy them.
 
@@ -1325,6 +1352,8 @@ stages:
 
 ## War stories
 
+These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+
 > **War story:** *The approval that was really a rubber stamp* (saying yes without checking). Pulse Agent needed a person to approve refunds above $500. The audit log made oversight measurable. In month 10 it showed approvers accepting 99.7% of the agent's suggestions, with a middle review time of four seconds. That is not oversight. FinPulse redesigned the approval screen to show the proof the agent used and the one thing it was least sure about. It limited each approver's queue, and added a few wrong suggestions on purpose each week. Acceptance fell to 96%, review time rose to 40 seconds, and two real errors were caught in the first month.
 
 > **War story:** *The policy that couldn't be deleted.* While building the evidence container, an engineer put a seven-year locked immutability policy on a test container with 3 TB of synthetic load test data. It could not be shortened or removed, and the storage account could not be deleted. The cost was small but permanent. The lesson was cheap compared with what could have happened: locking is now a separate pipeline step that needs a compliance approver, and test environments cannot lock at all.
@@ -1332,6 +1361,8 @@ stages:
 > **War story:** *The deployment name that lied.* Question 87 failed in month 8 partly because `pulse-large` had silently pointed to two different model versions. In month 12, almost the same thing happened when an automatic upgrade setting moved a deployment to a newer version. This time the lineage record saved the response's real `model` value. The weekly sample flagged answers whose model version did not match the release's fixed version, and the change was caught in a day. FinPulse now turns off automatic version upgrades on Tier 1 to 3 deployments and upgrades only through a release with an evidence pack.
 
 ## Interview corner
+
+Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. A bank asks you to prove which model, prompt and documents produced a specific answer six months ago. What do you need to have built?**
 
@@ -1427,6 +1458,12 @@ Redesign the review: show the proof and the agent's least certain point, limit q
 5. **Keep personal data out of telemetry, test data and unchangeable stores,** with several layers of detection and measured recall.
 6. **Fix versions and hash content,** or lineage breaks the first time someone rebuilds an index.
 7. **No sealed evidence pack, no deployment.** And remember: this chapter isn't legal advice.
+
+## Next steps
+
+- [Interview bank · Tier 1, core metrics, the RAG triad and prompt versioning](#llmops-interview-tier1)
+- [Chapter 7 · Production telemetry, tracing and drift detection](#llmops-telemetry)
+- [Chapter 8 · Runtime guardrails, red teaming and adversarial defence](#llmops-guardrails)
 
 ## Sources
 

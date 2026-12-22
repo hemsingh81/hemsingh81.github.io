@@ -5,7 +5,21 @@ date: 2026-12-02
 summary: Why an LLM app that passed twenty prompts tried by hand failed in launch week. It explains why answers change (sampling, batching and provider updates), why prompts are fragile and why exact-match tests mislead. It shows how LLMOps differs from DevOps and MLOps, what to version in every release, and how to build a first evaluation harness and climb the maturity model.
 ---
 
+An LLM app can pass your tests and still fail real customers. This chapter shows why the usual DevOps and MLOps habits are not enough. You'll also see what to do instead.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why the same question can get different answers
+- Explain why exact-match tests mislead you with free text
+- Compare DevOps, MLOps and LLMOps
+- Choose what to version in every release
+- Build a first evaluation harness and climb the maturity model
+
 ## In short
+
+This section gives you the whole chapter in one picture. Read it first, then fill in the details below.
 
 Think of three kinds of system:
 
@@ -65,6 +79,8 @@ Key facts to remember:
 | Trace | A record of everything that happened for one request |
 
 ## The production AI crisis
+
+Here you watch a release fail in launch week. Each day shows one habit that no longer works.
 
 ### Launch week, Monday 10:10: two customers, two answers
 
@@ -225,6 +241,11 @@ journey
 *The customer's experience is the real test result. Every LLMOps control exists to make this line go up and stay up.*
 
 ## How it works under the hood
+
+This section explains why answers change and why prompts are fragile. It then shows how LLMOps handles both.
+
+> [!IMPORTANT]
+> Setting temperature to 0 does not make an LLM app fully repeatable. Other sources of change remain.
 
 The call-centre worker from the start has the problems of both older machines, and some new ones. It needs DevOps discipline: versions, CI/CD and rollbacks (going back). It also needs MLOps (operations for machine learning) discipline: datasets, measures and drift (slow change). Neither set of tools is enough alone. Start with the first broken habit: same input, same output.
 
@@ -831,6 +852,8 @@ Most companies should reach **Level 2 before a wide launch**. For anything custo
 
 ## Boundaries, trade-offs and anti-patterns
 
+Every method has limits. Here you learn when to use this one, when not to, and what it cannot prove.
+
 ### When to use it
 
 - **Any LLM feature that real users or customers depend on.** This includes internal tools that make decisions about people, money or access.
@@ -868,6 +891,8 @@ Most companies should reach **Level 2 before a wide launch**. For anything custo
 > </details>
 
 ## Metrics, datasets and thresholds
+
+You need numbers, not opinions. This section shows how to measure consistency, check your test tool and set pass marks.
 
 ### Metric 1: consistency (self-agreement)
 
@@ -1022,6 +1047,8 @@ The second answer has the right number, so a keyword check on "120 days" would p
 > </details>
 
 ## Azure and code implementation
+
+Now you build it. You start small, with a release manifest, a test harness, release stamps and a pipeline check.
 
 Your first piece of work is small on purpose:
 
@@ -1582,6 +1609,8 @@ customEvents
 
 ## War stories
 
+These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+
 > **War story:** *The temperature-zero snapshot suite.* A team built an internal policy assistant. They set temperature to 0 and wrote 400 snapshot tests. Each saved the exact answer and failed on any difference.
 >
 > After six green weeks, 30% turned red in one night, with no code change. A provider server update had reworded most answers. In a week of tired re-approval, the team also approved the two answers that had really become worse.
@@ -1599,6 +1628,8 @@ customEvents
 > **Lesson:** customers, courts and regulators treat your assistant's answers as your answers. "It's a language model, it sometimes says things" is not a defence. Proof that you measured and controlled correctness is.
 
 ## Interview corner
+
+Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. Why isn't setting temperature to 0 enough to make LLM tests deterministic?**
 
@@ -1691,6 +1722,12 @@ Exact match. Tool arguments have a fixed structure, so `==` is faster, cheaper a
 5. **Vibes cannot gate a release.** 18 of 20 passing can mean anything from about 70% to 97%.
 6. **Version the whole behaviour.** Prompt, model and version, parameters, search settings, tools and guardrails go into a release manifest. Its hash is put on every trace.
 7. **Climb the maturity model one level at a time:** measured, gated, observed, then governed. Reach Level 2 before a wide launch.
+
+## Next steps
+
+- [Chapter 2 · Golden evaluation datasets and synthetic data](#llmops-golden-datasets)
+- [Chapter 6 · Continuous evaluation in CI/CD, versioning and safe rollouts](#llmops-cicd-gates)
+- [LLMOps and AI evaluation cheat sheet](#llmops-cheatsheet)
 
 ## Sources
 

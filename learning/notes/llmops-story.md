@@ -5,7 +5,21 @@ date: 2026-12-02
 summary: The background, people, list of crises and LLMOps lifecycle for a course told as a story. It covers testing, releasing, monitoring, securing and governing LLM apps and agents. It also maps where every related topic lives on this site.
 ---
 
+This page starts the LLMOps track. It tells the story of FinPulse AI, a company that released AI products before it could prove they worked. It also shows you where every topic lives.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what LLMOps and AI evaluation mean
+- Describe the FinPulse story and the people in it
+- Find the chapter that deals with a given production problem
+- Explain the LLMOps lifecycle
+- Choose a reading path for your role
+
 ## In short
+
+This section tells you what the track teaches and what you'll be able to do at the end.
 
 This track teaches **LLMOps and AI evaluation**. LLMOps (large language model operations) means running AI apps safely after you build them. Evaluation means testing how good their answers are.
 
@@ -69,6 +83,8 @@ At the end, you can do three things:
 | Production | The live system that real customers use |
 
 ## Launch week: twenty prompts and a green dashboard
+
+Here the story begins. Over one week, several signs show that the team cannot prove its AI works.
 
 ### Monday, 10:10: "It said two different things"
 
@@ -210,6 +226,8 @@ That is the problem for week 2. You write it on the board and draw a box around 
 
 ## The premise
 
+This section introduces the company, its two AI products and why evaluation needs one home.
+
 ### What FinPulse AI is
 
 FinPulse AI is a US fintech. It offers debit and credit cards, a spending account, card controls and a budgeting app. All of them are made for mobile first. It is eight years old and regulated through its partner bank. It will soon expand into the EU.
@@ -260,6 +278,8 @@ The fix for both is the same. **Define the measures, thresholds and gates once, 
 
 ## Meet the cast
 
+Each person has one role in the story. Use this table when you forget who is who.
+
 Each person has one fixed role on every page of this track.
 
 | Who | Role | Where they shine | What they care about |
@@ -286,6 +306,11 @@ These are the people outside FinPulse. The story names them by role only:
 | **An external red team** | Hired in month 6 to attack Pulse Agent. It uses the same tools that FinPulse's own team now uses. |
 
 ## The crisis map
+
+This table lists the production problem that opens each chapter.
+
+> [!TIP]
+> Start from a list of risks, not from tools. Choose tools after you know what you must catch.
 
 Every chapter starts with an AI crisis in production. This is the full list, in story order:
 
@@ -352,6 +377,8 @@ quadrantChart
 
 ## The LLMOps lifecycle
 
+This section shows the path a change takes. It also shows what can change without any code change.
+
 DevOps has a pipeline: build, test, deploy, monitor. MLOps adds data and training. LLMOps keeps both, but different things move through them. Nobody at FinPulse trains a model. These things change from week to week:
 
 - the **knowledge** the model reads;
@@ -411,6 +438,8 @@ flowchart LR
 > **Aha!** Look at where the arrows go. In classic DevOps, monitoring helps the team handle incidents. In LLMOps, monitoring also feeds the *test set*. If the golden set never grows, you only test with last quarter's customers.
 
 ## FinPulse's AI platform, before and after
+
+Here you compare the platform before and after. It shows where the whole track is heading.
 
 ### Before: the vibes-tested launch
 
@@ -639,6 +668,8 @@ gantt
 
 ## The 5-step loop
 
+Every chapter follows the same five steps, so you always know where you are.
+
 Every chapter teaches with the same five steps, in the same order:
 
 ```mermaid
@@ -700,6 +731,8 @@ In a fintech, complaints and regulators come from those worst cases. The cheat s
 </details>
 
 ## The cross-link map
+
+This section shows which topics are built in other tracks and only measured here.
 
 This track has one most important rule: **define evaluation once, here, and link to the build where it lives.** Sometimes a chapter uses something that another track already builds. Then it does three things:
 
@@ -801,6 +834,8 @@ The [Observability and SRE track](#sre-story) covers SLOs, burn-rate alerts, dee
 
 ## Master table of contents
 
+This table lists every page in the track.
+
 | # | Page | One line |
 |---|---|---|
 | — | [The FinPulse AI story and cross-link map](#llmops-story) | The background, people, crisis list, lifecycle and every link out of this track (you are here) |
@@ -848,6 +883,8 @@ mindmap
 
 ## Choose your reading path
 
+You don't need to read in order. Find your role and follow its path.
+
 Start with what you need this month:
 
 ```mermaid
@@ -874,6 +911,8 @@ flowchart TB
 | **Preparing for an interview** | [Cheat sheet](#llmops-cheatsheet) → [Tier 1](#llmops-interview-tier1) → [Tier 2](#llmops-interview-tier2) → [Tier 3](#llmops-interview-tier3). Read parts of chapters when an answer feels weak. | Interviewers ask about pairs that people mix up: groundedness vs relevance, recall vs precision, offline vs online eval, judge vs human, TTFT vs TPOT, semantic cache vs prompt cache. |
 
 ## Vocabulary
+
+These are the main terms, each with a plain meaning and the chapter that teaches it.
 
 | Term | Plain meaning | Taught in |
 |---|---|---|
@@ -917,6 +956,8 @@ flowchart TB
 
 ## A promise before you begin
 
+This section says what the track will show you, including the team's mistakes.
+
 This track will not just tell you that evaluation is important. It shows you exactly:
 
 - what to measure, with which formula;
@@ -940,6 +981,46 @@ The goal is not to remember the names of evaluators. The goal is to look at any 
 Go back to launch week: two answers to one question, a test suite that failed the right answers, and three rules on a whiteboard. Now we start with the next question. Why do the tools that work for other software not work here?
 
 **Next:** [Chapter 1 · Why traditional DevOps and MLOps break for LLMs](#llmops-why)
+
+## Check your knowledge
+
+**1. What does evaluation mean in this track?**
+
+<details><summary>Show answer</summary>
+
+It means testing how good the answers of an LLM app or agent are. You then keep testing after every change.
+
+</details>
+
+**2. Name two things that can change behaviour when no app code changes.**
+
+<details><summary>Show answer</summary>
+
+Any two of: the knowledge the model reads, the prompt, the model version and the tools the agent can call.
+
+</details>
+
+**3. What is the track's main rule about other tracks?**
+
+<details><summary>Show answer</summary>
+
+Define evaluation once, here, and link to the build where it lives. Other tracks own how to build.
+
+</details>
+
+## Summary
+
+- LLMOps means running AI apps safely after you build them.
+- FinPulse released an assistant and an agent that were tested mainly by trying them.
+- Each chapter starts with a production crisis and ends with a way to measure and control it.
+- This track owns how good and how do we know. Other tracks own how to build.
+- Choose your reading path by your role.
+
+## Next steps
+
+- [Chapter 1 · Why traditional DevOps and MLOps break for LLMs](#llmops-why)
+- [LLMOps and AI evaluation cheat sheet](#llmops-cheatsheet)
+- [Chapter 2 · Golden evaluation datasets and synthetic data](#llmops-golden-datasets)
 
 ## Sources
 

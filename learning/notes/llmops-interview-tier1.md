@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Sixteen basic LLMOps (running LLM apps in production) questions. They cover LLMOps vs MLOps, non-determinism, golden sets, Recall@K, Precision@K, MRR, NDCG, the RAG triad, offline vs online evaluation, prompt versioning, eval thresholds, TTFT and TPOT, synthetic data, contamination and basic guardrails. Each has a worked FinPulse answer and interviewer follow-ups.
 ---
 
+These are the first-level LLMOps interview questions, with model answers. They check that you know the core ideas: metrics, testing RAG and versioning prompts.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how LLMOps differs from MLOps
+- Explain golden sets and the main retrieval metrics
+- Explain the RAG triad
+- Describe how to version prompts and set release gates
+- Name the basic guardrails for an assistant
+
 ## In short
 
 This is part 1 of the LLMOps and AI Evaluation interview bank. It has **Q1–Q16, the core metrics and habits**. Every AI platform interview starts here.
@@ -34,6 +46,8 @@ The questions cover:
 > Every metric hides something. Say what it hides.
 
 ## How to use this tier
+
+This section explains how answers are scored and gives a simple frame for your own.
 
 ### How answers are scored
 
@@ -106,7 +120,11 @@ Every answer on this page uses the same small set of facts. Learn them once.
 
 ## Foundations
 
+These questions cover the basic ideas: what LLMOps is, why answers vary and what a golden set is.
+
 ### Q1. What is LLMOps, and how is it different from MLOps?
+
+> **The idea:** MLOps releases models you own. LLMOps releases a whole system around a model you usually rent: prompt, search, tools and safety checks.
 
 **Short answer:**
 
@@ -201,6 +219,8 @@ Drop one habit: "one accuracy number on test data means we are done". For LLMs y
 
 ### Q2. Why does the same question get different answers, and how do you test something that isn't deterministic?
 
+> **The idea:** A model picks words partly by chance, so exact text can change. Test what must be true about the answer, not the exact words.
+
 **Short answer:**
 
 - LLMs **sample** the next token. They pick it by chance from a list of likely tokens. So settings such as `temperature` and `top_p` let the output change.
@@ -282,6 +302,8 @@ Cost grows in line with the number of runs. So FinPulse repeats five times only 
 ---
 
 ### Q3. What is a golden set, and how would you build one when you have zero labelled data?
+
+> **The idea:** A golden set is your answer key: chosen inputs with known good expectations. Every change is scored against it.
 
 **Short answer:** A golden set is a **versioned, carefully chosen set of inputs with known good expectations**. For each input it has the expected answer or key facts, and the documents that should be found. It also has tags for intent (what the user wants) and risk. You score every change against it.
 
@@ -387,6 +409,8 @@ When production changes, for example after a new product, the gap appears. Then 
 
 ## Retrieval metrics
 
+These questions ask how you score document search.
+
 All four retrieval questions use **one worked example**. So you can see how each metric reads the same result list in a different way.
 
 **The query:** *"Will I be charged a late fee if I miss my Platinum card payment?"*
@@ -412,6 +436,8 @@ The **relevant documents** are below. Lata's annotators graded them (3 = perfect
 This is exactly the month-1 crisis from [Chapter 3](#llmops-rag-eval). The old 2025 fee list ranked first. The answer then confidently promised a late-fee waiver (not charging the fee) that no longer existed.
 
 ### Q4. What is Recall@K, and what does it miss?
+
+> **The idea:** Recall asks one thing: of all the useful documents, how many did you find? It says nothing about their order or about junk.
 
 **Short answer:** Recall@K is the **share of all relevant documents that appear in the top K** results. Divide the relevant ones in the top K by all relevant ones.
 
@@ -495,6 +521,8 @@ High recall with wrong answers usually means noise or a generation problem. It i
 ---
 
 ### Q5. What is Precision@K, and when does it matter more than recall?
+
+> **The idea:** Precision asks how much of what you fetched is useful. It matters when noise can mislead the model or cost money.
 
 **Short answer:** Precision@K is the **share of the top K results that are relevant**. Divide the relevant ones in the top K by K. It answers: "how much junk did we give the model?"
 
@@ -584,6 +612,8 @@ Low precision is a hidden risk, even when the main metric looks fine.
 
 ### Q6. What is MRR, and when is it the right retrieval metric?
 
+> **The idea:** MRR asks how high the first useful result is. It fits cases where one good document is enough.
+
 **Short answer:** MRR means **Mean Reciprocal Rank**. For each query, take **1 ÷ (rank of the first relevant result)**. Use 0 if nothing relevant comes back. Then average over all queries.
 
 It answers: "how high is the first good result?" It is the right metric when one good document is enough. Examples: looking up one fact, or a box that shows one best answer. It ignores everything after the first relevant result. So it cannot tell you if the second and third needed documents were found.
@@ -656,6 +686,8 @@ Then look at cost and latency. Two retrievers can have the same MRR in different
 ---
 
 ### Q7. What is NDCG, and why use it instead of MRR or precision?
+
+> **The idea:** NDCG scores the whole order of results. Very useful documents near the top earn the most.
 
 **Short answer:** NDCG means **Normalised Discounted Cumulative Gain**. It scores a ranked list using **graded** relevance and a **position discount** (lower places count for less).
 
@@ -752,7 +784,11 @@ For RAG the same idea roughly holds. Models tend to use text near the start and 
 
 ## Generation quality and evaluation modes
 
+These questions ask how you judge the written answer, before and after release.
+
 ### Q8. What is the RAG triad?
+
+> **The idea:** A RAG answer links a question, retrieved text and a reply. The triad checks each of the three links.
 
 **Short answer:** The RAG triad is three checks. Together they cover the whole path from question to answer:
 
@@ -836,6 +872,8 @@ Also check each one against humans separately. A judge can agree well with annot
 
 ### Q9. What's the difference between groundedness and relevance? Give an example where one is high and the other low.
 
+> **The idea:** Groundedness compares the answer with the source text. Relevance compares the answer with the question. One can be high while the other is low.
+
 **Short answer:**
 
 - **Groundedness** asks: is every claim in the answer supported by the retrieved text? It compares the **answer to the context**.
@@ -909,6 +947,8 @@ FinPulse gives the chat history to the groundedness judge as part of the allowed
 ---
 
 ### Q10. What's the difference between offline and online evaluation, and why do you need both?
+
+> **The idea:** Offline tests block bad changes before release. Online tests show what real users meet after release.
 
 **Short answer:**
 
@@ -997,7 +1037,11 @@ FinPulse gets direct feedback on about 3% of conversations, mostly from angry us
 
 ## Shipping changes safely
 
+These questions cover prompt versions, release gates and response speed.
+
 ### Q11. How do you version prompts, and what goes in a prompt registry?
+
+> **The idea:** A prompt changes behaviour just as code does. So give it a version that never changes, and test it before release.
 
 **Short answer:**
 
@@ -1113,6 +1157,8 @@ The release manifest fixes each block's version. A change to the shared block ru
 
 ### Q12. How do you set evaluation thresholds for a release gate?
 
+> **The idea:** A gate is a pass mark for release. Base it on today's results and on what each kind of failure costs.
+
 **Short answer:** Start from **risk and baseline**, not from a round number.
 
 1. Measure the current production version on the golden set.
@@ -1214,6 +1260,8 @@ The safety slice is designed so that a correct system gets every case right. If 
 
 ### Q13. What are TTFT and TPOT, and why track them separately from total latency?
 
+> **The idea:** One measure shows how long you wait for the first word. The other shows how fast the rest arrives.
+
 **Short answer:**
 
 - **TTFT** (time to first token) is the time from sending the request to getting the first output token. It mostly comes from waiting in a queue, retrieval and **prefill** (the model reading the whole prompt). So it grows with prompt length.
@@ -1314,7 +1362,14 @@ TPOT had not changed. That pointed straight at prefill and queueing, not at the 
 
 ## Data quality and safety basics
 
+These questions cover synthetic data, leaked test cases and basic guardrails.
+
+> [!TIP]
+> Say your answer aloud before you read the model answer. It shows you what you don't know yet.
+
 ### Q14. When do you use synthetic data for evaluation, and what can go wrong?
+
+> **The idea:** Synthetic data is made by a machine to fill gaps. It helps, but it can be cleaner and easier than real questions.
 
 **Short answer:** Use synthetic data to **fill gaps** that real traffic cannot fill:
 
@@ -1407,6 +1462,8 @@ This set is clearly temporary. After two weeks of traffic, real cases replace mo
 ---
 
 ### Q15. What is evaluation contamination, and how do you detect and prevent it?
+
+> **The idea:** Contamination means the system has already seen the test. Scores rise, but the system is not better.
 
 **Short answer:** Contamination means **test cases, or near copies, leak into what the system learns or sees**. Leaks can go into:
 
@@ -1508,6 +1565,8 @@ The contaminated synthetic cases did not go into the gate set. Its 150 synthetic
 ---
 
 ### Q16. What basic guardrails would you put around a customer-facing LLM assistant?
+
+> **The idea:** No single safety check is enough. So you put checks on the input, the output and the actions.
 
 **Short answer:** Use layers, because no single control is enough.
 
@@ -1650,6 +1709,20 @@ In FinPulse's own measurements, guardrails added about 150 ms at p50. That was a
 - [The FinPulse AI story and cross-link map](#llmops-story) and the [LLMOps and AI evaluation cheat sheet](#llmops-cheatsheet).
 - Chapters: [why DevOps and MLOps break](#llmops-why), [golden datasets](#llmops-golden-datasets), [evaluating RAG](#llmops-rag-eval), [LLM-as-a-judge](#llmops-llm-judge), [agent evaluation](#llmops-agent-eval), [CI/CD gates](#llmops-cicd-gates), [telemetry and drift](#llmops-telemetry), [guardrails and red teaming](#llmops-guardrails), [AI FinOps](#llmops-finops), [governance](#llmops-governance).
 - Related tracks: [the RAG and LLM Applications track](#rag-story) (how to build what this track evaluates), [Azure AI Playbook: evaluation basics](#azure-production/h-7-evaluation-prove-it-don-t-feel-it), [Azure AI Playbook: tokens and cost](#azure-tokens-cost), [Security: OWASP Top 10 for LLMs](#sec-owasp-llm), [Agentic SDLC: evaluating agents](#agentic-evals), [Enterprise Architecture: evaluation evidence](#ea-data-ai/h-evaluation-evidence-prove-it-don-t-feel-it).
+
+## Summary
+
+- LLMOps versions and tests a whole system, not only a model.
+- Test properties of an answer, not exact strings.
+- A golden set is the answer key for every gate.
+- Retrieval metrics and the RAG triad tell you which part failed.
+- Guardrails work in layers.
+
+## Next steps
+
+- [Interview bank · Tier 2, judge biases, CI/CD gates, tracing and semantic caching](#llmops-interview-tier2)
+- [LLMOps and AI evaluation cheat sheet](#llmops-cheatsheet)
+- [Chapter 1 · Why traditional DevOps and MLOps break for LLMs](#llmops-why)
 
 ## Sources
 

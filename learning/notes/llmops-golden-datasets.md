@@ -5,7 +5,21 @@ date: 2026-12-02
 summary: How FinPulse built pulse-golden-v3 in weeks instead of months. It covers intents, difficulty and risk, taking real questions from logs and removing personal data, edge cases and attack cases, synthetic questions from company documents and how to filter them, stopping test leaks, dataset versions and history, labelling rules, and the statistics that decide how many cases you need.
 ---
 
+A golden dataset is a set of checked test cases with known good answers. Without one, you can't say whether your app is good enough. This chapter shows you how to build one you can trust.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what makes a test set golden
+- Choose cases that cover real intents, difficulty and risk
+- Build synthetic cases and filter them for quality
+- Find and prevent contamination between the test and the app
+- Choose how many cases you need
+
 ## In short
+
+This section explains the golden set and the rules for designing it.
 
 A **golden dataset** (checked test cases) is the answer key for your LLM application. It is a fixed, versioned set of realistic inputs. For each one, it says what a correct answer must contain, must avoid and must be based on. Every evaluator (scoring tool), gate (pass check) and release decision in this track depends on it. Even a great judge gives the wrong grade if it marks the wrong exam paper.
 
@@ -52,6 +66,8 @@ Key facts to remember:
 | RAG | The system finds documents first. Then the model answers from them. |
 
 ## The production AI crisis
+
+The team has a test harness but nothing to test. Watch what happens when they take a shortcut.
 
 ### Week 2, Monday: a harness with nothing to test
 
@@ -160,6 +176,11 @@ The decisions:
 - **Version everything.** `pulse-golden-v1`, `v2` and `v3` never change after release. Each has a manifest that records sources, data removal, generation, filtering and labelling.
 
 ## How it works under the hood
+
+This section follows a case into the set. You'll see how to pick it, clean it, label it and version it.
+
+> [!WARNING]
+> Keep the test apart from anything the app learns from. A leaked test set gives scores that look better than they are.
 
 ### What makes a set "golden"
 
@@ -847,6 +868,8 @@ Most disagreements were "answer" or "clarify" for questions that did not name a 
 > This turns months into weeks without lowering quality.
 ## Boundaries, trade-offs and anti-patterns
 
+A golden set is powerful but limited. Here you learn when to use it and what it cannot tell you.
+
 ### When to use it
 
 - **Before any LLM feature reaches real users.** Even a 100-case set is better than vibes (general feeling), and it starts the full set.
@@ -881,6 +904,11 @@ Most disagreements were "answer" or "clarify" for questions that did not name a 
 > </details>
 
 ## Metrics, datasets and thresholds
+
+A pass rate from a few cases can mislead you. This section uses simple statistics to choose the size and compare releases.
+
+> [!NOTE]
+> Zero failures does not mean zero risk. With 50 cases and no failures, the true failure rate can still be about 6%.
 
 ### The binomial model, in plain words
 
@@ -1084,6 +1112,8 @@ pie title pulse-golden-v3, 600 cases by source
 Honest numbers at last. The traffic-weighted rate is higher than the raw rate because the high-risk intents, which have extra cases, are harder. The groundedness failures are mostly in fees and disputes. [Chapter 3](#llmops-rag-eval) starts there: is the retriever (search) or the generator (writing model) failing?
 
 ## Azure and code implementation
+
+Now you build the pipeline that mines, cleans, generates, filters and registers test cases.
 
 Every part signs in with a user-assigned managed identity in Azure, or workload identity federation in CI (sign-in without stored passwords). SDK names that change between versions are marked **shape only — check the current docs**.
 
@@ -1622,6 +1652,8 @@ stages:
 
 ## War stories
 
+These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+
 > **War story:** *The benchmark that knew the answers.* A team chose a model for a support assistant by its score on an "eval set". The set turned out to be taken from a popular public benchmark (shared test). The model scored very well, then did worse in production than the second choice. The public questions had very likely leaked into the model's first training data, so it was partly remembering, not reasoning.
 >
 > **Lesson:** public benchmarks help you make a short list, never a gate. Your gate set must be private, recent and from your own business area.
@@ -1635,6 +1667,8 @@ stages:
 > **Lesson:** never edit a frozen version. Fix labels through a decision process into a new version. Track the difficulty mix in the manifest. Keep a sealed set that nobody can tune away.
 
 ## Interview corner
+
+Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. How would you build a golden evaluation set for a new customer-facing RAG assistant in a few weeks rather than months?**
 
@@ -1725,6 +1759,12 @@ McNemar's. Both prompts ran on the same cases, so only the disagreeing pairs tel
 5. **Versions never change, and have lineage.** Every result names its dataset version. A new version means a new baseline.
 6. **Guidelines make labels reliable.** Draft first, edit, label a sample twice, measure kappa and add decisions to the guideline.
 7. **Choose the size with statistics.** About 550–600 cases give ±2.5 points at 90%. Compare releases with paired tests. Zero failures in 50 still allows 6%.
+
+## Next steps
+
+- [Chapter 3 · Evaluating RAG: the RAG triad and retrieval metrics](#llmops-rag-eval)
+- [Chapter 4 · LLM-as-a-judge, rubrics and human calibration](#llmops-llm-judge)
+- [Chapter 6 · Continuous evaluation in CI/CD, versioning and safe rollouts](#llmops-cicd-gates)
 
 ## Sources
 

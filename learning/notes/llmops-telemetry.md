@@ -5,7 +5,21 @@ date: 2026-12-02
 summary: How to see what an LLM application is really doing in production, with span trees across chains and agents, the OpenTelemetry GenAI conventions, the Microsoft OpenTelemetry Distro and Foundry tracing in Application Insights, redaction before export, TTFT and TPOT, token burn rate, sampled online evaluation, implicit feedback and embedding drift measured with centroid distance and PSI.
 ---
 
+An LLM app can give poor answers while every request succeeds. Normal dashboards will not tell you. This chapter shows you what to record and watch in production.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Trace a whole turn, including search, tool and model calls
+- Measure time to first token and time per output token
+- Keep customer data out of your telemetry
+- Score a sample of live traffic
+- Find drift with centroid distance and PSI
+
 ## In short
+
+This section names the five things to watch and the one rule that protects customer data.
 
 A traditional service shows it is sick by failing. You see a 500 error, a timeout, or a queue that does not empty. An LLM application is different. It can be sick while every request **succeeds**.
 
@@ -60,6 +74,8 @@ Key facts to remember (as of December 2026):
 | Distro | A ready-made bundle of the OpenTelemetry tools |
 
 ## The production AI crisis
+
+A card number appears in a trace, and users see slow replies that nobody noticed.
 
 ### Month 5, Monday 08:40: the card number in the trace
 
@@ -169,6 +185,11 @@ There is one root cause under all of these: **FinPulse monitored Pulse Assist li
 **Shantanu Gokarn**, the CEO, wants one sentence for the board. You give him: "We could see that Pulse was running, not whether it was any good, and we kept data we should never have kept. By the end of month 6 we will see quality and delay for every turn, with no customer content in telemetry."
 
 ## How it works under the hood
+
+This section explains traces, delay, online evaluation, user feedback and drift, one by one.
+
+> [!WARNING]
+> Do not log prompts or answers by default. Otherwise your telemetry becomes a second copy of customer data.
 
 ### Five signals, one picture
 
@@ -985,6 +1006,8 @@ quadrantChart
 
 ## Boundaries, trade-offs and anti-patterns
 
+Telemetry cannot answer every question. Here you learn when to use each signal and where it stops.
+
 ### When to use it
 
 - **GenAI span trees on every turn**, for every LLM feature, from day one. Without content they are cheap, and they are the only record of an agent's path.
@@ -1029,6 +1052,8 @@ Do not turn on the global switch. Use the content vault path. Record only the sp
 > **Interview tip:** interviewers want to hear that you separate **the request path** (guardrails: fast, can block) from **everything outside it** (evaluation, drift and feedback analysis: slow, sampled, done later). If you mix them, the system is either too expensive or unsafe.
 
 ## Metrics, datasets and thresholds
+
+You work through real calculations for delay, token use, sample size and drift.
 
 ### TTFT and TPOT, worked through
 
@@ -1250,6 +1275,8 @@ R2, retrieval miss: the document exists but did not reach the prompt. (If it was
 </details>
 
 ## Azure and code implementation
+
+Now you build redaction, GenAI spans, feedback capture, KQL queries and a nightly drift job.
 
 Everything below uses **managed identity** (an Azure identity for a service, with no password). `appi-finpulse` has local login turned off. So it accepts telemetry only from identities with the **Monitoring Metrics Publisher** role. Where a name is marked "shape only", check the current docs before you copy it.
 
@@ -1987,6 +2014,8 @@ The grep (text search) is a simple tool, and that is fine: it is the cheap first
 
 ## War stories
 
+These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+
 > **War story:** *The trace that cost more than the model.* A team turned on a tracing option that recorded every streamed piece as a span event, "so we can see the stream". Each answer made about 300 events. Within a month, the bill for storing the assistant's telemetry was higher than its model bill. Nobody had queried the extra events even once. TPOT, the only number they wanted from the stream, needs three times. **Lesson:** measure the stream with numbers on the span, not by recording the stream.
 
 > **War story:** *The drift alarm that rang every Monday.* A bank's drift job compared each day's topic mix with the day before. Every Monday morning, PSI passed 0.25 and woke someone. Sunday traffic is small and different: more lost-card and travel questions, fewer business questions. After six weeks the on-call team silenced the alert. It stayed silent when a real change arrived. **Lesson:** compare like with like (same weekday, or a baseline of several weeks). Set a minimum sample size. Set the limit from your own stable weeks before you wake anyone.
@@ -1994,6 +2023,8 @@ The grep (text search) is a simple tool, and that is fine: it is the cheap first
 > **War story:** *"They're just numbers."* A team correctly kept prompts out of telemetry. Then they saved each question's embedding vector to an analytics table so data scientists could group them. Research on embedding inversion (rebuilding text from embeddings) by Morris et al. in 2023 showed that a large part of the original text can be rebuilt from embeddings of that kind. More people could read the analytics table than the application database. **Lesson:** an embedding of personal data is personal data. Keep embeddings in the same controlled store as content, or keep only derived values (cluster IDs, distances, scores) in telemetry.
 
 ## Interview corner
+
+Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. What's different about tracing an LLM agent compared with tracing a microservice?**
 
@@ -2092,6 +2123,12 @@ No. Embeddings can be partly turned back into text, so an embedding of personal 
 5. **Measure what users feel.** TTFT and TPOT at p95, split into parts. Token burn rate per tenant against the same hour in the past.
 6. **Score a sample of real traffic.** Do it later, in groups, with weights and the same limits as the CI gate, and feed the golden set.
 7. **Implicit feedback guides, evaluators judge, drift warns.** Frustration rate chooses what to score. Online evaluators say what is wrong. Centroid distance and PSI tell you the world changed before users do.
+
+## Next steps
+
+- [Chapter 8 · Runtime guardrails, red teaming and adversarial defence](#llmops-guardrails)
+- [Chapter 9 · AI FinOps, latency engineering and semantic caching](#llmops-finops)
+- [Chapter 6 · Continuous evaluation in CI/CD, versioning and safe rollouts](#llmops-cicd-gates)
 
 ## Sources
 

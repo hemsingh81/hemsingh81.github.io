@@ -5,7 +5,21 @@ date: 2026-12-02
 summary: How a silent model upgrade and an ungated prompt edit broke 30% of FinPulse's answers, and how to stop it happening again with a registry of immutable, semantically versioned prompt and config artefacts, pinned model versions and a deprecation calendar, evaluation gates in GitHub Actions and Azure Pipelines that compare candidates with a baseline statistically and survive flaky judges, a CI evaluation budget, and shadow, A/B and canary rollouts with a rollback that actually works.
 ---
 
+In an LLM app, a prompt edit or a model change can alter behaviour without any code change. This chapter shows you how to stop a bad change before customers see it. You'll also learn how to release changes safely.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what belongs in the AI configuration bundle
+- Build a gate that checks thresholds and compares with production
+- Handle flaky scores and control the cost of testing
+- Compare shadow, A/B and canary releases
+- Roll back a bad release quickly
+
 ## In short
+
+This section describes the bundle and the gate that protects it.
 
 In normal software, the code is the behaviour. Change the code, run the tests, release. In an LLM application, the behaviour comes from a **bundle** (a package of parts):
 
@@ -50,6 +64,8 @@ This chapter makes that bundle a **release item** and puts a gate (a pass rule) 
 | Red team | People or tools that attack the system to find weak points |
 
 ## The production AI crisis
+
+Nobody deployed anything, yet behaviour changed. Then an edit with no gate breaks answers.
 
 ### Month 4, Monday 09:30: nobody deployed anything
 
@@ -125,6 +141,11 @@ At the blameless review (causes, not blame), **Vasudha Pendse** writes three fin
 Then she adds a fourth, smaller and just as important: **one change at a time.** Two behaviour changes in one week, with no way to tell their effects apart, turned a one-hour fix into a four-day investigation.
 
 ## How it works under the hood
+
+This section follows a change from registry to gate to rollout. You'll see how to pin models and roll back.
+
+> [!IMPORTANT]
+> Pin each model version and keep a calendar of retirement dates. Pinning alone does not protect you from retirement.
 
 ### Treat prompts like code and models like dependencies
 
@@ -713,6 +734,8 @@ quadrantChart
 
 ## Boundaries, trade-offs and anti-patterns
 
+Gates and rollouts have limits. Here you learn when to use them and what they cannot prove.
+
 ### When to use it
 
 - **Every LLM application that customers use.** The registry, pinning and CI gate are the minimum. They cost little compared with one week like month 4.
@@ -746,6 +769,8 @@ quadrantChart
 > </details>
 
 ## Metrics, datasets and thresholds
+
+Scores change from run to run. This section shows how to tell a real drop from noise.
 
 ### The absolute gate
 
@@ -947,6 +972,8 @@ Every promotion writes one record to the registry. This is what Prashant gives t
 > **Boundary check:** the record proves what was approved, not that the approval was wise. An auditor will read it next to the alias history. If the two disagree (a version in production with no record), people stop trusting the record first.
 
 ## Azure and code implementation
+
+Now you build the manifest, the registry, the gate script, both pipelines and the canary routing.
 
 The build has six parts:
 
@@ -1682,6 +1709,8 @@ The online quality scores (Groundedness on sampled traffic) come from Foundry's 
 
 ## War stories
 
+These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+
 > **War story:** *The rollback target that had retired.* A team promoted a new model version and kept the old deployment "for rollback". Three weeks later, quality dropped in one language. They moved the alias back and every request failed. The old model version had passed its retirement date the week before, and the deployment had been upgraded without them acting. **Lesson:** a rollback target is real only if it can still run. Write retirement dates next to rollback windows, and never promote when the target retires inside the window.
 
 > **War story:** *The gate with too many false alarms.* A team's gate ran each case once, with a 1-point margin for getting worse. Their A/A noise was about 3%, so about one pull request in four failed for no reason. Engineers learned to click "re-run". Then someone added `continue-on-error: true` "until we fix the flakiness". Two months later, a search change that cut groundedness by six points got through with a yellow warning nobody read. **Lesson:** measure the noise first, then choose margins and repeats that beat it. A gate people don't trust is worse than none, because it looks like protection.
@@ -1689,6 +1718,8 @@ The online quality scores (Groundedness on sampled traffic) come from Foundry's 
 > **War story:** *Two changes, one week.* A public example of this chapter's crisis is research on model drift. Researchers compared the same hosted model a few months apart. Its accuracy on some tasks had changed a lot, with no change by the user (Chen, Zaharia and Zou, 2023). Teams with no pinning and no baseline couldn't tell drift from their own changes. **Lesson:** pin what you can, measure every night what you can't pin, and change one thing at a time.
 
 ## Interview corner
+
+Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. A model upgrade silently broke 30% of answers. What do you put in place so it can't happen again?**
 
@@ -1767,6 +1798,12 @@ It fails: the target can't run. Check the target's retirement date before promot
 6. **Beat the noise, don't hide it.** A/A tests, margins above the noise floor and extra repeats; never gates that only advise.
 7. **Testing has a budget.** Tiers, path filters, saved baselines and a gateway quota keep it at about $4,000 a month instead of $13,000.
 8. **Shadow, A/B and canary answer different questions.** Shadow compares safely, A/B measures business results, and canary proves a new model on real traffic with automatic rollback.
+
+## Next steps
+
+- [Chapter 7 · Production telemetry, tracing and drift detection](#llmops-telemetry)
+- [Chapter 2 · Golden evaluation datasets and synthetic data](#llmops-golden-datasets)
+- [Chapter 5 · Evaluating autonomous agents and tool-use workflows](#llmops-agent-eval)
 
 ## Sources
 

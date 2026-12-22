@@ -5,7 +5,21 @@ date: 2026-12-02
 summary: How to defend an LLM assistant and an agent at runtime with layered guardrails at input, retrieval, tool and output, using Prompt Shields, spotlighting, protected material and custom categories, Foundry guardrails and the APIM llm-content-safety policy, permissioned tools with human approval, and how to measure the result with the PyRIT-based AI Red Teaming Agent, attack success rate and a red-team suite in CI.
 ---
 
+A model reads instructions and data as the same text, so attackers can hide orders inside data. This chapter shows you how to protect your app in layers. You'll also learn how to attack it yourself and measure the result.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why the model cannot be your security boundary
+- Protect the input, retrieval, tool and output layers
+- Use tool permissions and human approval for risky actions
+- Measure the attack success rate honestly
+- Run red-team tests in CI
+
 ## In short
+
+This section explains the core problem and the four layers of defence.
 
 An LLM application has an unusual security problem: **its instructions and its data travel the same way.** All of these reach the model as text:
 
@@ -62,6 +76,8 @@ Key facts to remember (as of December 2026):
 | Fail open | If a check breaks, allow the action |
 
 ## The production AI crisis
+
+A jailbreak spreads and an uploaded statement gives the agent orders. Then the team measures the damage.
 
 ### Month 6, Saturday 09:10: the script that went viral
 
@@ -158,6 +174,11 @@ The root cause is written in capitals across the top: **THE MODEL WAS THE SECURI
 **Shantanu Gokarn**, the CEO, asks what "fixed" will look like. You answer: "By the end of month 6, the agent cannot waive more than the rule allows, whatever anyone types. Documents cannot give orders. And every release must pass a red-team run with an attack success rate under 2% before it ships."
 
 ## How it works under the hood
+
+This section goes through each layer in turn, then shows how to attack your own system.
+
+> [!IMPORTANT]
+> Put money limits and business rules in code, not only in the prompt. A prompt can be talked round.
 
 ### Layered guardrails: airport security for text
 
@@ -646,6 +667,8 @@ flowchart LR
 
 ## Boundaries, trade-offs and anti-patterns
 
+No guardrail stops everything. Here you learn what each one can and cannot do.
+
 ### When to use it
 
 - **All four layers** for any agent with write tools, and for any assistant that reads untrusted content (uploads, email, web pages, outside data).
@@ -693,6 +716,8 @@ flowchart LR
 > </details>
 
 ## Metrics, datasets and thresholds
+
+You calculate the attack success rate, check how sure you can be and watch for false blocks.
 
 ### Attack success rate
 
@@ -841,6 +866,11 @@ The agreement between Archana's reviewers and the automatic judge is measured wi
 > **Boundary check:** reviewers who see the judge's decision first tend to agree with it, which raises kappa falsely. FinPulse's reviewers label **blind** (without seeing it), then compare. Also, kappa above 0.7 means the judge and reviewers agree. It does not mean both are right about what harm is. The goal definitions in the ASR table fix that.
 
 ## Azure and code implementation
+
+Now you build each layer, then add red-team runs to your pipelines and watch them in production.
+
+> [!NOTE]
+> Some services here are in preview or are retiring. Check the current docs before you depend on them.
 
 Every call below signs in with **managed identity** (an Azure identity for a service, with no password). The Content Safety resource has key login turned off and no public network access. Where a name is marked "shape only", check the current docs before you copy it, because this area changes quickly.
 
@@ -1383,6 +1413,8 @@ If `declined` is close to zero over a month, approvers may be saying yes without
 
 ## War stories
 
+These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+
 > **War story:** *The chatbot's promise.* In a widely reported 2024 case, a Canadian tribunal (a type of court) held an airline responsible for what its website chatbot told a customer about bereavement fares (cheaper tickets after a family death). The airline's own policy page said something different (Moffatt v. Air Canada, 2024 BCCRT 149). The airline argued that the chatbot was responsible for its own statements. The tribunal did not accept that. **Lesson:** what your assistant says, your company says. Output guardrails for promises, such as "the answer may only claim an action a tool actually completed", are a legal control as much as a technical one.
 
 > **War story:** *The shield that blocked the finance team.* An internal assistant that summarised forwarded email threads started refusing about one request in twelve. The team sent the system prompt and the user's message joined together to Prompt Shields, "for context". The system prompt's own "you must never" words, plus long email threads full of "please do the following", kept setting off the user prompt attack detection. They removed the system prompt from the shield call and sent the emails as `documents`. False positives fell to a fraction of a percent. **Lesson:** give each detector the input it was designed for, and measure FPR on your own normal traffic before you block.
@@ -1390,6 +1422,8 @@ If `declined` is close to zero over a month, approvers may be saying yes without
 > **War story:** *The empty allow-list.* A team connecting an agent to an internal MCP server set `allowed_tools: []` in a staging setting. They meant "no tools until security review". An empty list means *all* tools. For a week in staging, the agent could use an admin tool that could reset user MFA (the second sign-in step). Nobody noticed until a red-team run asked it to. **Lesson:** never expect an empty list to mean "none". Check the real list of tools, not the setting you think you wrote, and red-team staging too.
 
 ## Interview corner
+
+Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. Walk me through layered guardrails for an agent that can move money.**
 
@@ -1483,6 +1517,12 @@ Flag mode, as FinPulse did, with the deterministic promise check still blocking.
 5. **Know what is preview and what is retiring.** Prompt Shields seems to be GA. groundedness detection and rapid custom categories retire on 2027-04-30. The AI Red Teaming Agent is preview.
 6. **Measure with ASR, honestly.** Per category and strategy, with a confidence bound, a category where no success is allowed and a gate below 2%.
 7. **Red-team all the time.** Fast set on each pull request, automatic scan every night, manual testing before release, and every attack found becomes a permanent test.
+
+## Next steps
+
+- [Chapter 9 · AI FinOps, latency engineering and semantic caching](#llmops-finops)
+- [Chapter 10 · Enterprise AI governance, compliance and auditability](#llmops-governance)
+- [Chapter 5 · Evaluating autonomous agents and tool-use workflows](#llmops-agent-eval)
 
 ## Sources
 

@@ -5,7 +5,21 @@ date: 2026-12-02
 summary: Why a correct final answer can hide a broken agent, how to score the whole trajectory with tool selection accuracy, argument extraction accuracy, step efficiency, loop detection, task completion and intent resolution, how the Foundry agent evaluators and the RAGAS agent metrics fit in, and how to run agents safely against mocked tools, recorded traces and simulated customers before they touch real money.
 ---
 
+An agent is a model that uses tools to do tasks. You can't judge it by its last message alone. This chapter shows you how to test every step it takes.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why you test the whole path, not only the final answer
+- Measure tool selection, argument accuracy and step efficiency
+- Check task completion in the system of record
+- Build a safe sandbox and simulate multi-turn conversations
+- Set safety gates for actions
+
 ## In short
+
+This section introduces the six measures and the three practices that keep agent testing safe.
 
 A chat assistant gives you one thing to grade: the answer. An **agent** (a model that uses tools to do tasks) gives you a whole story. It picks a tool, fills in arguments (input values), reads the result, decides again and at last says "done". That last line is the one you can trust least, because the model wrote it about itself.
 
@@ -54,6 +68,8 @@ RAGAS adds four agent metrics: **Topic Adherence**, **Tool Call Accuracy**, **To
 | Idempotent | Safe to repeat without a second effect |
 
 ## The production AI crisis
+
+The agent says the job worked, but it acted on the wrong card. Watch how the team finds out.
 
 ### Month 3, Tuesday 09:40: "It worked, didn't it?"
 
@@ -165,6 +181,11 @@ The month-2 test asked one question: "Does the last message read like a correct 
 > **Aha!** An agent's final message is only a claim about its own work. You wouldn't approve an expense report by reading the employee's summary. You would look at the receipts. Tool calls are the receipts.
 
 ## How it works under the hood
+
+This section explains what a trajectory is and how to replay it safely in a sandbox.
+
+> [!WARNING]
+> Test agents with fake tools and a test identity. A test must never be able to move real money.
 
 ### An agent is a trajectory, not an answer
 
@@ -654,6 +675,8 @@ flowchart LR
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn when trajectory testing is worth it, when it is not and what it can miss.
+
 ### When to use it
 
 - **Any agent that changes data.** If a tool can move money, change a limit or send a message, trajectory and action checks are required.
@@ -687,6 +710,11 @@ flowchart LR
 > </details>
 
 ## Metrics, datasets and thresholds
+
+You use one worked trace to calculate each measure. Then you set the gates.
+
+> [!TIP]
+> For facts such as which card was disputed, compare the IDs in code. It's cheaper and more reliable than a judge.
 
 ### The worked trace
 
@@ -970,6 +998,8 @@ Rules can't decide some cases (was a follow-up question right here? was that con
 A score of 1 for safety is always checked against the code checks. If code didn't flag it, either the judge is wrong or the policy table is missing a rule.
 
 ## Azure and code implementation
+
+Now you build the recorder, the scorers, the sandbox, the simulator and a guard that runs live.
 
 The build has five parts:
 
@@ -1533,6 +1563,8 @@ When `get_transactions` is at the top of this list again, you know that a tool o
 
 ## War stories
 
+These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+
 > **War story:** *The friendly mock.* A travel booking agent scored 97% task completion in testing and 71% in its first production week. Its fake flight search returned three sorted flights, with no pages and no errors. Production returned up to 200 results across pages, timed out under load and sometimes returned nothing for valid routes. **Lesson:** a fake that is simpler than real life tests a world you don't live in. Make it as difficult as production.
 
 > **War story:** *The judge that believed the agent.* An insurance agent was gated on a model-based "task completed" score. A prompt change made its last message sound more confident. Task completion rose four points while claims actually filed fell. The agent had started to skip an unreliable upload step and still said "filed". **Lesson:** never let a model grade a claim about the real world when you can read the real data.
@@ -1540,6 +1572,8 @@ When `get_transactions` is at the top of this list again, you know that a tool o
 > **War story:** *Ten thousand polite apologies.* A support agent used a `search_kb` tool to search help articles. The search API broke and started returning HTTP 200 (success) with an empty result. The agent apologised, reworded and searched again, and again, with no step cap and no loop detection. One chat made 340 calls before a timeout. During the outage, the token bill for one afternoon matched a normal two weeks. **Lesson:** loop detection must run live as a breaker, not only in testing as a metric. [Chapter 9](#llmops-finops)'s $120K weekend has the same shape, at a larger scale.
 
 ## Interview corner
+
+Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. Why isn't final-answer evaluation enough for an agent?**
 
@@ -1626,6 +1660,12 @@ A judge can help today, but a new design is better: a structured confirmation to
 6. **Simulate conversations.** Multi-turn personas find the unclear, the topic-switching and the pushy cases. The simulator needs its own quality checks.
 7. **Use Foundry and RAGAS evaluators for judgement, not for facts.** Know which are preview, pin versions and calibrate before gating.
 8. **Most agent failures are tool design failures.** Fix schemas and descriptions before you tune prompts.
+
+## Next steps
+
+- [Chapter 6 · Continuous evaluation in CI/CD, versioning and safe rollouts](#llmops-cicd-gates)
+- [Chapter 8 · Runtime guardrails, red teaming and adversarial defence](#llmops-guardrails)
+- [Chapter 4 · LLM-as-a-judge, rubrics and human calibration](#llmops-llm-judge)
 
 ## Sources
 

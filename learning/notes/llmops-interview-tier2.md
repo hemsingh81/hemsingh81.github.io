@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Twenty-two practical LLMOps (running LLM apps in production) questions. They cover LLM-as-a-judge design, position, verbosity and self-preference bias, pairwise vs pointwise scoring, kappa calibration, CI eval gates, flaky evals, significance testing, shadow vs canary, model deprecation, OpenTelemetry GenAI tracing, PII in traces, online sampling, drift, the 98% groundedness puzzle, semantic caching, per-tenant token limits, model routing, cost per resolution, Prompt Shields and attack success rate. Each has a FinPulse answer and interviewer follow-ups.
 ---
 
+These are the senior-level LLMOps interview questions, with model answers. They cover judge bias, CI/CD gates, tracing, caching and safety.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Design and check an LLM judge
+- Design evaluation gates and safe rollouts
+- Trace LLM calls without leaking private data
+- Control cost with caching, limits and routing
+- Measure and defend against prompt attacks
+
 ## In short
 
 This is part 2 of the LLMOps and AI Evaluation interview bank: **Q17–Q38**. Tier 1 asked "do you know the metrics?" Tier 2 asks a harder question: **can you run evaluation as a production system?** That means:
@@ -20,6 +32,8 @@ This is part 2 of the LLMOps and AI Evaluation interview bank: **Q17–Q38**. Ti
 > "We use an LLM judge" scores little. This scores well: "We use a judge from a different model family. We swap the answer order to cancel position bias. Every month we check that it still agrees with Prashant's reviewers, because in month 2 its kappa (agreement score) was 0.31."
 
 ## How to use this tier
+
+This section explains how answers are scored and how the questions are grouped.
 
 ### How answers are scored
 
@@ -73,7 +87,11 @@ Keep the [LLMOps and AI evaluation cheat sheet](#llmops-cheatsheet) open. For th
 
 ## LLM-as-a-judge
 
+These questions test whether you can trust a model that grades.
+
 ### Q17. How would you design an LLM-as-a-judge evaluator for Pulse Assist?
+
+> **The idea:** A judge is a measuring tool that you build. It needs one clear thing to judge, a written scale and a check against people.
 
 **Short answer:** Treat the judge as a **measuring tool** that you build, version and calibrate (check against humans).
 
@@ -142,6 +160,8 @@ These checks are free, instant and never biased. FinPulse uses judges only for w
 ---
 
 ### Q18. What is position bias in an LLM judge, and how do you correct it?
+
+> **The idea:** A judge may prefer an answer because of where it sits, not how good it is. Swapping the order exposes this.
 
 **Short answer:** In pairwise comparison (the judge picks the better of two answers), a judge often prefers the answer in one **position**, often the first, whatever the quality.
 
@@ -214,6 +234,8 @@ On FinPulse's close model comparison, 78% was not alarming alone, because many p
 ---
 
 ### Q19. What are verbosity bias and self-preference bias, and how did they show up at FinPulse?
+
+> **The idea:** A judge can reward length, or its own model family, in place of quality. You find each by testing for it on purpose.
 
 **Short answer:**
 
@@ -301,6 +323,8 @@ Then you need structure: a checklist where each required fact is a yes/no item. 
 
 ### Q20. Pairwise or pointwise judging: when do you use each?
 
+> **The idea:** Pointwise gives a score you can set a pass mark on. Pairwise is better at spotting small differences between two versions.
+
 **Short answer:**
 
 - **Pointwise** judging scores each answer alone against a rubric (for example, groundedness 1–5). It gives **fixed** numbers. You can set thresholds, track them over time and use them in release gates.
@@ -367,6 +391,8 @@ Release the new one. If the difference matters to customers, consider a finer ru
 ---
 
 ### Q21. How do you calibrate an LLM judge against humans? Explain Cohen's kappa with numbers.
+
+> **The idea:** Calibration means checking the judge against people. Kappa measures their agreement after removing agreement by luck.
 
 **Short answer:**
 
@@ -462,7 +488,11 @@ At 0.72, with 13 too-easy errors out of 200, FinPulse uses the judge for gating.
 
 ## CI/CD gates and rollouts
 
+These questions cover release gates, noisy results and safe rollouts.
+
 ### Q22. How would you design evaluation gates in a CI/CD pipeline for prompts and models?
+
+> **The idea:** A gate is a set of tests in the pipeline. Fast checks run often, and deeper checks run less often.
 
 **Short answer:** Run evaluation **as tests**, in levels that trade speed for depth:
 
@@ -556,6 +586,8 @@ A clear, visible override stays rare. If there is no override at all, people del
 
 ### Q23. Your eval gate is flaky: the same commit passes on one run and fails on the next. What do you do?
 
+> **The idea:** A flaky gate mixes real score variation with broken tooling. Separate the two before you change any pass mark.
+
 **Short answer:** Separate **real random variation** from **broken tooling**.
 
 1. Retry system errors (429 "too many requests", timeouts, badly formed judge output). Report them as errors. Never score them as wrong answers.
@@ -628,6 +660,8 @@ Lata reviewed the 14 unstable cases. 10 had unclear expectations (fixed in the g
 ---
 
 ### Q24. The candidate's pass rate is 2 points lower than production. Is that a real regression?
+
+> **The idea:** A small drop can be chance. Compare the same cases one by one, then test whether the changes lean one way.
 
 **Short answer:** Test it. Do not judge by eye.
 
@@ -712,6 +746,8 @@ Here the changed cases were fee policies with several conditions. So Kedar fixed
 
 ### Q25. Shadow deployment or canary release for a new model: which, and when?
 
+> **The idea:** Shadow copies traffic and hides the new answers. Canary shows the new version to a few real users.
+
 **Short answer:**
 
 - **Shadow:** send a copy of real traffic to the new model and **throw away** its answers. Users never see them. You score them later against the current model's answers. There is no risk to users, so it is a good first look at real traffic. But it doubles token cost for the copied share. It cannot measure user reactions. It cannot be used with tools that change data, unless you use fake ones (stubs).
@@ -792,6 +828,8 @@ Read the escalated canary conversations. Add the failure pattern to the golden s
 ---
 
 ### Q26. Your model provider is retiring the model version you run. How do you handle deprecations without another month-4 incident?
+
+> **The idea:** A model retirement is a release you did not choose. Plan for it early, with dates and tests.
 
 **Short answer:** Treat a model version change as a **release you did not start**, and plan it like one.
 
@@ -874,7 +912,14 @@ Six weeks is enough if you start today.
 
 ## Tracing and production monitoring
 
+These questions cover what to record, private data and drift.
+
+> [!IMPORTANT]
+> Keep message content out of traces by default.
+
 ### Q27. What would you put on an OpenTelemetry span for an LLM call?
+
+> **The idea:** A span records one step of a request. Standard field names let tools read it, and content stays off by default.
 
 **Short answer:** Follow the **OpenTelemetry GenAI semantic conventions** (standard names for trace fields). A span is the record of one step. Record:
 
@@ -958,6 +1003,8 @@ dependencies
 
 ### Q28. Card numbers showed up in FinPulse's trace logs. How did it happen and how do you fix it?
 
+> **The idea:** Telemetry can become a copy of private data. So stop capture first, then redact and limit who can read it.
+
 **Short answer:** Someone switched on **content capture** to debug. So prompts and answers, including customers' card numbers, went into spans and logs that many people could search. Fix it in layers:
 
 1. **Do not capture content by default.**
@@ -1032,6 +1079,8 @@ Most debugging needs the **structure** (which chunks, which version), not the cu
 
 ### Q29. How do you run online evaluation on production traffic without judging every request?
 
+> **The idea:** You cannot afford to judge every request. Sample them, and take more from the groups that matter most.
+
 **Short answer:** **Sample** in the background, and **stratify** (split traffic into groups and sample each).
 
 - Judge a small random share of ordinary traffic. This gives a fair baseline.
@@ -1095,6 +1144,8 @@ Both numbers are useful. Use the weighted one for trends and targets (SLOs). Use
 ---
 
 ### Q30. How do you detect drift in an LLM application?
+
+> **The idea:** Drift means slow change. Watch questions, documents, the model and the results separately.
 
 **Short answer:** Drift means things slowly change. Watch several kinds:
 
@@ -1196,6 +1247,8 @@ Check how fresh the documents are. Compare `gen_ai.response.model` with the mani
 
 ### Q31. Groundedness is 98%, yet users say the answers are useless. What did you miss, and where is the fault?
 
+> **The idea:** Groundedness only says the answer matches the text. It does not say the answer helps or is complete.
+
 The interviewer's exact words:
 
 > *"Your RAG system's Groundedness score is 98%, yet users still complain the assistant gives useless answers. What metric did you miss, and how do you diagnose whether it's a chunking issue or a prompt issue?"*
@@ -1291,7 +1344,11 @@ Both are fixed now. Lata added 60 cases from the 140 complaints. Relevance ≥ 4
 
 ## Cost and caching
 
+These questions cover caches, token limits, routing and cost per solved problem.
+
 ### Q32. How do you choose the similarity threshold for a semantic cache?
+
+> **The idea:** A semantic cache reuses answers for similar questions. A loose threshold saves more but returns more wrong answers.
 
 **Short answer:** A semantic cache (store of past answers, matched by meaning) returns a stored answer when a new question is **close enough** to a cached one. "Close" is measured between embeddings (number forms of text).
 
@@ -1390,6 +1447,8 @@ The other side: if tenants use different system prompts, ignoring them makes the
 
 ### Q33. How can a semantic cache leak data between customers, and how do you prevent it?
 
+> **The idea:** A cache matches on meaning, not on who asked. So you must separate entries by customer and content.
+
 **Short answer:** A shared cache matches on **meaning**, not on who asked.
 
 - Without partitions (separate sections), customer A's personal answer ("your Platinum card ending 1234 has a $5,000 limit") can go to customer B who asked a similar question.
@@ -1462,6 +1521,8 @@ FinPulse's `general-policy` route hits 31% overall in month 9, mostly from retai
 ---
 
 ### Q34. How would you enforce token limits per tenant, and what would have stopped the $120K weekend?
+
+> **The idea:** A limit works only if every call passes one gate that counts tokens for each customer.
 
 **Short answer:** Put an **AI gateway** (one entry point for model calls) in front of every call. Count tokens per **tenant identity** (each customer organisation) from a validated token.
 
@@ -1559,6 +1620,8 @@ There was no semantic cache, no per-tenant limit and no alert on spend per tenan
 
 ### Q35. How would you route easy questions to a cheaper model without hurting quality?
 
+> **The idea:** Easy questions don't need your strongest model. But each route must pass its own tests.
+
 **Short answer:**
 
 - Sort each request by difficulty or intent.
@@ -1643,6 +1706,8 @@ FinPulse uses its own classifier to **fix** fees, limits and disputes to the str
 
 ### Q36. What is "cost per resolution", and why is it better than cost per token or per request?
 
+> **The idea:** Cheap calls mean little if problems stay unsolved. Divide total cost by the problems actually solved.
+
 **Short answer:** Cost per resolution is **total AI cost divided by the number of conversations that were really solved**. Solved means the customer's need was met with no human hand-off and no repeat contact within a set time.
 
 This links spend to a result. Cost per token or per request rewards cheaper calls, even when the assistant gets worse and humans get more work. For the full picture, also work out the **fully loaded** cost per contact. It includes the human escalations that the AI did not prevent.
@@ -1717,7 +1782,11 @@ This is a way of sharing out costs, so write the rule down and keep it the same.
 
 ## Safety
 
+These questions cover prompt attacks and how you measure them.
+
 ### Q37. What does Prompt Shields detect, and how would you deploy it for Pulse Assist and Pulse Agent?
+
+> **The idea:** Attackers can type orders, or hide them in documents. Prompt Shields looks for both.
 
 **Short answer:** Prompt Shields, part of Azure AI Content Safety, detects two things:
 
@@ -1808,6 +1877,8 @@ Read the safe messages that were flagged and find the patterns (often role-play 
 ---
 
 ### Q38. What is attack success rate (ASR), and how would you measure it for FinPulse?
+
+> **The idea:** Attack success rate is the share of attacks that work. Measure it for each kind of attack, not only overall.
 
 **Short answer:** ASR is **the share of attack attempts that succeed**: successful attacks ÷ total attempts. Measure it for each risk category and attack method, on a defined set of attacks.
 
@@ -1935,6 +2006,20 @@ A new public attack method also starts an extra run.
 - [The FinPulse AI story](#llmops-story) and the [cheat sheet](#llmops-cheatsheet).
 - Chapters: [LLM-as-a-judge](#llmops-llm-judge), [CI/CD gates](#llmops-cicd-gates), [telemetry and drift](#llmops-telemetry), [guardrails and red teaming](#llmops-guardrails), [AI FinOps and semantic caching](#llmops-finops), [evaluating RAG](#llmops-rag-eval), [agent evaluation](#llmops-agent-eval), [governance](#llmops-governance).
 - Related tracks: [RAG: chunking](#rag-chunking) and [hybrid search and reranking](#rag-hybrid-rerank), [Services: observability](#services-observability), [Services: zero-downtime deployments](#services-deployments), [System Design: caching](#sd-caching), [Azure AI Playbook: tokens and cost](#azure-tokens-cost), [Security: OWASP Top 10 for LLMs](#sec-owasp-llm), [Agentic SDLC: evaluating agents](#agentic-evals), [Enterprise Architecture: data and AI governance](#ea-data-ai).
+
+## Summary
+
+- Check a judge against people before it gates a release.
+- Treat model, prompt and config changes as releases with tests.
+- Trace every step, but keep private content out by default.
+- Control cost with limits, safe caching and routing.
+- Measure attacks by kind, with attack success rate.
+
+## Next steps
+
+- [Interview bank · Tier 3, agent evaluation, red teaming, AI FinOps and global compliance](#llmops-interview-tier3)
+- [Interview bank · Tier 1, core metrics, the RAG triad and prompt versioning](#llmops-interview-tier1)
+- [Chapter 4 · LLM-as-a-judge, rubrics and human calibration](#llmops-llm-judge)
 
 ## Sources
 
