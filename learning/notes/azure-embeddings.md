@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: All about embeddings on Azure. The models you can pick, the dimensions you keep, ways to compare vectors, batching, compression, re-embedding and the many jobs embeddings do beyond RAG.
 ---
 
+An embedding is a list of numbers that holds the meaning of a text. This page shows how to choose an embedding model, run it on lots of text and store the results. These choices affect both search quality and cost.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what an embedding is and how vectors are compared
+- Choose an embedding model and a number of dimensions
+- Embed large amounts of text safely with batches and retries
+- Reduce storage with smaller or compressed vectors
+- Change models without downtime and test the result
+
 ## In short
 
 An **embedding** turns text (or an image) into a list of numbers that holds its **meaning**. Similar meanings get similar numbers. You met the idea in [Chapter 1](#azure-how-ai-thinks) and used it for search in [Chapter 3](#azure-rag-search).
@@ -40,6 +52,8 @@ This page goes much deeper:
 
 ## The hook: the 40,000 tickets nobody has read
 
+This story shows a common problem: thousands of old tickets hold useful answers, but nobody can read them all.
+
 It is the first Monday of the month, 8:15 a.m. An email from the operations director is at the top of Nandini's inbox: "Top five customer complaints, with numbers, by noon please." AirPure's support lead has a problem. The system has **40,000 old support tickets**. They contain the answers to questions she asks every week:
 
 - "What are customers *actually* complaining about this month?"
@@ -57,6 +71,8 @@ If every ticket has an embedding, all three questions become **a few lines of co
 > **Aha!** Embeddings are not only "the thing RAG needs". They work like a **universal adapter**. They turn untidy human language into numbers. Numbers can be sorted, grouped, compared, counted and drawn. RAG is only the most famous use.
 
 ## 1. What an embedding really is (one level deeper)
+
+This section looks closely at what comes out of an embedding model. It is a list of numbers, not a written answer.
 
 ### Recap: the map of meaning
 
@@ -101,6 +117,8 @@ There is no error. Both make vectors with 1,536 dimensions, so the index accepts
 </details>
 
 ## 2. Every embedding model option on Azure
+
+Azure offers several embedding models. This section compares them and gives a simple way to start.
 
 > **Aha!** Choosing an embedding model seems like a very big decision. But for most English business text, the common options are all **good enough**. The real gains come from **what** you embed and **how** you search. Pick a sensible default, measure on your own data, and change only if the numbers say so.
 
@@ -165,6 +183,8 @@ That fits easily in one night. The real cost is the work around it: a second ind
 - **A model retires early.** `embed-v-4-0` retires on 1 June 2027, before the OpenAI models. A cheaper or better model with a shorter life can cost more in re-embedding than it saves.
 
 ## 3. Dimensions: how many numbers do you keep?
+
+**Dimensions** are how many numbers each vector has. Fewer numbers save space, and this section shows how much quality you keep.
 
 ### The hook
 
@@ -239,6 +259,8 @@ Why it matters: with normalised vectors, the three measures in the next section 
 
 ## 4. Similarity: three ways to say "close"
 
+To search by meaning, you need to measure how close two vectors are. Here you see three ways to do it.
+
 ### The hook
 
 "Close on the map" sounds simple. But there are three different ways to measure it. On vectors that are not normalised, they can disagree.
@@ -301,6 +323,8 @@ It is not a code bug. The threshold is wrong for the new model. The new model sp
 In Azure AI Search, you set this on the vector algorithm (`cosine`, `dotProduct`, `euclidean`, or `hamming` for binary vectors). In PostgreSQL with pgvector, you choose it with the operator and the index class. There is more in [Semantic search and vector stores](#azure-semantic-search).
 
 ## 5. Calling the embeddings API properly
+
+One call is easy, but hundreds of thousands need care. This section covers limits, batches and retries.
 
 ### The hook
 
@@ -484,6 +508,8 @@ Almost nothing changes, or it gets worse. The quota limits tokens per minute. Mo
 
 ## 6. What to embed: the decision that matters most
 
+The text you give the model matters a lot. This section shows what to put into each vector.
+
 ### The hook
 
 Two teams use the same model and the same vector store. One gets great search. The other gets poor results. The difference is almost always **which text they turned into vectors**.
@@ -554,6 +580,8 @@ Some embedding models, such as Cohere's, ask whether the text is a **document** 
 - **Code:** general embedding models work fairly well for "find the function that does X". For serious code search, test a model made for code from the catalogue.
 
 ## 7. Storage maths, compression and quantization
+
+Many vectors take a lot of space. This section shows how to work out the size and how to shrink it.
 
 ### The hook
 
@@ -647,6 +675,11 @@ Try oversampling with rescoring. Get more results from the binary vectors and ra
 
 ## 8. Caching and de-duplication
 
+You should not pay twice for the same numbers. These simple habits avoid repeated work.
+
+> [!IMPORTANT]
+> Put the model version and the number of dimensions in your cache key. Otherwise you can reuse vectors that no longer match.
+
 If you embed the same text twice, you pay twice for the same numbers.
 
 - **Cache by content hash.** Store `sha256(model_version + dimensions + text) → vector`. If the hash is there, use the stored vector.
@@ -680,6 +713,11 @@ def embed_with_cache(texts: list[str], cache: dict, deployment="embed-large",
 
 ## 9. Changing models: re-embedding without downtime
 
+A new model makes new vectors that don't match the old ones. This section shows how to switch without stopping search.
+
+> [!CAUTION]
+> Never mix vectors from two different models in one index. The results will look random.
+
 ### The hook
 
 A better embedding model arrives, and you want it. But every vector in your index was made on the **old** map. You cannot mix maps, and you cannot turn search off for a day. Here is the safe way.
@@ -712,6 +750,8 @@ Rules that make it easy:
 > **Boundary check:** while you write to both, you pay for two indexes and two embedding calls for each changed chunk. Keep that time short. If the test says v2 is not clearly better, the cheapest choice is to stay with v1 and write down why.
 
 ## 10. Evaluating embeddings: trust your data, not the leaderboard
+
+A public ranking is only a hint. This section shows how to test models with your own questions.
 
 The **MTEB** (Massive Text Embedding Benchmark) leaderboard ranks embedding models on many public tasks. It is a useful **hint** about which models to try. It does **not** prove that a model will work on AirPure's manuals, with AirPure's words and AirPure's customers.
 
@@ -754,6 +794,8 @@ Not yet. The writer's questions use the same words as the chunks, so they are ea
 </details>
 
 ## 11. Beyond RAG: everything else embeddings can do
+
+Embeddings are useful for more than search. You can use them to group, match and label text.
 
 ### The hook
 
@@ -857,6 +899,8 @@ plt.show()
 
 ## 12. Pitfalls hall of fame
 
+These are common mistakes with embeddings, and how to fix each one.
+
 | Pitfall | What happens | Fix |
 |---|---|---|
 | **Mixing models** | Vectors from two maps are compared; results look random | One model per index; store `embed_model` on every vector |
@@ -872,6 +916,8 @@ plt.show()
 > **Watch out!** Some people think embeddings are "just numbers", so they can be stored anywhere. This is wrong. Research shows that text can be partly **rebuilt** from embeddings. Protect vectors exactly like the text they came from.
 
 ## The embedding pipeline at a glance
+
+This diagram shows how AirPure makes, saves and reuses vectors on Azure.
 
 Here is how AirPure creates, caches and stores embeddings on Azure. Every box with an icon is a real Azure service, with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
 
@@ -891,6 +937,8 @@ flowchart TB
 ```
 
 ## Where the AirPure Support Copilot stands now
+
+This is a short status report on the copilot after this page.
 
 - Manual and policy chunks are embedded as **contextual chunks** with `text-embedding-3-large` at **1,024 dimensions**. They are normalised, and every vector stores the model version.
 - Ingestion uses **token-aware batches** (batches sized by token count), a **separate deployment** and a **content-hash cache**. So nightly runs embed only what changed.
@@ -948,6 +996,21 @@ Any three of these: grouping complaint themes, finding duplicates, kNN classific
 The query embedding deployment and the index it searches, best as one setting. To roll back, point that setting at the old index. Keep that index for a while for this reason.
 
 </details>
+
+## Summary
+
+- An embedding turns text into a list of numbers that holds its meaning.
+- Use the same model for your documents and your questions.
+- Start with a sensible default and change only when your own tests say so.
+- Batch, retry and cache when you embed a lot of text.
+- Fewer dimensions and compression save space, so measure the quality too.
+- Re-embed into a new index when you change models.
+
+## Next steps
+
+- [Semantic search and vector stores](#azure-semantic-search)
+- [Chapter 3 · Giving AI your data — RAG and Azure AI Search](#azure-rag-search)
+- [Tokens and cost engineering](#azure-tokens-cost)
 
 ## Sources
 

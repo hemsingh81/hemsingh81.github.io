@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: How to choose the right model from the Microsoft Foundry catalogue, every way to deploy it, how model routers and versions work, and every way to customise a model (better prompts, SFT, DPO, RFT, LoRA and distillation), with a decision tree for when fine-tuning is worth it.
 ---
 
+Microsoft Foundry offers many models, and new ones keep arriving. This page shows how to choose one, how to run it and when to customise it. The aim is the smallest, cheapest model that passes your own tests.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Compare models with your own answer key
+- Choose a deployment type for your data, traffic and budget
+- Use a model router or your own cascade
+- Plan for new model versions and retirements
+- Decide when fine-tuning or distillation is worth it
+
 ## In short
 
 The Foundry catalogue has a very large number of models, and new ones arrive every month. You do not choose the "best" model. You choose the **smallest, cheapest model that passes your answer key**. Then you deploy it the way your **data, traffic and budget** need.
@@ -40,6 +52,8 @@ This page covers the whole decision:
 
 ## The hook: the leaderboard trap
 
+This story shows the risk of choosing a model from a headline. A higher public score can still break your feature.
+
 The AirPure team reads a headline: "New model tops every benchmark!" On Friday afternoon, they move the whole copilot to it.
 
 Friday, 4:30 p.m. A developer changes one line of settings, the deployment name, and goes home. Monday, 9:05: Sameer's queue is full of forms with an empty order-number box. Nandini is looking at a waiting-time chart that goes up like stairs.
@@ -54,6 +68,8 @@ By Monday:
 > **Aha!** Public benchmarks measure **someone else's exam**. Your copilot takes **your** exam: Priya's ticket, your order-number format, your policies. The only ranking that matters is your answer key, run on your data, with your prompt.
 
 ## Part 1: The catalogue, a tour of the showroom
+
+The **model catalogue** is the list of models you can use. This part shows its two main groups and how they differ.
 
 The Microsoft Foundry model catalogue is like a car showroom with every brand in one building. The models are in two big groups:
 
@@ -119,6 +135,8 @@ Feature support (structured outputs, tool calling) is also one of the hard requi
 
 ## Part 2: Model kinds, the right tool for each job
 
+Different steps need different kinds of model. Choose the kind first, then the brand.
+
 **In plain English:** first decide what kind of work each step does. Then decide which brand of model does it.
 
 Before you choose a **model**, choose the **kind** of model. (There is a short introduction in [Chapter 1](#azure-how-ai-thinks).)
@@ -150,6 +168,11 @@ It depends on how much one call costs compared with the other. So do the multipl
 </details>
 
 ## Part 3: How to choose, the scoring method
+
+A fair choice needs a method. This part takes you from your must-have rules to scores on your own data.
+
+> [!IMPORTANT]
+> Public leaderboards are only a starting point. Test every candidate on your own answer key.
 
 ### Step 1: write down your hard requirements
 
@@ -240,6 +263,8 @@ flowchart TB
 
 ## Part 4: Deployment options, every way to run a model
 
+A **deployment** is your own named, running copy of a model. This part shows the ways to run and pay for one.
+
 **In plain English:** you can buy the same model in different ways. You choose where it runs, whether you pay per use or reserve capacity, and whether answers come now or overnight.
 
 **The everyday example:** electricity. Standard is the meter where you pay for what you use. Provisioned throughput is a fixed contract for a promised supply, paid even when the lights are off. Batch is the cheap night price for the washing machine. The example fails in one way: the power company never says "try again in 20 seconds". A busy standard deployment does, with a 429.
@@ -323,6 +348,8 @@ Only if the reserved capacity really is unused at night and the job cannot run i
 
 ## Where models run, at a glance
 
+This diagram puts the deployment options from Part 4 into one picture.
+
 This picture shows the deployment options from Part 4. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
 
 ```mermaid
@@ -343,6 +370,8 @@ flowchart TB
 ```
 
 ## Part 5: Model routers vs your own cascade
+
+**Routing** sends each request to the cheapest model that can handle it. This part compares Azure's router with your own code.
 
 **In plain English:** routing means you send each request to the cheapest model that can handle it. You can use Azure's router or your own code.
 
@@ -395,6 +424,11 @@ A confidence that the model reports about itself is only more generated text, fr
 
 ## Part 6: Versions, upgrades and retirements
 
+Every model version has an end date. This part helps you prepare before it arrives.
+
+> [!CAUTION]
+> A retired model stops answering. Note the dates for every model you use and test the replacement early.
+
 **In plain English:** every model version has an end date. Plan for it, as you would for a supplier who stops making a part.
 
 **The everyday example:** a car part that is no longer made. First, the dealer stops taking new car orders with that part (deprecation). Later, the spare parts run out (retirement). The example fails in one way: the old part keeps working in your car. A retired model stops answering on that day.
@@ -436,6 +470,8 @@ Run the full answer key anyway, field by field, because dashboard averages hide 
 
 ## Part 7: The customisation ladder, every option
 
+There are several ways to make a model better. Start with the cheapest and climb only when your tests show a need.
+
 When the model is not good enough, there are seven ways to make it better. **Go up only as far as your measurements force you.**
 
 ```mermaid
@@ -465,6 +501,8 @@ flowchart TB
 > **Boundary check:** the ladder is ordered by cost and by how easy it is to undo, not by power. Fine-tuning cannot fix a missing fact. Choose the step that matches the **kind** of failure (Part 11).
 
 ## Part 8: Fine-tuning, every type explained
+
+**Fine-tuning** changes a model by training it on your examples. This part explains each type, its data and its cost.
 
 **In plain English:** fine-tuning changes the model's own weights (its inner numbers) using your examples. Then it behaves differently without being told each time.
 
@@ -583,6 +621,8 @@ Almost certainly not. One point is about one ticket in a hundred, probably just 
 
 ## Part 9: Distillation, the apprentice learns from the master
 
+**Distillation** uses a large model to teach a small one. This can keep quality while lowering cost.
+
 **Distillation** means using a big, expensive model as the **teacher** and training a small, cheap model as the **student**.
 
 ```mermaid
@@ -606,6 +646,8 @@ The apprentice example fails in one way: a real apprentice can become better tha
 
 ## Part 10: When NOT to fine-tune
 
+Fine-tuning is often the wrong answer. This table shows what to try instead.
+
 | Situation | Better option |
 |---|---|
 | The model does not know your products, prices or policies | **RAG** ([Chapter 3](#azure-rag-search)) |
@@ -617,6 +659,8 @@ The apprentice example fails in one way: a real apprentice can become better tha
 | You cannot measure the result | **Build the answer key first** |
 
 ## Part 11: The decision tree
+
+This tree gives you a set of questions in order. Follow them to pick a way to improve your model.
 
 ```mermaid
 flowchart TB
@@ -656,6 +700,8 @@ flowchart TB
 </details>
 
 ## Part 12: A model-choice record
+
+Write down why you chose each model. It saves time when you have to change it.
 
 Write down every model decision, like an architecture decision record. You will be glad you did on the day the model retires.
 
@@ -747,6 +793,20 @@ Revisit when: new mini version released, monthly volume
 5. Move to the big model based on checks that your code does (quotes, abstentions). Never use the confidence that the model reports about itself.
 
 </details>
+
+## Summary
+
+- Choose the smallest model that passes your answer key.
+- Pick the deployment type from your data rules, traffic and budget.
+- Plan for retirements and test new versions before you switch.
+- Try a better prompt, examples and RAG before fine-tuning.
+- Record each model decision and why you made it.
+
+## Next steps
+
+- [Prompt engineering and optimization](#azure-prompt-engineering)
+- [Tokens and cost engineering](#azure-tokens-cost)
+- [Chapter 6 · Production-ready and bulletproof](#azure-production)
 
 ## Sources
 

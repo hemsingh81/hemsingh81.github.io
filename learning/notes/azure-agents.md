@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: How to make AI take real actions safely on Azure, with tools, the autonomy ladder, Microsoft Agent Framework, Semantic Kernel, Foundry Agent Service, Copilot Studio, MCP and human approval.
 ---
 
+An agent is an AI program that can use tools to take actions. On this page, the AirPure copilot learns to do things, not only answer. You'll see how to build agents on Azure and keep their actions safe.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what a tool is and who really runs it
+- Choose how much freedom to give an agent
+- Compare Agent Framework, Semantic Kernel, Foundry Agent Service and Copilot Studio
+- Add human approval to actions that change real data
+- Test an agent at several levels
+
 ## In short
 
 Until now, our AirPure Support Copilot could **read** and **answer**. In this chapter it learns to **do things**:
@@ -41,6 +53,8 @@ There is a risk. When AI can act, it can also act **wrongly**. So you will learn
 
 ## The hook: from a clever parrot to a useful colleague
 
+This story shows why an assistant that only talks can cause real trouble. A kind sentence is not the same as a finished action.
+
 Thursday, 16:40. Nandini has two things on her screen. One is the chats of the pilot (test) chatbot. The other is Priya's second email: *"Last week your assistant said a replacement was on its way. Your tracking page says there's no such order."*
 
 The bot did say it. It had no way to do it. "It didn't lie," Nandini tells Sameer. "It predicted the most helpful-sounding sentence."
@@ -61,6 +75,11 @@ The second assistant writes a simpler reply. But first it:
 We are building the second assistant now.
 
 ## Part 1: Tools, the agent's hands
+
+Tools let an agent reach your systems. This part shows what a tool is, when to add one and how to describe it safely.
+
+> [!IMPORTANT]
+> The model never runs a tool itself. It only asks. Your code decides whether to run it.
 
 ### What a tool really is
 
@@ -164,6 +183,8 @@ A search result is only a suggestion. The database has the final answer.
 
 ## Part 2: The autonomy ladder, or how much freedom to give
 
+**Autonomy** means how much the AI decides on its own. This part helps you pick the smallest amount of freedom that still does the job.
+
 This question matters a lot: **how much should the AI decide on its own?** A good answer means fewer emergency calls at 3 a.m.
 
 **The everyday analogy:** a hospital.
@@ -233,6 +254,8 @@ Treat it as a router failure and fail open. Send the ticket to the big model and
 
 ## Part 3: The orchestra conductor
 
+Before any code, you need a clear picture of what an agent framework does. It coordinates your model, your tools and your data.
+
 Before we write code, let's get a clear picture.
 
 An agent framework is like the **conductor of an orchestra** (the person who leads the musicians). The musicians are your **tools**, your **model** and your **data sources**. The conductor plays no instrument. The conductor:
@@ -256,6 +279,8 @@ On Azure, you can choose between several conductors. Let's look at them.
 The analogy is not perfect. The model improvises freely. Nothing stops it unless **you** built the stop: a step limit, an approval, or a check in code.
 
 ## Part 4: The Microsoft agent family, who's who
+
+Microsoft has several products for building agents, and their names changed quickly. This part says what each one is and who it suits.
 
 Many developers get confused here, because the names have changed quickly. Here is the list as of **December 2026** (check Microsoft Learn, because names change often):
 
@@ -307,6 +332,8 @@ Probably none of the agent layers. There is no conversation and no planning. It 
 </details>
 
 ## Part 5: Build the AirPure agent with Microsoft Agent Framework
+
+Now you build the agent in code. It has one read-only tool and one action tool that waits for a person to approve.
 
 Now we write code. Our agent has two tools:
 
@@ -512,6 +539,8 @@ Workflows give you what production needs.
 
 ## Part 6: Semantic Kernel, the veteran still on stage
 
+Many .NET teams already run Semantic Kernel in production. This part helps you read that code and match its ideas to Agent Framework.
+
 If you join a .NET team today, you will very probably find **Semantic Kernel** (SK) already in production. It has been Microsoft's SDK for coordinating AI since 2023. It is still supported, so you need to be able to read it well.
 
 The main ideas in SK:
@@ -582,6 +611,8 @@ Both chats share one `OrdersPlugin`. It was built with whichever `customer` exis
 
 ## Part 7: Multi-agent, where AutoGen's ideas live now
 
+Sometimes one agent is not enough. This part shows the ways to make several agents work together.
+
 **AutoGen** made one idea famous. You put several agents in a **group chat** and let them talk until the job is done. A "writer" writes a draft, a "critic" reviews it, and a "manager" decides who speaks next.
 
 Those patterns are now part of **Microsoft Agent Framework's multi-agent orchestrations** (ways to coordinate agents). They are: sequential (one after another), concurrent (at the same time), group chat, hand-off, and a "magentic" style led by a manager.
@@ -622,6 +653,8 @@ But be honest with yourself about when it is worth it:
 > - treating messages between agents as untrusted input.
 
 ## Part 8: Foundry Agent Service, letting Azure run the loop
+
+Until now, your own code runs the agent loop. Here you let an Azure service run it for you, and you see what you give up.
 
 So far, *your* code runs the agent loop. **Foundry Agent Service** (formerly Azure AI Agent Service) changes that. You define the agent in Microsoft Foundry (model, instructions, tools). Then **Azure runs the loop**, stores the conversation threads, and calls the tools.
 
@@ -685,6 +718,8 @@ stateDiagram-v2
 
 ## Part 9: Copilot Studio, agents without (much) code
 
+You can also build an agent with a low-code tool. This part helps you decide when that is enough and when to write code.
+
 Not every agent needs a developer. **Microsoft Copilot Studio** is a low-code builder. In it you:
 
 - describe an agent,
@@ -711,6 +746,8 @@ For AirPure, the **customer** copilot is built with code. But an **internal** "A
 > **Boundary check:** low-code does not mean low-risk. If a builder adds a wide connector, the agent gets all its permissions. So control agents with your Power Platform data policies.
 
 ## Part 10: MCP, sharing tools across all your agents
+
+Several agents often need the same tools. MCP is an open standard that lets you write a tool once and share it.
 
 You will quickly meet this problem. You build `lookup_order` for the support copilot. Then the internal Teams agent wants it. Then a developer wants it in their coding assistant. Do you copy the code three times?
 
@@ -767,6 +804,11 @@ Reject it. It is an instruction aimed at the model, pushing it towards a tool th
 
 ## Part 11: Safe actions, the non-negotiables
 
+Actions are where AI can do real harm. This checklist protects every tool that changes something.
+
+> [!WARNING]
+> A wrong action can mean a wrong refund or a replacement sent twice. Let the model only propose. Your code and a person decide.
+
 Reading is safe. **Acting** is where AI does real damage: a wrong refund, an email to the wrong customer, a replacement sent twice. Here is the checklist I use for every action that an agent can take.
 
 **The everyday analogy:** paying by cheque at a bank. The clerk prepares it and the manager signs it. The bank still refuses it if the account is empty. The model is the clerk, Sameer is the manager, and your code is the bank.
@@ -809,6 +851,8 @@ The card shows what the model **said**. The action runs on the **arguments** tha
 </details>
 
 ## Part 12: Chat essentials, when the agent talks to customers
+
+An agent that talks to customers needs extra care. This part covers the steps of each reply, topic limits and passing the chat to a person.
 
 At first the AirPure copilot helps support agents. When it starts chatting **directly** with customers, a few things change.
 
@@ -867,6 +911,8 @@ The bot stopped handing off. Check whether the new prompt weakened the hand-off 
 
 ## Part 13: Testing agents, so you can sleep at night
 
+An agent can give a good answer by a bad route. So you test the steps it takes, as well as the final reply.
+
 Agents are harder to test than simple prompts, because the **path** (the steps taken) matters as well as the answer. Test at every level.
 
 **The everyday analogy:** a driving test. The examiner watches every mirror check, not only whether you arrived.
@@ -901,6 +947,8 @@ Mostly the test, because it is too strict about the path. Check the required ste
 </details>
 
 ## Pitfalls hall of fame
+
+These are common mistakes with agents. Each row shows what goes wrong and what to do instead.
 
 | Pitfall | What happens | Do instead |
 |---|---|---|
@@ -996,6 +1044,21 @@ None of them alone. Use a graph workflow with one tool-calling agent step. Multi
 </details>
 
 Next: [Chapter 5 · Beyond text](#azure-beyond-text), where your copilot learns to see photos, hear phone calls and read scanned invoices.
+
+## Summary
+
+- A tool is a function the model can ask for. Your code runs it.
+- Give an agent the least freedom that still solves the problem.
+- Take the customer id from the signed-in session, never from the model.
+- Actions that change real data need approval and a step limit.
+- Keep required checks as fixed code steps, not as tools.
+- Test each tool, the routing, the approval pause and the path taken.
+
+## Next steps
+
+- [Chapter 5 · Beyond text — vision, speech and custom models](#azure-beyond-text)
+- [Chapter 6 · Production-ready and bulletproof](#azure-production)
+- [Final boss challenge and next steps](#azure-capstone)
 
 ## Sources
 

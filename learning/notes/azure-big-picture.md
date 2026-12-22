@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Why building AI on Microsoft Azure is a very useful developer skill now, a map of everything this playbook covers, the one product we build chapter by chapter, and 15 golden rules that keep AI honest in production.
 ---
 
+This page is your map of the whole playbook. You'll see why AI on Azure is useful and meet the one product you build chapter by chapter. You'll also learn the rules that keep AI honest.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why going live is harder than building a demo
+- Recognise current and old Azure AI product names
+- Follow one request through a production AI system
+- Use the golden rules to prevent common failures
+- Choose your own path through the playbook
+
 ## In short
 
 You already know how to build a backend service. This playbook shows you how to give that service a **brain**. That brain can:
@@ -38,6 +50,8 @@ We build **one real product** together, chapter by chapter. We start with a sing
 | Answer key | Test inputs with the answers you expect |
 
 ## The hook: a Monday morning in 2026
+
+This story shows the problem that the product must solve: too many tickets and too little time.
 
 It is Monday, 9:02 a.m. A small online store has 1,400 unread support tickets from the weekend. A screen on the wall shows the oldest one. It has waited 61 hours.
 
@@ -104,6 +118,8 @@ This is the business reason for the project. It is also why this playbook cares 
 
 ## Why AI on Azure is a superpower right now
 
+A demo is quick to build. Going live raises harder questions about security, control and records, and Azure helps answer them.
+
 Anyone can call a model API with ten lines of code. So why do so many AI projects stop at the demo?
 
 Because the demo is the easy 10%. The hard 90% starts when you say "let's go live". Then the company asks many real questions.
@@ -153,6 +169,11 @@ The reviewer approves it in one meeting. Every answer points to a setting they a
 
 ## A quick note on names (they change a lot!)
 
+Microsoft has renamed several AI products. This part helps you understand older articles.
+
+> [!CAUTION]
+> Old tutorials may use features that have since retired. Check names and dates before you copy code.
+
 Microsoft has renamed its AI products several times. Older blog posts use the old names. This table translates them:
 
 | You may read… | Today it's called… |
@@ -191,6 +212,8 @@ In week one, a developer copies a popular 2025 tutorial. It uses On Your Data (`
 - **Deprecated packages still install.** `azure-ai-inference` may still install from pip. "It installs" does not mean "it is supported".
 
 ## The product we'll build together: AirPure Support Copilot
+
+You build one product through the whole playbook. So each new idea has a place to fit.
 
 Every chapter builds the **same product**. So each new idea fits onto something you already understand.
 
@@ -247,6 +270,8 @@ What Priya's ticket gets at each release:
 
 ## The people in our story
 
+Three people appear on every page. Knowing their roles makes the examples easier to follow.
+
 Three people appear in the whole playbook. Each one always has the same role:
 
 | Name | Role |
@@ -256,6 +281,8 @@ Three people appear in the whole playbook. Each one always has the same role:
 | **Nandini** | The support lead. She looks after the pile of old tickets and the support dashboards. |
 
 ## The map of the journey
+
+The playbook mixes main chapters with detailed pages. This part shows how they fit together.
 
 The playbook has **16 pages in five stages**.
 
@@ -332,6 +359,8 @@ flowchart TB
 
 ## The Azure AI service map
 
+Here are all the services in one place. You don't need to memorise them.
+
 This is every Azure service you will meet, on one page. Do not memorise it. Come back when you forget a name.
 
 > **Aha!** Think of a restaurant:
@@ -378,6 +407,8 @@ Search, agents, Foundry Tools, Content Safety and API Management come in later r
 > **Boundary check:** the restaurant analogy hides one thing. A food inspector visits only sometimes. Content Safety and your checks run on **every** request. They add delay and cost to every ticket. Plan the money for them from day one, even if they arrive in v5.
 
 ## How a request actually flows
+
+This is the whole system in one picture. The model is only one small part of it.
 
 Before the rules, here is one picture of "a production AI system". This is AirPure Support Copilot at the end of the playbook, handling Priya's ticket:
 
@@ -435,6 +466,8 @@ With no plan, the app gives up at 2.5 seconds, but the backend keeps working. Sa
 </details>
 
 ## The 15 golden rules
+
+These rules come from real failures. Read them now, and later chapters show how each one helps you.
 
 These rules come from real AI systems that ran in production. **Every rule exists because something went wrong without it.** Read them now. Later chapters show how each one protects you.
 
@@ -536,6 +569,8 @@ flowchart LR
 
 ## Which path should you take?
 
+Not everyone needs every page. Find your role and start there.
+
 Not everyone needs to read every word in order. Find yourself in this table. Read the **bold** pages slowly.
 
 | You are… | Your path | Why |
@@ -552,6 +587,8 @@ Not everyone needs to read every word in order. Find yourself in this table. Rea
 
 ## How to use this playbook
 
+These steps help you get the most from the playbook.
+
 1. **Find your project type first.** Spend ten minutes on [AI project types](#azure-project-types) before anything else. It shows which chapters and deep dives matter most for *your* project.
 2. **Follow the highway, take the exits.** Read the six chapters in order. A chapter may touch a topic you need in detail: request fields, prompts, tokens, models, embeddings, search or RAG. Then open that deep dive, compare the options in its tables, and come back.
 3. **Read with a terminal open.** Every page has "Try this yourself" boxes. Do them. Reading about prompts without trying them is like reading about swimming.
@@ -566,6 +603,8 @@ Not everyone needs to read every word in order. Find yourself in this table. Rea
 > **Boundary check:** a budget alert is like a smoke alarm, not a water sprinkler. It emails you, but it stops nothing. A paid Azure AI Search tier charges every hour, even with no queries. Only deleting the resource (`azd down`) stops the charges.
 
 ## What you need before you start
+
+Check this list before you start to build.
 
 | You need | Why | Must-have or nice-to-have? |
 |---|---|---|
@@ -627,6 +666,20 @@ No (rule 3). Confidence comes from code. Is "A-55821" really in Priya's text? Do
 Data Zone Standard (EU) or a Regional deployment. Not Global Standard, which can process a request anywhere there is space. You may get less quota and later access to new models; check the current docs.
 
 </details>
+
+## Summary
+
+- The demo is the easy part; going live needs security, checks and records.
+- The model is one step, and your code decides what is true.
+- Azure AI product names have changed, so check current names.
+- One product, AirPure Support Copilot, grows chapter by chapter.
+- Identity comes from the signed-in session, never from the model.
+
+## Next steps
+
+- [AI project types and reference architectures](#azure-project-types)
+- [Chapter 1 · How AI actually thinks](#azure-how-ai-thinks)
+- [Chapter 2 · Your Azure AI workbench](#azure-workbench)
 
 ## Sources
 

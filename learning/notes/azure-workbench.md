@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Set up a clean, safe Azure AI workbench, from subscription and Microsoft Foundry project to your first model call with no keys in Python and C#, with a project layout and infrastructure as code you can reuse for every AI project.
 ---
 
+Before you build anything, you need a clean and safe setup. In this chapter you create it on Azure and make your first model call with no API keys. You also learn a project layout you can reuse.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Set up a subscription, resource group and Foundry project
+- Deploy a model and choose a deployment type
+- Call the model from Python or C# with Entra ID
+- Keep settings and code tidy as the project grows
+- Create the same setup again with infrastructure as code
+
 ## In short
 
 Before you build anything clever, you need a good workshop. In this chapter you:
@@ -38,6 +50,8 @@ At the end, your **AirPure Support Copilot** can read Priya's ticket and fill it
 
 ## The hook: the 3 a.m. phone call you will never get
 
+This story compares a quick setup with a careful one, and shows what happens later.
+
 It is 3:04 a.m. Every call from the AirPure copilot fails with `401 Unauthorized` (access refused). The queue on Nandini's wall screen grows: 40 tickets, 60, 90. Someone is searching three files for the endpoint (the web address of the service).
 
 Now go back six weeks and look at two developers.
@@ -61,6 +75,8 @@ Six weeks later, at 3 a.m., production stops. Why? Somebody changed the key. The
 This chapter makes you Developer B. Let's build the workshop.
 
 ## The map: what lives where in Azure
+
+Azure resources sit inside one another. This map shows what lives where.
 
 Think of Azure as a **building with rooms inside rooms**:
 
@@ -121,6 +137,8 @@ Tutorials and older code use two kinds of "project". In simple words:
 
 ## Step 1: subscription, resource group and naming
 
+A good naming rule saves you time later. You also choose a region here.
+
 Start with a **naming convention** (a rule for names). It feels boring. It saves hours.
 
 ```plaintext
@@ -156,6 +174,8 @@ Put **one environment in one resource group**. Dev, test and prod each get their
 
 ## Step 2: the Foundry resource and project
 
+A **Foundry resource** gives you models and AI tools. This step creates it.
+
 You can create these in three ways. All three give the same result.
 
 1. **The Foundry portal** (ai.azure.com): click "Create project", then pick a name, region and resource group. Very good for your first time.
@@ -177,6 +197,11 @@ Probably. It is a separate child resource that the file does not mention. But th
 </details>
 
 ## Step 3: deploy a model, and choose the right deployment type
+
+In Azure, your code calls a **deployment**, which is your named copy of a model.
+
+> [!IMPORTANT]
+> Name a deployment after its job, not after a model. Then you can change the model without changing code.
 
 This idea confuses everyone at first: in Azure, **you do not call a model, you call a deployment**.
 
@@ -268,6 +293,8 @@ The sudden burst breaks the short-period limit. Limit how many run at once and o
 
 ## Step 4: the playground, your test kitchen
 
+The playground lets you try a prompt before you write any code.
+
 Before you write code, try the recipe. In the Foundry portal, open your project and go to the **chat playground**. Pick `chat-main` and paste this system message:
 
 ```plaintext
@@ -304,6 +331,11 @@ Temperature, and the shape of the call: the API, deployment or schema. Compare y
 </details>
 
 ## Step 5: your first call, with no keys at all
+
+Now you call the model from code. You sign in with your identity, not with a key.
+
+> [!WARNING]
+> Anyone who finds an API key can use it. Use Entra ID wherever you can.
 
 This is the most important habit in this chapter: **use Microsoft Entra ID, not API keys.**
 
@@ -460,6 +492,8 @@ For the Foundry resource itself, you can do more. **Turn off sign-in by key** co
 
 ## Step 6: your local developer setup
 
+These tools and habits make daily work on your own machine easier.
+
 This setup works well for an Azure AI developer:
 
 | Tool | Why |
@@ -570,6 +604,8 @@ An earlier test already called `settings()`, and `lru_cache` kept `chat-main`. C
 
 ## Step 7: a project layout that stays tidy
 
+A clear folder layout helps the project grow without becoming a mess.
+
 This layout grows well from a "Ticket Assistant" to a full Copilot:
 
 ```plaintext
@@ -644,6 +680,8 @@ flowchart LR
 </details>
 
 ## Step 8: infrastructure as code with Bicep and azd
+
+**Infrastructure as code** means your Azure setup is written in files. You can build it again the same way.
 
 Here is the whole workbench in one Bicep file. It has a Foundry resource with keys turned off, a project, two deployments and a role for your app's identity.
 
@@ -751,6 +789,8 @@ Add a Log Analytics workspace, Application Insights connected to that workspace,
 
 ## Step 9: a quick tour of the Foundry portal
 
+This short tour shows what each area of the portal is for.
+
 Open ai.azure.com and your project. This table shows what each area is for, and where this playbook uses it. Menu names change between releases. So read it as a map of ideas, not of exact buttons.
 
 | Area | What it's for | Chapter |
@@ -771,6 +811,8 @@ Open ai.azure.com and your project. This table shows what each area is for, and 
 > **Boundary check:** use the portal to explore and watch. Do not change settings there that Bicep owns.
 
 ## Putting it together: the first AirPure Support Copilot
+
+Here you build the first version of the copilot. It reads a ticket and fills a form.
 
 Let's finish with "Ticket Assistant" v0.1. It reads Priya's ticket and returns a **structured form**. We use **structured outputs**, so the answer always matches a JSON schema.
 
@@ -849,6 +891,8 @@ What it cannot do yet: answer "Does my warranty cover this?" It has never read t
 
 ## Your setup checklist
 
+Check these items before you write more AI code.
+
 Check these before you write your second line of AI code:
 
 - [ ] One resource group for each environment, with a naming rule and tags.
@@ -916,6 +960,20 @@ So that unit tests need no sign-in and no network.
 Soft-deleted resources still hold the names. Purge them.
 
 </details>
+
+## Summary
+
+- Keep one environment in one resource group.
+- Call deployments by name, and name them after their job.
+- Use Entra ID and roles, not API keys.
+- Read settings in one place and keep the code layers clear.
+- Write your setup as code, so you can repeat it.
+
+## Next steps
+
+- [Chapter 3 · Giving AI your data — RAG and Azure AI Search](#azure-rag-search)
+- [Calling the model · requests, payloads and responses](#azure-api-calls)
+- [Choosing and customising models](#azure-models)
 
 ## Sources
 

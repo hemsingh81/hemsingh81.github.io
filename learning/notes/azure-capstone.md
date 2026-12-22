@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: The capstone that ties the whole playbook together — build the AirPure Support Copilot in five levels on Microsoft Foundry, Azure AI Search, agents, multimodal services and production guardrails — plus a scorecard, a 30-day plan and a one-page cheat sheet.
 ---
 
+This is the final project that uses everything in the playbook. You build the AirPure Support Copilot in five levels. Each level works on its own, so you can go one step at a time.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Build a form filler that shows its evidence
+- Answer policy questions with checked citations
+- Add an agent that proposes actions for a person to approve
+- Handle photos, voice messages and scanned invoices
+- Harden the system and score your own work
+
 ## In short
 
 You have learned the skills one at a time. Now you meet the final boss (the hardest level in a game): **build the complete AirPure Support Copilot, from start to end, on Azure.**
@@ -38,6 +50,8 @@ After that you will find a scorecard, a 30-day plan, and a one-page cheat sheet 
 
 ## The hook: why a capstone beats ten more tutorials
 
+Reading is not the same as building. A final project shows you the problems that tutorials skip.
+
 Reading about RAG (search first, then answer) is like watching videos about swimming. You understand everything until you jump into the water. Then the questions come: *Why does my search return the wrong manual? Why does the agent loop for ever? Why did the content filter block a normal angry customer?*
 
 Think of a design review on Thursday at 4:40 p.m. A senior person asks, "What if a customer's photo contains instructions to the model?" One person answers from a blog post. Another says, "Our photo path treats text in images as untrusted. Here is the test that proves it." That second person will probably lead the next AI project.
@@ -51,6 +65,11 @@ You learn the most from questions like these. You only meet them when you build 
 > **Aha!** The goal is not a perfect app. The goal is to meet each boss mechanic, get stuck, find a way out, and write down what you learned. That written note is worth more than the code.
 
 ## The mission
+
+This part says what your copilot must do, and the one thing it must never do.
+
+> [!IMPORTANT]
+> The copilot must never do anything that a person has not approved. Keep this rule at every level.
 
 **AirPure** is an invented online store that sells the **AirPure 300** air purifier. Its support team has far too much work. Your mission is to build a copilot (AI helper) that helps them. It must never do anything that a human has not approved.
 
@@ -76,6 +95,8 @@ At the end, your Copilot will:
 It will do all this safely, in a way that you can watch, and within budget.
 
 ## The architecture you are building
+
+These diagrams show the whole system you are building. Don't worry about the size; you add one piece at a time.
 
 The path of a request, from a channel (such as web or phone) to the support agent's screen (the agent desk):
 
@@ -155,6 +176,8 @@ The diagram is big, but don't worry. You will build it one level at a time, and 
 
 ## Level 1: The form filler
 
+Start with the simplest useful feature. The copilot reads a ticket and fills a case form.
+
 **Quest (task):** you give the Copilot a ticket id. It loads the ticket and returns a filled case form: summary, product, order number, issue type, priority, mood and a suggested reply.
 
 **Skills from:** [Chapter 1](#azure-how-ai-thinks), [Chapter 2](#azure-workbench), [Chapter 6](#azure-production).
@@ -207,6 +230,8 @@ The quote "A-55821" is not in the ticket. So an exact check reports `NOT_FOUND`,
 
 ## Level 2: The librarian
 
+Now the copilot looks things up in your documents. It answers with citations and admits when it doesn't know.
+
 **Quest:** the Copilot answers "Is this covered by warranty, and what's the replacement policy?" from AirPure's manuals and policies, **with citations**. It says "I don't know" when the documents do not say.
 
 **Skills from:** [Chapter 3](#azure-rag-search).
@@ -250,6 +275,8 @@ In the search test, 15–20% of 20 questions means 3 or 4 questions with no answ
 
 
 ## Level 3: The agent with a conscience
+
+Here the copilot gets tools. It can check an order and propose a replacement, but a person decides.
 
 **Quest:** the Copilot can **look up the order**, **check if the warranty applies**, and **propose** a replacement. A support agent must approve before anything happens.
 
@@ -322,6 +349,8 @@ Without protection, two. It should be one. The replacement API needs an **idempo
 
 ## Level 4: The detective with eyes and ears
 
+The copilot learns to use photos, voice messages and invoices. They must pass the same safety checks as text.
+
 **Quest:** the Copilot handles a **photo** of a damaged purifier, a **voice message** from a customer, and a **scanned invoice**.
 
 **Skills from:** [Chapter 5](#azure-beyond-text).
@@ -380,6 +409,8 @@ flowchart LR
 **Stretch goals:** reply to voice customers with **text-to-speech**. Train an **Azure Machine Learning** classifier on your own labelled damage photos, and compare it with the general vision model. (Do not use Custom Vision, which Microsoft retires on 25 September 2028.)
 
 ## Level 5: The fortress (production hardening)
+
+The last level makes the system ready for real users. You add security, monitoring and automatic quality tests.
 
 **Quest:** make the system very strong (bulletproof).
 
@@ -440,6 +471,8 @@ The eval job still uses an API key. Turning keys off shows every key that you fo
 
 ## The scorecard
 
+Use this table to mark your own work honestly. It shows where to improve next.
+
 Score yourself honestly. 80 or more out of 100 means that you have beaten the boss.
 
 | Area | Points | What earns full marks |
@@ -470,6 +503,8 @@ The total is 78, so the boss is not beaten yet. Agent safety lost 6 points becau
 
 ## Your 30-day plan
 
+This plan splits the project into four weeks. Each week has a clear finish line.
+
 | Week | Focus | Chapters | Done when |
 |---|---|---|---|
 | **Week 1** | Foundations and Level 1 | [1](#azure-how-ai-thinks), [2](#azure-workbench), [6 §1–3](#azure-production) | The form filler passes its answer key |
@@ -488,6 +523,8 @@ The total is 78, so the boss is not beaten yet. Agent safety lost 6 points becau
 > **Watch out!** Delete test resources that you no longer need (`azd down`) and set a budget alert on day one. Forgotten deployments and search services are how learning projects cost real money.
 
 ## The one-page cheat sheet
+
+Keep these short tables and lists open while you build.
 
 ### Which Azure service do I need?
 
@@ -706,6 +743,14 @@ The account filter on the order lookup. Another customer's order comes back as `
 Both deployments ran out of quota at the same time, so failover had nowhere to go. Put the second deployment in another region or deployment type with its own quota, and load-test the failover itself.
 
 </details>
+
+## Summary
+
+- Build the copilot in five levels, and finish each one before the next.
+- Every filled field needs evidence, and confidence comes from your code.
+- Answers from documents need citations that your code checks.
+- Actions are only proposals until a person approves them.
+- Production work means identity, private networking, monitoring and quality gates.
 
 ## Sources
 

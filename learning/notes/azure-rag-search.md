@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Stop your AI from making things up. Connect it to real business knowledge with Azure AI Search, from chunking and embeddings to hybrid search, the semantic ranker, Foundry IQ and citations checked in code.
 ---
 
+A model has never read your manuals or policies, so it may guess. **Retrieval-augmented generation (RAG)** finds the right passages first and gives them to the model. This chapter shows how to build it on Azure.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Decide when a problem needs RAG
+- Prepare, chunk and label documents for search
+- Build an Azure AI Search index and query it
+- Produce answers with citations that your code checks
+- Filter results by who is asking and measure search quality
+
 ## In short
 
 A language model is very good with words. But it has never read **your** manuals, policies or past tickets. So it guesses.
@@ -36,6 +48,8 @@ On Azure, the tool that does the finding is **Azure AI Search**. In this chapter
 
 ## The hook: the confident liar
 
+This story shows a friendly, well written and wrong answer that nearly reached a customer.
+
 Tuesday, 11:20, AirPure's support room. Sameer has Priya's ticket on the left screen. The Copilot's draft reply is on the right. The draft is friendly, well spelled and wrong.
 
 His cursor is already on **Approve**. Nandini is reading over his shoulder. She stops him: "Five years? Since when do we give five years?"
@@ -57,6 +71,8 @@ The model wrote the answer that *sounds* most likely. That is what language mode
 The model stops *remembering* and starts *reading*. This is the most important pattern in company AI. Let's build it properly.
 
 ## When to use RAG, and when not to
+
+RAG does not solve everything. First ask where the facts you need are.
 
 RAG is powerful, but it does not solve everything. Before you build an index, ask where the facts are.
 
@@ -94,6 +110,8 @@ The part number is in the manual, so it is RAG. It is also an exact code, so the
 </details>
 
 ## The two pipelines: the librarian and the reader
+
+RAG is really two programs. One prepares the documents, and one answers questions.
 
 Many RAG tutorials do not say this clearly: **RAG is two separate programs**.
 
@@ -138,6 +156,8 @@ Check ingestion. Compare the index version, document count and chunk count with 
 
 ## Step 1: load and clean, the boring part that matters most
 
+Search can only be as good as the text you load. Start by cleaning it.
+
 - **Load from the system of record** (the place that owns the true copy): the CMS, SharePoint, the policy database. Never use "the PDF someone emailed me".
 - **Keep a stable document id and a content hash** (a short fingerprint of the text) for each document. You need them later to update and delete.
 - **Clean**: remove menus, footers and repeated headers. Keep tables as tables. Markdown works well.
@@ -168,6 +188,8 @@ Changed hash: chunk and embed again, upload the new chunks, and delete old chunk
 </details>
 
 ## Step 2: chunking, how to cut the cake
+
+A **chunk** is a small piece of a document. How you cut decides what search can find.
 
 A **chunk** is a piece of text that gets its own embedding and can be found on its own. The way you cut documents decides what search can ever find.
 
@@ -242,6 +264,8 @@ Three or four chunks of 500–700 tokens, cut between sentences. Put "Returns po
 
 ## Step 3: metadata, the labels on the shelf
 
+**Metadata** means labels on each chunk. They make search exact and safe.
+
 Metadata (labels on each chunk) is what makes search **safe** and **exact**. Here is the AirPure list of fields:
 
 | Field | Example | Used for |
@@ -282,6 +306,8 @@ For `product`, it is acceptable if you check it against the real product list. A
 
 ## Step 4: embeddings, the map of meaning
 
+An **embedding** is a list of numbers for the meaning of a text. It lets search match different words.
+
 > **Aha!** An **embedding** turns a piece of text into a long list of numbers. Think of them as a position on a huge **map of meaning**. Texts with similar meaning are close together. "My fan is rattling" is right next to "Rattling or grinding noise", although they share only one word. Vector search means "find the nearest neighbours on the map".
 
 On Azure, you create embeddings with an **embedding model deployment** in your Foundry resource. This is the `embed` deployment from Chapter 2. You can use one of the `text-embedding-3` family (`-small` gives 1,536 dimensions, `-large` gives 3,072). A dimension is one number in the list.
@@ -313,6 +339,8 @@ The upload fails. The index expects 3,072 numbers per vector (`DIMS`) and now ge
 </details>
 
 ## Step 5: designing the Azure AI Search index
+
+An **index** is the table that search reads. This step designs its fields.
 
 Azure AI Search is your library. It stores the chunks, their vectors and their metadata. It can search by **keywords**, by **vectors** or by both together. An **index** is like a database table with a fixed design. Here is the AirPure index in Python.
 
@@ -394,6 +422,8 @@ Your search service also needs access by identity (no passwords or keys):
 
 ## Step 6: filling the index, two ways
 
+Now you put your chunks into the index. There are two ways to do it.
+
 ### Option A: push chunks from your own code
 
 Your own ingestion job cuts and embeds the text, then uploads it. You control everything.
@@ -460,6 +490,8 @@ The portal's **"Import data (new)"** wizard (a step-by-step screen) sets all of 
 **The everyday analogy:** Option A is cooking from raw ingredients. Option B is a meal kit with the vegetables already cut. The kit is faster, until you need something it does not have, such as AirPure's rules for hiding private data.
 
 ## Step 7: the query modes, four ways to search
+
+There are several ways to search. This step shows what each one is good at.
 
 Azure AI Search can find chunks in four ways. The best answer usually combines them.
 
@@ -545,6 +577,11 @@ def retrieve(question: str, user_groups: list[str], product: str | None = None, 
 > **Try this yourself:** Run these three questions in keyword-only, vector-only and hybrid mode: "A-55821", "my purifier sounds like a coffee grinder", and "how long is the fan covered?". Write down which mode wins each one. After that, you will see why hybrid is the sensible default.
 
 ## Step 8: grounded answers with citations, checked in code
+
+The model now answers using the chunks you found. Your code checks that every citation is real.
+
+> [!IMPORTANT]
+> Never trust a citation just because it looks right. Check it in code.
 
 Now the reader gives the chunks to the model. There are two golden rules:
 
@@ -662,6 +699,11 @@ For Priya's question, a good result looks like this:
 
 ## Step 9: access control, the leak you must never ship
 
+Users must only see documents meant for them. This step adds that filter.
+
+> [!WARNING]
+> Without this filter, a customer could get an answer from a staff note or another person's file.
+
 The most frightening RAG bug is this: a customer asks a question, and the bot answers from an **internal staff note** or from **another customer's** documents. This happens when search does not filter by **who is asking**.
 
 The fix is called **security trimming**. Every chunk lists the groups that may see it (`access_groups`). Every query filters by the **user's** groups.
@@ -698,6 +740,8 @@ She sees Sameer's cached answer, with the staff note. The cache skipped the filt
 | Requests to delete data | "Please delete my data" | Delete by `doc_id`; run ingestion again |
 
 ## Step 10: "not found" is a correct answer
+
+Sometimes the documents don't hold the answer. Saying so is better than guessing.
 
 > **Real-world scenario:** A customer asks the Copilot, "Do you ship to Antarctica?" The documents do not say. A bad bot guesses "Yes, worldwide shipping!" A good bot says: *"I can't find that in our policies. I've passed your question to our team, who'll reply within a day."*
 
@@ -736,6 +780,8 @@ sequenceDiagram
 ```
 
 ## Step 11: Foundry IQ and agentic retrieval
+
+One question can hide several questions. **Agentic retrieval** splits it and searches for each part.
 
 Classic RAG does **one** search for **one** question. But real questions often have several parts:
 
@@ -785,6 +831,8 @@ Code compares 40 with 30, so the free replacement period has ended. The answer s
 </details>
 
 ## Step 12: measuring retrieval, or you're just guessing
+
+Test search and answers separately. Then you know which half failed.
 
 Measure **the two halves separately**. If not, you will not know whether the librarian or the reader failed when an answer is wrong.
 
@@ -836,6 +884,8 @@ Microsoft Foundry's **evaluations** include ready-made evaluators for **retrieva
 
 ## Step 13: freshness and operations
 
+Documents change. This step keeps your index up to date.
+
 A RAG system is a **library that keeps changing**. Keep it up to date:
 
 - **Schedule ingestion**: every hour or every night for changed documents, with **deletes in the same job**. Indexers have built-in schedules and change detection. They can also detect deletes, if the source marks deleted items.
@@ -855,6 +905,8 @@ Use `effective_from le now and (effective_to eq null or effective_to gt now)`, a
 
 ## Pitfalls at a glance
 
+These are common mistakes and how to avoid them.
+
 | Pitfall | What happens | Do this instead |
 |---|---|---|
 | Filters chosen by the model, or missing | Data leaks between users | Filters from the session, with a test |
@@ -867,6 +919,8 @@ Use `effective_from le now and (effective_to eq null or effective_to gt now)`, a
 | Fine-tuning instead of RAG for facts | Old answers with no sources | RAG for knowledge, fine-tuning for style |
 
 ## The RAG architecture at a glance
+
+This diagram shows the whole chapter as Azure services.
 
 Here is the whole chapter, ingestion and query, as Azure services. Every box with an icon is a real Azure service, with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
 
@@ -892,6 +946,8 @@ flowchart TB
 ```
 
 ## Where the AirPure Support Copilot stands now
+
+This short report says what the copilot can do now and what it still cannot do.
 
 The Copilot can now:
 
@@ -961,6 +1017,20 @@ A new index with a version number. Run the test on it, switch, and keep the old 
 The quote is real, but the sentence around it says something else. Add a groundedness check as well as the quote check.
 
 </details>
+
+## Summary
+
+- RAG finds passages in your documents, then the model answers from them.
+- Loading documents and answering questions are two separate programs.
+- Chunking and metadata decide what search can find.
+- Check citations in code, and treat "not found" as a correct answer.
+- Build access filters from the signed-in session.
+
+## Next steps
+
+- [RAG patterns · every type of RAG system](#azure-rag-patterns)
+- [Semantic search and vector stores](#azure-semantic-search)
+- [Chapter 4 · Building smart AI agents and workflows](#azure-agents)
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: How to take an Azure AI app from "works on my laptop" to safe, observable, affordable and scalable in production, with Content Safety, Prompt Shields, Entra ID, evaluations, cost control, API Management and a go-live checklist.
 ---
 
+A demo only has to work once. A production system has to work every time, even when someone tries to trick it. This chapter makes the AirPure Support Copilot safe, measurable and affordable.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Run the model inside a pipeline that your code controls
+- Add guards before the model and checks after it
+- Secure access without API keys
+- Measure quality with an answer key and a CI gate
+- Control cost, handle busy days and deploy changes safely
+
 ## In short
 
 A demo has to work only once. A production system has to work:
@@ -45,6 +57,8 @@ This chapter turns the AirPure Support Copilot into something that you can run w
 
 ## The hook: the demo that went viral for the wrong reasons
 
+This story shows how one pasted line of text made the copilot confirm a refund nobody approved.
+
 Tuesday, 10:14 a.m. Everything on Nandini's launch dashboard is green. Then Sameer turns his screen towards her: "Since when do we approve refunds?" The draft confirms a full refund for order A-55821. It is polite and in perfect English. Nobody approved it. Nobody asked for it, except a line of text that someone pasted into a ticket.
 
 Think about launch day. The AirPure Support Copilot worked very well in every demo. Then, in the first hour:
@@ -74,6 +88,8 @@ flowchart TB
 ```
 
 ## 1. The pipeline: the model is one step, not the program
+
+A **pipeline** is a fixed chain of steps. The model is one step, and your code controls all the others.
 
 **In plain English:** your code runs each request from start to finish. The model is one call in the middle.
 
@@ -196,6 +212,8 @@ flowchart TB
 ```
 
 ## 2. Guards before the model
+
+A **guard** checks the input before the model sees it. This is the cheapest place to stop a problem.
 
 A fact that surprises many people: **most AI incidents start with what goes into the model**, not with what comes out. Security guards stand at the door of a club, not in the middle of the dance floor.
 
@@ -359,6 +377,11 @@ Content Safety also offers **groundedness detection**. (Grounded means supported
 
 ## 3. Checks after the model: trust, but verify
 
+After the model answers, your code checks the answer against the ticket and your records.
+
+> [!IMPORTANT]
+> Never trust the model's own confidence. Work it out in code from facts you can check.
+
 The model fills the form. Now the question is: **how do you know that any of it is true?**
 
 **In plain English:** before anyone sees an answer, code checks each value against the ticket and your records.
@@ -448,6 +471,8 @@ No replacement is sent to a stranger.
 </details>
 
 ## 4. Security: lock every door
+
+This section protects who can call what. The goal is no keys and no open network access.
 
 **An API key in a config file is like a house key stuck to the front door.** Production Azure AI should use no keys at all.
 
@@ -545,6 +570,8 @@ The account id comes from **the model**. So a message that says "my account is 1
 
 ## 5. Responsible AI: build it in, don't bolt it on
 
+**Responsible AI** means thinking early about who could be harmed. Build the protection in from the start.
+
 **In plain English:** decide at the start who could be hurt, and build the protection into the system.
 
 **The everyday analogy:** fire safety in a new building. Fire doors and exits are in the plans, not bought after the first fire. The analogy is not perfect. AI behaviour changes with every new model and prompt, so you must keep updating the assessment.
@@ -582,6 +609,11 @@ It may be automation bias. If the second checks find errors that he approved, it
 > **Aha!** Responsible AI does not slow the project down. It is what gives the business the confidence to switch it on.
 
 ## 6. Observability: see everything, log nothing private
+
+**Observability** means you can see what the system did. You need that without storing customers' words.
+
+> [!WARNING]
+> Do not write tickets, prompts or answers into logs. Record ids, counts, codes and timings instead.
 
 Observability means that you can see what the system is doing. Here is the goal: **when a customer complains, you can find their exact run in under a minute. And nobody ever saved their ticket text in a log file.**
 
@@ -650,6 +682,8 @@ Collect **feedback at the moment when it happens**. When the support agent appro
 | Daily cost above budget | Know before the finance team notices |
 
 ## 7. Evaluation: prove it, don't feel it
+
+Without measurement, you only guess whether a change helped. This section shows how to score your system.
 
 This is a hard truth: **without measurement, every prompt change is a guess.** In our launch-day story, someone said "it looks better", and order-number accuracy fell by 15 points without anyone seeing it.
 
@@ -746,6 +780,8 @@ There is no correct number. The point is to have a number and watch it go up. Ex
 
 ## 8. Cost and tokens: keep the bill boring
 
+A bill can grow quietly. This section shows how to estimate cost and what to reduce first.
+
 Something often happens after launch. Usage grows, someone adds "just a bit more context", and the monthly bill doubles. Here is how to keep the bill predictable.
 
 **In plain English:** find the price of one request, multiply by the number of requests, then make the biggest part smaller.
@@ -823,6 +859,8 @@ Each deployment has a quota (limit) in **tokens per minute (TPM)** and requests 
 </details>
 
 ## 9. Scale and reliability: survive the busy day
+
+Busy days bring limits and failures. This section shows how to share load and retry safely.
 
 ### API Management as your AI gateway
 
@@ -905,6 +943,8 @@ def call_model(client, **kwargs):
 
 ## 10. Deploy and change safely
 
+Changes to prompts or models can change answers. This section shows how to release them safely.
+
 ### Infrastructure and deployment
 
 - Describe everything as code with **Bicep** or **Terraform**: Foundry resources, model deployments, AI Search, Content Safety, API Management, private endpoints, role assignments.
@@ -957,6 +997,8 @@ A prompt edit is a behaviour change: gate, staging (test environment), canary, c
 > **Aha!** "Obvious" improvements that nobody measured are how good systems slowly get worse. The best AI teams undo more of their own ideas than anyone else does.
 
 ## The go-live checklist
+
+Use this list before real users arrive. Tick a box only when it is truly done.
 
 Print this. Tick it honestly.
 
@@ -1052,6 +1094,21 @@ The gate blocks it, because recall moved 6 points. Report which answer-key items
 Batch. It is cheaper, nobody is waiting, and it cannot take capacity from live traffic.
 
 </details>
+
+## Summary
+
+- Your code controls the pipeline; the model is one step in it.
+- Guard the input first, then check every answer in code.
+- Use managed identity, least access and private networks.
+- Log ids and reason codes, never content.
+- Score every change against an answer key written in advance.
+- Retry carefully, watch cost and release behaviour changes safely.
+
+## Next steps
+
+- [Final boss challenge and next steps](#azure-capstone)
+- [Chapter 4 · Building smart AI agents and workflows](#azure-agents)
+- [Tokens and cost engineering](#azure-tokens-cost)
 
 ## Sources
 

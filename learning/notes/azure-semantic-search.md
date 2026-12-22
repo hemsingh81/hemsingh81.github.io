@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Every way to search on Azure, from keyword and vector to hybrid, reranking and scoring profiles. Also an honest comparison of the vector stores on Azure (AI Search, Cosmos DB, DocumentDB, PostgreSQL, Azure SQL and Redis) and how to choose.
 ---
 
+**Semantic search** finds things by meaning, not only by matching words. Azure offers several ways to do it and several places to store vectors. This page shows the choices and when to use each one.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Compare keyword, vector and hybrid search
+- Use reranking, boosts and query rewriting
+- Choose a vector store on Azure
+- Run search safely and size it for your load
+- Measure whether search finds the right results
+
 ## In short
 
 **Semantic search** means finding things by **meaning**, not only by matching words. Several Azure services can do it. Each one has many settings: keyword or vector, which algorithm, how to filter, whether to rerank.
@@ -34,6 +46,8 @@ This page covers **every search option**, with a clear rule for when to use each
 
 ## The hook: the search box that made customers angrier
 
+This story shows a search box that works as built, and still fails its customers.
+
 Monday, 9:05, one week after launch. Nandini opens the search dashboard of the new help centre and expects a quiet week. Instead, the "did this help?" column is full of thumbs-down. Sameer has sent three complaints with the subject "Is the search box broken?" It is not broken. It does exactly what it was built to do:
 
 1. A customer types **"E07"**, the error code on their screen, and gets articles about "error-free operation".
@@ -49,6 +63,8 @@ The three complaints are three different failures:
 > **Aha!** There is no single "best search". Keyword search is a **sharpshooter**: perfect for exact words, useless for other wording. Vector search is a **sniffer dog**: it follows meaning, but cannot read a serial number. Great search uses **both**. Then it adds a **judge** (a reranker) and **house rules** (filters and boosts). This page is about building that team.
 
 ## The search toolbox at a glance
+
+A search request passes through a few optional stations. This overview shows them all.
 
 ```mermaid
 flowchart TB
@@ -78,6 +94,8 @@ Every box is optional, except that you need one search method. Let's look at eac
 > **Boundary check:** every box you add costs time, money or both. Each box can only use what the earlier boxes passed to it. A reranker cannot move up a document that keyword and vector search never found.
 
 ## 1. Keyword search (full-text)
+
+**Keyword search** matches the exact words. It is very good for codes and names.
 
 ### The hook
 
@@ -147,6 +165,8 @@ for r in results:
 > **Try this yourself:** Run `search.analyze_text` (the Analyze API) on "Rattling HEPA-13 filters" with two different analyzers. Look at the words each one makes. You will quickly understand "my search cannot find HEPA-13" bugs.
 
 ## 2. Vector search
+
+**Vector search** matches by meaning. It helps when people use different words.
 
 ### The hook
 
@@ -256,6 +276,8 @@ results = search.search(
 
 ## 3. Hybrid search
 
+**Hybrid search** runs keyword and vector search together and joins the results.
+
 ### The hook
 
 What if the sharpshooter and the sniffer dog work together? That is hybrid search. Run keyword **and** vector search in one request, then join the two ranked lists.
@@ -281,6 +303,8 @@ Neither. Both score 1/61, so it is a tie. Something else must decide. It can be 
 </details>
 
 ## 4. Reranking: the expert second opinion
+
+A **reranker** reads the top results again and puts them in a better order.
 
 ### The hook
 
@@ -328,6 +352,8 @@ With the semantic ranker on, Azure AI Search can also return:
 
 ## 5. Scoring profiles and boosts
 
+Sometimes business rules matter as much as matching words. Boosts let you say so.
+
 ### The hook
 
 Back to complaint number three: "filter" returned a 2023 article about a model that is no longer sold. The words matched, but the business rules did not.
@@ -363,6 +389,8 @@ No. If customers must never see old products, that is a rule, so use a filter: `
 
 ## 6. Query rewriting and expansion
 
+People type short, misspelled queries. Rewriting them first helps search.
+
 ### The hook
 
 Users type badly: "purifer noisey after delivry". It is short, misspelled and unclear. Rewriting the query before you search fixes a lot.
@@ -392,6 +420,8 @@ Try spelling correction first. It is almost free and gives "purifier noisy after
 </details>
 
 ## 7. A full walkthrough: the AirPure help-centre search box
+
+Here the pieces come together to fix the three complaints from the start.
 
 Let's fix all three complaints from the start of the page with **search only, without generating text**.
 
@@ -519,6 +549,11 @@ def help_search(text: str, product: str | None):
 - **Visitors who are not signed in** have no product, so `help_search` correctly skips the product filter. Make sure old pages stay out of the top results. Only the `status` filter guarantees this, not the freshness boost or the semantic ranker.
 
 ## 8. Vector stores on Azure: which home for your vectors?
+
+You can keep vectors in several Azure services. This section helps you pick one.
+
+> [!TIP]
+> Think first about where your data already lives. It often decides which store fits.
 
 ### The hook
 
@@ -810,6 +845,8 @@ If your knowledge is already in Microsoft Fabric, you usually do not search it d
 
 ## 9. Running search in production
 
+A search system must be sized, secured and measured. This section covers each.
+
 ### Sizing Azure AI Search
 
 Azure AI Search comes in **tiers** (price levels). Inside a tier, you add:
@@ -895,6 +932,8 @@ MRR = (1 + 0.25 + 0) / 3 ≈ 0.42. Recall@5 = 2/3 ≈ 0.67. Two of three are fou
 
 ## 10. Pitfalls hall of fame
 
+These are common search mistakes and how to fix them.
+
 | Pitfall | What happens | Fix |
 |---|---|---|
 | **Only vector search for codes and ids** | "E07" and "A-55821" are not found | Hybrid search; a field with keyword analysis for codes |
@@ -908,6 +947,8 @@ MRR = (1 + 0.25 + 0) / 3 ≈ 0.42. Recall@5 = 2/3 ≈ 0.67. Two of three are fou
 | **Choosing a store because it is popular** | A new service to run, sync and secure | Start from where your data and skills already are |
 
 ## Where the AirPure Support Copilot stands now
+
+This is how the copilot and the help centre use search now.
 
 - The **help-centre search box** uses Azure AI Search with hybrid search, synonyms, a keyword field for error codes and the semantic ranker with **captions and extractive answers**. It also uses a product filter and a freshness boost. No text generation is needed.
 - The **Copilot's RAG** uses the same index with access-group filters ([Chapter 3](#azure-rag-search)).
@@ -974,6 +1015,20 @@ The filter ran after an approximate search (post-filtering), so most of the top 
 Make the similarity threshold stricter and put the product in the cache key. Questions that depend on who asks, or on which product, should not share cache entries.
 
 </details>
+
+## Summary
+
+- Keyword search suits exact words; vector search suits meaning.
+- Hybrid search is often the safest choice.
+- Reranking and boosts improve the order of results.
+- A reranker can only reorder what search already found.
+- Measure search quality before and after each change.
+
+## Next steps
+
+- [Embeddings in depth](#azure-embeddings)
+- [Chapter 3 · Giving AI your data — RAG and Azure AI Search](#azure-rag-search)
+- [RAG patterns · every type of RAG system](#azure-rag-patterns)
 
 ## Sources
 

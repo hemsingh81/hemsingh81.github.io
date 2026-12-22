@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Every main prompting method with a before-and-after AirPure example, how prompting reasoning models is different, how to improve prompts step by step with measurements, and how to keep prompts short, cacheable and safe from injection.
 ---
 
+A prompt is like code written in English. It has good and bad patterns, and it needs tests. This page shows the main prompting methods and how to improve a prompt by measuring.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Write clear prompts and separate instructions from data
+- Choose between zero-shot, few-shot, chaining and other methods
+- Prompt reasoning models differently from chat models
+- Improve a prompt one measured change at a time
+- Protect prompts against injected instructions
+
 ## In short
 
 A prompt is **code written in English**. Like code, it has good patterns and bad patterns. It needs version control (a history of changes), tests and reviews.
@@ -42,6 +54,8 @@ New to prompts? First read the basics in [Chapter 1](#azure-how-ai-thinks) (mess
 
 ## The hook: two prompts, same model, very different bills
 
+This story shows that two prompts for the same job can cost very different amounts.
+
 Friday, 5:15 p.m. Nandini has two test dashboards side by side, one for each developer. The same 10,000 weekend tickets have run through both. One dashboard is green. The other shows a second model call on every ticket, labelled "parse the label out of the answer". Its output-token line is nearly ten times higher. "Same model," she says. "Same tickets. Why is one of them paying twice?"
 
 Two developers got the same job: "Classify AirPure tickets by issue type."
@@ -77,6 +91,8 @@ Across 10,000 tickets, that is the difference on Nandini's screen.
 > **Aha!** Prompt engineering (writing and improving prompts) is not about magic words. It is about **removing doubt**. Each time the model has to guess what you meant, it sometimes guesses wrong. You pay for the tokens either way.
 
 ## Part 1: The anatomy, revisited in one minute
+
+A request is a list of messages with different roles. Knowing the roles helps you place each piece of text.
 
 Every Azure OpenAI request is a list of **messages**. Here is a short reminder (full detail is in [Chapter 1](#azure-how-ai-thinks)):
 
@@ -116,6 +132,11 @@ def ask(system: str, user: str, model: str = "chat-main", **kw) -> str:
 ```
 
 ## Part 2: The core techniques, one by one
+
+Here are the main methods, one at a time. For each you see what it is, an example and when to use it.
+
+> [!TIP]
+> Try the simplest method first. Add examples or extra steps only when your tests show a need.
 
 Each method below has three things: **what it is**, a **weak and a strong** AirPure example, and **when to use it**.
 
@@ -660,6 +681,8 @@ Keep **enum values** and **field names** in English. Then your code and reports 
 
 ## Part 3: Prompting reasoning models vs chat models
 
+**Reasoning models** think before they answer. They need less step-by-step instruction than chat models.
+
 Reasoning models **think before they answer**, using hidden reasoning tokens. These are the GPT-5.x and GPT-6.x families in the Foundry catalogue. The older OpenAI o-series retired on 19 November 2026. Reasoning models need a different prompting style.
 
 | Topic | Chat model | Reasoning model |
@@ -723,6 +746,8 @@ Almost certainly not. Sorting into labels is a one-step decision, where reasonin
 </details>
 
 ## Part 4: Context placement, length and caching
+
+Where you put text, and how long it is, affects quality and cost. This part covers both.
 
 ### Order matters
 
@@ -797,6 +822,11 @@ When the input is really long (a 40-page part of a manual, a long call record), 
 > **Boundary check:** never compress text that you must quote or cite. Say the warranty clause shown to Sameer was summarised or had tokens removed. Then the quote check fails. Or worse, it passes on words the policy never used.
 
 ## Part 5: Optimisation is an engineering loop
+
+Improving a prompt is a loop: measure, change one thing and measure again.
+
+> [!IMPORTANT]
+> Make your answer key before you start to tune. Otherwise you can't tell whether a change helped.
 
 Here is a hard truth: **most prompt "improvements" are never measured**. Someone changes a sentence, tries three tickets, says "looks better" and releases it. Two weeks later, a different kind of ticket fails.
 
@@ -908,6 +938,8 @@ On 20 tickets, two points is less than one ticket. That is well inside normal di
 
 ## Part 6: Prompt security
 
+A model can mistake text in a ticket for your orders. This part shows several layers of defence.
+
 The model cannot reliably tell **your instructions** apart from **text that looks like instructions** inside a ticket, an email or a web page. This is the cause of **prompt injection**.
 
 | Attack | AirPure example |
@@ -968,6 +1000,8 @@ Layer 6, human approval, together with layer 5's least privilege. The model can 
 > **Aha!** Prompt wording is like the **lock on a thin screen door**. It keeps out honest mistakes. The real security is the layers **around** the model: Prompt Shields before, least-privilege tools during and code checks after. Full detail is in [Chapter 6](#azure-production).
 
 ## Part 7: The prompt template library
+
+These templates give you a starting point. Change them for your task and measure the result.
 
 Copy these, then change them and **measure**. The parts to fill in are in `{braces}`.
 
@@ -1053,6 +1087,8 @@ If you can, use a **different** model or deployment for the judge than for the w
 
 ## Part 8: Anti-patterns
 
+These are common prompt mistakes and how to fix each one.
+
 | Anti-pattern | What happens | Fix |
 |---|---|---|
 | **The mega-prompt** (one prompt, eight jobs) | Hard to test. A fix for one job breaks another | Chain small prompts (2.7) |
@@ -1068,6 +1104,8 @@ If you can, use a **different** model or deployment for the judge than for the w
 | **Business users' edits that silently break code checks** | Checks fail and nobody knows why | Engineers own the output rules and add them last |
 
 ## Part 9: The prompt review checklist
+
+Use this list to review a prompt change before you merge it.
 
 Before you merge any prompt change, check:
 
@@ -1167,6 +1205,20 @@ Detection (Prompt Shields), least privilege, human approval and output checks: l
 The hidden reasoning can use up the whole limit. The response stops with `finish_reason` `length`, and the visible answer is empty or cut off. You still pay for the reasoning tokens.
 
 </details>
+
+## Summary
+
+- Say clearly what the task is, and keep data separate from instructions.
+- Give the model a safe way to say it does not know.
+- Use a schema when your code needs a fixed shape.
+- Change one thing at a time and measure it.
+- Treat ticket and document text as data, never as instructions.
+
+## Next steps
+
+- [Calling the model · requests, payloads and responses](#azure-api-calls)
+- [Choosing and customising models](#azure-models)
+- [Chapter 6 · Production-ready and bulletproof](#azure-production)
 
 ## Sources
 

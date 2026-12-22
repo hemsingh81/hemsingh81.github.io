@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: The basics with no jargon: what a large language model really does, tokens and why they cost money, context windows, temperature, model types, prompts, structured output, embeddings, hallucinations, and the technique ladder that tells you which tool to use.
 ---
 
+This chapter explains what a large language model really does. You'll learn the basic words: tokens, prompts, structured output and embeddings. They help you make good design choices and explain them to others.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how a language model writes text
+- Describe tokens, the context window and temperature
+- Write a prompt from clear parts and ask for structured output
+- Explain why a model can be sure and still wrong
+- Pick the simplest technique that solves your problem
+
 ## In short
 
 A large language model is a **next-word prediction machine**. It learned from a huge amount of text. This one idea explains almost everything:
@@ -39,6 +51,8 @@ After this chapter, you will understand tokens, prompts, structured output and e
 
 ## The hook: the world's most well-read parrot (that can also reason)
 
+This story shows the puzzle the chapter answers: a confident reply with a number that is not in the document.
+
 It is Monday, 9:40, in AirPure's support room. Nandini shows the first copilot demo on the big screen. Sameer types: "What's the warranty on the AirPure 300?" He gets one smooth, sure sentence with a number of years in it.
 
 Nandini searches the 40-page warranty PDF for that number. It is not there. "So where," she asks, "did that come from?" This chapter answers her.
@@ -57,6 +71,8 @@ But these patterns are very rich. So the model can:
 > **Aha!** A language model does everything by answering one question again and again: **"Given all the text so far, what comes next?"** Smooth writing, reasoning, mistakes, cost and speed all come from this one loop. Remember it, and the rest of this chapter will make sense.
 
 ## 1. What a large language model really is
+
+This section shows what is happening inside the model. It helps you understand almost everything that follows.
 
 ### Autocomplete on steroids
 
@@ -133,6 +149,8 @@ Some newer models are **reasoning models**. Before they write the answer, they w
 </details>
 
 ## 2. Tokens: the currency of AI
+
+A **token** is a small piece of text, such as a word or part of a word. Tokens decide your cost and your speed.
 
 ### What a token is
 
@@ -229,6 +247,8 @@ In production you do not need to count yourself. Every Azure OpenAI response has
 
 ## 3. The context window: the model's desk
 
+The model can only work with what fits in one request. This section explains that limit.
+
 Imagine the model works at a desk. Everything it needs for this one request must fit on the desk:
 
 - your instructions;
@@ -299,6 +319,8 @@ So long chats need trimming or summaries.
 
 ## 4. Temperature: the creativity dial
 
+**Temperature** is a setting for how much variety the answers have. You choose it based on the job.
+
 **The everyday analogy:** at temperature 0, a cook follows the recipe to the gram. At 0.9, the cook makes it up as they go. The first is right for a school kitchen, the second for a special tasting menu. Where the analogy breaks: a cook who improvises still knows what tastes good. A "hot" model is just more likely to pick unlikely tokens, good or bad.
 
 When the model picks the next token, it does not always take the most likely one. It chooses among the likely ones. **Temperature** controls how bold that choice is:
@@ -334,6 +356,8 @@ Make two calls. Keep the form at 0 and test it against the answer key. Make the 
 </details>
 
 ## 5. Meet the model family
+
+There are different kinds of model for different jobs. This section helps you tell them apart.
 
 "Use AI" is like "use a vehicle". A scooter, a truck and a helicopter are all vehicles. These are the kinds of models you will find in the Foundry model catalogue:
 
@@ -375,6 +399,8 @@ Where the vehicle analogy breaks: today's top models are often several kinds in 
 > **Boundary check:** "pick the smallest that passes" needs an answer key. Without one, you choose by reputation. That is the leaderboard trap (choosing by public rankings) in [Choosing and customising models](#azure-models).
 
 ## 6. Prompts: talking to the model properly
+
+A **prompt** is what you send to the model. This section shows its parts and the habits that help.
 
 ### The anatomy of a prompt
 
@@ -461,6 +487,11 @@ One request id at the top loses all of that saving.
 > **Try this yourself:** send the same long system prompt twice in a row. Look at `usage.prompt_tokens_details.cached_tokens` in the second response. (Caching works only above a minimum prompt length, so use a long, realistic prompt. Check the Azure OpenAI prompt caching docs for the current rules.)
 
 ## 7. Structured output: from "please answer in JSON" to "you must"
+
+Your code needs answers in a fixed shape. This section shows how to require that shape instead of hoping for it.
+
+> [!IMPORTANT]
+> A correct shape does not mean a correct answer. Your code must still check the values.
 
 **The everyday analogy:** ask a patient to "write down your details" and you get a letter. Give them a form, with a receptionist who will not accept empty boxes, and you get something you can file. Where the analogy breaks: the receptionist checks that the boxes are **filled**, not that the answers are **true**.
 
@@ -647,6 +678,8 @@ A ticket with **no order number**, where `orderNumber` is `None`. Handle all thr
 
 ## 8. Embeddings: a map of meaning
 
+Customers describe one problem in many different words. Embeddings let you search by meaning, not only by words.
+
 ### The hook
 
 How would you find every ticket that complains about a **noisy fan**? Customers write "rattling", "buzzing", "sounds like a helicopter" and "loud vibration". They never use the word "noisy".
@@ -728,6 +761,11 @@ The two strings are almost the same, so their vectors are very close. Embeddings
 
 ## 9. Hallucinations: why confident nonsense happens
 
+A **hallucination** is a smooth, confident answer that is false. Here you see why it happens.
+
+> [!WARNING]
+> The model does not know when it is guessing. Never trust an exact number or id without a check.
+
 Now you can understand the most famous AI failure from the inside.
 
 **The everyday analogy:** a cheerful tour guide is asked when a building was finished. The guide gives a date that sounds right, in the same sure voice as everything else. Where the analogy breaks: the guide knows they are guessing. The model does not. True and invented facts come out of the same loop.
@@ -775,6 +813,8 @@ Hallucinations are most likely when:
 </details>
 
 ## 10. The technique ladder: which tool, when?
+
+You have met several tools. This section shows which one to try first, and when to go further.
 
 **The everyday analogy:** first the pharmacist, then the family doctor, then the specialist, and surgery last. Nobody books surgery for a cough. Where the analogy breaks: you do not have to go strictly in order. AirPure needed RAG before tools. The rule is to add only what a measured problem needs.
 
@@ -911,6 +951,12 @@ Hidden thinking used all the allowed output tokens. Raise the limit, lower the r
 </details>
 
 Next: [Chapter 2: Your Azure AI workbench](#azure-workbench). You will set up Microsoft Foundry, deploy your first model and run this chapter's code for real.
+
+## Next steps
+
+- [Chapter 2 · Your Azure AI workbench](#azure-workbench)
+- [Prompt engineering and optimization](#azure-prompt-engineering)
+- [Embeddings in depth](#azure-embeddings)
 
 ## Sources
 

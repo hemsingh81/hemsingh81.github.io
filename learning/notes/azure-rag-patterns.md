@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: The full list of RAG designs, from naive RAG to query rewriting, HyDE, parent-child chunks, reranking, conversational, agentic, corrective, GraphRAG, text-to-SQL, multimodal and long-context options. For each: when it wins, what it costs, how to build it on Azure and how to measure it.
 ---
 
+RAG means you search your documents first, then let the model answer from them. There are many ways to build it, and this page lists them. You'll learn which one to try for which problem.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Find which stage of a RAG system failed
+- Choose a pattern that matches the problem you measured
+- Compare patterns by quality, delay and cost
+- Build the patterns with Azure services
+- Measure each stage to prove that a change helped
+
 ## In short
 
 [Chapter 3](#azure-rag-search) built one solid RAG system: structure-aware chunks, hybrid search, the semantic ranker and citations checked in code. That basic system answers most questions well.
@@ -42,6 +54,8 @@ The golden rule never changes: **add a pattern only when a measured problem asks
 
 ## The hook: the bot that passed the demo and failed on Tuesday
 
+This story shows how a system can pass the demo and still fail with real customers.
+
 The AirPure Support Copilot from Chapter 3 did very well in its demo. "How often do I change the filter?" Perfect answer, perfect citation. The team celebrated.
 
 Then real customers arrived. It is Tuesday of launch week, 10:20 a.m. Sameer has the escalation queue (problems passed to people) open. It is filling with chats where the copilot said "I couldn't find that" to very easy questions. Nandini looks over his shoulder, scrolls, and says, "It isn't wrong. It's lost." Real customers do not ask demo questions:
@@ -57,6 +71,8 @@ All of these broke the basic system, and **a better prompt fixes none of them**.
 > **Aha!** RAG is not one technique. It is a **pipeline with five places where you can make it smarter**: the question, the store (index), the search, the clean-up after search, and the answer. Almost every famous RAG paper or product feature is a clever method at one of these five places. When you see the five places, all the short names (HyDE, CRAG, RAG-Fusion, GraphRAG...) become a simple map.
 
 ## The map: where each pattern plugs in
+
+A RAG system has a few places where things go wrong. This map shows where each pattern fits.
 
 ```mermaid
 flowchart TB
@@ -75,6 +91,8 @@ Keep this picture in mind as you read. When something goes wrong, first ask **wh
 > There are two replacements: a **Foundry IQ knowledge base** (with Foundry Agent Service if you want), or **classic RAG that your app manages**, like Chapter 3. Neither is an exact copy of the old feature. So plan a small move, and run your test set again after it.
 
 ## Pattern 0: naive RAG, the honest starting point
+
+This is the simplest form of RAG. Know it first, because every other pattern fixes one of its weak points.
 
 Naive RAG is the textbook version, close to the original RAG paper: **embed the question, get the top k chunks by vector similarity, put them in the prompt, generate.**
 
@@ -104,6 +122,8 @@ Everything below assumes you start from the Chapter 3 basic system. `retrieve(qu
 ---
 
 ## Part 1: Fix the question before you search (pre-retrieval)
+
+Customers often ask unclear or mixed questions. These patterns improve the question before you search.
 
 Customers ask questions the way people talk: unclear, with several parts, full of "it" and "that thing". Search engines want short, exact queries that make sense on their own. The patterns in this part **translate** human questions into good searches.
 
@@ -377,6 +397,8 @@ flowchart TB
 
 ## Part 2: Build a smarter shelf (indexing patterns)
 
+These patterns change what you save and how you save it. Much of their cost happens once, when you load documents.
+
 The earlier patterns fix the *question*. Indexing patterns fix the *store*: what you save, and how. Their cost comes at ingestion time (once per document), not on every question. So many of them are surprisingly cheap.
 
 > **Aha!** Chunking has a basic conflict. **Small chunks are easy to find**: they are about one thing, so they match exactly. **Big chunks are easy to understand**: they keep the text around them. Most indexing patterns are clever ways to get **both**: search small, read big.
@@ -546,6 +568,8 @@ Almost certainly yes. Contextual headers cost money only at ingestion, once per 
 
 ## Part 3: Clean up after the search (post-retrieval)
 
+Search returns more than the model needs. These patterns decide what the model sees, and in what order.
+
 Search returns possible results. These patterns decide **which of them the model sees, how much of each, and in what order**. It is like the difference between giving someone a heap of printed pages and giving them a tidy summary with the key lines marked.
 
 ### 13. Reranking
@@ -663,6 +687,8 @@ First remove duplicates (content hash, then MMR) to remove the repeats. Then cut
 
 ## Part 4: RAG that talks, conversational RAG
 
+In a chat, a follow-up question may not make sense alone. This part shows how to fix that before searching.
+
 > **Aha!** Search engines have no memory. "Does it cover that?" is clear **to a person who heard the last three messages**. To Azure AI Search it means nothing. Conversational RAG (RAG in a chat) is mostly one small, very important step: turn the follow-up into a **standalone question** (one that makes sense alone) before you search.
 
 ```mermaid
@@ -724,6 +750,8 @@ Turn 3 changes the product. So the sources from turn 2 are dropped, and a new se
 ---
 
 ## Part 5: RAG that thinks, agentic RAG
+
+Here the model chooses when to search, what to search and whether to search again.
 
 Every pattern so far follows fixed steps: rewrite, search, generate. **Agentic RAG** lets the model choose the steps. The model decides **if** it should search, **what** to search for and **which source** to use (manuals? orders database? web?). It reads the results. Then it decides if it should **search again** before answering.
 
@@ -838,6 +866,8 @@ Every simple question now needs at least two model calls and extra planning time
 
 ## Part 6: RAG that checks itself, corrective RAG and self-RAG
 
+These patterns make the system check its own work before it answers.
+
 Two research ideas made one simple point famous: **check your own homework before you give it in.**
 
 ### Corrective RAG (CRAG)
@@ -904,6 +934,8 @@ Log the failure, the retry and the reason (which citation failed), as counts per
 ---
 
 ## Part 7: RAG that sees the whole forest, GraphRAG
+
+Some questions are about thousands of documents at once. A few search results cannot answer them.
 
 Ask the baseline Copilot: *"What are customers complaining about most this quarter?"*
 
@@ -973,6 +1005,8 @@ A weekly clustering job on ticket embeddings, with a short summary per group fro
 ---
 
 ## Part 8: RAG over tables and databases, structured-data RAG
+
+Some answers are counts or sums from a database. These need a query, not a text search.
 
 *"How many replacements did we send to Germany in March?"* No document has that number. It is a **query**, and the answer is in a database. Using vector search on database rows is the usual mistake: it cannot count, add or filter in a reliable way.
 
@@ -1074,6 +1108,8 @@ No. Text-to-SQL is for staff, where a person catches a wrong number. The number 
 
 ## Part 9: RAG beyond text, multimodal RAG
 
+Manuals have diagrams and customers send photos. These patterns help the system use images too.
+
 Manuals are full of **diagrams** ("the filter latch is here"), and customers send **photos** ("this light is blinking red"). Text-only RAG can see neither.
 
 There are three ways to make the store "see":
@@ -1110,6 +1146,8 @@ At answer time, return the **image link** with the text citation. Then the custo
 
 ## Part 10: RAG in many languages
 
+Customers may ask in one language while your documents use another. This part compares the options.
+
 AirPure sells in Germany, France and India. A customer writes in German, but the manual is in English. What now?
 
 | Option | How | Trade-off |
@@ -1137,6 +1175,11 @@ Rules that prevent trouble:
 ---
 
 ## Part 11: Personalised and permission-aware RAG
+
+Different users may need different answers and may see different documents. Keep security and preference apart.
+
+> [!IMPORTANT]
+> Filtering by who may see a document is a security rule. Build it from the signed-in session, not from the model.
 
 People often mix up two different ideas:
 
@@ -1172,6 +1215,8 @@ flowchart LR
 
 ## Part 12: Fresh data, web grounding and live APIs
 
+Your index is a copy from the past. This part shows what to do when you need today's facts.
+
 Your index is a **copy from one moment**. Some questions need *now*: today's delivery delays, a delivery company's strike, a firmware release from this morning.
 
 | Freshness need | Pattern | On Azure |
@@ -1198,6 +1243,8 @@ Your index is a **copy from one moment**. Some questions need *now*: today's del
 ---
 
 ## Part 13: Do you even need RAG? Long context, CAG and fine-tuning
+
+Sometimes you don't need search at all. This part weighs the other choices.
 
 There are three other choices, and each deserves a fair look.
 
@@ -1271,6 +1318,11 @@ The model keeps answering from the old policy, with confidence and without citat
 
 ## The big comparison table
 
+This table puts the patterns side by side, so you can compare gain against cost.
+
+> [!TIP]
+> The gains in this table are common results, not promises. Your own test set decides.
+
 The quality gains are **common results, not promises**. Your test set decides.
 
 | Pattern | Fixes | Quality gain | Extra latency | Extra cost | Complexity | Best for |
@@ -1308,6 +1360,8 @@ The quality gains are **common results, not promises**. Your test set decides.
 
 ## The maturity ladder
 
+Add complexity one step at a time. This ladder shows the order.
+
 Go up one step at a time. Move up only when your test set says the step below is solid.
 
 ```mermaid
@@ -1324,6 +1378,8 @@ flowchart TB
 > **Boundary check:** the ladder shows what each step depends on, not a time plan. If you skip step 1 to reach step 4, an agent searches an index with no hybrid search, no threshold and no citation check. That is only a faster way to be wrong.
 
 ## Decision guide: symptom → pattern
+
+Start from the problem you see, then find the pattern that fixes it.
 
 Start with the Chapter 3 basic system. Then read your failed test questions and your "not found" logs. Find the symptom (the sign of the problem) and add the matching pattern. Make one change at a time, and measure before and after.
 
@@ -1378,6 +1434,8 @@ Self-query filters (or contextual headers) for the wrong-product problem, becaus
 
 ## Measuring every stage
 
+Search and answering can fail separately. Measure each one on its own.
+
 A RAG system has a **librarian** and a **reader** (Chapter 3). Patterns are used in both, so measure both, separately.
 
 | Stage | Metric | What it tells you | How on Azure |
@@ -1407,6 +1465,8 @@ Add these groups of questions to your test set for particular patterns:
 > **Boundary check:** these scores mean something only if the labels are right. If the "expected chunk" for a question is out of date, a better search gets a worse score. Check the labels whenever the documents change.
 
 ## The AirPure journey: from naive to GraphRAG
+
+This story shows the patterns being added one at a time, each for a measured reason.
 
 Here is how the AirPure Support Copilot really went up the ladder, one measured step at a time. (This is a made-up story about the team's decisions, not test results.)
 
@@ -1456,6 +1516,8 @@ What they **did not** add, and why:
 > **Real-world scenario:** Each stage above started with a **problem seen in the logs or the test set**, not with "this paper looks cool". That is the whole method of this page in one sentence.
 
 ## Pitfalls hall of fame
+
+These are common RAG mistakes and what to do instead.
 
 | Pitfall | What happens | Do this instead |
 |---|---|---|
@@ -1587,6 +1649,20 @@ A skill: to use found context well, pick the right chunk and ignore distracting 
 Fewer good questions are refused, a little. But questions with no answer now get answers from weak, unrelated chunks. These are confident made-up answers with citations. Choose the threshold from the test set and the cost of each kind of mistake.
 
 </details>
+
+## Summary
+
+- Build the basic system first, and test it.
+- Add a pattern only for a problem you have measured.
+- First find which stage failed, then pick the fix.
+- Change one thing at a time and measure before and after.
+- Not every question needs search, and some need a database query.
+
+## Next steps
+
+- [Semantic search and vector stores](#azure-semantic-search)
+- [Embeddings in depth](#azure-embeddings)
+- [Chapter 3 · Giving AI your data — RAG and Azure AI Search](#azure-rag-search)
 
 ## Sources
 

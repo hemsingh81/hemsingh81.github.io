@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: What is sent and what comes back when your code calls a model on Azure. It covers every way to call it, Chat Completions and the Responses API, every request field, every part of the response, streaming, structured output, tools, images, async, batch, realtime, errors and retries.
 ---
 
+Every AI feature comes down to one thing: your code sends a request and gets a response. This page looks inside both. When you know these fields, you can find problems that would otherwise stay hidden.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose a way to call a model on Azure
+- Compare Chat Completions with the Responses API
+- Read the response and handle every finish reason
+- Use streaming, structured output, tools and images
+- Retry failed calls safely and log the right fields
+
 ## In short
 
 Every AI feature you will ever build comes down to one thing. **Your code sends an HTTP request, and a response comes back.** This page looks inside both.
@@ -40,6 +52,8 @@ Learn this page well. Then an AI SDK (ready-made code library) will never look l
 
 ## The hook: the letter and the reply
 
+A real-looking bug shows why this matters. The call succeeded, but the reply was cut off, and nobody read the field that said so.
+
 Tuesday, 11:20. Sameer reports the third strange draft reply of the morning. It ends: *"We're sorry about the rattle, Priya, and we'll send a replacement as soon as"*. There is nothing after "as". Nandini opens the logs. Every call shows HTTP 200 (success). "So it worked?" asks Sameer. It did not. The reason was in every response, in a field that nobody read.
 
 Think of a letter to a pen friend who lives inside a data centre. This friend is very clever, but takes every word exactly as written.
@@ -65,6 +79,8 @@ second time this happens!! I want a replacement, not a refund.
 ```
 
 ## Part 1: Every way to call a model on Azure
+
+You can call a model in several ways, but all of them send the same kind of request. This part helps you pick one and sign in.
 
 There are many ways to call a model. All of them end as the same HTTPS request. So choose the one that fits your app.
 
@@ -202,6 +218,8 @@ const client = new OpenAI({
 
 ## Part 2: Chat Completions vs the Responses API
 
+Azure has two main formats for creating text. The big difference is who keeps the conversation history.
+
 This is the first real decision. Azure gives you two main formats for creating text.
 
 **In plain English:** with Chat Completions, you send the whole conversation every time. The Responses API can remember earlier turns for you. It returns typed items (text, tool calls, reasoning) and can run built-in tools.
@@ -328,6 +346,8 @@ It fails. The service kept nothing to find, so the call returns an error (check 
 </details>
 
 ## Part 3: The request payload, field by field
+
+The request body is a list of settings. This part explains each one and which models accept it.
 
 Now we look at the request itself. This is the main table. Save a link to it.
 
@@ -460,6 +480,11 @@ What each part does for you:
 | `metadata` | Links the call to your run logs |
 
 ## Part 4: The response, opened up
+
+The response holds more than the answer. It also tells you why the model stopped and how many tokens you pay for.
+
+> [!IMPORTANT]
+> A successful HTTP status does not mean the answer is complete. Check `finish_reason` on every response.
 
 Here is a typical response to that request, from Azure:
 
@@ -620,6 +645,8 @@ def read_slip(completion):
 > **Try this yourself:** send Priya's ticket with `max_completion_tokens=5`. Watch `finish_reason` become `length`. See what `json.loads` does with half a JSON. After this, you will never forget to check it.
 
 ## Part 5: Streaming, so users see words immediately
+
+**Streaming** sends the reply in small pieces as the model writes it. Users see words sooner, although the total time stays the same.
 
 Waiting eight seconds for a full reply feels broken. Seeing the first words in half a second feels very fast. It is the same model and the same total time.
 
@@ -784,6 +811,8 @@ Now each unused draft is written to the end. So you pay full output tokens for 2
 
 ## Part 6: Structured outputs, end to end
 
+**Structured output** means the reply follows a shape that you define. Your code can then read it safely.
+
 In [Chapter 1](#azure-how-ai-thinks) you learned about structured output. Here is the full production method. Define the shape once in **Pydantic** (a Python library for data shapes). Let the SDK turn it into a strict JSON schema. You get typed objects back.
 
 **The everyday example:** a paper form with boxes, not an empty sheet. The boxes force the shape of the answer. They do not make the answer true.
@@ -868,6 +897,8 @@ The request is rejected, because strict mode does not support `pattern`. Remove 
 </details>
 
 ## Part 7: The tool-calling round trip
+
+With tools, the model asks your code to do something, and your code sends the result back. This part shows that full loop.
 
 Tools let the model **ask your code** to do something, such as find an order or check a warranty. The model never runs anything itself. It writes a request. You decide whether to do it.
 
@@ -989,6 +1020,8 @@ Now every call must call a tool, so the model can never give a final answer. The
 
 ## Part 8: Multimodal payloads, images in the request
 
+A request can carry images as well as text. This part shows the ways to send a picture and what to watch out for.
+
 Customers send photos. The `content` of a message can be a **list of parts**: text and images.
 
 ```python
@@ -1040,6 +1073,8 @@ Do not ask a language model for exact characters. `detail: "high"` would help it
 </details>
 
 ## Part 9: Async, concurrency, batch and realtime
+
+Real systems handle many requests, and not all of them are urgent. This part compares the ways to run calls.
 
 ### Async and concurrency
 
@@ -1157,6 +1192,11 @@ stateDiagram-v2
 > **Watch out!** Batch needs a deployment of the **Global Batch** or **Data Zone Batch** type. It has its own quota, measured in **enqueued tokens** (tokens waiting in the queue). The `model` in each line must be the name of that batch deployment. Always read the **error file**: a batch can "complete" while some lines failed.
 
 ## Part 10: Errors, retries and timeouts
+
+Network calls sometimes fail. This part shows which errors to retry, how long to wait and how to avoid doing an action twice.
+
+> [!CAUTION]
+> A call that times out on your side may still finish on Azure. If your retry repeats an action, it can happen twice.
 
 Every network call fails sometimes. What matters is whether it fails **in a clean, controlled way**.
 
@@ -1288,6 +1328,8 @@ sequenceDiagram
 
 ## Part 11: Logging the right fields (and never the content)
 
+Logs help you explain problems later. This part lists what to record, without storing what people actually wrote.
+
 **The everyday example:** a patient's chart in hospital. It has pulse, temperature and times, enough to see a problem quickly. It never has the patient's diary.
 
 Every call should leave **one log line with no content**. This is what you log:
@@ -1336,6 +1378,8 @@ No. 50 characters of a reply to Priya are content, often with her name. More peo
 
 ## The Azure architecture at a glance
 
+This diagram shows where the calls on this page run in production.
+
 This is where every call on this page goes in production. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
 
 ```mermaid
@@ -1353,6 +1397,8 @@ flowchart TB
 ```
 
 ## Putting it together: one robust call
+
+Here you combine the ideas into one careful call. It is the pattern the AirPure copilot uses in production.
 
 Every production call in the AirPure Support Copilot follows this shape:
 
@@ -1431,6 +1477,20 @@ Retries multiply: 4 × 4 × 2 × 2 is 64 calls from one click, all hitting a quo
 Responses. Some GPT-6 models reject `tools` on Chat Completions, and Responses keeps reasoning between turns.
 
 </details>
+
+## Summary
+
+- Every option ends as one HTTPS request that names your deployment.
+- With Chat Completions you send the history; the Responses API can remember earlier turns.
+- Always read `finish_reason` before you trust a reply.
+- Retry only temporary errors, and wait between tries.
+- Make actions safe to repeat, and keep message content out of logs.
+
+## Next steps
+
+- [Prompt engineering and optimization](#azure-prompt-engineering)
+- [Tokens and cost engineering](#azure-tokens-cost)
+- [Chapter 3 · Giving AI your data — RAG and Azure AI Search](#azure-rag-search)
 
 ## Sources
 

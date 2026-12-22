@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: How AI is really billed on Azure. It covers every kind of token, every deployment and pricing option, worked cost formulas for real features, when reserved capacity is cheaper than pay-as-you-go, every way to cut the bill, and the budgets and monitoring that prevent surprises.
 ---
 
+On Azure, you mostly pay for AI in **tokens**, which are small pieces of text. Many tokens are easy to miss. This page shows how to see them, price a feature and lower the bill.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- List every kind of token on your bill
+- Estimate the cost of a feature with one formula
+- Choose between pay-as-you-go, batch and reserved capacity
+- Reduce cost with safe, measured changes
+- Set budgets, monitoring and alerts
+
 ## In short
 
 On Azure, AI is billed mostly in **tokens** (small pieces of text). Tokens hide in places you may not expect:
@@ -43,6 +55,8 @@ This page shows you how to:
 
 ## The hook: the invoice that tripled
 
+This story shows a bill that was three times bigger than expected, with no new users.
+
 It is the first working day of the month, 08:40. Nandini opens an email from Cost Management. Its subject is "Forecast: 312% of budget". She forwards it to the team with one line: "Before I take this to the managers, tell me what we bought." It is the AirPure team's first month in production. The pilot cost almost nothing. Then the invoice arrived, three times bigger than the estimate. Nobody changed the model. Nobody added users. What happened?
 
 They search for the reason and find:
@@ -69,6 +83,8 @@ No single line looks very big. Together they make the invoice.
 Now let's become a team that predicts the bill to within ten percent.
 
 ## Part 1: What a token really is
+
+Before you can price anything, you need to know what gets counted.
 
 In [Chapter 1](#azure-how-ai-thinks) you learned about tokens: the pieces of words that a model reads and writes. Here is what matters for money.
 
@@ -155,6 +171,11 @@ def estimate_chat_tokens(messages, enc, per_message=3, reply_priming=3):
 **A real-life worked example.** The agent's 18 tool definitions are about 100 tokens each on average (illustrative). That is 1,800 tokens on every call. Over the four rounds of [Example 3](#azure-tokens-cost/h-example-3-an-agent-with-three-tool-calls), that is 7,200 input tokens used only to describe tools. The agent never uses most of them for Priya's ticket. If you show only the three tools that apply, this falls to 1,200.
 
 ## Part 2: Every kind of token on your bill
+
+Not all tokens cost the same. This part lists each kind and where you see it.
+
+> [!CAUTION]
+> Hidden reasoning tokens are billed as output. A short answer can still cost a lot.
 
 Not all tokens cost the same. Here is the full list.
 
@@ -247,6 +268,8 @@ Sound is billed in two very different ways:
 
 ## Part 3: Every deployment and pricing option
 
+How you deploy a model changes your price. This part compares the options.
+
 One decision changes your bill more than any prompt: **how** you deploy the model. You met the deployment types in [Chapter 2](#azure-workbench). Now we look at what they cost.
 
 > **Aha!** Think of **transport**. Standard is a **taxi**: you pay per kilometre and promise nothing. Provisioned is **leasing a car**: you pay a fixed amount each month and the car is always yours. It is cheaper per kilometre only if you drive a lot. Batch is a **goods train**: very cheap per tonne, but it leaves at its own time.
@@ -301,6 +324,8 @@ Prices change. They differ by region and deployment type, and new models arrive 
 - **The same model has different prices by deployment type and region.** Keep one row of variables for each deployment you really use, with the date you copied them.
 
 ## Part 4: The universal cost formula
+
+One formula prices any feature. The examples show how to use it.
 
 Every model call, in every feature, is priced with the same formula:
 
@@ -478,6 +503,8 @@ Vector storage (1,536 dims × 4 bytes each)          -> ~7,200 × 6 KB ≈ 44 MB
 
 ## Part 5: Provisioned vs pay-as-you-go, the break-even
 
+**Provisioned** capacity is a fixed amount you reserve. This part helps you decide when it is cheaper.
+
 When is leasing a car cheaper than taking taxis?
 
 ```plaintext
@@ -530,6 +557,8 @@ Calculate the break-even again. About 3.4 billion tokens a month is more than th
 </details>
 
 ## Part 6: Every lever that cuts the bill
+
+Here are the ways to save, with the risk that comes with each one.
 
 [Chapter 6](#azure-production) listed the top ten. Here is the full set, with what each one saves and the trap to avoid.
 
@@ -628,6 +657,8 @@ flowchart TB
 
 ## Part 7: Budgets, monitoring and chargeback
 
+You can't control a cost you can't see. These tools show it, from the whole bill to one call.
+
 You cannot control what you cannot see. Here is the set of monitoring tools, from the total bill down to one call.
 
 **The everyday example:** an electricity bill every three months tells you that you spent too much. A smart meter tells you it was the water heater, left on since Tuesday. Cost Management is the bill. Token logs for each call are the smart meter.
@@ -692,6 +723,8 @@ The first 1,024 tokens of the prompt. The usual cause is a new date, request id,
 
 ## The cost-control architecture at a glance
 
+This diagram shows how budgets and measurements connect on Azure.
+
 This shows how the budgets, measures and chargeback from Part 7 connect on Azure. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
 
 ```mermaid
@@ -707,6 +740,8 @@ flowchart TB
 ```
 
 ## Part 8: A cost review checklist
+
+Run this list before launch and repeat it regularly.
 
 Run this before launch, and again every three months.
 
@@ -795,6 +830,21 @@ Output. Keep schemas tight: enums, short fields, no unused or chatty fields.
 Tokens per request (p50 and p95) by feature, from your logs, and the number of requests. Together they show whether requests got bigger or there are more of them.
 
 </details>
+
+## Summary
+
+- Input, output, cached, reasoning, image and audio tokens can all cost differently.
+- Price a feature by counting tokens, multiplying by price and by volume.
+- Agents and chat resend text, so cost grows quickly.
+- Check current prices on the Azure pricing page.
+- Measure quality when you cut tokens.
+- Set budgets and alerts before launch.
+
+## Next steps
+
+- [Choosing and customising models](#azure-models)
+- [Chapter 6 · Production-ready and bulletproof](#azure-production)
+- [Prompt engineering and optimization](#azure-prompt-engineering)
 
 ## Sources
 

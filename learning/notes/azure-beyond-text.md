@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: How to give your AI eyes, ears and specialist skills on Azure, with multimodal models, Azure AI Vision, Azure AI Speech, Document Intelligence, Content Understanding, Azure Machine Learning and fine-tuning, and how to choose between them.
 ---
 
+Customers don't only type. They send photos, make calls and attach scanned invoices. This page shows how to give your AI eyes and ears, and how to choose the right Azure service for each job.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose between a general model and a specialist service
+- Use images with multimodal models and Azure AI Vision
+- Turn speech and documents into data your code can use
+- Decide when you need a custom model
+- Handle photos and recordings safely
+
 ## In short
 
 Real customers don't only type. They send **photos** of broken products, **call** the helpline, and attach **scanned invoices**.
@@ -35,6 +47,8 @@ In this chapter, the AirPure Support Copilot learns to see, hear and read docume
 
 ## The hook: the ticket with no words
 
+This ticket has no text at all. It shows what a text-only copilot misses.
+
 Monday morning. A new ticket arrives in the AirPure queue:
 
 - **No text at all.** Only a blurry phone photo of an AirPure 300 with a cracked front grille (the front cover with slots).
@@ -54,6 +68,8 @@ By the end of this chapter, the copilot will:
 4. put all three into the same support form from [Chapter 1](#azure-how-ai-thinks).
 
 ## Part 1: The big choice, a generalist or a specialist?
+
+You will make this choice again and again. One general model can do many things, but a specialist service does one job very well.
 
 Before any code, here is a decision that you will make again and again in this chapter.
 
@@ -94,6 +110,8 @@ Code accepts the first two and sends the total to Sameer. Only then does a chat 
 A note on names. Microsoft now groups its ready-made AI services (Vision, Speech, Language, Translator, Document Intelligence, Content Safety and more) under the name **Foundry Tools**. The old name was *Azure AI Services*. The names of the single services and SDKs are mostly the same. Check Microsoft Learn, because names change often.
 
 ## Part 2: Eyes, part one, multimodal models
+
+A **multimodal** model accepts more than text, such as images. This part shows how to send a photo and what it costs.
 
 ### Let the model look at the photo
 
@@ -188,6 +206,8 @@ Images are also turned into tokens. A high-resolution (very detailed) photo can 
 
 ## Part 3: Eyes, part two, Azure AI Vision
 
+Azure AI Vision is a service built for images. It is often the better choice when you need exact text from a picture.
+
 **Azure AI Vision** is the specialist for images. Its Image Analysis feature returns things like these:
 
 | Feature | What you get | AirPure use |
@@ -267,6 +287,8 @@ The year must be digits, so it is safe to change `O` to `0` there. The result `A
 </details>
 
 ## Part 4: Ears, Azure AI Speech
+
+Azure AI Speech turns audio into text and text into audio. That lets a phone call become a ticket.
 
 ### What Speech can do
 
@@ -384,6 +406,8 @@ synth.speak_ssml_async(ssml).get()
 
 ## Part 5: Reading paper, Document Intelligence and Content Understanding
 
+Invoices and forms need more than plain text. These services return named fields that your code can check.
+
 ### Document Intelligence: the form-reading specialist
 
 Businesses use many forms: invoices, receipts, ID documents, contracts, delivery notes. **Azure AI Document Intelligence** (formerly Form Recognizer) reads them and returns **structured fields with confidence scores**.
@@ -479,6 +503,8 @@ Its status changes quickly. Some features are generally available, others are st
 
 ## Part 6: Words across languages, Language and Translator
 
+Two more services work with language. One understands and protects text, and the other translates it.
+
 Two more specialists are worth knowing:
 
 - **Azure AI Language:** sentiment (mood) analysis, key phrases, named entities (names of people, places and so on) and summarisation. It also does **PII detection and redaction** (finding and hiding personal data) and conversational language understanding. For AirPure, **PII detection** is the most useful. Mask names, emails, phone numbers and addresses in transcripts *before* you store them or send them anywhere.
@@ -491,6 +517,8 @@ Two more specialists are worth knowing:
 > **Boundary check:** PII detection is also a model, so it misses things, especially unusual names and mixed-language text. Treat it as a strong first layer. Add patterns for formats that you know. Keep data only for a short time, as a safety net.
 
 ## Part 7: When prebuilt isn't enough, custom models
+
+Sometimes no ready-made service does your job well enough. Then you can train a model on your own examples.
 
 **In plain English:** a custom model is one that is trained on **your** examples. It can be a small classic model for one narrow label, or a fine-tuned language model for one narrow behaviour.
 
@@ -628,6 +656,8 @@ One strong pattern here is **distillation**. A big model labels thousands of exa
 
 ## The multimodal architecture at a glance
 
+This diagram shows how photos, calls and invoices move through the copilot.
+
 This is how photos, calls and scanned invoices move through AirPure's copilot. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
 
 ```mermaid
@@ -646,6 +676,8 @@ flowchart TB
 
 ## Part 8: The master decision table, which service for which job
 
+This table is your quick guide. Find your job, then read across to see what to use and what to avoid.
+
 Keep this table close:
 
 | Job | First choice | Second choice | Avoid |
@@ -663,6 +695,8 @@ Keep this table close:
 | Answers from knowledge that changes | RAG ([Chapter 3](#azure-rag-search)) | | Fine-tuning facts into the model |
 
 ## Part 9: Cost and latency, the physics of multimodal
+
+Pictures, pages and audio are each billed and timed in their own way. Know what drives each cost before you build.
 
 Latency means the time you wait for an answer.
 
@@ -696,6 +730,11 @@ flowchart TB
 ```
 
 ## Part 10: Pitfalls hall of fame
+
+These mistakes are common with images, audio and scans. Several of them put people's private data at risk.
+
+> [!CAUTION]
+> Photos and calls can contain faces, addresses and other private details. Keep only what you need, and tell callers about recording.
 
 | Pitfall | What happens | Do instead |
 |---|---|---|
@@ -769,6 +808,20 @@ No. You cannot see a rattle, so the photo cannot prove the customer wrong. Send 
 </details>
 
 Next: [Chapter 6 · Production-ready and bulletproof](#azure-production), where we protect all of this with Content Safety, security, evaluation and cost control.
+
+## Summary
+
+- Use a general model for judgement and a specialist for exact, high-volume jobs.
+- Use OCR when you need exact characters, such as serial numbers.
+- Speech, Document Intelligence and Content Understanding turn calls and files into data.
+- Build a custom model only when ready-made options are not enough.
+- Protect the private data in photos, audio and scans.
+
+## Next steps
+
+- [Chapter 6 · Production-ready and bulletproof](#azure-production)
+- [AI project types and reference architectures](#azure-project-types)
+- [Final boss challenge and next steps](#azure-capstone)
 
 ## Sources
 

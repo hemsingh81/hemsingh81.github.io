@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: A guide to every common kind of AI project (chat, RAG, search, extraction, classification, summarisation, generation, translation, agents, Microsoft 365 copilots, voice, vision, recommendations, talk-to-your-data, developer tools, batch pipelines and classic ML), each with its Azure architecture, options, common mistakes and success measures.
 ---
 
+"We want to use AI" is not yet a project. This page lists the common types of AI project, so you can find yours. For each one you see the design, the choices, the common mistakes and how to measure success.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Identify which project type fits a request
+- Compare the Azure designs for the main types
+- Combine several types in one product
+- Plan the first two weeks of an AI project
+- Recognise common wrong designs early
+
 ## In short
 
 "We want to do something with AI" is not a project. "We want to turn scanned invoices into JSON for the finance system" **is** a project.
@@ -43,6 +55,11 @@ Find your project type first. After that, everything is easier.
 
 ## The hook: the project that was the wrong shape
 
+This story shows what happens when a team builds the wrong kind of solution. The chat window looked good, but the numbers were invented.
+
+> [!IMPORTANT]
+> A chat window is only a way to talk to a system. First decide what job the system must do.
+
 A team gets this request: "Build an AI chatbot for our sales team so they can ask about customer accounts." Six weeks later they have a nice chat window.
 
 On demo day, the sales director types: "Which of my accounts are at risk this quarter?" The bot writes a confident paragraph. It names three accounts, in warm, friendly sentences. But none of it is based on real numbers.
@@ -58,6 +75,8 @@ What went wrong? The team built a **chatbot**. The real job was **talk-to-your-d
 **The everyday analogy:** you ask a builder for "something with a front door". The builder cannot give you a price. A garage, a house and a shop all have front doors. Say it is a shop, and the builder knows about store rooms, fire exits and a cash desk. The analogy is not perfect. Buildings rarely change type after they are built. AI products often add a type later (for example, a chat screen on top of search). So check the type again at every release.
 
 ## How each entry is laid out
+
+All the types use the same layout. Once you know it, you can scan and compare them quickly.
 
 Every project type below uses the same card. So you can compare them side by side:
 
@@ -88,6 +107,8 @@ The 17 types are in five families:
 ---
 
 ## Family A · Talk and answer
+
+These projects answer people's questions. They differ in whether they chat, answer from documents or only find them.
 
 ### 1. Conversational assistant (chatbot)
 
@@ -286,6 +307,8 @@ Two project types that share the same platform. Warranty questions are type 2: o
 ---
 
 ## Family B · Read and transform
+
+These projects read content and turn it into something else, such as fields, labels or a shorter text.
 
 ### 4. Document extraction (intelligent document processing)
 
@@ -612,6 +635,8 @@ No. The warranty needs exact words that can be audited. Use Azure AI Translator 
 ---
 ## Family C · Take action
 
+These projects do things, not only say things. They need more care, because actions can cause harm.
+
 ### 9. Agents and workflow automation
 
 **In plain English:** an agent is a model that may choose the steps itself: which tool to call, with what input, and when the job is finished. A workflow has the steps fixed in code. The more the model decides, the more your code must check.
@@ -735,6 +760,8 @@ The model chooses **whose** data to touch. A customer could write "my friend's o
 
 ## Family D · See and hear
 
+These projects work with sound and pictures.
+
 ### 11. Voice bots and contact-centre AI
 
 **In plain English:** voice AI turns speech into text and text into speech. So every text pattern on this page can work on phone calls. Live voice adds one very hard limit: delay. Silence on a phone line feels like a broken call.
@@ -852,6 +879,8 @@ The trial probably has almost no negative examples. Customers who complain mostl
 ---
 
 ## Family E · Data and scale
+
+These projects work with large amounts of data, or predict something from past records.
 
 ### 13. Recommendations and personalisation
 
@@ -1118,6 +1147,8 @@ An LLM can still help *around* the model. It can write the code that prepares th
 ---
 ## Which project type am I?
 
+Use these questions to find your type. Start at the top and stop when one fits.
+
 Answer the questions from top to bottom. Most projects stop at the first "yes".
 
 **In plain English:** the tree asks about the output and the input, never about the screen. Each question removes a whole family.
@@ -1161,6 +1192,8 @@ The first question catches it: the answer is a number from tables and time serie
 
 ## All 17 at a glance
 
+This table compares all the types side by side.
+
 | # | Project type | Typical latency | Risk if wrong | Cost per item | Build difficulty | Human in the loop |
 |---|---|---|---|---|---|---|
 | 1 | Conversational assistant | Seconds, streamed | Medium to high (customers see it) | Medium, grows with chat length | Medium | A way to reach a person is required |
@@ -1186,6 +1219,8 @@ The first question catches it: the answer is a number from tables and time serie
 > **Aha!** Look at the last column. The riskier the action, the closer the person is to the model. This one idea is rule 12: *the model proposes, a person approves, code acts*. It separates AI projects that go live from AI projects that get switched off.
 
 ## Combining types: real products are cocktails
+
+Real products usually join several types. This section shows how one mistake can pass along the chain.
 
 Almost no real product is only one type. A real product is a mix, like a cocktail. The AirPure Support Copilot in this playbook is four types working together, plus two more from Chapter 5:
 
@@ -1240,6 +1275,8 @@ Retrieval. It fell 13 points, and the others hardly moved. Check what changed in
 </details>
 
 ## The first two weeks of any AI project
+
+The first two weeks are a cheap way to test your idea. You learn what good means before you build much.
 
 Whatever your project type, the first two weeks look almost the same. They are the cheapest weeks of the project. They decide whether the rest goes well.
 
@@ -1317,6 +1354,8 @@ flowchart LR
 
 ## Anti-patterns: the wrong shape, again and again
 
+An **anti-pattern** is a common approach that causes problems. Check this table before you design.
+
 An anti-pattern is a common way of doing something that causes problems.
 
 | Anti-pattern | What it looks like | The right shape |
@@ -1393,6 +1432,20 @@ An answer key (the correct output for 30–50 real examples, written by the peop
 A string like "`SELECT ...; DELETE ...`" passes the check, and the second statement also runs. Read every statement and require exactly one. Also keep a read-only login as the last protection, so even a missed case cannot change data.
 
 </details>
+
+## Summary
+
+- Start from the job and its output, not from the screen.
+- Each project type has its own design, risks and success measures.
+- Most real products combine several types.
+- Spend the first two weeks measuring and building one thin path.
+- Do not ask a model for facts it has no way to look up.
+
+## Next steps
+
+- [Chapter 1 · How AI actually thinks](#azure-how-ai-thinks)
+- [RAG patterns · every type of RAG system](#azure-rag-patterns)
+- [Chapter 4 · Building smart AI agents and workflows](#azure-agents)
 
 ## Sources
 
