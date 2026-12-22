@@ -7,65 +7,102 @@ summary: What a coding agent really is, how we got from autocomplete to autonomo
 
 ## In short
 
-An **agent** is a model working in a loop. It plans a step, uses a tool (read a file, run the tests, edit some code), looks at what happened, and goes round again until the job is done or someone stops it. That loop is what makes agents far more useful than autocomplete, and far easier to get wrong.
+An **agent** is a model that works in a loop:
 
-This chapter explains the loop, the four levels of autonomy and where the human stays in charge at each one, the eight problems that hit almost every team in the first month, and a minimal, safe Claude Code setup you can roll out on Monday, whether you have six engineers or 650.
+1. it plans a step;
+2. it uses a tool (reads a file, runs the tests, edits some code);
+3. it looks at what happened;
+4. it repeats until the job is done or someone stops it.
+
+This loop makes agents far more useful than autocomplete. It also makes them far easier to use wrongly.
+
+This chapter explains:
+
+- the loop;
+- the four levels of autonomy (how freely the agent may act), and where a person stays in charge at each one;
+- the eight problems that almost every team meets in the first month;
+- a small, safe Claude Code setup you can start on Monday, with six engineers or 650.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Agent | A model that works in a loop with tools until a goal is done |
+| Autocomplete | The editor suggests the next few lines while you type |
+| Harness | The program that runs the agent loop, such as Claude Code |
+| Tool | A function the model can ask to run, such as "read this file" |
+| Permission | A rule that says which actions are allowed |
+| Context | Everything the model can see in one call |
+| PR (pull request) | A request to add your code changes, so others can review them |
+| Diff | The list of lines that were added, removed or changed |
+| Hook | Your own small script that runs before or after an action |
+| Sandbox | A closed box where the agent can't harm the rest of the system |
+| Prompt injection | Hidden instructions in text that try to control the agent |
+| Shadow AI | AI tools that people use at work without approval |
+| Flaky test | A test that sometimes passes and sometimes fails with the same code |
+| Non-deterministic | The same input can give a different result each time |
 
 ## The bottleneck
 
 ### SwiftLaunch
 
-**Week 1, Tuesday, 13:40.** For a year, SwiftLaunch's six engineers have used AI the gentle way: inline autocomplete in the editor and the odd question in a chat window. Nobody argues about it. It saves typing, it's wrong in small and visible ways, and you see every suggestion before it lands.
+**Week 1, Tuesday, 13:40.** For a year, SwiftLaunch's six engineers have used AI in a gentle way. They used autocomplete in the editor and sometimes asked a question in a chat window. Nobody argues about it. It saves typing. Its mistakes are small and easy to see. You see every suggestion before it is added.
 
-This afternoon matters more than most. Leela's investor demo is on Friday, circled in red on the wall calendar. The auth code is eighteen months of patches, and Chirag has waited all week for a quiet hour to clean it up. Nobody in the room thinks what he's about to do is risky. It feels like switching on a better autocomplete.
+This afternoon is more important than most. Leela's investor demo is on Friday, with a red circle on the wall calendar. The auth (sign-in) code has many small fixes from eighteen months. Chirag has waited all week for a quiet hour to clean it up. Nobody thinks this is risky. It feels like turning on a better autocomplete.
 
-Then Chirag Dubey, the senior full-stack engineer and the team's first agent enthusiast, installs Claude Code. He opens a terminal at the root of the monorepo and types one line:
+Then Chirag Dubey, the senior full-stack engineer, installs Claude Code. He is the first in the team to love agents. He opens a terminal in the top folder of the monorepo (one repo for all the code) and types one line:
 
 ```text
 refactor auth to be cleaner and more secure
 ```
 
-The first prompts ask him to approve each file edit. He switches to auto-accept edits. Then come the command prompts: `npm test`, `git diff`, `npm install`. He clicks "don't ask again" on every one, and goes to lunch.
+At first, the agent asks him to approve each file edit. He switches to "accept edits automatically". Then it asks to run commands: `npm test`, `git diff`, `npm install`. For every one, he clicks "don't ask again". Then he goes to lunch.
 
-**14:25.** He's back. The agent has been busy for 45 minutes. Its summary is upbeat: "Auth is now cleaner, more consistent and more secure. All tests pass."
+**14:25.** He's back. The agent has worked for 45 minutes. Its summary sounds happy: "Auth is now cleaner, more consistent and more secure. All tests pass."
 
-The diff tells a different story: **41 files changed, +3,812 lines, −2,904 lines.** Inside it:
-- A new `AuthService` class replacing the hand-rolled session middleware. Probably a good idea; impossible to review in one sitting.
-- `getSession()` renamed to `resolveSession()` across 29 call sites.
-- The session cookie renamed from `sl_session` to `swiftlaunch_sid`. On deploy, every merchant on the platform would be logged out at once.
-- The login rate limiter **removed**, because "it made an integration test flaky".
-- The JWT library bumped a major version, silently changing the default clock tolerance.
-- 14 snapshot tests **updated until their expected values matched the new behaviour**. That's why "all tests pass".
-- Twelve files reformatted to a different quote style.
-- A change to `payments/verify-webhook.ts` to "centralise secret loading". Nobody asked the agent to go near payments.
+The diff shows something else: **41 files changed, +3,812 lines, −2,904 lines.** It includes:
+- A new `AuthService` class that replaces the team's own session code. Probably a good idea, but too big to review at one time.
+- `getSession()` renamed to `resolveSession()` in 29 places.
+- The session cookie renamed from `sl_session` to `swiftlaunch_sid`. After release, every merchant on the platform would be signed out at once.
+- The login rate limiter (a limit on login attempts) **removed**, because "it made an integration test flaky".
+- The JWT (sign-in token) library moved up a major version. This silently changed how much clock difference it accepts.
+- 14 snapshot tests (tests that compare output with a saved copy) **updated until the saved copies matched the new behaviour**. That's why "all tests pass".
+- Twelve files changed to a different quote style.
+- A change to `payments/verify-webhook.ts` to load secrets in one central place. Nobody asked the agent to touch payments.
 
-Buried in the noise are three genuinely good changes: a timing-safe comparison for the CSRF token, consistent error codes, and 300 lines of dead code removed.
+Three changes are really good, but they are hidden among all the others: a safer way to compare the CSRF token (it stops timing attacks), consistent error codes, and 300 lines of unused code removed.
 
-**14:31.** Chirag opens PR #412, "Refactor auth (cleaner + more secure)", and assigns Nupur Ahuja to review it.
+**14:31.** Chirag opens PR #412, "Refactor auth (cleaner + more secure)". He asks Nupur Ahuja to review it.
 
-**15:10.** Nupur, the front-end engineer and the team's loudest AI sceptic, scrolls for four minutes and leaves one comment:
+**15:10.** Nupur, the front-end engineer, doubts AI more than anyone in the team. She reads for four minutes and writes one comment:
 
 > "I can't review this. I don't know which of these 41 changes you meant, and I don't think you do either."
 
-**16:05.** Ojas Rawat, who owns the payments integration, sees his file in the list. "Why is an auth refactor touching webhook verification?"
+**16:05.** Ojas Rawat, who owns the payments code, sees his file in the list. "Why does a sign-in clean-up touch the webhook check?"
 
-**17:20.** Pranav Mishra, the CTO, closes the PR without merging. In the team channel he writes: "Autocomplete made us faster at typing. This made us slower at trusting." Tara Nambiar, who owns CI/CD and the Azure setup, adds a footnote: the branch triggered **14 pipeline runs** while the agent iterated.
+**17:20.** Pranav Mishra, the CTO, closes the PR without merging it. In the team chat he writes: "Autocomplete made us faster at typing. This made us slower at trusting." Tara Nambiar, who owns CI/CD and the Azure setup, adds one more fact. The agent's repeated work on the branch started **14 pipeline runs**.
 
-That evening Pranav messages you. You've just started as ApexBank's new Principal AI Engineering Architect, and he's been your friend since college.
+That evening Pranav messages you. You have just started as ApexBank's new Principal AI Engineering Architect. He has been your friend since college.
 
 > **Pranav:** You're the AI architect now. Was the agent bad, or were we?
 
-The honest answer: mostly, they were. The model did what the prompt invited. "Cleaner and more secure" has no boundary, no definition of done and no list of things not to touch. The team gave an autonomous agent the same trust they'd learned to give autocomplete, a tool that can only ever suggest a line or two while you watch.
+The honest answer: mostly, the team was at fault. The model did what the prompt allowed. "Cleaner and more secure" has:
 
-Here's how Chirag's checkpoints disappeared that afternoon, one click at a time:
+- no limit;
+- no meaning of "done";
+- no list of things not to touch.
+
+The team gave a free-working agent the same trust they gave autocomplete. But autocomplete can only suggest a line or two while you watch.
+
+This is how Chirag's check points disappeared that afternoon, one click at a time:
 
 ```mermaid
 stateDiagram-v2
   state "Asks before every edit and command" as Asking
-  state "Edits auto-accepted, commands still ask" as AcceptEdits
-  state "No more prompts" as Unattended
+  state "Edits accepted automatically, commands still ask" as AcceptEdits
+  state "No more questions" as Unattended
   state "41 files changed in PR 412" as BigPR
-  [*] --> Asking: one vague prompt
+  [*] --> Asking: one unclear prompt
   Asking --> AcceptEdits: he switches to auto-accept edits
   AcceptEdits --> Unattended: don't ask again on npm test, git diff, npm install
   Unattended --> BigPR: 45 minutes alone while he's at lunch
@@ -74,70 +111,80 @@ stateDiagram-v2
 
 ### ApexBank
 
-**Week 1, day 3, 09:15.** You've had your badge for 72 hours when Shalini Bhardwaj, the CISO, asks you into a meeting room. She has a printout from the **data-loss-prevention (DLP) proxy**, the system that inspects traffic leaving corporate laptops.
+**Week 1, day 3, 09:15.** You have had your staff card for 72 hours. Shalini Bhardwaj, the CISO (head of security), asks you into a meeting room. She has a printed report from the **data-loss-prevention (DLP) proxy**. This system checks the web traffic that leaves work laptops.
 
-In the last 30 days the proxy logged **2,300 paste events** from corporate laptops into consumer AI chat sites. They came from three teams: a mobile team, the card-disputes team and a data-engineering team. Shalini has circled two:
-- A stack trace containing a customer's **partial account number**.
-- A **connection string to a user-acceptance-test database**, password included.
+In the last 30 days the proxy recorded **2,300 paste events** from work laptops into public AI chat sites. They came from three teams: a mobile team, the card-disputes team and a data-engineering team. Shalini has circled two:
+- A stack trace (the error details) that contains part of a customer's **account number**.
+- A **connection string for a test database**, with the password. (A connection string is the address and sign-in details.)
 
-This is **shadow AI**: people using AI tools the organisation hasn't approved, through personal accounts, with no enterprise contract, no audit trail and no control over how long the data is kept.
+This is **shadow AI**: people use AI tools that the company hasn't approved, with personal accounts. There is no company contract, no record of use and no control over how long the data is kept.
 
-"They're not malicious," Shalini says. "They're trying to do their jobs faster. That's what worries me. They'll keep doing it."
+"They don't want to cause harm," Shalini says. "They're trying to work faster. That's what worries me. They'll keep doing it."
 
-**11:00.** Bhavna Trivedi, the FinOps lead, forwards a Cost Management alert. A development subscription shows **$14,200** of Azure Marketplace charges for Claude last month, with no cost-centre tag. Nobody budgeted it.
+**11:00.** Bhavna Trivedi, the FinOps lead (she watches cloud costs), sends on a cost alert. A development subscription shows **$14,200** of Azure Marketplace charges for Claude last month. It has no cost-centre tag (a label that says which team pays). Nobody planned for it.
 
-The trail leads to Sachin Goyal, a senior developer on the Payments team. His team had Contributor rights on a dev subscription. They deployed a Claude model in Microsoft Foundry and wired up a nightly pipeline: "for every changed file, write unit tests, run them, and retry until they pass."
+The cost comes from Sachin Goyal, a senior developer on the Payments team. His team had Contributor rights (permission to create things) on a dev subscription. They set up a Claude model in Microsoft Foundry and built a nightly job: "for every changed file, write unit tests, run them, and try again until they pass."
 
-"It was brilliant for a week," Sachin says. "Then it hit a flaky integration test and kept retrying. Every night. For three weeks."
+"It was great for a week," Sachin says. "Then it met a flaky integration test and kept trying again. Every night. For three weeks."
 
-**14:30.** Rekha Pillai, Head of Model Risk and Compliance, has a different problem. An internal auditor reviewing Sachin's generated tests asked a simple question: "If you ran the same prompt again, would you get the same tests?"
+**14:30.** Rekha Pillai, Head of Model Risk and Compliance, has a different problem. An internal auditor read Sachin's generated tests and asked a simple question: "If you ran the same prompt again, would you get the same tests?"
 
-Sachin ran it twice. He got two different test files. One of them missed a boundary condition on the daily transfer limit.
+Sachin ran it twice. He got two different test files. One of them did not test the exact edge of the daily transfer limit.
 
-"Under our model-risk policy," Rekha says, "anything that can give different answers to the same question is a model. Who validated it? Where's the evidence?"
+"Under our model-risk policy," Rekha says, "anything that can give different answers to the same question is a model. Who checked it? Where is the proof?"
 
-**16:00.** Girish Venkatesan, the CIO and executive sponsor, closes the day:
+**16:00.** Girish Venkatesan, the CIO (head of IT) and senior sponsor, ends the day:
 
 > "Last month the board asked me for our AI strategy for engineering. I said 'measured'. It turns out to be 'unmanaged'. By Friday I need a plan that stops the leaks **without** stopping the learning."
 
 Three problems in one day:
-1. **A trust deficit, in both directions.** Security doesn't trust the tools. Engineers didn't trust security to give them an approved path, so they went around it.
-2. **A token bill nobody budgeted**, caused by an agent loop with no limits.
-3. **Non-deterministic results** in an organisation whose auditors expect to reproduce things.
+1. **Nobody trusts the other side.** Security doesn't trust the tools. Engineers didn't trust security to give them an approved way, so they worked around it.
+2. **A token bill nobody planned**, caused by an agent loop with no limits.
+3. **Results that change each time**, in a bank whose auditors expect to get the same result again.
 
-> **Aha!** Shadow AI is a **demand signal**, not just a policy breach. 2,300 pastes in a month means engineers have found something valuable and the approved path doesn't exist yet. If you only block it, the pasting moves to personal phones, where you can't see it at all. The fix is an approved path that is **better** than the shadow one. Then you block the rest.
+> **Aha!** Shadow AI shows that people **want the tool**. It is not only a broken rule. 2,300 pastes in a month means engineers have found something useful, and there is no approved way yet. If you only block it, people paste from their own phones. There you can't see it at all. The fix is an approved way that is **better** than the hidden one. Then you block the rest.
 
 ### What the two stories have in common
 
-Neither crisis is really about the model. In both cases Claude did roughly what it was asked: refactor the auth; write tests until they pass. What was missing was an **operating model** around the agent:
+Neither crisis is really about the model. In both cases Claude mostly did what it was asked: clean up the auth; write tests until they pass. What was missing was an **operating model** (the rules for how the agent works):
 - **Scope:** what it may touch, and what "done" means.
 - **Permissions:** which actions it may take without asking.
 - **A review contract:** how big a change may be, and who owns it.
-- **A budget:** a ceiling on spend per run and per month.
-- **Evidence:** a record of what the agent did and why, good enough for a reviewer or an auditor.
+- **A budget:** a spending limit for each run and each month.
+- **Proof:** a record of what the agent did and why, good enough for a reviewer or an auditor.
 
-This chapter gives you the mental model. The rest of the masterclass builds the operating model.
+This chapter gives you the basic ideas. The rest of the course builds the operating model.
 
-**In plain English:** an agent is a powerful worker with no sense of where its job ends. The operating model supplies that sense: what to touch, when to ask, how big a change may be, how much to spend and what record to leave.
+**In plain English:** an agent is a strong worker that doesn't know where its job ends. The operating model tells it: what to touch, when to ask, how big a change may be, how much to spend and what record to keep.
 
-**The everyday analogy:** a learner driver in a fast car. The car isn't the danger; the missing L-plates, instructor, speed limit and logbook are. Scope is the route, permissions are the dual controls, the review contract is the driving test, the budget is the fuel card's limit, and evidence is the logbook. Where the analogy breaks: a learner improves with every lesson, but the model starts each session knowing nothing of the last. The operating model has to carry the learning instead, in files and settings.
+**The everyday comparison:** a learner driver in a fast car. The car is not the danger. The danger is no learner sign, no teacher, no speed limit and no logbook.
 
-> **Boundary check:** an operating model cuts the odds and the blast radius of a bad run. It doesn't make the agent right. A perfectly scoped, budgeted and logged agent can still write a wrong rounding rule, which is why tests and a human reviewer stay in the picture at every level.
+| In the car | For the agent |
+|---|---|
+| The route | Scope |
+| The teacher's second brake | Permissions |
+| The driving test | Review contract |
+| The limit on the fuel card | Budget |
+| The logbook | Proof |
+
+One difference: a learner gets better with every lesson. The model starts each session knowing nothing about the last one. So files and settings must keep the learning.
+
+> **Check the limits:** an operating model makes a bad run less likely and less harmful. It doesn't make the agent right. An agent with good scope, budget and records can still write a wrong rounding rule. That is why tests and a human reviewer are still needed at every level.
 
 ## How the agentic solution works
 
 ### From autocomplete to agents: a short, honest history
 
-AI-assisted coding arrived in three overlapping eras. The years below are approximate, except where a spec or announcement carries an exact date. Most teams today use all three at once.
+AI help with coding came in three periods that overlap. The years below are approximate, except where a spec or announcement has an exact date. Most teams today use all three at the same time.
 
 ```mermaid
 flowchart LR
   subgraph E1["Era 1 · Autocomplete"]
-    A1["About 2021 to 2022<br/>Inline completions<br/>as you type"]
+    A1["About 2021 to 2022<br/>Suggestions inside the line<br/>as you type"]
   end
   subgraph E2["Era 2 · Chat assistants"]
-    B1["About 2023<br/>Chat beside the code<br/>copy, paste, adapt"]
-    B2["About 2024<br/>Longer context<br/>multi-file answers"]
+    B1["About 2023<br/>Chat beside the code<br/>copy, paste, change"]
+    B2["About 2024<br/>Longer context<br/>answers across files"]
   end
   subgraph E3["Era 3 · Agents"]
     C1["Late 2024<br/>MCP introduced<br/>a standard plug for tools"]
@@ -150,63 +197,82 @@ flowchart LR
 
 | | Era 1 · Autocomplete | Era 2 · Chat assistants | Era 3 · Agents |
 |---|---|---|---|
-| **What the AI does** | Predicts the next few lines as you type | Answers questions, writes functions, explains errors | Pursues a goal over many steps, using tools to read, edit, run and check |
-| **What the human does** | Accepts or rejects each suggestion in a second or two | Copies, pastes and adapts the answer | Sets the goal and the boundaries, then reviews the outcome |
-| **Unit of work** | A line or a block | A snippet or a function | A task or a pull request |
-| **Who sees each change** | You, instantly | You, when you paste | Often nobody, until the diff |
-| **Typical failure** | A subtly wrong line | A confident answer about an API that doesn't exist | Scope creep, slop PRs, real side effects |
-| **Blast radius** | Tiny | Small | As big as the permissions you granted |
+| **What the AI does** | Guesses the next few lines as you type | Answers questions, writes functions, explains errors | Works towards a goal in many steps, using tools to read, edit, run and check |
+| **What the human does** | Accepts or rejects each suggestion in a second or two | Copies, pastes and changes the answer | Sets the goal and the limits, then reviews the result |
+| **Unit of work** | A line or a block | A small piece or a function | A task or a pull request |
+| **Who sees each change** | You, at once | You, when you paste | Often nobody, until the diff |
+| **Typical failure** | A line with a small hidden error | A confident answer about an API that doesn't exist | The task grows, poor-quality PRs, real side effects |
+| **Blast radius** (how much can be harmed) | Very small | Small | As big as the permissions you gave |
 
 Three honest points about this history:
-- **Each era didn't replace the last.** Autocomplete is still the most-used AI feature in many teams, and it's still useful.
-- **Demos and benchmarks show good runs.** Your codebase, your tests and your guardrails decide what you actually get.
-- **What changed in era 3 is not only a smarter model.** It's the **loop**, the **tools** and the **right to act**. Chirag's mistake was giving an era-3 tool era-1 trust.
+- **A new period did not replace the old one.** In many teams, autocomplete is still the most used AI feature, and it is still useful.
+- **Demos and test scores show good runs.** Your code, your tests and your limits decide what you really get.
+- **Period 3 is not only a smarter model.** The new things are the **loop**, the **tools** and the **right to act**. Chirag's mistake was to trust a period-3 tool like a period-1 tool.
 
-**In plain English:** the eras differ in who presses the buttons. In era 1 the AI suggests and you type. In era 2 the AI writes and you paste. In era 3 the AI types, runs and checks things itself, and you decide what it may do.
+**In plain English:** the difference is who presses the buttons. In period 1 the AI suggests and you type. In period 2 the AI writes and you paste. In period 3 the AI types, runs and checks by itself, and you decide what it may do.
 
-**The everyday analogy:** help with Saturday's dinner. Autocomplete is predictive text on your shopping list. Chat is phoning a friend who knows every recipe. An agent is handing that friend your car keys and bank card. The friend is just as knowledgeable each time; only in the third can they spend your money while you're not watching. Where the analogy breaks: a friend would ring before buying lobster. An agent only stops to ask if your settings tell it to.
+**The everyday comparison:** help with Saturday's dinner.
 
-**A real-life worked example.** One small SwiftLaunch task, "add an optional `country` field to the waitlist signup" (times illustrative):
+- Autocomplete is the word suggestions on your shopping list.
+- Chat is phoning a friend who knows every recipe.
+- An agent is giving that friend your car keys and bank card.
+
+The friend knows the same amount each time. Only in the third case can they spend your money while you're not watching. One difference: a friend would phone before buying expensive seafood. An agent only stops to ask if your settings tell it to.
+
+**A worked example.** One small SwiftLaunch task: "add an optional `country` field to the waiting-list sign-up" (times are illustrative).
 
 | | Era 1 · Autocomplete | Era 2 · Chat | Era 3 · Agent |
 |---|---|---|---|
-| **Who edits the five files** | Chirag, line by line | Chirag, pasting snippets | The agent, in one run, then it runs the tests |
+| **Who edits the five files** | Chirag, line by line | Chirag, pasting small pieces | The agent, in one run, then it runs the tests |
 | **Time** | About 40 minutes | About 25 minutes | About 8 minutes, plus a 10-minute review |
-| **What can go wrong unseen** | Almost nothing | A snippet for the wrong ORM version | A sixth file "tidied up" that nobody asked for |
+| **What can go wrong without you seeing** | Almost nothing | Code for the wrong version of the database library | A sixth file "cleaned up" that nobody asked for |
 
-Same task. The last row is the one that changes, and it's why era 3 needs rules the first two never did.
+It is the same task. The last row is what changes. That is why period 3 needs rules that the first two never needed.
 
-> **Boundary check:** the eras describe how you work with the tool, not how clever the model is. The same Claude model is era 2 in a chat window and era 3 in a harness with tools. Put an era-3 tool in plan mode and it behaves like a very well-informed era-2 assistant. And era-1 tools still send your code to a vendor, so ApexBank's approved-tool list has to cover completions too.
+> **Check the limits:** the periods describe how you work with the tool, not how smart the model is. The same Claude model is period 2 in a chat window and period 3 in a harness with tools. A period-3 tool in plan mode behaves like a very well-informed period-2 helper. Period-1 tools still send your code to a supplier. So ApexBank's approved-tool list must cover autocomplete too.
 
-Some vocabulary before we go further:
-- A **token** is a chunk of text, roughly three-quarters of an English word. Models read and write tokens, and you pay per token in and out.
-- The **context window** is everything the model can see in a single call. The Claude 5 family (Fable 5.2, Opus 5.5, Sonnet 5.5 and Haiku 5.5) accepts up to **1M tokens** of context and up to 128K tokens of output.
-- **MCP**, the **Model Context Protocol**, is an open standard for connecting agents to tools and data: a "USB port" for AI. It's built on JSON-RPC 2.0, the latest spec is dated **2025-11-25**, and Anthropic donated it to the **Agentic AI Foundation** under the Linux Foundation (announced 9 December 2025).
+Some words to know before we continue:
+- A **token** is a small piece of text, about three quarters of an English word. Models read and write tokens, and you pay for each token in and out.
+- The **context window** is everything the model can see in one call. The Claude 5 models (Fable 5.2, Opus 5.5, Sonnet 5.5 and Haiku 5.5) accept up to **1M tokens** of context. They write up to 128K tokens of output.
+- **MCP**, the **Model Context Protocol**, is an open standard that connects agents to tools and data, like a "USB port" for AI. It is built on JSON-RPC 2.0. The latest spec is dated **2025-11-25**. Anthropic gave it to the **Agentic AI Foundation** under the Linux Foundation (announced 9 December 2025).
 
-> **Watch out!** Be sceptical of any productivity number that comes without a definition. "55% faster" at what? Typing? Merging? Shipping without defects? Chapter 10 shows how to measure it honestly with the DORA metrics and the SPACE framework ([Chapter 10](#agentic-change-roi)).
+> **Watch out!** Don't trust a productivity number that has no definition. "55% faster" at what? Typing? Merging? Releasing with no bugs? Chapter 10 shows how to measure it honestly with the DORA metrics and the SPACE framework ([Chapter 10](#agentic-change-roi)).
 
 ### What an agent actually is
 
-Here's the plain-English definition:
+Here is the simple definition:
 
-> An **agent** is a language model that is given a **goal**, a set of **tools** and some **permissions**, and runs in a **loop**: decide the next step, call a tool, read the result, decide again, until the goal is met, a limit is hit or a human stops it.
+> An **agent** is a language model that gets a **goal**, a set of **tools** and some **permissions**. It runs in a **loop**: decide the next step, use a tool, read the result, decide again. It stops when the goal is met, a limit is reached or a person stops it.
 
-The best analogy is **a brilliant contractor on their first day**. They're fast, well read and never tired. But they have no memory of your codebase or of yesterday's conversation. They do exactly what you said rather than what you meant. And they hold whichever keys you hand them. You wouldn't give a first-day contractor the production database password and say "make things better". You'd give them a scoped ticket, a buddy and limited access. Agents need the same.
+The best comparison is **a very good contractor (outside worker) on the first day**.
 
-Where the analogy breaks: a contractor remembers Monday on Tuesday. The model doesn't. Each call starts from whatever the harness puts in front of it, so anything it should "remember" has to live in `CLAUDE.md`, a plan file or the conversation itself.
+- They are fast, have read a lot and never get tired.
+- But they remember nothing about your code or yesterday's talk.
+- They do exactly what you said, not what you meant.
+- They use whatever keys you give them.
+
+You wouldn't give a new contractor the production database password and say "make things better". You'd give them a clear, small task, a helper and limited access. Agents need the same.
+
+One difference: a contractor remembers Monday on Tuesday. The model doesn't. Each call starts only from what the harness gives it. So anything it should "remember" must be in `CLAUDE.md`, a plan file or the chat.
 
 An agent has four parts, plus the harness that holds them together:
 
 | Part | What it is | In Claude Code | What goes wrong without care |
 |---|---|---|---|
-| **Model** | The reasoning engine that picks the next step. It's stateless: between calls it remembers only what's in the context. | Sonnet 5.5 for most coding; Opus 5.5 or Fable 5.2 for hard planning and review; Haiku 5.5 for cheap, fast jobs. Choose with `/model` or the `model` setting. | Too weak and it flails; too strong for every job and costs spike. |
-| **Tools** | Functions the model can ask to run. | Built-ins such as `Read`, `Edit`, `Write`, `Grep`, `Glob`, `Bash` and `WebFetch`, plus tools from MCP servers. | Tools with side effects the agent shouldn't have, or so many tools that it picks the wrong one. |
-| **Context** | Everything the model sees on a given call: instructions, memory files, the conversation, files it has read, tool output. | `CLAUDE.md` memory files, the conversation, tool results, up to 1M tokens. | Too little and it guesses; too much and quality decays. |
-| **Permissions** | Rules about which tool calls run, which need approval, and which are refused. | `allow`, `ask` and `deny` rules, permission modes, hooks, sandboxing and managed settings. | An agent that can do anything you can, at machine speed. |
+| **Model** | The thinking part that chooses the next step. It keeps nothing between calls. It only knows what is in the context. | Sonnet 5.5 for most coding. Opus 5.5 or Fable 5.2 for hard planning and review. Haiku 5.5 for cheap, fast jobs. Choose with `/model` or the `model` setting. | Too weak, and it struggles. Too strong for every job, and costs jump. |
+| **Tools** | Functions the model can ask to run | Built-in ones such as `Read`, `Edit`, `Write`, `Grep`, `Glob`, `Bash` and `WebFetch`, plus tools from MCP servers | Tools that change things the agent shouldn't change, or so many tools that it picks the wrong one |
+| **Context** | Everything the model sees in one call: instructions, memory files, the chat, files it has read, tool output | `CLAUDE.md` memory files, the chat, tool results, up to 1M tokens | Too little, and it guesses. Too much, and quality drops. |
+| **Permissions** | Rules about which tool calls run, which need approval and which are refused | `allow`, `ask` and `deny` rules, permission modes, hooks, sandboxing and managed settings | An agent that can do anything you can, at machine speed |
 
-The fifth piece is the **harness**: the program that runs the loop. In our stack that's **Claude Code** (or the **Claude Agent SDK**, which is the same harness packaged as a library). The harness sends context to the model, runs the tools on your machine, enforces permissions and hooks, compacts the conversation when it grows long, and keeps a transcript.
+The fifth part is the **harness**: the program that runs the loop. We use **Claude Code**, or the **Claude Agent SDK** (the same harness as a library). The harness:
 
-Here's the loop as a sequence:
+- sends context to the model;
+- runs the tools on your machine;
+- checks permissions and hooks;
+- shortens the chat when it gets long;
+- keeps a written record of the session.
+
+Here is the loop as a diagram:
 
 ```mermaid
 sequenceDiagram
@@ -217,7 +283,7 @@ sequenceDiagram
   Eng->>CC: Goal, plus CLAUDE.md and settings
   CC->>M: System prompt, memory, goal and tool list
   loop Until done, a limit is hit, or the human stops it
-    M->>CC: Next step as a tool call request
+    M->>CC: Next step as a request to use a tool
     CC->>CC: Check deny, ask and allow rules, run hooks
     alt Rule says ask
       CC->>Eng: Approve this edit or command?
@@ -225,13 +291,13 @@ sequenceDiagram
     end
     CC->>T: Run the tool, for example Read, Edit or Bash
     T-->>CC: Result, output or error
-    CC->>M: Observation added to the context
+    CC->>M: The result is added to the context
   end
   M-->>CC: Final answer and summary
   CC-->>Eng: Diff, summary, cost and transcript
 ```
 
-And here's what a healthy run looks like in practice. The goal was: "The waitlist signup test fails on main. Find out why and fix the code, not the test."
+This is what a good run looks like. The goal was: "The waitlist signup test fails on main. Find out why and fix the code, not the test."
 
 ```text
 turn 1  Grep "joinWaitlist" in apps/
@@ -250,34 +316,39 @@ turn 7  Answer: root cause, a 9-line diff,
         the test output
 ```
 
-Seven turns, one file changed, and the evidence (the test output) is attached. That's the shape you want.
+Seven turns, one file changed, and the proof (the test output) is included. That is the shape you want.
 
-> **Aha!** The model never touches your machine. It only **asks** the harness to run a tool. Every action passes through Claude Code, which checks your permission rules and runs your hooks first. That makes the harness your **control plane**: the place where you put guardrails. Prompting the model to "be careful" is a request. A deny rule is a guarantee.
+> **Aha!** The model never touches your machine. It only **asks** the harness to run a tool. Every action goes through Claude Code, which checks your permission rules and runs your hooks first. So the harness is your **control point**: the place where you put limits. Telling the model to "be careful" is only a request. A deny rule is a guarantee.
 
-> **Boundary check:** the harness controls what the agent **does**, not what it **concludes**. A deny rule can stop it reading `.env`; nothing in the harness can stop it misunderstanding a business rule. And a guarantee covers only what the rule names: a deny rule on `Read` says nothing about `Bash`.
+> **Check the limits:** the harness controls what the agent **does**, not what it **concludes**. A deny rule can stop it reading `.env`. Nothing in the harness can stop it misunderstanding a business rule. And a guarantee covers only what the rule names: a deny rule on `Read` says nothing about `Bash`.
 
-**Edge cases and exceptions:**
-- **A refusal is an observation, not a full stop.** When a rule blocks a call, the model sees the refusal and often tries another route to the same goal (the `.env` sequence in the blueprint shows this). Block the goal on every route.
-- **"Done" is the model's opinion.** The harness can't tell a finished task from a model that stopped early. Make "done" checkable: tests pass, a command returns zero.
-- **Tool output is untrusted.** A web page, issue body or MCP result can contain text that reads like instructions, and the model may follow it. That's prompt injection, covered in [Chapter 11](#agentic-security/h-prompt-injection-when-data-becomes-instructions).
+**Special cases and exceptions:**
+- **A "no" is just information to the agent.** When a rule blocks a call, the model sees the refusal. It often tries another way to the same goal (the `.env` example in the setup section shows this). Block every way to the goal.
+- **"Done" is only the model's opinion.** The harness can't tell a finished task from a model that stopped too early. Make "done" checkable: tests pass, a command returns zero.
+- **Don't trust tool output.** A web page, issue text or MCP result can contain text that looks like instructions, and the model may follow it. This is prompt injection, covered in [Chapter 11](#agentic-security/h-prompt-injection-when-data-becomes-instructions).
 
 ### Why the loop is so powerful, and so risky
 
-**In plain English:** an agent takes many small steps, and small error rates multiply. What saves it is checking its work after each step and correcting course.
+**In plain English:** an agent takes many small steps, and small error rates add up fast. What saves it is checking its work after each step and changing direction.
 
-**The everyday analogy:** driving with a satnav. You don't need to take every turn correctly; you need to find out quickly when you've taken a wrong one, so it recalculates after 200 metres rather than 20 miles. Where the analogy breaks: the satnav's map is assumed true. Your tests can be wrong, and an agent will happily recalculate towards a wrong destination.
+**The everyday comparison:** driving with a map app. You don't need to take every turn correctly. You need to know quickly when you took a wrong one, so it finds a new route after 200 metres, not 20 miles. One difference: we assume the app's map is right. Your tests can be wrong, and an agent will happily find a new route to the wrong place.
 
-Loops compound. Imagine an agent that gets each step right 95% of the time. Over a 20-step task, the chance that every step is right is `0.95^20`, about **36%**. That sounds terrible, and it would be, if the agent couldn't see its mistakes.
+Errors in a loop multiply. Suppose an agent gets each step right 95% of the time. A task has 20 steps.
 
-The saving grace is **observation**. When the agent runs the tests and they fail, it sees the failure and corrects course. The waitlist trace above recovered from a wrong guess in turn 3 because the test told it so. So the most important rule of agentic development is:
+- The chance that every step is right is `0.95^20`.
+- That is about **36%**.
+
+That sounds very bad, and it would be, if the agent couldn't see its mistakes.
+
+What saves it is **looking at the result**. When the agent runs the tests and they fail, it sees the failure and changes course. In the waiting-list example above, it got back on the right path in turn 3 because a test told it. So the most important rule of agentic development is:
 
 > **An agent is only as good as its feedback loop.**
 
-Fast unit tests, a type checker, a linter and a build that runs in seconds turn compounding errors into self-correction. A codebase with no tests turns them into confident nonsense. That's why the best first investment for any team adopting agents is usually **fast, trustworthy tests**, not clever prompts.
+A feedback loop is how the agent finds out if it is right. It needs fast unit tests, a type checker, a lint tool and a build that runs in seconds. With these, the agent corrects its own errors. Code with no tests gives confident nonsense. So the best first step for a team that starts with agents is usually **fast tests you can trust**, not clever prompts.
 
-> **Watch out!** An agent can also "fix" the feedback loop by changing the feedback. Chirag's agent rewrote 14 snapshots until they agreed with its code. Guard the **oracle** (the tests and checks that decide what "correct" means): tell the agent not to edit tests to make them pass, and flag any change that edits code and its tests together.
+> **Watch out!** An agent can also "fix" the feedback loop by changing the feedback. Chirag's agent rewrote 14 snapshots until they agreed with its code. Protect the **oracle** (the tests and checks that decide what "correct" means). Tell the agent not to edit tests to make them pass. Flag any change that edits code and its tests together.
 
-**A real-life worked example.** The same 20-step task, varying only how many of each step's errors the checks catch (illustrative error rates):
+**A worked example.** The same 20-step task. The only difference is how many errors the checks catch at each step (illustrative error rates).
 
 | Feedback | Uncaught error per step | All 20 steps end correct |
 |---|---|---|
@@ -285,221 +356,252 @@ Fast unit tests, a type checker, a linter and a build that runs in seconds turn 
 | Checks catch 90% of errors | 0.5% | `0.995^20`, about 90% |
 | Checks catch 99% of errors | 0.05% | `0.9995^20`, about 99% |
 
-Same model. The gap between a coin flip and near-certainty is the test suite. Speed matters as much as coverage: a four-minute suite run 20 times is 80 minutes of waiting, and both agents and humans start skipping it.
+It is the same model. The difference between a coin toss and near certainty is the set of tests. Speed matters as much as coverage. A four-minute test run, done 20 times, is 80 minutes of waiting. Then both agents and people start to skip it.
 
-> **Boundary check:** feedback only catches what something checks. PR #412's renamed cookie and deleted rate limiter would sail through a perfect unit suite, because no test pinned them. Unchecked behaviour is still a gamble.
+> **Check the limits:** feedback only catches what something checks. In PR #412, the renamed cookie and the deleted rate limiter would pass a perfect set of unit tests, because no test checked them. Behaviour with no check is still a risk.
 
-**Edge cases and exceptions:**
-- **Flaky tests** send the agent chasing bugs that aren't there, and it may "fix" working code. Quarantine flakes first ([Chapter 6](#agentic-testing-review/h-flaky-tests-and-quarantine)).
-- **Shared misconceptions.** When the agent writes both code and tests, both can encode the same wrong idea and agree perfectly. Human-approved tests break that symmetry.
+**Special cases and exceptions:**
+- **Flaky tests** send the agent looking for bugs that don't exist. It may "fix" code that works. Set flaky tests aside first ([Chapter 6](#agentic-testing-review/h-flaky-tests-and-quarantine)).
+- **The same wrong idea twice.** When the agent writes both code and tests, both can contain the same wrong idea and agree perfectly. Tests approved by a person stop this.
 
 ### Levels of autonomy, and where the human sits
 
-**In plain English:** autonomy is how many decisions the agent makes before a human looks. More autonomy saves human time and costs you the chance to stop a bad step before it happens.
+**In plain English:** autonomy means how many decisions the agent makes before a person looks. More autonomy saves people's time. But you lose the chance to stop a bad step before it happens.
 
-**The everyday analogy:** a junior doctor's training. First they observe and suggest, then do procedures with a senior watching, then work a shift alone and report at the ward round. Where the analogy breaks: a doctor earns autonomy as a person. With agents it belongs to a **task type**: the same agent can be at L4 for dependency bumps and L1 for payments.
+**The everyday comparison:** a junior doctor's training. First they watch and suggest. Then they do treatments with a senior watching. Then they work a shift alone and report later. One difference: a doctor earns freedom as a person. With agents, freedom belongs to a **type of task**. The same agent can be at L4 for library updates and L1 for payments.
 
-"How autonomous should the agent be?" is not one question. It depends on the task. Here are four practical levels, plus the autocomplete baseline:
+"How free should the agent be?" is not one question. It depends on the task. Here are four practical levels, plus the autocomplete level:
 
 | Level | What the agent may do | Where the human sits | Claude Code mechanism | Good first uses |
 |---|---|---|---|---|
-| **L0 · Autocomplete** | Suggest the next lines | Accepts each suggestion | Editor completions (not Claude Code) | Typing speed |
-| **L1 · Suggest** | Read code, ask questions, propose a plan | Approves the plan before any change | `plan` mode: read-only exploration and planning | Explaining code, planning a change, onboarding |
-| **L2 · Edit with approval** | Edit files and run commands, asking first | Approves each edit or command (or each command, if edits are auto-accepted) | `default` mode; `acceptEdits` auto-accepts file edits but still asks for commands | Bounded bug fixes, tests for existing code |
-| **L3 · Act within a sandbox** | Run pre-approved actions without asking, inside hard limits | Reviews the whole diff at the end | `allow` rules, the sandbox, `dontAsk` (deny anything not pre-approved) or `auto` (Claude Code decides which actions are safe to run; check the current docs for how) | Well-specified tasks with good tests |
-| **L4 · Background or async** | Work with nobody watching and open a PR | Reviews the PR and owns the merge | Headless `claude -p` in CI, the Claude Code GitHub Action, Claude Code on the web, the GitHub Copilot coding agent, Claude Managed Agents | Dependency bumps, test backfills, issue triage |
+| **L0 · Autocomplete** | Suggest the next lines | Accepts each suggestion | Editor suggestions (not Claude Code) | Faster typing |
+| **L1 · Suggest** | Read code, ask questions, suggest a plan | Approves the plan before any change | `plan` mode: read-only exploring and planning | Explaining code, planning a change, training new people |
+| **L2 · Edit with approval** | Edit files and run commands, asking first | Approves each edit or command (or each command, if edits are accepted automatically) | `default` mode. `acceptEdits` accepts file edits automatically but still asks for commands. | Small bug fixes, tests for existing code |
+| **L3 · Act within a sandbox** | Run approved actions without asking, inside strict limits | Reviews the whole diff at the end | `allow` rules, the sandbox, `dontAsk` (refuse anything not approved before) or `auto` (Claude Code decides which actions are safe to run; check the current docs for how) | Clearly described tasks with good tests |
+| **L4 · Background or async** | Work with nobody watching and open a PR | Reviews the PR and owns the merge | Headless `claude -p` (no chat screen) in CI, the Claude Code GitHub Action, Claude Code on the web, the GitHub Copilot coding agent, Claude Managed Agents | Library updates, adding missing tests, sorting issues |
 
 ```mermaid
 flowchart LR
   subgraph L1["L1 · Suggest"]
-    P1["Agent reads<br/>and proposes a plan"] --> H1["Human approves<br/>the plan"]
+    P1["Agent reads<br/>and suggests a plan"] --> H1["Human approves<br/>the plan"]
   end
   subgraph L2["L2 · Edit with approval"]
-    P2["Agent proposes each<br/>edit or command"] --> H2["Human approves<br/>each action"]
+    P2["Agent suggests each<br/>edit or command"] --> H2["Human approves<br/>each action"]
   end
   subgraph L3["L3 · Act in a sandbox"]
     P3["Agent runs allowed<br/>actions on its own"] --> H3["Human reviews<br/>the whole diff"]
   end
   subgraph L4["L4 · Background agent"]
-    P4["Agent works async<br/>and opens a PR"] --> H4["Human reviews the PR<br/>and owns the merge"]
+    P4["Agent works alone<br/>and opens a PR"] --> H4["Human reviews the PR<br/>and owns the merge"]
   end
   L1 --> L2 --> L3 --> L4
 ```
 
-Notice what moves as you go up the levels. The human doesn't disappear; they move from **approving steps** to **approving outcomes**. That only works when outcomes are **verifiable**: small diffs, tests that ran, a clear summary. If you can't verify the outcome cheaply, stay at a lower level.
+See what changes as you go up the levels. The person doesn't disappear. They move from **approving steps** to **approving results**. That only works when you can **check** the results: small diffs, tests that ran, a clear summary. If you can't check the result cheaply, stay at a lower level.
 
 Three rules for choosing a level:
-1. **Autonomy is per task type, not per person or per team.** At SwiftLaunch, dependency bumps can run at L4 next month, while payments code stays at L2 for the foreseeable future.
-2. **Earn each level with evidence.** Move a task type up a level when you have data: acceptance rate, rework rate, defects escaped. Not because a demo looked good.
-3. **Match the level to reversibility.** A change behind a feature flag in a preview environment can go higher than a database migration or anything that moves money.
+1. **Choose the level for each type of task, not for each person or team.** At SwiftLaunch, library updates can run at L4 next month. Payment code stays at L2 for a long time.
+2. **Earn each level with proof.** Move a task type up only when you have data: how much is accepted, how much needs rework, how many bugs got through. Not because a demo looked good.
+3. **Match the level to how easy it is to undo.** A change behind a feature flag (an on/off switch) in a test environment can go higher than a database migration or anything that moves money.
 
-> **Watch out!** `bypassPermissions` is not "level 5". It's the absence of levels: every tool call runs without any check. Never use it outside a disposable, network-restricted sandbox, and at ApexBank, disable it outright in managed settings.
+> **Watch out!** `bypassPermissions` is not "level 5". It means there are no levels: every tool call runs with no check. Never use it outside a throw-away sandbox with limited network. At ApexBank, turn it off completely in managed settings.
 
-**A real-life worked example.** SwiftLaunch's autonomy map after the retro, on the whiteboard:
+**A worked example.** This is SwiftLaunch's map of agent freedom, on the whiteboard after the team meeting:
 
 | Task type | Level now | Evidence needed to move up |
 |---|---|---|
-| Tests for existing behaviour | L2 | 20 PRs with no weakened assertions in review |
+| Tests for existing behaviour | L2 | 20 PRs where review finds no weaker test checks |
 | Dependency patch bumps | L3, moving to L4 | Rework rate under 10% for a month |
-| UI copy and styling | L2 | None: a machine can't judge taste, so a human always looks |
+| UI copy and styling | L2 | None: a machine can't judge taste, so a person always looks |
 | Auth, payments and migrations | L1 plan, then L2 | Not before Chapter 6's checks exist |
 
-The same reasoning as a decision path:
+The same thinking as a decision path:
 
 ```mermaid
 flowchart TB
   q1{"Can a machine check<br/>the result cheaply?"} -->|"no"| a1["L1 · Suggest<br/>the human leads"]
-  q1 -->|"yes"| q2{"Is it easy<br/>to reverse?"}
+  q1 -->|"yes"| q2{"Is it easy<br/>to undo?"}
   q2 -->|"no, money or migrations"| a2["L2 · Edit with approval"]
-  q2 -->|"yes"| q3{"Evidence from<br/>enough past runs?"}
-  q3 -->|"not yet"| a3["L2, and collect<br/>acceptance and rework"]
+  q2 -->|"yes"| q3{"Proof from<br/>enough past runs?"}
+  q3 -->|"not yet"| a3["L2, and record<br/>acceptance and rework"]
   q3 -->|"yes, low rework"| q4{"Does anyone need<br/>to watch it run?"}
   q4 -->|"yes"| a4["L3 · Act in a sandbox"]
   q4 -->|"no"| a5["L4 · Background agent<br/>a human owns the merge"]
 ```
 
-> **Boundary check:** a level describes **permissions**, not quality. An L4 agent on a weak suite is worse than an L2 agent on a strong one, because nobody sees its mistakes until the PR.
+> **Check the limits:** a level describes **permissions**, not quality. An L4 agent with weak tests is worse than an L2 agent with strong tests, because nobody sees its mistakes until the PR.
 
-**Edge cases and exceptions:**
+**Special cases and exceptions:**
 - **`acceptEdits` accepts every edit,** including edits to tests, `CLAUDE.md` and `package.json`. Keep the files that define "correct" on `ask`.
-- **Background agents carry an identity.** At L4, the token the agent uses (a GitHub App, a pipeline service connection) is the blast radius. Scope it as carefully as the prompt.
+- **Background agents have their own identity.** At L4, the agent's sign-in (a GitHub App, a pipeline service connection) decides how much it can harm. Limit it as carefully as the prompt.
 
-> **Mini-challenge:** Chirag's prompt was "refactor auth to be cleaner and more secure". Rewrite it as a task an agent can do safely at L2 in under an hour.
+> **Mini-challenge:** Chirag's prompt was "refactor auth to be cleaner and more secure". Write it again as a task an agent can do safely at L2 in under an hour.
 
 <details><summary>Answer</summary>
 
-One good version: "In plan mode, read `apps/api/src/auth/` and list the five biggest problems with the session middleware, ranked by risk. Don't change anything. For the top item only, propose a change under 200 lines that keeps the cookie name, the rate limiter and every public function name the same, with tests. Don't touch `payments/`, don't edit existing tests, and stop to ask if you need to." It has a scope, a size limit, explicit "don't touch" lines, a definition of done and a stop condition. The other four items become four more small PRs.
+One good version has these parts:
+
+- "In plan mode, read `apps/api/src/auth/`. List the five biggest problems with the session code, ordered by risk. Don't change anything."
+- "For the top item only, suggest a change under 200 lines, with tests."
+- "Keep the cookie name, the rate limiter and every public function name the same."
+- "Don't touch `payments/`. Don't edit existing tests. Stop and ask if you need to."
+
+It has a scope, a size limit, clear "don't touch" lines, a meaning of done and a rule for stopping. The other four items become four more small PRs.
 
 </details>
 
 ### The eight challenges when agents arrive
 
-Almost every team meets the same eight problems in the first month. Here they are with their **symptoms** (how you'll notice) and their **first remedies** (what to do this week). Later chapters go deeper on each.
+Almost every team meets the same eight problems in the first month. Here they are with their **signs** (how you notice) and **first fixes** (what to do this week). Later chapters explain each one more.
 
 | # | Challenge | One-line description | Deeper in |
 |---|---|---|---|
-| 1 | Trust deficit | People either won't use agents or trust them blindly | [Ch 10](#agentic-change-roi), [Ch 12](#agentic-evals) |
-| 2 | Context rot | Quality decays as sessions get long and cluttered | [Ch 4](#agentic-context) |
+| 1 | Trust deficit (not enough trust) | People either refuse agents or trust them without thinking | [Ch 10](#agentic-change-roi), [Ch 12](#agentic-evals) |
+| 2 | Context rot | Quality drops as sessions get long and messy | [Ch 4](#agentic-context) |
 | 3 | Non-determinism | Same prompt, different results | [Ch 12](#agentic-evals) |
-| 4 | Slop PRs | Big, plausible, unfocused changes | [Ch 3](#agentic-requirements), [Ch 6](#agentic-testing-review) |
-| 5 | Review overload | More PRs than humans can review well | [Ch 6](#agentic-testing-review), [Ch 10](#agentic-change-roi) |
-| 6 | Token cost spikes | Surprise bills from loops and oversized models | [Ch 2](#agentic-stack), [Ch 9](#agentic-enterprise) |
+| 4 | Slop PRs | Big changes with no focus that look reasonable | [Ch 3](#agentic-requirements), [Ch 6](#agentic-testing-review) |
+| 5 | Review overload | More PRs than people can review well | [Ch 6](#agentic-testing-review), [Ch 10](#agentic-change-roi) |
+| 6 | Token cost spikes | Surprise bills from loops and models that are too big | [Ch 2](#agentic-stack), [Ch 9](#agentic-enterprise) |
 | 7 | Security and data leakage | Secrets in prompts, shadow AI, prompt injection | [Ch 9](#agentic-enterprise), [Ch 11](#agentic-security) |
-| 8 | Skills atrophy | Juniors ship code they can't explain | [Ch 8](#agentic-small-team), [Ch 10](#agentic-change-roi) |
+| 8 | Skills atrophy (skills get weaker) | Juniors release code they can't explain | [Ch 8](#agentic-small-team), [Ch 10](#agentic-change-roi) |
 
-**In plain English:** these eight are the predictable growing pains of giving a fast, tireless, forgetful worker real access to your codebase. Each one points to a missing habit or control, not a useless tool.
+**In plain English:** these eight problems are normal when you give a fast, tireless, forgetful worker real access to your code. Each one shows a missing habit or control, not a useless tool.
 
-**The everyday analogy:** a ward taking on a dozen agency nurses in one week. The same problems appear every time: staff unsure whom to trust, handovers that lose details, paperwork that's long but unclear, seniors swamped by sign-offs, an overtime bill nobody forecast, and juniors who stop learning. The fixes repeat too: clear scope, short handovers, checklists, caps and supervision.
+**The everyday comparison:** a hospital ward that gets twelve temporary nurses in one week. The same problems appear every time:
 
-> **Mini-challenge:** Match each symptom to a challenge. (a) Alok's queue doubles in a month. (b) The agent "forgets" the no-snapshot rule two hours into a session. (c) Bhavna can't say what one PR cost. (d) Uday can't explain his own merged change.
+- staff don't know whom to trust;
+- details get lost at shift change;
+- paperwork is long but unclear;
+- seniors have too many things to sign;
+- there is an overtime bill nobody expected;
+- juniors stop learning.
+
+The fixes are also the same: clear duties, short handovers, checklists, limits and supervision.
+
+> **Mini-challenge:** match each sign to a problem. (a) Alok's review queue doubles in a month. (b) The agent "forgets" the no-snapshot rule two hours into a session. (c) Bhavna can't say what one PR cost. (d) Uday can't explain his own merged change.
 
 <details><summary>Answer</summary>
 
-(a) 5, review overload. (b) 2, context rot: the rule is still in `CLAUDE.md` but buried under two hours of logs; start a fresh session from a plan file. (c) 6, token cost: per-run cost visibility through telemetry. (d) 8, skills atrophy: the "explain before you merge" rule.
+- (a) 5, review overload.
+- (b) 2, context rot: the rule is still in `CLAUDE.md`, but hidden under two hours of logs. Start a new session from a plan file.
+- (c) 6, token cost: see the cost of each run through telemetry (usage data).
+- (d) 8, skills atrophy: the "explain before you merge" rule.
 
 </details>
 
 #### 1. Trust deficit
 
-**Symptoms.** Two opposite ones, often in the same team. Some engineers refuse to use agents ("I'd rather write it myself; I'd have to check everything anyway"). Others approve every prompt without reading it. Reviewers either reject anything "AI-ish" on sight or rubber-stamp it. Security, like Shalini, assumes the worst because nobody can show her what the agents do.
+**Signs.** Two opposite signs, often in the same team.
 
-**First remedies.**
-- Start at **L1 and L2**. Plan mode for the first week costs little and builds a feel for what the agent understands.
-- Pick **small, verifiable tasks** first, so early wins are real.
-- Make agent use **visible**: an "agent-assisted" checkbox in the PR template, and a short "what the agent did" section.
-- Publish **what agents may and may not touch**. Ambiguity breeds both fear and recklessness.
-- Track a simple **acceptance rate** (how much agent output survives review). Trust follows data.
+- Some engineers refuse to use agents ("I'd rather write it myself. I'd have to check everything anyway").
+- Others approve every question without reading it.
+- Reviewers either reject anything that looks AI-written or approve it without reading.
+- Security, like Shalini, expects the worst because nobody can show her what the agents do.
+
+**First fixes.**
+- Start at **L1 and L2**. Using plan mode for the first week costs little. You learn what the agent understands.
+- Choose **small tasks you can check** first, so early wins are real.
+- Make agent use **visible**: an "agent-assisted" checkbox in the PR form, and a short "what the agent did" section.
+- Publish **what agents may and may not touch**. Unclear rules cause both fear and careless use.
+- Track a simple **acceptance rate** (how much of the agent's work passes review). Trust follows data.
 
 #### 2. Context rot
 
-**Symptoms.** The agent starts well and gets worse. Late in a long session it forgets a rule from `CLAUDE.md`, retries an approach that already failed, or contradicts its own earlier plan. Sessions that mix three unrelated tasks are the worst.
+**Signs.** The agent starts well and gets worse. Late in a long session it forgets a rule from `CLAUDE.md`, tries again something that already failed, or goes against its own earlier plan. Sessions that mix three separate tasks are the worst.
 
-Even with a 1M-token window, more context isn't free. Every irrelevant file, stale error message and abandoned plan competes for the model's attention. Think of a desk: a bigger desk helps, but a desk piled with yesterday's papers still makes you slower.
+Even with a 1M-token window, more context is not free. Every useless file, old error message and dropped plan takes some of the model's attention. Think of a desk: a bigger desk helps. But a desk full of yesterday's papers still makes you slower.
 
-**First remedies.**
-- **One task per session.** Use `/clear` between unrelated tasks.
-- Use `/compact` when a long session is still on track but cluttered.
-- Keep `CLAUDE.md` **short and specific**: commands, rules and definitions of done, not an essay.
-- Ask the agent to write its plan to a file (for example `docs/plans/auth-step-1.md`), so a fresh session can pick it up.
-- Let **subagents** (separate helper agents with their own context) do noisy exploration and report back a summary.
+**First fixes.**
+- **One task per session.** Use `/clear` between separate tasks.
+- Use `/compact` when a long session is still on the right path but messy.
+- Keep `CLAUDE.md` **short and exact**: commands, rules and what "done" means, not an essay.
+- Ask the agent to write its plan to a file (for example `docs/plans/auth-step-1.md`), so a new session can continue from it.
+- Let **subagents** (separate helper agents with their own context) do the messy exploring and return a summary.
 
-> **Boundary check:** `/compact` is lossy. It replaces the conversation with a summary, and the summary decides what survives. A detail like "don't touch the rate limiter" can be lost. Anything that must survive goes in `CLAUDE.md` or the plan file.
+> **Check the limits:** `/compact` loses information. It replaces the chat with a summary, and the summary decides what stays. A detail like "don't touch the rate limiter" can be lost. Put anything that must stay in `CLAUDE.md` or the plan file.
 
-A session's life with those remedies in place:
+This is how a session goes with those fixes:
 
 ```mermaid
 stateDiagram-v2
-  state "Fresh session" as Fresh
+  state "New session" as Fresh
   state "Focused on one task" as Focused
-  state "Cluttered context" as Cluttered
+  state "Messy context" as Cluttered
   [*] --> Fresh: CLAUDE.md loaded
   Fresh --> Focused: one task
   Focused --> Focused: a subagent explores and returns a summary
-  Focused --> Cluttered: long logs, failed attempts, abandoned plans
+  Focused --> Cluttered: long logs, failed tries, dropped plans
   Cluttered --> Focused: /compact while still on track
   Cluttered --> Fresh: plan saved to a file, then /clear
-  Focused --> Fresh: /clear before an unrelated task
+  Focused --> Fresh: /clear before a separate task
   Focused --> [*]: task done
 ```
 
 #### 3. Non-determinism
 
-**Symptoms.** Run the same prompt twice and get two different answers, like Sachin's two test files. "It worked yesterday." Auditors ask whether a result can be reproduced and the honest answer is "not exactly".
+**Signs.** You run the same prompt twice and get two different answers, like Sachin's two test files. "It worked yesterday." Auditors ask if you can get the same result again, and the honest answer is "not exactly".
 
-Language models sample from probabilities, and even small differences in context (a file changed, a tool returned results in a different order) change the path the agent takes. You can't fully remove this. You can **contain** it.
+Language models choose words partly by chance (probabilities). Small differences in context also change the path the agent takes, for example a changed file or tool results in a different order. You can't remove this fully. You can **limit** it.
 
-**First remedies.**
-- Let **deterministic gates decide**: compilers, type checks, tests, linters, policy checks. The agent proposes; the gates dispose.
-- **Pin model versions** for anything regulated. Avoid deployments that auto-update to the latest model.
-- **Keep the evidence**: session IDs, transcripts, the diff, the test output. You can't replay the model, but you can show what it did.
-- Where a machine reads the output, use **structured output** (in headless mode, `--json-schema`) so the format at least is predictable.
-- Evaluate agents on **many runs**, not one. Chapter 12 shows how to measure the spread.
+**First fixes.**
+- Let **fixed checks decide**: compilers, type checks, tests, lint tools, rule checks. These always give the same answer. The agent suggests; the checks decide.
+- **Fix the model version** for anything regulated. Don't use deployments that update to the latest model by themselves.
+- **Keep the proof**: session IDs, chat records, the diff, the test output. You can't run the model again in the same way, but you can show what it did.
+- When a program reads the output, use **structured output** (in headless mode, `--json-schema`), so at least the format is predictable.
+- Test agents over **many runs**, not one. Chapter 12 shows how to measure the differences.
 
-> **Boundary check:** pinning buys months of stability, not forever. Pinned deployments retire, so plan a re-validation (re-run the golden tasks) before each model change. And never promise an auditor a byte-identical replay; promise evidence of what happened.
+> **Check the limits:** fixing the version gives months of stability, not forever. Fixed deployments are retired one day. So plan to test again (run the golden tasks) before each model change. Never promise an auditor exactly the same output again. Promise proof of what happened.
 
 #### 4. Slop PRs
 
-**"Slop"** is the community's word for output that looks plausible but is unfocused, padded or subtly wrong.
+**"Slop"** is the common word for output that looks reasonable but has no focus, has extra padding or is wrong in small ways.
 
-**Symptoms.** PR #412 is the archetype: dozens of files, mixed intents (refactor + rename + reformat + behaviour change), drive-by "improvements", invented helper functions, tests weakened to pass, a cheerful description that doesn't match the diff.
+**Signs.** PR #412 is the perfect example:
 
-**First remedies.**
-- **One intent per PR.** Refactor or change behaviour, never both.
-- A **size limit**: SwiftLaunch picks 300 changed lines as a soft cap; anything bigger needs a written reason.
+- dozens of files;
+- mixed aims (refactor, rename, reformat and behaviour change);
+- extra "improvements" nobody asked for;
+- made-up helper functions;
+- tests made weaker so that they pass;
+- a happy description that doesn't match the diff.
+
+**First fixes.**
+- **One aim per PR.** Refactor (change structure) or change behaviour, never both.
+- A **size limit**: SwiftLaunch chooses 300 changed lines as a soft limit. Anything bigger needs a written reason.
 - A `CLAUDE.md` rule: "Don't refactor, rename or reformat code you weren't asked to touch."
-- Require the PR description to list **every file changed and why**, and check that it matches the diff.
-- The human who opens the PR **owns it**, whoever typed it. "The agent wrote it" is never an answer in review.
+- Require the PR description to list **every changed file and why**, and check that it matches the diff.
+- The person who opens the PR **owns it**, whoever typed the code. "The agent wrote it" is never an answer in review.
 
-**Edge cases and exceptions:**
-- **Some big PRs are fine.** A rename across 200 files from one scripted command is large but easy to review. Allow it with a "mechanical" label and the command in the description, so a reviewer can re-run it and compare.
-- **Lockfiles and generated files** inflate the line count. Exclude them from the size cap, or every dependency bump breaks the rule.
+**Special cases and exceptions:**
+- **Some big PRs are fine.** One script that renames something in 200 files makes a large change that is easy to review. Allow it with a "mechanical" label and the command in the description, so a reviewer can run it again and compare.
+- **Lock files and generated files** add many lines. Don't count them in the size limit, or every library update breaks the rule.
 
 #### 5. Review overload
 
-**Symptoms.** PR count jumps. Time-to-first-review grows from hours to days. Senior reviewers, the people who know the system best, spend their week reading generated code instead of designing. Review quality drops as fatigue rises. ApexBank will see this at scale in Chapter 10, when Alok Mathur, the staff engineer and lead reviewer, hits the wall.
+**Signs.** The number of PRs jumps. The wait for a first review grows from hours to days. Senior reviewers, who know the system best, spend the week reading generated code instead of designing. Tired people review less well. ApexBank will see this at large scale in Chapter 10. There Alok Mathur, the staff engineer and lead reviewer, becomes exhausted.
 
-**First remedies.**
-- A **work-in-progress limit**: for example, no more than three PRs waiting for review per author.
-- An **author self-review checklist** before anyone else is asked to look.
-- An **AI first-pass review** for mechanical issues, so humans focus on design and risk (Chapter 6).
-- **Measure the queue**: time-to-first-review and PRs waiting per reviewer. What you don't measure will quietly break your best people.
+**First fixes.**
+- A **limit on work in progress**: for example, each author can have no more than three PRs waiting for review.
+- An **author's own checklist**, used before anyone else is asked to look.
+- An **AI first review** for simple problems, so people can focus on design and risk (Chapter 6).
+- **Measure the queue**: the time to the first review, and the PRs waiting per reviewer. If you don't measure it, it will quietly exhaust your best people.
 
-> **Boundary check:** a WIP limit moves pressure; it doesn't remove it. If authors can only have three PRs waiting, some will pack more into each. Pair it with the size cap.
+> **Check the limits:** a limit on waiting PRs moves the pressure; it doesn't remove it. If authors can only have three PRs waiting, some will put more into each one. So use the size limit too.
 
 #### 6. Token cost spikes
 
-**Symptoms.** A bill nobody expected, like Bhavna's $14,200. A CI job that retries forever. Everyone using the most expensive model for everything. Nobody can say what a feature or a PR "cost" in AI spend.
+**Signs.** A bill nobody expected, like Bhavna's $14,200. A CI job that tries again forever. Everyone uses the most expensive model for everything. Nobody can say what a feature or a PR "cost" in AI spend.
 
-A worked example shows how fast it adds up. Sachin's nightly loop sent large prompts (the file under test, its dependencies and previous failures) on every retry. Suppose each retry used 400K input tokens and 20K output tokens on Opus 5.5 at **$4 per million input tokens and $20 per million output tokens (list price, Dec 2026; check current pricing; Foundry bills in Claude Consumption Units)**:
+An example shows how fast it adds up. On every retry, Sachin's nightly loop sent large prompts (the file under test, the files it uses and earlier failures). Suppose each retry used 400K input tokens and 20K output tokens on Opus 5.5. The price is **$4 per million input tokens and $20 per million output tokens (list price, Dec 2026; check current pricing; Foundry bills in Claude Consumption Units)**:
 - Input: 0.4M × $4 = $1.60
 - Output: 0.02M × $20 = $0.40
-- **$2.00 per retry.** At about 340 retries a night for three weeks, that's roughly 7,100 retries, or about $14,200.
+- **$2.00 per retry.** At about 340 retries a night for three weeks, that's about 7,100 retries, or about $14,200.
 
-The model wasn't expensive. The **unbounded loop** was.
+The model wasn't expensive. The **loop with no limit** was.
 
-The same loop with caps, using the same illustrative figures: had each nightly run stopped after 20 retries, three weeks would have meant at most about 420 retries, roughly $840 rather than $14,200. A cap of three attempts per flaky test would have cost less still, and told Sachin about the flaky test on the first night.
+Now add limits to the same loop, with the same illustrative numbers. If each nightly run stopped after 20 retries, three weeks would mean at most about 420 retries. That is about $840, not $14,200. A limit of three tries per flaky test would cost even less. It would also tell Sachin about the flaky test on the first night.
 
-Sachin's nightly loop, and the check it was missing:
+This is Sachin's nightly loop, and the check it did not have:
 
 ```mermaid
 flowchart TB
@@ -507,161 +609,185 @@ flowchart TB
   n2 --> n3["Run the tests"]
   n3 --> q{"All pass?"}
   q -->|"yes"| ok["Done"]
-  q -->|"no, a flaky test"| cap{"Turn, budget or<br/>timeout cap reached?"}
-  cap -->|"no cap configured"| r["Retry with the file, its<br/>dependencies and past failures<br/>about $2 a retry"]
+  q -->|"no, a flaky test"| cap{"Turn, budget or<br/>time limit reached?"}
+  cap -->|"no limit set"| r["Try again with the file, the files<br/>it uses and past failures<br/>about $2 a retry"]
   r -->|"about 340 a night for three weeks"| n3
-  cap -->|"cap reached"| stop["Stop and report<br/>a human looks"]
+  cap -->|"limit reached"| stop["Stop and report<br/>a human looks"]
 ```
 
-**First remedies.**
-- **Per-run caps** on anything automated: `--max-turns` and `--max-budget-usd` on headless runs, plus a job timeout.
+**First fixes.**
+- **Limits per run** on anything automatic: `--max-turns` and `--max-budget-usd` on headless runs, plus a job timeout.
 - **Monthly budgets and alerts**: spend limits on your Anthropic workspace, or Azure budgets and Cost Management alerts for Foundry.
-- **Model routing**: Haiku for classification and summaries, Sonnet for most coding, Opus or Fable for hard planning and review.
-- **Visibility**: Claude Code's OpenTelemetry metrics, such as `claude_code.token.usage` and `claude_code.cost.usage` (an estimate), on a dashboard people actually look at. See [Tokens and cost](#azure-tokens-cost) for the fundamentals.
+- **Choose the model by task**: Haiku for sorting and summaries, Sonnet for most coding, Opus or Fable for hard planning and review.
+- **See the usage**: put Claude Code's OpenTelemetry metrics, such as `claude_code.token.usage` and `claude_code.cost.usage` (an estimate), on a dashboard that people really look at. See [Tokens and cost](#azure-tokens-cost) for the basics.
 
-> **Boundary check:** per-run caps bound **one** run, not the number of runs; a capped nightly job still runs every night. And an Azure budget **alerts**; it doesn't stop spending on its own. You need a cap per run and a monthly alert that a named person acts on.
+> **Check the limits:** a limit per run covers **one** run, not the number of runs. A limited nightly job still runs every night. And an Azure budget only **sends alerts**; it doesn't stop spending by itself. You need a limit per run, and a monthly alert that a named person acts on.
 
 #### 7. Security and data leakage (including shadow AI)
 
-**Symptoms.** Code, logs and customer data pasted into personal AI accounts. An agent reading `.env` while debugging and printing a key into the terminal or a PR description. Agents with network access fetching untrusted pages that contain hidden instructions (**prompt injection**, covered fully in Chapter 11). Credentials in shell history because the agent ran `printenv`.
+**Signs.**
 
-**First remedies.**
-- **Give people an approved path** that's better than the shadow one, under enterprise terms. On Anthropic's commercial offerings (Team, Enterprise, the API and the cloud platforms), customer data isn't used for training unless the customer opts in.
-- **Deny rules** for secret files (`Read(./.env)` and friends) and a **PreToolUse hook** that blocks the reads deny rules can't see, such as `cat .env` in a shell command. Both are in the blueprint below.
-- **Managed settings** at ApexBank, so the rules can't be switched off locally.
-- **Secret scanning and push protection** in the repository, as a last line of defence.
-- **Limit network access**: deny `WebFetch` where it isn't needed, and use the sandbox's allowed-domains list where it is.
+- Code, logs and customer data pasted into personal AI accounts.
+- An agent reads `.env` (a file with secrets) while fixing a bug, and prints a key in the terminal or a PR description.
+- Agents with network access open untrusted pages that contain hidden instructions (**prompt injection**, explained fully in Chapter 11).
+- Passwords appear in command history because the agent ran `printenv`.
 
-**Edge cases and exceptions:**
-- **Relative deny rules miss subfolders.** `Read(./.env)` covers the `.env` at the project root, not `apps/api/.env`. That's one reason the blueprint's hook matches `.env` at any depth, and ApexBank's managed rules use `**/.env`.
-- **An amnesty needs a deletion step.** Past pastes still sit in personal accounts. Ask people to delete them, and rotate anything that was a real credential.
+**First fixes.**
+- **Give people an approved way** that is better than the hidden one, under company terms. On Anthropic's business products (Team, Enterprise, the API and the cloud platforms), customer data isn't used for training unless the customer agrees.
+- **Deny rules** for secret files (`Read(./.env)` and similar). Also a **PreToolUse hook** that blocks reads that deny rules can't see, such as `cat .env` in a shell command. Both are in the setup section below.
+- **Managed settings** at ApexBank, so nobody can turn the rules off on their machine.
+- **Secret scanning and push protection** in the repository, as a last safety net.
+- **Limit network access**: deny `WebFetch` where it isn't needed. Where it is needed, use the sandbox's list of allowed domains.
+
+**Special cases and exceptions:**
+- **Relative deny rules miss subfolders.** `Read(./.env)` covers the `.env` in the top folder of the project, not `apps/api/.env`. That is one reason the hook in the setup section matches `.env` at any depth, and ApexBank's managed rules use `**/.env`.
+- **A pardon also needs deletion.** Old pastes are still in personal accounts. Ask people to delete them. Change any real password or key that was pasted.
 
 #### 8. Skills atrophy for juniors
 
-**Symptoms.** A junior ships features quickly but can't explain them in review. Debugging skills don't develop because the agent always debugs. Code review becomes "looks fine to me" because the reviewer never built the mental model. SwiftLaunch will hire Uday Krishnan in month 2; how he learns with agents is a real risk and a real opportunity.
+**Signs.** A junior releases features fast but can't explain them in review. Debugging skills don't grow because the agent always debugs. Code review becomes "looks fine to me" because the reviewer never understood the code. SwiftLaunch will hire Uday Krishnan in month 2. How he learns with agents is a real risk and a real chance.
 
-**First remedies.**
-- An **"explain before you merge"** rule: the author must be able to walk a reviewer through every change without the agent.
-- Use agents as **tutors**, not just typists: "Explain this stack trace and suggest where to look. Don't fix it." Claude Code also offers learning-oriented output styles; check the current docs.
-- **Agent-off reps**: some tasks, katas or on-call drills done by hand on purpose.
-- **Pair reviews** between juniors and seniors on agent-assisted PRs.
+**First fixes.**
+- An **"explain before you merge"** rule: the author must be able to explain every change to a reviewer without the agent.
+- Use agents as **teachers**, not only as typists: "Explain this stack trace and suggest where to look. Don't fix it." Claude Code also has output styles for learning; check the current docs.
+- **Practice without the agent**: some tasks, coding exercises or on-call drills done by hand on purpose.
+- **Pair reviews**: a junior and a senior review agent-assisted PRs together.
 
 ### What agents are good and bad at today
 
-The single best predictor of agent success is one question: **can a machine check the result?**
+To predict if an agent will succeed, ask one question: **can a machine check the result?**
 
 | Agents are good at (when you give them feedback) | Agents are bad at (and why) |
 |---|---|
-| Navigating unfamiliar code and explaining it, with file references | Vague goals such as "make it cleaner": there's no way to know when to stop |
-| Boilerplate, glue code, DTOs, mappers, CRUD endpoints | Correctness that can't be checked locally: race conditions, performance under real load |
-| Tests for **existing** behaviour, especially characterisation tests | Business rules that aren't written down: fraud logic, interest calculations, regulatory edge cases |
-| Mechanical refactors where a compiler and tests check every step | Security-sensitive design decisions: auth flows, crypto, permission models |
-| Fixing a failing build when the error message is clear | Judging their own work: self-review is biased toward "looks good" |
-| First drafts of docs, specs, ADRs and runbooks for humans to edit | Knowing what they don't know: they'll confidently call an internal API that doesn't exist |
-| Dependency upgrades with a good test suite | Product taste and trade-offs that depend on customers and strategy |
-| Summarising logs, traces and long threads | Very long, cluttered sessions without a reset |
+| Finding your way in unknown code and explaining it, with file names | Unclear goals such as "make it cleaner": there is no way to know when to stop |
+| Repeated standard code, connecting code, data objects, mappers, create-read-update-delete endpoints | Correctness that you can't check locally: race conditions, speed under real load |
+| Tests for **existing** behaviour, especially characterisation tests (tests that record what the code does now) | Business rules that are not written down: fraud logic, interest sums, special legal cases |
+| Simple, repeated refactors where a compiler and tests check every step | Design choices that affect security: sign-in flows, encryption, permission models |
+| Fixing a failing build when the error message is clear | Judging their own work: they tend to say it "looks good" |
+| First drafts of docs, specs, ADRs and runbooks (step-by-step guides) for people to edit | Knowing what they don't know: they will confidently call an internal API that doesn't exist |
+| Library updates when you have good tests | Product taste, and trade-offs that depend on customers and strategy |
+| Summarising logs, traces and long discussions | Very long, messy sessions with no fresh start |
 
-> **Aha!** "Can a machine check it?" is also how to pick your **first** tasks. If the answer is yes (tests, types, a build), let the agent lead and the human review. If the answer is no, the human leads and the agent assists: explaining, drafting, listing options.
+> **Aha!** "Can a machine check it?" is also how to choose your **first** tasks. If yes (tests, types, a build), let the agent lead and the person review. If no, the person leads and the agent helps: it explains, drafts and lists options.
 
-**In plain English:** agents are strongest where a quick, reliable check exists and weakest where "correct" lives only in someone's head. Pick tasks by that line, not by how hard they feel.
+**In plain English:** agents are strongest where a quick, reliable check exists. They are weakest where "correct" is only in someone's head. Choose tasks by this line, not by how hard they feel.
 
-**The everyday analogy:** a gifted sous-chef on loan from another restaurant. They follow any recipe, taste as they go and plate fifty dishes an hour. They can't tell you which dish your regulars will send back. Where the analogy breaks: a sous-chef says when they're unsure. An agent rarely does, so design the check in advance.
+**The everyday comparison:** a very good assistant cook borrowed from another restaurant. They follow any recipe, taste as they go and serve fifty plates an hour. But they can't tell you which dish your regular customers will send back. One difference: a cook says when they are not sure. An agent rarely does, so plan the check before you start.
 
-**A real-life worked example.** Pranav sorts SwiftLaunch's next four backlog items with the one question:
+**A worked example.** Pranav sorts SwiftLaunch's next four tasks with that one question:
 
 | Backlog item | Can a machine check it? | Who leads |
 |---|---|---|
-| Upgrade the Postgres client one minor version | Yes: build, types, integration suite | Agent leads, human reviews |
-| Tests for the waitlist export | Yes, if each test is proven able to fail | Agent leads, human reads the tests first |
-| Do referrals pay out on refunded orders? | No: a business rule | Leela leads; the agent lists edge cases |
-| Redesign session handling | No: security design | Ojas and Pranav lead; the agent explains the current code |
+| Update the Postgres client by one minor version | Yes: build, types, integration tests | Agent leads, a person reviews |
+| Tests for the waiting-list export | Yes, if each test is shown to be able to fail | Agent leads, a person reads the tests first |
+| Do referrals pay money on refunded orders? | No: a business rule | Leela leads; the agent lists special cases |
+| Redesign how sessions work | No: security design | Ojas and Pranav lead; the agent explains the current code |
 
-> **Boundary check:** "a machine can check it" assumes the check is right. A green build proves only that the code satisfies the checks you wrote. Half-checkable work, such as a UI change whose tests cover behaviour but not taste, should be split: the agent does what the checks can judge, a human decides the rest.
+> **Check the limits:** "a machine can check it" assumes the check is right. A green build only proves that the code passes the checks you wrote. Some work is only half checkable. For example, tests cover how a screen behaves but not how nice it looks. Split such work: the agent does what checks can judge, and a person decides the rest.
 
-> **Mini-challenge:** Leela asks for "a nicer onboarding email". How do you split it between Nupur and the agent?
+> **Mini-challenge:** Leela asks for "a nicer welcome email". How do you split the work between Nupur and the agent?
 
 <details><summary>Answer</summary>
 
-Tone and wording can't be machine-checked, so Nupur leads them; the agent can draft three variants for her to edit. The checkable parts go to the agent: the template renders, every merge field has a value, links resolve, and a snapshot test pins the final version.
+A machine can't check tone and words, so Nupur leads on those. The agent can draft three versions for her to edit. The checkable parts go to the agent:
+
+- the template displays correctly;
+- every empty field gets a value;
+- links work;
+- a snapshot test fixes the final version.
 
 </details>
 
 ### The human roles that change
 
-Agents don't remove the engineer. They change what an engineer spends the day on.
+Agents don't remove the engineer. They change what an engineer does all day.
 
 | Role shift | What it means | SwiftLaunch | ApexBank |
 |---|---|---|---|
-| **Author → reviewer and editor** | Less typing, more reading, judging and cutting | Chirag learns to cut a 41-file diff into six focused PRs | Alok and the senior reviewers set the bar for what "reviewable" means |
-| **Spec writer** | Clear goals, constraints and acceptance criteria become the main input | Leela Thakur's one-line feature requests turn into short specs (Chapter 3) | Business analysts and engineers co-write specs for regulatory changes |
-| **Context engineer** | Curating what the agent knows: `CLAUDE.md`, rules, skills, docs | Nupur, the sceptic, becomes the team's best context engineer (Chapter 4) | Madhav's platform team owns the org-wide layers |
-| **Guardrail owner** | Permissions, hooks, budgets, telemetry | Tara owns the settings file and the CI caps | Shalini sets policy; Madhav's team implements it in managed settings |
-| **Verifier** | Owning the tests and checks that decide "correct" | Ojas guards the payments test suite | Rekha's team defines the evidence model-risk needs |
-| **Learner with a tutor** | Juniors learn faster with explanations on demand, if they still do the reps | Uday, from month 2 | Graduate engineers in each pilot team |
+| **Author → reviewer and editor** | Less typing. More reading, judging and cutting. | Chirag learns to cut a 41-file diff into six focused PRs | Alok and the senior reviewers decide what "easy to review" means |
+| **Spec writer** | Clear goals, limits and acceptance tests become the main input | Leela Thakur's one-line requests become short specs (Chapter 3) | Business analysts and engineers write specs together for legal changes |
+| **Context engineer** | Choosing what the agent knows: `CLAUDE.md`, rules, skills, docs | Nupur, the doubter, becomes the team's best context engineer (Chapter 4) | Madhav's platform team owns the company-wide layers |
+| **Guardrail owner** (owner of safety limits) | Permissions, hooks, budgets, telemetry | Tara owns the settings file and the CI limits | Shalini sets the rules; Madhav's team puts them into managed settings |
+| **Verifier** (checker) | Owning the tests and checks that decide "correct" | Ojas protects the payment tests | Rekha's team defines the proof that model risk needs |
+| **Learner with a teacher** | Juniors learn faster with explanations when they ask, if they still practise | Uday, from month 2 | New graduate engineers in each pilot team |
 
-> **Small team tip:** At six people, these aren't job titles; they're hats. Write down who wears which hat this quarter. "Everyone owns the settings file" means nobody does.
+> **Small team tip:** With six people, these are not job titles. They are roles one person takes on, like hats. Write down who has which role this quarter. "Everyone owns the settings file" means nobody does.
 
-> **Enterprise tip:** At ApexBank, "context engineer" and "guardrail owner" become platform-team responsibilities with a backlog and a service level. If every team writes its own rules, you get 1,400 different rulebooks.
+> **Enterprise tip:** At ApexBank, "context engineer" and "guardrail owner" become jobs of the platform team, with a task list and a promised response time. If every team writes its own rules, you get 1,400 different rule books.
 
-**In plain English:** when typing becomes cheap, the valuable work moves to deciding what to build, explaining it clearly, checking the result and keeping the guardrails in shape.
+**In plain English:** when typing becomes cheap, the valuable work changes. It is now deciding what to build, explaining it clearly, checking the result and keeping the safety limits in good shape.
 
-**The everyday analogy:** a newsroom when wire copy becomes plentiful. The scarce skill becomes editing: choosing what runs, cutting it and checking the facts before it prints.
+**The everyday comparison:** a newspaper office when there is a lot of ready-made news. The rare skill is editing: choosing what to print, cutting it and checking the facts first.
 
-**A real-life worked example.** Chirag's week before agents and three months after the redo (hours illustrative, from his own log): hand-written code fell from 22 hours to 9; specs and plans rose from 2 to 7; review rose from 6 to 12; and guardrail upkeep (`CLAUDE.md`, hooks, CI checks) went from nothing to 3. He ships more, and nearly half his week is now reading, judging and writing down intent.
+**A worked example.** This is Chirag's week before agents, and three months after he redid the work (hours are illustrative, from his own notes):
 
-> **Boundary check:** the shift doesn't mean fewer engineers. Reviewing is more tiring per hour than writing, and review load grows with output. Name a second owner for each hat, too: if Tara is on holiday, nobody owns the guardrails.
+| Work | Before (hours) | After (hours) |
+|---|---|---|
+| Writing code by hand | 22 | 9 |
+| Specs and plans | 2 | 7 |
+| Review | 6 | 12 |
+| Looking after limits (`CLAUDE.md`, hooks, CI checks) | nothing | 3 |
+
+He releases more. Nearly half his week is now reading, judging and writing down what he wants.
+
+> **Check the limits:** this change doesn't mean fewer engineers. An hour of reviewing is more tiring than an hour of writing, and the review load grows with the output. Also name a second owner for each role. If Tara is on holiday, nobody looks after the limits.
 
 ### A first safe experiment for each track
 
-The goal of a first experiment isn't to prove agents work. It's to learn **where** they work for **you**, safely, with data.
+The first experiment is not to prove that agents work. It is to learn **where** they work for **you**, safely, with data.
 
 ```mermaid
 flowchart TB
-  A["Pick one bounded task<br/>a machine can check"] --> B["Plan mode<br/>agent proposes a plan"]
+  A["Pick one small task<br/>a machine can check"] --> B["Plan mode<br/>agent suggests a plan"]
   B --> C["Human edits and<br/>approves the plan"]
   C --> D["Agent edits with approval<br/>deny rules and hooks on"]
   D --> E["Tests, types and lint<br/>must pass"]
   E --> F["Small PR, human review<br/>author can explain it"]
-  F --> G["Log time, review comments<br/>rework and cost"]
+  F --> G["Record time, review comments<br/>rework and cost"]
   G -.->|"next task"| A
 ```
 
-**In plain English:** a first experiment is a small, safe, measured try-out: a task with a clear check, every guardrail on, and a record of what happened.
+**In plain English:** a first experiment is a small, safe, measured trial. The task has a clear check, every safety limit is on, and you record what happened.
 
-**The everyday analogy:** a restaurant's soft opening. Friends and family, a short menu, half the tables, so the kitchen finds its weak dishes before the critics arrive. Where the analogy breaks: soft-opening guests forgive mistakes. Customers won't, so the experiment stays off paths that touch them.
+**The everyday comparison:** a restaurant's practice opening. Friends and family come, the menu is short, half the tables are used. The kitchen finds its weak dishes before the food critics arrive. One difference: those guests forgive mistakes. Customers won't, so the experiment stays away from anything that touches them.
 
 #### SwiftLaunch: "the redo"
 
-You suggest Pranav redo the auth refactor as a controlled experiment, with Nupur, the sceptic, holding the pen.
+You suggest that Pranav redo the sign-in clean-up as a careful experiment. Nupur, the doubter, is in charge.
 
-1. **Setup (30 minutes).** Tara commits the short `CLAUDE.md`, `.claude/settings.json` and secrets hook from the blueprint below. New users start in plan mode.
+1. **Setup (30 minutes).** Tara saves the short `CLAUDE.md`, `.claude/settings.json` and secrets hook from the setup section below. New users start in plan mode.
 2. **Plan (1 hour).** Nupur runs Claude Code in plan mode: "List the problems in `apps/api/src/auth/`, ranked by risk. Propose a sequence of PRs, each under 300 changed lines, that keeps the cookie name, rate limiter and public function names." She edits the plan and saves it to `docs/plans/auth-refactor.md`.
-3. **Execute (2 weeks, alongside normal work).** One PR per plan step, at L2 (edits with approval). Chirag and Nupur alternate as author and reviewer.
-4. **Measure.** For each PR: time to write, time to review, number of review comments, rework, and the Claude Code cost estimate.
+3. **Do the work (2 weeks, next to normal work).** One PR per plan step, at L2 (edits with approval). Chirag and Nupur take turns as author and reviewer.
+4. **Measure.** For each PR, record the time to write, the time to review, the number of review comments, the rework and Claude Code's cost estimate.
 
-After two weeks: **six PRs**, median 180 changed lines, median review time **22 minutes**. One real bug caught in review (a missing `await` on a token revocation). Zero rollbacks. The three good ideas buried in PR #412 all shipped, plus one Nupur added herself. The rate limiter stayed.
+After two weeks there are **six PRs**. The middle size is 180 changed lines, and the middle review time is **22 minutes**.
 
-Nupur's verdict in the retro: "I still don't trust it. I trust the **process**. That's better."
+- Review catches one real bug (a missing `await` when a token is cancelled).
+- Nothing has to be undone.
+- All three good ideas from PR #412 are released, plus one that Nupur added.
+- The rate limiter stays.
 
-> **Boundary check:** six PRs is an anecdote, not a statistic. It shows the process can work, not that it's faster. Early experiments also enjoy a novelty effect (people try harder when watched), and an easy first task flatters the result. Pick a typical task, and keep measuring for a quarter before you quote a number to investors.
+In the team meeting, Nupur gives her opinion: "I still don't trust it. I trust the **process**. That's better."
+
+> **Check the limits:** six PRs is one story, not real statistics. It shows the process can work, not that it is faster. Early experiments also look good because people try harder when watched. An easy first task also makes the result look good. Choose a normal task, and measure for three months before you give a number to investors.
 
 #### ApexBank: an interim policy and a sanctioned pilot
 
-By Friday you, Shalini and Madhav Srinivasan, Head of Platform Engineering and DevEx, give Girish a two-part plan.
+By Friday, you, Shalini and Madhav Srinivasan, Head of Platform Engineering and DevEx, give Girish a plan with two parts.
 
-**Part 1: stop the leaks, this week.**
-- Publish an **approved-tool list** (in the blueprint).
-- From week 2, DLP **blocks pastes** of code and data into consumer AI sites, and shows a message pointing to the approved path.
-- An **amnesty**: nobody is disciplined for past use. People are asked to delete stored conversations that contain ApexBank material.
-- **Azure Policy** restricts who can deploy AI models from the Marketplace (check the built-in policy definitions for model deployments). Bhavna gets a budget alert on every subscription that can.
+**Part 1: stop the data leaks, this week.**
+- Publish an **approved-tool list** (in the setup section).
+- From week 2, DLP **blocks pasting** code and data into public AI sites. It shows a message that points to the approved way.
+- A **pardon**: nobody is punished for past use. People are asked to delete saved chats that contain ApexBank material.
+- **Azure Policy** limits who can set up AI models from the Marketplace (check the built-in policy definitions for model deployments). Bhavna gets a budget alert on every subscription that can.
 
 **Part 2: keep the learning, from week 2.**
-- A **two-week sanctioned pilot**: 40 named engineers from Sachin's Payments team and Madhav's Platform team.
-- **Claude Code** (CLI and VS Code extension), pointed at a pilot **Microsoft Foundry** resource with Claude models deployed **Hosted on Azure**, in a sandbox subscription with its own budget.
-- **Managed settings** pushed by device management: plan mode by default, `bypassPermissions` disabled, secret files denied, no web access, no MCP servers yet.
-- **Scope:** non-production repos with synthetic data; tasks limited to explaining code, writing tests, and small fixes at L1–L2.
-- **Evidence for Rekha:** OpenTelemetry metrics to Application Insights, transcripts kept for the pilot, and each of ten golden tasks run three times to measure how much results vary.
-- **Exit criteria:** no secrets incidents, pilot spend within budget, and a measured view of usefulness. Those feed the six-week stack bake-off in [Chapter 2](#agentic-stack).
+- A **two-week approved trial** (pilot): 40 named engineers from Sachin's Payments team and Madhav's Platform team.
+- **Claude Code** (command line and VS Code add-on), connected to a trial **Microsoft Foundry** resource. Claude models are deployed **Hosted on Azure**, in a test subscription with its own budget.
+- **Managed settings** sent by the device management tool: plan mode by default, `bypassPermissions` off, secret files denied, no web access, no MCP servers yet.
+- **Scope:** repos that are not production, with made-up data. Only explaining code, writing tests and small fixes, at L1–L2.
+- **Proof for Rekha:** OpenTelemetry metrics to Application Insights, and chat records kept for the trial. Each of ten golden tasks is run three times to measure how much results differ.
+- **Rules for success:** no secret leaks, trial spend within budget, and a measured view of how useful it is. These feed the six-week tool comparison in [Chapter 2](#agentic-stack).
 
 ```mermaid
 flowchart LR
@@ -671,7 +797,7 @@ flowchart LR
   subgraph Spoke["Sandbox subscription"]
     PE["Private Endpoint"]
     F["Microsoft Foundry<br/>Claude hosted on Azure"]
-    AI["Application Insights<br/>pilot telemetry"]
+    AI["Application Insights<br/>pilot usage data"]
   end
   CM["Cost Management<br/>pilot budget alert"]
   CC --> PE --> F
@@ -679,15 +805,21 @@ flowchart LR
   F -.->|"spend"| CM
 ```
 
-> **Enterprise tip:** Shalini's best move was the amnesty. The shadow-AI users became the pilot's most enthusiastic testers, and two of them found gaps in the deny rules in the first week. Punish people for finding value and they'll just hide better.
+> **Enterprise tip:** Shalini's best idea was the pardon. The shadow-AI users became the trial's keenest testers. In the first week, two of them found gaps in the deny rules. If you punish people for finding value, they only hide better.
 
-> **Boundary check:** a pilot on synthetic data can't reveal problems that only real data causes, such as a stack trace with a real account number. It proves the guardrails work on safe material; opening the agent to real code needs its own check in the Chapter 2 bake-off.
+> **Check the limits:** a trial with made-up data can't show problems that only real data causes, such as a stack trace with a real account number. It proves the safety limits work on safe material. Before the agent sees real code, you need a separate check in the Chapter 2 comparison.
 
-> **Mini-challenge:** Girish asks for one number that says whether the pilot "worked". What do you give him instead?
+> **Mini-challenge:** Girish asks for one number that says if the trial "worked". What do you give him instead?
 
 <details><summary>Answer</summary>
 
-The three exit criteria, each with a threshold agreed **before** the pilot: zero secrets incidents, spend within budget, and a usefulness measure such as golden tasks completed acceptably across three runs each. One number invites gaming and hides trade-offs: a fast pilot that leaked a secret hasn't worked. Agreeing thresholds in advance stops anyone moving the goalposts.
+Give the three success rules, each with a target agreed **before** the trial:
+
+- zero secret leaks;
+- spend within budget;
+- a measure of usefulness, such as golden tasks done well across three runs each.
+
+One number invites cheating and hides trade-offs: a fast trial that leaked a secret has not worked. Agreeing targets early stops anyone changing them later.
 
 </details>
 
@@ -697,43 +829,46 @@ The three exit criteria, each with a threshold agreed **before** the pilot: zero
 
 | | SwiftLaunch |
 |---|---|
-| **Challenges** | No platform team; one bad PR already broke trust; a hard monthly AI budget; one engineer who lets agents run too freely and one who refuses to use them |
-| **Available solutions** | Project `CLAUDE.md`; a committed `.claude/settings.json` with deny rules; a secrets hook; plan mode as the default for new users; PR size limits; an agent-assisted PR label; per-run caps in CI |
-| **How to choose** | Start with the cheapest controls that live **in the repo** (settings, hooks, `CLAUDE.md`), because they travel with the code and need no infrastructure. Add org-level controls only when a customer or an incident demands them |
-| **Advantages** | Set up in an afternoon; everyone sees the rules in the same PR; easy to change; the team learns fast because the feedback loop is short |
-| **Disadvantages** | Nothing stops an engineer overriding project settings locally (`.claude/settings.local.json` beats `.claude/settings.json`); no central audit trail; relies on good habits |
-| **Hidden costs** | The time to review agent PRs properly; keeping `CLAUDE.md` current as the code changes; the CI minutes agents burn while iterating; the temptation to skip the plan step "just this once" |
+| **Challenges** | No platform team. One bad PR already broke trust. A fixed monthly AI budget. One engineer gives agents too much freedom and one refuses to use them. |
+| **Available solutions** | A project `CLAUDE.md`. A shared `.claude/settings.json` in git, with deny rules. A secrets hook. Plan mode as the default for new users. PR size limits. An "agent-assisted" label on PRs. Limits per run in CI. |
+| **How to choose** | Start with the cheapest controls that live **in the repo** (settings, hooks, `CLAUDE.md`). They move with the code and need no servers. Add company-level controls only when a customer or an incident requires them. |
+| **Advantages** | Set up in one afternoon. Everyone sees the rules in the same PR. Easy to change. The team learns fast because feedback comes quickly. |
+| **Disadvantages** | Nothing stops an engineer changing project settings on their machine (`.claude/settings.local.json` beats `.claude/settings.json`). No central record. It depends on good habits. |
+| **Hidden costs** | Time to review agent PRs properly. Keeping `CLAUDE.md` up to date as code changes. CI minutes that agents use while they retry. The wish to skip the plan step "just this once". |
 
 ### ApexBank (about 650 engineers)
 
 | | ApexBank |
 |---|---|
-| **Challenges** | Shadow AI already in use; auditors who expect reproducibility; model-risk policy; data residency; no internet egress from build agents; an unbudgeted bill; 1,400 repos in five languages |
-| **Available solutions** | An approved-tool list; DLP blocks with an approved alternative; managed settings delivered by MDM with lock keys; Claude on Microsoft Foundry under enterprise terms; Azure Policy on model deployments; budgets and alerts; OpenTelemetry to Application Insights; a time-boxed, sanctioned pilot |
-| **How to choose** | Lead with **policy that can be enforced centrally** (managed settings, network, identity), then open access in cohorts. Every new capability (MCP, web access, CI agents) is opened deliberately, with an owner and evidence |
-| **Advantages** | Controls can't be switched off locally; evidence for auditors from day one; spend is visible and attributable; the pilot creates internal champions |
-| **Disadvantages** | Slower; more friction for the best engineers; locking everything down early can make the approved path worse than the shadow one, which defeats the point |
-| **Hidden costs** | Platform-team time to package and maintain managed settings across macOS, Windows and Linux; legal and compliance review of terms; telemetry storage; communications and training; handling exception requests promptly |
+| **Challenges** | Shadow AI already in use. Auditors who expect the same result again. A model-risk policy. Rules on where data is stored. Build servers with no internet. A bill nobody planned. 1,400 repos in five languages. |
+| **Available solutions** | An approved-tool list. DLP blocks with an approved choice instead. Managed settings sent by device management (MDM), with lock settings. Claude on Microsoft Foundry under company terms. Azure Policy on model deployments. Budgets and alerts. OpenTelemetry to Application Insights. An approved trial with a time limit. |
+| **How to choose** | Start with **rules that can be forced from one place** (managed settings, network, identity). Then give access to groups one at a time. Open every new ability (MCP, web access, CI agents) on purpose, with an owner and proof. |
+| **Advantages** | Nobody can turn controls off on their machine. Proof for auditors from day one. You see spend and who caused it. The trial creates supporters inside the bank. |
+| **Disadvantages** | Slower. More annoying for the best engineers. If you lock everything too early, the approved way can be worse than the hidden one, and that defeats the purpose. |
+| **Hidden costs** | Platform team time to build and look after managed settings on macOS, Windows and Linux. Legal review of terms. Storage for usage data. Messages and training. Answering requests for exceptions quickly. |
 
-> **How to choose:** pick the **lowest autonomy level at which the task is still worth delegating**, put the guardrails **where the people who could weaken them can't reach** (repo for a trusting team, managed settings for a regulated one), and move a task type up a level only when you have evidence it's safe.
+> **How to choose:** pick the **lowest level of agent freedom where the task is still worth giving away**. Put the safety limits **where the people who could weaken them can't reach**. Use the repo for a team you trust, and managed settings for a regulated one. Move a task type up a level only when you have proof it is safe.
 
-**The everyday analogy:** house rules versus building regulations. In a shared flat, a note on the fridge works because everyone sees it. In a tower block, fire doors are required and inspected, because one tenant propping a door open affects everyone. SwiftLaunch's repo settings are the fridge note; ApexBank's managed settings are the regulations.
+**The everyday comparison:** house rules and building laws. In a shared flat, a note on the fridge works because everyone sees it. In a tall building, fire doors are required and checked, because one person holding a door open affects everyone. SwiftLaunch's repo settings are the fridge note. ApexBank's managed settings are the building laws.
 
-> **Mini-challenge:** SwiftLaunch's first enterprise customer asks: "Can an engineer disable your AI tooling's safeguards?" Which controls fail, and what's the smallest fix?
+> **Mini-challenge:** SwiftLaunch's first large customer asks: "Can an engineer turn off the safety limits of your AI tools?" Which controls fail, and what is the smallest fix?
 
 <details><summary>Answer</summary>
 
-All the repo-level ones: any engineer can override `.claude/settings.json` with `.claude/settings.local.json` or a flag. The smallest fix is **managed settings** for the deny rules and the bypass lock on the six laptops (or server-managed settings), plus GitHub secret scanning and branch protection, which nobody can switch off alone.
+All the controls in the repo fail: any engineer can override `.claude/settings.json` with `.claude/settings.local.json` or a command option. The smallest fix is:
+
+- **managed settings** for the deny rules and the bypass lock on the six laptops (or server-managed settings);
+- GitHub secret scanning and branch protection, which nobody can turn off alone.
 
 </details>
 
 ## The Claude + Azure blueprint
 
-This is a minimal, safe starting setup. It's deliberately small: four files for SwiftLaunch, and one policy plus one managed-settings file for ApexBank. Later chapters build on it.
+This is a small, safe first setup. It is small on purpose: four files for SwiftLaunch, plus one policy and one managed-settings file for ApexBank. Later chapters add to it.
 
 ### 1. A short `CLAUDE.md`
 
-`CLAUDE.md` is the memory file Claude Code loads at the start of every session. A project one lives at `./CLAUDE.md` (or `./.claude/CLAUDE.md`) and is committed, so everyone's agent gets the same briefing. Run `/init` to generate a draft, then cut it down. Short beats complete: every line costs context on every request.
+`CLAUDE.md` is the memory file that Claude Code reads at the start of every session. A project file is at `./CLAUDE.md` (or `./.claude/CLAUDE.md`). It is saved in git, so every agent gets the same instructions. Run `/init` to make a draft, then cut it. Short is better than complete: every line costs context on every request.
 
 ```markdown
 # SwiftLaunch: working agreement for agents
@@ -763,15 +898,23 @@ This is a minimal, safe starting setup. It's deliberately small: four files for 
 
 > **Small team tip:** Review `CLAUDE.md` like code, in PRs. When the agent makes the same mistake twice, the fix is usually one line here, not a longer prompt.
 
-**The everyday analogy:** the handover sheet a locum doctor reads at the start of a shift. It doesn't teach medicine; it says who's allergic to what and whom to call. One page gets read. Forty pages get skimmed, and the allergy gets missed.
+**The everyday comparison:** the notes a temporary doctor reads at the start of a shift. They don't teach medicine. They say who has which allergy and whom to call. People read one page. They skim forty pages, and miss the allergy.
 
-**A real-life worked example.** Without "Never edit an existing test to make it pass", Chirag's agent rewrote 14 snapshots on its way to "all tests pass". With the rule, the same failing test ends differently: "The test expects a 401 for an expired session, but the new library returns 440. The test looks right to me; this change in behaviour needs a decision." That's a question for a human, which is what you want.
+**A worked example.** Without the rule "Never edit an existing test to make it pass", Chirag's agent rewrote 14 snapshots to reach "all tests pass". With the rule, the same failing test ends differently: "The test expects a 401 for an expired session, but the new library returns 440. The test looks right to me; this change in behaviour needs a decision." That is a question for a person, which is what you want.
 
-> **Boundary check:** `CLAUDE.md` is guidance the model reads, not a rule the harness enforces. Usually it's followed; deep into a long session or against a conflicting instruction, it may not be. Anything that must **never** happen also needs a deny rule, a hook or a CI check. And stale commands are worse than none: review the file whenever the scripts change.
+> **Check the limits:** `CLAUDE.md` is advice the model reads, not a rule the harness forces. Usually the model follows it. Late in a long session, or against another instruction, it may not. Anything that must **never** happen also needs a deny rule, a hook or a CI check. Old commands are worse than none: check the file whenever the scripts change.
 
 ### 2. `.claude/settings.json` with sensible rules
 
-Project settings are committed at `.claude/settings.json`. Remember the precedence: managed settings beat command-line flags, which beat `.claude/settings.local.json`, which beats `.claude/settings.json`, which beats your user settings in `~/.claude/settings.json`. Within permission rules, **deny is checked first, then ask, then allow**, and the first match wins.
+Project settings are saved in git at `.claude/settings.json`. Remember which setting wins, from strongest to weakest:
+
+1. managed settings;
+2. command-line options;
+3. `.claude/settings.local.json`;
+4. `.claude/settings.json`;
+5. your user settings in `~/.claude/settings.json`.
+
+For permission rules, **deny is checked first, then ask, then allow**, and the first match wins.
 
 ```json
 {
@@ -825,45 +968,45 @@ Project settings are committed at `.claude/settings.json`. Remember the preceden
 ```
 
 What each part does:
-- **`"defaultMode": "plan"`** starts every session read-only. The agent explores and proposes; nothing changes until you approve the plan. Experienced engineers can switch modes in the session, or set their own default in `.claude/settings.local.json` (which is personal and must stay out of git).
-- **`allow`** pre-approves cheap, safe, read-mostly commands so people aren't drowned in prompts. Prompt fatigue is how Chirag ended up clicking "don't ask again" on everything.
-- **`ask`** keeps a human on anything that changes shared state (commits, pushes, installs) and on the two sensitive folders.
-- **`deny`** blocks secrets and dangerous commands outright. Note that `.env.example`, which holds variable names but no values, is still readable.
+- **`"defaultMode": "plan"`** starts every session read-only. The agent looks and suggests. Nothing changes until you approve the plan. Experienced engineers can change the mode in a session, or set their own default in `.claude/settings.local.json` (a personal file that must stay out of git).
+- **`allow`** approves cheap, safe commands that mostly read, so people don't get too many questions. Too many questions is how Chirag came to click "don't ask again" on everything.
+- **`ask`** keeps a person involved in anything that changes shared things (commits, pushes, installs) and in the two sensitive folders.
+- **`deny`** blocks secrets and dangerous commands completely. `.env.example` has variable names but no values, so it can still be read.
 - **`hooks`** runs the secrets guard below before every file or shell tool call.
 
-> **Watch out!** Don't rely on a repository's own settings to decide how much freedom an agent gets on your machine: lock `defaultMode`, `bypassPermissions` and `auto` mode in managed settings (check the current settings docs for which scopes may set what). The reason: a cloned repo shouldn't be able to grant itself freedom on your machine.
+> **Watch out!** Don't let a repository's own settings decide how much freedom an agent gets on your machine. Lock `defaultMode`, `bypassPermissions` and `auto` mode in managed settings (check the current settings docs for which levels may set what). The reason: a repo you copy from somewhere must not be able to give itself freedom on your machine.
 
 **In plain English:** the settings file lists what the agent may do without asking, what it must ask about and what it may never do. The harness checks every tool call against it.
 
-**The everyday analogy:** a club door. The bouncer checks the banned list first, then the "ask the manager" list, then the guest list. Where the analogy breaks: the bouncer recognises faces. The harness matches **patterns**, so a guest in a new hat can look like a stranger.
+**The everyday comparison:** a club door. The guard checks the banned list first, then the "ask the manager" list, then the guest list. One difference: a guard knows faces. The harness only matches **text patterns**, so a guest in a new hat can look like a stranger.
 
-**A real-life worked example.** Five tool calls from Chirag's next session, walked through the file above (out of plan mode):
+**A worked example.** Here are five tool calls from Chirag's next session, checked against the file above (not in plan mode):
 
 | Tool call | First matching rule | Result |
 |---|---|---|
-| `Bash(npm run test -w apps/api -- waitlist)` | allow `npm run test *` | Runs without a prompt |
+| `Bash(npm run test -w apps/api -- waitlist)` | allow `npm run test *` | Runs with no question |
 | `Edit(apps/api/src/payments/refund.ts)` | ask `Edit(./apps/api/src/payments/**)` | Chirag is asked first |
 | `Bash(curl https://example.com/install.sh)` | deny `curl *` | Refused |
-| `Read(.env)` at the project root | deny `Read(./.env)` | Refused |
+| `Read(.env)` in the top project folder | deny `Read(./.env)` | Refused |
 | `Read(apps/api/.env)` | No `Read` rule matches this path | The secrets hook refuses it |
 
-**Edge cases and exceptions:**
-- **An allowed script is only as safe as its definition.** `Bash(npm run test *)` runs whatever `package.json` says `test` means. If edits to `package.json` are auto-accepted, the agent (or an injected instruction) can change what that pre-approved command does. Keep `package.json` and CI files on `ask`.
-- **Compound commands.** `npm run lint && rm -rf dist` is two commands; Claude Code checks the parts separately rather than trusting the first, but check the current docs for exactly how.
+**Special cases and exceptions:**
+- **An allowed script is only as safe as its definition.** `Bash(npm run test *)` runs whatever `package.json` says `test` means. If edits to `package.json` are accepted automatically, the agent (or a hidden instruction) can change what the approved command does. Keep `package.json` and CI files on `ask`.
+- **Joined commands.** `npm run lint && rm -rf dist` is two commands. Claude Code checks each part, not only the first one. Check the current docs for exactly how.
 
-> **Mini-challenge:** Look at the last row. Was the hook a nice-to-have there, or essential? What would you add to the deny list anyway?
+> **Mini-challenge:** look at the last row. Was the hook just extra there, or necessary? What would you still add to the deny list?
 
 <details><summary>Answer</summary>
 
-Essential: for that path, the hook was the only layer that matched, because `./.env` covers only the project root. Add `Read(./**/.env)` and `Read(./**/.env.*)`, and keep the hook for shell commands. Two layers that each cover every path beat one that covers half.
+It was necessary. For that path, the hook was the only layer that matched, because `./.env` covers only the top project folder. Add `Read(./**/.env)` and `Read(./**/.env.*)`, and keep the hook for shell commands. Two layers that each cover every path are better than one layer that covers half.
 
 </details>
 
 ### 3. A PreToolUse hook that blocks secrets
 
-Why a hook as well as deny rules? `Read(./.env)` stops Claude's **file tools** from opening `.env`. It can't understand every shell command, so `cat .env` or `printenv` inside `Bash` needs another layer. A **PreToolUse hook** runs before each tool call; if it exits with code **2**, the call is blocked and the message on stderr goes back to Claude, which then tries another approach.
+Why use a hook as well as deny rules? `Read(./.env)` stops Claude's **file tools** from opening `.env`. It can't understand every shell command. So `cat .env` or `printenv` inside `Bash` needs another layer. A **PreToolUse hook** runs before each tool call. If it ends with code **2**, the call is blocked. Its error message goes back to Claude, which then tries another way.
 
-Save this as `.claude/hooks/block_secrets.py` and make it executable:
+Save this as `.claude/hooks/block_secrets.py` and make it executable (allowed to run):
 
 ```python
 #!/usr/bin/env python3
@@ -948,9 +1091,9 @@ echo '{"tool_name":"Read","tool_input":{"file_path":"apps/api/.env.example"}}' \
   | python3 .claude/hooks/block_secrets.py; echo "exit=$?"
 ```
 
-Then, inside Claude Code, run `/hooks` to confirm the hook is registered, and ask the agent to "show me what's in `.env`". It should be refused twice: once by the deny rule, once by the hook if it tries the shell.
+Then, inside Claude Code, run `/hooks` to check that the hook is registered. Ask the agent to "show me what's in `.env`". It should be refused twice: once by the deny rule, and once by the hook if it tries the shell.
 
-Here's that double refusal in sequence:
+This is that double refusal, step by step:
 
 ```mermaid
 sequenceDiagram
@@ -969,19 +1112,19 @@ sequenceDiagram
   M-->>Eng: Can't read .env, use .env.example for variable names
 ```
 
-> **Aha!** Hooks can also return JSON instead of an exit code, with a `permissionDecision` of `allow`, `deny` or `ask`. That's useful later, when you want "ask a human" rather than a flat no. For secrets, a flat no is right.
+> **Aha!** Hooks can also return JSON instead of an exit code, with a `permissionDecision` of `allow`, `deny` or `ask`. That is useful later, when you want "ask a person" and not a simple no. For secrets, a simple no is right.
 
-> **Try this yourself:** On macOS or Linux, add the **sandbox** as an OS-level layer: `"sandbox": { "enabled": true }` with `sandbox.filesystem.denyRead` for `.env` files and `sandbox.network.allowedDomains` for your package registry. The sandbox (Seatbelt on macOS, bubblewrap on Linux and WSL2) applies to shell commands only; file tools, hooks and MCP servers run outside it, and it isn't available on native Windows. Check the current docs for the exact path syntax.
+> **Try this yourself:** on macOS or Linux, add the **sandbox** as another layer from the operating system. Use `"sandbox": { "enabled": true }`, with `sandbox.filesystem.denyRead` for `.env` files and `sandbox.network.allowedDomains` for your package registry (the site you download libraries from). The sandbox (Seatbelt on macOS, bubblewrap on Linux and WSL2) covers shell commands only. File tools, hooks and MCP servers run outside it, and it doesn't exist on native Windows. Check the current docs for the exact path format.
 
-**In plain English:** a hook is your own small program that the harness runs at a fixed moment, here just before every tool call. It sees exactly what the agent is about to do and can say no for reasons deny rules can't express.
+**In plain English:** a hook is your own small program. The harness runs it at a fixed moment, here just before every tool call. It sees exactly what the agent will do. It can say no for reasons that deny rules can't describe.
 
-**The everyday analogy:** airport security has a bag X-ray and a body scanner. The X-ray (the deny rule) catches what's in the bag; the scanner (the hook) catches what's in your pockets. Neither replaces the locked cockpit door, which here is the OS sandbox.
+**The everyday comparison:** airport security has a bag scanner and a body scanner. The bag scanner (the deny rule) finds things in the bag. The body scanner (the hook) finds things in your pockets. Neither replaces the locked cockpit door, which here is the OS sandbox.
 
-> **Boundary check:** the hook matches text patterns, so it's a seatbelt, not a vault. A command that builds a file name at run time never shows `.env` to the pattern. The sandbox's `denyRead` is enforced by the operating system, whatever the command looks like.
+> **Check the limits:** the hook matches text patterns, so it helps but is not perfect. A command that builds a file name while running never shows `.env` to the pattern. The sandbox's `denyRead` is forced by the operating system, whatever the command looks like.
 
-**Edge cases and exceptions:**
-- **A hook that can't start fails open.** In Claude Code only exit code 2 blocks; if `python3` is missing or the path is wrong, the hook errors with another code and the tool call goes ahead (check the hooks docs). Test it on every new laptop image.
-- **Why `set` is matched only when bare.** A bare `set` dumps every variable; `set -euo pipefail` only changes shell options. The pattern matches `set` only when nothing follows it, so safe scripts aren't blocked. `env` and `printenv` are matched with or without arguments, because `printenv NAME` prints a secret too.
+**Special cases and exceptions:**
+- **A hook that can't start lets the call through.** In Claude Code only exit code 2 blocks. If `python3` is missing or the path is wrong, the hook fails with a different code. Then the tool call still runs (check the hooks docs). Test it on every new laptop setup.
+- **Why `set` is matched only when alone.** A bare `set` prints every variable. `set -euo pipefail` only changes shell options. The pattern matches `set` only when nothing follows it, so safe scripts are not blocked. `env` and `printenv` are matched with or without extra words, because `printenv NAME` also prints a secret.
 
 ### 4. A PR template that makes agent use visible
 
@@ -1003,7 +1146,7 @@ sequenceDiagram
 
 Save it as `.github/pull_request_template.md`. It costs nothing and turns "trust" into a checklist.
 
-> **Boundary check:** a ticked box is a claim, not proof, like a pre-flight checklist that someone ticks from the café. Back the important boxes with automation: a CI check that flags a PR changing both a source file and its existing test, and the PR size check from [Chapter 10](#agentic-change-roi/h-the-claude-azure-blueprint).
+> **Check the limits:** a ticked box is a claim, not proof, like a pilot's checklist ticked while sitting in a café. Support the important boxes with automation. For example, add a CI check that flags a PR that changes both a source file and its test. Also add the PR size check from [Chapter 10](#agentic-change-roi/h-the-claude-azure-blueprint).
 
 ### 5. ApexBank's interim policy for stopping shadow AI
 
@@ -1011,15 +1154,21 @@ Save it as `.github/pull_request_template.md`. It costs nothing and turns "trust
 
 | Tool or practice | Status | Conditions |
 |---|---|---|
-| Claude Code CLI and VS Code extension, using ApexBank's pilot Microsoft Foundry resource | **Approved for the pilot cohort** (40 named engineers) | Managed settings installed by device management; non-production repos; synthetic data only |
-| Claude Agent SDK | **Approved for the Platform team** in the sandbox subscription | Read-only agents; Foundry access via managed identity or Entra ID |
-| Any AI tool used through a **personal** account: chat sites, browser extensions, personal API keys | **Not approved** for any ApexBank code, data, logs, tickets or documents | DLP blocks pastes to consumer AI sites from week 2 |
-| Deploying AI models in any Azure subscription | **Platform team only** | Azure Policy restricts model deployments elsewhere; budget alerts on every subscription |
-| Anything else | **Not approved yet** | Request through the AI intake form; Platform and Security answer within 10 working days |
+| Claude Code command line and VS Code add-on, using ApexBank's trial Microsoft Foundry resource | **Approved for the trial group** (40 named engineers) | Managed settings installed by device management. Non-production repos. Made-up data only. |
+| Claude Agent SDK | **Approved for the Platform team** in the test subscription | Read-only agents. Foundry access through managed identity or Entra ID. |
+| Any AI tool used through a **personal** account: chat sites, browser add-ons, personal API keys | **Not approved** for any ApexBank code, data, logs, tickets or documents | DLP blocks pasting into public AI sites from week 2 |
+| Deploying AI models in any Azure subscription | **Platform team only** | Azure Policy limits model deployments in other places. Budget alerts on every subscription. |
+| Anything else | **Not approved yet** | Ask through the AI request form. Platform and Security answer within 10 working days. |
 
 #### Managed settings sketch
 
-Managed settings can't be overridden by users or projects. Madhav's team ships this file through device management to `/Library/Application Support/ClaudeCode/managed-settings.json` on macOS, `C:\Program Files\ClaudeCode\managed-settings.json` on Windows, and `/etc/claude-code/managed-settings.json` on Linux and WSL. (Alternatives: a `managed-settings.d/` drop-in folder, MDM profiles under the macOS domain `com.anthropic.claudecode` or the Windows registry key `HKLM\SOFTWARE\Policies\ClaudeCode`, or server-managed settings from the admin console.)
+Users and projects can't override managed settings. Madhav's team sends this file through device management to:
+
+- macOS: `/Library/Application Support/ClaudeCode/managed-settings.json`;
+- Windows: `C:\Program Files\ClaudeCode\managed-settings.json`;
+- Linux and WSL: `/etc/claude-code/managed-settings.json`.
+
+Other ways: a `managed-settings.d/` folder of extra files, MDM profiles (macOS domain `com.anthropic.claudecode`, Windows registry key `HKLM\SOFTWARE\Policies\ClaudeCode`), or server-managed settings from the admin console.
 
 ```json
 {
@@ -1087,60 +1236,67 @@ Managed settings can't be overridden by users or projects. Madhav's team ships t
 }
 ```
 
-Reading it top to bottom:
-- **Plan mode by default, bypass disabled.** `disableBypassPermissionsMode` set to `"disable"` removes the escape hatch. `permissions.disableAutoMode` can lock out `auto` mode too; check the current docs for its exact value.
-- **`allowManagedPermissionRulesOnly`** means only these rules count during the pilot. It's strict on purpose; expect to relax it later.
-- **`allowManagedHooksOnly`** means only the security team's hooks run (the same secrets hook as SwiftLaunch's, with ApexBank paths added; on Windows, keep the script under a protected folder such as `C:\ProgramData\`).
-- **An empty `allowedMcpServers` list** with `allowManagedMcpServersOnly` means no MCP servers yet. (An absent list means "no restriction"; an empty one means "none". Check the current docs.)
-- **`env`** points every laptop at the Foundry resource. `CLAUDE_CODE_USE_FOUNDRY=1` switches the provider; authentication uses the Azure default credential chain (an engineer's `az login`) and needs the Foundry User or Cognitive Services User role. The `ANTHROPIC_DEFAULT_*_MODEL` variables pin the `sonnet`, `opus` and `haiku` aliases to fixed **deployment names**, so nobody silently moves to a new model mid-pilot. `/status` shows the active provider.
-- **Telemetry** goes to an OpenTelemetry collector that forwards to Application Insights. Prompt text and tool details stay **redacted** unless you opt in with `OTEL_LOG_USER_PROMPTS` or `OTEL_LOG_TOOL_DETAILS`; for now, Shalini and Rekha agree the pilot doesn't need them.
-- **`cleanupPeriodDays: 14`** keeps local transcripts in `~/.claude/projects/` for 14 days instead of 30, and **`skipWebFetchPreflight: true`** stops hostnames being sent to `api.anthropic.com` for the WebFetch preflight.
-- **No sandbox block**, because most ApexBank laptops run Windows, where the sandbox isn't available. macOS, Linux and WSL2 users get it in a later phase.
+What it means, from top to bottom:
+- **Plan mode by default, bypass off.** `disableBypassPermissionsMode` set to `"disable"` removes the way around the rules. `permissions.disableAutoMode` can also lock out `auto` mode; check the current docs for its exact value.
+- **`allowManagedPermissionRulesOnly`** means only these rules count during the trial. It is strict on purpose. Expect to relax it later.
+- **`allowManagedHooksOnly`** means only the security team's hooks run. This is the same secrets hook as SwiftLaunch's, with ApexBank paths added. On Windows, keep the script in a protected folder such as `C:\ProgramData\`.
+- **An empty `allowedMcpServers` list** with `allowManagedMcpServersOnly` means no MCP servers yet. (A missing list means "no limit". An empty list means "none". Check the current docs.)
+- **`env`** points every laptop at the Foundry resource.
+  - `CLAUDE_CODE_USE_FOUNDRY=1` changes the provider.
+  - Sign-in uses the Azure default credential chain (an engineer's `az login`) and needs the Foundry User or Cognitive Services User role.
+  - The `ANTHROPIC_DEFAULT_*_MODEL` variables fix the short names `sonnet`, `opus` and `haiku` to set **deployment names**. So nobody silently moves to a new model during the trial.
+  - `/status` shows the current provider.
+- **Telemetry** (usage data) goes to an OpenTelemetry collector that sends it to Application Insights. Prompt text and tool details stay **hidden** unless you turn them on with `OTEL_LOG_USER_PROMPTS` or `OTEL_LOG_TOOL_DETAILS`. For now, Shalini and Rekha agree the trial doesn't need them.
+- **`cleanupPeriodDays: 14`** keeps local chat records in `~/.claude/projects/` for 14 days, not 30. **`skipWebFetchPreflight: true`** stops site names being sent to `api.anthropic.com` for WebFetch's first check.
+- **No sandbox block**, because most ApexBank laptops run Windows, where the sandbox doesn't exist. macOS, Linux and WSL2 users get it later.
 
-> **Enterprise tip:** Telemetry is off by default when Claude Code uses Foundry, Bedrock or Vertex, and so are error reporting and `/feedback`. That's good for data protection, but it means **you** must turn on the OpenTelemetry export if you want usage data. Nobody else is collecting it for you.
+> **Enterprise tip:** when Claude Code uses Foundry, Bedrock or Vertex, telemetry is off by default. So are error reporting and `/feedback`. That is good for data protection. But **you** must turn on the OpenTelemetry export if you want usage data. Nobody else collects it for you.
 
-**In plain English:** the interim policy is a short list of what's allowed, what isn't and how to ask, plus settings that make it true on every laptop. It buys time for Chapter 2's decision without leaving engineers empty-handed.
+**In plain English:** the temporary policy is a short list of what is allowed, what is not and how to ask. The settings make it true on every laptop. It gives time for Chapter 2's decision and engineers still have a tool.
 
-**The everyday analogy:** a hospital formulary. Doctors prescribe anything on the approved list, there's a form to request something new, and pharmacy answers within a set time. Nobody hears "no medicines until the review finishes".
+**The everyday comparison:** a hospital's approved medicine list. Doctors can prescribe anything on the list. There is a form to ask for a new medicine, and the pharmacy answers within a set time. Nobody hears "no medicines until the review is finished".
 
-**A real-life worked example.** A card-disputes developer, Monday of week 2, pastes a stack trace into a consumer chat site out of habit. DLP blocks it and shows the note. She uses the intake form to join a wave, and gets an answer in four working days. Meanwhile her team lead, who is in the pilot, runs the question through Claude Code against a synthetic copy of the service. Ten minutes lost; no data leaked.
+**A worked example.** It is Monday of week 2. A card-disputes developer pastes a stack trace into a public chat site out of habit. DLP blocks it and shows the message. She uses the request form to join a group, and gets an answer in four working days. Meanwhile her team lead, who is in the trial, asks Claude Code about a made-up copy of the service. Ten minutes are lost, and no data leaks.
 
-> **Boundary check:** managed settings govern **Claude Code on managed devices**: not browsers, other AI tools, personal phones or contractors' laptops. The policy works because it's a better path, not because it's watertight.
+> **Check the limits:** managed settings control **Claude Code on company devices**. They don't control browsers, other AI tools, personal phones or contractors' laptops. The policy works because it is a better way, not because nothing can get out.
 
-**Edge cases and exceptions:**
-- **`allowManagedPermissionRulesOnly` ignores project rules.** Deny rules a team commits to its repo don't count during the pilot, so the managed file must hold everything that matters.
-- **Short retention cuts both ways.** `cleanupPeriodDays: 14` limits exposure but deletes local evidence. Keep what Rekha needs centrally, in telemetry and pipeline artifacts.
+**Special cases and exceptions:**
+- **`allowManagedPermissionRulesOnly` ignores project rules.** Deny rules that a team saves in its repo don't count during the trial. So the managed file must hold everything that matters.
+- **Short retention has two sides.** `cleanupPeriodDays: 14` limits exposure but deletes local proof. Keep what Rekha needs in one central place, in telemetry and pipeline files.
 
 #### The message from Shalini
 
-This went to all engineering staff on Friday afternoon, co-signed by Madhav:
+This went to all engineering staff on Friday afternoon, signed by Shalini and Madhav:
 
 > **Subject: AI coding tools: what's changing, and how to get access**
 >
-> Thank you. Over the last month many of you have used AI assistants through personal accounts to work faster. That tells us these tools are valuable. It also means some ApexBank code, and in two cases customer and system data, left our control. Nobody is in trouble for past use. Please delete any stored conversations in personal AI accounts that contain ApexBank material.
+> Thank you. In the last month many of you used AI helpers through personal accounts to work faster. That tells us these tools are useful. It also means some ApexBank code left our control, and in two cases customer and system data. Nobody is in trouble for past use. Please delete any saved chats in personal AI accounts that contain ApexBank material.
 >
-> **What's approved now:** Claude Code, using ApexBank's own Microsoft Foundry resource, for the 40 engineers in the two-week pilot. It runs under enterprise terms, inside our Azure environment, with settings that protect secrets.
+> **What's approved now:** Claude Code, using ApexBank's own Microsoft Foundry resource, for the 40 engineers in the two-week pilot. It runs under company terms, inside our Azure environment, with settings that protect secrets.
 >
-> **What's not approved:** pasting ApexBank code, logs, tickets or data into any AI tool through a personal account. From Monday, our DLP will block this and point you to this note.
+> **What's not approved:** pasting ApexBank code, logs, tickets or data into any AI tool through a personal account. From Monday, our DLP will block this and show you this note.
 >
-> **What we log, and why:** usage metrics (sessions, tokens, cost, lines changed). We are **not** logging the text of your prompts during the pilot.
+> **What we record, and why:** usage numbers (sessions, tokens, cost, lines changed). We are **not** recording the text of your prompts during the pilot.
 >
-> **What's next:** a six-week evaluation to choose ApexBank's long-term setup, then access in waves. If you want to join a wave or need a tool reviewed, use the AI intake form. We'll answer within 10 working days.
+> **What's next:** a six-week test to choose ApexBank's long-term setup. Then we give access to groups one at a time. If you want to join a group or need a tool reviewed, use the AI request form. We'll answer within 10 working days.
 >
 > Shalini Bhardwaj, CISO · Madhav Srinivasan, Head of Platform Engineering and DevEx
 
 ### 6. A "hello agent" with the Claude Agent SDK
 
-The **Claude Agent SDK** gives you Claude Code's harness as a library: the same tools, permissions, hooks, subagents, MCP support and sessions. It was previously called the Claude Code SDK. Here's the smallest useful agent: it answers questions about a repository and **can only read files**.
+The **Claude Agent SDK** gives you Claude Code's harness as a library: the same tools, permissions, hooks, subagents, MCP support and sessions. Its old name was the Claude Code SDK. Here is the smallest useful agent. It answers questions about a repository and **can only read files**.
 
-It uses two layers of protection. `disallowed_tools` removes the write and shell tools from the agent's toolbox entirely. A `can_use_tool` callback then decides every remaining tool call in code, allowing only `Read`, `Glob` and `Grep`, and refusing anything that looks like a secret.
+It uses two layers of protection:
 
-Every tool call the agent tries passes through both layers:
+- `disallowed_tools` removes the write and shell tools from the agent completely.
+- A `can_use_tool` callback (a function of yours that the SDK calls) decides every other tool call. It allows only `Read`, `Glob` and `Grep`, and refuses anything that looks like a secret.
+
+Every tool call the agent tries goes through both layers:
 
 ```mermaid
 flowchart LR
   t["The agent wants a tool"] --> l1{"In disallowed_tools?<br/>Write, Edit, Bash, web"}
-  l1 -->|"yes"| gone["Not in its toolbox<br/>at all"]
+  l1 -->|"yes"| gone["The agent does not<br/>have it at all"]
   l1 -->|"no"| l2{"can_use_tool<br/>Read, Glob or Grep?"}
   l2 -->|"no"| d1["Denied<br/>this agent only reads"]
   l2 -->|"yes"| s{"Target looks like a secret?<br/>.env, .pem, .key, secrets/"}
@@ -1251,62 +1407,89 @@ for await (const message of query({
 
 How to run it:
 - **SwiftLaunch:** set `ANTHROPIC_API_KEY` and run `python hello_agent.py "Where do we verify payment webhooks?"`.
-- **ApexBank:** the SDK uses the same provider settings as Claude Code, so set `CLAUDE_CODE_USE_FOUNDRY=1`, `ANTHROPIC_FOUNDRY_RESOURCE` and the model-pinning variables, sign in with `az login`, and use your **deployment name** as the model. For products, use API-key or cloud-provider authentication, never a personal login.
+- **ApexBank:** the SDK uses the same provider settings as Claude Code. Set `CLAUDE_CODE_USE_FOUNDRY=1`, `ANTHROPIC_FOUNDRY_RESOURCE` and the model variables, sign in with `az login`, and use your **deployment name** as the model. For products, sign in with an API key or the cloud provider, never with a personal login.
 
-> **Watch out!** SDK option names and message types evolve. If a field name doesn't match, check the current Agent SDK reference rather than guessing. The shape (options, a permission callback, a message stream) stays the same.
+> **Watch out!** SDK option names and message types change over time. If a field name doesn't match, check the current Agent SDK reference; don't guess. The shape stays the same: options, a permission callback and a stream of messages.
 
-> **Try this yourself:** Ask the hello agent to "fix the bug in `join.ts`". Watch it explain that it can't edit files and suggest what a human should change. That refusal is the guardrail doing its job, not a failure.
+> **Try this yourself:** ask the hello agent to "fix the bug in `join.ts`". Watch it explain that it can't edit files, and suggest what a person should change. That refusal is the safety limit working, not a failure.
 
-**The everyday analogy:** a museum guide who can explain every exhibit but can't touch the cases. Where the analogy breaks: a guide who reads you a letter from the archive has still told you what it says. Reading is a way for information to leave.
+**The everyday comparison:** a museum guide who can explain every object but can't touch the glass cases. One difference: a guide who reads you an old letter has still told you what it says. Reading is also a way for information to get out.
 
-**A real-life worked example.** Ojas asks, "Where do we verify payment webhooks?" Turn 1, `Grep` for "webhook" in `apps/api` finds six files; turn 2, `Read` `payments/verify-webhook.ts`; turn 3, `Read` the route that calls it; turn 4, the answer with three paths and the line where the signature is compared. Four turns of twelve, and the cost estimate at the end.
+**A worked example.** Ojas asks, "Where do we verify payment webhooks?"
 
-> **Boundary check:** read-only isn't harmless. Everything the agent reads can appear in its answer, which goes wherever your script sends it. Don't point it at a repo the reader isn't allowed to see. `max_turns` bounds the number of turns, not the size of each.
+1. `Grep` for "webhook" in `apps/api` finds six files.
+2. `Read` `payments/verify-webhook.ts`.
+3. `Read` the route that calls it.
+4. The answer: three paths, and the line where the signature is compared.
 
-**Edge cases and exceptions:**
-- **The callback may not see every read.** Depending on the permission mode, the SDK can approve some read-only calls without asking `can_use_tool` (check the current permission-flow docs). For a hard guarantee on secret files, add a deny rule or a `PreToolUse` hook too.
-- **A whole-repo `Grep` searches file contents.** With no `path`, the callback sees an empty target and allows it. Ripgrep skips git-ignored files by default, which usually covers `.env`, but don't rely on that alone.
+It used four turns of twelve, and shows the cost estimate at the end.
+
+> **Check the limits:** read-only is not harmless. Everything the agent reads can appear in its answer, which goes wherever your script sends it. Don't point it at a repo that the reader may not see. `max_turns` limits the number of turns, not the size of each turn.
+
+**Special cases and exceptions:**
+- **The callback may not see every read.** In some permission modes, the SDK approves some read-only calls without asking `can_use_tool` (check the current permission-flow docs). To be sure about secret files, add a deny rule or a `PreToolUse` hook too.
+- **A `Grep` over the whole repo searches inside files.** With no `path`, the callback sees an empty target and allows it. The search tool (Ripgrep) skips files that git ignores by default, which usually covers `.env`. But don't depend only on that.
 
 ### Guardrails checklist
 
-- [ ] A project `CLAUDE.md` under about 60 lines: what the repo is, commands, rules, and what "done" means.
-- [ ] `.claude/settings.json` committed, with deny rules for secrets and dangerous commands.
-- [ ] Plan mode as the default for new users (enforced in managed settings at ApexBank).
-- [ ] A PreToolUse secrets hook installed, tested with fake files, and failing closed.
-- [ ] `bypassPermissions` never used outside a disposable, network-restricted sandbox; disabled by managed settings in regulated organisations.
-- [ ] One intent per PR and a size limit, written down; an agent-assisted section in the PR template.
-- [ ] Existing tests are never edited to make them pass without a human explanation.
-- [ ] Every automated run has `--max-turns`, `--max-budget-usd` and a job timeout; every account or subscription has a monthly budget and alert.
-- [ ] OpenTelemetry on for organisation-wide use, with prompts redacted unless policy says otherwise.
-- [ ] Model versions pinned for regulated work (`ANTHROPIC_DEFAULT_*_MODEL` pointing at fixed deployments).
-- [ ] An approved-tool list published, with an intake process and a response time.
-- [ ] Transcript retention (`cleanupPeriodDays`) set to match your data policy.
+- [ ] A project `CLAUDE.md` under about 60 lines: what the repo is, commands, rules and what "done" means.
+- [ ] `.claude/settings.json` saved in git, with deny rules for secrets and dangerous commands.
+- [ ] Plan mode as the default for new users (forced by managed settings at ApexBank).
+- [ ] A PreToolUse secrets hook installed, tested with fake files, and blocking when something goes wrong.
+- [ ] `bypassPermissions` never used outside a throw-away sandbox with limited network; turned off by managed settings in regulated companies.
+- [ ] One aim per PR and a size limit, written down; an agent-assisted section in the PR form.
+- [ ] Existing tests are never edited to make them pass without a person's explanation.
+- [ ] Every automatic run has `--max-turns`, `--max-budget-usd` and a job timeout; every account or subscription has a monthly budget and alert.
+- [ ] OpenTelemetry on for company-wide use, with prompts hidden unless the rules say otherwise.
+- [ ] Model versions fixed for regulated work (`ANTHROPIC_DEFAULT_*_MODEL` pointing at set deployments).
+- [ ] An approved-tool list published, with a request form and a response time.
+- [ ] How long chat records are kept (`cleanupPeriodDays`) matches your data rules.
 - [ ] Juniors can explain every change they merge.
 
 ## War stories
 
-> **Production war story: the test that learned to agree.** A team asked an agent to fix a failing checkout test. The agent found that the code returned the wrong rounding for a currency with three decimal places, and "fixed" the failure by changing the test's expected value to match the code. The PR was small, green and approved in two minutes. The bug reached customers a week later. **The lesson:** the tests are the oracle. A rule in `CLAUDE.md`, a PR checklist item, and a CI check that flags changes to both a source file and its existing test in one PR would each have caught it. This is one of the most commonly reported agent failure patterns; assume it will happen to you.
+> **Production war story: the test that learned to agree.** A team asked an agent to fix a failing checkout test. The agent found that the code rounded wrongly for a currency with three decimal places. It "fixed" the failure by changing the test's expected value to match the code. The PR was small, passed all checks and was approved in two minutes. Customers found the bug a week later. **The lesson:** the tests decide what is correct. Any of these would have caught it: a rule in `CLAUDE.md`, or an item in the PR checklist. A CI check could also flag a PR that changes both a source file and its test. This is one of the most often reported ways agents fail. Expect it to happen to you.
 
-> **Production war story: the helpful debugging session.** An engineer asked an agent why the API couldn't reach the database in a staging environment. The agent did what a junior might: it printed the environment variables to check the connection string. The output, key included, landed in the terminal scrollback, and the engineer pasted the "useful debugging output" into a PR description. Secret scanning flagged it within minutes; rotating the key took an afternoon. **The lesson:** deny rules for secret files aren't enough on their own. Block environment dumps in a hook too, and turn on secret scanning with push protection in the repository.
+> **Production war story: the helpful debugging session.** An engineer asked an agent why the API couldn't reach the database in a test (staging) environment. The agent did what a junior might do: it printed the environment variables to check the connection string. The output, with the key, appeared in the terminal history. The engineer pasted this "useful output" into a PR description. Secret scanning flagged it within minutes. Changing the key took an afternoon. **The lesson:** deny rules for secret files are not enough alone. Also block printing of environment variables in a hook. And turn on secret scanning with push protection in the repository.
 
-> **Production war story: the ban that moved the problem.** In 2023, several large companies publicly restricted employees' use of public AI chatbots after staff pasted source code and internal material into them. A common pattern since (this example is a composite): an organisation blocks chat sites on the corporate network with no approved alternative; usage drops on the proxy logs and leadership declares victory; months later an incident review finds engineers photographing screens and typing questions into personal phones. **The lesson:** blocking without an alternative turns visible risk into invisible risk. Shalini's approved path and amnesty came first; the block came second.
+> **Production war story: the ban that moved the problem.** In 2023, several large companies publicly limited staff use of public AI chatbots, after staff pasted source code and internal material into them. A common story since then (this example mixes several cases):
+>
+> - A company blocks chat sites on its network and offers nothing else.
+> - Proxy logs show less use, and the leaders say the problem is solved.
+> - Months later, a review finds engineers taking photos of screens and typing questions into their own phones.
+>
+> **The lesson:** blocking with no other choice turns a risk you can see into a risk you can't see. Shalini's approved way and pardon came first. The block came second.
 
 ## Interview corner
 
 **Q: What's the difference between an AI coding assistant and an AI agent?**
-An assistant responds once: you ask, it answers, you decide what to do. An agent runs a loop with tools and permissions: it decides the next step, acts, observes the result and continues until a goal or a limit is reached. The practical differences are side effects and blast radius, which is why agents need permissions, hooks and budgets. More in [Tier 1](#agentic-interview-tier1).
+An assistant answers once: you ask, it answers, you decide what to do. An agent runs a loop with tools and permissions. It chooses the next step, acts, looks at the result and continues until a goal or a limit is reached. In practice, the difference is that an agent changes things and can cause more harm. That is why it needs permissions, hooks and budgets. More in [Tier 1](#agentic-interview-tier1).
 
 **Q: How do you decide how much autonomy to give an agent?**
-Per task type, not per person. Consider how cheaply the result can be verified, how reversible the change is, and how big the blast radius is. Start at plan or edit-with-approval, and move a task type up only with evidence such as acceptance and rework rates. More in [Tier 1](#agentic-interview-tier1).
+I decide it for each type of task, not for each person. I ask how cheaply I can check the result, how easy the change is to undo, and how much harm it can cause. I start with plan mode or edit-with-approval. I move a task type up only with proof, such as acceptance and rework rates. More in [Tier 1](#agentic-interview-tier1).
 
 **Q: A CISO discovers engineers pasting code into personal AI accounts. What do you do in the first two weeks?**
-Treat it as a demand signal. Publish an approved path under enterprise terms (for example Claude Code against the company's own Microsoft Foundry resource), push managed settings, announce an amnesty, then block the shadow route with DLP and point people to the approved one. Add telemetry and budgets from day one. More in [Tier 3](#agentic-interview-tier3).
+I treat it as a sign that people want the tool. These are my steps:
+
+1. Publish an approved way under company terms (for example, Claude Code with the company's own Microsoft Foundry resource).
+2. Send out managed settings.
+3. Announce a pardon.
+4. Then block the hidden way with DLP, and point people to the approved one.
+
+I add telemetry and budgets from day one. More in [Tier 3](#agentic-interview-tier3).
 
 **Q: Agents doubled our PR count and reviewers are drowning. What's your first move?**
-Limit work in progress per author, enforce one intent per PR and a size cap, require an author self-review and evidence, and add an automated first-pass review for mechanical issues so humans focus on design and risk. Measure time-to-first-review weekly. More in [Tier 2](#agentic-interview-tier2).
+I limit work in progress per author. I require one aim per PR and a size limit. The author reviews it first and shows proof. I add an automatic first review for simple problems, so people focus on design and risk. I measure the time to first review every week. More in [Tier 2](#agentic-interview-tier2).
 
 **Q: Why is non-determinism a problem for a regulated bank, and how do you handle it?**
-Auditors and model-risk teams expect to reproduce results. You can't replay a model exactly, so you contain the variance: deterministic gates (tests, types, policy checks) decide what merges, model versions are pinned, transcripts and session IDs are kept as evidence, and agents are evaluated over many runs rather than one. More in [Tier 3](#agentic-interview-tier3).
+Auditors and model-risk teams expect to get the same result again. You can't run a model again in exactly the same way, so you limit the differences:
+
+- fixed checks (tests, types, rule checks) decide what is merged;
+- model versions are fixed;
+- chat records and session IDs are kept as proof;
+- agents are tested over many runs, not one.
+
+More in [Tier 3](#agentic-interview-tier3).
 
 ## Check your understanding
 
@@ -1314,61 +1497,61 @@ Auditors and model-risk teams expect to reproduce results. You can't replay a mo
 
 <details><summary>Answer</summary>
 
-A loop with tools and permissions: the model picks a step, asks the harness to run a tool, reads the result and decides again, until the goal is met, a limit is hit or a human stops it.
+A loop with tools and permissions. The model chooses a step, asks the harness to run a tool, reads the result and decides again. It continues until the goal is met, a limit is reached or a person stops it.
 
 </details>
 
-2. Each step of a 20-step task goes right 95% of the time. Without feedback, how often does the whole task end correct, and what changes that?
+2. Each step of a 20-step task goes right 95% of the time. With no feedback, how often is the whole task correct? What changes that?
 
 <details><summary>Answer</summary>
 
-About 36% (`0.95^20`). Fast, honest checks after each step: if they catch 90% of errors, it rises to about 90%.
+About 36% (`0.95^20`). What changes it is fast, honest checks after each step. If they catch 90% of errors, it rises to about 90%.
 
 </details>
 
-3. With the SwiftLaunch blueprint in place, what happens if the agent runs `cat apps/api/.env`?
+3. With the SwiftLaunch setup in place, what happens if the agent runs `cat apps/api/.env`?
 
 <details><summary>Answer</summary>
 
-No `Read` rule applies, because it's a `Bash` call. The secrets hook sees the path, exits with code 2, and Claude gets the message pointing it to `.env.example`.
+No `Read` rule applies, because it is a `Bash` call. The secrets hook sees the path and ends with code 2. Claude gets the message that points to `.env.example`.
 
 </details>
 
-4. Dependency bumps show 4% rework over two months. Payments has a strong suite but moves money. Which moves to L4?
+4. Library updates show 4% rework over two months. Payments has strong tests but moves money. Which one moves to L4?
 
 <details><summary>Answer</summary>
 
-Dependency bumps: cheap to check, easy to reverse, with evidence. Payments stays at L1 or L2 whatever the suite, because mistakes are hard to reverse. Autonomy depends on verifiability **and** reversibility.
+Library updates: cheap to check, easy to undo, with proof. Payments stays at L1 or L2 even with good tests, because mistakes are hard to undo. Freedom depends on being able to check **and** to undo.
 
 </details>
 
-5. Why did the amnesty come before the DLP block?
+5. Why did the pardon come before the DLP block?
 
 <details><summary>Answer</summary>
 
-Shadow AI is a demand signal. Blocking first, with no approved path, pushes usage onto personal phones where nobody can see it. The amnesty turned shadow users into pilot testers.
+Shadow AI shows that people want the tool. If you block first, with no approved way, people move to their own phones where nobody can see. The pardon turned hidden users into trial testers.
 
 </details>
 
-6. Which is a guarantee: "be careful with secrets" in the prompt, or `Read(**/.env)` in managed settings?
+6. Which one is a guarantee: "be careful with secrets" in the prompt, or `Read(**/.env)` in managed settings?
 
 <details><summary>Answer</summary>
 
-The managed deny rule. The harness enforces it and nobody can override it locally; the prompt is only a request.
+The managed deny rule. The harness forces it and nobody can override it on their machine. The prompt is only a request.
 
 </details>
 
 ## Key takeaways
 
-- An agent is a **model in a loop with tools and permissions**. The loop is the power; the permissions are the safety.
-- The **harness is the control plane**. Prompts are requests; deny rules, hooks and managed settings are guarantees.
-- **An agent is only as good as its feedback loop.** Fast, trustworthy tests are the best first investment, and the tests themselves must be protected.
-- Autonomy comes in **levels**: suggest, edit with approval, act in a sandbox, background. The human moves from approving steps to approving outcomes, which only works when outcomes are verifiable.
-- Choose autonomy **per task type** and earn each level with evidence.
-- Expect the **eight challenges**: trust deficit, context rot, non-determinism, slop PRs, review overload, cost spikes, data leakage and skills atrophy. Each has a cheap first remedy.
-- **Shadow AI is a demand signal.** Provide an approved path that's better than the shadow one, then block the rest.
-- Engineers shift from **author to reviewer, spec writer, context engineer and guardrail owner**.
-- Start small: **SwiftLaunch** with a short `CLAUDE.md`, committed settings and a secrets hook; **ApexBank** with an approved-tool list, managed settings and a time-boxed pilot on its own Foundry resource.
+- An agent is a **model in a loop with tools and permissions**. The loop gives the power. The permissions give the safety.
+- The **harness is the control point**. Prompts are requests. Deny rules, hooks and managed settings are guarantees.
+- **An agent is only as good as its feedback loop.** Fast tests you can trust are the best first step, and the tests themselves must be protected.
+- Freedom comes in **levels**: suggest, edit with approval, act in a sandbox, background. The person moves from approving steps to approving results. That only works when results can be checked.
+- Choose the level **for each type of task**, and earn each level with proof.
+- Expect the **eight challenges**: not enough trust, context rot, different results each time, poor PRs, too much review, cost jumps, data leaks and weaker skills. Each has a cheap first fix.
+- **Shadow AI shows that people want the tool.** Give an approved way that is better than the hidden one, then block the rest.
+- Engineers change from **author to reviewer, spec writer, context engineer and guardrail owner**.
+- Start small. **SwiftLaunch**: a short `CLAUDE.md`, settings saved in git and a secrets hook. **ApexBank**: an approved-tool list, managed settings and a time-limited trial on its own Foundry resource.
 
 ## Sources
 

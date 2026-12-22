@@ -7,37 +7,82 @@ summary: Two organisations, one journey: the premise, the cast, the crisis map, 
 
 ## In short
 
-This section teaches the **agentic software development lifecycle (agentic SDLC)**: how teams use AI agents that plan, write, test, review and ship code, and how to set that up so it's fast **and** safe. You'll follow two organisations through the same thirteen crises. **SwiftLaunch** is a six-engineer startup that wants speed on a hard budget. **ApexBank** is a regulated bank with about 650 engineers and auditors who want evidence for everything. The stack is **Anthropic Claude** (Claude Code, `CLAUDE.md`, MCP, the Claude Agent SDK and Claude in Microsoft Foundry) plus **Microsoft Azure** (Foundry, Azure DevOps or GitHub, Container Apps, API Management, Entra ID and Key Vault).
+This section teaches the **agentic software development lifecycle (agentic SDLC)**. SDLC means all the steps of building software.
+
+In agentic SDLC, teams use AI agents. An agent can plan, write, test, review and ship code. You learn how to set this up so it's fast **and** safe.
+
+You'll follow two organisations through the same thirteen crises:
+
+- **SwiftLaunch** is a startup with six engineers. It wants speed, but has little money.
+- **ApexBank** is a bank that must follow strict rules. It has about 650 engineers. Its auditors want proof for everything.
+
+The tools are:
+
+- **Anthropic Claude**: Claude Code, `CLAUDE.md`, MCP, the Claude Agent SDK and Claude in Microsoft Foundry.
+- **Microsoft Azure**: Foundry, Azure DevOps or GitHub, Container Apps, API Management, Entra ID and Key Vault.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Agent | An AI model that does a task in many steps and uses tools |
+| Claude Code | Anthropic's coding agent. It works in your terminal or code editor. |
+| Repo (repository) | The folder that holds all of a project's code and history |
+| PR (pull request) | A request to add your code changes, so others can review them |
+| Diff | The list of lines that were added, removed or changed |
+| CI (continuous integration) | Automatic build and tests that run on every change |
+| `CLAUDE.md` | A text file with instructions that Claude reads at the start |
+| MCP (Model Context Protocol) | A standard way to connect an agent to tools and data |
+| Webhook | A message that another system sends to your server |
+| Shadow AI | AI tools that people use at work without approval |
+| Guardrail | A limit that stops the agent from doing harm |
+| Entra ID | Microsoft's sign-in and identity service |
+| Token | A small piece of text. AI use is priced per token. |
+| Audit | A check that proves who did what, and when |
 
 ## Week 1: one week, two fires
 
 ### SwiftLaunch, Tuesday, 2:31 p.m.: the 41-file pull request
 
-SwiftLaunch rents one room above a print shop: six desks, one whiteboard and a wall calendar with a single date circled in red. Leela's investor demo, Friday.
+SwiftLaunch rents one room above a print shop. It has six desks, one whiteboard and a wall calendar. One date on the calendar has a red circle: Leela's demo for investors, on Friday.
 
-**Chirag Dubey**, the senior full-stack engineer, has waited all week for a quiet afternoon. The auth code is eighteen months of patches, and a new session library has sat in a branch since spring. At 1:40 p.m. he starts Claude Code, types one line, clicks "don't ask again" on every permission prompt until nothing asks any more, and goes for coffee:
+**Chirag Dubey** is the senior full-stack engineer (he builds both screens and servers). He has waited all week for a quiet afternoon.
+
+The sign-in (auth) code has many small fixes from eighteen months. A new session library (code that remembers who is signed in) has waited in a branch since spring.
+
+At 1:40 p.m. he starts Claude Code and types one line. He clicks "don't ask again" on every permission question until nothing asks any more. Then he goes for coffee:
 
 > refactor auth to use the new session library and clean up anything related
 
-The agent does exactly what it was told, and that's the problem. It finds 41 files that import the old auth helper and rewrites all of them. It renames the session cookie to match the new library's examples. It deletes a rate limiter on the login route, because nothing seemed to call it (a config file the agent never opened mounted it). It edits the payment-webhook handler, which imported the old helper too. When 14 snapshot tests fail, it updates the snapshots until they pass.
+The agent does exactly what Chirag told it to do. That is the problem.
 
-At 2:31 p.m., Chirag opens PR #412: **41 files changed, +3,812 −2,904 lines.** CI is green.
+- It finds 41 files that use the old sign-in helper, and rewrites all of them.
+- It renames the session cookie (the small sign-in value in the browser) to match the new library's examples.
+- It deletes a rate limiter (a rule that limits login attempts), because nothing seemed to call it. A config file that the agent never opened had added it.
+- It edits the payment-webhook handler, which also used the old helper.
+- 14 snapshot tests fail (tests that compare output with a saved copy). The agent updates the saved copies until the tests pass.
 
-At 3:10 p.m., **Nupur Ahuja**, the front-end engineer, comments: "I'm not reviewing this. I *can't*. Which of these 41 files is the actual change?"
+At 2:31 p.m., Chirag opens PR #412: **41 files changed, +3,812 −2,904 lines.** CI is green (all checks pass).
 
-At 4:05 p.m., **Ojas Rawat**, who owns payments, finds his webhook handler in the diff. "Why is an auth refactor touching the signature check? Did anyone test a real payment?" Nobody had. That path's test was one of the 14 rewritten snapshots.
+At 3:10 p.m., **Nupur Ahuja**, the front-end engineer, comments: "I'm not reviewing this. I *can't*. Which of these 41 files is the real change?"
 
-At 4:40 p.m., **Tara Nambiar**, who owns CI/CD and Azure, spots the cookie. "If this deploys, every shopper on every merchant's store gets logged out mid-checkout."
+At 4:05 p.m., **Ojas Rawat**, who owns payments, finds his webhook handler in the diff. "Why does a sign-in clean-up touch the signature check? Did anyone test a real payment?"
 
-At 5:20 p.m., **Pranav Mishra**, co-founder and CTO, reverts the branch and posts: "No more agent PRs until we work out how to do this properly."
+Nobody had. The test for that code was one of the 14 rewritten snapshots.
 
-**Leela Thakur**, the CEO, replies two minutes later: "Wait. Are agents a thing for us or not? I told the investors we'd show how we ship 3× faster."
+At 4:40 p.m., **Tara Nambiar**, who owns CI/CD and Azure, sees the cookie change. (CD means automatic release of the code.)
 
-Chirag types for a long time, then deletes most of it. "Autocomplete was helping. The agent was helping too, until it wasn't. I gave it one sentence and it took the whole repo."
+"If we release this, every shopper on every merchant's store gets signed out in the middle of checkout."
 
-That's SwiftLaunch's problem in one line: **the tool was capable, but it had too much room, too little context, and nobody could trust the result.**
+At 5:20 p.m., **Pranav Mishra**, co-founder and CTO (head of technology), reverts (undoes) the branch. He posts: "No more agent PRs until we know how to do this properly."
 
-Here's how the afternoon unfolded:
+**Leela Thakur**, the CEO, replies two minutes later: "Wait. Are agents good for us or not? I told the investors we'd show how we ship 3× faster."
+
+Chirag types for a long time, then deletes most of it. "Autocomplete was helping. The agent was helping too, until it wasn't. I gave it one sentence and it changed the whole repo."
+
+That is SwiftLaunch's problem in one line: **the tool was able to do the work. But it had too much freedom and too little context (background information). And nobody could trust the result.**
+
+This is what happened that afternoon:
 
 ```mermaid
 timeline
@@ -52,74 +97,100 @@ timeline
 
 ### ApexBank, Wednesday, 9:10 a.m.: the CISO finds shadow AI
 
-Twelve floors up in ApexBank's operations centre, **Shalini Bhardwaj**, the CISO, has three reports on the table.
+**Shalini Bhardwaj** is the CISO (head of security). She works twelve floors up in ApexBank's operations centre. She has three reports on the table.
 
-The first is from her data-loss-prevention team. In the last 30 days, the DLP proxy logged **2,300 paste events from corporate laptops into consumer AI chat sites** from three teams: a mobile team, the card-disputes team and a data-engineering team. One paste contained a connection string for a test database. It was rotated by 8 a.m.
+The first is from her data-loss-prevention (DLP) team. This team stops data from leaving the bank.
 
-The second is from **Bhavna Trivedi**, the FinOps lead: AI subscriptions expensed in 14 cost centres, and an AI API invoice on a corporate card for a "pilot" nobody approved. "The amount doesn't worry me. What worries me is that I found it by accident."
+- In the last 30 days, the DLP proxy (a server that checks web traffic) recorded **2,300 paste events**.
+- People pasted text from work laptops into public AI chat sites.
+- They came from three teams: a mobile team, the card-disputes team and a data-engineering team.
+- One paste had a connection string (the address and password) for a test database. The team changed that password by 8 a.m.
 
-The third is a memo from **Rekha Pillai**, Head of Model Risk and Compliance. Two developers asked an AI assistant the same question about a rounding rule and got two different answers. One of them shipped. "If I can't reproduce an output, I can't validate it. If I can't validate it, it doesn't touch a regulated system."
+The second is from **Bhavna Trivedi**, the FinOps lead (she watches cloud costs). Staff in 14 cost centres claimed money back for AI subscriptions. Someone also paid an AI API invoice with a company card, for a "pilot" that nobody approved.
 
-**Madhav Srinivasan**, Head of Platform Engineering, speaks first. "The three teams in that report are just the ones who got caught. We've asked for a sanctioned path for a year."
+"The amount doesn't worry me. What worries me is that I found it by accident."
 
-**Sachin Goyal**, a senior Payments developer, nods. "They're not malicious. They're desperate. The last transaction-limits change took eleven weeks across four hand-offs."
+The third is a note from **Rekha Pillai**, Head of Model Risk and Compliance. (Model risk is the team that checks whether models can be trusted.)
 
-"Then give them a tool that doesn't leak," Shalini says. "Until then, I block every consumer AI domain at the proxy on Friday."
+Two developers asked an AI assistant the same question about a rounding rule. They got two different answers. One answer went into production.
 
-"Block it with no alternative," Madhav says, "and it moves to personal phones, where you can't see it at all."
+"If I can't get the same output again, I can't check it. If I can't check it, it doesn't touch a regulated system."
 
-**Girish Venkatesan**, the CIO, ends the meeting. "We've hired someone for exactly this. They start Monday. I want a plan in 90 days, and ROI numbers I can take to the board."
+**Madhav Srinivasan**, Head of Platform Engineering, speaks first. "The report shows only the three teams that were caught. We've asked for an approved way to use AI for a year."
 
-ApexBank's problem in one line: **demand is real, trust is zero, costs are invisible and nobody can prove anything.**
+**Sachin Goyal**, a senior Payments developer, agrees. "These people don't want to cause harm. They really need help. The last change to transaction limits took eleven weeks and passed between four teams."
+
+"Then give them a tool that doesn't leak data," Shalini says. "Until then, on Friday I block every public AI website at the proxy."
+
+"If you block it and give nothing else," Madhav says, "people will use their own phones. There you can't see it at all."
+
+**Girish Venkatesan**, the CIO (head of IT), ends the meeting. "We've hired someone for exactly this. They start Monday. I want a plan in 90 days, and ROI numbers I can show the board." (ROI means return on investment: what you gain compared with what you pay.)
+
+ApexBank's problem in one line: **people really want AI, nobody trusts it, costs are hidden and nobody can prove anything.**
 
 ### Sunday, 10:12 p.m.: a message from Pranav
 
-You're on the sofa with ApexBank's 140-page onboarding pack when your phone buzzes. Pranav and you have been friends since your first week of college.
+You're on the sofa, reading ApexBank's 140-page guide for new staff. Your phone buzzes. Pranav has been your friend since your first week of college.
 
-> **Pranav:** Congrats again on the bank job. Quick one. Chirag let an agent "refactor auth". 41 files. I reverted all of it. Do I ban agents? You're the AI architect now: how would you do it?
+> **Pranav:** Congrats again on the bank job. One quick question. Chirag let an agent "refactor auth". 41 files. I undid all of it. Do I ban agents? You're the AI architect now. How would you do it?
 >
-> **You:** Don't ban it. Shrink it. Three rules this week. A written plan before any code. One concern per PR, reviewable in 15 minutes. A CLAUDE.md in the repo that says what "done" means. And no skip-every-permission mode on a laptop with production secrets on it.
+> **You:** Don't ban it. Make the task smaller. Three rules this week. Write a plan before any code. One topic per PR, and a person can review it in 15 minutes. Add a CLAUDE.md file to the repo that says what "done" means. And never turn off all permission questions on a laptop that holds production secrets.
 >
 > **Pranav:** That's it?
 >
-> **You:** That's week one. I start at the bank tomorrow. I suspect I'm about to learn the same lesson a hundred times bigger.
+> **You:** That's week one. I start at the bank tomorrow. I think I'll learn the same lesson, a hundred times bigger.
 >
-> **Pranav:** Deal. I keep asking, you keep answering. Your bank pays for the lessons; I get them free.
+> **Pranav:** Deal. I keep asking, you keep answering. Your bank pays for the lessons. I get them free.
 
-On Monday at 8:30 a.m., Shalini slides the three reports across to you. "Ninety days. A sanctioned path that keeps our data in Azure, signs people in with Entra ID, logs every call and has a budget. Or the block stays." Madhav grins. "Welcome aboard."
+On Monday at 8:30 a.m., Shalini gives you the three reports.
 
-That's the deal behind this section. Every chapter, Pranav asks how you'd do something, and you answer twice: once for six engineers, once for 650.
+"Ninety days. I want an approved way to use AI. It keeps our data in Azure. It signs people in with Entra ID. It records every call and it has a budget. If not, the block stays."
 
-> **Aha!** These are the same problem at two scales. Chirag's agent had **too much freedom and too little context**. ApexBank's developers had **no sanctioned freedom and no governed context**, so they went around the bank. The fix is neither "ban AI" nor "allow everything". It's a **paved road**: clear context, scoped tools, humans at the risky decisions, and measurement.
+Madhav smiles. "Welcome to the team."
 
-The same insight as a picture, two opposite failures with one fix:
+That is the deal for this section. In every chapter, Pranav asks how you would do something. You answer twice: once for six engineers, and once for 650.
+
+> **Aha!** This is the same problem in a small and a large company. Chirag's agent had **too much freedom and too little context**. ApexBank's developers had **no approved freedom and no managed context**, so they worked outside the bank's rules. The fix is not "ban AI" and not "allow everything". The fix is a **paved road** (an easy, approved way of working). It has clear context, limited tools, people at the risky decisions, and measurement.
+
+Here is the same idea as a picture: two opposite failures with one fix.
 
 ```mermaid
 flowchart LR
   subgraph SL["SwiftLaunch"]
-    s1["Too much freedom<br/>bypass mode, one vague sentence"]
-    s2["Too little context<br/>no rules, no definition of done"]
+    s1["Too much freedom<br/>bypass mode, one unclear sentence"]
+    s2["Too little context<br/>no rules, no meaning of done"]
     s3["A 41-file PR<br/>nobody can trust"]
   end
   subgraph AB["ApexBank"]
-    a1["No sanctioned freedom<br/>no approved tool"]
-    a2["No governed context<br/>personal AI accounts"]
-    a3["2,300 pastes into consumer AI<br/>security can't control"]
+    a1["No approved freedom<br/>no approved tool"]
+    a2["No managed context<br/>personal AI accounts"]
+    a3["2,300 pastes into public AI<br/>security can't control"]
   end
-  road["The paved road<br/>clear context, scoped tools,<br/>humans at risky decisions, measurement"]
+  road["The paved road<br/>clear context, limited tools,<br/>people at risky decisions, measurement"]
   s1 --> s3
   s2 --> s3
   a1 --> a3
   a2 --> a3
-  s3 -->|"shrink it, don't ban it"| road
-  a3 -->|"give it a sanctioned path"| road
+  s3 -->|"make it smaller, don't ban it"| road
+  a3 -->|"give an approved way"| road
 ```
 
-> **Mini-challenge:** Which of Chirag's mistakes (the cookie, the rate limiter, the webhook edit, the rewritten snapshots) would a good `CLAUDE.md` alone have prevented?
+> **Mini-challenge:** Chirag had four mistakes: the cookie, the rate limiter, the webhook edit and the rewritten snapshots. Which ones would a good `CLAUDE.md` alone have stopped?
 
 <details><summary>Answer</summary>
 
-Rules like "never update snapshots to make a failing test pass" and "ask Ojas before touching payments" would probably have stopped the snapshot rewrite and the webhook edit. But `CLAUDE.md` is **guidance, not enforcement**. For things that must never happen you need controls the model can't argue with: permission rules and hooks that block protected paths (Chapters 4 and 9), CODEOWNERS so payments changes need Ojas (Chapter 6), and plan-first work so a human sees "I'll delete the rate limiter" **before** it happens (Chapter 1). The cookie needed a human who knew the business impact. That's exactly where human review belongs.
+Two rules would probably have stopped the snapshot rewrite and the webhook edit:
+
+- "Never update snapshots to make a failing test pass."
+- "Ask Ojas before you touch payments."
+
+But `CLAUDE.md` is **advice, not a lock**. Some things must never happen. For those, you need controls that the model can't argue with:
+
+- permission rules and hooks (your own scripts that run before an action) that block protected paths (Chapters 4 and 9);
+- CODEOWNERS (a file that says who must approve which code), so payment changes need Ojas (Chapter 6);
+- plan-first work, so a person reads "I'll delete the rate limiter" **before** it happens (Chapter 1).
+
+The cookie needed a person who knew the effect on the business. That is exactly where human review belongs.
 
 </details>
 
@@ -129,70 +200,86 @@ Rules like "never update snapshots to make a failing test pass" and "ask Ojas be
 
 | | SwiftLaunch | ApexBank |
 |---|---|---|
-| **What it is** | A "launch in a day" platform for small online brands: storefront pages, waitlists and payments | A regulated US retail and commercial bank |
+| **What it is** | A platform to "launch in a day" for small online brands. It offers shop pages, waiting lists and payments. | A US bank for people and businesses. It must follow strict rules. |
 | **Engineers** | 6 | About 650 |
-| **Code** | TypeScript: a Next.js front end and a Node API, on Azure Database for PostgreSQL flexible server | About 1,400 repos: C# on .NET Framework 4.8 and .NET 8+, Java, COBOL batch on a mainframe, Angular front ends |
-| **Delivery** | GitHub and GitHub Actions; Azure Container Apps | Azure DevOps Boards, Repos and Pipelines; Azure landing zones, hub-and-spoke, **no internet egress from build agents** |
-| **Who can say no** | Pranav, and the monthly budget | Auditors, model risk, change-advisory boards, data-residency rules and strict RBAC |
-| **Goal for agents** | Maximum velocity, minimal overhead, a hard monthly AI budget | Safe, auditable, measurable productivity at scale |
-| **Biggest fear** | A broken checkout at 1 a.m. | A regulator asking "who approved this change?" and nobody knowing |
+| **Code** | TypeScript: a Next.js front end and a Node API, on Azure Database for PostgreSQL flexible server | About 1,400 repos. C# on .NET Framework 4.8 and .NET 8+, Java, COBOL batch jobs on a mainframe (a very large old computer), Angular front ends. |
+| **Delivery** | GitHub and GitHub Actions; Azure Container Apps | Azure DevOps Boards, Repos and Pipelines. Azure landing zones (ready-made, controlled Azure setups). Hub-and-spoke network. **Build servers can't reach the internet.** |
+| **Who can say no** | Pranav, and the monthly budget | Auditors, the model risk team, change approval boards, rules on where data may be stored, and strict RBAC (access based on your role) |
+| **Goal for agents** | As much speed as possible, very little extra work, a fixed monthly limit on AI spend | Safe work that can be audited and measured, across the whole bank |
+| **Biggest fear** | A broken checkout at 1 a.m. | A regulator asks "who approved this change?" and nobody knows |
 
 ### Why both scales matter
 
-Most material on AI coding agents lives at one of two extremes: startup demos with one developer and no day 30, or enterprise decks with maturity models and not one line of configuration. **The real lessons live in the gap.**
+Most material about AI coding agents is at one of two ends:
 
-Following both organisations shows you that **the principles don't change with scale; the mechanisms do.** Both need context the agent can trust, tools with limits, humans at the risky decisions, a budget and proof. SwiftLaunch gets those with a 40-line `CLAUDE.md`, a shared settings file and a spending cap. ApexBank gets them with managed settings on 650 laptops, an AI gateway, private networking and an eval suite model risk signs off. Ideas flow both ways: SwiftLaunch shows how fast a pilot can learn; ApexBank shows what SwiftLaunch's first enterprise customer will demand.
+- startup demos with one developer, which never show day 30;
+- large-company slides with maturity models (level charts) and not one line of settings.
+
+**The real lessons are in the middle.**
+
+When you follow both organisations, you see that **the principles are the same at any size. The methods are different.**
+
+Both need:
+
+- context the agent can trust;
+- tools with limits;
+- people at the risky decisions;
+- a budget and proof.
+
+SwiftLaunch gets these with a 40-line `CLAUDE.md`, a shared settings file and a spending limit. ApexBank gets them with managed settings on 650 laptops, an AI gateway and private networking. It also has an eval suite (a set of tests for the AI) that model risk approves.
+
+Ideas move both ways. SwiftLaunch shows how fast a pilot (small trial) can learn. ApexBank shows what SwiftLaunch's first large customer will ask for.
 
 ### What changes with scale
 
 | Concern | SwiftLaunch | ApexBank | Chapter |
 |---|---|---|---|
-| **Choosing tools** | Pranav, in an afternoon | An architecture board, after a six-week bake-off | [Ch 2](#agentic-stack) |
+| **Choosing tools** | Pranav, in one afternoon | An architecture board, after a six-week comparison | [Ch 2](#agentic-stack) |
 | **Where the model runs** | The Anthropic API, directly | Claude in Microsoft Foundry, hosted on Azure, behind an AI gateway | [Ch 2](#agentic-stack), [Ch 9](#agentic-enterprise) |
-| **Context** | One `CLAUDE.md` the team edits | Managed, project and path-scoped rules across 1,400 repos, plus grounding in internal docs | [Ch 4](#agentic-context) |
-| **Tools** | A few MCP servers per engineer | A curated MCP catalogue on Container Apps, allowlisted centrally | [Ch 5](#agentic-coding) |
+| **Context** | One `CLAUDE.md` that the team edits | Managed, project and path-based rules across 1,400 repos. Also uses internal documents as a source. | [Ch 4](#agentic-context) |
+| **Tools** | A few MCP servers per engineer | A chosen list of MCP servers on Container Apps. The central team allows each one. | [Ch 5](#agentic-coding) |
 | **Permissions** | A shared `.claude/settings.json` | Managed settings that lock permissions, hooks and MCP servers | [Ch 9](#agentic-enterprise) |
-| **Identity and network** | GitHub accounts, API keys, the public internet | Entra ID, workload identities, Private Endpoints, no build-agent egress | [Ch 9](#agentic-enterprise) |
-| **Cost control** | A monthly cap and a per-run budget in CI | Token limits per team at the gateway, chargeback to cost centres | [Ch 2](#agentic-stack), [Ch 10](#agentic-change-roi) |
-| **Review capacity** | Everyone reviews; Pranav is the bottleneck | Pilot PR volume up about 68% and a 9-day queue; after the rollout, volume up 300% and a burnt-out lead reviewer | [Ch 6](#agentic-testing-review), [Ch 10](#agentic-change-roi) |
-| **Proof** | "It feels faster" | Eval suites, golden tasks and DORA metrics for model risk | [Ch 12](#agentic-evals) |
+| **Identity and network** | GitHub accounts, API keys, the public internet | Entra ID, identities for services, Private Endpoints (private network addresses), build servers can't call out | [Ch 9](#agentic-enterprise) |
+| **Cost control** | A monthly limit and a budget for each CI run | Token limits for each team at the gateway. Costs are billed to each team's budget. | [Ch 2](#agentic-stack), [Ch 10](#agentic-change-roi) |
+| **Review capacity** | Everyone reviews. Pranav is the slowest point. | In the pilot, PRs went up about 68% and the queue reached 9 days. After the full launch, PRs went up 300% and the lead reviewer was exhausted. | [Ch 6](#agentic-testing-review), [Ch 10](#agentic-change-roi) |
+| **Proof** | "It feels faster" | Eval suites, golden tasks (real tasks with a known good result) and DORA metrics (standard measures of delivery) for model risk | [Ch 12](#agentic-evals) |
 
-> **Small team tip:** Don't copy ApexBank's controls because they look professional. Pranav's rule: "Add a guardrail the week we need it, not the week we read about it." The exception is anything protecting money or secrets: that goes in on day 1. And for banks: a 20-person pilot team *is* a small team. Start there.
+> **Small team tip:** Don't copy ApexBank's controls because they look professional. Pranav's rule: "Add a guardrail in the week we need it, not the week we read about it." One exception: anything that protects money or secrets goes in on day 1. For banks: a pilot team of 20 people *is* a small team. Start there.
 
 ## Meet the cast
 
-Every person keeps the same role on every page. Anyone else appears only by role ("an auditor", "a payments developer").
+Every person keeps the same role on every page. Other people appear only by role ("an auditor", "a payments developer").
 
 ### SwiftLaunch
 
 | Character | Role | What they care about |
 |---|---|---|
-| **Pranav Mishra** | Co-founder and CTO; still codes daily; your college friend | Shipping fast without a 1 a.m. outage; a hard AI budget; asking you "how would you do X?" |
-| **Leela Thakur** | Co-founder and CEO; product owner | Demos and the roadmap. Writes one-line requests like "add referrals" |
-| **Chirag Dubey** | Senior full-stack engineer; first agent enthusiast | Speed and every new feature the week it ships. Sometimes lets agents run too freely |
-| **Nupur Ahuja** | Front-end engineer | Readable diffs. The sceptic who becomes the team's best context engineer |
-| **Ojas Rawat** | Back-end engineer; owns payments | Correct money paths: idempotency, webhook signatures, refunds |
-| **Tara Nambiar** | Owns CI/CD and the Azure setup | Green pipelines, safe secrets, Container Apps revisions, the Azure bill |
-| **Uday Krishnan** | Junior engineer; joins in month 2 | Learning fast. Agents make him productive in week one, which is both a risk and an opportunity |
+| **Pranav Mishra** | Co-founder and CTO. Still writes code every day. Your college friend. | Shipping fast without an outage at 1 a.m. A fixed AI budget. Asks you "how would you do X?" |
+| **Leela Thakur** | Co-founder and CEO. Product owner. | Demos and the product plan. Writes one-line requests like "add referrals". |
+| **Chirag Dubey** | Senior full-stack engineer. First in the team to love agents. | Speed, and every new feature in the week it comes out. Sometimes gives agents too much freedom. |
+| **Nupur Ahuja** | Front-end engineer | Diffs that are easy to read. She doubts agents at first, then becomes the team's best at writing context. |
+| **Ojas Rawat** | Back-end engineer. Owns payments. | Correct handling of money: idempotency (safe to repeat), webhook signatures, refunds |
+| **Tara Nambiar** | Owns CI/CD and the Azure setup | Passing pipelines, safe secrets, Container Apps versions, the Azure bill |
+| **Uday Krishnan** | Junior engineer. Joins in month 2. | Learning fast. Agents make him useful in week one. That is both a risk and a chance. |
 
 ### ApexBank
 
 | Character | Role | What they care about |
 |---|---|---|
-| **You** | The new Principal AI Engineering Architect | A governed, measurable path from shadow AI to agentic delivery in 90 days |
-| **Girish Venkatesan** | CIO; executive sponsor | ROI numbers he can defend to the board |
-| **Shalini Bhardwaj** | CISO | Zero trust, data protection and audit. She asks "what happens when it's compromised?" |
-| **Madhav Srinivasan** | Head of Platform Engineering and DevEx; your closest partner | A paved road developers choose because it's easier, not because it's mandated |
-| **Rekha Pillai** | Head of Model Risk and Compliance | Evidence: model inventory, validation, reproducibility, third-party terms |
+| **You** | The new Principal AI Engineering Architect | A controlled, measured path from shadow AI to agent-based delivery in 90 days |
+| **Girish Venkatesan** | CIO. Senior sponsor of the project. | ROI numbers he can defend to the board |
+| **Shalini Bhardwaj** | CISO | Zero trust (check every request, trust nothing by default), data protection and audit. She asks "what happens when it's hacked?" |
+| **Madhav Srinivasan** | Head of Platform Engineering and DevEx (developer experience). Your closest partner. | A paved road that developers choose because it's easier, not because they must |
+| **Rekha Pillai** | Head of Model Risk and Compliance | Proof: a list of models, checks, repeatable results, supplier contract terms |
 | **Hemant Arora** | Principal engineer, core banking (.NET Framework and COBOL) | Not breaking 20-year-old code that moves money every night ([Ch 13](#agentic-legacy)) |
-| **Deepa Natarajan** | SRE lead | Fewer 3 a.m. pages; no agent touching production without a human ([Ch 7](#agentic-deploy-sre)) |
-| **Sachin Goyal** | Senior developer, Payments; early adopter | Getting his team the tools they already want, legally |
-| **Alok Mathur** | Staff engineer and lead reviewer | Code quality. Burns out under AI-generated PR volume ([Ch 10](#agentic-change-roi)) |
-| **Bhavna Trivedi** | FinOps lead | Token budgets, forecasts and chargeback per team |
+| **Deepa Natarajan** | SRE lead (keeps systems running) | Fewer alerts at 3 a.m. No agent touches production without a person ([Ch 7](#agentic-deploy-sre)). |
+| **Sachin Goyal** | Senior developer, Payments. Wants to try new tools early. | Getting his team the tools they already want, in an approved way |
+| **Alok Mathur** | Staff engineer (very senior) and lead reviewer | Code quality. Becomes exhausted by the large number of AI-written PRs ([Ch 10](#agentic-change-roi)). |
+| **Bhavna Trivedi** | FinOps lead | Token budgets, forecasts and billing each team for its use |
 
 ## The crisis map
 
-Every chapter opens with both organisations stuck on the same kind of problem at different scales.
+Every chapter starts with both organisations stuck on the same kind of problem, at different sizes.
 
 ```mermaid
 flowchart LR
@@ -222,25 +309,25 @@ flowchart LR
 
 | Ch | Chapter | SwiftLaunch | ApexBank |
 |---|---|---|---|
-| 1 | [What is agentic development?](#agentic-what-is) | Chirag's agent edits 41 files; the PR is slop nobody can review. Autocomplete helped; the agent broke trust | Three teams paste code into personal AI accounts. A trust deficit, an unbudgeted token bill, non-deterministic results |
-| 2 | [Choosing your stack](#agentic-stack) | Pick a stack in a week with no platform team: Claude Code direct or through Foundry; budget caps | A six-week bake-off: data in Azure, Entra sign-in, MACC billing, private networking; the scorecard and cost per PR |
-| 3 | [Requirements and specs](#agentic-requirements) | Leela's "add referrals" ships without fraud, self-referral or refund cases | A transaction-limit rule is lost across four hand-offs. Claude and the Azure DevOps MCP server draft the PRD, stories, Gherkin and ADRs, and flag gaps |
-| 4 | [Context engineering](#agentic-context) | Agents keep using the deprecated payments client; everyone prompts differently | 1,400 repos, standards scattered across wikis. Layered `CLAUDE.md`, skills, Foundry IQ grounding through MCP |
-| 5 | [Agentic coding and MCP](#agentic-coding) | Parallel agents in git worktrees step on each other | Read-only Azure SQL, Boards and Monitor logs as MCP servers on Container Apps behind APIM; Planner → Coder → Reviewer with the Agent SDK |
-| 6 | [Testing and review](#agentic-testing-review) | Hallucinated APIs break the build; a 2-day PR backlog | A 9-day review queue. Generated tests, Claude in GitHub Actions and headless in Azure Pipelines, self-healing CI with hard limits |
-| 7 | [Deployment and SRE](#agentic-deploy-sre) | A bad deploy at 1 a.m.; nobody on call | A 3 a.m. alert storm. Bicep with what-if, canary checks, an on-call agent that drafts a hotfix PR for approval |
-| 8 | [The small-team playbook](#agentic-small-team) | Day 1 to day 30: shared `CLAUDE.md`, budget caps, onboarding, a DORA baseline | ApexBank studies the playbook and learns what doesn't transfer |
-| 9 | [The enterprise playbook](#agentic-enterprise) | The first enterprise customer sends a security questionnaire | Zero trust: Private Endpoints, Entra ID, Key Vault, APIM as AI gateway, sandboxes, managed settings, audit, IP and licensing |
-| 10 | [Change, ROI and anti-patterns](#agentic-change-roi) | Velocity *feels* faster. Is it? | PR volume up 300% after the rollout; Alok burns out. Resistance, true ROI, anti-patterns |
-| 11 | [Agent security](#agentic-security) | A prompt injection in a GitHub issue gets the triage bot to post a payments test key in public | A poisoned MCP tool description, the lethal trifecta, confused deputies, supply chain |
-| 12 | [Evaluating agents](#agentic-evals) | "Did the new `CLAUDE.md` help or hurt?" Nobody knows | Model risk wants evidence: eval suites from historical PRs, golden tasks, calibrated LLM-as-judge |
-| 13 | [Legacy codebases](#agentic-legacy) | A two-year-old service nobody remembers | Hemant's 20-year-old .NET Framework core and COBOL batch |
+| 1 | [What is agentic development?](#agentic-what-is) | Chirag's agent edits 41 files. The PR is poor work that nobody can review. Autocomplete helped, but the agent broke trust. | Three teams paste code into personal AI accounts. Nobody trusts it, the token bill has no budget, and results change each time. |
+| 2 | [Choosing your stack](#agentic-stack) | Pick a stack (set of tools) in a week with no platform team. Claude Code direct or through Foundry. Budget limits. | A six-week comparison: data in Azure, Entra sign-in, MACC billing, private networking. The scorecard and cost per PR. |
+| 3 | [Requirements and specs](#agentic-requirements) | Leela's "add referrals" ships with no cases for fraud, self-referral or refunds | A transaction-limit rule gets lost between four teams. Claude and the Azure DevOps MCP server draft the PRD, stories, Gherkin and ADRs, and point out gaps. |
+| 4 | [Context engineering](#agentic-context) | Agents keep using the old payments client. Everyone writes prompts differently. | 1,400 repos, with standards spread across wiki pages. Layered `CLAUDE.md`, skills, Foundry IQ search through MCP. |
+| 5 | [Agentic coding and MCP](#agentic-coding) | Agents that work at the same time, in git worktrees, disturb each other | Read-only Azure SQL, Boards and Monitor logs as MCP servers on Container Apps behind APIM. Planner → Coder → Reviewer with the Agent SDK. |
+| 6 | [Testing and review](#agentic-testing-review) | Made-up APIs break the build. PRs wait 2 days. | PRs wait 9 days for review. Generated tests, Claude in GitHub Actions and headless in Azure Pipelines, self-repairing CI with strict limits. |
+| 7 | [Deployment and SRE](#agentic-deploy-sre) | A bad release at 1 a.m. and nobody is on call | Very many alerts at 3 a.m. Bicep with what-if, canary checks, an on-call agent that drafts an urgent fix PR for approval. |
+| 8 | [The small-team playbook](#agentic-small-team) | Day 1 to day 30: shared `CLAUDE.md`, budget limits, training new people, a first DORA measurement | ApexBank studies the plan and learns which parts don't work for a bank |
+| 9 | [The enterprise playbook](#agentic-enterprise) | The first large customer sends a list of security questions | Zero trust: Private Endpoints, Entra ID, Key Vault, APIM as AI gateway, sandboxes, managed settings, audit, IP (ownership) and licences |
+| 10 | [Change, ROI and anti-patterns](#agentic-change-roi) | Work *feels* faster. Is it really? | PRs go up 300% after the launch and Alok is exhausted. Pushback from people, real ROI, anti-patterns (common bad habits). |
+| 11 | [Agent security](#agentic-security) | Hidden instructions in a GitHub issue make the sorting bot post a payments test key in public | A poisoned MCP tool description, the lethal trifecta (three risks together), confused deputies (a trusted agent that is tricked), supply chain |
+| 12 | [Evaluating agents](#agentic-evals) | "Did the new `CLAUDE.md` help or hurt?" Nobody knows. | Model risk wants proof: eval suites from past PRs, golden tasks, a checked AI judge |
+| 13 | [Legacy codebases](#agentic-legacy) | A two-year-old service that nobody remembers | Hemant's 20-year-old .NET Framework core and COBOL batch jobs |
 
-> **Aha!** Read down ApexBank's column: almost no crisis is about the model being "not smart enough". They're about **context, permissions, identity, review capacity, evidence and cost**. The model is the easy part; the system around it is the job.
+> **Aha!** Read down ApexBank's column. Almost no crisis happens because the model is "not smart enough". The crises are about **context, permissions, identity, review capacity, proof and cost**. The model is the easy part. The system around it is the real work.
 
 ## The two target architectures
 
-By Chapter 9, both organisations have a stable setup. Every box below is introduced by a crisis.
+By Chapter 9, both organisations have a stable setup. A crisis introduces every box below.
 
 ### SwiftLaunch: lean and fast
 
@@ -273,14 +360,14 @@ flowchart LR
   ACA -.->|"telemetry"| APPI
 ```
 
-1. **Claude Code on every laptop**, talking to the Claude API directly. Sonnet 5.5 does most coding; Opus 5.5 plans and reviews hard changes.
-2. **Context in the repo**: `CLAUDE.md`, a few skills and hooks, reviewed like code, so every engineer's agent follows the same rules.
-3. **Small PRs on GitHub**, one concern each, with a written plan for anything non-trivial.
-4. **GitHub Actions** tests, builds and runs a Claude review with `anthropics/claude-code-action@v1`, with a budget per run.
-5. **Container Apps** runs web and API as revisions, so a bad deploy shifts back in seconds.
-6. **A hard monthly cap** on AI spend, with cost per merged PR on Pranav's dashboard.
+1. **Claude Code on every laptop**, talking to the Claude API directly. Sonnet 5.5 does most coding. Opus 5.5 plans and reviews hard changes.
+2. **Context in the repo**: `CLAUDE.md`, a few skills and hooks. The team reviews them like code, so every engineer's agent follows the same rules.
+3. **Small PRs on GitHub**, one topic each. Anything that is not very simple gets a written plan.
+4. **GitHub Actions** tests, builds and runs a Claude review with `anthropics/claude-code-action@v1`. Each run has a budget.
+5. **Container Apps** runs web and API as revisions (saved versions). After a bad release, you can switch back in seconds.
+6. **A fixed monthly limit** on AI spend. Pranav's dashboard shows the cost of each merged PR.
 
-> **Small team tip:** One person can set all of this up in a week. Tara did it in four days. If your "lean setup" needs a platform team, it isn't lean.
+> **Small team tip:** One person can set all of this up in a week. Tara did it in four days. If your "simple setup" needs a platform team, it isn't simple.
 
 ### ApexBank: zero trust by default
 
@@ -316,12 +403,12 @@ flowchart TB
 
 Follow one request. Sachin asks Claude Code to draft a change to the transaction-limits service:
 
-1. **Managed settings** pushed to every laptop (macOS domain `com.anthropic.claudecode`, Windows key `HKLM\SOFTWARE\Policies\ClaudeCode`) pin the provider to Foundry, lock permission rules, allow only approved MCP servers and disable bypass mode. Sachin can't override them.
-2. **Sachin signs in with Entra ID.** No API keys live on his laptop.
-3. **The request goes to Azure API Management**, the AI gateway, which validates his token, applies his team's `llm-token-limit`, logs the call and counts tokens for Bhavna's chargeback.
-4. **APIM forwards over a Private Endpoint** to Claude in Microsoft Foundry, deployed **"Hosted on Azure"**, so prompts and outputs stay in Azure. APIM authenticates with its managed identity.
-5. **Tool calls** go to **MCP servers on Container Apps**, also behind APIM. Generated code runs in **dynamic sessions**, isolated sandboxes, never on a shared build agent.
-6. **Everything lands in Azure Monitor**: who asked, which model, how many tokens, which tools, which approvals.
+1. **Managed settings** go to every laptop (macOS domain `com.anthropic.claudecode`, Windows key `HKLM\SOFTWARE\Policies\ClaudeCode`). They fix the provider to Foundry and lock the permission rules. They allow only approved MCP servers and turn off bypass mode. Sachin can't change them.
+2. **Sachin signs in with Entra ID.** His laptop holds no API keys.
+3. **The request goes to Azure API Management**, the AI gateway (a checkpoint in front of the model). It checks his token and applies his team's `llm-token-limit`. It records the call and counts tokens, so Bhavna can bill the team.
+4. **APIM sends it over a Private Endpoint** to Claude in Microsoft Foundry. The deployment is **"Hosted on Azure"**, so prompts and outputs stay in Azure. APIM signs in with its managed identity (an identity Azure manages, with no password).
+5. **Tool calls** go to **MCP servers on Container Apps**, also behind APIM. Generated code runs in **dynamic sessions** (separate, closed test boxes), never on a shared build server.
+6. **Everything is stored in Azure Monitor**: who asked, which model, how many tokens, which tools, which approvals.
 
 ```mermaid
 sequenceDiagram
@@ -340,24 +427,33 @@ sequenceDiagram
   GW-->>Dev: response
 ```
 
-> **Watch out!** "Hosted on Azure" doesn't make Anthropic disappear. Under **both** Foundry hosting options, Anthropic is the seller and operator of the model and an **independent data processor** under Anthropic's Commercial Terms and Data Processing Addendum; Microsoft runs Foundry, the infrastructure and billing, and lists Claude as a "Non-Microsoft Product". So Rekha and Shalini review **Anthropic's terms as well as Microsoft's**, and ApexBank uses only "Hosted on Azure" deployments, because "Hosted on Anthropic infrastructure" may process data outside Azure.
+> **Watch out!** "Hosted on Azure" doesn't mean Anthropic is not involved. There are two Foundry hosting options. Under **both**, Anthropic sells and runs the model. Anthropic is also an **independent data processor** (it handles your data under its own contract). This is under Anthropic's Commercial Terms and Data Processing Addendum. Microsoft runs Foundry, the servers and the billing. It lists Claude as a "Non-Microsoft Product". So Rekha and Shalini review **Anthropic's terms as well as Microsoft's**. ApexBank uses only "Hosted on Azure" deployments, because "Hosted on Anthropic infrastructure" may process data outside Azure.
 
-> **Enterprise tip:** Claude in Foundry has **no built-in content filtering**. Add your own if policy needs it, for example Azure AI Content Safety or the APIM `llm-content-safety` policy (check Anthropic support). Chapter 9 shows the gateway policies.
+> **Enterprise tip:** Claude in Foundry has **no built-in content filtering**. If your rules need a filter, add your own. For example, use Azure AI Content Safety or the APIM `llm-content-safety` policy (check Anthropic support). Chapter 9 shows the gateway rules.
 
 ## What "agentic" means in December 2026
 
-An **agent** is a model running in a loop: it reads the goal, plans, **calls tools** (reads files, runs commands, queries systems), looks at the results and decides what to do next, until the goal is met or a limit stops it. **Agentic development** means agents do real parts of the work while humans set the goals, the limits and the checkpoints. It's a ladder, not a switch:
+An **agent** is a model that runs in a loop:
 
-| Rung | What the AI does | Where the human sits | Example |
+- it reads the goal;
+- it makes a plan;
+- it **calls tools** (reads files, runs commands, asks other systems);
+- it looks at the results and decides what to do next.
+
+It stops when the goal is done, or when a limit stops it.
+
+**Agentic development** means agents do real parts of the work. People set the goals, the limits and the check points. It is like a ladder with steps. It is not just on or off:
+
+| Rung | What the AI does | Where the person is | Example |
 |---|---|---|---|
-| 0 · Autocomplete | Suggests the next lines | Every keystroke | Inline IDE suggestions |
-| 1 · Chat | Answers and writes snippets | Copies and checks everything | A chat window |
-| 2 · Agent in your terminal | Reads the repo, edits, runs tests, asks before risky steps | Approves the plan and risky actions; reviews the diff | Claude Code in the CLI or IDE |
-| 3 · Background agent | Works an issue unattended and opens a PR | Reviews before merge | Claude Code GitHub Action, Copilot coding agent |
-| 4 · Multi-agent pipeline | Planner, coder and reviewer agents hand off work | Approves at gates: plan, merge, deploy | A custom flow on the Agent SDK |
-| 5 · Autonomous operations | Detects, diagnoses and fixes in production | Sets policy; audits afterwards | Rare, and only inside tight limits |
+| 0 · Autocomplete | Suggests the next lines | Checks every keystroke | Suggestions in the code editor |
+| 1 · Chat | Answers and writes small pieces of code | Copies and checks everything | A chat window |
+| 2 · Agent in your terminal | Reads the repo, edits, runs tests, asks before risky steps | Approves the plan and risky actions. Reviews the diff. | Claude Code in the command line or code editor |
+| 3 · Background agent | Works on an issue alone and opens a PR | Reviews before merge (adding it to the main code) | Claude Code GitHub Action, Copilot coding agent |
+| 4 · Multi-agent pipeline | Planner, coder and reviewer agents pass work to each other | Approves at fixed points: plan, merge, release | A custom flow on the Agent SDK |
+| 5 · Autonomous operations | Finds, studies and fixes problems in production by itself | Sets the rules. Checks afterwards. | Rare, and only inside strict limits |
 
-Chirag jumped from rung 0 to rung 3 in an afternoon, with rung-5 permissions. Chapter 1 shows how to climb on purpose.
+Chirag jumped from rung (ladder step) 0 to rung 3 in one afternoon, with the permissions of rung 5. Chapter 1 shows how to climb in a planned way.
 
 From rung 2 upwards, every agent runs the loop described above:
 
@@ -384,46 +480,57 @@ stateDiagram-v2
 
 ### The building blocks and their status
 
-Statuses change fast. Where a row says "check", read the current docs before you depend on it.
+These statuses change fast. Where a row says "check", read the current docs before you depend on it. (GA means generally available: ready for normal use. Preview and beta mean still in testing.)
 
 | Building block | Status, December 2026 | Chapter |
 |---|---|---|
-| **Claude 5 models** | Fable 5.2 (`claude-fable-5-2`), Opus 5.5 (`claude-opus-5-5`), Sonnet 5.5 (`claude-sonnet-5-5`), Haiku 5.5 (`claude-haiku-5-5`); all with a 1M-token context window and up to 128K output tokens | [Ch 2](#agentic-stack) |
-| **Claude Code** | CLI, desktop app, web, VS Code and JetBrains. Aliases include `opusplan` (Opus plans, Sonnet executes); effort levels `low` to `max` | [Ch 1](#agentic-what-is), [Ch 5](#agentic-coding) |
-| **Claude Code configuration** | `CLAUDE.md`, path-scoped `.claude/rules/`, skills, subagents, hooks, plugins and marketplaces | [Ch 4](#agentic-context) |
-| **Permissions and managed settings** | Allow, ask and deny rules; six permission modes; an OS sandbox for shell commands; organisation-wide managed settings users can't override | [Ch 9](#agentic-enterprise) |
-| **Headless and CI** | `claude -p`; the GitHub Action `anthropics/claude-code-action@v1`. **Azure Pipelines has no official integration**: run the CLI headless yourself | [Ch 6](#agentic-testing-review) |
-| **Code review** | The managed **Code Review** product (Team and Enterprise plans on GitHub; not for zero-data-retention or HIPAA organisations), `/code-review` locally, or your own CI job | [Ch 6](#agentic-testing-review) |
-| **OpenTelemetry** | Metrics for sessions, tokens, estimated cost, lines, commits and PRs; prompts redacted unless you opt in | [Ch 10](#agentic-change-roi), [Ch 12](#agentic-evals) |
-| **MCP** | Spec **2025-11-25**; Streamable HTTP (HTTP+SSE deprecated); OAuth 2.1. Donated by Anthropic to the **Agentic AI Foundation** under the Linux Foundation (announced 9 December 2025) | [Ch 5](#agentic-coding), [Ch 11](#agentic-security) |
-| **Claude Agent SDK** | Python `claude-agent-sdk`, TypeScript `@anthropic-ai/claude-agent-sdk`; renamed from the Claude Code SDK; Claude Code's loop, tools, hooks and MCP as a library | [Ch 5](#agentic-coding), [Ch 7](#agentic-deploy-sre) |
-| **Claude Managed Agents** | Beta. Anthropic hosts the harness with a managed or self-hosted sandbox. Not on Foundry; not ZDR-eligible unless self-hosted | [Ch 2](#agentic-stack) |
-| **Claude in Microsoft Foundry** | Opus 5.5, Sonnet 5.5, Haiku 5.5 and older models; Fable 5.x only on Anthropic infrastructure (preview); some gated. Two hosting options; Global Standard and Data Zone Standard (US). Azure Marketplace subscription required; billed in Claude Consumption Units; MACC-eligible | [Ch 2](#agentic-stack), [Ch 9](#agentic-enterprise) |
-| **APIM as AI gateway** | `llm-token-limit` supports the Anthropic Messages API on v2 tiers; other `llm-` policies: check. Can expose REST APIs as MCP servers and govern existing ones | [Ch 9](#agentic-enterprise) |
-| **Container Apps dynamic sessions** | Hyper-V-isolated code-interpreter and custom-container pools; GA status varies by pool type, so check | [Ch 9](#agentic-enterprise) |
-| **Azure DevOps MCP Server** | Remote at `https://mcp.dev.azure.com/{organization}` (Entra auth; Claude Code needs a custom Entra app registration) or local `npx @azure-devops/mcp`. Check GA status | [Ch 3](#agentic-requirements), [Ch 5](#agentic-coding) |
-| **Azure MCP Server** | Tools disabled by default; Entra ID and RBAC | [Ch 5](#agentic-coding) |
-| **Foundry IQ (Azure AI Search)** | Agentic retrieval knowledge bases GA, some capabilities in preview; permission-aware retrieval partly in preview | [Ch 4](#agentic-context) |
-| **Claude in GitHub Copilot** | Claude models selectable in Copilot, including the coding agent, once admins enable model policies | [Ch 2](#agentic-stack) |
-| **Azure SRE Agent** | Microsoft's managed SRE agent, in Review or Autonomous modes. Check status | [Ch 7](#agentic-deploy-sre) |
-| **Microsoft Entra Agent ID** | Identities for AI agents; some features need Agent 365 licensing. Check status | [Ch 9](#agentic-enterprise) |
+| **Claude 5 models** | Fable 5.2 (`claude-fable-5-2`), Opus 5.5 (`claude-opus-5-5`), Sonnet 5.5 (`claude-sonnet-5-5`), Haiku 5.5 (`claude-haiku-5-5`). All have a 1M-token context window (how much the model can read at once) and up to 128K output tokens. | [Ch 2](#agentic-stack) |
+| **Claude Code** | Command line, desktop app, web, VS Code and JetBrains. Short model names include `opusplan` (Opus plans, Sonnet does the work). Effort levels from `low` to `max`. | [Ch 1](#agentic-what-is), [Ch 5](#agentic-coding) |
+| **Claude Code configuration** | `CLAUDE.md`, `.claude/rules/` for certain folders, skills, subagents (helper agents), hooks, plugins and marketplaces (places to get plugins) | [Ch 4](#agentic-context) |
+| **Permissions and managed settings** | Allow, ask and deny rules. Six permission modes. An OS sandbox (closed box) for shell commands. Company-wide managed settings that users can't change. | [Ch 9](#agentic-enterprise) |
+| **Headless and CI** | Headless means running with no screen or chat: `claude -p`. The GitHub Action is `anthropics/claude-code-action@v1`. **Azure Pipelines has no official integration**: run the command line tool headless yourself. | [Ch 6](#agentic-testing-review) |
+| **Code review** | Three ways. The managed **Code Review** product (Team and Enterprise plans on GitHub; not for zero-data-retention or HIPAA organisations). `/code-review` on your machine. Or your own CI job. | [Ch 6](#agentic-testing-review) |
+| **OpenTelemetry** | A standard for sending measurements. It covers sessions, tokens, estimated cost, lines, commits and PRs. Prompt text is hidden unless you turn it on. | [Ch 10](#agentic-change-roi), [Ch 12](#agentic-evals) |
+| **MCP** | Spec (the written standard) **2025-11-25**. Streamable HTTP (HTTP+SSE is deprecated, meaning old and to be removed). OAuth 2.1. Anthropic gave it to the **Agentic AI Foundation** under the Linux Foundation (announced 9 December 2025). | [Ch 5](#agentic-coding), [Ch 11](#agentic-security) |
+| **Claude Agent SDK** | Python `claude-agent-sdk`, TypeScript `@anthropic-ai/claude-agent-sdk`. Its old name was Claude Code SDK. It gives you Claude Code's loop, tools, hooks and MCP as a library. | [Ch 5](#agentic-coding), [Ch 7](#agentic-deploy-sre) |
+| **Claude Managed Agents** | Beta. Anthropic runs the loop for you, with a sandbox that they manage or you host. Not on Foundry. Not ZDR-eligible unless you host it yourself. | [Ch 2](#agentic-stack) |
+| **Claude in Microsoft Foundry** | Opus 5.5, Sonnet 5.5, Haiku 5.5 and older models. Fable 5.x only on Anthropic infrastructure (preview). Some need special access. Two hosting options; Global Standard and Data Zone Standard (US). You need an Azure Marketplace subscription. Billed in Claude Consumption Units. Counts towards MACC. | [Ch 2](#agentic-stack), [Ch 9](#agentic-enterprise) |
+| **APIM as AI gateway** | `llm-token-limit` supports the Anthropic Messages API on v2 tiers. For other `llm-` policies: check. APIM can offer REST APIs as MCP servers and control existing ones. | [Ch 9](#agentic-enterprise) |
+| **Container Apps dynamic sessions** | Pools for running code or your own containers, separated by Hyper-V (virtual machines). GA status is different for each pool type, so check. | [Ch 9](#agentic-enterprise) |
+| **Azure DevOps MCP Server** | Remote at `https://mcp.dev.azure.com/{organization}` (Entra sign-in; Claude Code needs your own Entra app registration). Or local `npx @azure-devops/mcp`. Check GA status. | [Ch 3](#agentic-requirements), [Ch 5](#agentic-coding) |
+| **Azure MCP Server** | Tools are off by default. Uses Entra ID and RBAC. | [Ch 5](#agentic-coding) |
+| **Foundry IQ (Azure AI Search)** | Knowledge bases with agent-style search are GA, with some parts in preview. Search that respects each user's access rights is partly in preview. | [Ch 4](#agentic-context) |
+| **Claude in GitHub Copilot** | You can select Claude models in Copilot, including the coding agent, after admins turn on the model rules | [Ch 2](#agentic-stack) |
+| **Azure SRE Agent** | Microsoft's managed SRE agent, with Review or Autonomous modes. Check status. | [Ch 7](#agentic-deploy-sre) |
+| **Microsoft Entra Agent ID** | Identities for AI agents. Some features need an Agent 365 licence. Check status. | [Ch 9](#agentic-enterprise) |
 
-Don't build on **GitHub Copilot Workspace** (a technical preview GitHub ended in 2025; check), MCP's **HTTP+SSE transport**, or the old name "Claude Code SDK".
+Don't build new work on these:
+
+- **GitHub Copilot Workspace** (a technical preview that GitHub ended in 2025; check);
+- MCP's **HTTP+SSE transport**;
+- the old name "Claude Code SDK".
 
 | Model | List price per million tokens (input / output) | Typical job |
 |---|---|---|
-| Haiku 5.5 | From $0.10 / $0.50 | Classifying issues, summarising logs, labelling PRs |
+| Haiku 5.5 | From $0.10 / $0.50 | Sorting issues, shortening logs, labelling PRs |
 | Sonnet 5.5 | $2 / $10 | Most coding and test writing |
 | Opus 5.5 | $4 / $20 | Hard planning, architecture, careful review |
-| Fable 5.2 | $8 / $40 | The hardest, longest reasoning (on Foundry, Anthropic infrastructure only, preview) |
+| Fable 5.2 | $8 / $40 | The hardest and longest thinking (on Foundry: Anthropic infrastructure only, preview) |
 
-**List prices on the Claude API, December 2026. Check current pricing; Foundry bills in Claude Consumption Units.** The [evaluation matrix](#agentic-scorecard) turns them into cost per merged PR.
+**These are list prices on the Claude API in December 2026. Check current pricing. Foundry bills in Claude Consumption Units.** The [evaluation matrix](#agentic-scorecard) turns them into cost per merged PR.
 
-> **Watch out!** Know the data defaults. The commercial API retains data for 30 days by default. **Zero data retention (ZDR)** is arranged per organisation through Anthropic's account team, and some of the newest models (Fable, for example) require 30-day retention, so check eligibility. Anthropic doesn't train on commercial data unless the customer opts in. Claude Code keeps local transcripts in `~/.claude/projects/` for 30 days by default (`cleanupPeriodDays`), and its WebFetch preflight sends hostnames to api.anthropic.com unless `skipWebFetchPreflight` is `true`.
+> **Watch out!** Know what happens to your data by default.
+>
+> - The commercial API keeps data for 30 days by default.
+> - **Zero data retention (ZDR)** means data is not kept. You arrange it per organisation through Anthropic's account team.
+> - Some of the newest models (Fable, for example) require 30-day retention. So check if you can use ZDR.
+> - Anthropic doesn't train on commercial data unless the customer agrees.
+> - Claude Code keeps chat records on your machine in `~/.claude/projects/` for 30 days by default (`cleanupPeriodDays`).
+> - Before it fetches a web page, its WebFetch tool sends the site name to api.anthropic.com, unless `skipWebFetchPreflight` is `true`.
 
 ## How every chapter works
 
-Chapters 1 to 13 follow the same **four-step loop**, and each step shows **both tracks**.
+Chapters 1 to 13 use the same **four steps**. Each step shows **both tracks** (SwiftLaunch and ApexBank).
 
 ```mermaid
 flowchart LR
@@ -435,47 +542,80 @@ flowchart LR
 
 | Step | What you get |
 |---|---|
-| **1 · The bottleneck** | SwiftLaunch's and ApexBank's version of the same crisis, with times, numbers and dialogue |
-| **2 · How the agentic solution works** | Plain English, analogies, workflow diagrams, and exactly where the **human-in-the-loop (HITL)** checkpoints sit, and why |
-| **3 · Small team vs enterprise** | For each track: challenges, options, how to choose, advantages, disadvantages and hidden costs |
-| **4 · The Claude + Azure blueprint** | Working `CLAUDE.md`, settings, `.mcp.json`, hooks, skills, pipeline YAML, Bicep, APIM policies, Agent SDK code and a guardrails checklist |
+| **1 · The bottleneck** | The same crisis for SwiftLaunch and for ApexBank, with times, numbers and talk between people. (A bottleneck is the point that slows everything down.) |
+| **2 · How the agentic solution works** | Plain English, comparisons, flow diagrams, and exactly where a person checks the work (**human-in-the-loop, HITL**), and why |
+| **3 · Small team vs enterprise** | For each track: problems, options, how to choose, good points, bad points and hidden costs |
+| **4 · The Claude + Azure blueprint** | Working `CLAUDE.md`, settings, `.mcp.json`, hooks, skills, pipeline YAML, Bicep, APIM policies, Agent SDK code and a list of safety checks |
 
-Each chapter then ends with **war stories**, an **interview corner** linked to the [interview bank](#agentic-interview-tier1), **key takeaways** and **sources**. Along the way you'll see callouts: **Aha!** (the insight), **Watch out!** (the trap), **Small team tip** and **Enterprise tip** (what changes with scale), **Try this yourself** (an experiment), **Mini-challenge** (a question with a hidden answer) and **Production war story** (what happened when someone got it wrong).
+Each chapter ends with these parts:
+
+- **war stories** (real cases where things went wrong);
+- an **interview corner** that links to the [interview bank](#agentic-interview-tier1);
+- **key takeaways** and **sources**.
+
+You'll also see these boxes:
+
+- **Aha!** (the main idea);
+- **Watch out!** (the trap);
+- **Small team tip** and **Enterprise tip** (what changes with size);
+- **Try this yourself** (an experiment);
+- **Mini-challenge** (a question with a hidden answer);
+- **Production war story** (what happened when someone got it wrong).
 
 ## Choose your reading path
 
-**Path 1 · Startup CTO (Pranav's path).** This page and the SwiftLaunch parts of the [evaluation matrix](#agentic-scorecard), then [Ch 1](#agentic-what-is), [Ch 2](#agentic-stack) and [Ch 8](#agentic-small-team) for your 30-day plan. Read [Ch 4](#agentic-context), [Ch 6](#agentic-testing-review) and [Ch 7](#agentic-deploy-sre) as you set each piece up, [Ch 11](#agentic-security) before agents read public issues, and [Ch 9](#agentic-enterprise) the week a customer sends a security questionnaire.
+**Path 1 · Startup CTO (Pranav's path).**
+
+- First: this page and the SwiftLaunch parts of the [evaluation matrix](#agentic-scorecard).
+- Then, for your 30-day plan: [Ch 1](#agentic-what-is), [Ch 2](#agentic-stack) and [Ch 8](#agentic-small-team).
+- As you set each piece up: [Ch 4](#agentic-context), [Ch 6](#agentic-testing-review) and [Ch 7](#agentic-deploy-sre).
+- Before agents read public issues: [Ch 11](#agentic-security).
+- In the week a customer sends security questions: [Ch 9](#agentic-enterprise).
 
 **Path 2 · Enterprise platform team (Madhav's path).** About six weeks:
 
 | Week | Read | Produce |
 |---|---|---|
-| 1 | This page, [Ch 1](#agentic-what-is), [Ch 2](#agentic-stack), the [evaluation matrix](#agentic-scorecard) | Hard gates, weights and golden tasks for your bake-off |
-| 2 | [Ch 9](#agentic-enterprise), [Ch 11](#agentic-security) | A target architecture and threat model your CISO will sign |
-| 3 | [Ch 4](#agentic-context), [Ch 5](#agentic-coding) | Managed `CLAUDE.md`, a rules layout, your first governed MCP server |
-| 4 | [Ch 3](#agentic-requirements), [Ch 6](#agentic-testing-review), [Ch 7](#agentic-deploy-sre) | A headless review job in Azure Pipelines with hard limits |
-| 5 | [Ch 12](#agentic-evals), [Ch 10](#agentic-change-roi) | An eval suite and an ROI baseline before the pilot starts |
-| 6 | [Ch 8](#agentic-small-team), [Ch 13](#agentic-legacy) | A one-team pilot plan, and a plan for the legacy estate |
+| 1 | This page, [Ch 1](#agentic-what-is), [Ch 2](#agentic-stack), the [evaluation matrix](#agentic-scorecard) | Must-have rules, weights and golden tasks for your tool comparison |
+| 2 | [Ch 9](#agentic-enterprise), [Ch 11](#agentic-security) | A target design and a threat model (list of attacks) that your CISO will approve |
+| 3 | [Ch 4](#agentic-context), [Ch 5](#agentic-coding) | Managed `CLAUDE.md`, a layout for rules, your first controlled MCP server |
+| 4 | [Ch 3](#agentic-requirements), [Ch 6](#agentic-testing-review), [Ch 7](#agentic-deploy-sre) | A headless review job in Azure Pipelines with strict limits |
+| 5 | [Ch 12](#agentic-evals), [Ch 10](#agentic-change-roi) | An eval suite and a starting ROI measurement before the pilot starts |
+| 6 | [Ch 8](#agentic-small-team), [Ch 13](#agentic-legacy) | A pilot plan for one team, and a plan for the old systems |
 
-**Path 3 · Individual developer.** [Ch 1](#agentic-what-is) (the loop and the ladder), [Ch 4](#agentic-context) (a `CLAUDE.md` that changes behaviour), [Ch 5](#agentic-coding) (plan mode, subagents, worktrees, MCP), [Ch 3](#agentic-requirements) (specs before code) and [Ch 6](#agentic-testing-review) (tests and reviewing agent output). Keep the [cheat sheet](#agentic-scorecard) open.
+**Path 3 · Individual developer.**
 
-**Path 4 · Security, risk and compliance (Shalini's and Rekha's path).** [The two architectures](#h-the-two-target-architectures) and the data-handling warning above, then [Ch 11](#agentic-security), [Ch 9](#agentic-enterprise), [Ch 2](#agentic-stack) (hosting options and data processors), [Ch 12](#agentic-evals) (what evidence looks like) and [Ch 10](#agentic-change-roi) (anti-patterns that create risk while looking like progress).
+- [Ch 1](#agentic-what-is): the loop and the ladder.
+- [Ch 4](#agentic-context): a `CLAUDE.md` that really changes what the agent does.
+- [Ch 5](#agentic-coding): plan mode, subagents, worktrees, MCP.
+- [Ch 3](#agentic-requirements): write the spec before the code.
+- [Ch 6](#agentic-testing-review): tests, and reviewing what the agent wrote.
+
+Keep the [cheat sheet](#agentic-scorecard) open.
+
+**Path 4 · Security, risk and compliance (Shalini's and Rekha's path).**
+
+- First: [the two architectures](#h-the-two-target-architectures) and the data warning above.
+- Then: [Ch 11](#agentic-security) and [Ch 9](#agentic-enterprise).
+- [Ch 2](#agentic-stack): hosting options and data processors.
+- [Ch 12](#agentic-evals): what proof looks like.
+- [Ch 10](#agentic-change-roi): bad habits that create risk but look like progress.
 
 **Path 5 · Interview prep in three weeks.**
 
 | Week | Read | Practise |
 |---|---|---|
-| 1 | This page, the [evaluation matrix](#agentic-scorecard), Chapters [1](#agentic-what-is), [2](#agentic-stack), [4](#agentic-context), [5](#agentic-coding) | [Tier 1](#agentic-interview-tier1) out loud, five questions a day |
-| 2 | Chapters [3](#agentic-requirements), [6](#agentic-testing-review), [7](#agentic-deploy-sre), [8](#agentic-small-team), [12](#agentic-evals) | [Tier 2](#agentic-interview-tier2); sketch Planner → Coder → Reviewer from memory |
-| 3 | Chapters [9](#agentic-enterprise), [10](#agentic-change-roi), [11](#agentic-security), [13](#agentic-legacy) | [Tier 3](#agentic-interview-tier3); draw ApexBank's architecture in 15 minutes and defend every box |
+| 1 | This page, the [evaluation matrix](#agentic-scorecard), Chapters [1](#agentic-what-is), [2](#agentic-stack), [4](#agentic-context), [5](#agentic-coding) | Answer [Tier 1](#agentic-interview-tier1) aloud, five questions a day |
+| 2 | Chapters [3](#agentic-requirements), [6](#agentic-testing-review), [7](#agentic-deploy-sre), [8](#agentic-small-team), [12](#agentic-evals) | [Tier 2](#agentic-interview-tier2). Draw Planner → Coder → Reviewer from memory. |
+| 3 | Chapters [9](#agentic-enterprise), [10](#agentic-change-roi), [11](#agentic-security), [13](#agentic-legacy) | [Tier 3](#agentic-interview-tier3). Draw ApexBank's design in 15 minutes and explain why each box is there. |
 
-> **Try this yourself:** Close this page and draw both target architectures from memory. Every box you missed is a chapter to read first.
+> **Try this yourself:** Close this page and draw both target designs from memory. Each box you missed shows a chapter to read first.
 
 ## Your lab kit
 
-You can read every chapter without running anything, but you'll learn twice as fast if you do. This kit costs a few dollars a month inside the budgets below.
+You can read every chapter without running anything. But you'll learn twice as fast if you run things. This lab kit (practice setup) costs a few dollars a month, inside the budgets below.
 
-Here's how the five pieces fit together:
+This is how the five pieces fit together:
 
 ```mermaid
 flowchart LR
@@ -500,7 +640,7 @@ flowchart LR
 
 ### 1. Install Claude Code
 
-You need a current Node.js LTS and git.
+You need git and a current LTS (long-term support) version of Node.js.
 
 ```bash
 npm install -g @anthropic-ai/claude-code
@@ -508,11 +648,17 @@ cd ~/code/your-practice-repo
 claude            # starts a session and asks you to sign in
 ```
 
-In the session, try `/init` (drafts a `CLAUDE.md` from your repo), `/status` (shows the model, provider and account) and `/memory` (shows the memory files loaded). The VS Code and JetBrains extensions use the same configuration files.
+In the session, try these commands:
+
+- `/init` writes a first `CLAUDE.md` from your repo;
+- `/status` shows the model, provider and account;
+- `/memory` shows the memory files that are loaded.
+
+The VS Code and JetBrains add-ons use the same settings files.
 
 ### 2. A starter CLAUDE.md and settings file
 
-Replace the `/init` draft with something short and specific. Here's Nupur's first version for SwiftLaunch, which Chapter 4 improves:
+Replace the `/init` draft with something short and exact. This is Nupur's first version for SwiftLaunch. Chapter 4 makes it better:
 
 ```markdown
 # SwiftLaunch: guidance for Claude
@@ -537,7 +683,7 @@ Next.js front end in apps/web, Node API in apps/api, PostgreSQL.
 - Before you say you're done, run tests and lint for every package you touched.
 ```
 
-Then commit `.claude/settings.json` so every engineer's agent starts with the same rules. Rules are checked deny first, then ask, then allow; the first match wins.
+Then commit `.claude/settings.json` to git. Now every engineer's agent starts with the same rules. Claude checks deny rules first, then ask rules, then allow rules. The first match wins.
 
 ```json
 {
@@ -549,7 +695,7 @@ Then commit `.claude/settings.json` so every engineer's agent starts with the sa
 }
 ```
 
-Here's that check for one tool call, using the rules above:
+This is the check for one tool call, using the rules above:
 
 ```mermaid
 flowchart TB
@@ -570,13 +716,13 @@ flowchart TB
   al -->|"no"| mode
 ```
 
-> **Aha!** "Write clean code" changes nothing. "Payments uses `PaymentsClientV2` only" changes everything, because it's a fact the model can't guess.
+> **Aha!** "Write clean code" changes nothing. "Payments uses `PaymentsClientV2` only" changes everything. It is a fact that the model can't guess.
 
-> **Watch out!** Never run `bypassPermissions` mode outside a disposable, network-restricted sandbox. Every chapter repeats this rule.
+> **Watch out!** Never use `bypassPermissions` mode (no permission checks) outside a throw-away sandbox with limited network access. Every chapter repeats this rule.
 
 ### 3. Your first MCP server
 
-A project-scoped server lives in `.mcp.json` at the repo root; `${VAR}` expansion keeps the secret out of git:
+A project MCP server is set up in `.mcp.json` in the top folder of the repo. `${VAR}` reads the secret from your environment, so it stays out of git:
 
 ```json
 {
@@ -590,7 +736,7 @@ A project-scoped server lives in `.mcp.json` at the repo root; `${VAR}` expansio
 }
 ```
 
-Or add servers from the command line:
+You can also add servers from the command line:
 
 ```bash
 # Remote, over Streamable HTTP (local scope is the default)
@@ -604,13 +750,18 @@ claude mcp add ado -- npx -y @azure-devops/mcp your-org
 claude mcp list
 ```
 
-Run `/mcp` in a session to see each server's status and complete OAuth sign-in. Headless runs can't complete OAuth, so CI uses tokens from a secret store.
+Run `/mcp` in a session to see the status of each server and to finish OAuth sign-in. Headless runs can't finish OAuth. So CI uses tokens from a secret store.
 
-> **Try this yourself:** Ask Claude Code: "Summarise the three oldest open issues and suggest the smallest safe first task." Watch which tools it calls, and notice it asks before anything that writes.
+> **Try this yourself:** Ask Claude Code: "Summarise the three oldest open issues and suggest the smallest safe first task." Watch which tools it calls. Notice that it asks before anything that writes.
 
 ### 4. Optional: route Claude Code through Microsoft Foundry
 
-To follow the ApexBank track for real, deploy Claude in a Foundry resource (Azure Marketplace subscription required; some models are gated) and give yourself the **Foundry User** or **Cognitive Services User** role on it. Then:
+To follow the ApexBank track for real:
+
+- Deploy Claude in a Foundry resource. You need an Azure Marketplace subscription, and some models need special access.
+- Give yourself the **Foundry User** or **Cognitive Services User** role on it.
+
+Then run:
 
 ```bash
 export CLAUDE_CODE_USE_FOUNDRY=1
@@ -629,11 +780,11 @@ export ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-haiku-5-5
 claude            # then /status to confirm the provider is Foundry
 ```
 
-> **Watch out!** Azure-hosted Foundry deployments reject the Files API, code execution, API Agent Skills and programmatic tool calling, and Claude Managed Agents isn't supported on Foundry. Claude Code's telemetry, error reporting and `/feedback` are off by default there. None of this blocks everyday Claude Code work, but check before you design around those features.
+> **Watch out!** Foundry deployments hosted on Azure do not accept the Files API, code execution, API Agent Skills or programmatic tool calling. Claude Managed Agents isn't supported on Foundry. Claude Code's telemetry (usage data), error reporting and `/feedback` are off by default there. Everyday Claude Code work is fine. But check these limits before you design around those features.
 
 ### 5. An Azure sandbox subscription with budgets
 
-Use a **separate subscription** for experiments, then put a budget on it. A budget **alerts**; it doesn't stop spending, so delete resource groups when you're done.
+Use a **separate subscription** for experiments. Then set a budget on it. A budget only **sends alerts**. It doesn't stop spending. So delete resource groups when you finish.
 
 ```bash
 az account set --subscription "Agentic Lab Sandbox"
@@ -683,35 +834,39 @@ resource labBudget 'Microsoft.Consumption/budgets@2023-05-01' = {
 }
 ```
 
-Cap model spend too: pass `--max-budget-usd` on every headless `claude -p` run; on the Anthropic API, set a workspace spend limit in the Claude Console (check the current options); on Foundry, spend appears in Azure Cost Management with everything else.
+Limit model spend too:
 
-> **Small team tip:** Tara's lab rule: every experiment gets a resource group tagged with its owner and a delete-by date. Friday afternoon, anything past its date goes.
+- pass `--max-budget-usd` on every headless `claude -p` run;
+- on the Anthropic API, set a workspace spend limit in the Claude Console (check the current options);
+- on Foundry, spend shows in Azure Cost Management with everything else.
+
+> **Small team tip:** Tara's lab rule: every experiment gets a resource group with a tag for its owner and a delete-by date. On Friday afternoon, she deletes anything past its date.
 
 ## The master table of contents
 
-| Page | The crisis that opens it | What you'll own |
+| Page | The crisis that starts it | What you'll learn |
 |---|---|---|
-| [The SwiftLaunch and ApexBank story](#agentic-story) | A 41-file PR and a shadow-AI report in one week | The cast, the map, both architectures, the lab kit (you are here) |
-| [Evaluation matrix and cheat sheet](#agentic-scorecard) | "Which stack?" in a week, or in six | The weighted scorecard, a bake-off plan, cost per PR, decision trees, the cheat sheet |
+| [The SwiftLaunch and ApexBank story](#agentic-story) | A 41-file PR and a shadow-AI report in one week | The people, the map, both designs, the lab kit (you are here) |
+| [Evaluation matrix and cheat sheet](#agentic-scorecard) | "Which tools?" answered in a week, or in six | The weighted scorecard, a comparison plan, cost per PR, decision trees, the cheat sheet |
 | **Part 1 · Strategy and foundations** | | |
-| [Ch 1 · What is agentic development?](#agentic-what-is) | Chirag's 41 files; three teams' shadow AI | The autonomy ladder, the agentic loop, where humans belong |
-| [Ch 2 · Choosing and evaluating your stack](#agentic-stack) | A stack in a week; a six-week bake-off | Claude Code, Agent SDK, Foundry or direct API; data processors; budgets |
+| [Ch 1 · What is agentic development?](#agentic-what-is) | Chirag's 41 files; three teams' shadow AI | The ladder of agent freedom, the agent loop, where people belong |
+| [Ch 2 · Choosing and evaluating your stack](#agentic-stack) | Choose tools in a week; a six-week comparison | Claude Code, Agent SDK, Foundry or direct API; data processors; budgets |
 | **Part 2 · The agentic SDLC** | | |
-| [Ch 3 · Requirements and spec-driven development](#agentic-requirements) | "Add referrals"; a rule lost in four hand-offs | PRDs, stories, Gherkin and ADRs with Claude and Azure Boards |
-| [Ch 4 · Context engineering and CLAUDE.md](#agentic-context) | The deprecated client returns; 1,400 repos of scattered standards | Layered `CLAUDE.md`, rules, skills, Foundry IQ grounding |
-| [Ch 5 · Agentic coding, multi-agent workflows and MCP](#agentic-coding) | Colliding agents; governed access to bank systems | Worktrees, subagents, MCP on Container Apps, Planner → Coder → Reviewer |
-| [Ch 6 · Testing, self-healing builds and code review](#agentic-testing-review) | Hallucinated APIs; a 9-day review queue | Generated tests, Claude in Actions and Azure Pipelines, bounded self-healing CI |
-| [Ch 7 · Deployment, SRE and incident response](#agentic-deploy-sre) | A 1 a.m. bad deploy; a 3 a.m. alert storm | Bicep what-if, canary checks, an on-call agent, Azure SRE Agent compared |
+| [Ch 3 · Requirements and spec-driven development](#agentic-requirements) | "Add referrals"; a rule lost between four teams | PRDs, stories, Gherkin and ADRs with Claude and Azure Boards |
+| [Ch 4 · Context engineering and CLAUDE.md](#agentic-context) | The old client comes back; standards spread across 1,400 repos | Layered `CLAUDE.md`, rules, skills, Foundry IQ search |
+| [Ch 5 · Agentic coding, multi-agent workflows and MCP](#agentic-coding) | Agents that collide; controlled access to bank systems | Worktrees, subagents, MCP on Container Apps, Planner → Coder → Reviewer |
+| [Ch 6 · Testing, self-healing builds and code review](#agentic-testing-review) | Made-up APIs; a 9-day review queue | Generated tests, Claude in Actions and Azure Pipelines, self-repairing CI with limits |
+| [Ch 7 · Deployment, SRE and incident response](#agentic-deploy-sre) | A bad release at 1 a.m.; very many alerts at 3 a.m. | Bicep what-if, canary checks, an on-call agent, compared with Azure SRE Agent |
 | **Part 3 · Scaling and governance** | | |
-| [Ch 8 · The small-team playbook](#agentic-small-team) | SwiftLaunch's first 30 days | Shared config, budget caps, onboarding Uday, a DORA baseline |
-| [Ch 9 · The enterprise playbook](#agentic-enterprise) | A security questionnaire; zero trust for 650 engineers | Private Endpoints, Entra, APIM gateway, sandboxes, managed settings, audit |
-| [Ch 10 · Change management, ROI and anti-patterns](#agentic-change-roi) | "Feels faster"; Alok burns out | Review fatigue, true ROI, the anti-pattern catalogue |
+| [Ch 8 · The small-team playbook](#agentic-small-team) | SwiftLaunch's first 30 days | Shared settings, budget limits, training Uday, a DORA starting point |
+| [Ch 9 · The enterprise playbook](#agentic-enterprise) | A list of security questions; zero trust for 650 engineers | Private Endpoints, Entra, APIM gateway, sandboxes, managed settings, audit |
+| [Ch 10 · Change management, ROI and anti-patterns](#agentic-change-roi) | "It feels faster"; Alok is exhausted | Tired reviewers, real ROI, a list of bad habits |
 | **Part 4 · Going deeper** | | |
-| [Ch 11 · Agent security and the threat model](#agentic-security) | An injected issue; a poisoned MCP tool | The lethal trifecta, confused deputies, OWASP LLM Top 10, supply chain |
-| [Ch 12 · Evaluating agents and measuring quality](#agentic-evals) | "Did `CLAUDE.md` help?"; model risk wants evidence | Eval suites, golden tasks, prompt regression tests, calibrated judges |
-| [Ch 13 · Agents on legacy codebases](#agentic-legacy) | A forgotten service; Hemant's 20-year-old core | Comprehension, characterisation tests, strangler modernisation |
+| [Ch 11 · Agent security and the threat model](#agentic-security) | An issue with hidden instructions; a poisoned MCP tool | The lethal trifecta, confused deputies, OWASP LLM Top 10, supply chain |
+| [Ch 12 · Evaluating agents and measuring quality](#agentic-evals) | "Did `CLAUDE.md` help?"; model risk wants proof | Eval suites, golden tasks, tests that catch prompt changes, checked AI judges |
+| [Ch 13 · Agents on legacy codebases](#agentic-legacy) | A forgotten service; Hemant's 20-year-old core | Understanding old code, characterisation tests, replacing old code step by step |
 | **Part 5 · Interview bank** | | |
-| [Tier 1](#agentic-interview-tier1) · [Tier 2](#agentic-interview-tier2) · [Tier 3](#agentic-interview-tier3) | | Workflows, context and MCP; CI/CD, evals and rollout; platform, security, governance and cost |
+| [Tier 1](#agentic-interview-tier1) · [Tier 2](#agentic-interview-tier2) · [Tier 3](#agentic-interview-tier3) | | Workflows, context and MCP; CI/CD, evals and rollout; platform, security, rules and cost |
 
 Related Learning Lab pages: [Foundry Agent Service](#azure-agents), [prompt engineering](#azure-prompt-engineering), [tokens and cost](#azure-tokens-cost), [RAG with Azure AI Search](#azure-rag-search), [Content Safety and evaluation](#azure-production), [managed identity, Key Vault and private networking](#services-security), [blue-green and canary deployments](#services-deployments), [observability](#services-observability) and [resilience](#sd-resilience).
 
@@ -719,57 +874,64 @@ Related Learning Lab pages: [Foundry Agent Service](#azure-agents), [prompt engi
 
 | Term | Plain-English meaning | Chapter |
 |---|---|---|
-| **Agent** | A model in a loop that plans, calls tools and acts on results to reach a goal | [Ch 1](#agentic-what-is) |
-| **Agentic loop** | Gather context, act with a tool, check the result, repeat | [Ch 1](#agentic-what-is) |
-| **Tool use** | The model asking your code to run a function and reading the result | [Ch 1](#agentic-what-is) |
-| **Harness** | The software that runs the loop, executes tools and manages context; Claude Code is one | [Ch 2](#agentic-stack) |
-| **HITL** | Human in the loop: a person approves or reviews at a defined checkpoint | [Ch 1](#agentic-what-is) |
-| **Shadow AI** | Unsanctioned AI tools used at work, outside security's view | [Ch 1](#agentic-what-is) |
+| **Agent** | A model in a loop that plans, uses tools and acts on the results to reach a goal | [Ch 1](#agentic-what-is) |
+| **Agentic loop** | Collect context, act with a tool, check the result, repeat | [Ch 1](#agentic-what-is) |
+| **Tool use** | The model asks your code to run a function, then reads the result | [Ch 1](#agentic-what-is) |
+| **Harness** | The software that runs the loop, runs tools and manages context. Claude Code is one. | [Ch 2](#agentic-stack) |
+| **HITL** | Human in the loop: a person approves or reviews at a fixed check point | [Ch 1](#agentic-what-is) |
+| **Shadow AI** | AI tools used at work without approval, where security can't see them | [Ch 1](#agentic-what-is) |
 | **Permission mode** | How much Claude Code may do without asking, from `plan` to `bypassPermissions` | [Ch 1](#agentic-what-is) |
-| **MCP** | Model Context Protocol: an open standard connecting agents to tools, data and prompts | [Ch 5](#agentic-coding) |
-| **MCP server** | A program offering tools, resources or prompts to agents over MCP | [Ch 5](#agentic-coding) |
-| **Context window** | Everything the model can see at once; 1M tokens for the Claude 5 models | [Ch 4](#agentic-context) |
-| **Context rot** | Quality dropping as the context fills with stale or irrelevant material | [Ch 4](#agentic-context) |
-| **Context engineering** | Deciding what the agent sees, when and in what form | [Ch 4](#agentic-context) |
-| **CLAUDE.md** | A Markdown memory file loaded into every Claude Code session | [Ch 4](#agentic-context) |
-| **Skill** | Packaged instructions and files the agent loads when a task needs them | [Ch 4](#agentic-context) |
-| **Hook** | Your script that runs at a lifecycle event and can block or allow an action | [Ch 4](#agentic-context) |
-| **Subagent** | A specialised helper agent with its own context, tools and instructions | [Ch 5](#agentic-coding) |
-| **Git worktree** | A second working folder on another branch, so parallel agents don't collide | [Ch 5](#agentic-coding) |
-| **Headless mode** | Running Claude Code non-interactively with `claude -p` | [Ch 6](#agentic-testing-review) |
-| **Spec-driven development** | Agreeing requirements, acceptance criteria and decisions before agents code | [Ch 3](#agentic-requirements) |
-| **ADR** | Architecture Decision Record: a decision, its context and its consequences | [Ch 3](#agentic-requirements) |
-| **Self-healing CI** | An agent that diagnoses a failed build and proposes a fix, within hard limits | [Ch 6](#agentic-testing-review) |
-| **Managed settings** | Organisation-wide Claude Code settings users and projects can't override | [Ch 9](#agentic-enterprise) |
-| **AI gateway** | A proxy in front of model and tool endpoints enforcing identity, token limits and logging | [Ch 9](#agentic-enterprise) |
-| **Chargeback** | Billing AI usage to the team that used it (showback just shows them) | [Ch 9](#agentic-enterprise) |
-| **Dynamic sessions** | Isolated Container Apps sandboxes for running AI-generated code | [Ch 9](#agentic-enterprise) |
-| **ZDR** | Zero data retention: prompts and outputs aren't stored after the response | [Ch 2](#agentic-stack) |
-| **Data processor** | A company processing data for you under a contract; Anthropic is one for Claude in Foundry | [Ch 2](#agentic-stack) |
-| **CCU** | Claude Consumption Units: how Foundry bills Claude | [Ch 2](#agentic-stack) |
-| **MACC** | Microsoft Azure Consumption Commitment; eligible spend counts toward it | [Ch 2](#agentic-stack) |
-| **DORA metrics** | Deployment frequency, lead time, change failure rate, failed-deployment recovery time | [Ch 8](#agentic-small-team) |
-| **Review fatigue** | Reviewers drowning in AI-generated PRs until review quality collapses | [Ch 10](#agentic-change-roi) |
-| **Cost per merged PR** | All AI spend in a period divided by PRs that actually merged | [Evaluation matrix](#agentic-scorecard) |
-| **Prompt injection** | Untrusted text that tries to give the agent instructions | [Ch 11](#agentic-security) |
+| **MCP** | Model Context Protocol: an open standard that connects agents to tools, data and prompts | [Ch 5](#agentic-coding) |
+| **MCP server** | A program that offers tools, resources or prompts to agents over MCP | [Ch 5](#agentic-coding) |
+| **Context window** | Everything the model can see at once. 1M tokens for the Claude 5 models. | [Ch 4](#agentic-context) |
+| **Context rot** | Quality drops as the context fills with old or useless material | [Ch 4](#agentic-context) |
+| **Context engineering** | Deciding what the agent sees, when, and in what form | [Ch 4](#agentic-context) |
+| **CLAUDE.md** | A Markdown memory file that every Claude Code session loads | [Ch 4](#agentic-context) |
+| **Skill** | Instructions and files packed together. The agent loads them when a task needs them. | [Ch 4](#agentic-context) |
+| **Hook** | Your script that runs at a set moment and can block or allow an action | [Ch 4](#agentic-context) |
+| **Subagent** | A helper agent for one kind of work, with its own context, tools and instructions | [Ch 5](#agentic-coding) |
+| **Git worktree** | A second working folder on another branch, so agents working at the same time don't collide | [Ch 5](#agentic-coding) |
+| **Headless mode** | Running Claude Code without a chat, using `claude -p` | [Ch 6](#agentic-testing-review) |
+| **Spec-driven development** | Agree on requirements, acceptance tests and decisions before agents write code | [Ch 3](#agentic-requirements) |
+| **ADR** | Architecture Decision Record: a decision, why it was made and what follows from it | [Ch 3](#agentic-requirements) |
+| **Self-healing CI** | An agent that studies a failed build and suggests a fix, within strict limits | [Ch 6](#agentic-testing-review) |
+| **Managed settings** | Company-wide Claude Code settings that users and projects can't change | [Ch 9](#agentic-enterprise) |
+| **AI gateway** | A server in front of models and tools that checks identity, limits tokens and records calls | [Ch 9](#agentic-enterprise) |
+| **Chargeback** | Billing AI use to the team that used it. (Showback only shows them the cost.) | [Ch 9](#agentic-enterprise) |
+| **Dynamic sessions** | Separate Container Apps sandboxes for running code that AI wrote | [Ch 9](#agentic-enterprise) |
+| **ZDR** | Zero data retention: prompts and outputs aren't stored after the reply | [Ch 2](#agentic-stack) |
+| **Data processor** | A company that handles data for you under a contract. Anthropic is one for Claude in Foundry. | [Ch 2](#agentic-stack) |
+| **CCU** | Claude Consumption Units: the unit Foundry uses to bill Claude | [Ch 2](#agentic-stack) |
+| **MACC** | Microsoft Azure Consumption Commitment: money you promised to spend on Azure. Allowed spend counts towards it. | [Ch 2](#agentic-stack) |
+| **DORA metrics** | How often you release, how long a change takes, how often releases fail, how fast you recover | [Ch 8](#agentic-small-team) |
+| **Review fatigue** | Reviewers get so many AI-written PRs that review quality becomes very poor | [Ch 10](#agentic-change-roi) |
+| **Cost per merged PR** | All AI spend in a period, divided by the PRs that were really merged | [Evaluation matrix](#agentic-scorecard) |
+| **Prompt injection** | Text from an untrusted source that tries to give the agent instructions | [Ch 11](#agentic-security) |
 | **Lethal trifecta** | Private data + untrusted content + a way to send data out (Simon Willison, 2025) | [Ch 11](#agentic-security) |
-| **Confused deputy** | A trusted agent tricked into using its permissions for someone else | [Ch 11](#agentic-security) |
-| **Golden task** | A real past task with a known good outcome, used to test agents repeatably | [Ch 12](#agentic-evals) |
-| **LLM-as-judge** | A model grading outputs against a rubric, calibrated against human grades | [Ch 12](#agentic-evals) |
-| **Characterisation test** | A test recording what legacy code does today, so changes in behaviour show up | [Ch 13](#agentic-legacy) |
+| **Confused deputy** | A trusted agent is tricked into using its permissions for someone else | [Ch 11](#agentic-security) |
+| **Golden task** | A real past task with a known good result, used to test agents again and again | [Ch 12](#agentic-evals) |
+| **LLM-as-judge** | A model that scores outputs against a list of rules, checked against human scores | [Ch 12](#agentic-evals) |
+| **Characterisation test** | A test that records what old code does today, so you notice any change in behaviour | [Ch 13](#agentic-legacy) |
 
 ## A promise before you begin
 
-Some say agents will replace engineers next year; others call them autocomplete with a marketing budget. Both camps make the same mistake: they talk about the model and ignore **the system around it**. This section is about that system, and it makes four promises:
+Some people say agents will replace engineers next year. Others say agents are only autocomplete with good advertising. Both groups make the same mistake. They talk about the model and ignore **the system around it**. This section is about that system. It makes four promises:
 
 1. **Problem first.** Every tool, file and Azure service appears because a crisis needed it.
-2. **Both scales, every time.** You'll see what six people do and what 650 do, and why.
-3. **Humans where it matters.** Agents do more of the typing. Humans keep the risky decisions: what to build, merge, deploy and trust.
-4. **Evidence over vibes.** Cost per merged PR, change failure rate, review time and eval scores, not "it feels faster". Where something can't be measured yet, we'll say how you would.
+2. **Both sizes, every time.** You'll see what six people do and what 650 people do, and why.
+3. **People where it matters.** Agents do more of the typing. People keep the risky decisions: what to build, merge, release and trust.
+4. **Proof, not feelings.** We use cost per merged PR, change failure rate, review time and eval scores, not "it feels faster". If something can't be measured yet, we say how you would measure it.
 
-By the end you'll be able to set up Claude Code for a small team in a week, design a zero-trust agent platform on Azure a CISO will sign, run a fair bake-off, build custom agents with the Agent SDK, defend them against prompt injection and prove ROI to a board.
+By the end you'll be able to:
 
-It's Monday morning. Shalini's ninety days have started, Pranav is already typing his next question, and Chirag's reverted PR is still sitting in SwiftLaunch's history. Let's find out what "agentic" should have meant. On to [Chapter 1](#agentic-what-is).
+- set up Claude Code for a small team in a week;
+- design a zero-trust agent platform on Azure that a CISO will approve;
+- run a fair comparison of tools;
+- build your own agents with the Agent SDK;
+- protect them against prompt injection;
+- prove ROI to a board.
+
+It's Monday morning. Shalini's ninety days have started. Pranav is already typing his next question. Chirag's undone PR is still in SwiftLaunch's history. Now let's find out what "agentic" should have meant. Go to [Chapter 1](#agentic-what-is).
 
 ## Sources
 

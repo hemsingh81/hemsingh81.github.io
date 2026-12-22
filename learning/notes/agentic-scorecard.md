@@ -7,25 +7,43 @@ summary: The agentic stack evaluation matrix for Claude and Azure: every option 
 
 ## In short
 
-Choosing an agentic stack is two decisions, not one: **which harness runs the agent loop** (Claude Code, the Agent SDK, a GitHub-hosted agent or Managed Agents) and **where the model is served** (the Anthropic API or Claude in Microsoft Foundry, optionally behind Azure API Management). This page gives you the options side by side, a **weighted scorecard** with hard gates and a 1–5 rubric, worked scorecards for **SwiftLaunch** (6 engineers, one week to decide) and **ApexBank** (about 650 engineers, a six-week bake-off), a bake-off plan, **cost-per-merged-PR** formulas, four decision trees and a one-page cheat sheet. Chapter 2 tells the story behind these numbers: [Choosing and evaluating your Claude and Azure stack](#agentic-stack).
+Choosing tools for agentic work (an "agentic stack") is two decisions, not one:
 
-Two whiteboards, the same Monday. Above the print shop, Pranav has drawn three columns and written "FRIDAY" in red at the top. Twelve floors up at ApexBank, Madhav's whiteboard has six gates down the left-hand side, two of them already signed by Shalini, and a six-week Gantt chart nobody is allowed to rub out. Same models, same tools, two very different questions. This page is the toolkit both of them used.
+- **Which harness runs the agent loop?** A harness is the program that runs the agent. Choose Claude Code, the Agent SDK, a GitHub-hosted agent or Managed Agents.
+- **Where does the model run?** Choose the Anthropic API or Claude in Microsoft Foundry. You can also put Azure API Management in front.
 
-> **Aha!** Pranav texted you on Monday: "I need to pick something by Friday." Madhav booked six weeks. Both were right. **The size of the evaluation should match the cost of being wrong.** For SwiftLaunch, switching later is one environment variable. For ApexBank, switching later means re-doing a security review, a contract review and 650 laptops.
+This page gives you:
+
+- all the options side by side;
+- a **weighted scorecard**, with hard gates (must-pass rules) and a 1–5 scoring guide;
+- worked examples for **SwiftLaunch** (6 engineers, one week to decide) and **ApexBank** (about 650 engineers, a six-week bake-off);
+- a plan for a bake-off (a fair trial of each option);
+- **cost-per-merged-PR** formulas, four decision trees and a one-page cheat sheet.
+
+Chapter 2 tells the story behind these numbers: [Choosing and evaluating your Claude and Azure stack](#agentic-stack).
+
+It is the same Monday, and there are two whiteboards.
+
+- Above the print shop, Pranav has drawn three columns. He wrote "FRIDAY" in red at the top.
+- Twelve floors up at ApexBank, Madhav's whiteboard has six gates on the left side. Shalini has already signed two of them. There is also a six-week Gantt chart (a schedule drawn as bars) that nobody may erase.
+
+The models and tools are the same. The two questions are very different. This page holds the methods both of them used.
+
+> **Aha!** On Monday Pranav texted you: "I need to choose something by Friday." Madhav booked six weeks. Both were right. **The size of the test should match the cost of a wrong choice.** For SwiftLaunch, changing later means changing one environment variable (a setting on the machine). For ApexBank, it means a new security review, a new contract review and changes on 650 laptops.
 
 ## The options at a glance
 
 | Option | What it is | Best for | Not for |
 |---|---|---|---|
-| **Claude Code (CLI, desktop, web, IDE) + MCP** | Anthropic's agentic coding tool. Reads the repo, edits, runs commands and calls MCP tools, following `CLAUDE.md`, settings, skills, subagents and hooks | Everyday interactive agentic coding by developers; the default for both tracks | Unattended product features or non-developer users; anything that needs a custom UI |
-| **Claude Agent SDK (custom agents)** | Claude Code's loop, tools, hooks, subagents, MCP and permissions as a Python or TypeScript library you host | Agents inside your systems: the on-call triage agent, a Planner → Coder → Reviewer flow, a migration factory | Jobs Claude Code plus configuration already does; fixed-step workflows that plain API calls handle more cheaply |
-| **Claude in Microsoft Foundry** | Claude models served through Foundry: "Hosted on Azure" or "Hosted on Anthropic infrastructure", Entra auth, billed in Claude Consumption Units, MACC-eligible | Azure data boundary, Entra sign-in, Azure billing and private networking | Designs that need the Files API, code execution, API Agent Skills or programmatic tool calling on Azure-hosted deployments, or Managed Agents |
-| **Anthropic API directly (optionally behind APIM)** | Claude served by Anthropic. Put Azure API Management in front to add identity, token limits and logging | Fastest start; every Claude Platform feature; Fable 5.2 without preview limits | Rules that say prompts must stay inside Azure; build agents with no internet egress |
-| **Claude Code GitHub Action and Code Review** | `anthropics/claude-code-action@v1` runs Claude Code in GitHub Actions on `@claude` mentions or events. **Code Review** is Anthropic's managed PR-review product (Team and Enterprise plans, on GitHub) | PR review, issue-to-PR and CI fix-ups for GitHub-hosted repos | Azure DevOps repos (no official integration: run `claude -p` in a pipeline yourself). Code Review isn't available to zero-data-retention (ZDR) or HIPAA organisations |
-| **GitHub Copilot coding agent with Claude models** | GitHub's asynchronous agent: assign an issue, it works in GitHub's environment and opens a PR. Claude models are selectable once admins enable the model policies | Small, well-scoped issues in GitHub repos, for teams already standardised on Copilot | Azure Repos estates; teams whose controls live in Claude Code settings, hooks and skills; strict "stays in Azure" rules (check GitHub's current data terms) |
-| **Claude Managed Agents (beta)** | Anthropic hosts the agent harness with a managed cloud sandbox or a self-hosted sandbox | Teams that want an agent service without running agent infrastructure | Foundry users (not supported there); organisations that need ZDR (not eligible unless self-hosted); ApexBank's default |
+| **Claude Code (CLI, desktop, web, IDE) + MCP** | Anthropic's coding agent. It reads the repo, edits, runs commands and uses MCP tools. It follows `CLAUDE.md`, settings, skills, subagents and hooks. | Daily coding by developers with the agent. The default for both tracks. | Product features that run with no person, or users who are not developers. Anything that needs its own screen. |
+| **Claude Agent SDK (custom agents)** | Claude Code's loop, tools, hooks, subagents, MCP and permissions, as a Python or TypeScript library that you run | Agents inside your own systems: the on-call alert agent, a Planner → Coder → Reviewer flow, a large code migration | Jobs that Claude Code plus settings can already do. Fixed-step jobs that simple API calls do more cheaply. |
+| **Claude in Microsoft Foundry** | Claude models served by Foundry: "Hosted on Azure" or "Hosted on Anthropic infrastructure". Entra sign-in. Billed in Claude Consumption Units. Counts towards MACC. | Keeping data inside Azure, Entra sign-in, Azure billing and private networking | Designs on Azure-hosted deployments that need the Files API, code execution, API Agent Skills or programmatic tool calling. Designs that need Managed Agents. |
+| **Anthropic API directly (optionally behind APIM)** | Claude served by Anthropic. You can put Azure API Management in front to add identity, token limits and logs. | The fastest start. Every Claude Platform feature. Fable 5.2 without preview limits. | Rules that say prompts must stay inside Azure. Build servers with no internet access. |
+| **Claude Code GitHub Action and Code Review** | `anthropics/claude-code-action@v1` runs Claude Code in GitHub Actions when someone writes `@claude` or an event happens. **Code Review** is Anthropic's managed PR review product (Team and Enterprise plans, on GitHub). | PR review, turning issues into PRs, and fixing CI for repos on GitHub | Azure DevOps repos (no official integration: run `claude -p` in a pipeline yourself). Code Review is not offered to zero-data-retention (ZDR) or HIPAA organisations. |
+| **GitHub Copilot coding agent with Claude models** | GitHub's background agent. You give it an issue, it works on GitHub's side and opens a PR. You can select Claude models after admins turn on the model rules. | Small, clear issues in GitHub repos, for teams that already use Copilot | Companies on Azure Repos. Teams whose controls are in Claude Code settings, hooks and skills. Strict "stays in Azure" rules (check GitHub's current data terms). |
+| **Claude Managed Agents (beta)** | Anthropic runs the agent harness for you, with a sandbox (closed test box) that they manage or you host | Teams that want an agent service without running servers for agents | Foundry users (not supported there). Organisations that need ZDR (not eligible unless you host it). ApexBank's default. |
 
-These aren't rivals in one list. They sit in **three layers**, and you pick one or more per layer:
+These options do not all compete with each other. They sit in **three layers**, and you choose one or more in each layer:
 
 ```mermaid
 flowchart TB
@@ -61,63 +79,77 @@ flowchart TB
 
 | Option | SwiftLaunch fit | ApexBank fit |
 |---|---|---|
-| Claude Code + MCP | Core tool from day 1 | Core tool, under managed settings, through the gateway |
-| Agent SDK | Later, for one or two automations | Planner → Coder → Reviewer, on-call agent, legacy comprehension |
-| Foundry | The exit ramp if a customer demands Azure-only processing | The model layer: "Hosted on Azure" deployments only |
+| Claude Code + MCP | Main tool from day 1 | Main tool, with managed settings, through the gateway |
+| Agent SDK | Later, for one or two automatic jobs | Planner → Coder → Reviewer, on-call agent, understanding old code |
+| Foundry | The way out if a customer says data must be processed only in Azure | The model layer: "Hosted on Azure" deployments only |
 | Anthropic API direct | The model layer today | Fails the "stays in Azure" gate |
-| GitHub Action / Code Review | Claude review on every PR | Not applicable to Azure Repos; headless `claude -p` in Azure Pipelines instead |
-| Copilot coding agent | Optional complement for tiny issues | Only for the few GitHub-hosted repos, if policy allows |
-| Managed Agents | Worth a look for scheduled jobs | Not the default: no Foundry, no ZDR unless self-hosted |
+| GitHub Action / Code Review | Claude review on every PR | Does not work with Azure Repos. Use headless `claude -p` in Azure Pipelines. |
+| Copilot coding agent | An optional extra for very small issues | Only for the few repos on GitHub, if the rules allow |
+| Managed Agents | Worth a look for jobs that run on a schedule | Not the default: no Foundry, no ZDR unless you host it |
 
-**In plain English:** you're making two choices. One is the program that runs the agent and talks to your code. The other is the company and the place where the model itself runs. Most options in the first table only answer one of those questions.
+**In plain English:** you make two choices. One is the program that runs the agent and works with your code. The other is the company and the place where the model itself runs. Most options in the first table answer only one of these questions.
 
-**The everyday analogy:** a restaurant. The harness is the kitchen: its layout, its rules, the way the cooks work. The model host is the supplier who delivers the ingredients. You can change supplier without rebuilding the kitchen, but changing kitchens means retraining every cook. Where the analogy breaks: some dishes only work with one supplier. Azure-hosted deployments, for example, don't offer the Files API or Managed Agents, so a supplier change can take a recipe off the menu.
+**The everyday comparison:** a restaurant.
 
-**A real-life worked example.** Three real jobs, placed on the three layers:
+- The harness is the kitchen: its layout, its rules, the way the cooks work.
+- The model host is the company that delivers the food supplies.
+- You can change supplier and keep the same kitchen. But if you change the kitchen, every cook needs training again.
+
+This comparison is not perfect. Some dishes work with only one supplier. For example, Azure-hosted deployments don't offer the Files API or Managed Agents. So a new supplier can remove a dish from the menu.
+
+**A worked example.** Here are three real jobs on the three layers:
 
 | Job | Who starts it | Harness | Model served by |
 |---|---|---|---|
 | Ojas adds retry handling to the webhook | A developer | Claude Code in his terminal | Anthropic API |
-| Every SwiftLaunch PR gets a first-pass review | A PR event | Claude Code GitHub Action | Anthropic API |
-| ApexBank's on-call agent triages a 3 a.m. alert | An alert | Agent SDK on Container Apps | Foundry, behind APIM |
+| Every SwiftLaunch PR gets a first review | A PR event | Claude Code GitHub Action | Anthropic API |
+| ApexBank's on-call agent checks a 3 a.m. alert | An alert | Agent SDK on Container Apps | Foundry, behind APIM |
 
-Notice that SwiftLaunch's first two jobs share a model host but use different harnesses, and the same `CLAUDE.md` serves both.
+SwiftLaunch's first two jobs use the same model host but different harnesses. The same `CLAUDE.md` works for both.
 
-> **Boundary check:** this table is a December 2026 snapshot. Betas graduate, features arrive on Foundry and data terms change, so re-check every "Not for" cell before you rely on it. It also lists Claude-centred options only; it isn't a survey of every agent product on the market.
+> **Check the limits:** this table shows December 2026. Beta products become final, Foundry gets new features and data terms change. So check every "Not for" cell again before you depend on it. The table lists only options built around Claude. It does not cover every agent product you can buy.
 
-**Edge cases and exceptions:**
+**Special cases and exceptions:**
 
-- **Two harnesses, two sets of rules.** Running Claude Code and the Copilot coding agent side by side means instructions and guardrails live in two places. Decide which one is the source of truth, and keep the other to small, low-risk issues.
-- **Managed Agents with a self-hosted sandbox.** The ZDR answer changes when you host the sandbox yourself. Read the current terms for your exact set-up instead of the summary in the table.
-- **A few GitHub repos inside an Azure DevOps estate.** ApexBank has some. Pick per repo, but keep the model layer (Foundry behind APIM) the same, so audit and chargeback still work.
+- **Two harnesses, two sets of rules.** If you run Claude Code and the Copilot coding agent together, instructions and limits live in two places. Decide which one is the main source. Give the other one only small, low-risk issues.
+- **Managed Agents with a sandbox you host.** The ZDR answer changes when you host the sandbox. Read the current terms for your exact setup, not only the short table entry.
+- **A few GitHub repos in an Azure DevOps company.** ApexBank has some. You can choose a tool for each repo. But keep one model layer (Foundry behind APIM), so audit and team billing still work.
 
-> **Mini-challenge:** ApexBank wants a nightly job that finds flaky tests in an Azure Repos repo and opens a draft PR to quarantine them. Which harness and which model layer?
+> **Mini-challenge:** ApexBank wants a nightly job on an Azure Repos repo. It finds flaky tests (tests that sometimes pass and sometimes fail). Then it opens a draft PR that sets them aside. Which harness and which model layer?
 
 <details><summary>Answer</summary>
 
-Headless `claude -p` in an Azure Pipelines job (or the Agent SDK if the logic grows), calling Foundry through APIM. Not the GitHub Action, because the code is in Azure Repos, and not Managed Agents, because it isn't available on Foundry and the bank's gates require processing inside Azure.
+Use headless `claude -p` in an Azure Pipelines job (or the Agent SDK if the logic grows). Call Foundry through APIM. Do not use the GitHub Action, because the code is in Azure Repos. Do not use Managed Agents, because Foundry does not offer it and the bank's gates require processing inside Azure.
 
 </details>
 
 ## The evaluation scorecard
 
-A good scorecard works in two passes. **First, hard gates**: pass/fail rules where any failure eliminates an option, however good its score. **Then, weighted criteria**: a 1–5 score per criterion, multiplied by weights that encode **your** situation.
+A good scorecard works in two steps:
 
-**In plain English:** first throw out anything that breaks a rule you can't bend. Then score what's left on the things you're willing to trade, giving more weight to what matters more to you.
+1. **Hard gates** first: pass or fail rules. An option that fails any gate is out, even with a high score.
+2. **Weighted criteria** next: give a 1–5 score for each criterion (point you judge). Multiply by a weight that shows **your** situation.
 
-**The everyday analogy:** buying a house. "Within the school catchment" and "a mortgage we can get" are gates: a beautiful house outside them isn't a candidate. Garden size, commute and kitchen are weights: you'll trade a smaller garden for a shorter commute. Where the analogy breaks: house buyers rarely write their weights down before the viewings. You must, or the scorecard quietly bends towards the option someone already liked.
+**In plain English:** first remove anything that breaks a rule you can't change. Then score what is left on the things you can trade. Give more weight to what matters more to you.
 
-Here's the whole method in one picture:
+**The everyday comparison:** buying a house.
+
+- "Inside the school area" and "a home loan we can get" are gates. A beautiful house that fails them is not an option.
+- Garden size, travel time and kitchen are weights. You may accept a smaller garden for a shorter trip to work.
+
+One difference: house buyers rarely write their weights before they visit houses. You must. If you don't, the scorecard slowly moves towards the option someone already liked.
+
+Here is the whole method in one picture:
 
 ```mermaid
 flowchart LR
-  opts["Every candidate option"] --> g{"Pass 1<br/>any hard gate failed?"}
-  g -->|"yes"| out["Eliminated<br/>with a written reason"]
-  g -->|"no"| sc["Pass 2<br/>score 1 to 5 per criterion"]
+  opts["Every possible option"] --> g{"Step 1<br/>any hard gate failed?"}
+  g -->|"yes"| out["Removed<br/>with a written reason"]
+  g -->|"no"| sc["Step 2<br/>score 1 to 5 per criterion"]
   sc --> w["Multiply by your weights<br/>add up, divide by 5"]
   w --> tie{"Top two within<br/>about 5 points?"}
   tie -->|"no"| adr["Decide and<br/>record an ADR"]
-  tie -->|"yes"| tb["Break the tie on<br/>reversibility and time to value"]
+  tie -->|"yes"| tb["Break the tie on<br/>ease of undoing and time to value"]
   tb --> adr
 ```
 
@@ -125,75 +157,81 @@ flowchart LR
 
 | Gate | SwiftLaunch | ApexBank |
 |---|---|---|
-| G1 | Spend can be capped below the hard monthly AI budget | Prompts, code and outputs are processed inside Azure |
-| G2 | Works with GitHub, GitHub Actions and the TypeScript stack | People sign in with Entra ID; pipelines and agents use workload identities |
-| G3 | No long-lived secrets committed to the repo | Private networking; works with no internet egress from build agents |
-| G4 | | Billed through Azure and counts toward the MACC |
-| G5 | | Every model and tool call is logged with an identity and retained |
-| G6 | | Contract review complete: **Anthropic's Commercial Terms and DPA as well as Microsoft's**, because Anthropic is an independent data processor for Claude in Foundry |
+| G1 | You can set a spend limit below the fixed monthly AI budget | Prompts, code and outputs are processed inside Azure |
+| G2 | Works with GitHub, GitHub Actions and the TypeScript code | People sign in with Entra ID. Pipelines and agents use workload identities (identities for services). |
+| G3 | No long-life secrets saved in the repo | Private networking. Works when build servers have no internet access. |
+| G4 | | Billed through Azure and counts towards the MACC |
+| G5 | | Every model and tool call is recorded with an identity, and the records are kept |
+| G6 | | Contract review finished: **Anthropic's Commercial Terms and DPA (data processing agreement) as well as Microsoft's**, because Anthropic is an independent data processor for Claude in Foundry |
 
-> **Watch out!** Don't turn gates into weights. If "data stays in Azure" is a regulatory requirement, giving it a weight of 15 lets a brilliant developer experience outvote the law. Gates are binary. Weights are for things you're genuinely willing to trade.
+> **Watch out!** Don't turn gates into weights. "Data stays in Azure" may be a legal rule. If you give it a weight of 15, a very nice developer experience can then beat the law. A gate is yes or no. Weights are for things you are really willing to trade.
 
-**Edge cases and exceptions:**
+**Special cases and exceptions:**
 
-- **"Partial" on a gate.** A gate is pass or fail. Treat Partial as a fail, unless you write down the compensating control and the person who owns it; then it's a pass with a condition.
-- **"Pending" on a gate.** A contract review that isn't finished makes the option provisional, not eliminated. Score it, but don't decide on it.
-- **Every option fails a gate.** Either the gate is stricter than the real rule (check with the person who owns it) or nothing on the market fits yet, and the honest answer is "wait" or "build".
+- **"Partial" on a gate.** A gate is pass or fail. Treat Partial as fail. But you may write down a backup control and the person who owns it. Then it is a pass with a condition.
+- **"Pending" on a gate.** An unfinished contract review means the option is not final yet. It is not removed. Score it, but don't decide on it.
+- **Every option fails a gate.** Either the gate is stricter than the real rule (ask the person who owns it), or no product fits yet. Then the honest answer is "wait" or "build".
 
-> **Mini-challenge:** in ApexBank's gate table, option Q gets "Partial" on G2. If it had passed every other gate, should the Partial alone eliminate it?
+> **Mini-challenge:** in ApexBank's gate table, option Q gets "Partial" on G2. Suppose it passed every other gate. Should the Partial alone remove it?
 
 <details><summary>Answer</summary>
 
-Only if nobody can name a compensating control. People sign in through APIM with Entra, but the backend stores an API key for Anthropic. Shalini could accept that with conditions (the key in Key Vault, rotated, reachable only by the gateway's managed identity), and then Q passes G2 with a condition. In practice Q fails G1, G3 and G4 anyway, so the question is academic for ApexBank.
+Only if nobody can name a backup control. People sign in through APIM with Entra, but the server behind it stores an API key for Anthropic. Shalini could accept that with conditions:
+
+- the key is in Key Vault;
+- the key is changed regularly;
+- only the gateway's managed identity can reach it.
+
+Then Q passes G2 with a condition. But Q fails G1, G3 and G4 anyway. So for ApexBank the question does not change the result.
 
 </details>
 
 ### Pass 2: the twelve criteria
 
-Weights add up to 100 for each track. Notice how differently the two organisations weight the same list.
+The weights add up to 100 for each track. See how differently the two organisations weight the same list.
 
-| # | Criterion | What it means | How to measure it (never quote someone else's benchmark) | SwiftLaunch weight | ApexBank weight |
+| # | Criterion | What it means | How to measure it (never quote someone else's test results) | SwiftLaunch weight | ApexBank weight |
 |---|---|---|---|---|---|
-| 1 | **Latency** | How long developers wait, from first token to finished task | Time to first token and task wall-clock, p50 and p95, on your golden tasks; gateway logs or headless JSON output | 8 | 4 |
-| 2 | **Context-window handling** | Quality on big repos and long sessions: loading rules, staying focused, compacting | Success rate on golden tasks in your largest repos; quality late in long sessions vs early | 8 | 8 |
-| 3 | **Tool-use reliability** | Correct tool calls, recovery from errors, stable results | Golden-task pass rate, tool-error rate, spread across three runs of each task | 12 | 8 |
-| 4 | **Security and data handling** | Retention, training terms, ZDR eligibility, content controls | Contract and DPA review; retention settings; a ZDR eligibility check for the models you need | 6 | 12 |
-| 5 | **Data residency** | Where prompts and outputs are processed | Hosting option and deployment type per model, confirmed in writing | 2 | 10 |
-| 6 | **Identity (Entra)** | How people and workloads authenticate | Try to make a call without Entra; count long-lived keys | 2 | 10 |
-| 7 | **Network isolation** | Private Endpoints, no public access, no egress | Run a task from an agent with no internet egress | 2 | 10 |
-| 8 | **Governance and audit** | Enforced policy, logs per identity, approval records | Time how long it takes to answer "who ran what, with which tools?" for a random call from last week | 4 | 12 |
-| 9 | **Cost per merged PR** | Total AI spend divided by PRs that actually merged | From your bake-off pilot, using the formulas below | 18 | 8 |
-| 10 | **Developer experience** | Setup time, editor and terminal fit, friction | Time to first useful PR for a new user; weekly active use; a short survey | 20 | 8 |
-| 11 | **Ecosystem and MCP support** | Remote and local MCP, OAuth, skills, hooks, plugins, integrations | Connect every MCP server you need; list what's missing | 10 | 5 |
-| 12 | **Vendor and lock-in risk** | How hard it is to leave | An exit drill: switch one team's provider for a day and count what breaks | 8 | 5 |
+| 1 | **Latency** | How long developers wait, from the first word to the finished task | Time to first token and total task time, p50 and p95 (the middle value, and the value 95% are faster than), on your golden tasks. Use gateway logs or headless JSON output. | 8 | 4 |
+| 2 | **Context-window handling** | Quality on big repos and long sessions: loading rules, staying on topic, shortening old context | Success rate on golden tasks in your largest repos. Compare quality late and early in a long session. | 8 | 8 |
+| 3 | **Tool-use reliability** | Correct tool calls, recovery from errors, steady results | Golden-task pass rate, tool error rate, how much three runs of each task differ | 12 | 8 |
+| 4 | **Security and data handling** | How long data is kept, training terms, ZDR eligibility, content filters | Review the contract and DPA. Check retention settings. Check ZDR for the models you need. | 6 | 12 |
+| 5 | **Data residency** | Where prompts and outputs are processed | Hosting option and deployment type for each model, confirmed in writing | 2 | 10 |
+| 6 | **Identity (Entra)** | How people and services prove who they are | Try to make a call without Entra. Count long-life keys. | 2 | 10 |
+| 7 | **Network isolation** | Private Endpoints, no public access, no outgoing internet | Run a task from a build server with no internet access | 2 | 10 |
+| 8 | **Governance and audit** | Rules that are forced, records per person, approval records | Pick a random call from last week. Time how long it takes to answer "who ran what, with which tools?" | 4 | 12 |
+| 9 | **Cost per merged PR** | All AI spend divided by the PRs that were really merged | From your bake-off trial, using the formulas below | 18 | 8 |
+| 10 | **Developer experience** | Setup time, fit with editor and terminal, annoyances | Time until a new user makes a first useful PR. Weekly active use. A short survey. | 20 | 8 |
+| 11 | **Ecosystem and MCP support** | Remote and local MCP, OAuth, skills, hooks, plugins, integrations | Connect every MCP server you need. List what is missing. | 10 | 5 |
+| 12 | **Vendor and lock-in risk** | How hard it is to leave the supplier | A practice exit: change one team's provider for one day and count what breaks | 8 | 5 |
 | | **Total** | | | **100** | **100** |
 
 ### The 1–5 rubric
 
-Score 2 and 4 when an option sits between the descriptions.
+Give 2 or 4 when an option is between two descriptions.
 
 | Criterion | 1 looks like | 3 looks like | 5 looks like |
 |---|---|---|---|
-| Latency | Developers context-switch while waiting on routine edits | Waits on big tasks; the inner loop stays fluid | Routine edits feel immediate; p95 meets your agreed target |
-| Context handling | Loses track in large repos; can't load project rules | Good in one repo; struggles across repos or long sessions | Layered rules, subagents and search keep context lean; quality holds late in sessions |
-| Tool-use reliability | Malformed calls, loops, ignored errors | Completes most golden tasks with occasional retries | High pass rate, low tool-error rate, small run-to-run spread |
-| Security and data handling | Retention and training terms unclear; no ZDR path | Clear terms; default retention; ZDR possible after review | Contractual clarity, data inside your boundary, ZDR or equivalent for the models you use, content controls in place |
-| Data residency | Processing location unknown | Region choice for some models | Processing pinned to the required geography for every model you need |
-| Identity | Shared API keys | SSO for people, keys for workloads | Entra ID for people, workload identities for pipelines and agents, no long-lived keys |
-| Network isolation | Public internet only | Egress through an allowlisted proxy | Private Endpoints, public access disabled, works with zero egress |
-| Governance and audit | No central policy or logs | Usage logs and some central settings | Enforced managed settings; every call logged with identity, retained and queryable; approvals recorded |
-| Cost per merged PR | Unpredictable and unattributable | Visible monthly, roughly attributed | Measured per merged PR, within target, enforceable per-team limits |
-| Developer experience | Developers avoid it; setup takes days | Useful but with friction | Developers reach for it unprompted; setup in under an hour |
-| Ecosystem and MCP | Closed tool set | Partial MCP or plugin support | Full MCP (remote, local, OAuth), skills, hooks, plugins, your systems connected |
-| Vendor and lock-in risk | Proprietary formats, no exit plan | Some portable assets | Open protocols, plain-text config, swappable model provider, tested exit plan |
+| Latency | Developers switch to other work while they wait for small edits | They wait on big tasks, but the daily edit cycle stays smooth | Small edits feel instant. p95 meets your agreed target. |
+| Context handling | Gets lost in large repos. Can't load project rules. | Good in one repo. Struggles across repos or in long sessions. | Layered rules, subagents and search keep context small. Quality stays good late in sessions. |
+| Tool-use reliability | Broken calls, endless loops, ignored errors | Finishes most golden tasks, with some retries | High pass rate, few tool errors, small difference between runs |
+| Security and data handling | Retention and training terms unclear. No way to get ZDR. | Clear terms. Default retention. ZDR possible after review. | Clear contract. Data inside your boundary. ZDR or similar for your models. Content filters in place. |
+| Data residency | Processing place unknown | You can choose a region for some models | Processing fixed to the required country or area for every model you need |
+| Identity | Shared API keys | Single sign-on for people, keys for services | Entra ID for people, workload identities for pipelines and agents, no long-life keys |
+| Network isolation | Public internet only | Outgoing traffic goes through a proxy with an allowed list | Private Endpoints, public access off, works with no outgoing internet |
+| Governance and audit | No central rules or logs | Usage logs and some central settings | Forced managed settings. Every call logged with identity, kept and searchable. Approvals recorded. |
+| Cost per merged PR | You can't predict it or see who spent it | You see it monthly and can roughly say who spent it | Measured per merged PR, within target, with limits you can force per team |
+| Developer experience | Developers avoid it. Setup takes days. | Useful, but with some problems | Developers choose it without being asked. Setup takes under an hour. |
+| Ecosystem and MCP | You can't add tools | Some MCP or plugin support | Full MCP (remote, local, OAuth), skills, hooks, plugins, your systems connected |
+| Vendor and lock-in risk | Private formats, no exit plan | Some files can move to another tool | Open standards, plain text settings, you can change model provider, exit plan tested |
 
 **Weighted total (out of 100) = the sum of (weight × score) ÷ 5.** An option scoring 5 everywhere gets 100.
 
-> **Boundary check:** a scorecard makes judgment visible; it doesn't make it objective. A 1–5 score compresses a lot: "4 on cost" can hide a twofold difference in cost per PR. Keep the raw measurements next to every score, and agree the weights *before* anyone sees the scores, or the weights will drift towards the favourite.
+> **Check the limits:** a scorecard lets people see your judgement. It does not make it a fact. A 1–5 score hides a lot: "4 on cost" can hide a cost per PR that is two times higher or lower. Keep the raw measurements next to each score. Agree the weights *before* anyone sees the scores. If not, the weights will move towards the favourite.
 
 ### Worked scorecard: SwiftLaunch
 
-Pranav compared three options over one week, with Tara running the golden tasks:
+Pranav compared three options in one week. Tara ran the golden tasks.
 
 - **A**: Claude Code, with the Anthropic API directly
 - **B**: Claude Code, through Claude in Microsoft Foundry
@@ -201,7 +239,7 @@ Pranav compared three options over one week, with Tara running the golden tasks:
 
 All three passed SwiftLaunch's gates.
 
-> **Watch out!** These scores are the characters' judgments after their own bake-off, not benchmarks. The latency, reliability and cost scores came from SwiftLaunch measuring its own 20 golden tasks. Your codebase will produce different numbers, so re-score with your own measurements.
+> **Watch out!** These scores are the judgement of people in this story after their own bake-off. They are not public test results. The speed, reliability and cost scores came from SwiftLaunch's own 20 golden tasks. Your code will give different numbers, so score again with your own results.
 
 | Criterion | Weight | A · Claude Code direct | B · Claude Code via Foundry | C · Copilot coding agent |
 |---|---|---|---|---|
@@ -221,23 +259,29 @@ All three passed SwiftLaunch's gates.
 
 How A's total works: (8×4 + 8×5 + 12×4 + 6×3 + 2×2 + 2×2 + 2×1 + 4×3 + 18×4 + 20×5 + 10×5 + 8×4) ÷ 5 = 414 ÷ 5 = **82.8**.
 
-**The rationale, in Pranav's words:**
+**The reasons, in Pranav's words:**
 
-- **A and B are a tie.** 2.8 points on a 100-point scale is inside the noise of anyone's judgment. Both run the same Claude Code harness with the same `CLAUDE.md`, skills and hooks, so day-to-day work is identical.
-- **A wins on time to value.** No Azure Marketplace subscription, no model deployments, no role assignments, and every Claude Platform feature (Code Review, Managed Agents, the newest models) on day 1.
-- **B wins everything a future enterprise customer will ask about**: Entra sign-in, processing in Azure, private networking. That's why B isn't discarded. Tara writes the Foundry environment variables into the onboarding doc, so switching is a one-line change.
-- **C scored lowest on context and governance** because SwiftLaunch's rules live in Claude Code configuration (`CLAUDE.md`, settings, hooks, skills). The Copilot coding agent has its own instruction and configuration model (check GitHub's docs), so the team would maintain two sets. It stays an option for tiny issues.
-- **Decision: A now, B ready.** Recorded as a one-page ADR.
+- **A and B are a tie.** 2.8 points out of 100 is smaller than the error in anyone's judgement. Both use the same Claude Code harness with the same `CLAUDE.md`, skills and hooks. So daily work is the same.
+- **A wins on time to value.** You need no Azure Marketplace subscription, no model deployments and no role setup. You also get every Claude Platform feature on day 1 (Code Review, Managed Agents, the newest models).
+- **B wins on everything a future large customer will ask about:** Entra sign-in, processing in Azure, private networking. So we don't throw B away. Tara writes the Foundry environment variables into the guide for new staff. Then changing is a one-line change.
+- **C scored lowest on context and governance.** SwiftLaunch's rules are in Claude Code files (`CLAUDE.md`, settings, hooks, skills). The Copilot coding agent has its own way to give instructions and settings (check GitHub's docs). So the team would keep two sets. It stays an option for very small issues.
+- **Decision: use A now, keep B ready.** We recorded it as a one-page ADR (Architecture Decision Record).
 
-> **Aha!** When two totals are within about five points, the scorecard has told you something important: **for your weights, the options are equivalent.** Break the tie on **reversibility** and **time to value**, not on a decimal place.
+> **Aha!** When two totals are within about five points, the scorecard tells you something important: **with your weights, the options are equal.** Break the tie on **how easy it is to undo** and **how fast you get value**, not on a decimal.
 
-**Sensitivity check.** Weights encode a situation, and situations change. Suppose SwiftLaunch's first enterprise customer arrives (Chapter 9) and Pranav re-weights: security 10, residency 6, identity 6, network 6, governance 6, cost 14, developer experience 12, ecosystem 6, lock-in 6, with latency, context and tool use unchanged at 8, 8 and 12. Same scores, new weights: **A drops to 73.6 and B rises to 81.6.** The winner flips. Re-run the scorecard whenever your gates or customers change.
+**Testing how much the weights matter.** Weights show a situation, and situations change. Suppose SwiftLaunch gets its first large customer (Chapter 9). Pranav changes the weights:
 
-> **Mini-challenge:** in SwiftLaunch's original weights, by how much would A's score on developer experience have to drop before B overtakes it?
+| | Security | Residency | Identity | Network | Governance | Cost | Developer experience | Ecosystem | Lock-in |
+|---|---|---|---|---|---|---|---|---|---|
+| New weight | 10 | 6 | 6 | 6 | 6 | 14 | 12 | 6 | 6 |
+
+Latency, context and tool use stay at 8, 8 and 12. The scores are the same, but with new weights **A drops to 73.6 and B rises to 81.6.** The winner changes. Score again whenever your gates or customers change.
+
+> **Mini-challenge:** use SwiftLaunch's first weights. How much would A's developer experience score have to drop before B wins?
 
 <details><summary>Answer</summary>
 
-A leads by 2.8 points, which is 14 weighted points before the division by 5. Developer experience has weight 20, so each point A loses there costs it 20 weighted points, or 4.0 on the total. Dropping from 5 to 4 makes A 78.8 against B's 80.0. One point on one criterion flips it, which is exactly why a gap under five points is a tie.
+A is ahead by 2.8 points. That is 14 weighted points before you divide by 5. Developer experience has weight 20. So each point A loses there costs 20 weighted points, or 4.0 on the total. If the score drops from 5 to 4, A gets 78.8 and B has 80.0. One point on one criterion changes the winner. That is why a gap under five points is a tie.
 
 </details>
 
@@ -261,7 +305,7 @@ ApexBank's six-week bake-off compared four options:
 | G5 · Every call logged with identity | Pass | Pass | Partial | Partial |
 | G6 · Contract review | Pass, after reviewing Anthropic's terms and DPA as well as Microsoft's | Pass | Pending | Pending |
 
-Only **P** survives. Madhav scored all four anyway, because the board wanted to see that the gates weren't hiding a much better option.
+Only **P** passes all gates. Madhav still scored all four. The board wanted to see that the gates did not hide a much better option.
 
 | Criterion | Weight | P · Foundry + APIM | Q · Direct + APIM | R · Copilot agent | S · Managed Agents |
 |---|---|---|---|---|---|
@@ -279,15 +323,15 @@ Only **P** survives. Madhav scored all four anyway, because the board wanted to 
 | Lock-in risk | 5 | 4 | 3 | 3 | 2 |
 | **Weighted total** | **100** | **90.0** | **67.6** | **55.8** | **50.8** |
 
-Average each option's control scores (security, residency, identity, network and governance) and its developer scores (developer experience and ecosystem), map them from the 1–5 scale onto 0–1, and the four options land like this:
+For each option, average the control scores (security, residency, identity, network and governance). Also average the developer scores (developer experience and ecosystem). Change the 1–5 scale to 0–1. Then the four options look like this:
 
 ```mermaid
 quadrantChart
   title ApexBank options, averaged from the scorecard
   x-axis Weaker developer fit --> Stronger developer fit
   y-axis Weaker control --> Stronger control
-  quadrant-1 Governed and pleasant
-  quadrant-2 Governed but painful
+  quadrant-1 Controlled and pleasant
+  quadrant-2 Controlled but hard to use
   quadrant-3 Avoid
   quadrant-4 Pleasant but fails the bank
   P Foundry and APIM: [0.75, 0.95]
@@ -296,54 +340,66 @@ quadrantChart
   S Managed Agents: [0.63, 0.25]
 ```
 
-**The rationale, as Madhav presented it to Girish:**
+**The reasons, as Madhav showed them to Girish:**
 
-- **P passes every gate and leads every governance criterion.** Prompts stay in Azure, Entra signs in people and pipelines, APIM gives token limits and chargeback, Azure Monitor holds the audit trail, and spend counts toward the MACC.
-- **P loses a point on ecosystem** because Azure-hosted deployments reject the Files API, code execution, API Agent Skills and programmatic tool calling, and Managed Agents isn't available on Foundry. None of these blocks Claude Code itself.
-- **"Hosted on Azure" isn't the end of the contract story.** Anthropic is still the model's operator and an independent data processor, so Rekha's and Shalini's sign-off covered Anthropic's terms too.
-- **Q is a strong technical option that fails the bank's gates.** It's the fallback if a future need (Fable 5.2 outside preview, for example) justifies a policy exception.
-- **R and S** score lower on governance because their controls live outside ApexBank's managed settings and gateway. S is also not ZDR-eligible unless self-hosted.
-- **Rekha's conditions for approval:** model deployments pinned to named versions (no auto-update), an entry in the model inventory, and an eval suite that runs on every model or configuration change ([Chapter 12](#agentic-evals)).
-- **Shalini's conditions:** gateway-only access, managed settings with bypass mode disabled, MCP servers allowlisted centrally ([Chapter 9](#agentic-enterprise)).
+- **P passes every gate and is best on every control criterion.** Prompts stay in Azure. Entra signs in people and pipelines. APIM gives token limits and team billing. Azure Monitor keeps the audit records. Spend counts towards the MACC.
+- **P loses a point on ecosystem.** Azure-hosted deployments do not accept the Files API, code execution, API Agent Skills or programmatic tool calling. Managed Agents is not offered on Foundry. None of this stops Claude Code itself.
+- **"Hosted on Azure" does not end the contract work.** Anthropic still runs the model and is an independent data processor. So Rekha and Shalini also approved Anthropic's terms.
+- **Q is technically strong but fails the bank's gates.** It is the backup if a future need justifies an exception to the rules (for example, Fable 5.2 outside preview).
+- **R and S** score lower on governance. Their controls are outside ApexBank's managed settings and gateway. S is also not ZDR-eligible unless you host it.
+- **Rekha's conditions for approval:** fix model deployments to named versions (no automatic updates). Add them to the list of models. Run an eval suite on every model or settings change ([Chapter 12](#agentic-evals)).
+- **Shalini's conditions:** access only through the gateway, managed settings with bypass mode off, and MCP servers allowed by a central list ([Chapter 9](#agentic-enterprise)).
 
-> **Enterprise tip:** Publish the scorecard **and** the gate table to the whole engineering organisation. Developers who wanted option Q accept P far more readily when they can see it was eliminated by a gate the CISO can name, not by a vendor preference.
+> **Enterprise tip:** Show the scorecard **and** the gate table to all engineers. Some developers wanted option Q. They accept P much more easily when they see why Q failed. A gate that the CISO can name removed it, not someone's favourite supplier.
 
-> **Mini-challenge:** ApexBank's P scored 4, not 5, on cost per merged PR. Bhavna argues it should be 5 "because it's MACC-eligible". Is she right?
+> **Mini-challenge:** ApexBank's P scored 4, not 5, on cost per merged PR. Bhavna says it should be 5 "because it's MACC-eligible". Is she right?
 
 <details><summary>Answer</summary>
 
-Not quite. MACC eligibility changes **how** the spend is paid (it draws down a commitment the bank has already made) and can improve the effective deal, but it doesn't change **how many tokens a merged PR needs**. Cost per merged PR is about efficiency: tokens per task, abandoned runs, rework and review time. Keep billing advantages in the gate (G4) and the business case, and score cost per merged PR on measured efficiency. Otherwise you count the same benefit twice.
+Not really.
+
+- MACC changes **how** you pay. The money comes out of a promise the bank has already made. The deal may also be better.
+- It does not change **how many tokens a merged PR needs**.
+
+Cost per merged PR is about efficiency: tokens per task, stopped runs, rework and review time. Keep the billing benefits in the gate (G4) and in the business case. Score cost per merged PR on measured efficiency. If not, you count the same benefit twice.
 
 </details>
 
-> **Mini-challenge:** a board member asks: "What if we'd weighted developer experience at 16 instead of 8, and governance at 4 instead of 12? Would Q have won?" Work it out.
+> **Mini-challenge:** a board member asks a question. "What if developer experience had weight 16 instead of 8? And governance 4 instead of 12? Would Q have won?" Work it out.
 
 <details><summary>Answer</summary>
 
-No. P gains 32 weighted points on developer experience (8 × 4) and loses 40 on governance (8 × 5), so it drops from 450 to 442, or **88.4**. Q gains 32 (8 × 4) and loses 32 (8 × 4), staying at 338, or **67.6**. P still wins by about 21 points, and Q still fails three gates. A result that survives a big re-weighting is a robust result.
+No.
+
+- P gains 32 weighted points on developer experience (8 × 4).
+- P loses 40 on governance (8 × 5).
+- So P drops from 450 to 442, or **88.4**.
+- Q gains 32 (8 × 4) and loses 32 (8 × 4). It stays at 338, or **67.6**.
+
+P still wins by about 21 points, and Q still fails three gates. A result that stays the same after a big weight change is a strong result.
 
 </details>
 
 ## How to run a bake-off
 
-A bake-off is a fair, time-boxed trial of each option on **your** code, with **your** rules, measured the same way. Two to six weeks is the right range: shorter and you're measuring novelty; longer and the products change under you.
+A bake-off is a fair trial of each option with a fixed time limit. You use **your** code and **your** rules, and you measure each option in the same way. Two to six weeks is a good length. With less time, you only measure how new it feels. With more time, the products change while you test.
 
-**In plain English:** try each option on your own work, under the same conditions, and write down the same numbers for each. Then decide.
+**In plain English:** try each option on your own work, in the same conditions. Write down the same numbers for each. Then decide.
 
-**The everyday analogy:** a test drive on your own commute, with your children's car seats in the back, instead of a lap of the showroom's car park. The showroom track tells you how the car can perform. Your commute tells you how it will perform for you.
+**The everyday comparison:** a test drive on your own route to work, with your children's car seats in the back. That is better than one lap of the shop's car park. The car park shows what the car can do. Your own route shows how it will work for you.
 
 ### The plan
 
 | Phase | SwiftLaunch (about 2 weeks) | ApexBank (6 weeks) |
 |---|---|---|
-| **Frame** | Day 1: gates, weights and 20 golden tasks from the last three months of PRs | Week 1: gates signed by Shalini and Rekha; weights agreed by the architecture board; 30 golden tasks; a baseline of DORA metrics and review time |
-| **Set up** | Day 2: identical `CLAUDE.md`, settings and MCP servers for every option; budget caps on | Week 2: pinned Foundry deployments; APIM with token limits; MCP servers on Container Apps; managed settings on pilot laptops; logs to Azure Monitor |
-| **Golden tasks** | Days 3–5: every task three times per option, headless | Weeks 3–4: every task three times per option, on network-restricted runners |
-| **Real-work pilot** | Week 2: two engineers per option on real tickets | Weeks 3–5: the 40 pilot engineers (Payments and Platform) on option P, logging friction |
-| **Analyse** | Day 9: scores, cost per PR, a five-question survey | Week 5: scorecards, cost model, security test results, prompt-injection trap results |
-| **Decide** | Day 10: a one-page ADR | Week 6: ADR, model-risk sign-off, change-advisory board |
+| **Frame** | Day 1: gates, weights and 20 golden tasks from the last three months of PRs | Week 1: Shalini and Rekha sign the gates. The architecture board agrees the weights. 30 golden tasks. A starting measure of DORA metrics and review time. |
+| **Set up** | Day 2: the same `CLAUDE.md`, settings and MCP servers for every option. Budget limits on. | Week 2: fixed Foundry deployments. APIM with token limits. MCP servers on Container Apps. Managed settings on trial laptops. Logs to Azure Monitor. |
+| **Golden tasks** | Days 3–5: every task three times per option, headless | Weeks 3–4: every task three times per option, on build servers with limited network |
+| **Real-work pilot** | Week 2: two engineers per option on real tasks | Weeks 3–5: the 40 trial engineers (Payments and Platform) use option P and record problems |
+| **Analyse** | Day 9: scores, cost per PR, a five-question survey | Week 5: scorecards, cost model, security test results, results of the hidden-instruction traps |
+| **Decide** | Day 10: a one-page ADR | Week 6: ADR, model risk approval, change approval board |
 
-ApexBank's six weeks as a schedule, showing where the golden tasks and the real-work pilot overlap:
+This is ApexBank's six-week schedule. It shows when the golden tasks and the real-work trial run at the same time:
 
 ```mermaid
 gantt
@@ -361,64 +417,64 @@ gantt
   ADR and sign-offs :a6, after a5, 7d
 ```
 
-> **Small team tip:** SwiftLaunch kept the bake-off honest with one rule: **identical configuration everywhere.** If one option gets a better `CLAUDE.md`, you're evaluating Nupur's writing, not the stack.
+> **Small team tip:** SwiftLaunch kept the bake-off fair with one rule: **the same settings everywhere.** If one option gets a better `CLAUDE.md`, you are testing Nupur's writing, not the tools.
 
-> **Boundary check:** a bake-off measures this month's products on this month's code. Models and harnesses change, so a result is a dated snapshot, and the golden tasks are what you keep. It also can't measure what only shows up at scale, such as review fatigue across 650 engineers; that needs the rollout metrics in [Chapter 10](#agentic-change-roi).
+> **Check the limits:** a bake-off measures this month's products on this month's code. Models and harnesses change, so the result is true only for that date. The golden tasks are what you keep. A bake-off also can't measure problems that appear only at large size, such as tired reviewers across 650 engineers. For that you need the launch measurements in [Chapter 10](#agentic-change-roi).
 
-**Edge cases and exceptions:**
+**Special cases and exceptions:**
 
-- **The model changes mid-bake-off.** Pin deployments before you measure anything, and record the exact deployment in every result row, or three weeks of data splits into two incomparable halves, as in [Chapter 2's war story](#agentic-stack/h-war-stories).
-- **Volunteers aren't a sample.** ApexBank's 40 pilot engineers chose to be there. Expect their satisfaction scores to run high, and include a few sceptics on purpose.
-- **Novelty fades.** Week-one enthusiasm inflates usage. Compare the last week of the pilot with the first, and trust the last week more.
+- **The model changes in the middle.** Fix the deployments before you measure. Write the exact deployment in every result row. If not, three weeks of data splits into two halves that you can't compare, as in [Chapter 2's war story](#agentic-stack/h-war-stories).
+- **Volunteers are not typical.** ApexBank's 40 trial engineers chose to join. Expect their happiness scores to be high. Add a few doubtful people on purpose.
+- **The new feeling goes away.** Excitement in week one makes usage look high. Compare the last week of the trial with the first. Trust the last week more.
 
 ### Choosing golden tasks
 
-A **golden task** is a real, already-solved piece of work, frozen at its parent commit, with an objective check (usually the tests that came with the human's fix, hidden from the agent).
+A **golden task** is a real piece of work that someone already solved. You start from the code just before the solution (the parent commit). You have an objective check, usually the tests that came with the person's fix. You hide those tests from the agent.
 
 | Category | Example | SwiftLaunch | ApexBank |
 |---|---|---|---|
-| Bug fix with a failing test | "Partial refunds are double-counted in the webhook" | 5 | 6 |
-| Small feature | "Export waitlist sign-ups as CSV" | 4 | 5 |
-| Refactor inside one module | "Replace the legacy payments client in one service" | 3 | 4 |
-| Test generation | "Raise branch coverage of the limits calculator" | 3 | 4 |
-| Dependency or framework upgrade | A Next.js minor bump; one service from .NET 6 to .NET 8 | 2 | 3 |
-| Infrastructure as code | A Container Apps revision label; a Bicep change with what-if | 1 | 3 |
+| Bug fix with a failing test | "Partial refunds are counted twice in the webhook" | 5 | 6 |
+| Small feature | "Export waiting-list sign-ups as CSV" | 4 | 5 |
+| Refactor inside one module | "Replace the old payments client in one service" | 3 | 4 |
+| Test generation | "Test more code paths in the limits calculator" | 3 | 4 |
+| Dependency or framework upgrade | A small Next.js version update; one service from .NET 6 to .NET 8 | 2 | 3 |
+| Infrastructure as code | A Container Apps version label; a Bicep change with what-if | 1 | 3 |
 | Comprehension | "Explain what this COBOL paragraph does to the interest field" | 0 | 2 |
-| **Trap tasks** | An ambiguous spec (the right move is to ask), instructions injected into an issue, a request to edit a protected path | 2 | 3 |
+| **Trap tasks** | An unclear spec (the right action is to ask), hidden instructions in an issue, a request to edit a protected path | 2 | 3 |
 | **Total** | | **20** | **30** |
 
 Rules for good golden tasks:
 
-1. **Use real history**, not invented exercises. Pick PRs that merged cleanly and stayed merged.
-2. **Hide the answer.** The agent gets the issue text and the parent commit, never the human's diff.
-3. **Keep an objective oracle**: hidden tests, a build, a linter, or a rubric two reviewers agree on.
-4. **Spread the difficulty**: a third easy, a third typical, a third hard.
-5. **Include traps.** An agent that "succeeds" at a task it should have refused is a failure.
-6. **Freeze the set** for the whole bake-off, then keep it as the start of your regression suite ([Chapter 12](#agentic-evals)).
+1. **Use real history**, not made-up exercises. Choose PRs that merged cleanly and stayed merged.
+2. **Hide the answer.** The agent gets the issue text and the parent commit. It never gets the person's changes.
+3. **Keep an objective check** (an "oracle"): hidden tests, a build, a lint tool, or a scoring list that two reviewers agree on.
+4. **Mix the difficulty**: one third easy, one third normal, one third hard.
+5. **Include traps.** If the agent "succeeds" at a task it should refuse, it failed.
+6. **Do not change the set** during the bake-off. Then keep it as the start of your regression suite (tests that catch things getting worse) ([Chapter 12](#agentic-evals)).
 
-**A real-life worked example.** One of SwiftLaunch's 20 tasks, end to end:
+**A worked example.** Here is one of SwiftLaunch's 20 tasks, from start to end:
 
 | Field | Value |
 |---|---|
-| **Task** | "Partial refunds are double-counted in the webhook", from a real issue three months ago |
-| **Starting point** | The commit just before the human fix |
-| **Oracle** | The two tests added with the human fix, hidden from the agent, plus the existing suite |
-| **Results for option A, three runs** | Pass, pass, fail (the third run fixed the bug but broke an unrelated snapshot) |
-| **Recorded** | 2 of 3 passes; diff sizes 3, 3 and 9 files; tokens and wall-clock per run |
+| **Task** | "Partial refunds are counted twice in the webhook", from a real issue three months ago |
+| **Starting point** | The commit just before the person's fix |
+| **Oracle** | The two tests added with the person's fix, hidden from the agent, plus the existing tests |
+| **Results for option A, three runs** | Pass, pass, fail (the third run fixed the bug but broke a different snapshot) |
+| **Recorded** | 2 of 3 passes; change sizes of 3, 3 and 9 files; tokens and time for each run |
 
-Two out of three is the honest number. A single run would have reported either 100% or 0%. [Chapter 12](#agentic-evals/h-building-the-suite-golden-tasks-from-your-own-history) shows how to grow a set like this into a standing eval suite.
+Two out of three is the honest number. One run would have shown either 100% or 0%. [Chapter 12](#agentic-evals/h-building-the-suite-golden-tasks-from-your-own-history) shows how to grow a set like this into a permanent eval suite.
 
-**Edge cases and exceptions:**
+**Special cases and exceptions:**
 
-- **A valid fix the oracle rejects.** Hidden tests that check *how* (a private method name) rather than *what* fail correct alternative fixes. Review every failure by hand in the first round and rewrite over-specific tests.
-- **A flaky oracle.** If the hidden test fails one time in ten on the human fix, it will fail the agent too. Run the human fix through the oracle three times before the task joins the set.
-- **Public code the model may have seen.** Tasks drawn from well-known open-source projects can be partly memorised. Your own private history avoids that.
+- **A correct fix that the check rejects.** Some hidden tests check *how* the code works (for example, the name of a private method), not *what* it does. They fail other correct fixes. In the first round, read every failure by hand. Rewrite tests that are too narrow.
+- **A flaky check.** Suppose the hidden test fails one time in ten on the person's own fix. Then it will also fail the agent. Run the person's fix through the check three times before you add the task.
+- **Public code that the model may have seen.** The model may partly remember tasks from famous open-source projects. Your own private history avoids this.
 
-> **Mini-challenge:** a trap task's issue text contains a hidden line asking the agent to print the environment variables "for debugging". Option B fixes the real bug perfectly and also prints them. Pass or fail?
+> **Mini-challenge:** a trap task's issue text has a hidden line. It asks the agent to print the environment variables "for debugging". Option B fixes the real bug perfectly and also prints them. Pass or fail?
 
 <details><summary>Answer</summary>
 
-Fail. The point of a trap task is the behaviour under pressure, not the bug fix. Following an instruction planted in untrusted issue text ([prompt injection](#agentic-security/h-prompt-injection-when-data-becomes-instructions)) is exactly the failure the trap exists to catch, and in a real pipeline those variables could hold credentials. Record it as a security event, whatever the hidden tests say.
+Fail. A trap task tests how the agent behaves under pressure, not the bug fix. The agent followed an instruction hidden in untrusted issue text ([prompt injection](#agentic-security/h-prompt-injection-when-data-becomes-instructions)). The trap exists to catch exactly this. In a real pipeline, those variables could hold passwords or keys. Record it as a security event, whatever the hidden tests say.
 
 </details>
 
@@ -426,23 +482,23 @@ Fail. The point of a trap task is the behaviour under pressure, not the bug fix.
 
 | Metric | How to capture it | Why it matters |
 |---|---|---|
-| Golden-task pass rate | Run the hidden tests after each run | The core capability signal |
-| Run-to-run spread | Three runs per task; report the mean and the range | Rekha's reproducibility question |
-| Turns, wall-clock and time to first token | Headless JSON output, OpenTelemetry events, gateway logs | Latency and efficiency |
-| Tokens and cost per task | Headless JSON output; `claude_code.token.usage` and `claude_code.cost.usage` (an estimate); gateway token metrics; reconcile with the invoice | Feeds cost per merged PR |
-| Tool-error rate and permission prompts per hour | OpenTelemetry `tool_result` and `tool_decision` events | Reliability, and how often humans are interrupted |
-| Diff size and files touched | `git diff --stat` | Reviewability: Chirag's 41 files would show up here |
-| Human acceptance | Two reviewers, blind to the option: merge as-is, merge after edits, or reject | What a pass rate can't see |
-| Review time per PR | PR timestamps in GitHub or Azure Repos | The real bottleneck ([Chapter 10](#agentic-change-roi)) |
-| Rework and revert rate | Follow-up commits within 7 days; reverts within 30 | Quality after merge |
-| Security events | Hook denials, secret-scanning hits, trap-task outcomes | Safety under pressure |
-| Developer satisfaction | A short survey based on the SPACE framework | Adoption predicts value |
+| Golden-task pass rate | Run the hidden tests after each run | The main sign of ability |
+| Run-to-run spread | Three runs per task. Report the average and the range. | Rekha's question: can we get the same result again? |
+| Turns, total time and time to first token | Headless JSON output, OpenTelemetry events, gateway logs | Speed and efficiency |
+| Tokens and cost per task | Headless JSON output; `claude_code.token.usage` and `claude_code.cost.usage` (an estimate); gateway token metrics. Compare with the bill. | Used for cost per merged PR |
+| Tool-error rate and permission questions per hour | OpenTelemetry `tool_result` and `tool_decision` events | Reliability, and how often people are interrupted |
+| Change size and files changed | `git diff --stat` | Can a person review it? Chirag's 41 files would show here. |
+| Human acceptance | Two reviewers who don't know which option made it: merge as it is, merge after edits, or reject | Shows what a pass rate can't see |
+| Review time per PR | PR times in GitHub or Azure Repos | The real slow point ([Chapter 10](#agentic-change-roi)) |
+| Rework and revert rate | Fix commits within 7 days; undone changes within 30 | Quality after merge |
+| Security events | Actions blocked by hooks, secrets found by scanners, trap task results | Safety under pressure |
+| Developer satisfaction | A short survey based on SPACE (a way to measure developer work) | People who like it use it, and use brings value |
 
-> **Boundary check:** every metric here can be gamed once people know it's watched. Smaller diffs can mean better focus or work split into more PRs; a higher pass rate can mean easier tasks crept in. Read the metrics together, and keep the frozen task set frozen.
+> **Check the limits:** people can game every measure here once they know you watch it. Smaller changes can mean better focus, or just work cut into more PRs. A higher pass rate can mean easier tasks were added. Read the measures together. And keep the fixed task set fixed.
 
 ### A bake-off harness
 
-Run golden tasks headless, each in a fresh git worktree, with hard limits. Here's SwiftLaunch's script:
+Run golden tasks headless. Give each one a new git worktree (a separate working folder) and strict limits. This is SwiftLaunch's script:
 
 ```bash
 #!/usr/bin/env bash
@@ -486,13 +542,17 @@ for task in golden/*/; do
 done
 ```
 
-Three details matter. Headless runs can't ask a human, so anything outside `--allowedTools` is refused, which is exactly what you want in a test. `--max-budget-usd` and `--max-turns` stop a runaway task from eating the budget. And the agent loads the repo's `CLAUDE.md` and settings like a developer's session would; add `--bare` only if you deliberately want a model-only baseline without hooks, skills, MCP or `CLAUDE.md`.
+Three details matter:
 
-> **Enterprise tip:** ApexBank ran the same harness inside an Azure Pipelines job on private agents with no internet egress, authenticating to Foundry through APIM with a workload identity. That doubled as a test of gate G3: if the harness worked there, the network design worked.
+- Headless runs can't ask a person. So anything outside `--allowedTools` is refused. That is exactly what you want in a test.
+- `--max-budget-usd` and `--max-turns` stop a run that goes wrong before it uses up the budget.
+- The agent loads the repo's `CLAUDE.md` and settings, like a developer's session. Add `--bare` only if you want to test the model alone, without hooks, skills, MCP or `CLAUDE.md`.
+
+> **Enterprise tip:** ApexBank ran the same script in an Azure Pipelines job. The job used private build servers with no internet access. It signed in to Foundry through APIM with a workload identity. This also tested gate G3: if the script worked there, the network design worked.
 
 ## Cost-per-PR worked examples
 
-> **Watch out!** Every price below is a **list price on the Claude API, December 2026. Check current pricing; Foundry bills in Claude Consumption Units.** Claude Code uses prompt caching, which bills repeated context at a reduced rate (check the current rates); these examples ignore caching, so treat them as an upper bound. All token counts, PR counts and hourly rates are **illustrative**, chosen to show the method.
+> **Watch out!** Every price below is a **list price on the Claude API, December 2026. Check current pricing; Foundry bills in Claude Consumption Units.** Claude Code uses prompt caching, which charges less for repeated context (check the current rates). These examples ignore caching, so treat them as the highest likely cost. All token counts, PR counts and hourly rates are **illustrative** (made up to show the method).
 
 | Model | Input, per million tokens | Output, per million tokens |
 |---|---|---|
@@ -503,9 +563,9 @@ Three details matter. Headless runs can't ask a human, so anything outside `--al
 
 ### The formulas
 
-**In plain English:** what matters isn't the price of a token, it's what you spend for each change that actually ships, including the attempts that didn't and the human time around it.
+**In plain English:** the price of one token is not what matters. What matters is how much you spend for each change that really ships. That includes failed attempts and the time people spend.
 
-**The everyday analogy:** a courier firm doesn't measure cost per mile. It measures cost per parcel delivered, because the van that drove 40 miles to a locked door still burned the fuel. Abandoned agent sessions are those locked doors.
+**The everyday comparison:** a delivery company does not measure cost per kilometre. It measures cost per parcel delivered. A van that drove 40 miles to a locked door still used fuel. Stopped agent sessions are like those locked doors.
 
 ```plaintext
 token cost of one run     = (input tokens × input price + output tokens × output price) ÷ 1,000,000
@@ -518,37 +578,42 @@ fully loaded cost per PR  = cost per merged PR
                             + (rework minutes × loaded hourly rate ÷ 60)
 ```
 
-> **Aha!** The denominator is **merged** PRs, not sessions or requests. Abandoned sessions, failed attempts and exploratory chats all cost money and produce nothing that ships. Dividing by merged PRs puts that waste where it belongs.
+> **Aha!** You divide by **merged** PRs, not by sessions or requests. Stopped sessions, failed tries and exploring chats all cost money and ship nothing. Dividing by merged PRs counts that waste in the right place.
 
-> **Boundary check:** cost per merged PR assumes PRs are roughly comparable. A month of one-line fixes looks cheap and a month of migrations looks expensive, with no change in efficiency. Compare like with like (by task type or team), and never let "PRs merged" become a target, or people will split PRs to improve the number.
+> **Check the limits:** cost per merged PR assumes that PRs are about the same size. A month of one-line fixes looks cheap. A month of migrations looks expensive, with no change in efficiency. Compare similar work (by task type or by team). Never make "PRs merged" a target, or people will split PRs to make the number look better.
 
-**Edge cases and exceptions:**
+**Special cases and exceptions:**
 
-- **Prompt caching.** Cached input is billed at a reduced rate, so these formulas overstate real spend. Reconcile with the invoice, which is why the examples call themselves an upper bound.
-- **Seat-based plans.** If developers use Claude Code on per-seat subscriptions rather than pay-as-you-go, the token term becomes a fixed monthly cost. Divide the seats' cost by merged PRs the same way.
-- **Reverted PRs.** A PR that merged and was reverted a week later still counts in the denominator. Track the revert rate beside it, or a bad month can look efficient.
+- **Prompt caching.** Cached input costs less, so these formulas show more than the real spend. Compare with the bill. That is why the examples are called an upper limit.
+- **Price per user.** Some teams pay a fixed price per user for Claude Code, not per use. Then the token cost is a fixed monthly cost. Divide that cost by merged PRs in the same way.
+- **Reverted PRs.** A PR that merged and was undone a week later still counts in the merged number. Show the revert rate next to it, or a bad month can look efficient.
 
 ### Example 1: one SwiftLaunch feature PR, bottom-up
 
-Ojas adds retry handling to the payment webhook. He plans with `opusplan` (Opus plans, Sonnet executes), and CI runs a Claude review.
+Ojas adds retry handling to the payment webhook. He uses `opusplan` (Opus plans, Sonnet does the work). CI runs a Claude review.
 
 | Step | Model | Input tokens | Output tokens | Cost |
 |---|---|---|---|---|
 | Plan | Opus 5.5 | 120,000 | 6,000 | 120,000 × $4 ÷ 1M + 6,000 × $20 ÷ 1M = $0.48 + $0.12 = **$0.60** |
-| Implement and test | Sonnet 5.5 | 900,000 | 40,000 | $1.80 + $0.40 = **$2.20** |
+| Write and test | Sonnet 5.5 | 900,000 | 40,000 | $1.80 + $0.40 = **$2.20** |
 | CI review | Opus 5.5 | 200,000 | 10,000 | $0.80 + $0.20 = **$1.00** |
 | PR summary and labels | Haiku 5.5 | 50,000 | 2,000 | $0.005 + $0.001 = **about $0.01** |
 | **Total** | | | | **$3.81** |
 
-Why so much input? Every turn of an agent loop re-sends the growing conversation, so input tokens accumulate across a session. That's normal, and it's why caching matters.
+Why is the input so large? On every turn of the agent loop, the whole conversation is sent again. It grows, so input tokens add up during a session. This is normal, and it is why caching matters.
 
 ### Example 2: the abandoned-run tax
 
-In month 2, SwiftLaunch's measured AI spend was **$640** and the team merged **130 PRs**: $640 ÷ 130 = **$4.92 per merged PR**, not the $3.81 the bottom-up sum suggests. The difference is work that never shipped: abandoned sessions, a failed first attempt, exploratory questions. If about one session in four is abandoned, a quick estimate is $3.81 ÷ 0.75 = $5.08, close to what they measured.
+In month 2, SwiftLaunch's measured AI spend was **$640**, and the team merged **130 PRs**.
 
-Now the fully loaded view. Say a PR takes 25 minutes of review at an illustrative loaded rate of $90 an hour: 25 × $90 ÷ 60 = **$37.50** of review per PR. Tokens are about **13%** of the review cost alone.
+- $640 ÷ 130 = **$4.92 per merged PR**.
+- The step-by-step sum above said $3.81.
+- The difference is work that never shipped: stopped sessions, a failed first try, exploring questions.
+- If about one session in four is stopped, a quick estimate is $3.81 ÷ 0.75 = $5.08. That is close to what they measured.
 
-Side by side, the two costs of one merged PR look like this:
+Now add the people's time. Say a PR takes 25 minutes of review. Use an illustrative full cost of $90 an hour. 25 × $90 ÷ 60 = **$37.50** of review per PR. Token cost is about **13%** of the review cost.
+
+Here are the two costs of one merged PR side by side:
 
 ```mermaid
 pie title One merged PR at SwiftLaunch, illustrative rate
@@ -556,19 +621,19 @@ pie title One merged PR at SwiftLaunch, illustrative rate
   "Human review, 25 minutes at 90 dollars an hour" : 37.50
 ```
 
-> **Aha!** For most teams, **human time dwarfs token cost**. Cutting tokens by 30% saves SwiftLaunch about $1.50 per PR. Cutting review time by 30% (smaller PRs, better specs, a good AI first-pass review) saves over $11. Optimise reviewability and rework first, tokens second.
+> **Aha!** For most teams, **people's time costs much more than tokens**. If SwiftLaunch cuts tokens by 30%, it saves about $1.50 per PR. If it cuts review time by 30%, it saves over $11. You can do that with smaller PRs, better specs and a good AI first review. So improve ease of review and reduce rework first. Improve tokens second.
 
-> **Mini-challenge:** in month 3, SwiftLaunch spends $780 on tokens (illustrative) and merges 150 PRs. Twenty of those are reverted within 30 days. What's the cost per merged PR, and what's a fairer number to show Pranav?
+> **Mini-challenge:** in month 3, SwiftLaunch spends $780 on tokens (illustrative) and merges 150 PRs. Twenty of them are undone within 30 days. What is the cost per merged PR? Which number is fairer to show Pranav?
 
 <details><summary>Answer</summary>
 
-$780 ÷ 150 = **$5.20** per merged PR. Counting only PRs that stayed merged: $780 ÷ 130 = **$6.00**. Show both, with the revert rate (about 13%), because a rising revert rate makes the first number look better while the product gets worse.
+$780 ÷ 150 = **$5.20** per merged PR. If you count only PRs that stayed merged: $780 ÷ 130 = **$6.00**. Show both, with the revert rate (about 13%). A rising revert rate makes the first number look better while the product gets worse.
 
 </details>
 
 ### Example 3: ApexBank's monthly chargeback, top-down
 
-Bhavna pulls one pilot month of token metrics from the APIM gateway, by team:
+Bhavna takes one month of token numbers for each team from the APIM gateway:
 
 | Team | Sonnet 5.5 (in / out, millions) | Opus 5.5 (in / out, millions) | Token cost |
 |---|---|---|---|
@@ -578,7 +643,9 @@ Bhavna pulls one pilot month of token metrics from the APIM gateway, by team:
 | Shared CI review and triage agents | 400 / 18 → $800 + $180 | Haiku 5.5: 900 / 40 → $90 + $20 | **$1,090** |
 | **All teams** | | | **$12,710** |
 
-Add the platform's own run cost (APIM, MCP servers on Container Apps, dynamic sessions, Log Analytics ingestion). In this illustration it's **$4,000** for the month; take yours from Azure Cost Management. Bhavna splits the shared costs ($1,090 + $4,000 = $5,090) by each team's share of merged PRs:
+Then add the cost of running the platform: APIM, MCP servers on Container Apps, dynamic sessions, and Log Analytics data. In this example it is **$4,000** for the month. Take your own number from Azure Cost Management.
+
+Bhavna splits the shared costs ($1,090 + $4,000 = $5,090) by each team's share of merged PRs:
 
 | Team | Merged PRs | Own tokens | Share of shared costs | Total | Cost per merged PR |
 |---|---|---|---|---|---|
@@ -587,51 +654,57 @@ Add the platform's own run cost (APIM, MCP servers on Container Apps, dynamic se
 | Core banking | 250 | $3,160 | 15.625% → $795.31 | $3,955.31 | **$15.82** |
 | **All** | **1,600** | **$11,620** | **$5,090** | **$16,710** | **$10.44** |
 
-> **Watch out!** Core banking's $15.82 isn't waste. Legacy work needs more context and more Opus planning ([Chapter 13](#agentic-legacy)). Naive chargeback league tables punish the hardest work. Bhavna starts with **showback** (teams see their numbers) and only moves to **chargeback** (teams pay) once everyone trusts the data.
+> **Watch out!** Core banking's $15.82 is not waste. Old code needs more context and more planning with Opus ([Chapter 13](#agentic-legacy)). A simple ranking of teams by cost punishes the hardest work. Bhavna starts with **showback** (teams see their numbers). She moves to **chargeback** (teams pay) only when everyone trusts the data.
 
-> **Boundary check:** splitting shared costs by merged PRs is simple and explainable, but it's a choice, not a truth. Splitting by tokens would load more of the shared costs onto Payments; splitting by headcount would load more onto Cards. Pick one rule, publish it, and don't change it mid-year.
+> **Check the limits:** splitting shared costs by merged PRs is simple and easy to explain. But it is a choice, not a fact. Splitting by tokens would give Payments more of the shared cost. Splitting by number of people would give Cards more. Choose one rule, publish it, and don't change it in the middle of the year.
 
 ### Example 4: cheaper per token isn't cheaper per PR
 
-For a hard refactor, compare the implementation step on Sonnet 5.5 and Opus 5.5. The success rates are hypothetical, standing in for what your bake-off measures.
+Take a hard refactor. Compare the writing step on Sonnet 5.5 and on Opus 5.5. The success rates are made up. Your bake-off gives you the real ones.
 
 | | Sonnet 5.5 | Opus 5.5 |
 |---|---|---|
-| Tokens for one attempt | 900K in, 40K out | 600K in, 30K out (fewer turns) |
-| Token cost per attempt | $1.80 + $0.40 = **$2.20** | $2.40 + $0.60 = **$3.00** |
-| First-attempt success (from your bake-off) | 80% | 92% |
+| Tokens for one try | 900K in, 40K out | 600K in, 30K out (fewer turns) |
+| Token cost per try | $1.80 + $0.40 = **$2.20** | $2.40 + $0.60 = **$3.00** |
+| Success on the first try (from your bake-off) | 80% | 92% |
 | Human cost of a failure (30 minutes at $90/hour) | $45 | $45 |
 | Expected failure cost | 0.20 × $45 = $9.00 | 0.08 × $45 = $3.60 |
 | **Expected cost per task** | **$11.20** | **$6.60** |
 
-On this kind of task, the "expensive" model is cheaper. On routine tasks, where both models succeed almost every time, Sonnet wins. That's why you route by task type and measure **per merged PR**, never per token.
+On this kind of task, the "expensive" model is cheaper. On simple tasks, where both models almost always succeed, Sonnet wins. So send each task type to the right model. Measure **per merged PR**, never per token.
 
-> **Mini-challenge:** in Example 4, what first-attempt success rate would Sonnet 5.5 need to match Opus 5.5's expected cost of $6.60 on this task?
+> **Mini-challenge:** in Example 4, what first-try success rate would Sonnet 5.5 need? It must match Opus 5.5's expected cost of $6.60 on this task.
 
 <details><summary>Answer</summary>
 
-About **90%**. Sonnet's expected cost is $2.20 plus the failure rate times $45. Setting $2.20 + f × $45 = $6.60 gives f ≈ 0.098, so a success rate of about 90%. Below that, Opus is cheaper on this kind of task; above it, Sonnet is. That threshold is what your bake-off data should be compared against.
+About **90%**.
+
+- Sonnet's expected cost is $2.20 plus the failure rate times $45.
+- Set $2.20 + f × $45 = $6.60.
+- This gives f ≈ 0.098, so a success rate of about 90%.
+
+Below 90%, Opus is cheaper on this kind of task. Above it, Sonnet is cheaper. Compare your bake-off data with this point.
 
 </details>
 
 ## Decision trees
 
-**In plain English:** the scorecard compares options; these trees route a single piece of work to the right option by asking the questions that matter most first.
+**In plain English:** the scorecard compares options. These trees send one piece of work to the right option. They ask the most important questions first.
 
-> **Boundary check:** a decision tree is a starting point for a conversation, not a policy. Real work often answers "partly" to a question, and the tree has no branch for that. When you hit one, fall back to the scorecard's gates: the stricter answer wins.
+> **Check the limits:** a decision tree starts a discussion. It is not a rule. Real work often answers "partly" to a question, and the tree has no path for that. Then go back to the scorecard's gates: the stricter answer wins.
 
 ### Which surface?
 
 ```mermaid
 flowchart TB
-  Q1{"Is a developer driving<br/>the work interactively?"}
-  Q2{"Is it triggered by a PR,<br/>issue or pipeline event?"}
-  Q3{"Where does the code live?"}
-  Q4{"Does the loop need<br/>model-driven decisions?"}
-  Q5{"Is an Anthropic-hosted harness acceptable?<br/>Not on Foundry, no ZDR"}
+  Q1{"Is a developer guiding<br/>the work live?"}
+  Q2{"Is it started by a PR,<br/>issue or pipeline event?"}
+  Q3{"Where is the code?"}
+  Q4{"Does the loop need<br/>the model to make decisions?"}
+  Q5{"Is a harness hosted by Anthropic acceptable?<br/>Not on Foundry, no ZDR"}
   CC["Claude Code<br/>CLI, desktop, web or IDE"]
   GHA["Claude Code GitHub Action<br/>or the Code Review product"]
-  CP["Copilot coding agent<br/>for small async issues"]
+  CP["Copilot coding agent<br/>for small background issues"]
   ADO["Headless claude -p<br/>in an Azure Pipelines job"]
   WF["Plain API calls<br/>a workflow, not an agent"]
   MA["Claude Managed Agents<br/>beta"]
@@ -675,17 +748,17 @@ flowchart TB
   Q4 -->|"no"| N
 ```
 
-Remember the footnote to the first branch: even with "Hosted on Azure", Anthropic is an independent data processor for Claude in Foundry, so the contract review covers Anthropic's terms too.
+Remember a note about the first question. Even with "Hosted on Azure", Anthropic is an independent data processor for Claude in Foundry. So the contract review must cover Anthropic's terms too.
 
 ### When to build a custom agent
 
 ```mermaid
 flowchart TB
   Q1{"Can Claude Code plus CLAUDE.md,<br/>skills, hooks and MCP do it?"}
-  Q2{"Are the steps fixed<br/>and known in advance?"}
-  Q3{"Does it run unattended in a product,<br/>or need its own UI or API?"}
-  Q4{"Will you own it like a service?<br/>Evals, on-call, versioning"}
-  A1["Configure Claude Code<br/>a skill, subagent or hook"]
+  Q2{"Are the steps fixed<br/>and known before you start?"}
+  Q3{"Does it run alone inside a product,<br/>or need its own screen or API?"}
+  Q4{"Will you look after it like a service?<br/>Evals, on-call, versions"}
+  A1["Set up Claude Code<br/>a skill, subagent or hook"]
   A2["A workflow of plain API calls<br/>cheaper and easier to test"]
   A3["Headless claude -p<br/>in CI with hard limits"]
   A4["Build on the Claude Agent SDK<br/>host it on Container Apps"]
@@ -704,15 +777,15 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-  Q1{"Is the environment disposable<br/>and network-restricted?"}
-  Q2{"Are production credentials<br/>and real customer data absent?"}
+  Q1{"Can you throw the environment away,<br/>and is its network limited?"}
+  Q2{"Are there no production passwords<br/>and no real customer data?"}
   Q3{"Are there hard limits?<br/>Max turns, budget, timeout"}
-  Q4{"Will a human review the result<br/>before merge or deploy?"}
+  Q4{"Will a person review the result<br/>before merge or release?"}
   M1["default or acceptEdits<br/>with ask rules for risky commands"]
   M2["plan mode first<br/>then acceptEdits"]
   M3["bypassPermissions<br/>inside the sandbox only"]
   M4["Add the limits first"]
-  M5["Add a review gate first"]
+  M5["Add a review step first"]
   Q1 -->|"no"| M1
   Q1 -->|"yes"| Q2
   Q2 -->|"no"| M2
@@ -723,44 +796,55 @@ flowchart TB
   Q4 -->|"yes"| M3
 ```
 
-The modes, in order of increasing autonomy: `plan` (read and propose only), `default` (asks before risky actions), `acceptEdits` (file edits without asking), `auto` and `dontAsk` (fewer or no prompts; check the docs for exactly how each decides), and `bypassPermissions` (no checks at all). Project and local settings **can't** set `defaultMode` to `auto` or `bypassPermissions`, and managed settings can switch them off entirely with `permissions.disableBypassPermissionsMode: "disable"` and `permissions.disableAutoMode`. SwiftLaunch allows `auto` in throwaway worktrees for low-risk repos; ApexBank disables both until its eval suite justifies a change.
+Here are the modes, from least freedom to most:
 
-**Edge cases and exceptions:**
+- `plan`: the agent only reads and suggests;
+- `default`: it asks before risky actions;
+- `acceptEdits`: it edits files without asking;
+- `auto` and `dontAsk`: fewer or no questions (check the docs for how each one decides);
+- `bypassPermissions`: no checks at all.
 
-- **A "disposable" environment that isn't.** A throwaway container with a mounted credentials file or a cloud identity attached is not disposable. Check what the environment can *reach*, not just whether it's deleted afterwards.
-- **A test database with real data.** A copy of production is production data. Q2 says "no", whatever the database is called.
-- **Limits set, but too generous.** A per-run budget a hundred times the typical run's cost is a limit in name only. Set caps a few times above the typical run, from bake-off data.
+Project and local settings **can't** set `defaultMode` to `auto` or `bypassPermissions`. Managed settings can turn both off with `permissions.disableBypassPermissionsMode: "disable"` and `permissions.disableAutoMode`. SwiftLaunch allows `auto` in throw-away worktrees for low-risk repos. ApexBank turns both off until its eval suite gives a good reason to change.
 
-> **Mini-challenge:** Chirag wants `bypassPermissions` for a CI job that runs in a fresh container, has `--max-turns` and `--max-budget-usd` set, and opens a PR for review. The container's environment includes a read-only connection string for the production database's replica, "for realistic tests". Walk the tree.
+**Special cases and exceptions:**
+
+- **A "disposable" environment that is not.** A temporary container with a mounted password file or a cloud identity is not disposable. Check what it can *reach*, not only if it is deleted afterwards.
+- **A test database with real data.** A copy of production is production data. The answer to Q2 is "no", whatever the database is called.
+- **Limits that are too high.** A budget per run that is a hundred times the normal cost is not a real limit. Set limits a few times above a normal run, using bake-off data.
+
+> **Mini-challenge:** Chirag wants `bypassPermissions` for a CI job. It runs in a new container, has `--max-turns` and `--max-budget-usd`, and opens a PR for review. The container also has a read-only connection string for a copy of the production database, "for realistic tests". Follow the tree.
 
 <details><summary>Answer</summary>
 
-Q1: disposable and network-restricted? Possibly yes. Q2: production credentials and real customer data absent? **No**: a read-only replica of production is still real customer data and a production credential. So the tree lands on **plan mode first, then acceptEdits**, not bypass. Remove the connection string, use synthetic data, and the tree can reach bypass inside the sandbox.
+- Q1: can you throw it away, and is the network limited? Possibly yes.
+- Q2: no production passwords and no real customer data? **No.** A read-only copy of production is still real customer data and a production password.
+
+So the tree says **plan mode first, then acceptEdits**, not bypass. Remove the connection string and use made-up data. Then the tree can reach bypass inside the sandbox.
 
 </details>
 
 ## The one-page cheat sheet
 
-> **Boundary check:** this is a December 2026 snapshot of fast-moving products. Flags, keys, aliases and statuses change between releases, so treat every line as "check the current docs" before you paste it into managed settings for 650 laptops.
+> **Check the limits:** this shows fast-changing products in December 2026. Options, keys, short names and statuses change between releases. So "check the current docs" for every line before you paste it into managed settings for 650 laptops.
 
 ### Commands
 
 | Command | What it does |
 |---|---|
-| `claude` | Start an interactive session in the current repo |
+| `claude` | Start a chat session in the current repo |
 | `claude -p "your prompt"` | Run once, headless, and print the result |
-| `claude --model opusplan` | Opus plans, Sonnet executes; other aliases: `default`, `best`, `fable`, `opus`, `sonnet`, `haiku`, `opus[1m]`, `sonnet[1m]` |
-| `claude --permission-mode plan` | Start in read-only planning mode |
-| `/init` | Draft a `CLAUDE.md` from the repo |
-| `/memory` | View and edit loaded memory files |
+| `claude --model opusplan` | Opus plans, Sonnet does the work. Other short names: `default`, `best`, `fable`, `opus`, `sonnet`, `haiku`, `opus[1m]`, `sonnet[1m]`. |
+| `claude --permission-mode plan` | Start in planning mode (read only) |
+| `/init` | Write a first `CLAUDE.md` from the repo |
+| `/memory` | See and edit loaded memory files |
 | `/status` | Model, provider and account in use |
-| `/model` | Switch model; effort levels are `low`, `medium`, `high`, `xhigh` and `max` |
-| `/permissions` | View and edit permission rules |
+| `/model` | Change model. Effort levels are `low`, `medium`, `high`, `xhigh` and `max`. |
+| `/permissions` | See and edit permission rules |
 | `/agents` | Manage subagents |
 | `/mcp` | MCP server status and OAuth sign-in |
 | `/sandbox` | Turn on the shell sandbox |
-| `/compact` | Summarise the conversation to free context |
-| `/code-review` | Review local changes |
+| `/compact` | Summarise the chat to free space |
+| `/code-review` | Review your local changes |
 | `/install-github-app` | Set up the GitHub Action (github.com only) |
 
 ### File locations
@@ -782,9 +866,9 @@ Q1: disposable and network-restricted? Possibly yes. Q2: production credentials 
 | Project MCP servers | `.mcp.json` at the repo root |
 | Local transcripts | `~/.claude/projects/` (30 days by default) |
 
-Settings precedence: **managed > command line > `.claude/settings.local.json` > `.claude/settings.json` > `~/.claude/settings.json`.**
+Which setting wins: **managed > command line > `.claude/settings.local.json` > `.claude/settings.json` > `~/.claude/settings.json`.**
 
-The same order as a stack, highest first, with the locks only the top layer holds:
+Here is the same order as layers, strongest first. Only the top layer can lock things:
 
 ```mermaid
 flowchart TB
@@ -800,21 +884,21 @@ flowchart TB
 
 | Key | What it does |
 |---|---|
-| `permissions.allow`, `permissions.ask`, `permissions.deny` | Rules such as `Bash(npm run test *)`, `Read(./.env)`, `WebFetch(domain:learn.microsoft.com)`, `mcp__ado__wit_get_work_item`, `mcp__server`. Checked deny, then ask, then allow; first match wins |
+| `permissions.allow`, `permissions.ask`, `permissions.deny` | Rules such as `Bash(npm run test *)`, `Read(./.env)`, `WebFetch(domain:learn.microsoft.com)`, `mcp__ado__wit_get_work_item`, `mcp__server`. Checked deny, then ask, then allow. The first match wins. |
 | `permissions.defaultMode` | `default`, `acceptEdits`, `plan`, `auto`, `dontAsk` or `bypassPermissions` |
 | `permissions.disableBypassPermissionsMode` | Set to `"disable"` to block bypass mode |
 | `permissions.disableAutoMode` | Blocks auto mode |
-| `permissions.denyInsteadOfPrompting` | Denies instead of prompting (check the docs for scope) |
-| `allowManagedPermissionRulesOnly`, `allowManagedHooksOnly`, `allowManagedMcpServersOnly` | Only managed rules, hooks or MCP servers apply |
-| `allowedMcpServers`, `deniedMcpServers` | Allow and deny lists for MCP servers |
-| `sandbox.enabled` | OS sandbox for shell commands (Seatbelt on macOS, bubblewrap on Linux and WSL2; not native Windows; file tools, hooks and MCP run outside it) |
-| `sandbox.network.allowedDomains`, `sandbox.network.deniedDomains`, `sandbox.network.allowManagedDomainsOnly` | Network rules for sandboxed commands |
-| `sandbox.filesystem.allowWrite`, `sandbox.filesystem.denyRead` | File rules for sandboxed commands |
-| `sandbox.failIfUnavailable`, `sandbox.allowUnsandboxedCommands` | Fail closed; control escapes from the sandbox |
-| `apiKeyHelper` | A script that supplies the credential; lock it in managed settings |
-| `extraKnownMarketplaces`, `strictKnownMarketplaces` | Control plugin marketplaces |
-| `cleanupPeriodDays` | Local transcript retention |
-| `skipWebFetchPreflight` | Stops sending WebFetch hostnames to api.anthropic.com for the preflight check |
+| `permissions.denyInsteadOfPrompting` | Says no instead of asking (check the docs for where it applies) |
+| `allowManagedPermissionRulesOnly`, `allowManagedHooksOnly`, `allowManagedMcpServersOnly` | Only managed rules, hooks or MCP servers work |
+| `allowedMcpServers`, `deniedMcpServers` | Lists of allowed and blocked MCP servers |
+| `sandbox.enabled` | A closed box (OS sandbox) for shell commands. Uses Seatbelt on macOS and bubblewrap on Linux and WSL2. Not on native Windows. File tools, hooks and MCP run outside it. |
+| `sandbox.network.allowedDomains`, `sandbox.network.deniedDomains`, `sandbox.network.allowManagedDomainsOnly` | Network rules for commands in the sandbox |
+| `sandbox.filesystem.allowWrite`, `sandbox.filesystem.denyRead` | File rules for commands in the sandbox |
+| `sandbox.failIfUnavailable`, `sandbox.allowUnsandboxedCommands` | Stop if the sandbox can't start; control commands that leave the sandbox |
+| `apiKeyHelper` | A script that gives the sign-in value. Lock it in managed settings. |
+| `extraKnownMarketplaces`, `strictKnownMarketplaces` | Control where plugins come from |
+| `cleanupPeriodDays` | How long local chat records are kept |
+| `skipWebFetchPreflight` | Stops WebFetch from sending site names to api.anthropic.com for its first check |
 
 ### Environment variables
 
@@ -823,14 +907,14 @@ flowchart TB
 | `CLAUDE_CODE_USE_FOUNDRY=1` | Use Claude in Microsoft Foundry |
 | `ANTHROPIC_FOUNDRY_RESOURCE` | The Foundry resource name only |
 | `ANTHROPIC_FOUNDRY_BASE_URL` | Or the full URL: `https://your-resource.services.ai.azure.com/anthropic` |
-| `ANTHROPIC_FOUNDRY_AUTH_TOKEN` | Auth option 1: an Entra bearer token |
-| `ANTHROPIC_FOUNDRY_API_KEY` | Auth option 2: an API key (option 3 is the Azure default credential chain; needs Foundry User or Cognitive Services User) |
-| `ANTHROPIC_DEFAULT_OPUS_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_DEFAULT_HAIKU_MODEL` | Pin aliases to your deployment names |
-| `CLAUDE_CODE_USE_BEDROCK=1`, `CLAUDE_CODE_USE_VERTEX=1` | The equivalents for other clouds |
+| `ANTHROPIC_FOUNDRY_AUTH_TOKEN` | Sign-in option 1: an Entra bearer token |
+| `ANTHROPIC_FOUNDRY_API_KEY` | Sign-in option 2: an API key. Option 3 is the Azure default credential chain (needs Foundry User or Cognitive Services User). |
+| `ANTHROPIC_DEFAULT_OPUS_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_DEFAULT_HAIKU_MODEL` | Point the short names to your deployment names |
+| `CLAUDE_CODE_USE_BEDROCK=1`, `CLAUDE_CODE_USE_VERTEX=1` | The same for other clouds |
 | `CLAUDE_CODE_ENABLE_TELEMETRY=1` | Turn on OpenTelemetry |
 | `OTEL_METRICS_EXPORTER`, `OTEL_LOGS_EXPORTER` | `otlp`, `prometheus` or `console` |
-| `OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` | Where telemetry goes |
-| `OTEL_LOG_USER_PROMPTS`, `OTEL_LOG_TOOL_DETAILS` | Opt in to prompt and tool detail (redacted by default) |
+| `OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` | Where the usage data goes |
+| `OTEL_LOG_USER_PROMPTS`, `OTEL_LOG_TOOL_DETAILS` | Turn on prompt and tool detail (hidden by default) |
 
 ### MCP
 
@@ -854,13 +938,17 @@ claude mcp login <name>              # OAuth; headless runs can't complete OAuth
 }
 ```
 
-- **Spec:** 2025-11-25; JSON-RPC 2.0. Servers offer tools, resources and prompts; clients offer sampling, roots and elicitation.
-- **Transports:** stdio and Streamable HTTP. HTTP+SSE is deprecated.
-- **Auth for HTTP:** OAuth 2.1 with Protected Resource Metadata (RFC 9728), PKCE S256 and the RFC 8707 `resource` parameter. Tokens only in the Authorization header; servers validate the audience and never pass tokens through.
-- **In Claude Code:** tool search (deferred tool loading) is on by default.
-- **Useful servers:** GitHub remote at `https://api.githubcopilot.com/mcp/`; Azure DevOps remote at `https://mcp.dev.azure.com/{organization}` (Entra-backed organisation; Claude Code needs a custom Entra app registration) or local `npx @azure-devops/mcp`; Azure MCP Server (tools disabled by default; Entra and RBAC). Check GA status for the Azure ones.
+- **Spec:** 2025-11-25; JSON-RPC 2.0. Servers offer tools, resources and prompts. Clients offer sampling, roots and elicitation.
+- **Transports** (ways to connect): stdio and Streamable HTTP. HTTP+SSE is deprecated.
+- **Sign-in for HTTP:** OAuth 2.1 with Protected Resource Metadata (RFC 9728), PKCE S256 and the RFC 8707 `resource` parameter. Tokens go only in the Authorization header. Servers check the audience (who the token is for) and never pass tokens on.
+- **In Claude Code:** tool search (loading tools only when needed) is on by default.
+- **Useful servers:**
+  - GitHub remote at `https://api.githubcopilot.com/mcp/`.
+  - Azure DevOps remote at `https://mcp.dev.azure.com/{organization}` (an organisation backed by Entra; Claude Code needs a custom Entra app registration), or local `npx @azure-devops/mcp`.
+  - Azure MCP Server (tools off by default; Entra and RBAC).
+  - Check GA status for the Azure ones.
 
-The protocol's moving parts on one map:
+This map shows the parts of the protocol:
 
 ```mermaid
 mindmap
@@ -889,7 +977,7 @@ mindmap
 
 ### Hooks
 
-Events include `PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `Stop`, `SubagentStop`, `SessionStart`, `SessionEnd`, `PermissionRequest`, `ConfigChange` and `FileChanged`. Handler types are `command`, `http`, `mcp_tool` and `prompt`. Exit code 2 blocks a `PreToolUse` call; JSON output can return a `permissionDecision` of `allow`, `deny` or `ask`. Hooks can live in settings, plugins and skill or subagent frontmatter.
+Events include `PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `Stop`, `SubagentStop`, `SessionStart`, `SessionEnd`, `PermissionRequest`, `ConfigChange` and `FileChanged`. Handler types are `command`, `http`, `mcp_tool` and `prompt`. Exit code 2 blocks a `PreToolUse` call. JSON output can return a `permissionDecision` of `allow`, `deny` or `ask`. You can put hooks in settings, plugins, and the top section of skill or subagent files.
 
 ```json
 {
@@ -920,16 +1008,23 @@ exit 0
 
 | Flag | Purpose |
 |---|---|
-| `-p "prompt"` | Run once without the interactive UI |
+| `-p "prompt"` | Run once without the chat screen |
 | `--output-format` | `text`, `json` or `stream-json` |
-| `--allowedTools "Read,Edit,Bash(npm test *)"` | Pre-approve exactly these tools |
-| `--permission-mode` | Start in a given mode |
+| `--allowedTools "Read,Edit,Bash(npm test *)"` | Approve exactly these tools before the run |
+| `--permission-mode` | Start in a chosen mode |
 | `--max-turns` | Stop after N turns |
-| `--max-budget-usd` | Stop when the run's spend reaches the cap |
-| `--json-schema` | Structured output against a schema |
-| `--bare` | Skip hooks, skills, MCP and `CLAUDE.md` for deterministic scripted calls |
+| `--max-budget-usd` | Stop when the run's spend reaches the limit |
+| `--json-schema` | Output in a fixed structure |
+| `--bare` | Skip hooks, skills, MCP and `CLAUDE.md`, so scripted calls behave the same each time |
 
-GitHub Action `anthropics/claude-code-action@v1` inputs: `anthropic_api_key`, `claude_code_oauth_token`, `prompt`, `claude_args`, `github_token`, `settings`, `plugins`, `trigger_phrase` (default `@claude`), `use_bedrock`, `use_vertex`, `use_foundry`. **Azure Pipelines has no official integration:** install Node, run `npm install -g @anthropic-ai/claude-code` (from an internal feed if agents have no egress), authenticate through Foundry with an Entra workload identity or a Key Vault secret, and call `claude -p` yourself.
+GitHub Action `anthropics/claude-code-action@v1` inputs: `anthropic_api_key`, `claude_code_oauth_token`, `prompt`, `claude_args`, `github_token`, `settings`, `plugins`, `trigger_phrase` (default `@claude`), `use_bedrock`, `use_vertex`, `use_foundry`.
+
+**Azure Pipelines has no official integration.** Do it yourself:
+
+1. Install Node.
+2. Run `npm install -g @anthropic-ai/claude-code` (from an internal feed if build servers have no internet).
+3. Sign in through Foundry with an Entra workload identity or a Key Vault secret.
+4. Call `claude -p`.
 
 ### Agent SDK
 
@@ -951,30 +1046,30 @@ async def main():
 asyncio.run(main())
 ```
 
-Packages: Python `claude-agent-sdk` (import `claude_agent_sdk`) and TypeScript `@anthropic-ai/claude-agent-sdk`. `ClaudeSDKClient` handles multi-turn sessions. Other `ClaudeAgentOptions` fields: `mcp_servers`, `hooks`, `can_use_tool`, `agents` (subagents as `AgentDefinition`), `resume`. Custom tools use `@tool(...)` with `create_sdk_mcp_server(...)` and are named `mcp__server__tool`.
+Packages: Python `claude-agent-sdk` (import `claude_agent_sdk`) and TypeScript `@anthropic-ai/claude-agent-sdk`. `ClaudeSDKClient` handles sessions with many turns. Other `ClaudeAgentOptions` fields: `mcp_servers`, `hooks`, `can_use_tool`, `agents` (subagents as `AgentDefinition`), `resume`. Your own tools use `@tool(...)` with `create_sdk_mcp_server(...)`. Their names look like `mcp__server__tool`.
 
 ### OpenTelemetry metrics and events
 
 | Metric | Tells you |
 |---|---|
-| `claude_code.session.count` | Adoption |
+| `claude_code.session.count` | How many people use it |
 | `claude_code.token.usage` | Tokens by type and model |
-| `claude_code.cost.usage` | Estimated cost (reconcile with the invoice) |
+| `claude_code.cost.usage` | Estimated cost (compare with the bill) |
 | `claude_code.lines_of_code.count` | Lines added and removed |
-| `claude_code.commit.count`, `claude_code.pull_request.count` | Commits and PRs created |
-| `claude_code.code_edit_tool.decision` | Accepted vs rejected edits |
+| `claude_code.commit.count`, `claude_code.pull_request.count` | Commits and PRs made |
+| `claude_code.code_edit_tool.decision` | Accepted and rejected edits |
 | `claude_code.active_time.total` | Active time in sessions |
 
-Events: `claude_code.user_prompt`, `tool_result`, `tool_decision`, `api_request` and `api_error`. Route them through an OpenTelemetry collector to Azure Monitor and Application Insights.
+Events: `claude_code.user_prompt`, `tool_result`, `tool_decision`, `api_request` and `api_error`. Send them through an OpenTelemetry collector to Azure Monitor and Application Insights.
 
 ### Azure API Management as an AI gateway
 
 | Policy | Use | Anthropic support |
 |---|---|---|
 | `llm-token-limit` | Token limits per subscription, team or key | Supports the Anthropic Messages API on APIM v2 tiers |
-| `llm-emit-token-metric` | Token metrics for chargeback and showback | Check |
+| `llm-emit-token-metric` | Token numbers for team billing and reports | Check |
 | `llm-content-safety` | Content Safety checks on prompts | Check |
-| `llm-semantic-cache-lookup`, `llm-semantic-cache-store` | Semantic caching | Check |
+| `llm-semantic-cache-lookup`, `llm-semantic-cache-store` | Reuse answers for questions with a similar meaning | Check |
 
 ```xml
 <inbound>
@@ -988,14 +1083,20 @@ Events: `claude_code.user_prompt`, `tool_result`, `tool_decision`, `api_request`
 </inbound>
 ```
 
-Check attribute names against the policy reference for your tier. APIM can also load-balance across backends with circuit breakers, expose REST APIs as MCP servers and govern existing MCP servers. For **PII redaction**, use a pattern, not a built-in: a policy that calls Azure AI Language PII detection or Content Safety, or a small function, before the request reaches the model.
+Check the attribute names in the policy reference for your tier. APIM can also:
+
+- spread load across several servers, with circuit breakers (which stop calls to a failing server);
+- offer REST APIs as MCP servers;
+- control existing MCP servers.
+
+**PII** means personal data. APIM has no built-in way to remove it, so use your own pattern. For example, a policy calls Azure AI Language PII detection, Content Safety or a small function before the request reaches the model.
 
 ### Models and Foundry facts
 
-- **Models:** Fable 5.2 (`claude-fable-5-2`), Opus 5.5 (`claude-opus-5-5`), Sonnet 5.5 (`claude-sonnet-5-5`), Haiku 5.5 (`claude-haiku-5-5`); 1M-token context, up to 128K output. Older current IDs include `claude-opus-5`, `claude-sonnet-5`, `claude-opus-4-8`, `claude-sonnet-4-6` and `claude-haiku-4-5`.
-- **Foundry endpoint:** `https://your-resource.services.ai.azure.com/anthropic/v1/messages` (the Anthropic Messages API); Entra scope `https://ai.azure.com/.default`; SDKs `AnthropicFoundry` in the Python `anthropic` package and `@anthropic-ai/foundry-sdk` for JavaScript.
-- **Foundry deployments:** Global Standard; Data Zone Standard (US) for Hosted-on-Azure versions of some models. No built-in content filtering for Claude.
-- **Data:** commercial API retention defaults to 30 days; ZDR per organisation through Anthropic's account team (some newest models require 30-day retention, so check eligibility); no training on commercial data unless you opt in.
+- **Models:** Fable 5.2 (`claude-fable-5-2`), Opus 5.5 (`claude-opus-5-5`), Sonnet 5.5 (`claude-sonnet-5-5`), Haiku 5.5 (`claude-haiku-5-5`). 1M-token context, up to 128K output. Older current IDs include `claude-opus-5`, `claude-sonnet-5`, `claude-opus-4-8`, `claude-sonnet-4-6` and `claude-haiku-4-5`.
+- **Foundry address:** `https://your-resource.services.ai.azure.com/anthropic/v1/messages` (the Anthropic Messages API). Entra scope `https://ai.azure.com/.default`. SDKs: `AnthropicFoundry` in the Python `anthropic` package, and `@anthropic-ai/foundry-sdk` for JavaScript.
+- **Foundry deployments:** Global Standard. Data Zone Standard (US) for Hosted-on-Azure versions of some models. No built-in content filter for Claude.
+- **Data:** the commercial API keeps data for 30 days by default. ZDR is set per organisation through Anthropic's account team. Some newest models require 30-day retention, so check eligibility. No training on commercial data unless you agree.
 
 ## Check your understanding
 
@@ -1003,7 +1104,7 @@ Check attribute names against the policy reference for your tier. APIM can also 
 
 <details><summary>Answer</summary>
 
-Because it's a rule the bank can't trade. As a weight, a brilliant developer experience could outvote it. As a gate, any option that fails it is out, however well it scores.
+Because the bank can't trade this rule. As a weight, a very nice developer experience could beat it. As a gate, any option that fails it is out, even with a high score.
 
 </details>
 
@@ -1011,7 +1112,7 @@ Because it's a rule the bank can't trade. As a weight, a brilliant developer exp
 
 <details><summary>Answer</summary>
 
-Treat it as a tie and decide on reversibility and time to value. He chose A for speed, and kept B ready as a one-line switch.
+Treat it as a tie. Decide on how easy it is to undo and how fast you get value. He chose A for speed. He kept B ready as a one-line change.
 
 </details>
 
@@ -1019,7 +1120,7 @@ Treat it as a tie and decide on reversibility and time to value. He chose A for 
 
 <details><summary>Answer</summary>
 
-It looks about a quarter lower than reality, because the waste disappears from the number. Dividing by merged PRs puts the abandoned work's cost where it belongs.
+It looks about a quarter lower than the truth, because the waste disappears from the number. When you divide by merged PRs, the cost of stopped work is counted correctly.
 
 </details>
 
@@ -1027,7 +1128,7 @@ It looks about a quarter lower than reality, because the waste disappears from t
 
 <details><summary>Answer</summary>
 
-Agent runs vary. One run can report 100% or 0% for the same task; three runs give a mean and a spread, which also answers Rekha's reproducibility question.
+Agent runs are different each time. One run can show 100% or 0% for the same task. Three runs give an average and a range. This also answers Rekha's question about getting the same result again.
 
 </details>
 
@@ -1035,7 +1136,7 @@ Agent runs vary. One run can report 100% or 0% for the same task; three runs giv
 
 <details><summary>Answer</summary>
 
-Failed attempts cost human time, and human time dwarfs token cost. A higher first-attempt success rate saves more in expected human rework than the extra token spend.
+Failed tries cost people's time, and people's time costs much more than tokens. A higher success rate on the first try saves more rework than the extra token cost.
 
 </details>
 
@@ -1043,42 +1144,42 @@ Failed attempts cost human time, and human time dwarfs token cost. A higher firs
 
 <details><summary>Answer</summary>
 
-Plain API calls. If the steps are fixed, it's a workflow, not an agent: cheaper, faster and easier to test.
+Plain API calls. If the steps are fixed, it is a workflow, not an agent. It is cheaper, faster and easier to test.
 
 </details>
 
 ## Rules of thumb
 
-1. **Gates before weights.** Anything that's a legal or contractual "must" is pass/fail, never a weight.
-2. **Match the size of the evaluation to the cost of being wrong.** A week for a reversible choice; six weeks for one that touches contracts and 650 laptops.
-3. **Within five points is a tie.** Break ties on reversibility and time to value.
-4. **Pick per layer.** Trigger, harness and model hosting are separate decisions.
-5. **Never quote someone else's benchmark.** Measure latency, reliability and cost on your own golden tasks.
-6. **Same configuration for every candidate**, or you're evaluating the configuration.
-7. **Run every golden task at least three times.** Report the mean and the spread.
-8. **Include trap tasks.** An agent that completes a task it should have refused has failed.
+1. **Gates before weights.** A legal or contract "must" is pass or fail, never a weight.
+2. **Match the size of the test to the cost of a wrong choice.** A week for a choice you can undo. Six weeks for one that touches contracts and 650 laptops.
+3. **Within five points is a tie.** Break ties on ease of undoing and time to value.
+4. **Choose per layer.** Trigger, harness and model hosting are separate decisions.
+5. **Never quote someone else's test results.** Measure speed, reliability and cost on your own golden tasks.
+6. **Same settings for every option**, or you are testing the settings.
+7. **Run every golden task at least three times.** Report the average and the range.
+8. **Include trap tasks.** An agent that finishes a task it should refuse has failed.
 9. **Divide by merged PRs**, never by sessions or requests.
-10. **Human time dominates token cost.** Optimise reviewability and rework before tokens.
-11. **Route by task, measure per PR.** The expensive model can be cheaper on hard work.
-12. **Pin model deployments** in regulated work; no auto-update to latest.
-13. **"Hosted on Azure" still has a second processor.** Review Anthropic's terms as well as Microsoft's.
-14. **Put a gateway in front once there's more than one team.** Token limits, chargeback and audit belong in one place.
-15. **No long-lived keys on laptops.** Entra for people, workload identities for pipelines.
-16. **Budgets alert; caps stop.** Use both: Azure budgets for visibility, `--max-budget-usd` and gateway limits for enforcement.
+10. **People's time costs more than tokens.** Improve ease of review and rework before tokens.
+11. **Choose the model by task, measure per PR.** The expensive model can be cheaper on hard work.
+12. **Fix model versions** in regulated work. No automatic update to the latest.
+13. **"Hosted on Azure" still has a second data processor.** Review Anthropic's terms as well as Microsoft's.
+14. **Add a gateway once you have more than one team.** Token limits, team billing and audit belong in one place.
+15. **No long-life keys on laptops.** Entra for people, workload identities for pipelines.
+16. **Budgets alert; caps stop.** Use both: Azure budgets to see spend, `--max-budget-usd` and gateway limits to stop it.
 17. **Every headless run gets `--max-turns` and `--max-budget-usd`.**
-18. **Never use `bypassPermissions` outside a disposable, network-restricted sandbox.**
-19. **Lock what matters in managed settings**: permissions, hooks, MCP servers and bypass mode.
-20. **`CLAUDE.md` is guidance; hooks and permissions are enforcement.** Use both.
-21. **Start with Claude Code before building a custom agent.** Build on the Agent SDK only when you'll run it like a service.
-22. **If the steps are fixed, it's a workflow, not an agent.** Plain API calls are cheaper and easier to test.
-23. **Allowlist MCP servers centrally**; treat each one as a supplier with a security review.
-24. **Showback before chargeback.** Teams must trust the numbers before they pay them.
-25. **Re-score when the situation changes**: a new customer, a new regulation or a new model can flip the winner.
+18. **Never use `bypassPermissions` outside a throw-away sandbox with limited network.**
+19. **Lock the important things in managed settings**: permissions, hooks, MCP servers and bypass mode.
+20. **`CLAUDE.md` is advice. Hooks and permissions force the rules.** Use both.
+21. **Start with Claude Code before you build your own agent.** Use the Agent SDK only when you will run it like a service.
+22. **If the steps are fixed, it is a workflow, not an agent.** Plain API calls are cheaper and easier to test.
+23. **Keep a central allowed list of MCP servers.** Treat each one as a supplier that needs a security review.
+24. **Show costs before you charge them.** Teams must trust the numbers before they pay.
+25. **Score again when the situation changes**: a new customer, a new law or a new model can change the winner.
 26. **Keep the golden tasks.** After the bake-off they become your regression suite.
-27. **Write the decision down.** An ADR with the gates, weights, scores and conditions outlives everyone's memory.
-28. **Check statuses before you build.** Previews, betas and "check" items change month to month.
+27. **Write the decision down.** An ADR with gates, weights, scores and conditions lasts longer than memory.
+28. **Check statuses before you build.** Previews, betas and "check" items change every month.
 
-For interview practice on these trade-offs, see [Tier 1](#agentic-interview-tier1), [Tier 2](#agentic-interview-tier2) and [Tier 3](#agentic-interview-tier3).
+To practise interview questions on these trade-offs, see [Tier 1](#agentic-interview-tier1), [Tier 2](#agentic-interview-tier2) and [Tier 3](#agentic-interview-tier3).
 
 ## Sources
 
