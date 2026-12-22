@@ -5,6 +5,18 @@ date: 2026-12-15
 summary: Full answers to the Module 7 performance scenarios, at Solution Architect and Enterprise Architect level. Topics are percentiles and averages, Little's law and queues, latency budgets and numbers to know, caching basics, throughput and Amdahl's law, and reading saturation and error signals. Each answer gives the root cause, the production fix, the trade-offs, where the fix stops working, and a harder follow-up question.
 ---
 
+This page answers 47 questions that teach performance basics through real incidents. You'll meet percentiles, queues, time budgets, caches, throughput and warning signals. These ideas help you explain almost any slow system.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Read percentiles correctly and report what users really feel.
+- Use Little's law and utilisation to explain why queues grow.
+- Find the critical path and the slowest part of a request.
+- Choose cache lifetimes and sizes, and plan warm-up.
+- Alert on user symptoms and on resources that are filling up.
+
 ## In short
 
 This page has the full answers to Module 7 of the performance engineering interview questions. The examples come from banking, e-commerce (online shopping) and social networks. The topics are:
@@ -55,6 +67,8 @@ Some root-cause sections end with a **worked example**. It puts the scenario's n
 ### Q313. Shoppers meet the p99 on every visit
 
 > **Scenario.** A fashion shop's product API has an average delay of 120 ms and a p99 of 1.8 s. The team calls the slow 1% a rare case. A normal shopping visit makes 70 API calls before checkout. What share of visits see at least one call at p99 or slower? Why should this change which percentile the team aims for and how it is reported?
+
+> **The idea:** A user makes many calls in one visit. So even a rare slow call reaches a large share of visits.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -129,6 +143,8 @@ The result may be well below 50%. That means slow calls are grouping on a small 
 ### Q314. Averaging pod p99s hides a 600 ms tail
 
 > **Scenario.** A payments API runs on 40 pods, and its dashboard shows p99 as the average of each pod's own p99: 150 ms. After a customer complaint, an engineer works out p99 from all requests together and gets 600 ms. Two pods on a faulty node serve 5% of traffic, and a fifth of their requests take longer than 600 ms. Why can percentiles not be averaged, and how should the dashboard calculate them?
+
+> **The idea:** A percentile is a position in a sorted list of requests. You must work it out from all requests together, not by averaging.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -215,6 +231,8 @@ flowchart LR
 
 > **Scenario.** A social app's feed API reports an average delay of 300 ms, with an alert above 400 ms. In fact, 85% of requests are cache hits served in about 40 ms, and 15% are misses that take about 1.8 s. So almost no request takes about 300 ms. Last week the miss rate rose to 20% and the alert stayed silent. What should the team chart and alert on instead, and what is the average hiding?
 
+> **The idea:** If requests form a fast group and a slow group, the average describes neither. Show the spread, or split the two groups.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** the feed is either very fast or very slow, with almost nothing in between. The average of the two is 300 ms, a speed no user ever gets. Then more users started getting the slow version. The average went up, but not enough to set off the alert.
@@ -285,6 +303,8 @@ AppRequests
 
 > **Scenario.** A business bank promises company clients a p95 API reply under 500 ms, measured over each calendar month. The monthly figure is 210 ms. Its biggest client sends payroll files in a two-hour window on the last working day, about 3% of the month's calls. In that window p95 reaches 2.8 s, and the client threatens to use the SLA. Why does a monthly window hide the peak, and how would you redefine the measure in the next contract?
 
+> **The idea:** A long measurement window mixes the busy hour with many quiet ones. The peak then disappears from the number.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** the bank promises fast responses, measured over the whole month, and it easily meets that promise. But the client's two most important hours, on payroll day, are slow. The contract measures the wrong thing. So the bank follows the contract but may still lose the client.
@@ -346,6 +366,8 @@ The window could fail completely and the SLA would still pass. This is called di
 ### Q317. Nine declined authorisations a second at p99.9
 
 > **Scenario.** A card company's authorisation service handles 9,000 transactions a second at peak. Its p99 is 90 ms, well within target. But its p99.9 is 1.2 s, and the processor refuses any reply slower than 1 s. The team says 0.1% is just noise. How many customers a second, and an hour, does this slow tail turn into refused payments at peak? Which percentile should this service be held to?
+
+> **The idea:** A small percentage of a large volume is many real customers. Choose the percentile from the deadline and the traffic.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -414,6 +436,8 @@ Very slow requests like these usually have a clear cause:
 
 > **Scenario.** A social media group's board tracks one KPI (key measure): mean API reply time across 600 services. It improved 25% this year. Meanwhile, median feed load time got a fifth slower, and app-store complaints about slowness doubled. Most of the gain came from a new "I am online" signal that replies in 4 ms and is now 40% of all calls. Why did the KPI improve while users suffered, and what would you show the board instead?
 
+> **The idea:** A mean across all calls changes when the mix of calls changes. It can improve while the things users wait for get worse.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:** the board's speed score got better because a new, very fast background call is now almost half of all traffic. Real user actions, such as opening the feed, got slower. The score measures what the servers do most often, not what users wait for.
@@ -481,6 +505,8 @@ There is a second problem. A mean measured on the server cannot see time on the 
 
 > **Scenario.** A grocery group meets its target of p95 page time under 1 s on 98% of days. Splitting the data shows the slow requests are not random. Customers with more than 60 items in the basket bring 35% of sales. They see p95 above 3 s on basket and checkout pages, because delay grows with basket size. How should the company's speed targets split delay by group, and how do you decide which groups get their own target?
 
+> **The idea:** One overall percentile can hide a small group that is always slow. Split the measure by groups that matter.
+
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
 **In plain English:** the website is fast for most shoppers, so the overall target is met. But a family doing a big weekly shop waits three seconds or more every time they open their basket. These customers spend the most. The overall number hides them because there are fewer of them than quick shoppers.
@@ -542,6 +568,8 @@ The cause is **latency that grows with input size**. As an illustration, say pri
 ### Q320. Histogram buckets freeze p99 at exactly 1 second
 
 > **Scenario.** A messaging app's chat-history API has reported a p99 of exactly 1,000 ms for six weeks. Its measuring library counts delays in buckets (ranges) with edges at 250, 500, 1,000 and 2,500 ms, and the dashboard shows the top edge of the bucket that holds the percentile. Traces show the real p99 has slowly moved from 520 ms to 980 ms in that time. Why did the dashboard hide this, and how would you choose bucket edges for this service?
+
+> **The idea:** A histogram only counts requests in ranges. It can't show detail that falls inside one wide range.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -625,6 +653,8 @@ The fix:
 
 > **Scenario.** A marketplace's load balancer shows on average 4,200 requests in progress to the search service, at a steady 1,400 requests a second. The service's own logs say requests take 250 ms on average. Using Little's law, how long does an average request really spend in the system? Where could the missing time be hiding, and how would you prove it?
 
+> **The idea:** Little's law links requests in progress, arrival rate and time. If they don't match, some waiting isn't being measured.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** two numbers that should match do not match. The load balancer sees far more searches "in progress" than a 250 ms service could have. So searches spend most of their time waiting in a place the service's own logs do not look. Shoppers feel the full wait, not the 250 ms.
@@ -696,6 +726,8 @@ flowchart LR
 
 > **Scenario.** A bank sends outgoing payments through 16 separate queues, one per scheme and currency, each served by 4 workers. Each payment takes about 600 ms of worker time. Every worker group is 75% busy, and messages wait about 300 ms on average before a worker takes them. An architect suggests one shared group of 64 workers with the same total capacity. Why would sharing cut waiting sharply without adding capacity, and what separation would you lose?
 
+> **The idea:** One large shared pool wastes less than many small ones. A free worker can take work from any queue.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** the bank has sixteen small teams of four, each with its own queue. Often one team has a queue while the team next to it has nothing to do, because work cannot move between them. One big team serving one queue would almost never leave work waiting, with the same number of people. The catch is that one bad queue could then slow everyone down.
@@ -757,6 +789,8 @@ Why: in a small pool, a short burst on one queue finds all 4 workers busy, while
 
 > **Scenario.** A social app's notification workers are on average 45% busy over each hour, yet p99 queue delay is 8 s. Per-second data shows why. Marketing campaigns and summary emails are all set for the hour and half hour, and for about ten seconds each time, work arrives at nearly twice capacity. Why does a half-idle system build a queue, and would you fix it with more capacity, by spreading the load, or both?
 
+> **The idea:** An average over an hour hides short bursts. Work queues whenever it arrives faster than it can be done.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** the workers have nothing to do more than half the time. But all the big jobs arrive together twice an hour. For ten seconds, twice as much work arrives as the workers can handle, and the extra waits. So someone's "your code is 123456" message waits behind a large marketing send.
@@ -816,6 +850,8 @@ My answer is both, in this order: first lanes and spreading, then capacity for t
 ### Q324. Credit bureau concurrency cap sets lending throughput
 
 > **Scenario.** A bank's online lending system calls a credit-check company for every application, and the contract allows at most 400 requests at once. Replies take 2 s on average, rising to 5 s on busy Monday mornings. A planned campaign expects 150 applications a second. Using Little's law, what throughput does the limit allow on a normal day and on a Monday? What would you negotiate in the contract: requests at once, rate or reply time?
+
+> **The idea:** Throughput equals requests in progress divided by response time. When the partner slows down, fewer finish each second.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -886,6 +922,8 @@ flowchart LR
 
 > **Scenario.** A marketplace's order consumers were down for ten minutes while orders kept arriving at 900 a second. The consumers can process 1,000 a second, and arrivals stay at 900 for the rest of the evening. The incident lead tells customers the delay will end in about ten minutes. How long will the backlog really take to clear, and why? What would you change so that recovery takes minutes, not hours?
 
+> **The idea:** A backlog shrinks only by the spare speed, not by the full speed. Little spare capacity means a slow recovery.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** the workers that pass orders to the warehouse stopped for ten minutes. Orders kept coming and piled up in a queue. When the workers started again, they were only a little faster than the new orders arriving. So the pile shrinks very slowly. Customers were told "ten minutes", but orders are still late an hour and a half later.
@@ -949,6 +987,8 @@ The general rule: **drain time = backlog ÷ (capacity − arrival rate)**. At 90
 ### Q326. Video jobs stall photo processing in one queue
 
 > **Scenario.** A photo and video sharing app processes uploads from one queue with a shared group of workers. Photo jobs take about 2 s and video jobs about 4 minutes. Videos are 5% of jobs but most of the work. Since video uploads grew, photo p99 from upload to visible has risen from 6 s to 3 minutes, though workers are only 70% busy on average. Why does mixing job sizes hurt the short jobs, and how would you split the work?
+
+> **The idea:** When long and short jobs share workers, short ones wait behind long ones. Give them separate queues.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -1027,6 +1067,8 @@ flowchart LR
 
 > **Scenario.** A retail group's order process passes through six queues owned by six teams, and each team alerts when its queue passes 10,000 messages. At the evening peak of 500 orders a second, every queue can sit just below its alert while an order takes two minutes to get through. But same-day delivery needs the warehouse to get it within 60 s. How would you turn queue limits into time budgets across teams, and who owns the end-to-end figure?
 
+> **The idea:** The same number of messages means different waiting times. Set limits on the age of work, in seconds.
+
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
 **In plain English:** each team watches how many orders wait in its own queue, and every queue looks fine. But an order passes through six queues. The small waits add up to two minutes, twice what same-day delivery allows. Nobody worries because nobody watches the whole trip.
@@ -1087,6 +1129,8 @@ At peak, say all six queues are just under the alarm. Then the waits add up to 6
 ### Q328. Correlated peaks on a shared streaming platform
 
 > **Scenario.** A social media group plans to move 40 apps onto one shared event-streaming platform. Each app peaks at about three times its own average, but at different hours. So the platform team sizes the shared system at 1.6 times the combined average, not three times. On New Year's Eve, every app peaks in the same 15 minutes. How do you size a shared platform when peaks are only sometimes separate, and who pays for the spare capacity?
+
+> **The idea:** Peaks that happen at different times share capacity well. Plan for the events where everyone peaks together.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -1183,6 +1227,8 @@ Change the standard:
 
 > **Scenario.** A marketplace's product page calls pricing, stock, reviews and recommendations at the same time, then draws the page. Pricing takes 450 ms at p50, and the others take under 300 ms. One team spent three months cutting reviews from 290 ms to 80 ms, and page p50 did not change at all. Why not, how do you find the critical path from a trace, and where should next quarter's work go?
 
+> **The idea:** Only the slowest of the parallel calls decides the total. Making another call faster changes nothing.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** the page asks for four answers at once. It can only appear when the slowest one arrives. Making a fast answer faster changes nothing while the slow one is still coming. A quarter (three months) of engineering went into a part the customer never waited for.
@@ -1256,6 +1302,8 @@ dependencies
 
 > **Scenario.** A card company's fraud scorer makes about 40 lookups per authorisation against fixed reference data in Azure Managed Redis: card ranges, shop categories and country rules, 300 MB in total, updated once a day. Even grouped, these lookups take 4 ms of a 25 ms scoring budget. Why is a copy inside the process thousands of times faster per lookup, and what must you get right about loading and updating it?
 
+> **The idea:** Reading from the program's own memory is far faster than a network call. It suits data that rarely changes.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** for every card payment, the fraud checker asks a separate cache server 40 small questions. The answers change only once a day. Each question must travel across the network and back. A copy of that reference data inside the checker's own memory makes the answers almost free. But you must load and replace the copy safely.
@@ -1324,6 +1372,8 @@ So moving the data into the process frees about 4 ms, 16% of the 25 ms time budg
 
 > **Scenario.** A short-video app wants to record every video view as an event: 3 billion views a day, about 250 bytes each, with an evening peak four times the daily average. Before choosing any product, estimate the average and peak events a second, the bytes written a day and the storage for 90 days with three copies. Which of these numbers would push you towards a certain design, and why?
 
+> **The idea:** Rough sums before design show the size of the problem. Events per second, bytes per day and storage point to the design.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** before choosing any tool, the team needs a rough idea of how much data there is and how fast it arrives. Four quick sums answer that in two minutes. One of those numbers matters much more than the others, and it changes the design.
@@ -1391,6 +1441,8 @@ The second number that matters is **what the data is for**. The main use may be 
 
 > **Scenario.** A home-goods shop's catalogue API returns full product records of about 300 KB. A category page asks for 48 at once, about 14 MB per page. At 1,500 category pages a second during a sale, API pod CPU is 35%. Yet delay grows and network throughput stops at the same value on every node. What is full, what does the maths say, and what would you change?
 
+> **The idea:** A network link can carry only so many bytes a second. Large responses can fill it while CPU stays low.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** to show a grid of 48 products, the shop sends the full description of every product. This includes data that only the product page needs. The servers are not working hard. They are stuck pushing data through a connection that is full. More CPU will not help. Sending less will.
@@ -1455,6 +1507,8 @@ What does a category grid really need? Name, price, one image link, rating and a
 ### Q333. Physics floor for Sydney to London live audio
 
 > **Scenario.** A social audio app runs live rooms where speakers in Sydney and London talk through one mixing server in West Europe, with a target of 150 ms from mouth to ear. The cities are about 17,000 km apart, light in fibre travels about 200 km per millisecond, and real cable routes are longer. What is the lowest possible delay before any processing? Can the target be met, and where would you put the mixing?
+
+> **The idea:** A signal can't travel faster than light in the cable. Work out that lowest delay before you set a target.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -1539,6 +1593,8 @@ flowchart LR
 
 > **Scenario.** A bank's ledger database served reads at a p99 of 4 ms for a year. One morning, with no release, p99 jumped to 28 ms. The server has 64 GB of memory for its buffer cache. The account and index pages used each day have just grown past 70 GB after a merger brought new customers. Why does crossing that line cause a sudden drop (a cliff) rather than a slow one (a slope), and what are your options?
 
+> **The idea:** Reads are fast while the data in use fits in memory. Just past that point, many reads go to disk.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** the database keeps the most used data in fast memory. After the merger, the data needed each day no longer fits. So some reads must go to much slower storage. The team measures the slowest 1% of reads. A small share of slow reads is enough to make that number jump overnight.
@@ -1609,6 +1665,8 @@ It can be worse. If pages that will be needed again soon are removed, the cache 
 ### Q335. Design reviews that arrive without numbers
 
 > **Scenario.** A banking group's architecture board reviews 200 designs a year. Three of last year's biggest speed incidents came from designs that never gave a peak rate, message size or number of network round trips per transaction. The board wants a one-page estimate in every design without slowing delivery. Which few numbers would you require, how would reviewers check they make sense, and how would you know the rule works?
+
+> **The idea:** A few simple numbers show whether a design can work. Ask for them before the system is built.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -1688,6 +1746,8 @@ Incidents like these come from sums nobody did. The review form asked about part
 ### Q336. Store tills over lossy links to the cloud
 
 > **Scenario.** A retail group wants every checkout till in its 1,200 stores to call a cloud price and offer service directly, removing the in-store servers. Store links have round trips of 40 to 120 ms, and rural stores on 4G lose 2% of packets at busy times. The target from scan to price on screen is 300 ms, with one call per scan. Can cloud-only work, what do the network numbers mean, and what would you keep in the store?
+
+> **The idea:** A call to the cloud depends on the store's network every time. Keep needed data in the store.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -1798,6 +1858,8 @@ At an illustrative 2 KB a story, 4,000 × 60 KB = 240 MB a second, about 1.9 Gbi
 
 > **Scenario.** A fashion shop's product page cache has a 90% hit ratio. Hits take 1 ms and misses 40 ms. At peak the database takes 6,000 misses a second and is overloaded. The team plans to double the database size. A colleague says a 95% hit ratio would do the same. Why is the miss ratio the number that matters? What would 95% mean for database load and average delay, and how might you reach it?
 
+> **The idea:** The database only sees the misses. Going from 10% misses to 5% halves its load.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** the shop keeps copies of product pages in a fast memory store (a cache). But one visit in ten still goes to the database, and at busy times that is too many. The team wants a database twice as big. A colleague thinks that answering a few more visits from the cache would help just as much, for less.
@@ -1878,6 +1940,8 @@ Compare this with the Azure Managed Redis metrics **Cache Misses**, **Expired Ke
 
 > **Scenario.** A social network's nightly job warms its profile-card cache at 04:00, loading 30 million entries with a six-hour TTL. Every day at about 10:00, the profile database jumps to 100% CPU for several minutes, and profile p99 jumps from 20 ms to 1.5 s, although traffic is steady. What makes the misses happen together, and how would you change the TTL and refresh design so entries expire at different times?
 
+> **The idea:** Entries saved at the same time with the same lifetime expire together. Add some random time to each.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** every night a job fills the cache with 30 million profile cards. Each one is marked "delete after six hours". So at about ten in the morning they all expire together. The database is flooded, and profiles take more than a second to appear.
@@ -1955,6 +2019,8 @@ await db.StringSetAsync(key, card, Jittered(TimeSpan.FromHours(6)));
 
 > **Scenario.** A payment processor's fraud service checks each payment's merchant against a risk list cached in Redis. The hit ratio is only 38%, because most merchants are not on the list at all. So every check for a clean merchant misses and goes to the database. Should you cache the "not found" answers? How long can such an answer live, when a merchant can be added to the list at any time? What other options would you compare?
 
+> **The idea:** "Not found" is also an answer worth caching. How long it may live depends on how soon a new entry must count.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** for every card payment, the fraud service asks "is this shop on our risk list?" The cache only remembers risky shops. So for the 62% of payments at normal shops, it has no answer and asks the database every time.
@@ -2015,6 +2081,8 @@ The real question is **how old a "not found" answer may be**. Say a merchant is 
 ### Q340. Reading the cache size curve after user growth
 
 > **Scenario.** A social app's 64 GB Redis cache of user profiles had a 94% hit ratio until daily users grew by half. It is now 78%. Replaying a day of real keys against simulated cache sizes gives 88% at 96 GB, 93% at 128 GB and 95% at 256 GB. How do you read this curve, how do you choose the size that pays for itself, and could a different eviction policy (what gets removed first) change the answer?
+
+> **The idea:** A bigger cache helps less with each step once the popular data fits. Compare what each extra hit saves with its cost.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -2085,6 +2153,8 @@ One clue: users grew by half, and 64 × 1.5 = 96 GB. Yet 96 GB gives 88%, not th
 ### Q341. Every deployment empties 40 in-process caches
 
 > **Scenario.** A retail bank's account-summary API keeps a small cache of product and rate data inside each pod, in front of a shared database. The service is released twice a day by replacing 40 pods one group at a time, and each new pod starts with an empty cache. During every release the database takes three times its normal load and p99 doubles for about 15 minutes. Why does a normal release cause this, and how would you warm or redesign the cache?
+
+> **The idea:** A new pod starts with an empty cache. Replacing many pods sends their reads to the database.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -2172,6 +2242,8 @@ startupProbe:
 
 > **Scenario.** A marketplace caches full product pages in Redis as single values of up to 1.5 MB. The hit ratio is 97%, yet cache-read p99 is 15 ms, against 1 ms for small keys, and the cache nodes' network is close to its limit at peak. Why does value size slow every user of those nodes, and how would you change what is cached?
 
+> **The idea:** A very large value takes longer to send and fills the network. Other reads on the same server have to wait.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** the cache finds pages quickly, but each page is huge. Moving them over the network blocks the connection. So even tiny lookups that should take a millisecond wait behind them.
@@ -2238,6 +2310,8 @@ Microsoft Learn says Azure Managed Redis works best with smaller values. It reco
 ### Q343. Pre-warming every tier before Black Friday
 
 > **Scenario.** A retail group scales up its web, API and database layers the night before Black Friday. Yet last year the first hour still ran at twice the normal p99, because new capacity started cold: empty CDN caches for new campaign pages, empty Redis copies, cold database memory and runtimes not yet warmed up. Across 25 brands, which layers would you make teams warm in advance, how, and how would you prove each is warm before the sale opens?
+
+> **The idea:** New capacity is often empty and slow. Warm every layer, and check it, before the peak.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -2311,6 +2385,8 @@ flowchart LR
 ### Q344. The cache has quietly become load-bearing
 
 > **Scenario.** A social media group finds that 30 of its services have cache hit ratios above 95%. Their databases are sized only for the 5% of traffic that misses. In last month's cache failover, one of those databases took 20 times its usual load and was down for 40 minutes. How would you find and group the caches that carry the load across the group, and what capacity, recovery and testing rules should follow?
+
+> **The idea:** A cache is load-bearing when the database can't cope without it. Then losing the cache is an outage.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -2421,6 +2497,8 @@ The rule is the wrong way round. The higher the hit ratio, the bigger the cold-c
 
 > **Scenario.** A marketplace's nightly loyalty job recalculates points for 40 million customer rows. With 8 threads it does 4,000 rows a second, with 16 it does 6,500, with 32 it does 6,800, and with 64 it falls to 5,200. The team had planned to add more threads. Why does throughput stop rising and then fall, what are threads probably competing for? How would you find the best number of threads and raise the limit?
 
+> **The idea:** More threads help until they compete for the same lock or resource. After that, they make things slower.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** adding workers to the nightly job helped at first. Then it stopped helping. Then it made the job slower. The workers get in each other's way over something they all share.
@@ -2503,6 +2581,8 @@ ORDER BY wait_time_ms DESC;
 
 > **Scenario.** A payments API's p50 delay is 120 ms. Profiling shows the rules engine takes 18 ms of that, database calls 70 ms, and message conversion and network the rest. A team suggests rewriting the rules engine in a faster language to make it eight times faster. Using Amdahl's law (the slowest remaining part limits the gain), what is the best total gain, what would you work on instead? When would the rewrite still be worth it?
 
+> **The idea:** Speeding up one part saves only the time that part takes. Look at the largest share first.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** a team wants to make one part of the payment system eight times faster. But that part is only a small share of the total time, so customers would hardly notice. Most of the waiting is in database calls.
@@ -2580,6 +2660,8 @@ One warning: this breakdown is for p50. The slowest requests may split different
 ### Q347. Single-threaded presence service at 25 percent CPU
 
 > **Scenario.** A chat app's presence (who is online) service runs one Node.js process in each pod with 4 vCPUs. At about 6,000 requests a second per pod, delay rises sharply. Yet pod CPU shows only 25%, and the autoscaler, which aims for 60%, never adds pods. What is the real capacity of each pod, why is the CPU number misleading? How would you fix both the service and the scaling signal?
+
+> **The idea:** A single main thread can use only one core. Average CPU of the whole pod then looks low while that core is full.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -2663,6 +2745,8 @@ spec:
 
 > **Scenario.** A bank processes a nightly direct-debit file of 30 million instructions in four steps: reading at 50,000 a second, checking format at 40,000, account checks at 9,000 and posting at 12,000. The run takes nearly an hour, and the team has just doubled the reading servers. Why did the run time not change, how long should it take after the right fix, and where would you add parallel work next?
 
+> **The idea:** A pipeline moves at the speed of its slowest step. Adding capacity anywhere else changes nothing.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** every night the bank collects 30 million direct debits (automatic payments from customers' accounts). Each one goes through four steps in order. One step, checking the accounts, is far slower than the others, so it sets the speed of the whole run. The team made the fastest step even faster, which changed nothing.
@@ -2736,6 +2820,8 @@ flowchart LR
 ### Q349. Raising the concurrency limit only adds waiting
 
 > **Scenario.** A shop's checkout service is full at about 2,000 orders a second with a concurrency limit of 200, and its p99 is 400 ms. Before a sale, the team raised the limit to 800. Throughput stayed at 2,000 a second and p99 rose to 1.6 s. Using Little's law, explain what happened, and what you would change to get more throughput.
+
+> **The idea:** A full system can't finish more work by accepting more at once. The extra requests only wait.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -2821,6 +2907,8 @@ flowchart LR
 
 > **Scenario.** A social network's search service splits each query across 8 threads that search index parts at the same time, cutting p50 from 80 ms to 20 ms. But at the evening peak, the extra coordination means each query uses more CPU in total. The service handles half as many queries per core, and p99 is worse than before. How do you balance parallel work per request against throughput, and should the number of threads change with load?
 
+> **The idea:** Splitting one query over threads makes it faster but uses more total work. Under load, that lowers throughput.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** each search is now split between eight workers, so it finishes faster when servers are quiet. But splitting and joining costs extra work. So at the evening peak the servers run out of capacity and searches queue. Quiet hours got faster, and the peak got slower.
@@ -2889,6 +2977,8 @@ At 75%, searches wait a little. A simple queueing model says average waiting is 
 ### Q351. Mortgage decision time mostly spent outside the bank
 
 > **Scenario.** A bank's online mortgage decision takes 40 s from start to end. Tracing shows 26 s waiting on an outside credit-check company and a property-valuation service, and 14 s across 12 internal services. A modernisation programme has budget to rewrite the 12 services to decide faster. Using Amdahl's law, what is the most the rewrite can gain, and where would you spend the money instead?
+
+> **The idea:** The part you don't control limits how much faster you can get. Spend money where the time really goes.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -2959,6 +3049,8 @@ Spend the money on the critical path, in this order:
 ### Q352. Vendor throughput claims measured at saturation
 
 > **Scenario.** A social media group is choosing one message broker for 30 teams. Supplier A's benchmark shows 2 million messages a second and supplier B's 1.2 million, both measured at full load with tiny messages. The group's own test, with 2 KB messages and a 50 ms p99 limit, gets 700,000 from A and 900,000 from B. How should the group's benchmark standard define useful throughput, and what else must it fix so results can be compared?
+
+> **The idea:** The highest number at full load is not useful if requests are too slow there. Measure throughput within the delay limit.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -3063,6 +3155,8 @@ Choose B. Then look at the biggest part, the 120 ms payment wait (60% of the tim
 
 > **Scenario.** During a sale, a shop's checkout dashboards show an error rate of 0.1% and a p99 of 350 ms, both within target. Yet orders per minute are 30% below forecast and below the same hour last week, and no alert has fired. Using the RED method (Rate, Errors, Duration), what is the dashboard missing, where could the lost requests be failing? How would you alert on rate?
 
+> **The idea:** A low error rate and fast replies say nothing about requests that never arrive. Watch the request rate too.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** the checkout looks healthy because the orders that reach it succeed quickly. The problem is the orders that never reach it. Nothing on the dashboard counts missing customers. So a third of orders on sale day disappear without anyone noticing.
@@ -3142,6 +3236,8 @@ flowchart LR
 ### Q354. Infrastructure looks fine at 35 percent CPU
 
 > **Scenario.** A payments API's p99 has risen to 3 s. On the incident call, CPU is at 35% and memory at 50%, and everyone agrees the servers are fine. Using the USE method (Utilisation, Saturation, Errors), which resources would you list for this service beyond CPU and memory, what sign of being full would you check for each, and in what order?
+
+> **The idea:** Low CPU and memory don't mean everything is fine. Requests may be waiting for a pool, a lock or a queue.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -3232,6 +3328,8 @@ An HSM is a hardware security module (a secure device for keys). **SNAT** (sourc
 
 > **Scenario.** During an incident, a social app's comment API showed median delay falling from 180 ms to 60 ms, which the on-call engineer first thought was good news. In fact, 40% of requests were failing in about 3 ms. This is because a spam filter service behind it was refusing connections, and those quick failures were counted in the delay numbers. Why does mixing failures into delay mislead, and how should the service report delay and errors?
 
+> **The idea:** Fast failures make the typical time look better. Measure successful and failed requests separately.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** the "how fast" number got better because four in ten comments were rejected almost at once. Rejecting someone quickly is not serving them quickly. The service should report how fast the successful posts were. It should report how many posts failed separately.
@@ -3306,6 +3404,8 @@ requests
 ### Q356. Saturation warnings fifteen minutes before the breach
 
 > **Scenario.** A shop's sale-day alerts all watch p99 delay and error rate, so they fire only after shoppers are already hurt. In last year's incident, two numbers started rising 15 minutes before checkout p99 missed its target: the count of waits for a database connection and the age of the oldest message in the order queue. Which signs of fullness would you alert on early, how would you set their limits, and how would you stop them waking people for nothing?
+
+> **The idea:** Work starts waiting before users feel it. Alert on waiting, as well as on delay and errors.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -3389,6 +3489,8 @@ Do not use dynamic thresholds (limits learned from history) here. A sale day is 
 
 > **Scenario.** A social media group's 600 services each have dashboards designed by their own teams. So in incidents across teams, nobody can read another team's view, and a recent outage took 50 minutes to find across eight services. The group wants a standard: RED signals for every service and USE signals for every shared resource. What exactly would the standard define, how would you roll it out to 80 teams, and how would you show it made finding faults faster?
 
+> **The idea:** Teams read each other's data faster when it looks the same. Define the few signals everyone must show.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:** every team built its own monitoring screens. So in a big outage, nobody can read another team's screen. Finding the broken service among eight took almost an hour. With one shared layout, with the same signals in the same places, anyone can read any service quickly.
@@ -3469,6 +3571,8 @@ Most of the 50 minutes was spent translating. 50 ÷ 8 = **about 6 minutes per se
 
 > **Scenario.** A banking group's monitoring raises about 2,000 threshold alerts a week, mostly CPU and memory on single servers, and on-call engineers act on fewer than one in ten. Meanwhile, two of last quarter's payment slowdowns were first reported by customers. How would you move the group from alerts about causes to alerts about symptoms on customer journeys, and where do alerts about fullness still belong?
 
+> **The idea:** A high CPU number is only a possible cause. Alert first on what customers can't do.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** the bank's alarms ring all the time about busy servers, and engineers have learned to ignore them. The alarm that matters, "customers cannot pay", does not exist. So customers report it instead. Alarm on what customers experience. Keep server alarms only for the few cases where they give real warning.
@@ -3541,6 +3645,8 @@ Cause-based alerts fail in both directions. They fire when nothing is wrong (a b
 ### Q359. Nobody measures the 60 external dependencies
 
 > **Scenario.** A retail group's 25 brands call about 60 outside services, from payments and tax calculation to address lookup and fraud checks. None is measured from the caller's side. So when a tax API slowed from 80 ms to 2 s on Black Friday, it took 70 minutes to find. How would you measure rate, errors and duration for every outside dependency across the group, and who would own the measures?
+
+> **The idea:** A supplier's status page doesn't show what your code sees. Measure each outside call from your side.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -3735,6 +3841,19 @@ Chance that all 30 are faster than p99: 0.99 to the power 30. 0.99 to the power 
 </details>
 
 > **Module 7 is complete.** The answers continue in [Module 8 answers](#perf-m08).
+
+## Summary
+
+- Use percentiles from all requests, over short enough windows, and never average them.
+- Queues grow when work arrives faster than it can be done, even for a few seconds.
+- Speed up what is on the critical path, and fix the slowest step first.
+- A cache's miss ratio and recovery decide how much load the database sees.
+- Watch request rate, errors, duration and waiting work, not only CPU.
+
+## Next steps
+
+- [Module 8 · Real-time, multi-tenant and security paths](#perf-m08)
+- [Master index · Performance engineering](#perf-index)
 
 ## Sources
 

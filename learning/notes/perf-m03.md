@@ -5,6 +5,17 @@ date: 2026-12-15
 summary: Full architecture answers to the Module 3 performance engineering scenarios, at Solution Architect and Enterprise Architect level. The topics are multi-region, edge and CDN designs, cold starts and provisioned capacity, autoscaling design, network latency and egress across hybrid and multi-cloud paths, FinOps cost against performance, and modernisation bottlenecks. Each answer gives the root cause, the production fix, the trade-offs, where the fix stops working, and a harder follow-up question.
 ---
 
+This page answers 52 questions about speed and cost in the cloud. You'll look at regions, caches, start-up time, scaling, networks and the bill. Each problem gets easier when you know whether you're paying for distance, waiting or unused capacity.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how distance, cache hits and network paths affect response time.
+- Choose what to keep warm and how to scale before and during a peak.
+- Link cloud cost to work done, so cost and speed can be compared.
+- Spot the bottlenecks that appear when an old system moves to the cloud.
+
 ## In short
 
 This page has the full answers to Module 3 of the performance engineering interview bank. The scenarios come from banking, e-commerce and social networks. They cover these topics:
@@ -44,6 +55,8 @@ Some root-cause sections end with a **worked example**. It puts the scenario's n
 ### Q105. Long-tail video misses drag APAC first frame
 
 > **Scenario.** A short-video social app serves 140 Gbps at peak through Front Door from one Blob Storage origin in West Europe. The edge cache-hit ratio is 96% for the top 5% of clips. For the long tail (all the less popular clips) it is 41%. The long tail is 60% of views in South-East Asia, where p95 time to the first video frame is 2.6 s against a 1 s target. Do you copy origins to more regions, place video pieces in advance, or change piece size and cache keys? How do you prove which change improves first-frame time?
+
+> **The idea:** A cache at the network edge only helps popular files. Videos that few people watch often miss, so the miss itself must be made cheaper.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -133,6 +146,8 @@ flowchart LR
 ### Q106. Payments traffic flaps between two near regions
 
 > **Scenario.** A retail bank's payments API runs active-active in two Azure regions 11 ms apart, behind Front Door. The origin group's latency sensitivity is set to 0 ms. Customers between the two regions switch from one to the other several times an hour. So each region's connection pools, token caches and reference data in memory are only half warm, and p99 rises from 160 ms to 720 ms. How do you tune routing, and when should a customer instead stay with one home region?
+
+> **The idea:** If two regions are almost equally fast, traffic can jump between them. A stable home region keeps connections and caches warm.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -225,6 +240,8 @@ The break-even point is easy:
 ### Q107. Three CDNs and fourteen sites with uneven hits
 
 > **Scenario.** A global fashion shop runs 14 country sites on three CDN contracts that came from buying regional companies, plus Front Door for its newest markets. Cache-hit ratios range from 55% to 93%. Mobile p75 Largest Contentful Paint (time to show the biggest item) differs by 1.9 s between countries with identical pages. Each team sets its own cache keys and TTLs. The board asks whether to move to one edge supplier. What evidence decides it, and which edge rules would you make every team follow?
+
+> **The idea:** Identical pages can be slow for different reasons, such as the network, the settings or the users' phones. Measure each one before changing supplier.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -340,6 +357,8 @@ Keep a second CDN only as an exception, for a country where the measured gap is 
 
 > **Scenario.** A marketplace's product pages are fully personal: price, stock, recommendations and the shopper's name. So the edge caches nothing and the origins handle every request. The next flash sale is expected to bring 60 times normal traffic, about 300,000 page views a second, with a 400 ms p99 page budget. Where do you split each page into a shared part the edge can cache and small changing parts? How do you make sure a cached part can never show a wrong price?
 
+> **The idea:** A small personal part can stop a whole page from being cached. Cache the shared part, and fetch the personal parts separately.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** every product page is built from nothing for every shopper. This is because a small part of it is personal, such as their name and the price they see. On sale day that means building 300,000 pages a second, and the servers cannot do that. A careless shortcut shows someone the wrong price.
@@ -434,6 +453,8 @@ app.MapGet("/pdp-live", (string sku, string seg, PriceBook book,
 
 > **Scenario.** A social app runs live reactions and chat for a global awards show, with 4 million open WebSocket connections, all ending in one European region. Viewers in Australia see reactions 2.8 s after they happen, against 0.6 s in Europe. After a short regional fault, the rush to reconnect took 11 minutes to settle. How do you spread connections and message sending across regions? What does it cost in message order and duplicate messages?
 
+> **The idea:** Far users wait because of distance and also because of queues. Group messages and end connections near the viewers.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** during a global awards show, fans in Australia see reactions nearly three seconds late. This is because every viewer is connected to one place in Europe. After a short fault there, it took eleven minutes to get everyone back in. That is long enough to miss several awards.
@@ -523,6 +544,8 @@ flowchart LR
 ### Q110. Instant payments choose active-active or cells
 
 > **Scenario.** A pan-European instant-payments processor must complete each payment within its scheme's 10-second limit. It runs active-passive (one region waits as backup) across two regions. In the last failover test, 31% of payments in progress timed out, and the backup region took 14 minutes to reach full speed. Six product teams want active-active. The risk team prefers fixed cells, each owning a set of member banks. Which design do you make the standard, and how do you prove it meets the limit when a region is lost?
+
+> **The idea:** A backup region that is switched off or idle takes time to warm up. Small, already warm cells limit how much one failure affects.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -623,6 +646,8 @@ Each team passes a game day before its next wave. Success is measured by the gam
 
 > **Scenario.** A foreign-exchange prime broker takes and matches orders in one London Azure region. Clients in Tokyo and Singapore see 230 ms round trips. Their fill rates (orders that trade) are 18% lower than London clients', because prices move before their orders arrive. Do you add regional order gateways that pass orders to central matching, run matching in each region with a shared credit check, or change nothing? What happens to fairness, credit risk and p99.9 in each case?
 
+> **The idea:** A faraway trader sees old prices and sends late orders. Moving a part closer changes speed, but also fairness and credit risk.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** clients in Tokyo and Singapore trade currencies through a system in London. Their orders take almost a quarter of a second to go there and back. By the time an order arrives, the price has often moved. So they get fewer of the trades they wanted, and clients who get fewer trades move to a competitor.
@@ -705,6 +730,8 @@ Real cable routes are much longer than the straight line over the globe. Better 
 ### Q112. How many regional stamps a social network needs
 
 > **Scenario.** A social network in 40 countries runs four regional stamps (full copies of the system). New data laws in three markets would force new regions inside those countries. Each extra stamp costs about 7% of the platform budget and adds a release step. Historically, every 30 ms removed from feed delay raised session length by 2%. How do you decide how many stamps to run and where? Which work can stay global while personal data stays in the country?
+
+> **The idea:** The law decides where some data must live. Extra regions for speed alone are a separate choice that must pay for itself.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -804,6 +831,8 @@ Review where the stamps are once a year, and whenever a law changes.
 ### Q113. Product images vary by device and split the cache
 
 > **Scenario.** A home-goods marketplace serves product images that average 2.8 MB, and mobile p75 Largest Contentful Paint is 4.1 s. A team added image resizing at the edge, which changes by device width and Accept header. The image cache-hit ratio fell from 88% to 52%, and origin outgoing traffic doubled. How do you choose between images made in advance, standardised resize keys and client hints? Which cache key protects both hit ratio and image quality?
+
+> **The idea:** Each different cache key stores a separate copy. Too many image variations mean each copy is rarely reused.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -915,6 +944,8 @@ Release the [Q113](#perf-m03/h-q113-product-images-vary-by-device-and-split-the-
 
 > **Scenario.** A card company's real-time fraud scorer runs on Flex Consumption (a serverless plan) with 4,096 MB instances. It loads a 1.2 GB model at start-up. So a new instance needs about 25 s before it can score, close to the host's 30-second start limit. The authorisation budget is 150 ms at p99.9, and the lunchtime peak grows eight times in three minutes. How many always-ready instances do you keep? Would an Azure Files mount or a smaller model help? When should this stop being serverless?
 
+> **The idea:** A new instance can't serve until it has loaded its model. Keep enough instances ready before the burst arrives.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** a bank's fraud checker must approve or decline a card payment in a fraction of a second. Each new copy spends about 25 seconds loading a large model before it can work. Lunchtime traffic grows eight times in three minutes. Copies that start too late mean slow payments, or wrongly declined payments, at the till.
@@ -996,6 +1027,8 @@ A Container Apps dedicated workload profile or AKS has no fixed start-up limit, 
 ### Q115. Slow node start-up meets a flash-sale drop
 
 > **Scenario.** A fashion shop's limited-edition sale on AKS takes traffic from 2,000 to 100,000 requests a second in under a minute. Pods are scheduled within seconds. But new nodes take four to six minutes to start and pull a 1.8 GB image, and checkout returns 503 errors the whole time. Compare low-priority placeholder pods, the Deallocate scale-down mode, node pools scaled in advance and smaller images. Which would you combine, and what does each cost while idle?
+
+> **The idea:** A pod can't run until there is a server for it, and new servers take minutes. Spare or ready capacity covers that gap.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -1096,6 +1129,8 @@ Run it again after any change to the image or node pool.
 ### Q116. Blanket warm minimum costs a bank millions
 
 > **Scenario.** After three cold-start (slow first request) incidents, a banking group's platform board ordered at least one warm instance for all 900 function apps and 300 container apps. Idle capacity now costs about 1.9 million a year. Yet usage data shows only 70 of those apps have a speed target that customers feel. How do you replace the single rule with speed classes? Who approves each class? How do you stop a team lowering a payment path's class to save money?
+
+> **The idea:** Keeping every app warm costs money, but only some apps have users who feel a slow start. Sort apps by the speed they really need.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -1200,6 +1235,8 @@ Every app that a customer-facing app calls and waits for takes over that app's n
 
 > **Scenario.** A creator with 30 million followers posts on a short-video app. The notification workers on Container Apps scale from zero to 400 replicas, which takes about six minutes. But the product promises push alerts to 95% of followers within 90 seconds. The follower count is known the moment the post is published. How do you scale up early from the post event itself, not from queue length? What minimum number of idle workers, if any, do you keep?
 
+> **The idea:** Scaling from zero happens in steps and takes minutes. When you know the size of the event in advance, don't wait for the queue.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** when a creator with 30 million followers posts, the app promises to notify almost all of them within a minute and a half. The sending workers start from zero and need about six minutes. So most fans hear about the post late, or never. Yet the size of the job is known the moment the post goes live.
@@ -1297,6 +1334,8 @@ sequenceDiagram
 
 > **Scenario.** A bank's derivatives pricing grid runs Java engines on a Flexible VM Scale Set. A new instance starts in 90 s. Then it runs at three times its normal p99 for four more minutes while the JIT compiler (compiles code while it runs) warms up. So every scale-out in busy markets makes quotes worse. Would standby pools of running, deallocated or hibernated (still in preview) VMs fix this? What does each state cost, and what warm-up must finish before an instance gets traffic?
 
+> **The idea:** A new Java instance is slow twice: while it starts, and while the runtime optimises the code. Don't send it traffic until it is warm.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** each new pricing server is slow for its first few minutes, because it is still learning the job. Traders get slow, wide quotes (a big gap between buy and sell price) exactly when the market moves, and the trading desk loses deals.
@@ -1372,6 +1411,8 @@ stateDiagram-v2
 ### Q119. One hosting standard for 200 retail APIs
 
 > **Scenario.** A retail group is choosing one hosting standard for 200 APIs built by 25 teams: Flex Consumption, Container Apps or AKS. Half the APIs get under 5 requests a second at night. 30 are on the checkout path with a 300 ms p99 budget, and a few need 40,000 requests a second on peak days. How do you define speed classes that match workloads to platforms? What evidence must a team bring to get an exception?
+
+> **The idea:** Different load patterns suit different hosting platforms. Standardise the way you choose, not one platform for every API.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -1453,6 +1494,8 @@ Do the maths for the big APIs:
 ### Q120. Cold start is mostly dependency handshakes
 
 > **Scenario.** A grocery app's basket API on Flex Consumption takes 3.1 s on a cold instance and 90 ms when warm. Tracing shows platform start is only 0.5 s. The rest is DNS lookups through private endpoints, getting an Entra ID token, reading Key Vault and opening an Azure SQL connection pool, all done on the first request. How do you prove where the cold time goes? Which set-up steps do you move, delay or cache?
+
+> **The idea:** The platform can start quickly while the app's own set-up is slow. Move set-up out of the first request and run steps together.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -1536,6 +1579,8 @@ For each step, choose: move it, delay it or cache it.
 ### Q121. Feed ranking GPUs take 12 minutes to join
 
 > **Scenario.** A social platform's GPU nodes for feed ranking take 12 minutes to join the cluster, while drivers load and a 20 GB model is copied. So for the first quarter-hour of the evening peak, a cheaper ranker is used. Six product teams share the GPU budget, and each wants guaranteed capacity. Do you buy on-demand capacity reservations, keep a warm pool or accept the cheaper ranker? How do you put a price on the engagement lost in those 12 minutes?
+
+> **The idea:** Getting a machine, preparing it and sharing it between teams are separate problems. Each one needs its own answer.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -1628,6 +1673,8 @@ Then make the cold start shorter anyway, as in [Q120](#perf-m03/h-q120-cold-star
 ### Q122. Scaling checkout out only hammers the gateway
 
 > **Scenario.** A shop's checkout pods autoscale on CPU. The payment gateway behind them accepts 2,000 transactions a second. On sale day, checkout scales from 40 to 220 pods, each opening its own connections and retries. The gateway starts returning 429s. Successful payments fall 18% while the cluster looks healthy. When should autoscaling stop? How do you tie a service's maximum size and concurrency to what the next service can take?
+
+> **The idea:** Adding pods can't add capacity that the next service doesn't have. Set the maximum from the limit of the service behind.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -1723,6 +1770,8 @@ services.AddHttpClient("gateway")
 
 > **Scenario.** A live-sports social app gets 20 times more traffic within 90 s of a goal in a big match. Autoscaling on AKS that reacts to load needs about four minutes to catch up. So timelines show old scores, and posting fails for a minute after every goal. Match and kick-off times are known weeks ahead. How do you combine planned scale-up, spare capacity during live matches and reactive rules? How do you avoid paying peak prices for the whole 90 minutes?
 
+> **The idea:** Automatic scaling reacts after load rises, so it loses to a spike of a few seconds. Scale early for events you know about.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** a goal brings twenty times the normal traffic within 90 seconds, but the servers take four minutes to grow. Fans see old scores and cannot post at the moment they care most.
@@ -1804,6 +1853,8 @@ triggers:
 ### Q124. Market open defeats predictive autoscale
 
 > **Scenario.** A retail brokerage's order router on a VM Scale Set sees load jump 30 times in the first second after the market opens. The team turned on predictive autoscale. But it predicts only average CPU, needs at least seven days of history and is confused by short holiday weeks. So on some mornings it scales too late. When is predictive autoscale the right tool? What would you use for a peak whose time is known to the second?
+
+> **The idea:** A forecast based on past patterns can miss a sharp, known moment. For a time you already know, use a schedule.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -1887,6 +1938,8 @@ Session boundaries (opening and closing times) matter too. US 23/5 trading (23 h
 ### Q125. Sixty teams exceed the regional vCPU quota
 
 > **Scenario.** On Black Friday, a shop's AKS clusters stopped scaling at 70% of the planned peak, because the region's vCPU (virtual processor) limit ran out. The maximum replica counts set by 60 teams added up to three times the limit, and nobody owned the total. How do you control autoscaling limits across teams and match them to regional limits and capacity reservations? When capacity runs out, whose service gets it first?
+
+> **The idea:** Each team's maximum looks safe alone, but together they can exceed the region's limit. Someone must own the total.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -1976,6 +2029,8 @@ When the shared limit arrived, capacity went to whoever scaled first, not to who
 
 > **Scenario.** A social network's fan-out workers read a 64-partition event stream and autoscale on consumer lag. Each scale step causes a consumer-group rebalance, which stops reading for about 20 s. So lag jumps, the scaler adds more consumers, and one celebrity post leaves followers' timelines four minutes behind. How do you design the scaling steps, the rebalance method and the number of partitions so that scaling reduces lag instead of causing it?
 
+> **The idea:** Each scaling step can pause reading while partitions are shared out again. If that happens too often, scaling makes the delay worse.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** each time the system adds workers to catch up, all workers stop for about 20 seconds to share out the work again. So adding help makes the backlog bigger, and one celebrity post leaves timelines four minutes late.
@@ -2059,6 +2114,8 @@ flowchart LR
 
 > **Scenario.** A neobank's API layer autoscales from 20 to 140 pods on salary day. But its ledger database, with fixed vCores, is full at about 60 pods. Beyond that, extra pods only add connections and lock waits, and p99 rises from 120 ms to 3 s. How do you design scaling across layers so the slowest layer sets the pace? What limits on connections and concurrency do you set for the layer without state?
 
+> **The idea:** The slowest layer sets the speed of the whole system. More pods in front of a full database only add waiting.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** on salary day the bank adds servers in front of a ledger database that can only do so much. After about 60 servers, the extra ones just queue and compete for the same records. Payments slow from a tenth of a second to three seconds.
@@ -2130,6 +2187,8 @@ Little's law shows the target. Say the ledger reaches at most 6,000 transactions
 ### Q128. Forty percent CPU target across a banking group
 
 > **Scenario.** A banking group's autoscaling standard aims for 40% CPU for every service, so average use across 4,000 vCPUs is 18%. Finance wants a 70% target. The SRE lead warns that payment services' p99 will get much worse. How do you set each service's target from measured curves of delay against load? Which services get low targets, and how do you get 30 teams to accept different numbers?
+
+> **The idea:** Delay rises sharply as a server gets busier. Each service needs its own target, based on measurements.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -2216,6 +2275,8 @@ Why is the real use 18%, not 40%? The HPA measures CPU against **requests** (the
 
 > **Scenario.** A marketplace's search service grew from 30 to 410 pods over nine days, and nobody noticed until the monthly bill came. A release had doubled CPU use per query. The HPA (pod autoscaler) absorbed it silently while p99 stayed flat. How do you make autoscaling show that code got less efficient instead of hiding it? Which unit measure and release check would have caught this on day one?
 
+> **The idea:** Autoscaling can hide code that became less efficient. Track how much capacity each unit of work uses.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** a release doubled the computing cost of every search, and the system quietly added servers to keep searches fast. Nobody noticed for nine days, until the bill arrived.
@@ -2296,6 +2357,8 @@ cpu | join kind=inner qps on ver
 ### Q130. Three regions cannot absorb losing one
 
 > **Scenario.** A social platform runs active-active in three regions, each autoscaled to 65% CPU. When one region failed, the other two needed 50% more capacity at once. Autoscaling took six minutes, and both struggled with 9% errors. The CFO asks why the platform should keep a third more idle capacity. How much spare capacity do you keep for failover, which features do you turn off instead of scaling? How do you compare the cost of N+1 (one spare) with the cost of an outage?
+
+> **The idea:** If one region fails, the others take its load at once, before scaling can help. Keep spare capacity, or turn features off.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -2404,6 +2467,8 @@ Let the bottleneck set the maximum, as in [Q122](#perf-m03/h-q122-scaling-checko
 
 > **Scenario.** A card company's authorisation path calls a fraud scorer, a limits service and a tokenisation service in three separate spoke networks. Each call passes the central firewall twice, adding about 6 ms of p99 per pass against a 50 ms budget. Security will not remove inspection between zones with different trust levels. Which flows would you redesign, place together or route differently? How do you keep the security control and win back the time?
 
+> **The idea:** Each pass through a central firewall adds delay. Keep inspection where trust changes, and avoid crossing it more often than needed.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** every card payment must be approved in an instant. This one spends most of that instant at security checkpoints between the bank's own systems. Slow approvals become declines at the till, and each one is a lost sale for the card company.
@@ -2487,6 +2552,8 @@ flowchart LR
 ### Q132. Fourteen hops zigzag across availability zones
 
 > **Scenario.** A shop's checkout makes 14 service calls, one after another, on an AKS cluster spread across three availability zones. Each call reaches a pod in a random zone. Tracing shows calls across zones add 20 to 35 ms to every checkout at p99. Would you use zone-aware routing, separate stamps per zone or fewer calls? How do you stay safe against zone loss when one zone holds most of a service's healthy pods?
+
+> **The idea:** A call to another zone takes longer than a call in the same zone. Many calls in a row make that small cost large.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -2572,6 +2639,8 @@ topologySpreadConstraints:
 
 > **Scenario.** A short-video platform serves 9 PB (petabytes) a month from Azure origins to another company's CDN. Outgoing traffic from the origins is now 38% of its cloud bill. Engineering suggests moving popular content into the CDN's own storage. Finance wants a cheaper network routing option. The product team fears slower starts for less popular videos. How do you model traffic cost against p95 start time, and which change would you make first?
 
+> **The idea:** Network cost equals the bytes sent multiplied by the price for each one. First ask why so many bytes are being fetched.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:** a video app pays a fee each time its delivery partner fetches a video from the cloud. Those fees are now more than a third of the bill. Most fetches are repeats: different delivery sites fetch the same video again.
@@ -2650,6 +2719,8 @@ So the model needs two measures from CDN logs:
 
 > **Scenario.** A bank's card-transaction APIs run on Azure. After buying another company, its customer risk-profile service runs on a different cloud. Every authorisation calls it and waits, over an internet VPN, adding 35 ms at p50 and 210 ms at p99. The regulator expects the bank to explain its reliance on two cloud providers. Do you build a private link between clouds, copy risk profiles into Azure or move the service? What company rule do you set for calls between clouds on a busy path?
 
+> **The idea:** A call to another cloud on a busy path adds delay, especially in slow cases. Bring the data closer or improve the link.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** every time a customer taps a card, the bank first asks a question to a system in another company's cloud. Usually the answer is quick, and sometimes very slow. If either cloud, or the link between them, has a bad day, card payments stop.
@@ -2714,6 +2785,8 @@ There are two problems, and only one is delay.
 ### Q135. Eleven sequential mainframe calls per authorisation
 
 > **Scenario.** A payments processor moved the front part of authorisation to Azure. But each authorisation still makes 11 calls, one after another, to an on-premises mainframe over ExpressRoute, at about 2.5 ms per round trip. The network alone takes 28 ms of a 60 ms budget, and peak p99 reaches 140 ms. How would you reduce round trips without rewriting the mainframe? What would you cache or place close on each side of the link?
+
+> **The idea:** Many small calls over a long link pay the distance each time. Make fewer trips and cache what rarely changes.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -2792,6 +2865,8 @@ sequenceDiagram
 ### Q136. Creator uploads crawl over a 220 ms path
 
 > **Scenario.** Creators in South America upload 4 GB files to a single intake region in Europe, over links with 220 ms round trips. One-stream uploads take 40 minutes on average, and 12% fail and start again from zero. Creators in Europe finish in six. Would you add regional upload points, switch to uploading in parallel pieces, or both? How do you get the files to the processing region without paying for the long path twice?
+
+> **The idea:** One connection over a long distance can only move data so fast. Sending pieces in parallel uses the line better and can resume.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -2877,6 +2952,8 @@ flowchart LR
 
 > **Scenario.** A retail group's security rule sends all traffic between internal services through private endpoints and a central firewall. Checkout and inventory now exchange 400 TB a month through two inspection layers, paying a charge per GB on both. The path adds 4 ms of p99 to every call. How do you weigh this against the threat it guards against? Which flows need a different control, and how do you change a security rule without weakening it?
 
+> **The idea:** A security rule should say what must be protected, not only which tool to use. Then each connection gets a control that fits its risk.
+
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
 **In plain English:** every conversation between the company's own shopping systems goes through two security checkpoints, and each charges by the gigabyte. For two systems that talk all the time and trust each other, that means a large bill and a slower checkout.
@@ -2947,6 +3024,8 @@ What threat does it protect against? Inspecting east-west traffic exists to stop
 ### Q138. Silent cross-region reads after a missed fail-back
 
 > **Scenario.** Three months after a practice regional failover, a catalogue API in West Europe still reads from a database copy that was promoted in North Europe. Each page makes 40 database round trips at about 18 ms instead of 1 ms. p95 has slowly risen from 300 ms to 1.1 s, and no alert fired. How do you find hidden calls between regions? Which checks after failing back would have caught this one?
+
+> **The idea:** A system can work correctly but slowly when it reads from another region. Watch the delay of each dependency, not only whether it works.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -3032,6 +3111,8 @@ AppDependencies
 ### Q139. Replicating every post to six regions
 
 > **Scenario.** A social network copies every post, like and comment to all six of its regions. Its cost for moving data between regions has grown four times faster than its user base. 85% of reads of a typical post come from the author's region and nearby ones, though celebrity posts are read everywhere. How do you copy only where the audience is? How slow can far readers accept it to be, and how do you control the policy across product teams?
+
+> **The idea:** Copying everything everywhere costs more with every region and every write. Copy data to where people actually read it.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -3138,6 +3219,8 @@ This is the [Q135](#perf-m03/h-q135-eleven-sequential-mainframe-calls-per-author
 
 > **Scenario.** A global shop's cloud bill grew 46% in a year while orders grew 12%. A third of spending has no tags, shared AKS clusters cannot be split by service, and every team says its p99 work explains its costs. How do you work out cost per order for each service and customer journey and link it to speed targets (SLOs)? How do you run the review that decides which teams must cut and which may spend more?
 
+> **The idea:** Total cloud cost doesn't show whether you are efficient. Cost per order, linked to each service, shows where the money goes.
+
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
 **In plain English:** the cloud bill grew almost four times faster than sales, and nobody can say which team or which part of the website caused it. Without a cost per order, nobody can tell good spending from waste.
@@ -3209,6 +3292,8 @@ So every argument is an opinion. The "p99 work" claim is not wrong. Spare capaci
 ### Q141. Ledger pays all day for a nine-minute peak
 
 > **Scenario.** A payments ledger on Cosmos DB is set at 400,000 RU/s for a nine-minute settlement peak each evening. Average use is 14% of that. The team fears 429s if it changes anything. Compare autoscale throughput, planned throughput changes and moving settlement work into its own container. Show how you would set the maximum so cost falls without raising p99 in the peak.
+
+> **The idea:** Fixed throughput is charged every hour, even when unused. A short daily peak needs capacity that can rise and fall.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -3294,6 +3379,8 @@ az cosmosdb sql container throughput update -g rg-ledger \
 
 > **Scenario.** In 2025 a bank bought three-year reservations (discounts for a long commitment) for 6,000 vCPUs of an older general-purpose VM family. Tests now show that newer families and Arm-based Cobalt 100 VMs would cut cost per transaction by a quarter. But the reservations would be wasted if work moved. How do you set up commitments so they help fund faster hardware instead of blocking it? Which workloads move first?
 
+> **The idea:** A long discount commitment can tie you to older hardware. Plan purchases so that workloads can still move.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** in 2025 the bank promised to use one kind of server for three years. Newer servers now do the same work for a quarter less money. But moving would leave the already promised servers unused.
@@ -3372,6 +3459,8 @@ The market has also moved since the tests. Cobalt 200 VMs became generally avail
 
 > **Scenario.** A social app's feed-ranking service runs on 2,400 x86 vCPUs. The vendor claims that Cobalt 100 Arm VMs give up to 50% better price-performance than its earlier Arm VMs. The service is .NET, but one scoring step calls a native library with no Arm version. How do you run a fair comparison test? Which measure decides, such as cost per million ranked feeds at the p99 target? How do you run both processor types during the move?
 
+> **The idea:** A supplier's speed claim is not a test of your workload. Compare the cost of the same useful work at the same speed target.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** a social app could run its feed ranking on a newer, cheaper processor, and the brochure promises a big saving. But it compares with the maker's own older processor. And one part of the software will not run on the new processor at all.
@@ -3446,6 +3535,8 @@ Three things can make an Arm result unfair or wrong:
 
 > **Scenario.** A social platform's 70 teams share AKS clusters, and costs are charged back by CPU requested. To protect p99, teams request three times the CPU they use. So the clusters run at 21% use and the platform keeps adding nodes. How do you change the charging method and limits so teams size for their real speed needs? How do you show a team that asking for less will not make its slowest requests slower?
 
+> **The idea:** If teams pay for what they request and ask for too much, servers sit idle. Show the unused share and change what they pay for.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:** seventy teams each ask for three times the computing power they really use, just in case. The platform must buy machines for what is booked, not for what is used. So four out of five paid-for processors do nothing. The business pays for that fear every month.
@@ -3515,6 +3606,8 @@ Two things often hide behind "we need 3×":
 ### Q145. Right-sizing on average CPU doubles p99.9
 
 > **Scenario.** A cloud cost tool advised making 300 VMs behind a shop's checkout smaller, because average CPU was 12%. After the change, average delay hardly moved. But p99.9 doubled during promotions, and the network team saw dropped packets on the smaller sizes. What did the averages hide? Which limits of each VM size matter besides CPU? What evidence should a resize need before it touches a speed-critical layer?
+
+> **The idea:** A low average can hide short, very busy periods. A server size also limits network and disk, not only CPU.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -3592,6 +3685,8 @@ InsightsMetrics
 ### Q146. Paying for guaranteed capacity for a four-day peak
 
 > **Scenario.** A shop needs 6,000 extra vCPUs in one region for a four-day peak. Last year its scale-outs failed for 40 minutes because Azure had no capacity to give. On-demand capacity reservations would guarantee it, but you pay whether or not the VMs run. How do you decide how much to reserve, for how long and in which zones? How do you compare the price of certainty with the sales at risk?
+
+> **The idea:** Permission to create servers doesn't mean the hardware is free when you need it. A reservation buys certainty, and you pay for it.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -3683,6 +3778,8 @@ If the chance of it happening again is higher than the break-even chance, buy it
 
 > **Scenario.** A card company can cut its fraud model's p99 from 38 ms to 9 ms by moving it from CPU to GPU, at 3.2 times the compute cost. The whole authorisation budget is 100 ms. The fraud team says the saved time could pay for a richer model that catches more fraud. How do you work out what those 29 ms are worth? What would make you choose the cheaper, slower option?
 
+> **The idea:** Faster is only worth money when it changes a result, such as fewer time-outs or more fraud caught. Put a value on that result.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** a faster and more expensive setup could make the fraud check answer in a quarter of the time. Customers will not notice the difference at the till. So the saving matters only if it changes something: fewer checks that time out, or room for a smarter model that stops more fraud.
@@ -3751,6 +3848,8 @@ Before all of this, check where the 38 ms really goes. In many fraud services, h
 ### Q148. Old clips go viral from the archive tier
 
 > **Scenario.** A video platform stores 60 PB of clips, and 80% are never watched again after 30 days. Moving them to the archive tier would cut storage cost a lot. But old clips often become popular again. Bringing back an archived file can take hours, while the cool tier answers in milliseconds. How do you set storage tiers by how files are used, decide what may be archived, and protect playback when a five-year-old clip suddenly becomes popular?
+
+> **The idea:** Cheap archive storage can't be read at once. Keep what playback needs first in a tier that answers quickly.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -3862,6 +3961,8 @@ The generous maximum costs nothing in quiet hours, because its 10% minimum (24,0
 
 > **Scenario.** A bank moved its COBOL core-banking batch from the mainframe to Azure VMs with an emulation layer (software that copies the mainframe). The nightly run took 5.5 hours on the mainframe. It now takes 9, so it does not finish before branches and online banking open. Most of the extra time is in reading and writing files in order and saving checkpoints. Where does the time go, what would you change first, and when must the programme redesign the batch instead of tuning it?
 
+> **The idea:** Old batch programs expect very fast storage writes. In the cloud, each slow write adds up over a whole night.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** the bank's nightly calculations moved from its old mainframe to cloud servers. They now take 3.5 hours longer than the time available. Branches and online banking then open with yesterday's balances. Almost all the extra time is the program waiting for its own files to be read and saved.
@@ -3946,6 +4047,8 @@ Redesign means leaving sequential files processed one record at a time. Use set-
 
 > **Scenario.** A lender is slowly replacing an old loan-servicing system. A new front layer on Azure sends moved products to new services and passes the rest to the old system. For checking, it also calls the old system on every moved request. p99 has risen by 140 ms and will stay so for the 18 months of the move. How do you cut the front layer's extra time without losing the safety check?
 
+> **The idea:** If the new system waits for the old one only to compare answers, users pay for both. Reply first and compare later.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** during a migration, every answer from the lender's new system is checked against the old one before the customer sees it. So every customer waits for the slow old system. That wait will last 18 months unless the check moves out of the way.
@@ -4021,6 +4124,8 @@ flowchart LR
 ### Q151. Migration wave regresses one app in three
 
 > **Scenario.** A shop's first migration wave moved 120 applications as they were onto Azure VMs, and 40 now run slower than before. The worst, a large single shop application, makes 300 queries per page. Each took 0.2 ms on the old network storage and now takes over 1 ms across zones. How do you sort the slower applications, and what speed check must every later wave pass before moving?
+
+> **The idea:** Moving servers can change the distance between them. Many small calls that were harmless before can then become slow.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -4101,6 +4206,8 @@ The other 39 applications will not all have this cause. Slowdowns after a lift a
 
 > **Scenario.** An electronics shop's old ERP is the official record for stock and can handle at most 300 reservations a second. Its new Azure online shop expects 9,000 add-to-basket reservations a second at the next console launch. How do you hold reservations in the cloud without overselling and send them to the ERP within its limit? What do customers see when the two systems disagree?
 
+> **The idea:** When demand is far above an old system's limit, keep it off the busy path. Set aside stock in advance and update it at a safe rate.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** a console launch will send 30 times more "put this in my basket" requests than the old stock system can handle. If the cloud and the old system both give out the same consoles, the shop sells stock it does not have, and disappoints customers on launch day.
@@ -4175,6 +4282,8 @@ flowchart LR
 ### Q153. Decomposed feed now fans out to 22 calls
 
 > **Scenario.** A social app split its single large system into 40 services. One feed request now causes 22 calls. p99 has risen from 300 ms to 1.4 s, turning data into messages takes 18% of CPU, and calls inside one process that took microseconds now take milliseconds. How do you decide which services to merge again and which calls to run in parallel or prepare in advance? How do you measure the delay that each service boundary adds?
+
+> **The idea:** Splitting one system into many services turns fast calls inside a program into network calls. Delays and slow cases add up.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -4256,6 +4365,8 @@ deps
 
 > **Scenario.** A bank wants to move balance and transaction checks, 70% of its mainframe transaction volume, to a cloud read copy fed by change data capture. The forecast is 30% lower capacity charges. At month-end peaks, the copy falls 4 s behind, and the conduct regulator expects customers to see a correct available balance. What may the read copy show, what must still go to the mainframe? How do you prove the business case still works with the delay?
 
+> **The idea:** A read copy is always a little behind the main record. Decide which questions may use it and which must go to the source.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** the bank wants most balance checks answered by a cheaper cloud copy of its data. But the copy can run seconds behind. So a customer who just paid a bill may see the wrong available amount. And the saving needs the mainframe's busiest hours to become quieter, which is exactly when the copy is most behind.
@@ -4326,6 +4437,8 @@ There are two separate problems here.
 ### Q155. Half-migrated call graph straddles two sites
 
 > **Scenario.** A social network is moving from its own two data centres to Azure over 18 months. Halfway through, services were split between places by team, not by which services call each other. The feed path now crosses the 9 ms link between old and new up to 30 times per request. p99 has risen from 280 ms to 900 ms, and the link is full at peak. How do you reorder the move so services that talk often move together? What do you do about services already split?
+
+> **The idea:** Services that call each other often should move together. Otherwise each request crosses the slow link many times.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -4403,6 +4516,8 @@ flowchart LR
 ### Q156. Nightly price import hits the log-rate ceiling
 
 > **Scenario.** A shop moved its pricing database from its own SQL Server to Azure SQL Hyperscale. The nightly import of 40 million price rows took 1.5 hours before and now takes 6. Waits show the log write rate is being limited, so the morning price publish is late. Why does a bulk load that was limited by disk become limited by the log? How would you redesign the load and its batch sizes?
+
+> **The idea:** A database records changes in a log, and writing that log has a speed limit. Load only what changed, in sensible batches.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -4574,6 +4689,19 @@ Little's law: time in the system = requests in progress ÷ throughput = 40 ÷ 20
 </details>
 
 > **Module 3 is complete.** The answers continue in [Module 4 answers](#perf-m04).
+
+## Summary
+
+- Distance and cache misses decide much of what far users feel.
+- Scaling takes time. Prepare known peaks in advance and keep spare capacity for failures.
+- Set scaling limits from the slowest layer, not from the layer that scales.
+- Measure cost per unit of work, and link it to speed targets.
+- A move to the cloud changes distances and limits, so test before and after.
+
+## Next steps
+
+- [Module 4 · Observability, resilience and governance](#perf-m04)
+- [Module 2 · Application and distributed systems](#perf-m02)
 
 ## Sources
 

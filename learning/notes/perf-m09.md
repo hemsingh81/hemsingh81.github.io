@@ -5,6 +5,18 @@ date: 2026-12-15
 summary: Full architectural answers to the Module 9 performance engineering scenarios at Solution Architect and Enterprise Architect level, covering scaling paradoxes, optimisations that backfire, measurement traps, cost traps, correctness traps under load, and bar-raiser curveballs with a hidden assumption, each with the root cause, the production fix, the trade-offs and where the fix stops working, and a bar-raiser follow-up.
 ---
 
+This page answers 47 tricky questions where the obvious answer is often wrong. More threads can slow things, a saving can cost more, and a good number can hide a problem. Each answer helps you spot the hidden mistake before you act.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why more threads, copies or capacity can make a system slower.
+- Spot optimisations and caches that backfire under real load.
+- Recognise measurements that hide the slowest users.
+- Judge cost savings by their effect on speed, sales and safety.
+- Find the hidden assumption in a question before you answer it.
+
 ## In short
 
 This page gives the full answers to Module 9 of the performance engineering interview questions. The examples come from banking, online shops (e-commerce) and social networks. They cover six topics:
@@ -54,6 +66,8 @@ Some root-cause sections end with a **worked example**. It does the sums with th
 ### Q407. Sixty-four reconciliation workers finish later than sixteen
 
 > **Scenario.** A bank's nightly card matching job inserts 90 million matched rows into one Azure SQL table whose key always increases. To finish sooner, the team raised parallel workers from 16 to 64. The job now takes 2 hours 50 minutes instead of 2 hours, database CPU is 45%. The top wait is on page latches (short locks on data pages). The database admin wants a bigger size. Why did more workers make the job slower, and what would you change before buying more capacity?
+
+> **The idea:** If every new row goes to the same page, all workers queue for it. More workers then mean a longer queue.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -144,6 +158,8 @@ GROUP BY wait_type;
 ### Q408. Four-times-larger VMs serve fewer requests per core
 
 > **Scenario.** A marketplace moved its product service from 16-core to 64-core VMs to use fewer nodes. Each big VM handles only 2.3 times the traffic of a small one, p99 rose from 70 to 190 ms, and CPU never goes above 60%. Profiling shows threads queuing on one lock that protects the price cache inside the app. The team plans to raise a support ticket about the new VM size. What really limits scale, and how do you choose between fixing the lock and returning to smaller VMs?
+
+> **The idea:** Work that must run one at a time limits the speed-up from more cores. One shared lock can do this.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -236,6 +252,8 @@ public void Refresh(IEnumerable<KeyValuePair<string, Price>> all) =>
 
 > **Scenario.** A photo-sharing app resizes uploads with a group of worker threads on 8-vCPU nodes. To clear an evening backlog, an engineer raised each worker's threads from 8 to 64. Throughput fell from 1,900 to 1,500 images a second per node, p99 per image doubled and memory use tripled, while CPU shows 100%. The engineer says the nodes are too small. Explain what the extra threads did to CPU-heavy work, how you would size the thread group and how you would prove the right number.
 
+> **The idea:** Once the processors are full, more threads can't do more work. They add the cost of switching and use more memory.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** making photos smaller is pure calculation, and each server has eight processors. Telling a server to work on 64 photos at once did not add processors. It only made them switch between photos. The waiting pile took longer to clear, and each photo waited longer.
@@ -318,6 +336,8 @@ var cpuWorkers = Enumerable.Range(0, Environment.ProcessorCount)
 ### Q410. More order consumers and more redeliveries
 
 > **Scenario.** A shop processes orders from a Service Bus queue in peek-lock mode (a message is locked while handled). Before a sale, it raised consumers from 10 to 60, each prefetching (taking in advance) 500 messages, expecting six times the throughput. Instead, finished orders per minute fell 15%, redelivery rose sharply and some orders were processed twice. Each order takes about 400 ms. Why did more consumers slow the queue, and how do you size prefetch, lock time and consumer count together?
+
+> **The idea:** Prefetched messages start their lock time while they wait. Too many of them expire and get delivered again.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -427,6 +447,8 @@ sequenceDiagram
 
 > **Scenario.** A brokerage's order-checking step ran on one thread, one order after another, with a p99.9 of 40 microseconds. To handle twice the orders, the team spread it over four threads that share position data behind a lock. Throughput rose only 30%, and p99.9 rose to 160 microseconds with frequent jumps. The team now wants eight threads. What went wrong, and how would you scale the checks without threads sharing data that changes?
 
+> **The idea:** Threads that share changing data must take turns. Give each thread its own data so they don't wait.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** before an order goes to the market, a fast check confirms that the client can pay for it. One worker did this very quickly. Four workers that share one record of positions (what each client holds) mostly wait for each other. Some orders now wait four times longer. Eight workers would wait even more.
@@ -518,6 +540,8 @@ The slowest requests (the tail) got worse for three reasons. All three come from
 
 > **Scenario.** A banking group's resilience rule requires every most important service to run at least six copies across zones. A customer-limits service that keeps account data in its own memory cache went from two copies to six. Its cache hit ratio fell from 90% to 55%, database reads tripled, and clashes on limit updates (optimistic-concurrency conflicts) rose five times. So p99 rose from 30 to 140 ms. The rule's owners say resilience cannot cost speed. How do you settle this, and should the rule change?
 
+> **The idea:** More copies mean each one sees fewer requests. So an in-memory cache hits less often and updates clash more.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** a company-wide rule says important services must run six copies, so that losing a data centre cannot stop them. One service kept its own private memory of customer limits inside each copy. So six copies meant six separate memories, each half empty, that often disagreed. Customers now wait longer, and the database works harder.
@@ -602,6 +626,8 @@ p99 went from 30 to 140 ms, because more requests read the database, and failed 
 ### Q413. Raising every autoscaling ceiling slowed the whole sale
 
 > **Scenario.** After last year's Black Friday, a retail group decided that autoscaling limits had held back sales. So it raised every service's maximum replica count four times, across 40 teams. This year the system scaled out as planned. But connections to the shared order database and Redis passed their limits within ten minutes, and checkout p99 rose from 1.1 s to 7 s. Leaders now want to remove all limits. What did the review get wrong, and how should limits be set around shared dependencies?
+
+> **The idea:** A maximum can protect a shared database from too much load. Set limits backwards from what the shared parts can take.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -696,6 +722,8 @@ flowchart LR
 ### Q414. Nine chat regions deliver group messages slower than three
 
 > **Scenario.** A messaging group grew from three to nine regions so users connect closer to home. Connection time fell by 40 ms. But group message delivery p99 rose from 300 to 520 ms and traffic between regions tripled. Members of a typical group chat are now in 3.4 regions instead of 1.6, and every message is passed between them. The board expected nine regions to be faster everywhere. Why were they not, and how would you place chat data and choose the number of regions?
+
+> **The idea:** A group message must reach members in every region. More regions can mean more crossings before the last person gets it.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -794,6 +822,8 @@ The fix:
 
 > **Scenario.** A marketplace's platform team turned on maximum compression for every HTTP reply between its 80 internal services, to save network traffic. Most replies are 2 to 4 KB of JSON on a 25 Gbps network. Afterwards total CPU rose 18%, the pricing service's p99 went from 22 to 41 ms. The saving was too small to see on the bill. The team still calls compression good practice. When does compression pay, and what rule would you set instead?
 
+> **The idea:** Compression spends processor time to save bytes. It only pays when bytes are slow or costly to send.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** the team compressed (made smaller) every message between its internal services as much as possible, to save network capacity. The messages were tiny and the network was huge, so almost nothing was saved. But every server worked harder to compress and decompress. Prices on product pages now load almost twice as slowly.
@@ -880,6 +910,8 @@ app.UseWhen(ctx => ctx.Request.Path.StartsWithSegments("/exports"),
 ### Q416. Bots hammer the database through absent negative caching
 
 > **Scenario.** A social network's profile cache shows a 96% hit ratio, yet the profile database is at 85% CPU and its p99 has doubled. Logs show scrapers asking for millions of user names that do not exist. Each lookup misses the cache, queries the database and caches nothing. The team says the cache is healthy because the hit ratio is high. What does the hit ratio hide, and how do you protect the database without filling the cache with useless entries?
+
+> **The idea:** A high hit ratio can still leave many misses. Lookups for things that don't exist may never be cached.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -971,6 +1003,8 @@ await cache.SetAsync($"profile:{name}",
 
 > **Scenario.** A payment processor grouped its ledger writes, committing every 50 ms or every 200 payments, whichever came first. Peak throughput tripled, and the team celebrated. Then overnight data showed instant payments' p50 rising from 9 ms to 48 ms when traffic is light. Some cross-border steps began to hit a scheme timeout. Why does this grouping hurt delay most when the system is quiet, and what rule would help at peak without punishing quiet hours?
 
+> **The idea:** Waiting to fill a batch helps when traffic is high. When traffic is low, each request just waits for the timer.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** the team grouped payments into one database commit (save). This made busy hours much faster. But at night, only a few payments arrive. Each one waits for a group that never gets full. So a typical payment now takes five times longer, and some international payments run out of time.
@@ -1050,6 +1084,8 @@ So with this rule, delay goes down as load goes up. It is worst at night and bes
 ### Q418. In-process product cache inflates GC pauses
 
 > **Scenario.** To reduce Redis calls, a fashion shop added a 6 GB product cache inside each catalogue pod. Median delay fell from 18 ms to 4 ms. But p99.9 rose from 120 ms to 900 ms, and the jumps match full garbage collections that now walk the whole cache. The team suggests a bigger cache to raise the hit ratio. Explain why the faster cache made the slowest requests worse, and what design keeps the median gain without the pauses.
+
+> **The idea:** A large in-memory cache also gives the garbage collector more to check. That can lengthen the slowest requests.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -1137,6 +1173,8 @@ flowchart LR
 ### Q419. Post-deploy cache warming evicts the hot set
 
 > **Scenario.** A social app releases its feed service several times a day. After each release, a warming job loads the top one million timelines into a shared Redis cache that is already almost full and removes the least recently used keys. For the next 20 minutes, the hit ratio falls from 94% to 61% and feed p99 doubles. The team wants to warm two million timelines instead. Why does warming hurt instead of help, and what would you change?
+
+> **The idea:** Loading data into a cache that is already full pushes other data out. Warming helps only if something was emptied.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -1228,6 +1266,8 @@ flowchart LR
 
 > **Scenario.** A banking group told its 120 services to keep local copies of customer data instead of calling the customer master system, saving 40 ms on many journeys. Then the bank regrouped 20 million customers in one weekend batch. The change stream flooded every subscriber. Local databases took nine hours to apply updates, Monday morning payment p99 tripled, and some services read half-updated data. The architects say local copies are always faster. What was the hidden cost, and how should the rule control copied data?
 
+> **The idea:** A local copy makes reading fast but adds writes for every change. A bulk change is multiplied by the number of copies.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** to save time on every customer journey, each of 120 systems keeps its own copy of customer details. On a normal day this is fast. But one weekend, the bank changed a label on 20 million customers at once. Every system had to rewrite its copy. They were still rewriting on Monday morning. So payments slowed down, and some systems disagreed about which group a customer was in.
@@ -1306,6 +1346,8 @@ Rewrite the reference-data rule as an agreement between the data owner and the s
 ### Q421. Speculative prefetch doubles backend load at peak
 
 > **Scenario.** A retail group required link prefetching on all 25 brand sites: when a shopper points at a product, its page is loaded in advance. Median page changes got 300 ms faster. But server requests rose 2.3 times, 70% of prefetched pages were never opened, and on sale weekend server p99 rose for every shopper, including those in checkout. The digital board wants prefetching added to search results. How do you judge whether prefetching is worth it, and what limits would you set?
+
+> **The idea:** Loading pages before a click helps only if people open them. Unused loads still cost the servers at peak.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -1395,6 +1437,8 @@ Judge prefetching by one number: **precision** (prefetched pages that were opene
 ### Q422. Native AOT mandate cuts start time and steady-state throughput
 
 > **Scenario.** A social media group required ahead-of-time native compilation (compiling to machine code before running) for all 300 of its .NET services, to cut slow starts. Start time fell from 2.5 s to 0.3 s. But tests of the long-running feed and messaging services now show 12% lower steady throughput, so they need about 10% more nodes. The platform team says faster start is always better. How do you decide which services should use native compilation, and how should the rule be rewritten?
+
+> **The idea:** Fast start and fast steady running are different goals. Choose per service which one matters more.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -1521,6 +1565,8 @@ Approve a rule instead:
 
 > **Scenario.** After a release, a marketplace's checkout dashboard shows p99 falling from 900 ms to 310 ms, and the team plans to cut capacity. But order volume fell 6% in the same hour. The release added a 300 ms timeout on the address check call, so 8% of checkouts now fail quickly with an error. The delay measure counts every reply the same. What does the dashboard really show, and how would you measure delay and errors so this cannot fool you again?
 
+> **The idea:** If slow requests now fail early, the delay number improves. Measure successful requests and failures separately.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** the checkout chart says checkout became three times faster. In fact, the slowest checkouts did not get faster. They now fail after about a third of a second. The chart counts a quick "sorry, something went wrong" as a fast checkout. Meanwhile, 6% of orders quietly disappeared.
@@ -1594,6 +1640,8 @@ Before the release you should see one line. After it, a fast error line appears 
 ### Q424. Fraud service says 12 ms, its caller sees 95
 
 > **Scenario.** A card company's fraud service reports a p99 of 12 ms, measured from when its handler starts to when it returns. The authorisation service that calls it sees a p99 of 95 ms for the same requests. The network team has been asked to upgrade the link. Packet captures show network time under 2 ms. Where can the missing 80 ms be, and how would you measure both sides so the gap is explained instead of argued about?
+
+> **The idea:** Time can be spent inside a program before your timer starts or after it ends. Measure from both sides of the call.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -1688,6 +1736,8 @@ sequenceDiagram
 
 > **Scenario.** A social app works out feed p99 from a delay histogram whose highest bucket edge is 1 second. For three weeks, p99 has shown exactly 1.0 s. The team calls it steady and within the 1.2-second target. Meanwhile, complaints about slow feeds have doubled, and a sample from users' devices shows some feeds take six seconds. Why is the server p99 stuck, what is it hiding, and how would you design buckets and alerts so the slow tail stays visible?
 
+> **The idea:** A histogram can't report above its highest range. A number stuck exactly on an edge is a warning.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** the tool that measures feed speed cannot count past one second. Anything slower is recorded as "one second or more". So the chart has shown exactly one second for three weeks, while real users wait up to six. The team calls this stable. But the number cannot move, however bad things get.
@@ -1755,6 +1805,8 @@ Also, the server histogram only covers server time. The client also sees DNS, th
 ### Q426. Real-user monitoring never sees the users who leave
 
 > **Scenario.** A fashion shop's real-user monitoring shows a mobile p75 page load of 2.1 s, so the team says speed is fine. The monitoring script loads after the main content and sends its data when the page finishes loading. Data shows 18% of mobile visits end before that, mostly on slow networks, and those users never appear. Why is the reported p75 too good, and how would you measure the experience of users who leave?
+
+> **The idea:** A measurement that reports only at the end misses people who leave early. Those are often the slowest visits.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -1828,6 +1880,8 @@ There is a second loss. On mobile, the end-of-visit events that many scripts use
 ### Q427. Bimodal video start times hide a cache-miss population
 
 > **Scenario.** A short-video app reports a median time to first video frame of 0.9 s and a mean of 2.2 s. The media team suggests a new video format that should cut every start by 20%. A histogram shows two peaks: cache hits start in about 0.4 s, while cache misses, 30% of plays, start in about 4.5 s. Why is an equal 20% gain the wrong goal here, and which change would really move the numbers users notice?
+
+> **The idea:** Two groups need two answers. Improving every start by the same share may not help the slow group enough.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -1916,6 +1970,8 @@ Moving 15 points of plays from about 6.4 s to 0.4 s cuts the mean by 0.15 × 6.0
 
 > **Scenario.** A bank's board report says 99.9% of mobile banking API requests finish within 500 ms, so slowness affects only one customer in a thousand. A normal journey from login to payment makes 40 API calls, and the complaints team says far more customers report slow payments. If slow calls happen independently, what share of journeys hits at least one? Why is the board wrong, and what should the bank report to the board and regulator instead?
 
+> **The idea:** One journey makes many calls. A rare slow call becomes common when you count journeys.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** the board was told that only one request in a thousand is slow, so only one customer in a thousand notices. But one payment uses forty requests, and the customer waits for all of them. The chance that at least one is slow is about one journey in twenty-five. That is forty times worse than the board thinks. A journey here means everything the customer does to finish one task.
@@ -1999,6 +2055,8 @@ Say you want 99.9% of *journeys* under the limit, with 40 independent calls. The
 
 > **Scenario.** A retail group's web agency gets a bonus when pages load in under 1 second, measured by synthetic probes (robot tests) every five minutes from cloud data centres on fast links with warm caches. The probes show 0.7 s everywhere. Real users in Latin America on mid-range phones see a p75 of 3.8 s. The agency says it has met the contract. What do the probes measure and miss, and how would you rewrite the speed terms?
 
+> **The idea:** A robot test on a fast network shows only the best case. Judge users' speed with data from real users.
+
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
 **In plain English:** an agency gets a bonus based on a robot that loads the website. The robot runs on powerful computers in data centres with a perfect internet connection. The robot says pages load in under a second. Real shoppers in Latin America on ordinary phones wait almost four seconds. The contract pays for the robot's experience, not the customer's.
@@ -2080,6 +2138,8 @@ Rewrite the performance section of the contract.
 ### Q430. Five percent telemetry sampling erases the celebrity tail
 
 > **Scenario.** To cut its monitoring bill by 60%, a social media group made every service keep 5% of request data (sampling). Dashboards still look smooth. But requests for celebrity accounts, about 0.02% of traffic and by far the slowest, now appear only a few times a day. p99.9 jumps randomly between reports. The finance team calls it a clean saving. What did sampling really cost, and how would you keep the slow tail visible at the lower price?
+
+> **The idea:** Keeping a small sample leaves very few rare requests. Work out percentiles from all requests, then choose which traces to keep.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -2201,6 +2261,8 @@ The fix:
 
 > **Scenario.** A marketplace moved its checkout workers to spot capacity (cheap servers that can be taken back) on AKS, cutting their compute cost by about two-thirds. For three quiet months nothing went wrong. On the first big sale day, 40% of spot nodes were taken back within an hour, checkout p99 rose to 6 s, and failed orders cost more than a year of savings. The FinOps lead calls it bad luck. Was it, and which workloads belong on spot capacity?
 
+> **The idea:** Cheap spare capacity can be taken back when demand is high. That may be just when you need it.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** the shop ran its order servers on cheap spare capacity (spot) that the cloud provider can take back at any time. On the busiest day of the year, the provider took back almost half of them within an hour. One afternoon of failed orders wiped out a year of savings.
@@ -2310,6 +2372,8 @@ flowchart TB
 
 > **Scenario.** To save money, a card processor moved fraud scoring to a cheaper, slower VM family, and scoring time rose from 15 ms to 40 ms. Each authorisation holds a database connection and transaction open while waiting for the score. Within a month, the team had to double database vCores and the connection pool to keep throughput, and total cost rose 25%. Using Little's law, explain why slower scoring cost more, and how you would compare options by total cost per authorisation.
 
+> **The idea:** A slow step makes every resource it holds wait too. So cheaper compute can raise the cost elsewhere.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** to save money, the card payment company ran its fraud checks on cheaper, slower machines. Now every card payment waits longer for its fraud score, while it keeps a database connection busy. So the database needed twice the capacity for the same number of payments. The whole system ended up costing a quarter more.
@@ -2406,6 +2470,8 @@ await tx.CommitAsync(ct);                          // about 10 ms held
 
 > **Scenario.** A social app makes thumbnails (small images) in serverless functions billed per run and per memory-second, chosen because they were cheap at launch. Traffic is now a steady 9,000 images a second, day and night. The monthly bill is about four times the cost of the same work on a small container cluster, and p99 suffers when new instances start. The team says serverless is always cheaper because it scales to zero. When is that true, and how would you decide where this work runs?
 
+> **The idea:** Paying per run saves money when there are idle periods. Steady traffic may be cheaper on servers that stay on.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** the app makes small preview images (thumbnails) with a pay-per-use service. It was cheap when traffic was low. Traffic is now high all the time, so you pay the pay-per-use price every second of every day. It costs four times more than running your own small machines. Also, pictures appear slowly whenever the service starts extra copies.
@@ -2477,6 +2543,8 @@ The p99 spikes come from cold starts. Each new instance loads the runtime and im
 ### Q434. Elastic pool savings assume peaks never coincide
 
 > **Scenario.** A bank merged 40 Azure SQL databases into one elastic pool and cut their cost 45%, because each database's average use was low. At month-end close, 30 of them peaked at the same time, the pool reached its limit, and settlement p99 rose from 200 ms to 2.4 s, putting a regulatory deadline at risk. The FinOps team points to the saving on the other 29 days. What assumption failed, and how should the bank decide which databases share a pool?
+
+> **The idea:** A shared pool saves money if peaks happen at different times. Size it for the days when they happen together.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -2557,6 +2625,8 @@ Above 100%, work waits in a queue inside the pool. So p99 does not rise gently. 
 
 > **Scenario.** A retail group plans to move all brands to a region where compute costs 30% less but is 90 ms of round trip farther from most customers and from its payment provider. A trial shows checkout makes 20 calls one after another across that distance, so p99 rises 1.8 seconds and sales conversion falls 3%. The CFO says the VMs are the same and the saving is certain. How do you build the real business case, and what would need to change for the move to pay?
 
+> **The idea:** Distance costs time on every call made one after another. That can lose more sales than cheaper servers save.
+
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
 **In plain English:** the company wants to move its online shops to a cheaper data centre that is further away. Checkout sends messages back and forth across that distance 20 times, one after another. So paying takes almost two seconds longer. 3 in every 100 shoppers who would have bought now give up. The saving on servers is real, but so is the lost money from sales. Only one of them shows on the cloud bill.
@@ -2627,6 +2697,8 @@ With an illustrative 25% contribution margin, compute spend would need to be mor
 ### Q436. Cost per request falls while cost per user rises
 
 > **Scenario.** A social media group's FinOps dashboard celebrates a 30% fall in cost per API request after a client update. The update split one feed call into four smaller calls, so requests per user tripled, cost per daily active user rose 20%, and mobile feed load time rose 400 ms. Every team's own measures improved. Why did the headline unit cost mislead, and which unit measures should the group use to judge cost and speed together?
+
+> **The idea:** A cost per request can fall just because there are more requests. Measure cost per user or per completed journey.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -2707,6 +2779,8 @@ Every team's metric got better, because each team measured only its own part. Th
 
 > **Scenario.** A bank pays mainframe software fees based on the peak rolling four-hour average of mainframe use each month. A team spent six months cutting the overnight batch, which uses 60% of total mainframe CPU, by a third. The monthly bill did not change. The peak four hours are between 10:00 and 14:00, when online banking and branch traffic are highest. Why did the work save nothing, and where should the next tuning effort go?
 
+> **The idea:** Some bills follow the busiest period, not total use. Tuning work outside that period saves nothing on the bill.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** the bank's mainframe software bill depends on the busiest four hours of the month, not on the total work done. The team made the night batch jobs much cheaper to run. But the busiest four hours are at lunchtime, when customers bank online and in branches. Nothing changed in those four hours, so the bill did not change.
@@ -2784,6 +2858,8 @@ MSU (illustrative)
 ### Q438. Budget guardrail freezes scale-out on Black Friday
 
 > **Scenario.** A retail group's FinOps team linked cloud budget alerts to an automation that blocks more scale-out when monthly spending passes 110% of forecast. On Black Friday, the forecast was passed by mid-morning, the automation capped capacity. Checkout p99 was 9 s for three hours, losing sales many times the month's extra spend. The FinOps team says the control worked as designed. What was wrong with the design, and how should cost controls treat peak-trading capacity?
+
+> **The idea:** Spending rises on a sales day because sales rise. A limit on the path that earns money can lose far more.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -2883,6 +2959,8 @@ Then work on the next period: move its reports and data extracts to the night. R
 ### Q439. Idempotency keys lost in a cache failover
 
 > **Scenario.** A payment API stores idempotency keys (to spot repeats) in Redis with a 24-hour expiry, so the duplicate check takes under 1 ms. During a cache failover at peak, recent keys were lost, and client retries created 3,100 duplicate payments in four minutes. The team had said idempotency was in place, so retries were safe. Why was that wrong, and what does it cost in delay and throughput to keep the keys where they cannot be lost?
+
+> **The idea:** A duplicate check is only as safe as the place that keeps the keys. A cache can lose them.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -2985,6 +3063,8 @@ COMMIT;
 
 > **Scenario.** To make checkout faster, a marketplace moved its stock reduction to a queue processed after the order is confirmed. Checkout p99 fell from 600 ms to 90 ms. In the next flash sale, the queue fell 40 seconds behind, and 3% of orders were for stock that no longer existed, each needing a refund and an apology. The team wants to keep the speed and add more queue consumers. Why will that not fix it, and where would you put the check?
 
+> **The idea:** If stock is reduced after the order is confirmed, overselling can only be found later. Check before you promise.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** to make checkout faster, the shop confirmed orders first and reduced the stock count later. During a flash sale, "later" became 40 seconds. In those seconds, the shop kept selling items that had already run out. Adding more workers to reduce stock faster makes the gap shorter, but never closes it, because the promise is made before the check.
@@ -3061,6 +3141,8 @@ WHERE Sku = @sku AND BucketId = @bucket AND Available >= @qty;
 
 > **Scenario.** A social app splits its like counters and reads from any of three copies, to handle 2 million likes a second. Users now see a post's like count go down between refreshes and then up again, and the complaints have reached the press. The product lead wants strongly consistent reads, which would make the database cost about four times higher. What makes the count go backwards, and is there a cheaper promise that stops it without paying for strong consistency?
 
+> **The idea:** Reading different copies can show an older value after a newer one. Often you only need values that never go back.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** the app keeps several copies of each post's like count. Each refresh may read a different copy. Some copies are a fraction of a second behind. So a refresh can show a smaller number than before. Nobody needs the exact number. They only need it never to go down.
@@ -3133,6 +3215,8 @@ A count that changes 20,000 times a second is already old when it reaches the sc
 ### Q442. Last-writer-wins by timestamp loses limit changes
 
 > **Scenario.** A bank runs its card-limit service active-active in two regions and, when updates clash, keeps the write with the latest time. During a payday peak, a customer's lowered limit was overwritten by an older change from the other region, and spending above the new limit was approved. The two regions' clocks were 40 ms apart. The team suggests better clock syncing. Why is that not enough, and what does a safe design cost in write delay?
+
+> **The idea:** The latest clock time doesn't always mean the latest change. Give one place the right to decide the order.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -3226,6 +3310,8 @@ Limit changes are rare compared with payment approvals. So even 80 ms on a limit
 
 > **Scenario.** A messaging app stores each group chat's member list as one document and checks its ETag (version tag) on every update. When a live event brought 5,000 joins a minute into one chat, 60% of updates failed with clashes, retries piled up and join p99 reached 8 s. An engineer suggests removing the ETag check so the last write wins. What would break, and how would you reshape the data so joins scale without losing members?
 
+> **The idea:** A version check reports that two writers collided. To fix it, stop all of them writing the same item.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** every time someone joins a busy group chat, the app rewrites one shared list of members. It refuses to save if someone else saved first. At a live event, the list is rewritten so often that most saves are rejected, and people wait 8 seconds to get in. Turning the check off would make joining fast again. But members would disappear from the list with no error.
@@ -3306,6 +3392,8 @@ The document also grows with every join. So each read and replace costs more RUs
 ### Q444. Distributed transactions across twelve settlement systems
 
 > **Scenario.** After a mismatch in the books, a regulator asks a banking group to show that every trade is settled exactly once across its 12 settlement systems. The architecture board suggests wrapping each settlement in a two-phase commit (all systems agree before any saves) across all of them. A trial shows throughput falling from 3,000 to 400 settlements a second, with locks held for seconds when any system is slow. Why is the idea tempting and wrong, and what would you offer the regulator instead?
+
+> **The idea:** Committing across many systems at once makes each one wait for the slowest. Make each step safe to repeat and check the results.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -3392,6 +3480,8 @@ Offer the regulator **an exactly-once result, proven by evidence**. Build it fro
 
 > **Scenario.** A social media group's shared notification platform delivers at least once. During a regional failover, 14 million users got the same push alert two or three times, and the board now demands exactly-once delivery. Engineers estimate that a global duplicate-check store would add 30 ms and a cross-region write to each of 400,000 notifications a second. Can any platform promise exactly once to a phone, and what would you build instead?
 
+> **The idea:** A network can't promise that a message arrives exactly once. Let the receiver recognise repeats.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:** when one region went down, the backup region sent notifications again that had already been sent. So millions of people got the same alert two or three times. The board wants a promise that it will never happen again. No system can promise "exactly once" all the way to a phone. But you can make duplicates rare and invisible.
@@ -3471,6 +3561,8 @@ Where the analogy fails: phones do not refuse. At best, the operating system rep
 ### Q446. Thirty-two partitions deliver cancellations before orders
 
 > **Scenario.** A retail group raised partitions on its shared order-events topic from 1 to 32 to clear a backlog, and throughput rose eight times. Within days, nine of 25 reading teams reported cancellations processed before the orders they cancel, leaving refunds stuck, because events went to partitions at random. The teams want to return to one partition. How do you get order back where it matters without losing the throughput, and what event standard stops it happening again?
+
+> **The idea:** Order is kept only inside one partition. Send events that belong together with the same key.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -3587,6 +3679,8 @@ Release B with buckets:
 
 > **Scenario.** An interviewer says a social network expects one million likes a second during a global sports final, and asks how you would scale the database to take one million writes a second. Like counts shown to users may be a few seconds old, and each user only needs to see their own like at once. What hidden assumption is in the question, and how would you design the path so the database sees only a small part of those writes?
 
+> **The idea:** Recording an action and writing to the database don't have to be the same step. Collect likes first, then write totals.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** during a big final, a million people a second tap "like". The question assumes each tap must become its own database write at once. But nobody needs the exact total right now. Each person only needs to see their own heart light up. So most of that work can be grouped before it reaches the database.
@@ -3672,6 +3766,8 @@ There is also a hot-key trap (one key that gets too much traffic). One viral cli
 
 > **Scenario.** A bank's requirement says every payment write must be stored in two data centres 900 km apart before it is confirmed, with write p99 of 5 ms. A supplier says its replication product can do it. Using the speed of light in fibre, show why the requirement as written cannot be met. Which of the two numbers would you negotiate, and how would you do it without weakening the bank's recovery promise?
 
+> **The idea:** Distance sets a lowest delay that no product can beat. Change the distance or the promise.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** the bank wants each payment saved in two places, far apart, before it says "done". It also wants this to take under 5 ms. Light in glass fibre cannot go there and back that fast. So one of the two numbers must change. The right one to change is the time limit, not the distance.
@@ -3747,6 +3843,8 @@ So a write that waits for a site 900 km away cannot have a p99 of 5 ms. It canno
 ### Q449. Benchmark says NoSQL is seven times faster
 
 > **Scenario.** A marketplace team compared its catalogue on Cosmos DB and Azure SQL: a Cosmos DB point read took 4 ms and the SQL query 28 ms. So it decided that NoSQL is seven times faster and plans to move. The SQL test joined six tables without proper indexes. The real category page needs filtered search that the planned Cosmos DB design would answer with cross-partition queries. What did the test really compare, and how would you run a fair one?
+
+> **The idea:** A fair test compares the same real work. A simple lookup on one side and a complex page on the other doesn't.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -3830,6 +3928,8 @@ Run a fair test in four steps:
 ### Q450. Pilot proves the cloud is slower than the mainframe
 
 > **Scenario.** A bank's CIO tells the board that the cloud is slower than the mainframe: a trial balance check took 2 ms in CICS and 60 ms on Azure. The cloud version passes an API gateway, three microservices and ExpressRoute back to the mainframe for the balance itself, while the CICS transaction runs in memory next to its data. What did the trial really measure, and how would you set up a fair comparison for the board?
+
+> **The idea:** Two timings can start and end at different points. Compare the same journey, with data in the same place.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -3924,6 +4024,8 @@ sequenceDiagram
 
 > **Scenario.** A retail group's innovation team suggests moving checkout logic to edge compute in 100 CDN locations, claiming it will save 80 ms of round trip for every shopper. But checkout must hold stock and authorise payment against a stock store and ledger that are in one region. Before the steering group approves the money, which assumption should you question, how would you estimate the real effect on delay? Which parts of shopping would really gain from the edge?
 
+> **The idea:** Running code close to the user doesn't move the data. If the data stays far away, the trip remains.
+
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
 **In plain English:** the idea is to run checkout code in 100 places close to shoppers, so each click is faster. But checkout cannot finish without talking to the stock and payment systems, which are in one region. Moving the code closer to the shopper moves it further from the data. So checkout could get slower, not faster.
@@ -4009,6 +4111,8 @@ The plan misses two more things:
 
 > **Scenario.** A social media group's CTO suggests rewriting its feed platform in a systems language, quoting tests that show ten times faster compute-heavy code. Profiling shows a feed request spends 85% of its time waiting on network calls, caches and storage, and 15% running its own code. The rewrite would take 30 engineers two years. Using Amdahl's law, what is the best end-to-end gain, and where would you put the same effort instead?
 
+> **The idea:** Faster code only shortens the time spent running code. Waiting for other systems stays the same.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:** the plan is to spend two years rewriting the feed in a faster programming language. But the feed spends most of its time waiting for other systems, not calculating. Making the calculating part ten times faster only removes a small slice from each request. The same people could gain far more by reducing the waiting.
@@ -4092,6 +4196,8 @@ Spend the same effort on the waiting, starting with the biggest expected gain:
 ### Q453. Triple headroom everywhere after a peak-day outage
 
 > **Scenario.** After a two-hour outage on a peak day, a large group's board orders every most important service in banking, retail and media to run with three times its forecast peak capacity, adding a large share to the cloud bill. The review found that the outage began with a retry storm (too many retries) against one shared configuration service that already had too much capacity. What hidden assumption is the board making, and how would you redirect the money to things that would have stopped the outage?
+
+> **The idea:** More capacity can't stop a loop where retries create more load. Find the cause of the outage first.
 
 **Level:** Enterprise Architect · **Domain:** Cross-industry
 
@@ -4316,6 +4422,19 @@ Little's law: connections in use = rate × hold time.
 </details>
 
 > **Module 9 is complete.** The answers continue in [Module 10 answers](#perf-m10).
+
+## Summary
+
+- More threads, copies or regions can make things slower when something is shared.
+- Check what a fast or cheap option costs elsewhere in the system.
+- Ask what a number leaves out, such as failures, leavers or rare requests.
+- Correctness under load needs one owner of order and safe repeats.
+- Question the assumption before you buy capacity or rewrite code.
+
+## Next steps
+
+- [Module 10 · Real-life war rooms](#perf-m10)
+- [Module 8 · Real-time, multi-tenant and security paths](#perf-m08)
 
 ## Sources
 

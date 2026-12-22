@@ -5,6 +5,17 @@ date: 2026-12-15
 summary: The 500 scenario titles of the performance engineering interview bank, for Solution Architect and Enterprise Architect level. It covers data, distributed systems, cloud and FinOps, observability and governance, runtime, data pipelines, AI inference, end-user speed, real-time and multi-tenant systems. It also has fundamentals, tricky questions and real-life war rooms, from banking, e-commerce and social networks.
 ---
 
+Use this page to find a question and jump to its full answer. It helps you choose what to practise, instead of reading all 500 in order.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Find the module and section that match a topic you want to practise.
+- Explain how Solution Architect and Enterprise Architect questions differ.
+- Describe the parts of each answer before you open it.
+- Choose the earlier study pages that support a module.
+
 ## In short
 
 This is the master index for a bank of 500 interview questions. They are all about one thing: **making systems fast, and keeping them fast, at scale and at a fair cost.** Every title is a real-style production problem with numbers in it. For example, a p99 that doubled, a partition that was overloaded, a flash sale with 60 times normal traffic, or a cloud bill that grew faster than the business. No question just asks for a definition.
@@ -1044,3 +1055,8 @@ This section tests whether you can show with proof that a fix worked, run a revi
 - The answers: [Module 1](#perf-m01), [Module 2](#perf-m02), [Module 3](#perf-m03), [Module 4](#perf-m04), [Module 5](#perf-m05), [Module 6](#perf-m06), [Module 7](#perf-m07), [Module 8](#perf-m08), [Module 9](#perf-m09) and [Module 10](#perf-m10). New to speed engineering? Start with Module 7, then Module 9.
 - The numbers behind most answers: [Numbers every engineer should know](#sd-numbers).
 - The [Solution Architect Interview Encyclopedia](#sa-index-1) has 1,000 questions, for deeper product-by-product study behind these scenarios.
+
+## Next steps
+
+- [Module 1 · Database and data architecture](#perf-m01)
+- [Module 7 · Performance fundamentals](#perf-m07)

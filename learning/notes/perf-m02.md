@@ -5,6 +5,17 @@ date: 2026-12-15
 summary: Full answers to the Module 2 performance engineering scenarios, at Solution Architect and Enterprise Architect level. Topics are waiting calls and background calls, time budgets, overload, timeouts, retries, breakers and bulkheads, caching, data formats and connection cost, and chain failures. Each answer gives the root cause, the production fix, the costs, the limit of the fix, and a harder follow-up question.
 ---
 
+This page answers 52 questions about speed in applications and in systems spread over many services. You'll see how waiting, retries, caches and shared parts decide what users feel. These problems are easier once you know which step is holding the others up.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Decide which steps a user must wait for, and which can run in the background.
+- Keep queues, retries and time limits from making an overload worse.
+- Choose cache layers and message formats that stay fast and correct.
+- Stop one slow or broken part from bringing down the whole system.
+
 ## In short
 
 This page has the full answers to Module 2 of the performance engineering interview bank. The scenarios come from banking, e-commerce and social networks. They cover these topics:
@@ -56,6 +67,8 @@ Some root-cause sections end with a **worked example**. It uses the scenario's n
 ### Q53. Seven synchronous hops blow an instant-payment deadline
 
 > **Scenario.** A pan-European instant-payments processor runs seven steps, one after another, on every payment: sanctions screening, fraud scoring, limits, ledger posting, the fee engine, customer notification and the scheme gateway. Its internal deadline is 5 seconds. At 1,200 TPS (transactions per second), the chain's p99 is 3.8 s. At month-end, at 3,000 TPS, p99 reaches 6.2 s and 0.8% of payments time out and are rejected. Which steps must stay on the critical path, and which move to after the ledger commit? How do you share the 5-second budget between them?
+
+> **The idea:** Each step a user waits for adds its own queue and delay. Keep only the steps that decide the result, and do the rest afterwards.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -166,6 +179,8 @@ The outer limit comes from the euro instant payment scheme (SCT Inst). It allows
 
 > **Scenario.** A fashion marketplace's order service makes 11 calls, one by one, before it shows "order confirmed". These are tax, inventory, payment, fraud, loyalty points, recommendations, gift wrap, email, analytics, warehouse allocation and a partner tracker. Checkout p50 is 380 ms and p99 is 2.9 s. During a 20x flash sale, the loyalty service's p99 reaches 4 s. It holds checkout threads until checkout itself stops. Which steps must finish before confirmation, and which become events? What does the shopper see if loyalty points arrive 10 minutes late?
 
+> **The idea:** If checkout waits for eleven systems, any slow or broken one affects it. Wait only for what makes the order real and paid.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** checkout waits for eleven systems before the shopper sees "order confirmed". Several of them do not decide if the order is real. During a big sale, one unimportant system slows down. It then slows every order, on the day that earns the most.
@@ -257,6 +272,8 @@ Any fixed set of threads or connections smaller than that becomes full. Then tax
 ### Q55. Nine-second photo post made asynchronous
 
 > **Scenario.** A photo-sharing app does everything while the poster waits: upload, conversion into five sizes, automatic moderation and sending to followers. At p95, the poster waits 9 s before the post appears. Product wants the author to see the post in under 1 s. If work moves to the background, followers see it later, and a post may show before moderation ends. How do you design the background pipeline and the author's view of their own post? Which measures prove it feels faster, without harmful content being visible for longer?
+
+> **The idea:** The author only needs to see their own post. Work meant for the audience can run in the background.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -362,6 +379,8 @@ flowchart LR
 
 > **Scenario.** A retail bank has 140 teams. Its board ordered "event-driven by default". Two years later, a mobile balance check passes through four queues and three projections. Its p99 is 2.4 s. The old mainframe transaction took 180 ms. Customers see old balances for up to 40 s after a transfer, so call-centre volume is up 15%. How do you rewrite the company standard to say when a simple request and reply is right? What speed evidence must each team show?
 
+> **The idea:** Events are good for telling other parts that something happened. A question that needs an answer now is better as a direct request and reply.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** the bank made a rule so its systems would not depend on each other. Now the simplest question, "how much money do I have?", is slow and sometimes wrong. Customers who just moved money see the old balance and phone the bank.
@@ -454,6 +473,8 @@ Say the call centre took 200,000 contacts a month before (illustrative). Then 15
 
 > **Scenario.** A grocery delivery marketplace runs order fulfilment through one central workflow engine with 18 steps. Each order writes about 14 state changes to the engine's store. Peak demand is forecast at 40,000 orders a minute. But the store throttles at 25,000, so the backlog grows by 15,000 orders every peak minute. Choreography (each service reacts to events, with no central controller) would remove this limit but lose the full view. Do you shard the orchestrator, move the busy steps to choreography, or mix both? How do you prove the new limit?
 
+> **The idea:** A workflow engine saves its progress many times for each order. Its limit is the number of writes, not the number of orders.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** one system moves each grocery order through 18 steps. It writes so many records per order that its storage stops at 25,000 orders a minute. Demand will be 40,000. So 15,000 orders pile up in every minute of peak, and delivery times are missed.
@@ -541,6 +562,8 @@ Use a mix of methods. Cut writes before you shard (split the data across several
 
 > **Scenario.** A card company's processor gives fraud scoring 40 ms of its 150 ms authorisation budget. The feature lookup and the model together take 22 ms at p50. In Friday evening peaks of 18,000 authorisations a second, they take 65 ms at p99. So 1.5% of payments use a simple rules score instead. Do you prepare features in advance, score later and reverse the payment if needed, or change the model? When time runs out, how do you balance fraud losses against wrongly refused payments?
 
+> **The idea:** A time budget must be met in the slowest cases, not only the typical one. Do work in advance, and decide what happens when time runs out.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** when you tap your card, the bank has a very short time to check for fraud. On busy Friday evenings, the smart check is too slow for 1.5% of payments. Those get a simple backup rule. That means more fraud gets through, or more honest customers are refused.
@@ -620,6 +643,8 @@ The 1.5% is important:
 ### Q59. Two million internal calls a second to one profile service
 
 > **Scenario.** A social network's user-profile service now gets 2.1 million requests a second. 70% are internal calls from 60 product teams, which fetch profiles while building their own replies. Its p99 of 85 ms is the minimum time for 23 user journeys. Its cluster costs more than the feed it serves. Do you push profile data by events into each user team's own read copy, build a shared cache platform, or keep direct calls with limits? How do you control and pay for the choice?
+
+> **The idea:** When millions of calls fetch data that rarely changes, the answer is being asked for again and again. A shared, controlled cache removes most of them.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -706,6 +731,8 @@ Do not choose one option for all data. Choose by type of field.
 
 > **Scenario.** A global home-improvement shop's cloud checkout calls its on-premises ERP (business management system) for price and stock six times, one after another, over ExpressRoute. Each call adds a 28 ms round trip. On Black Friday the ERP's own p99 reaches 400 ms, so checkout p99 goes above 2.5 s. The ERP licence is per processor core, and it cannot be made bigger before the peak. Do you run the calls in parallel, group them, or copy price and stock to the cloud with a limit on data age? How do you compare the extra licence cost with the cost of a data-change pipeline?
 
+> **The idea:** Calls made one after another add up, both the network time and the slow cases. Group them, or keep a local copy of the data.
+
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
 **In plain English:** for every checkout, the cloud shop asks an old in-house system six questions, one after another. On the busiest day, that system gets slow. Checkout then gets slow six times over. Because of its licence, you cannot buy more of it in time.
@@ -783,6 +810,8 @@ The ERP is a bottleneck with fixed capacity, licensed per CPU core. You cannot g
 ### Q61. Overnight post-trade batch meets a T+1 cutoff
 
 > **Scenario.** A European securities firm matches and confirms 4 million trades in a 5.5-hour overnight batch. The batch runs across nine systems from three suppliers. Settlement is moving to T+1 (one day after the trade), so confirmation must finish on the trade date. Market close brings peaks of 900 trades a second. Do you make the batch shorter, run small batches often, or move to event streaming? Which steps need their own speed targets? How do you order the change across suppliers without missing a settlement run?
+
+> **The idea:** A deadline is one total budget shared by all the steps. Give each step its own target, and stop waiting for one big night batch.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -901,6 +930,8 @@ That is 400 ms at p50, with four calls on the path. Give each its own bulkhead, 
 
 > **Scenario.** A retail group's 14 national online shops share one checkout platform that handles 3,000 orders a second. Each country plans its own flash sales. Last month two sales overlapped. Traffic reached 60 times normal, both sales failed, and 40,000 baskets were abandoned in 15 minutes. How do you control who gets in across the group, for example with a shared waiting room, a limit per brand and a capacity booking calendar? Who pays when one brand's sale uses another's spare capacity?
 
+> **The idea:** A shared system past its limit slows down for everyone. So control how many get in before they reach it.
+
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
 **In plain English:** fourteen country shops share one checkout, and two of them held big sales at the same time. Checkout was flooded and both sales failed. 40,000 shoppers who were ready to pay gave up. Nobody had booked or divided the shared capacity.
@@ -976,6 +1007,8 @@ There were also two management gaps. Nobody could see that two sales were at the
 ### Q63. Queue-depth autoscaling overruns a core banking ceiling
 
 > **Scenario.** A bank's payment-instruction consumers on AKS read from Service Bus and scale with KEDA (a tool that scales on events) based on queue length. At a quarter-end peak, the backlog reaches 2 million messages. KEDA grows to 200 pods. The core banking system accepts at most 800 TPS, and it starts refusing calls. Slow calls last longer than the message locks, so messages are delivered again, and load on core banking becomes four times higher. Why is queue length the wrong signal for scaling here? How do you make the downstream limit set the speed?
+
+> **The idea:** Adding consumers adds more calls, but the system behind them still has a fixed limit. Limit the work in progress, not the number of pods.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -1075,6 +1108,8 @@ flowchart LR
 
 > **Scenario.** A live-streaming app's chat for a stream with 3 million viewers gets 40,000 comments a second. Yet no viewer can read more than about ten a second. The system queues every comment for every viewer. Delivery falls 90 s behind, and gateway memory grows until pods are killed. Where do you drop messages: when they arrive, when they are sent out, or for each viewer? How do you rank what to keep, such as creator, moderator, friend and paid messages? Which measures show the experience got better?
 
+> **The idea:** Sending every message to every viewer creates far more than anyone can read. Choose what to drop early, on purpose.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** in a very big live stream, viewers write far more chat than anyone can read. The app tries to show every message to every viewer. It falls 90 seconds behind and runs out of memory. So chat does not work exactly when the stream is most popular.
@@ -1164,6 +1199,8 @@ flowchart LR
 ### Q65. Fraud workers at 92 percent utilisation and a 2-second queue
 
 > **Scenario.** A payment processor's background fraud step runs 120 workers. Each takes 12 ms per message, so capacity is 10,000 messages a second. On average 9,200 arrive each second, so utilisation (how busy they are) is 92%. No worker is idle for long, but queueing pushes p99 to 2 s against a 100 ms target. Explain why delay rises so sharply near full load. How many workers do you need to meet the target at this rate? How much spare room do you keep for bursts?
+
+> **The idea:** The busier workers are, the longer work waits, and the wait rises sharply near full load. Some spare capacity is needed to keep delay low.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -1257,6 +1294,8 @@ The first row matches what happened. That suggests separate partition queues wit
 ### Q66. Random shedding drops checkouts but keeps recommendations
 
 > **Scenario.** A marketplace's 30 teams each built their own load shedding (refusing some work to protect the rest). On Black Friday the shop front refused requests by priority. But search, pricing and inventory refused them at random. So 18% of checkouts failed while recommendation and analytics calls still got through. How do you define company-wide importance levels and pass them on every request through Front Door, APIM, the service mesh and queues? How do you prove every team drops work in the agreed order before the next peak?
+
+> **The idea:** Load shedding means refusing some work to save the rest. Every service must know how important a request is, or it refuses the wrong ones.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -1354,6 +1393,8 @@ flowchart LR
 
 > **Scenario.** An online shop publishes order events to Event Hubs with 32 partitions. During a sale, a call inside the consumer that adds extra data slows from 15 ms to 400 ms. Consumer lag grows to 11 minutes, while producers keep publishing at full speed. Warehouse pick lists and confirmation emails go out late, and same-day delivery promises are missed. Which part should feel the pressure? Do you limit work in progress per partition, skip the extra data, or add consumers up to the number of partitions?
 
+> **The idea:** A log of events doesn't slow the sender when readers fall behind. The reader side must control its own work and watch its delay.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** orders come in without problems. But the system that tells the warehouse what to pack falls further behind every second, because one small lookup became slow. Same-day delivery promises are broken. The shop pays in refunds and reputation.
@@ -1436,6 +1477,8 @@ var options = new EventProcessorClientOptions {
 ### Q68. New Year upload backlog on a fixed GPU farm
 
 > **Scenario.** A short-video social app receives uploads in 14 regions. But video conversion runs on a fixed group of GPUs (graphics processors) in another cloud, sized for 4,000 jobs at once. On New Year's Eve, uploads rise nine times. The backlog reaches three hours, and creators upload clips again, which adds more load. Do you slow uploads by region, publish a low-resolution version first, or rent extra cloud GPUs when needed? How do you compare the cost of renting with the cost of a backlog?
+
+> **The idea:** A fixed set of machines finishes work at a fixed speed. When more arrives, the backlog grows until you add capacity or ask for less work.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -1521,6 +1564,8 @@ Do all three, cheapest first: cut the waste, then change the order of work, then
 ### Q69. Twelve business lines share one scheme rate cap
 
 > **Scenario.** A universal bank's link to a national payment scheme is limited to 500 messages a second by the scheme operator. 12 business lines share it. At quarter-end, large transfers from treasury fill the link. The queue reaches 40 minutes, and retail salary payments miss the scheme's cut-off time. How do you share the capacity between business lines, with reserved limits, priority queues or weighted fair queuing? What rules and internal charges stop one line from leaving others with nothing?
+
+> **The idea:** A fixed link shared by many users needs rules about who goes first. A simple first-come queue lets one heavy sender delay everyone.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -1611,6 +1656,8 @@ The bank's limits for salary payment disruption (impact tolerances) become a mea
 ### Q70. Breaking-news pushes that arrive 40 minutes late
 
 > **Scenario.** A news and social app sends a breaking-news alert to 80 million devices. The push providers throttle with 429 responses. Retries pile up and the queue grows to 300 million messages. Many alerts arrive 40 minutes late, when the story is old. Ordinary marketing pushes still use the same quota. How do you give messages deadlines and priorities, drop work that is no longer useful, and set the send rate to what providers accept?
+
+> **The idea:** A provider limits how fast you may send. Sending faster only builds a queue, so send urgent messages first and drop old ones.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -1735,6 +1782,8 @@ Consumers are sized by calls in progress, not queue depth. At a normal core late
 
 > **Scenario.** A payments API promises a reply in 2 s. It calls five services one after another, each through the .NET standard resilience handler with defaults: 10 seconds per attempt and 30 seconds in total. When the exchange-rate service slows, the API returns 504 at 2 s. But the calls behind it keep running for up to 30 s. They use capacity and leave money holds that nobody owns. How do you pass one deadline through every step, and cancel work that nobody is waiting for?
 
+> **The idea:** Each service has its own timer and doesn't know the caller has given up. Pass one shared deadline down the whole chain.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** the payments system gives up after 2 seconds. But the services behind it keep working for up to 30. They use capacity that nobody needs. They can also leave money held after the customer was told the payment failed.
@@ -1846,6 +1895,8 @@ cts.CancelAfter(TimeSpan.FromMilliseconds(budgetMs - 50));
 
 > **Scenario.** A marketplace's product search sends each query to 60 index shards. p50 is 40 ms, but p99 is 900 ms, because at any moment one shard is usually paused for garbage collection (memory clean-up). An engineer suggests hedging: after 120 ms, the 95th percentile, send a second copy of the shard request. How much extra load does that add? When does hedging make slow requests worse? How do you limit it so an overloaded shard is not hit twice?
 
+> **The idea:** Hedging means sending a second copy of a slow request and using the first answer. It helps with rare slowness, but needs a limit under load.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** search asks 60 machines at once and waits for the slowest one. Usually one is frozen for a moment while it cleans its memory. So some searches take almost a second, and waiting shoppers start to leave.
@@ -1927,6 +1978,8 @@ The published evidence is strong when the conditions are met. "The Tail at Scale
 ### Q73. Default breaker settings trip on deliberate shedding
 
 > **Scenario.** A social feed service calls a ranking model 20,000 times a second through the .NET standard resilience handler. The circuit breaker (it stops calls for a while after failures) has these defaults: 10% failure ratio, 100 minimum calls, a 30-second sampling window and a 5-second break. Under load, the ranking service refuses 12% of requests on purpose with 429s. The breaker opens every few minutes. Each time, every user gets the simple time-ordered feed, and engagement falls 7%. Should refused requests count as failures? How do you tune the breaker for this service?
+
+> **The idea:** A circuit breaker stops calls to a service that is failing. A deliberate "slow down" reply is not the same as a failure.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -2028,6 +2081,8 @@ builder.AddStandardResilienceHandler(o =>
 
 > **Scenario.** A market operator's order gateway serves 400 member firms from one shared pool of 2,000 request slots. When the market opens, one member's program sends 30,000 orders a second. Order reply p99 for every other member rises from 3 ms to 1.9 s. The regulator expects fair and equal access. Do you separate by member, by type of member or by type of message? How do you size each part, and what proof shows the regulator that no member can slow another?
 
+> **The idea:** A shared pool lets one heavy user take all the places. Give each user or message type its own limit, based on the slowest shared part.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** when the market opened, one firm's automatic trading program flooded the exchange's entry point. Every other firm's orders slowed from 3 milliseconds to almost 2 seconds. For an exchange, that breaks the rule of fair access, not just a speed target.
@@ -2108,6 +2163,8 @@ flowchart LR
 ### Q75. Seventy services and four resilience libraries disagree
 
 > **Scenario.** An online shop's 70 services use four different resilience libraries, with timeout and retry values each team chose. A review of last year's severity-1 (most serious) incidents finds that in 60% of them, the caller's timeout was shorter than the called service's own timeout or retry chain. So work went on after the caller gave up. How do you set one company standard for timeout budgets? What belongs in the service mesh and what in the libraries? How do you check it automatically in the build pipeline and in chaos tests (planned failures)?
+
+> **The idea:** A caller should not give up before the service it calls has finished trying. That only works with one rule for the whole chain.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -2201,6 +2258,8 @@ Success means no inversions in CI and a lower share of orphan work on each link.
 
 > **Scenario.** During a flash sale, a checkout service uses up all the request units on its Cosmos DB cart container. The Cosmos DB .NET SDK retries rate-limited requests up to nine times by default. The team's own three-attempt retry wraps every SDK call. So throttling looks like slowness, not errors: checkout p99 rises to 28 s and three times as many people give up. How do you make throttling fail fast and be visible? When is it right to retry a 429 at all?
 
+> **The idea:** Retries inside retries multiply. Only one layer should retry, and throttling should be seen quickly, not hidden as slowness.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** the cart database reached its capacity limit. The software quietly retried instead of saying "busy". Shoppers watched a loading spinner for up to 28 seconds. Three times as many gave up, and no error alarm sounded.
@@ -2291,6 +2350,8 @@ Batch and background work meets these easily. A checkout with a waiting shopper 
 ### Q77. Twelve gateway units disagree about a sick mainframe
 
 > **Scenario.** A bank offers mainframe account services through API Management, with 12 gateway units in three regions and a circuit breaker on each mainframe backend. Each gateway instance opens its breaker based only on what it sees itself. So when a CICS region slows down, some units keep sending traffic. The extra load uses MIPS (mainframe processing power) that the bank pays for by the hour. Where should breaker state live for a shared old system? Is a shared breaker worth its extra delay and complexity?
+
+> **The idea:** Each gateway copy only sees its own failures. Protect a shared old system at one point that sees all the traffic.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -2386,6 +2447,8 @@ The mainframe capacity owner and the API platform owner own it together. Costs a
 
 > **Scenario.** A social platform's 300 services protect themselves with fixed rate limits and timeouts set by hand. After each change in traffic, a third of them either refuse good traffic or let too much through. The platform team suggests adaptive concurrency limits in the service mesh as the default. These change each limit based on measured delay. How do you judge the idea, roll it out without breaking everything, and measure whether it beats fixed limits on slowest requests and useful work done?
 
+> **The idea:** A concurrency limit caps how many requests are in progress. It can adjust itself from measured delay, but test it before you trust it.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:** three hundred services have limits set by hand. These go out of date whenever traffic changes. So a third of them either refuse good customers or let too many in. The idea: each service sets its own limit from how fast it answers.
@@ -2477,6 +2540,8 @@ The idea wins if goodput at 1.5x load improves, and manual changes fall towards 
 ### Q79. Mobile send timeouts below server p99 double write load
 
 > **Scenario.** A messaging app's phone clients give up on sending a message after 5 s and retry at once. At evening peaks, the server's p99 for sending is 6 s. So about 30% of sends are retried while the first try is still running. Writes to the message store double at the worst time, and users see the same message twice. How do you match client timeouts to server speed, make sends safe to repeat at low cost, and shorten the server path so retries stop adding to the overload?
+
+> **The idea:** If the client gives up too soon and retries, the server does the work twice. Match the time limits and make sending safe to repeat.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -2584,6 +2649,8 @@ return Accepted(msg.ServerSeq);
 
 > **Scenario.** A global electronics shop caches its catalogue in four layers: Front Door for 20 minutes, an API Management response cache for 10, Azure Managed Redis for 10 and a cache inside the app for 1. A price cut can take up to 41 minutes to reach every shopper. 0.6% of orders now fail at payment because the basket price differs from the price shown. Explain how the TTLs (cache lifetimes) add up. Which layers should hold prices at all, and how do you clear the others?
 
+> **The idea:** Stacked caches can add their lifetimes together. Data that must be fresh needs fewer layers or a way to remove old copies.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** when a price drops, some shoppers still see the old price for up to 41 minutes. That is because four layers of cache each keep their own copy. The page shows one price, and the basket charges another. 0.6% of orders fail at payment. That means lost sales and annoyed customers, just when a sale should attract them.
@@ -2675,6 +2742,8 @@ After the change, the oldest a price can be is the L1 safety TTL, about 30 s. It
 ### Q81. Caching 400 million timelines for 22 percent who log in
 
 > **Scenario.** A social network prepares every user's home timeline in advance and keeps it in Redis. Its 400 million accounts would need about 38 TB of memory. But only 22% of users open the app on a given day, and most of the cache is rarely read. Do you cache only active users' timelines and build the others when read, use cheaper memory for less active users, or keep only post IDs? What slow first load and what hit ratio do you promise a returning user?
+
+> **The idea:** A cache is memory you pay for, even if nobody reads it. Store less for each user, and only prepare in advance for active users.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -2776,6 +2845,8 @@ Measure this with a `timeline_source` tag (hot, warm, built) on every feed reque
 
 > **Scenario.** A cross-border payments app serves 50,000 exchange-rate quotes a second from three cache layers. Its terms promise to keep a quoted rate for 30 s. After a region failover (switch to another region), caches inside the app in the other region kept serving a rate 45 s old. Customers in two regions got quotes from different rate versions within the same minute. How do you version rates through every layer, tie each quote to the rate it used, and keep that freshness without losing the cache's throughput?
 
+> **The idea:** A cache timer counts from when data was saved, not when it was made. Carry the age and version with the data itself.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** a payments app promises to keep a quoted exchange rate for 30 seconds. A whole region failed. Afterwards, the other region kept quoting a rate that was already 45 seconds old. Two regions quoted different rates in the same minute. That costs real money: the firm must honour rates the market has already left behind.
@@ -2869,6 +2940,8 @@ Quotes on a dead rate = 25,000 x 40 = 1,000,000
 ### Q83. Twenty-five brands and two CDNs purge at different speeds
 
 > **Scenario.** A retail group runs 25 brand shops on two CDN (content delivery network) suppliers, and each brand has its own cache rules. A global purge (clear all copies) takes about 90 s on one supplier and up to 15 minutes on the other. So at every campaign launch, some shoppers see old prices for a quarter of an hour. The total edge bill is 2.3 million a year. How do you set one group standard for cache keys, tag-based purging and TTLs? Is one CDN worth losing the backup supplier?
+
+> **The idea:** Removing old copies from a CDN takes time you don't control. Publishing new content under a new address avoids waiting for removal.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -2975,6 +3048,8 @@ My advice: fix freshness with the standard first. Then decide on providers after
 
 > **Scenario.** A live-streaming social app's most popular stream gets 900,000 manifest (playlist file) requests a second. Manifests for its six quality levels are cached for 2 s at about 180 edge locations. But cache servers inside each location miss separately and do not join identical requests. So origin load grows with servers, quality levels and refreshes, not with viewers. During a global event, the origin that packages video hits 100% CPU and video pieces arrive late. Estimate what origin load should be. Then choose between an origin shield layer, request collapsing (joining identical requests) and longer video pieces. What does each add to the delay from camera to screen?
 
+> **The idea:** When many caches miss the same file together, they all ask the origin. Joining identical requests means the origin answers once.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** when a big live event starts, hundreds of thousands of video players ask the CDN for the newest playlist every second. The CDN's servers each ask the origin (source server) on their own, instead of sharing one answer. So the origin is flooded, video pieces arrive late, and viewers see a loading wheel at the most important moment.
@@ -3075,6 +3150,8 @@ flowchart LR
 
 > **Scenario.** A card company's 40 microservices each cache customer and card status, with TTLs chosen by their own teams. An internal audit finds that a card blocked for suspected fraud can still be approved for up to 15 minutes. The regulator wants a plan to fix it. Removing the caches would triple the authorisation load on the core. How do you group data by how old it may be at most? Which data needs push invalidation (the source tells caches to drop it)? How do you prove you meet the rules without losing the caches' throughput?
 
+> **The idea:** Each kind of data has a safe maximum age. Safety facts, such as a blocked card, need to be pushed out at once.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** a card is blocked for fraud. But some of the bank's systems keep approving it for up to 15 minutes, because they read an old copy of its status. A criminal can keep spending in that time. The bank pays the loss, and the regulator now wants a believable plan. Just removing the copies would triple the load on the core banking system.
@@ -3174,6 +3251,8 @@ flowchart LR
 
 > **Scenario.** A beauty marketplace adds personal banners and an A/B-test cookie to its product pages. Both now change the cache key. The edge hit ratio falls from 92% to 31%, origin traffic rises six times, and product-page p95 doubles from 600 ms to 1.2 s. Do you vary by a dozen audience groups instead of single users, build the page at the edge, or cache a shared page and add personal parts in the browser? How do you measure the effect on sales?
 
+> **The idea:** A cache helps only when many people can share one saved copy. Keep the page shared, and add personal parts separately.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** the shop started showing personal banners and testing page versions. This quietly made every product page different for each visitor. The CDN can no longer reuse pages. The servers build almost every page from nothing. Pages take twice as long to load, and that costs sales.
@@ -3258,6 +3337,8 @@ Expect the hit ratio to return to near 90%, origin page builds to fall towards t
 ### Q87. Ninety Redis clusters and a 61 percent median hit ratio
 
 > **Scenario.** A social media group spends 1.4 million a month on 90 Redis clusters owned by 35 teams. The median hit ratio is 61%, and 30 clusters are below 40%. Nobody can say which caches still protect a database and which only add an extra network step. How do you work out the cost per useful hit? How do you decide which caches to shrink, merge or remove? What rule stops new caches from doing the same?
+
+> **The idea:** A cache is worth keeping when its hits save something expensive. Hit ratio alone doesn't tell you that.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -3360,6 +3441,8 @@ The platform creates caches only from this registration. The shared client libra
 ### Q88. Balance cache meant to cut mainframe MIPS
 
 > **Scenario.** To cut mainframe MIPS by 35%, a bank serves account balances from Azure Managed Redis, fed by change data capture from the mainframe database. On salary day, 8 million payments in arrive within 20 minutes. Capture lag reaches 4 minutes. Customers see old balances, and overdraft decisions use old numbers. Do you use the cache only for low-risk reads, send reads to the mainframe while lag is high, or change the capture design? How do you weigh the MIPS saving against the risk?
+
+> **The idea:** A copy fed from another system falls behind when changes arrive faster than it applies them. Show its age, and don't use old data for risky decisions.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -3476,6 +3559,8 @@ Write the rule by type of data instead ([Q85](#perf-m02/h-q85-blocked-cards-stil
 
 > **Scenario.** A retail brokerage sends prices over WebSockets to 50,000 trading screens at 400,000 updates a second. Each update is a JSON message of about 380 bytes. Profiling shows that JSON encoding uses 62% of the gateway's CPU. Users' devices also drop frames when the market opens with big price moves. Do you move to a binary format, send only changed fields, encode once per share instead of once per user, or all three? How do you prove the gain with traffic like production?
 
+> **The idea:** Turning data into bytes costs CPU each time you do it. Do it once for each update and send the same result to everyone.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** the brokerage turns every price update into text again for each screen that wants it. So the same work is done twenty times. That uses most of the gateway's CPU. At busy market openings, trading screens get more updates than they can draw. They stutter exactly when traders care most.
@@ -3553,6 +3638,8 @@ Do all three. Start with the one that needs the fewest client changes.
 ### Q90. Six cold TLS connections per mobile checkout
 
 > **Scenario.** A marketplace in South-East Asia finds that its mobile checkout opens a new connection for each of its six API calls. This is because a proxy in between closes idle connections after 5 s. With a 180 ms round trip, TCP and TLS 1.2 handshakes (connection set-up steps) add about 540 ms to each call before any data moves. Checkout p95 is 4.8 s. How do you get connection reuse back, where do you end TLS, and is TLS 1.3 early data safe for checkout requests?
+
+> **The idea:** Every new secure connection needs several trips before any data moves. Reusing connections, and ending them nearer the user, saves that time.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -3651,6 +3738,8 @@ As an illustration, checkout p95 could fall from 4.8 s to under 1.5 s. Confirm i
 
 > **Scenario.** A social app's feed API returns 2.1 MB of JSON for a page of 50 posts. This is mostly because each post includes a full author object, comment previews and every image size's URL. On 3G networks, feed p95 is 7 s, and data use is the top complaint. Do you send repeated objects only once, let clients choose fields, change compression from gzip to Brotli, or use Protocol Buffers? How do you balance message size against server CPU and the time the phone takes to read it?
 
+> **The idea:** Large responses are slow on weak networks. Send each repeated object once, and leave out what the screen never shows.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** each page of the feed sends 2.1 MB of data. Most of it is the same author details and image links, repeated again and again. On slow mobile networks, the feed takes 7 seconds to appear and uses up people's data plans. This is the top complaint, worst on cheap phones.
@@ -3727,6 +3816,8 @@ Illustrative target: first page under 100 KB raw and under 25 KB sent, with feed
 ### Q92. Nine sidecar hops eat half a payments budget
 
 > **Scenario.** A payment processor's authorisation path passes through nine services in a sidecar-based service mesh (a proxy next to each service) with mutual TLS. Each pair of sidecars adds about 0.4 ms at p50 but 3 ms at p99. So the mesh uses about 27 ms of a 50 ms p99 budget. The risk team wants every step to stay encrypted. Do you merge services on the busy path, use a mesh mode without sidecars, or take the path out of the mesh with its own TLS? How do you measure the extra time honestly?
+
+> **The idea:** A sidecar is a small helper that handles traffic for a service. Each one on the path adds delay, so measure before you remove them.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -3810,6 +3901,8 @@ Also, "every hop encrypted" needs **encryption and identity for each service**. 
 ### Q93. Fourteen sequential Redis round trips per cart view
 
 > **Scenario.** A fashion shop's cart service makes 14 Redis calls, one after another, to show one cart: items, prices, stock, offers and saved-for-later. Calls inside one zone take 0.6 ms. But half the pods talk to a primary in another availability zone, at 1.4 ms. So Redis alone adds up to 20 ms, and cart p99 is 180 ms. Do you pipeline (send many calls at once), read many keys in one call, move logic into a script on the server, or change how data is stored? What does keeping calls in one zone cost in resilience?
+
+> **The idea:** Each separate call to a cache pays a full network trip. Sending many commands together pays for fewer trips.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -3896,6 +3989,8 @@ await Task.WhenAll(price.Concat(stock).Concat(promo));
 
 > **Scenario.** A social platform publishes 6 billion events a day, of 400 types, to Event Hubs. Most are JSON, averaging 4.2 KB. The few teams using Avro average 0.9 KB for similar events. Throughput units, storage and compute after that grow with bytes, not events. But 120 consuming teams read JSON directly. How do you build the business case, control message formats (schemas) through a registry, and move senders and readers without a single switch day?
 
+> **The idea:** Some costs grow with the number of bytes, not the number of events. A smaller message format saves money if you change over safely.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:** the platform pays for its event pipeline by size in bytes. Most teams send large text events, about four and a half times bigger than a compact binary format. Changing saves real capacity. But 120 teams read these events with their own code. A careless format change breaks them all at once.
@@ -3979,6 +4074,8 @@ The real limit is the **120 teams that read the events**. Each one reads raw JSO
 ### Q95. Copybook to JSON conversion caps mainframe throughput
 
 > **Scenario.** A bank's mainframe publishes transactions over IBM MQ in EBCDIC copybook format (an old mainframe format). A central integration layer converts each one to JSON before cloud services use it. The layer adds 45 ms at p99 and can handle at most 6,000 messages a second. The year-end batch peaks at 9,000, so the backlog runs into the morning online hours. Do you make the layer bigger, convert nearer to the users of the data, move to change data capture, or pass the binary data through? Who owns the standard format?
+
+> **The idea:** A central converter can become the narrowest point in the pipeline. When work arrives faster than it converts, the backlog keeps growing.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -4075,6 +4172,8 @@ flowchart LR
 ### Q96. One central gateway for 900 APIs including gRPC
 
 > **Scenario.** A global shop group's architecture board wants all 900 APIs, including calls between internal services, to go through one API Management system for rules and reporting. Tests show the gateway adds 6 to 9 ms at p99 for each pass. The stock teams' gRPC streaming services also break, because the chosen v2 tier does not support gRPC APIs. Which traffic belongs on the central gateway, and which on a mesh or direct path? How do you write that as a standard?
+
+> **The idea:** A central gateway adds delay every time a request passes through it. Use it where you need its rules, not on every internal call.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -4186,6 +4285,8 @@ Then:
 
 > **Scenario.** A social app's feed cache restarted and was down for 90 s. After that, the feed did not recover. Client retries and an empty cache kept the timeline database at 100% CPU. Load stayed at three times normal. The feed stayed poor for two hours, until evening traffic fell. Which feedback loop kept the system in this metastable state (stuck bad state) after the first cause was gone? How do you break it during the incident? What design changes make it recover by itself next time?
 
+> **The idea:** Sometimes a system stays broken after the cause is gone. Retries and empty caches keep the load high until you break the loop.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** the feed's cache was off for only a minute and a half. But the feed stayed broken for two hours. The failure kept itself going. Retries and an empty cache overloaded the database. The overloaded database then stopped the cache from filling. Users saw a broken feed long after the first fault was fixed.
@@ -4280,6 +4381,8 @@ flowchart LR
 
 > **Scenario.** A marketplace's product pages, checkout, recommendations and analytics share one AKS node pool, one Azure Managed Redis and one database cluster. A new recommendations model ships with a costly feature lookup. Redis CPU reaches 95%, and checkout p99 rises from 300 ms to 4 s on a normal weekday. Which shared resources do you split to protect the money-making path? Do you move to cells or dedicated pools, and how do you justify the extra cost?
 
+> **The idea:** A shared resource that is nearly full slows everyone who uses it. Separate the important path from work that can wait.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** a new recommendations feature made one shared cache very busy. Checkout uses the same cache, and it slowed from a third of a second to four seconds. Nothing in checkout was broken. It was waiting in a queue behind other work. A slow checkout means lost baskets. So the question is how much separation the money path needs.
@@ -4361,6 +4464,8 @@ The deploy was not the real failure. The failure is that nothing stopped one wor
 ### Q99. Two regions at 65 percent cannot absorb each other
 
 > **Scenario.** A payment gateway runs active-active in two Azure regions, each at 65% CPU at peak, handling 14,000 TPS. In a regional incident, all traffic moves to the other region, which then needs 130% of its capacity. Autoscaling takes eight minutes to add nodes. The other region fails too, so one region's problem becomes a full outage. How do you plan capacity for failover, what do you drop in the first minutes, and how do you test it without risking production?
+
+> **The idea:** If one region fails, the other must take all its traffic. Plan that spare capacity before the failure.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -4444,6 +4549,8 @@ The design fault: **active-active (both regions serving) was sized to be efficie
 ### Q100. One group chat crashes every message worker
 
 > **Scenario.** A messaging app with 120 million users processes messages with a shared group of 400 workers. A broken message in a group chat of 500,000 members crashes any worker that handles it. It is delivered again to the next worker, and within 12 minutes nobody receives messages. How do you use cells or shuffle sharding (give each customer a different small mix of servers) to limit the damage? How many users would each design expose to one bad chat? How do you set the poison message aside?
+
+> **The idea:** One bad message can crash every worker it reaches. Limit which workers can get it, so only a few users are affected.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -4545,6 +4652,8 @@ Order matters here. A conversation needs one active owner at a time. So the pair
 
 > **Scenario.** An insurer-and-bank group's 300 applications all check user sessions with one internal token service. That service's database slowed for 20 minutes. Token issuing p99 rose to 9 s, and callers' thread pools filled. Online banking, claims and payments all failed together, although their own systems were healthy. How do you find these hidden shared dependencies across all systems? How do you set a standard for static stability (keep working when the control service fails)? Which teams fix first?
 
+> **The idea:** A shared service on every request can take everything down with it. Callers should keep working for a while when it fails.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** 300 applications ask one internal service "is this user allowed in?" on every request. When that service slowed, every application slowed too. Online banking, claims and payments all failed together, although nothing was wrong with them. The task: find every hidden shared dependency like this, and make apps survive when one fails.
@@ -4616,6 +4725,8 @@ The deeper company cause: nobody owned the question "what does each app depend o
 ### Q102. A fast-failing pod attracts 40 percent of traffic
 
 > **Scenario.** A ticketing marketplace balances traffic by sending each request to the pod with the fewest open requests. One pod loses its cache connection. It returns 500 errors in 2 ms instead of serving requests in 80 ms. So it always looks the least busy and gets 40% of all traffic. The site's error rate jumps to 38% while every other pod is healthy. Why does the load balancer reward the broken pod? How do outlier detection (spotting the odd one), health checks and error-aware balancing stop this?
+
+> **The idea:** A broken server that fails fast looks free to a load balancer. It must check success, not only how busy each server is.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -4707,6 +4818,8 @@ spec:
 
 > **Scenario.** A social network has 1,100 microservices. Tracing shows that creating a post calls 64 of them while the user waits. Each claims 99.95% availability, yet the post journey reaches only about 96.9%. Its p99 is set by whichever service is slowest at that moment. How do you explain to the leaders how these numbers add up, set importance levels and dependency rules for all systems, and pay for the work to shorten the critical path?
 
+> **The idea:** When one action needs many services, their failures add together. Fewer services on the path gives better availability and speed.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:** posting a message waits for 64 separate services. Each one is very reliable by itself. But 64 small chances of failure add up, so about one post in thirty fails. About every other post is slowed by some service's bad moment. The leaders ask: why do "very reliable parts" make an unreliable journey, and what should change?
@@ -4791,6 +4904,8 @@ The other 58 services (notifications, fan-out, ranking signals, analytics, recom
 ### Q104. Black Friday kill switches nobody has tested
 
 > **Scenario.** A retail group's plan for overload lists 40 feature flags to turn off on Black Friday, in order, to protect checkout. Nobody knows how much capacity each one frees. Last year, turning off reviews saved almost nothing, while live stock labels were using 30% of database reads. How do you work out the capacity cost of each feature, control who may switch flags under pressure, and test the plan at production size before the peak?
+
+> **The idea:** Turning a feature off helps only if it uses real capacity. Measure what each switch frees before you need it.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -4999,6 +5114,19 @@ Hedging only the slowest 2% adds 40 × 0.02 = 0.8 extra copies per query. That i
 </details>
 
 > **Module 2 is complete.** The answers continue in [Module 3 answers](#perf-m03).
+
+## Summary
+
+- Make users wait only for the steps that decide the result.
+- Set one deadline and one retry owner for the whole chain of calls.
+- Control what gets in. A full system that accepts more work gets slower for everyone.
+- Every cache needs a stated maximum age and a way to remove old data.
+- Plan for failure loops and lost capacity, and test them before a peak.
+
+## Next steps
+
+- [Module 3 · Cloud and infrastructure optimisation](#perf-m03)
+- [Module 1 · Database and data architecture](#perf-m01)
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-15
 summary: Full architect answers to the Module 5 performance engineering questions, at Solution Architect and Enterprise Architect level. Topics are query plans and data access, running out of connections and threads, memory and garbage collection, storage and log-write limits, Kubernetes and containers, and search and vector retrieval. Each answer gives the root cause, the production fix, the trade-offs, where the fix stops working and a harder follow-up question.
 ---
 
+This page answers 52 questions about what happens inside the running system. You'll look at queries, connections, threads, memory, disks, containers and search. Small settings in these places often decide whether a system stays fast under load.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Find slow queries, missing or extra indexes, and repeated database calls.
+- Explain how connection pools and blocked threads cause long waits.
+- Set memory and garbage collection limits that fit a container.
+- Tell which limit a disk or a Kubernetes node has reached.
+- Keep search fast and fresh at large scale.
+
 ## In short
 
 This page has the full answers to Module 5 of the performance engineering interview bank. The questions come from banking, e-commerce (online shops) and social networks. They cover these topics:
@@ -57,6 +69,8 @@ Some root-cause sections end with a **worked example**. It runs the question's n
 ### Q209. Generic plan after five runs slows whale accounts
 
 > **Scenario.** A payments ledger on Azure Database for PostgreSQL flexible server serves posting history through Npgsql with automatic statement preparation. Retail accounts have a few thousand postings. 300 company accounts have up to 30 million. After a statement runs five times on a pooled connection, the planner may switch to a generic plan (one plan for all values). Then company history p99 jumps from 9 ms to 2.4 s at random times. How do you prove the plan switch? Do you change plan caching, split the data into partitions, or give the huge accounts their own query path?
+
+> **The idea:** A database may reuse one query plan for every value. A plan that suits small accounts can be very slow for huge ones.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -161,6 +175,8 @@ CREATE INDEX CONCURRENTLY ix_posting_acct_time
 ### Q210. Twenty-three indexes cap flash-sale order inserts
 
 > **Scenario.** A fashion marketplace's orders table in Azure SQL has 23 nonclustered indexes, mostly added over five years for office reports. During a flash sale, order inserts stop rising at 1,800 a second, and log write waits climb while CPU is at 55%. Each order now writes about 14 KB of log. Which indexes do you remove or move? What usage evidence covers a whole trading year, including peak-season reports? Where should those reports run instead?
+
+> **The idea:** Every index must be updated on each insert, and that writes log. Too many indexes slow the busiest write path.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -279,6 +295,8 @@ WHERE i.object_id = OBJECT_ID('dbo.orders') AND i.index_id > 1;
 
 > **Scenario.** A social network's feed shows 50 posts. Through its ORM (database mapping library), it loads each post's author, reaction counts and the viewer's relationship separately: 151 queries per page. Each query takes about 0.6 ms, so a page spends at least 90 ms in the database. At 120,000 pages a second, the PostgreSQL servers handle 18 million queries a second. Do you batch the lookups, copy the data into the feed item, or cache each item? How do you show the change in p99 and database cores?
 
+> **The idea:** The N+1 pattern runs one query for a list, then more for each item. Fetch the items together instead.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** to show one screen of 50 posts, the app asks the database 151 small questions, one after another. Each answer is fast, but the waiting adds up to almost a tenth of a second before anything else happens. The database servers spend most of their effort on handling the requests, not on finding answers. Users see a slow feed, and the finance team sees a very large database bill.
@@ -364,6 +382,8 @@ Treat the three lookups separately, because their data behaves differently.
 ### Q212. Compatibility upgrade across 1,400 banking databases
 
 > **Scenario.** A banking group must raise the compatibility level on 1,400 Azure SQL databases owned by 90 teams, to use newer query optimiser features. A trial on 60 databases made most workloads faster. But about 3% of queries became more than five times slower. One was a statement query that broke its speed target for a day before anyone noticed. How do you run the programme with Query Store baselines, checks that block slowdowns and clear ownership? What do you let automatic plan correction handle alone?
+
+> **The idea:** A newer query optimiser can speed up most queries and slow down a few. Record how each one behaves before you change it.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -471,6 +491,8 @@ These go through the check.
 
 > **Scenario.** A homeware shop's category pages split results using OFFSET and FETCH over a table of 9 million products. Shoppers rarely go past page 5. But crawlers and price-collecting bots ask for pages beyond 4,000, and each reads and throws away up to 200,000 rows. These are 4% of traffic but use 60% of database CPU, and checkout p99 doubles during crawls. Do you use keyset pagination (continue from the last item), limit depth, serve deep pages from the search engine or slow the bots? What does each change break?
 
+> **The idea:** Skipping rows still means reading them. So a very deep page costs far more than the first one.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** shoppers look at the first few pages of a category. Bots (automatic programs) ask for page 4,000. To show page 4,000, the database reads and throws away everything before it, every time. A small number of bot requests use most of the database's effort. Real shoppers pay for this with slower payments at checkout.
@@ -554,6 +576,8 @@ flowchart LR
 ### Q214. Index-everything defaults triple write RU across teams
 
 > **Scenario.** A social network runs 300 Azure Cosmos DB containers owned by 25 teams. Nearly all use the default indexing policy, which indexes every property. Post, reaction and message documents have up to 80 properties, but each query filters on four or five. So each write costs about three times the RU of a tuned policy. The data platform group wants a standard. How do you prove the savings, control indexing policies across teams, and avoid breaking queries that nobody wrote down?
+
+> **The idea:** Every indexed field makes each write cost more. Index only the fields that queries use.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -646,6 +670,8 @@ This shows the idea only (check the current docs). Add the partition key path ex
 
 > **Scenario.** A card company's real-time fraud scoring reads each card's last 30 days of transactions from Azure SQL Hyperscale, within 15 ms. A nonclustered index on card ID causes a key lookup (a second read) for every row. That is about 90 for a normal card but 20,000 for heavy business cards, whose p99 reaches 45 ms when data is not in local cache. Do you build a covering index (holds all needed columns), reorder the table by card, calculate running totals in advance or move features to another store? What does each cost when writing?
 
+> **The idea:** An index that lacks a needed column forces a second read for every row. That matters when one key has thousands of rows.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** before it approves a card payment, the fraud system looks at the card's spending in the last month. It has 15 ms to do this. For most cards, that is 90 transactions, which is easy. For busy business cards, it is 20,000. Each one needs a separate trip into the main table. When that data is not cached nearby, the check takes three times too long. A slow fraud check means a payment is refused or fraud gets through.
@@ -727,6 +753,8 @@ WITH (ONLINE = ON, DROP_EXISTING = ON);
 ### Q216. Twenty ORM queries drive 70 percent of database load
 
 > **Scenario.** A retail group's 60 services share eight PostgreSQL clusters. `pg_stat_statements` shows that 20 queries created by the ORM use 70% of database time. Each team believes its queries are fine. Database admins see the generated SQL only after release, and the clusters were made bigger twice this year. How do you set a query budget for each endpoint, require query plan evidence before release and share ownership of the biggest queries? How do you show the board the upgrade you avoid?
+
+> **The idea:** Tools can generate costly queries that nobody reads. Give each important query an owner and a limit.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -828,6 +856,8 @@ LIMIT 20;
 ### Q217. Jsonb GIN indexes outgrow the profile table
 
 > **Scenario.** A social network keeps 900 million user profiles in PostgreSQL, with flexible fields in a jsonb column. Over two years, 30 feature teams added GIN indexes for their own filters. The indexes are now three times the size of the table. Profile updates take 18 ms instead of 3 ms, and replicas fall behind during sign-up peaks. How do you decide which fields deserve real columns, which indexes stay, and who controls a shared table that every team writes to?
+
+> **The idea:** Indexes on flexible fields make updates more expensive. Fields that many teams filter on deserve real columns.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -948,6 +978,8 @@ Build this instead:
 
 > **Scenario.** A payment coordinator service on AKS sends 6,000 authorisations a second to one card-scheme address through a NAT gateway with a single public IP. The client opens a new TLS connection for every call. At peak, 2% of calls fail to connect, though the scheme reports no problem. The gateway documents 64,512 SNAT ports (outgoing port numbers) per IP, a 50,000-connection limit per IP to one destination, and port reuse timers. Use these to show why it fails. Do you add IPs, reuse connections or both?
 
+> **The idea:** Each outgoing connection uses a port number, and closed ports can't be reused at once. Keep connections open and reuse them.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** every card payment opens a new secure connection to the card scheme (the card network), uses it once and throws it away. The network gateway can keep only a limited number of connections to one destination. Each closed connection still holds its place for about a minute. At peak, the places run out and some payments cannot even connect. The card scheme sees nothing wrong, because those calls never reach it.
@@ -1037,6 +1069,8 @@ services.AddSingleton(new HttpClient(handler) { BaseAddress = schemeUri });
 
 > **Scenario.** A grocery platform's basket-pricing service runs on a reactive Java stack with eight event-loop threads per pod. A new offer lookup calls a JDBC database library directly on the event loop, taking 15 ms. At 3,000 requests a second per pod, p99 jumps from 25 ms to 1.8 s while CPU is at 30%, and adding pods barely helps. Why does one blocking call slow every request on the pod, and how do you prove it? Do you move it to other threads, make everything non-blocking or change the threading model?
 
+> **The idea:** An event loop is one thread serving many connections. One call that waits blocks all of them.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** the pricing service handles thousands of requests with only eight workers. This works only if no worker ever stops and waits. A new feature makes workers wait 15 ms for the database. While one waits, every request given to that worker waits too. Pricing a basket takes almost two seconds, although the servers look mostly idle.
@@ -1119,6 +1153,8 @@ Mono<Promotions> promos(String storeId) {
 ### Q220. Reconnect storm after failover pins database CPU
 
 > **Scenario.** A messaging app has 900 pods, each keeping at least 20 PostgreSQL connections open. After a planned failover, all 18,000 connections reconnect within seconds. Each TLS and SCRAM (password check) handshake costs the server tens of milliseconds of CPU. So the new primary stays at 100% CPU on logins for four minutes, and message sends time out. How do you size minimum pools, add random delays and backoff, or put a pooler in front, so failover recovers in seconds, not minutes?
+
+> **The idea:** Many clients reconnecting together can overload a new primary with logins. Keep fewer idle connections and spread out retries.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -1223,6 +1259,8 @@ sequenceDiagram
 
 > **Scenario.** During a sale, a marketplace's .NET cart API records thousands of StackExchange.Redis timeouts, and the team asks for a bigger Azure Managed Redis size. Redis server delay stays under 1 ms. The timeout messages show far more busy worker threads than the thread pool's minimum, and the service still makes blocking calls to a tax provider. How do you read this evidence to prove the client, not Redis, is the limit? What do you change before buying a bigger cache?
 
+> **The idea:** A timeout seen by the client doesn't prove the server was slow. Busy or blocked threads can delay reading the reply.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** during a sale, the cart service keeps reporting that the cache is too slow. The cache itself answers in less than a millisecond. The real problem is that the cart service's own workers are stuck waiting for a slow tax calculation. So nobody is free to read the cache's fast answers. A bigger cache would cost more and change nothing.
@@ -1305,6 +1343,8 @@ builder.Services.AddHttpClient<TaxClient>(c =>
 ### Q222. Partner connection budgets across 300 bank services
 
 > **Scenario.** A bank's 300 services call 40 outside partners, including credit bureaus, payment schemes and identity providers, using four different HTTP libraries. In the past year, nine incidents came from running out of sockets, partners' connection limits, or connections stuck on a partner's old IP after a DNS failover. The CIO wants a standard. How do you set connection limits per destination, a shared client library and monitoring? How do you enforce partner limits that cover many teams' pods?
+
+> **The idea:** A partner's limit is shared by all your services. Someone must divide it, because each process only sees itself.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -1394,6 +1434,8 @@ A "sensible" limit of 20 for each pod adds up to twelve times the partner's limi
 ### Q223. Unbounded fan-out opens 40,000 sockets to a push provider
 
 > **Scenario.** A social app's notification service sends a push alert to every follower when a creator posts. It starts one task per follower with no limit on how many run at once. For a creator with 6 million followers, one pod opens about 40,000 sockets to the push provider, which throttles the burst. Retries then double the load, and alerts for all other creators wait behind it for 25 minutes. How do you limit work in progress, batch requests and separate big creators, and how do you choose the limits?
+
+> **The idea:** Starting all the work at once uses up sockets and triggers throttling. Put a limit on how much runs at the same time.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -1486,6 +1528,8 @@ async Task SendAsync(PushMessage m, CancellationToken ct) {
 
 > **Scenario.** An online shop runs 120 Java services on servers that use one thread per request, at most 200 threads. Most threads wait on network or database calls at peak. One team moved to virtual threads (very light threads) and doubled throughput per pod. Another saw no gain, because its JDBC driver pins carrier threads (holds the real thread) inside synchronised blocks on the team's current JDK. The architecture board must choose a standard: virtual threads, reactive or no change. What evidence decides, and how do you roll it out safely?
 
+> **The idea:** Virtual threads make waiting cheap, so more requests can wait at once. Then other limits, such as connections, must be set on purpose.
+
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
 **In plain English:** most of the retailer's Java services can serve only 200 customers at once on each server. At peak, those 200 places are mostly used up waiting for other systems to reply. A newer Java feature lets a server wait for thousands of replies at low cost, and one team doubled its capacity with it. Another team got nothing. The board needs to know why before it decides for 120 services.
@@ -1564,6 +1608,8 @@ JFR (Java Flight Recorder) is Java's built-in performance recorder.
 ### Q225. Mainframe session budget across 70 cloud services
 
 > **Scenario.** A bank's 70 cloud services reach the mainframe through a gateway limited to 1,200 CICS sessions at once. Each team sets its own connection pool size. At month-end the pools add up to 3,400. So balance checks from the mobile app wait behind statement batch jobs and time out. How do you share the session budget between services by priority, enforce it at the gateway or in the clients, and plan it as more services move?
+
+> **The idea:** When pool sizes add up to more than the shared limit, requests queue. Give important work its own guaranteed share.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -1656,6 +1702,8 @@ flowchart LR
 ### Q226. Sixty thousand connections into twelve PostgreSQL clusters
 
 > **Scenario.** A social network's 2,000 microservice pods, owned by 30 teams, open about 60,000 connections to 12 PostgreSQL clusters, though fewer than 3,000 are busy at any time. Memory per connection and contention inside the servers now show in p99, and every scale-out adds more. Do you run a central group of poolers, use each server's built-in pooler, or set connection limits per service? What delay, failure types and ownership does each add?
+
+> **The idea:** Each database connection costs memory, even when idle. A pooler lets many clients share a few connections.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -1757,6 +1805,8 @@ Approve a shared budget, not a per-pod habit:
 
 > **Scenario.** A market maker's Java quoting program must update prices within 2 ms at p99.9. With the G1 garbage collector, pauses of 15 to 25 ms happen every few seconds in busy markets. Each pause leaves old prices out long enough for others to exploit. The team suggests moving to generational ZGC, a bigger heap, or creating fewer objects on the busy path using object reuse and memory outside the heap. How do you measure which is best, and what does each cost in throughput and memory?
 
+> **The idea:** Garbage collection can pause a program while it cleans memory. Create fewer objects, and choose a collector with short pauses.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** the firm promises to update its prices within two thousandths of a second almost every time. Every few seconds, Java stops the program for 15 to 25 thousandths of a second to clean up its memory. During that pause, faster traders buy at the old, wrong price. The firm loses money on every pause.
@@ -1837,6 +1887,8 @@ G1 young pauses (cleaning the area for new objects) grow with the **live objects
 ### Q228. JVM heap at a quarter of an 8 GiB container
 
 > **Scenario.** A shop's Java product-page service runs in 8 GiB containers. The JVM uses its default settings, so the maximum heap is 25% of container memory. During a sale, the 2 GiB heap collects garbage non-stop, and p99 rises from 80 ms to 1.2 s. One team then set the heap to 90% of the limit. Its pods were OOMKilled (killed for using too much memory) because of metaspace, thread stacks and direct buffers. How do you plan the whole container's memory and prove the setting under load?
+
+> **The idea:** A container's memory holds more than the Java heap. Leave room for the other areas, or the pod may be killed.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -1937,6 +1989,8 @@ env:
 
 > **Scenario.** A messaging app's Go WebSocket gateway holds 400,000 connections per pod in a 6 GiB container, with default garbage collector settings. A short regional network fault makes millions of clients reconnect at once. Per-connection buffers double the live memory, the runtime lets it grow until the kernel kills the pod. The reconnect rush moves on to the next pod. How do you set a memory limit for the runtime, limit new connections and use less memory per connection? What speed do you give up?
 
+> **The idea:** A memory cleaner may let the heap grow past the container's limit. Tell it the limit, and control how many connections arrive.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** each gateway server keeps 400,000 phones connected for chat. After a short network problem, all the phones reconnect at once. The server's memory use doubles, and the system kills it. Its 400,000 users then move to the next server, which dies the same way, and the outage spreads.
@@ -2024,6 +2078,8 @@ env:
 ### Q230. Tiered JIT warm-up after every authorisation scale-out
 
 > **Scenario.** A card company's .NET authorisation service scales out about 30 times a day. Each new pod is ready in 4 s. But for the next 40 s, its p99 is three times normal, while tiered compilation and dynamic PGO (the runtime improves busy code as it runs) optimise methods. 3% of authorisations on new pods miss the 150 ms budget. Do you ship ReadyToRun images, move to Native AOT, send warm-up traffic before readiness or increase traffic slowly, and what does each give up?
+
+> **The idea:** A new .NET service is slow until its busy code has been optimised. Ready to answer is not the same as ready to be fast.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -2114,6 +2170,8 @@ sequenceDiagram
 
 > **Scenario.** A retail group's AKS clusters run 2,000 .NET and Java pods. Their memory requests were set from peak heap in load tests years ago. Node pools have 85% of memory reserved but use only 30% of CPU. So memory alone sets the number of nodes, and the monthly bill keeps rising. How would you run a programme to tune runtimes, covering heap settings that respect the container, garbage collector modes and correct requests, across 40 teams? What return and risk evidence would convince finance and service owners?
 
+> **The idea:** Kubernetes places pods by the memory they request, not what they use. Requests that are too high waste servers.
+
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
 **In plain English:** the retailer pays for servers one by one. The servers count as "full" because every program has reserved a lot of memory, based on tests from years ago. Most of the processors in those servers do nothing. If programs reserved only what they really use, the same work would fit on far fewer servers.
@@ -2190,6 +2248,8 @@ Cutting memory requests by 40% removes about 48 nodes. CPU use moves to a health
 
 > **Scenario.** A social network's timeline service creates about 300 MB of new objects a second per pod, mostly from reading Protobuf messages and immediately copying them into reply objects. It spends 18% of its CPU on garbage collection, and Gen2 collections match its p99.9 jumps to 600 ms. Do you reuse buffers, read fields only when needed, make messages smaller or just add pods? How would you make memory use per request a tracked speed budget, not a one-time fix?
 
+> **The idea:** Creating many short-lived objects costs CPU to clean them up. Reduce what each request allocates.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** for every timeline it serves, the service unpacks data into one set of objects, copies it into a second set and throws away the first. Almost a fifth of its computing time goes on cleaning up that waste. Sometimes a big clean-up freezes requests for more than half a second. More servers would hide the cost, not reduce it.
@@ -2262,6 +2322,8 @@ Most gen2 clean-ups run in the background. But a blocking or compacting gen2 pau
 ### Q233. Runtime upgrade programme for 900 banking services
 
 > **Scenario.** A bank runs 900 services on .NET Framework 4.8, .NET 8 (support ended in November 2026) and Java 8, 11 and 17. Trial upgrades to .NET 10 and Java 21 cut CPU by 20 to 35% and improved p99. But each takes two to six weeks of team work, and time slots for changes are limited. How do you order the programme by speed gain, cost, risk and support status? How do you prove the gains so that they pay for later waves?
+
+> **The idea:** A runtime upgrade can cut risk and CPU use, but takes team time. Rank services by support dates, gain and effort.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -2344,6 +2406,8 @@ So 10% of the effort can give most of the saving. The order matters more than th
 ### Q234. Four thousand OOM kills a day on the shared platform
 
 > **Scenario.** A social network's shared Kubernetes platform records about 4,000 OOM (out of memory) kills a day across 300 services. Each one drops requests in progress and restarts a cold pod. Teams guess memory limits, some far above requests and some below real peaks, and memory pressure on nodes also removes innocent neighbours. What rules for memory requests and limits would you set for each type of workload? What data shows the cause of each kill, and how do you get 40 teams to follow?
+
+> **The idea:** Different events can all be called "out of memory". Find the cause of each kill before you set the rules.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -2460,6 +2524,8 @@ Change one thing in each release. Move to ZGC only if a measured pause limit req
 
 > **Scenario.** A broker's post-trade database runs SQL Server on an Azure VM. To fix slow end-of-day work, the team combined eight Premium SSD data disks, with twice the throughput the VM size allows for uncached disks. Throughput did not change, and log flush delay still rises above 20 ms when the market closes. How do you show which limit applies, disk or VM? Do you change the VM size, use different disk types or separate the log from the data?
 
+> **The idea:** A virtual machine has its own disk speed limit. Adding disks doesn't help once you reach it.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** the team bought more disks to make the end-of-day run faster. But the server that the disks connect to has its own speed limit, and that limit was already reached. So the new disks sit half idle. The nightly batch still runs too long, and every trade confirmation waits behind the batch before it is safely saved.
@@ -2542,6 +2608,8 @@ flowchart LR
 ### Q236. Disk burst credits run out mid-sale
 
 > **Scenario.** A shop's own order-processing VMs use small Premium SSD disks that use saved credits to run faster for short periods (bursting). In tests, 20-minute sale simulations passed easily. But in the real three-hour sale, the credits ran out after about 30 minutes. Write delay rose from 2 ms to 40 ms, and order confirmations were 9 minutes late. What did the test miss? Do you change the performance tier, move to on-demand bursting, or buy IOPS separately from disk size?
+
+> **The idea:** Burst credits give extra speed only for a limited time. A short test can't show what happens when they run out.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -2627,6 +2695,8 @@ First, one option in the question must be corrected. **On-demand bursting (paid 
 
 > **Scenario.** A social network serves 70,000 thumbnail and avatar reads a second at peak from one Blob Storage account behind its CDN. When breaking news lowers the cache-hit ratio, origin traffic jumps, the account returns "server busy" errors, and 6% of image requests fail. Other teams have copied the single-account design. How do you set a standard for spreading across storage accounts, choosing between an account per workload, spreading by hash and CDN origin shielding? What does each cost to run?
 
+> **The idea:** Storage limits can apply to the whole account and to each file. Reduce origin requests first, then spread the load.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:** every profile picture and thumbnail (small preview picture) comes from one storage account. A delivery network (CDN) in front normally answers most requests itself. When big news arrives, millions of people look at pictures that the network has not stored yet. So the requests go to the storage account, which starts to refuse them. One picture in sixteen fails, and other teams have built the same weak point.
@@ -2711,6 +2781,8 @@ So "one account" is not the fault by itself. The breaking-news failure has two p
 
 > **Scenario.** A banking group requires zone-redundant synchronous replication (wait for another zone before saving) for all 40 most important ledgers, so no data is lost. After rollout, commit time rose by 1.5 to 3 ms. Two busy ledgers that commit every posting alone lost 35% of peak throughput. The resilience office will not allow exceptions. How do you get throughput back with group commit, batching and transaction design, without weakening the rule? How do you predict the effect for the next 20 systems?
 
+> **The idea:** Waiting for another zone makes each commit slower. Committing several records together wins back throughput.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** the bank now requires every ledger to save each transaction in two data centres before it says "done". Then nothing is lost if one data centre burns down. This costs a couple of milliseconds for each save. Most systems did not notice. But two that save each posting on its own became a third slower at peak.
@@ -2789,6 +2861,8 @@ None of these weakens the standard. Every confirmed posting is still saved in tw
 ### Q239. Self-managed search nodes saturate disk on segment merges
 
 > **Scenario.** A marketplace runs its own Elasticsearch cluster on AKS, using Premium SSD volumes. A catalogue reload of 40 million price updates before a sale causes segment merges (combining index files) that push disk IOPS to the limit. Search p99 on the same nodes rises from 60 ms to 1.4 s. Do you move to local NVMe disks, buy IOPS separately, slow the merges or separate indexing from query nodes? How do you weigh data safety and rebuild time?
+
+> **The idea:** Search engines rewrite files after updates, which uses much disk work. A large reload should not share disks with live searches.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -2884,6 +2958,8 @@ So use local NVMe for search replicas that you can rebuild, never as the only co
 
 > **Scenario.** A messaging app stores 40 billion chat messages in a wide-column database that uses log-structured storage on managed disks. Each evening, write p99 rises from 4 ms to 90 ms and read p99 from 8 ms to 300 ms whenever large compactions (file clean-ups) run. This is because compaction and live traffic share the same disk throughput. Do you change the compaction method, size disks with room for compaction, separate hot and cold data or move to another storage tier? How do you prove which one matters?
 
+> **The idea:** Some databases clean up by rewriting large files. That work competes with live reads and writes for the same disk.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** the chat database saves new messages fast by adding them to files. Later it joins those files in the background (compaction). Every evening, when people chat the most, a very large join runs and uses up the disk speed. Sending and loading messages becomes much slower for everyone.
@@ -2961,6 +3037,8 @@ Chat history is almost perfect time-series data (data in time order): written on
 ### Q241. Disks sized by capacity to buy IOPS
 
 > **Scenario.** A retail group runs 3,000 managed disks, mostly 1 TiB or larger only to get enough IOPS, while 70% of that space is unused. Storage is now 22% of its infrastructure bill. Premium SSD v2 lets teams set size, IOPS and throughput separately, but moving needs snapshots, downtime windows and new monitoring. How do you build the business case, choose which workloads move first, and stop teams buying too much again?
+
+> **The idea:** On some disk types, speed comes only with size. Choose speed separately where the platform allows it.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -3058,6 +3136,8 @@ There are 3,000 disks with 70% of space unused. In this example, the saving is m
 
 > **Scenario.** A payments switch writes every transaction to a journal that is only added to, and waits for an fsync (force to disk) before confirming. Each flush takes about 0.3 ms, so one writer reaches at most about 3,000 transactions a second, while the forecast peak is 9,000. Do you commit in groups, split the journal, change storage or confirm before flushing? How does each choice change delay, data safety and recovery?
 
+> **The idea:** Forcing data to disk takes time, and one writer can only do one at a time. Saving many records in one flush raises throughput.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** before the switch tells a bank "payment accepted", it writes the payment to disk. Then it waits for the disk to confirm that it is safe. One confirmation takes a third of a millisecond, and they happen one at a time. So the limit is about 3,000 payments a second. The expected peak is three times that.
@@ -3150,6 +3230,8 @@ sequenceDiagram
 ### Q243. Storage classes standard for sixty product teams
 
 > **Scenario.** A platform group supports 60 product teams in banking, retail and media. A review of 140 storage-related speed incidents finds that 70% came from VM limits, used-up burst credits or disks sized for space instead of throughput. Teams choose disks from more than 30 options. How would you define a few storage classes with promised delay and throughput, match workloads to them, and measure whether the standard reduces incidents?
+
+> **The idea:** Disk problems often come from choosing by size or name. A few tested classes make the right choice easier.
 
 **Level:** Enterprise Architect · **Domain:** Cross-industry
 
@@ -3276,6 +3358,8 @@ Define the class as disk plus VM rule plus test, not as a product name ([Q243](#
 
 > **Scenario.** A bank moved its foreign-exchange pricing engine onto AKS. p99.9 time from price update to quote rose from 180 µs (microseconds) on its own servers to 2 ms. Profiles show its threads moving between cores and NUMA nodes (memory groups) and sharing cores with logging and mesh sidecars. Do you give it whole CPUs with Guaranteed QoS and the kubelet's static CPU manager policy, use dedicated node pools or remove this workload from Kubernetes? What does each cost in packing density and operations?
 
+> **The idea:** Very strict delay targets suffer when threads move between processors or share them. Give the work its own processors.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** the engine turns market price changes (ticks) into prices offered to clients (quotes) for foreign exchange (FX). It used to answer in under a fifth of a millisecond. After moving to the shared container platform, its slowest answers take two milliseconds. In FX, a slow quote is an old quote. Clients trade on it and the bank loses money on the difference.
@@ -3365,6 +3449,8 @@ There is a fourth cost inside "mesh sidecars". The tick and quote may now pass t
 ### Q245. Ndots five multiplies checkout DNS lookups
 
 > **Scenario.** A marketplace's checkout pods call six outside and Azure PaaS host names per order. Kubernetes defaults to `ndots:5`, so each lookup of a name with fewer than five dots first tries the cluster's search domains. So one order makes about 30 DNS queries. At 4,000 orders a second, the CoreDNS pods are full, and checkout p99 gains 40 ms with sometimes 5-second stalls. How do you prove this? Which fixes do you choose, such as full names, a lower `ndots`, caching in the client or a cache on each node?
+
+> **The idea:** A short host name can cause several lookups before the right one is found. Use full names and reuse connections.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -3457,6 +3543,8 @@ flowchart LR
 
 > **Scenario.** A live-streaming app puts 30 WebSocket gateway pods on each large AKS node, holding about 1.5 million connections together. During a premiere, new connections fail at random. The kernel logs dropped packets because the connection-tracking table is full, while CPU and memory look fine. Do you raise kernel limits, spread gateways over smaller nodes, skip connection tracking with an eBPF network layer or change load balancing? How does each change density and how much one failure affects?
 
+> **The idea:** A server keeps a table entry for each connection, and the table has a size limit. It can fill while CPU and memory look fine.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** each server holds one and a half million viewers' open connections. The operating system keeps a list of every connection it passes on, and the list has a fixed size. During the big first showing (premiere), the list became full. New viewers were refused, although the server had plenty of power left.
@@ -3529,6 +3617,8 @@ The table has a **fixed maximum size**. When it is full, the kernel drops packet
 ### Q247. Burstable fraud pods evicted at payday peak
 
 > **Scenario.** A bank's shared clusters run 600 workloads, mostly Burstable pods whose memory requests are far below real use. On payday, node memory pressure removed fraud-scoring pods at peak, and card authorisations used fixed rules for 12 minutes. Making every critical workload Guaranteed would need about 35% more nodes. How do you set QoS and priority rules by workload type, decide which services are worth the cost, and enforce it across teams?
+
+> **The idea:** When a server runs short of memory, some pods are removed. Accurate requests and clear priority decide which ones.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -3616,6 +3706,8 @@ flowchart TB
 ### Q248. Start-time standard for 400 retail container images
 
 > **Scenario.** A retail group's 400 container images range from 120 MB to 3.5 GB. The median time to start a pod on a new node is 95 seconds, mostly pulling and unpacking the image. Scaling plans for peaks assume 30 seconds. Teams choose their own base images and put test tools and models into production images. What platform rule would you set for image size, base images, registry location, pulling in advance and start-time targets? How do you measure that teams follow it?
+
+> **The idea:** A new server must download the image before it can run it. Large images make scaling much slower than planned.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -3716,6 +3808,8 @@ Success means the share of Tier 1 services that meet 30 s p90, and the spare cap
 ### Q249. Fresh ranking pods take full traffic cold
 
 > **Scenario.** A social network's feed-ranking service loads 9 GB of features and model weights into memory after it starts. But its readiness probe (the "ready for traffic" check) only checks the HTTP port. On every rollout, new pods get full traffic within seconds and serve p99 of 3 s for two minutes while caches fill. The ranking timeout then shows unranked feeds to 8% of users. How do you design start-up checks, warm-up, slow traffic increase and rollout speed so a deployment never shows in p99?
+
+> **The idea:** An open port doesn't mean a pod is warm. Check readiness properly and send traffic to new pods slowly.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -3824,6 +3918,8 @@ sequenceDiagram
 
 > **Scenario.** A banking group runs 25 AKS clusters, one or more per business unit, with separate node pools per team. Average CPU use is 28%, and each cluster has its own system pools, ingress and monitoring. The CFO wants fewer clusters. The payments and PCI teams say separation protects their p99 and audit scope. How do you decide the cluster and node pool layout, measure the effect of merging on delay and cost, and do it in steps without getting slower?
 
+> **The idea:** Many separate clusters and pools leave unused capacity in each one. Merge only where safety and speed allow it.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** the bank runs 25 separate container platforms (clusters), and each has its own fixed costs. On average, almost three quarters of the computing it pays for is not used. Finance wants fewer platforms. The payments teams fear that sharing will slow card payments and make auditors check more. Both are partly right.
@@ -3912,6 +4008,8 @@ The two objections must be separated.
 
 > **Scenario.** A social network's platform team rolls out a new node image every month to 60 AKS clusters. Last month's image changed kernel and container runtime versions, and services on 14 clusters saw p99 rise 10 to 20%. Finding the cause took three weeks, because each team thought its own code was to blame. How do you design speed canary tests and benchmarks for platform changes, set conditions to continue a rollout, and agree who owns a slowdown caused by the platform?
 
+> **The idea:** A platform update can change speed without any code change. Compare old and new before rolling it out widely.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:** once a month, the platform team changes the operating system under every service. Last month's change made a quarter of the clusters slower. But nobody linked the slowness to the change. So many teams spent three weeks looking for bugs in their own code. The fix is to test the change before you release it, and to agree in advance who answers when the platform is the problem.
@@ -3999,6 +4097,8 @@ flowchart LR
 ### Q252. Node OS disk throttling stalls kubelet in a sale
 
 > **Scenario.** A shop's AKS nodes use small managed OS disks, which hold container images, logs and emptyDir volumes. During a flash sale, scale-out pulls images while busy pods write lots of logs. OS disk IOPS hit the limit, the kubelet and container runtime stall, and nodes become NotReady for a short time, taking checkout pods with them. Do you move to ephemeral (temporary, local) OS disks, use a bigger or different OS disk, move logs and temporary data elsewhere, or all three? How do you prove each?
+
+> **The idea:** Images and logs share the node's system disk. When it reaches its limit, the node itself can stall.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -4114,6 +4214,8 @@ Make the image smaller first:
 
 > **Scenario.** A fashion shop's Azure AI Search S1 service has 3 replicas and 6 partitions. This is because it was created in 2022, when S1 partitions held 25 GB, and its index is 140 GB. Black Friday needs about eight times normal query throughput, and the plan is 12 replicas. S1 allows at most 36 search units, so that plan cannot fit. What are the real options, including a new service with newer, larger partitions? How do you first prove queries per second per replica?
 
+> **The idea:** Search capacity depends on copies of the index multiplied by its parts. Measure what one copy can do before buying more.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** the shop's search engine is split into six parts only because it was bought when each part was small. To get ready for Black Friday, you must copy all six parts many times, and the service tier has a firm limit on the total. The way out is to put the index into fewer, bigger parts, and then copy those.
@@ -4189,6 +4291,8 @@ There is a second, less obvious problem: **do 12 replicas even give eight times 
 ### Q254. Twenty-two facets push category search to 900 ms
 
 > **Scenario.** An electronics marketplace's category pages send each search with 22 facets (filters with counts), including brand, seller and colour fields with tens of thousands of different values. Category search p95 is 900 ms against a 250 ms target. Profiling shows that counting facets takes most of the time, especially for wide queries that match millions of products. Do you remove or delay facets, limit facet counts, calculate counts for top categories in advance or change the index design? How do you measure the effect on sales?
+
+> **The idea:** Each filter count is calculated for every search. Ask only for the counts the page really shows.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -4284,6 +4388,8 @@ Wide queries do 600 times more facet work, so they cause the slow p95. Brand, se
 
 > **Scenario.** A social network sends about 30,000 new or edited posts a second, plus deletions, into its search index in batches of 1,000 documents. Users expect to find a post within 5 seconds. During big news events, indexing and queries compete on the same replicas. Search p99 rises from 120 ms to 1.5 s, and indexing falls 4 minutes behind. How do you balance fresh results against query speed with batching, partitioning, giving deletes priority or separate index tiers?
 
+> **The idea:** Adding documents and answering searches use the same machines. Separate the newest data and decide what goes first.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** when big news arrives, millions of people post and search at the same moment. The search engine must file new posts and answer searches with the same machines, so both become slow. Searches take more than a second, and new posts take minutes to appear. Deleted posts can also still be found for minutes, which is a safety problem.
@@ -4372,6 +4478,8 @@ flowchart LR
 
 > **Scenario.** A retail bank's help search runs on an Azure AI Search S1 service with 2 search units and the semantic ranker (a second, smarter ordering step). Learn documents 3 semantic requests at once and a queue of 6 per S1 search unit. At month-end, queries reach 120 a second, each reranking for about 400 ms, and 30% fail with throttling. Work out how many requests run at once, then choose between more search units, reranking fewer queries, caching popular answers or making reranking faster.
 
+> **The idea:** A limited service can handle only a few requests at once, and the rest queue. Send it fewer queries or add capacity.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** at month-end, many customers search the bank's help pages at once. Each search goes through an extra "smart ranking" step that has only a few places. When the places and the waiting room are full, customers get an error instead of an answer. Many of them then phone the call centre.
@@ -4457,6 +4565,8 @@ First reduce demand. Then size capacity for what is left.
 ### Q257. Query embedding call doubles search latency
 
 > **Scenario.** A video-sharing app added meaning-based search. It turns every query into an embedding (a list of numbers) with a hosted model, then runs a hybrid search by meaning and keywords. The embedding call adds 110 ms at p50 and 450 ms at p99 when the region is busy. So search p99 rises from 300 ms to 800 ms, and results for very short queries barely improve. Do you cache query embeddings, use a smaller model near the index, skip vectors for some queries or add them later in the background? How do you prove results stay relevant?
+
+> **The idea:** A step that runs before the search adds its full delay. Skip it or cache it where it adds little value.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -4548,6 +4658,8 @@ var results = winner == vec
 ### Q258. Fourteen search engines across one banking group
 
 > **Scenario.** A banking group runs 14 search systems, including its own Elasticsearch and Solr clusters and several Azure AI Search services, owned by different business lines. Together they cost about four million a year, and three caused outages at peak hours last year, while each team says its speed needs are special. How do you judge merging onto fewer platforms, define speed and separation levels, and decide what stays separate for legal or speed reasons?
+
+> **The idea:** Each separate search system keeps its own spare capacity and experts. Merge where needs match, and prove any exceptions.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -4646,6 +4758,8 @@ Success measures: peak-hour incidents, p99 for each tier, cost per 1,000 queries
 
 > **Scenario.** A retail group's 25 brands share a search platform. Each brand turned on hybrid search with cross-encoder reranking (a slow, accurate second ordering) for every query. Search compute cost tripled in a year and p95 rose from 150 ms to 420 ms. A/B tests show more sales on long, descriptive queries and no change on brand or product-code queries. How do you set a group rule on when to rerank, charge brands for search cost and prove the rule pays for itself?
 
+> **The idea:** Reranking costs more for every query and every result. Use it only where it improves what users get.
+
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
 **In plain English:** every brand turned on the most costly kind of search for every shopper's query. Searches became almost three times slower and three times more expensive. But it only helps when shoppers describe what they want in words. When someone types a brand name or product code, the costly step adds cost and delay and sells nothing more.
@@ -4719,6 +4833,8 @@ Suppose descriptive queries are 20% of traffic, plus 5% that are unclear. Then t
 ### Q260. Replicating a two-billion-vector index to five regions
 
 > **Scenario.** A social network's content recommendation search runs on an index of 2 billion vectors in one European region. Users in Asia and the Americas see 180 to 250 ms of extra delay on every recommendation call. The whole ranking budget is 100 ms. Full copies in five regions would multiply index memory and rebuild cost by five, and some EU content has residency rules. Do you copy everything, copy a popular part, cache results or route by region, and how do you justify the cost?
+
+> **The idea:** Distance alone can break a time budget. Put a useful part of the data close to users, within the law.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -4928,6 +5044,19 @@ With 4 batched queries, 1 − 0.99^4 ≈ **3.9%** of pages meet a very slow one,
 </details>
 
 > **Module 5 is complete.** The answers continue in [Module 6 answers](#perf-m06).
+
+## Summary
+
+- Check the query plan and the number of queries before you add servers.
+- Connections, threads and memory are limited. Set limits on purpose and share them.
+- Know which limit you've hit, such as the disk, the machine or the account.
+- A new instance is often slow at first. Warm it before it takes full traffic.
+- Make query budgets, memory settings and images into shared standards.
+
+## Next steps
+
+- [Module 6 · Data pipelines, AI inference and end users](#perf-m06)
+- [Module 4 · Observability, resilience and governance](#perf-m04)
 
 ## Sources
 

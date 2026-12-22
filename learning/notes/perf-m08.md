@@ -5,6 +5,17 @@ date: 2026-12-15
 summary: Full architectural answers to the Module 8 performance engineering scenarios at Solution Architect and Enterprise Architect level. Topics are WebSockets and long-lived connections, live video and real-time chat, low-latency trading paths, multi-tenant noisy neighbours, security checks on the busy request path, and login storms. Each answer has the root cause, the production fix, the trade-offs, where the fix stops working, and a harder follow-up question.
 ---
 
+This page answers 47 questions about systems that stay connected, shared or protected. You'll cover live connections, streaming, trading paths, shared platforms, security checks and sign-in. In each one, something extra sits on the busy path, and you learn what it costs.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Run long-lived connections and push alerts without wasted load.
+- Explain delay in live video, chat and market data.
+- Keep one customer in a shared platform from slowing the others.
+- Keep security checks and sign-in fast under peak load.
+
 ## In short
 
 This page has the full answers to Module 8 of the performance engineering interview bank. The scenarios come from banking, online shopping and social networks. They cover:
@@ -54,6 +65,8 @@ Some root-cause sections end with a **worked example**. It puts the scenario's n
 ### Q360. Heartbeats burn 40 percent of gateway CPU
 
 > **Scenario.** A mobile bank keeps a WebSocket open for each of 5 million active app sessions, to send balance and card alerts. Mobile networks' NAT devices drop quiet connections, so clients send a heartbeat (a small "still here" message) every 15 seconds. That is about 330,000 heartbeat messages a second, against only 2,000 real alerts. Heartbeats now use 40% of gateway CPU and drain phone batteries. How do you choose the heartbeat time, which side should send it, and when would you move alerts to the phone platform's push notifications instead?
+
+> **The idea:** Many connected devices sending small "still here" messages add up to a large load. Choose the gap between them from measurements.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -126,6 +139,8 @@ Three things make it worse:
 
 > **Scenario.** During a celebrity livestream, a social app's WebSocket gateway grew from 40 to 80 pods. The first 40 pods stayed at 90% CPU, and the new ones stayed at 5%. Connections last for hours, so the load balancer sends only new connections to new pods, and existing users never move. Message delivery p99 on busy pods reached 4 seconds. How do you balance long-lived connections after scaling out, and what does it cost to force some clients to reconnect?
 
+> **The idea:** A load balancer chooses a server only when a connection opens. New servers get no share of the connections that are already open.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** a big livestream started, and the app added 40 new servers. Almost nobody moved to them. People who were already connected stayed on the old, overloaded servers. Their messages arrived seconds late. The new servers cost money and did nothing.
@@ -196,6 +211,8 @@ Two finer points:
 ### Q362. Every gateway deploy triggers a reconnect storm
 
 > **Scenario.** A live-auction marketplace holds 1.2 million WebSocket connections across 30 gateway pods and releases twice a day. A rolling update closes all 40,000 connections of a pod at once. Clients reconnect at once, sign in again and reload auction data. So each release pushes login and state-service p99 above 2 seconds for three minutes, and bids made during reconnect are lost. How do you drain connections, spread reconnects and restore data cheaply so bidders never notice a release?
+
+> **The idea:** Closing a server drops all its connections at once, and they all return together. Move clients off slowly instead.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -277,6 +294,8 @@ sequenceDiagram
 
 > **Scenario.** A messaging app with 60 million daily users shows each contact's online status live. The average user has 250 contacts, and status changes about 40 times a day as the phone sleeps and wakes. So presence (online status) creates 50 times more fan-out traffic than chat messages, and it is now the biggest cost in the real-time layer. Which status changes do you push, which do you fetch only when a screen is open, and how old can "online" safely be?
 
+> **The idea:** Sending every status change to every contact costs far more than the messages. Send it only to people who are looking.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** every time a phone wakes or sleeps, the app tells all of that person's contacts. Most contacts are not even looking at that name at that moment. So the app spends more on "online" and "offline" notices than on the messages people send.
@@ -353,6 +372,8 @@ Most of that is wasted:
 ### Q364. Five idle timeouts silently drop adviser price streams
 
 > **Scenario.** A wealth manager streams live share prices to 9,000 advisers' desktops. Each stream passes through five timeouts: a branch proxy that closes quiet connections after 60 seconds, two firewall layers set to 5 and 30 minutes, a cloud load balancer, and the app's own 10-minute timeout. The shortest one drops the connection silently, and clients notice only when no price arrives. On a quiet day, 6% of advisers trade on prices more than a minute old. What company standard do you set for timeouts, keepalives (small messages to keep a connection open) and detecting old data?
+
+> **The idea:** Silence can mean nothing changed or the connection is dead. A regular heartbeat shows which one it is.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -431,6 +452,8 @@ Five teams set five timeouts, and nobody owns the **whole path**. Cloud defaults
 
 > **Scenario.** At dinner peak, a food-delivery marketplace's app asks for order status every five seconds for 3 million active orders. That is 600,000 requests a second, and 97% of answers say nothing changed. So this polling now costs more than checkout. Product wants courier locations updated every second, which would make load five times higher. Should you move to Server-Sent Events, WebSockets or platform push? How many open connections does each need, and what happens when the app goes to the background?
 
+> **The idea:** Asking again and again mostly returns "no change". Send an update only when something happens.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** three million hungry customers' phones ask "is my food coming?" every five seconds. 97 times in 100, the answer is "no change". All this asking now costs more than taking the orders. The product team wants the courier's dot to move every second. Done the same way, that would mean asking five times as often.
@@ -496,6 +519,8 @@ The real information is small. An order changes status only a few times. A couri
 ### Q366. Nine apps run nine real-time gateways
 
 > **Scenario.** A social media group has nine apps, each with its own real-time system. Three use a managed WebSocket service, four run their own gateways on AKS and two use a supplier's platform. Together they hold 40 million connections at peak. Cost per million connection-hours differs six times. Two apps failed during the same global event, because each was sized only for its own peak. The CTO wants one platform. How do you compare managed and self-run options on connections per server, sending delay and cost at peak? How do you move without a reconnect rush?
+
+> **The idea:** A shared platform saves spare room only when peaks happen at different times. Size it for the events that hit every app together.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -573,6 +598,8 @@ The sixfold cost difference is probably three different things measured in three
 ### Q367. Stale device tokens waste 40 percent of push sends
 
 > **Scenario.** A retail group's 22 brands each run their own push-notification system, together sending 400 million offer and order alerts a week. An audit finds that 40% of device tokens belong to removed apps or old devices, so two alerts in five are wasted. The brands with the most old tokens are throttled the most, and order-sending alerts wait behind marketing campaigns. How do you build a shared push platform that cleans tokens, has priority lanes and limits per brand? How do you measure delivery time from start to end?
+
+> **The idea:** Old device addresses waste sends and capacity. Clean them using the provider's replies, and give urgent messages their own lane.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -681,6 +708,8 @@ The fix:
 
 > **Scenario.** A social app's live streams use six-second segments (video pieces), and players hold three of them before playing. With encoding and packaging too, viewers see the host about 30 seconds late, and chat questions arrive long after the moment. Creators want delay under three seconds for live Q&A. The streams reach 2 million viewers through a CDN. Do you move to low-latency HLS with partial segments or to WebRTC (live two-way video)? What does each cost per viewer and in buffering, and can one stream serve both?
 
+> **The idea:** Most live video delay is video stored on purpose before playing. Shorter delay means less buffer and new trade-offs.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** viewers see the host half a minute late. When they type a question, the host has already moved on. The answer comes a minute after the moment. Creators want a real conversation. That means making the delay ten times shorter, without breaking the stream for two million viewers who only watch.
@@ -773,6 +802,8 @@ flowchart LR
 
 > **Scenario.** A live-streaming platform converts each of its 40,000 live streams into five quality levels, using 6,000 GPU servers at peak. Data shows that 70% of streams have fewer than ten viewers, and most of those have good connections. Finance wants conversion cost halved without hurting popular streams. Do you send the original stream for small audiences and add quality levels as the audience grows? If so, how fast must all levels appear when a stream suddenly becomes popular?
 
+> **The idea:** Preparing many quality levels costs money even with few viewers. Add them as the audience grows.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** for every live stream, the platform makes five copies at different quality levels. Then any viewer on any connection can watch smoothly. But most streams have only a few viewers on good connections, who only watch the top quality. Most of that costly copying is never watched.
@@ -846,6 +877,8 @@ Pass-through means sending the creator's video on without converting it. It stil
 
 > **Scenario.** A marketplace's live shopping show announces limited offers on air. Viewers' video delay ranges from 4 to 25 seconds, depending on device and network. The offer opens in the app as soon as the host announces it. Viewers with low-delay players take most of the 5,000 units within eight seconds. Others see "sold out" before the product even appears on their screen. Stock holds also jump 60 times. How do you match the offer to each viewer's video time, and handle the jump in holds?
 
+> **The idea:** Viewers see the video at different times. Tie the offer to the video, not to the server's clock.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** the app opens the deal the moment the host says it. But most viewers see the video some seconds late. People with fast video buy nearly everything. Others see "sold out" for a product they have not yet been shown. That feels unfair. The sudden rush also overloads the stock system.
@@ -913,6 +946,8 @@ The sudden rush has the same cause. Everyone who wants to buy acts within a few 
 ### Q371. Writing each message into 200,000 inboxes
 
 > **Scenario.** A messaging app delivers group messages by writing a copy into every member's inbox. That worked for family groups, but communities now have up to 200,000 members. One message causes 200,000 writes. So a busy community sending 50 messages a minute creates 10 million writes a minute, and delivery falls minutes behind. Do you move large groups to one shared group log that members read? At what size do you switch, and what happens to unread counts, order and push alerts?
+
+> **The idea:** Copying each message into every inbox costs members multiplied by messages. Large groups can share one log that members read.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -989,6 +1024,8 @@ flowchart LR
 
 > **Scenario.** A digital bank signs up customers with live video identity checks over WebRTC. After a campaign, sessions at the same time rose from 800 to 8,000. About 35% of sessions cannot connect directly through company and mobile networks, so they pass through TURN servers (relays) in one region. Relay bandwidth runs out, video freezes, and 22% of checks fail and must be booked again. How do you size and place relays, and which video settings do you change to protect the identity check rather than picture quality?
 
+> **The idea:** A relay carries all the video for people who can't connect directly. Its size and location set the quality of the call.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** new customers prove who they are on a live video call (KYC means "know your customer"). A third of them are on networks that block a direct call. So their video goes through a few relay servers in one place. A campaign made ten times more callers. The relays ran out of bandwidth, and more than one check in five had to be booked again.
@@ -1064,6 +1101,8 @@ videoTrack.contentHint = "detail";
 ### Q373. Three video vendors across twelve live-shopping brands
 
 > **Scenario.** A retail group's 12 brands run live shopping on three different video platforms. Delay from camera to screen ranges from 8 to 40 seconds, and each supplier charges differently for traffic and viewers. The brand with the slowest stream sells to viewers at a third of the others' rate. The group wants one platform before next season. How do you compare suppliers under a realistic peak on delay, start time, buffering and cost per viewer-hour, and which contract terms protect performance?
+
+> **The idea:** Suppliers can only be compared with the same test and clear definitions. Decide what you measure before they join.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -1148,6 +1187,8 @@ One vendor may charge for concurrent viewers and another for egress. You can com
 
 > **Scenario.** A bank streams its quarterly company meeting to 60,000 staff, including 600 branches that each have a 100 Mbps link. When 80 people in one branch each pull a 2 Mbps stream, they need 160 Mbps, so the link is full. For the whole hour, card terminals and teller systems in that branch time out. Security will not allow peer-to-peer traffic without a review. How do you deliver internal video without starving branch payments, with local caching, peer help, traffic priority or lower quality, and who owns the decision?
 
+> **The idea:** Many viewers in one office fetch the same video over one link. Protect payments, and bring the video in fewer times.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** once a quarter, every branch watches the chief executive on video. Each person loads their own copy over the branch's one internet line. The line fills up, and card machines and teller systems stop working for an hour. Customers cannot pay. So the bank causes its own outage four times a year.
@@ -1222,6 +1263,8 @@ A lower video quality alone does not fix it. 80 × 0.8 Mbps = 64 Mbps is still 6
 ### Q375. Reopening the app syncs 300 conversations at once
 
 > **Scenario.** A chat app's users are in about 300 conversations each. When someone opens the app after a few hours, it asks every conversation for missed messages, so each launch makes 300 requests. The 8 am wave of 9 million launches pushes the history service to 95% CPU and time to first screen to 6 seconds. How do you redesign syncing around one change cursor (a position marker) per user, what do you load first? What does the user see while syncing continues?
+
+> **The idea:** Asking each conversation for news wastes most calls. One position marker per user can fetch only what changed.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -1323,6 +1366,8 @@ Fairness does not need under-a-second video either. Even at 3 seconds, an offer 
 
 > **Scenario.** A trading firm is moving 40 strategy programs to Azure. Its market price feeds arrive on-premises as multicast (one message sent to many), and Azure virtual networks do not support multicast. Sending 300,000 messages a second separately to every program means 40 copies of each. That fills the feed handler's network and adds 300 microseconds of p99 for the last programs in the list. How do you design distribution, with relays, a messaging layer or splitting programs by instrument, and what delay does each add?
 
+> **The idea:** Without multicast, your software must send every copy itself. Reduce what each receiver needs, and share the sending work.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** exchanges broadcast prices once, and every listener hears them at the same moment. The cloud has no such broadcast. So one server must send a separate copy to each of 40 trading programs, one after another. The last programs get every price late. In trading, late means losing money.
@@ -1393,6 +1438,8 @@ flowchart LR
 ### Q377. Slow desktops back up the price server
 
 > **Scenario.** A broker's price server sends updates for 8,000 instruments to 30,000 client desktops. A few hundred clients on slow networks cannot keep up, and their send queues grow to hundreds of megabytes. Then the server's garbage collection delays prices for everyone, and p99 rises from 5 to 400 ms. Do you conflate updates (keep only the latest price per instrument), disconnect slow clients or send them updates less often? What must a client be told when its data has been conflated?
+
+> **The idea:** A slow reader makes messages pile up in the server's memory. For prices, keep only the latest one and limit each queue.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -1472,6 +1519,8 @@ A `Channel` (a .NET queue) with `BoundedChannelFullMode.DropOldest` also limits 
 
 > **Scenario.** An electronic broker's order gateway calls a separate risk service over the network for every order, to check limits and typing errors such as huge amounts. At p99 the call takes 180 microseconds of a 250-microsecond internal budget, and at market open 60,000 orders a second wait behind it. Do you put the checks inside the gateway with limits held locally, keep a central service that gives out slices of limits in advance, or split by client? How do you keep the emergency stop (kill switch) working in each case?
 
+> **The idea:** A network call adds far more time than a small check does. Move checks closer, and share limits in advance.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** before an order goes to the exchange, the broker must check it. It must not be too big or beyond the client's limits. Today every order waits for a call to a separate risk service. That call uses most of the allowed time. At market opening, orders queue for it.
@@ -1538,6 +1587,8 @@ A library inside the broker's own process is still under the broker's control. T
 ### Q379. Kernel network stack is half of tick-to-trade
 
 > **Scenario.** On cloud virtual machines with accelerated networking, a market maker's time from price update to order is 60 microseconds at the median and 400 at p99.9. Profiling shows that about half of the median is in the operating system's network layer, and most slow cases come from interrupts and task switching. The team is thinking about kernel bypass, reserved CPUs and busy polling. What do you expect each to gain, what does each cost in CPU and operations? When do you stop and keep this work in a shared data centre near the market?
+
+> **The idea:** On very fast paths, the operating system itself takes a large share of the time. Measure that split before you replace it.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -1606,6 +1657,8 @@ Microsoft Learn's DPDK page says DPDK bypasses the VM's kernel network stack usi
 
 > **Scenario.** An investment bank runs 40 trading apps in two data centres near the exchanges, and the leases end in three years. Engineering wants to move everything to Azure, while the trading teams say every system is delay-critical. Measured order delay ranges from 20 microseconds for market making to 900 milliseconds for client-website orders. How do you sort apps into speed levels with evidence, decide which stay near the markets, and build the cost case for each level?
 
+> **The idea:** Not every trading system needs the same speed. Measure what delay costs each one before you choose where it runs.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** the bank keeps 40 trading systems in rented server rooms next to the exchanges, and the leases end in three years. Engineers want everything in the cloud. Traders say every system must be next to the exchange. The measured speeds differ 45,000 times, so both cannot be right.
@@ -1671,6 +1724,8 @@ The limits are illustrative. The evidence decides where each app goes. A useful 
 ### Q381. Clock drift makes hop latencies negative
 
 > **Scenario.** A brokerage's order path crosses its own gateways, an ExpressRoute link and services on Azure. Its delay dashboards subtract times recorded on different machines. Those clocks differ by up to 2 milliseconds, so some steps show negative delay and the reported p99 changes from day to day. Regulators also expect correct timestamps on orders. How do you set a clock-sync standard across both sites and measure one-way delay you can trust? Which systems need microsecond accuracy?
+
+> **The idea:** Two computers' clocks never agree exactly. A time difference smaller than that error can't be trusted.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -1757,6 +1812,8 @@ makestep 1.0 -1
 
 > **Scenario.** A social trading app lets users copy popular traders automatically. When a star trader with 400,000 copiers buys a share, the app sends 400,000 separate orders through its broker, who accepts 5,000 a second. The last copiers' orders fill 80 seconds later at worse prices, and they complain it is unfair. Do you join the copies into large block orders and share out the results afterwards? How do you keep the sharing fair and checkable while staying within the broker's limits?
 
+> **The idea:** A broker with a fixed rate fills thousands of small orders one after another. One combined order gives followers a fairer price.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** when a famous trader buys a share, the app buys the same share for 400,000 followers, one order at a time. The broker accepts only 5,000 orders a second. So the last followers buy more than a minute later, usually at a higher price. They feel cheated, and they are right: their place in the queue decided their price.
@@ -1824,6 +1881,8 @@ flowchart LR
 ### Q383. Ad auctions add 120 ms to product listings
 
 > **Scenario.** A retail group runs its own shop advertising network on 18 brand sites. On every search and category page, it runs a live auction for sponsored places among bids from up to 25 advertisers. The page waits for the auction, which adds 120 ms at p50 and 450 ms at p99 to product lists, and sales fall on the slowest pages. Ad money is now a large source of profit. How do you set the auction timeout and show pages without waiting for ads, and how do you compare ad money with lost sales?
+
+> **The idea:** A page that waits for many bidders waits for the slowest one. Set a time limit and don't block the page.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -1911,6 +1970,8 @@ The fix:
 
 > **Scenario.** A commerce platform hosts 8,000 merchant shops, with about 300 databases in each Azure SQL elastic pool (shared resources). When one merchant ran a celebrity product launch, its database took most of the pool's vCores. Checkout p99 for the other 299 shops in that pool rose from 150 ms to 1.1 seconds. Do you limit vCores per database, move big merchants to their own pools or databases, or move tenants (customers) while live? How do you spot the next big merchant before its launch?
 
+> **The idea:** Databases in a shared pool can take each other's resources. Limit each one, and move the heavy ones out at a quiet time.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** three hundred small shops share one database computer, hoping they will not all be busy at once. One shop ran a much-advertised product launch and took most of the computer's power. So checkout for the other 299 shops became seven times slower. You need a limit today, and a way to see the next big launch coming.
@@ -1986,6 +2047,8 @@ az sql elastic-pool update -g rg-commerce -s sql-eu-07 \
 
 > **Scenario.** A shared shop platform uses one Redis cache for 3,000 merchants. When a large merchant reloads its catalogue of 4 million products, the new keys push other merchants' busy product pages out of the cache. The platform hit ratio falls from 94% to 61%, and database load rises six times for two hours. How do you stop one tenant pushing out the others, with memory limits per tenant, separate caches for large tenants or slower imports? What does each cost?
 
+> **The idea:** A shared cache has no walls between tenants. One large load can push everyone else's busy data out.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** one big seller reloads its 4 million products. The import pushes every new product page into the shared cache (fast memory store). That pushes out pages that other sellers' shoppers keep asking for. So the cache misses far more often, and the database does six times the work for two hours. Every store slows down because one store reorganised its stock.
@@ -2046,6 +2109,8 @@ One important detail: Microsoft Learn says the default policy on Azure Managed R
 ### Q386. Bulk payment file delays all instant payments
 
 > **Scenario.** A banking-as-a-service platform processes payments for 400 fintech clients through one shared queue and worker group. One payroll client sent a file of 2 million payments. Every other client's instant payments waited behind it for 20 minutes and missed their 10-second scheme deadline. How do you build fair queuing per tenant with priority for instant payments, how do you size each share? How do you make sure bulk files can never block real-time traffic again?
+
+> **The idea:** In one first-come queue, your wait depends on other people's work. Give urgent payments their own path and share bulk work fairly.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -2118,6 +2183,8 @@ flowchart LR
 ### Q387. Viral community outgrows its Cosmos DB partition
 
 > **Scenario.** A platform that other brands use under their own names hosts 20,000 online communities in one Azure Cosmos DB container, partitioned by community ID. One community became very popular. Its posts are now near the 20 GB limit of a logical partition, and its writes are throttled at peak while most others are quiet. How would hierarchical partition keys (keys with levels) change the design? What does moving data to a new container involve, and how do queries for one community behave afterwards?
+
+> **The idea:** One partition key value has limits on storage and writes. A key with levels can spread a large community.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -2195,6 +2262,8 @@ Learn also notes that the first key values must be in the `WHERE` clause for eff
 ### Q388. Pool or silo for 120 banks on one platform
 
 > **Scenario.** A core-banking SaaS vendor serves 120 banks. Small banks share databases and compute, while large banks get dedicated stamps (their own full copy) at about three times the cost per account. Two regulators now ask for proof that no bank can slow another's payments. The shared level had two noisy-neighbour incidents last year. How do you choose the tenancy model (shared or separate) for each level, size cells so no bank can take over one, and show regulators that separation holds under load?
+
+> **The idea:** Sharing is safe only if each customer has a hard limit. Prove the separation with tests you repeat.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -2284,6 +2353,8 @@ flowchart TB
 
 > **Scenario.** A company social and collaboration SaaS serves 4,000 business customers on shared stamps. The 50 biggest create 45% of the load, and their company-wide announcements cause 30x bursts. But they pay the same price per seat as small customers. On those days, small customers' p99 gets worse. How do you measure cost and speed per tenant and decide when a tenant needs its own stamp? How do you turn that into price levels and per-tenant targets (SLOs)?
 
+> **The idea:** The same price per user doesn't mean the same load. Measure cost per customer before you set levels and limits.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:** a few very large customers use far more of the platform than their number of users suggests. When one sends a message to the whole company, everyone else on the same servers slows down. They pay the same per seat (per user) as a 50-person company. You need to know what each customer really costs, protect the small ones, and charge for the big ones' behaviour.
@@ -2358,6 +2429,8 @@ Pricing per seat assumes each seat causes about the same load. It does not, and 
 ### Q390. Index per merchant or one shared index
 
 > **Scenario.** A commerce platform runs one Azure AI Search index for each of its 6,000 merchants. Each service keeps reaching its tier's index limit, so there are now 14 search services, mostly almost idle. The platform team suggests one shared index filtered by merchant. The largest merchants fear slower queries and ranking tuned for others. How do you choose a search layout for all merchants, and which speed, relevance and cost tests decide it?
+
+> **The idea:** Many small indexes waste capacity, and one shared index mixes customers. Test speed, ranking and cost before you choose.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -2436,6 +2509,8 @@ A newer option changes the numbers. The **Serverless** pricing model, billed sin
 ### Q391. Green fleet p99 hides 140 suffering merchants
 
 > **Scenario.** A commerce platform promises merchants a p99 of 300 ms for shop pages. The whole-system p99 is steady at 210 ms. But support tickets show that 140 merchants with large catalogues and custom page designs are always above 900 ms, and the total figure hides them. Collecting measures for each of the 8,000 merchants would multiply monitoring cost. How do you measure per-tenant targets cheaply, decide which tenants trigger alerts, and limit what tenants customise for speed?
+
+> **The idea:** A total across all customers can hide the small ones that suffer. Measure each tenant, and alert at different levels.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -2545,6 +2620,8 @@ Instead:
 
 > **Scenario.** A ticket marketplace's sale for a stadium tour got 900,000 requests a second, and later study showed 65% came from resellers' bots. The bots used most of the server capacity. Real fans waited 40 minutes in the queue, and the servers refused requests that fans then retried. How do you move bot detection and rate limits to the edge, where do you put human checks so real fans are not slowed? How do you measure the capacity you got back?
 
+> **The idea:** A bot request costs your servers as much as a real one. Stop it at the edge, before it reaches them.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** most of the traffic at the big ticket sale came from bots (automated programs) run by resellers. The ticket servers spent most of their effort on them. Real fans waited 40 minutes, got errors and pressed refresh, which made it worse. You want to stop bots far from the servers, without making real fans do extra steps at the worst moment.
@@ -2619,6 +2696,8 @@ flowchart LR
 ### Q393. Session resumption fails across 40 TLS terminators
 
 > **Scenario.** A payments API ends TLS (does the encryption) on 40 gateway instances. After a mobile app release, new TLS handshakes reached 30,000 a second, and gateway CPU reached 85%, mostly on RSA 4096 signatures. Each instance has its own session-ticket keys. So a returning client that reaches another instance needs a full handshake, and resuming works only 4% of the time. How do you share session resume safely between instances, would you change the certificate key type? How do you change ticket keys without a CPU jump?
+
+> **The idea:** A full TLS handshake costs much more CPU than resuming one. Every server must be able to read the resume ticket.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -2703,6 +2782,8 @@ That is about a tenth of today's number of full handshakes, before the saving pe
 
 > **Scenario.** A social media group's security team requires one web application firewall (WAF) policy, set to block, for all 40 apps. On the community app, posts with code pieces and long text set off costly rule checks. Post creation p99 has risen from 40 to 310 ms, and 0.8% of real posts are blocked. App teams want exceptions, and security wants one rule. How do you control tuning per app, measure the WAF's delay and wrong blocks, and keep all apps equally protected?
 
+> **The idea:** One firewall policy can't fit every kind of content. Keep one baseline, and tune it per app with proof.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:** the security team put one set of firewall rules in front of all 40 apps. A WAF (web application firewall) checks web requests for attacks. On the community app, people post code and long text, which looks like attacks to the rules. So posting became eight times slower, and almost one real post in a hundred is refused. The apps want exceptions. Security wants everyone treated the same. Both are partly right.
@@ -2774,6 +2855,8 @@ AzureDiagnostics
 ### Q395. Per-record key calls throttle a customer data service
 
 > **Scenario.** A bank encrypts customers' personal data field by field. Its customer service calls Azure Key Vault to unlock a data key for every record it reads. During a marketing campaign, at 6,000 reads a second, Key Vault returns 429 throttling replies. Read p99 rises from 12 ms to 2.4 seconds, and retries make it worse. How do you redesign key use with envelope encryption (a master key protects data keys) and cached data keys? How long may a key stay in memory, and what will security need before approving?
+
+> **The idea:** Calling a key service for every record hits its limit quickly. Unlock a data key once and reuse it for a short time.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -2879,6 +2962,8 @@ var dek = await cache.GetOrCreateAsync(keyId, async e => {
 
 > **Scenario.** A banking group plans to turn on hybrid post-quantum key exchange (protection against future quantum computers) on 1,200 internet and partner endpoints. Tests show the larger keys add more than a kilobyte to each side of the handshake. Some first client messages then need a second packet, and a few old network devices and partner gateways fail or retry. Mobile customers on weak networks are most at risk. How do you measure the effect on delay and failures, order the rollout by endpoint, and report readiness to the risk committee?
 
+> **The idea:** New protection against future computers uses bigger keys. Measure how old devices and weak networks cope with them.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** the bank wants to protect today's encrypted traffic against future computers that may break it. The new "lock" is bigger. So the first message of every secure connection no longer fits in one network packet. Most networks cope, but some old devices in the middle fail, and phones on weak signal lose more connections. The bank needs to know how many customers that affects, in what order to switch, and how to explain it to the board.
@@ -2965,6 +3050,8 @@ The median hardly changes, but that group's p99 rises by about a second. So aver
 
 > **Scenario.** A shop's checkout request passes through five security layers: a CDN firewall, a bot-detection service, token checking at the API gateway, mutual TLS in the service mesh, and a protection agent inside the app. Different teams added each after an incident. Together they use 70 ms of a 200 ms p99 budget, and some check the same thing twice. How do you match each control to its threat and remove repeats without weakening protection? What company time budget do you set for security on the busy path?
 
+> **The idea:** Layers added one at a time may check the same thing twice. Match each control to a threat.
+
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
 **In plain English:** every checkout passes five security checks, each added by a different team after a different scare. Together they use over a third of the time a checkout may take, and some check the same thing. The retailer wants to remove waste without leaving a gap. It also wants a rule so the pile does not grow back.
@@ -3040,6 +3127,8 @@ The test that separates duplication from defence in depth (several layers that b
 ### Q398. Central policy engine on every internal call
 
 > **Scenario.** A social network's security design requires a central policy service to approve every internal service call. It handles 1.8 million calls a second and adds 6 ms at p99 to each step. A feed request has nine steps, and when the service failed last month, the whole product stopped. How do you move decisions closer to callers with local policy agents or cached decisions, how old may a cached decision be? Who owns sending out policies?
+
+> **The idea:** Rules can be managed in one place but decided close to the caller. Then one service isn't on every request.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -3120,6 +3209,8 @@ flowchart LR
 ### Q399. End-to-end encrypted groups re-key on every leave
 
 > **Scenario.** A messaging app is adding end-to-end encryption for groups using sender keys. In the current design, when a member leaves, every remaining member sends a new sender key to every other member. In a group of 5,000, that is about 25 million one-to-one key messages per departure. With 50 departures an hour, real messages are minutes late. How do you group or limit key changes, set size limits for encrypted groups, and keep the forward secrecy (old keys cannot read new messages) that security requires?
+
+> **The idea:** If every member sends a new key to every other member, cost grows with the square of the group. Change keys only when needed.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -3209,6 +3300,8 @@ The fix, in order:
 
 > **Scenario.** A fashion shop's sale opens at 08:00, and 300,000 customers try to sign in within five minutes. Passwords are checked with a memory-hard hashing method that costs 250 ms of CPU each. At peak, hashing alone needs about 250 cores, but there are 64. Login p99 reaches 30 seconds, and baskets expire. Making hashing cheaper is not allowed. How do you plan capacity, move sign-ins earlier with longer sessions or refresh tokens, and separate login from browsing?
 
+> **The idea:** Safe password checking is slow on purpose. Plan servers for the peak, or move sign-ins earlier.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** checking a password is slow on purpose, so stolen password databases are hard to crack. On a normal morning that is fine. But when 300,000 people sign in at 08:00, the servers can check only a quarter as fast as people arrive. The others wait, and the sale items drop out of their baskets.
@@ -3286,6 +3379,8 @@ if (!lease.IsAcquired) return Results.StatusCode(503);
 
 > **Scenario.** After a two-hour outage, a social app's 20 million active clients all signed in again within ten minutes and got one-hour access tokens. Since then, token refreshes arrive all in the same minute of every hour, 20 times the average. The identity service throttles requests and signs some users out. A week later it still happens. Why does it not even out by itself, and how do you use jitter (random spread), early refresh and token lifetimes to spread the load?
 
+> **The idea:** Tokens with the same lifetime expire together again and again. Random lifetimes spread the refreshes.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** after an outage, everyone signed in again at once. So everyone's one-hour pass now expires at the same time, every hour, for ever. The identity service gets a rush each hour, refuses some people and signs them out. Nothing in the system spreads people out, so the rush keeps coming back.
@@ -3354,6 +3449,8 @@ var refreshAt = issuedAt + lifetime * (0.5 + Random.Shared.NextDouble() * 0.3);
 ### Q402. Card challenge flow adds 20 seconds to checkout
 
 > **Scenario.** An electronics shop selling across Europe must use strong customer authentication for card payments. About 38% of payments go through a 3-D Secure check, which adds a median of 20 seconds and makes 11% give up, while the rest go through smoothly. The shop could ask for exemptions for low-risk payments. But its payments team will only if the fraud score comes back within 100 ms in checkout. How do you design a fast, checkable risk score and exemption decision that does not raise fraud?
+
+> **The idea:** Extra card checks add time and lose buyers. A fast risk score can let safe payments skip them.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -3439,6 +3536,8 @@ flowchart LR
 
 > **Scenario.** A banking group is moving sign-in for its nine brands onto one customer identity platform. On salary day, 1.2 million customers sign in within an hour, four times the peak of the busiest single brand, and the platform's documented request limits would be passed in the busiest minute. A failure would lock out every brand at once. How do you model peak sign-in demand across brands, plan for throttling and region failure, and decide whether one shared tenant is acceptable at all?
 
+> **The idea:** Brands that share a platform also share its limits and failures. Add up their peaks together.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** nine banks in one group want to share one sign-in system. On payday, everyone checks their balance in the same hour, and the shared system would hit its published speed limit. If it fails, customers of all nine banks are locked out together. The group must decide if sharing is worth that risk, and how to survive it.
@@ -3519,6 +3618,8 @@ flowchart LR
 
 > **Scenario.** A social media group's internal tokens carry every group, role and permission, and for staff and service accounts they have grown to 9 KB. Every internal call passes the token in a header. So tokens are 30% of traffic between services, some proxies reject the large headers, and reading tokens shows up in CPU profiles. How do you shrink tokens with limited audiences, token exchange or reference tokens swapped at the edge? What company standard stops them growing again?
 
+> **The idea:** A token is sent with every request. Everything you put in it is paid for on every call.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:** every internal request carries an identity pass (a token) that lists everything the caller may do anywhere in the company. The pass has become so big that it is almost a third of all internal traffic. Some network devices refuse it, and every service wastes time reading it. Each service needs only a few lines of it.
@@ -3582,6 +3683,8 @@ Microsoft Entra ID applies the same idea to its own tokens. Above **200 groups i
 ### Q405. Token introspection on 1.5 million calls a second
 
 > **Scenario.** A social network gives out opaque access tokens (random strings with no data inside). Every API checks each one with the sign-in server's introspection (ask if valid) endpoint, about 1.5 million calls a second. The identity layer is now the company's largest cluster, and it adds 8 ms to every request. Security prefers opaque tokens because they can be cancelled at once. How do you compare this with signed tokens checked locally, short lifetimes and cancellation events? How much delay in cancelling will the business accept for the time saved?
+
+> **The idea:** Asking the server about every token adds a call to every request. Signed tokens can be checked locally, but cancelling is harder.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -3655,6 +3758,8 @@ The identity tier's load falls about thirty times, and every API loses 8 ms. The
 ### Q406. Credential stuffing outnumbers real logins forty to one
 
 > **Scenario.** A retail group's 20 brands share one customer login service. During sales, attackers trying stolen passwords (credential stuffing) make 40 times more sign-in attempts than real customers. They use up identity capacity and raise the per-login bill, while real customers wait or are asked to prove who they are again and again. How do you block automated attempts before password checks, and use risk-based checks that keep real sign-in fast? What group standard do you set for login capacity and defence?
+
+> **The idea:** Every login attempt reaches an expensive password check. Filter automated ones before that step.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -3826,6 +3931,19 @@ One logical partition lives on one physical partition, which gives about 10,000 
 </details>
 
 > **Module 8 is complete.** The answers continue in [Module 9 answers](#perf-m09).
+
+## Summary
+
+- Long-lived connections need planned heartbeats, draining and reconnect limits.
+- Send only what someone needs: the latest price, the changed conversation, the visible status.
+- In shared platforms, give each tenant hard limits and measure each one.
+- Count what security checks cost on the busy path, and keep the protection equal.
+- Plan sign-in peaks and token expiry so clients don't arrive together.
+
+## Next steps
+
+- [Module 9 · Tricky and counter-intuitive questions](#perf-m09)
+- [Module 7 · Performance fundamentals](#perf-m07)
 
 ## Sources
 

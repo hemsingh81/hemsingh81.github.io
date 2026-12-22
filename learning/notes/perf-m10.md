@@ -5,6 +5,18 @@ date: 2026-12-15
 summary: Full architect-level answers to the Module 10 performance scenarios, for Solution Architect and Enterprise Architect. They cover peak-day war rooms, recovery storms, slow damage that builds up, slow third parties, problems from releases and migrations, and proving a fix after an incident. Each answer gives the root cause, the production fix, the trade-offs, where the fix stops working, and a hard follow-up question.
 ---
 
+This page answers 47 questions set in live incidents, from payday rushes to proving a fix. Each one asks what you do right now and what you change afterwards. It's good practice for staying calm and working in a clear order.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose first actions that stop harm and protect the most important journeys.
+- Explain how retries, empty caches and backlogs keep a system down.
+- Find slow leaks, data growth and weak outside services before they become incidents.
+- Handle risky releases and migrations with safe steps and a way back.
+- Prove that a fix works and stop the same problem from returning.
+
 ## In short
 
 This page has the full answers to Module 10 of the performance engineering interview question bank. The examples come from banking, e-commerce (online shops) and social networks.
@@ -51,6 +63,8 @@ Some root-cause sections end with a **worked example**. It puts the scenario's n
 ### Q454. Salary-arrived pushes trigger a self-made login surge
 
 > **Scenario.** At 06:00 on payday, a retail bank's customer team sends "your salary has arrived" alerts to 3.1 million customers in four minutes. By 06:03, app openings are 40 times normal and login p99 has risen from 300 ms to 6 s. By 06:07 the shared token service is throttling and 22% of logins fail. Fourteen teams in the bank can send alerts, and none checks capacity first. What do you do in the next ten minutes, and what do you change so the bank stops overloading itself?
+
+> **The idea:** A message to millions decides when they all arrive. Send alerts at the speed that login can handle.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -146,6 +160,8 @@ The second curve should follow the first by 1 to 3 minutes. The token calls shou
 
 > **Scenario.** At 08:00 a fashion shop's spring sale starts with 1,900 active offers, against about 200 on a normal day. By 08:02 the pricing service is checking every basket against every rule, CPU is 97% and add-to-basket p99 has risen from 180 ms to 5 s. By 08:06 traffic is exactly as forecast, but sales conversion is half the plan. What do you turn off or cache right now, and how do you redesign offer checking and peak testing afterwards?
 
+> **The idea:** When each request has more rules to check, the work grows even if traffic doesn't. Check only the rules that can apply.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:**
@@ -230,6 +246,8 @@ The load test missed it because it used a normal-day set of 200 rules. The team 
 
 > **Scenario.** At 21:14 a national TV broadcaster shares a post from an unknown account on a social network. By 21:18 the post gets 9,000 views a second. Each view loads the top 50 comments, sorted by likes, from a thread that grows by 300 comments a second. By 21:22 the comments database is at 96% CPU, and comment loads on all other posts have slowed from 120 ms to 3 s. What do you do now to protect everyone else, and how do you design for busy threads afterwards?
 
+> **The idea:** One popular post makes many people ask for the same costly result. Calculate it once and share it.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:**
@@ -304,6 +322,8 @@ Every other post shares that database. So the CPU used by one thread becomes wai
 ### Q457. Tax-year deadline floods a shared mainframe gateway
 
 > **Scenario.** At 16:30 on the last day of the tax year, a banking group's three brands see savings deposits at 14 times normal, because deposits must settle before midnight to count in this year's tax-free allowance. By 16:41 the shared mainframe payments gateway has 40,000 queued messages. By 16:50 settlement takes 25 minutes instead of 30 seconds, and each brand's director demands priority. What do you decide in the war room (incident team) now, and what group-wide peak calendar and capacity rules do you set afterwards?
+
+> **The idea:** A shared gateway clears work at a fixed rate. Decide what goes first by deadline, not by who asks loudest.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -392,6 +412,8 @@ There are two more causes, both in how things are built.
 ### Q458. Black Friday bridge of 140 people cannot decide
 
 > **Scenario.** At 00:00 a retail group starts Black Friday across 18 brands. By 00:07 checkout errors reach 9%. At 00:25 they are still 9%. 140 people are on one call, four teams each show a green dashboard for their own service, nobody can say which part is full, and rolling back the evening's pricing release needs three vice-presidents to approve. How do you take control in the next five minutes? What peak-day working model, signals and decision rights do you set up before the next peak?
+
+> **The idea:** A large call with no leader can't decide. Put one person in charge and watch the whole customer journey.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -493,6 +515,8 @@ flowchart TB
 
 > **Scenario.** At 00:00 a superstar releases a surprise album on a social music app. By 00:02 song starts are 25 times normal, and every play needs a DRM licence (copy-protection key). The CDN serves the audio easily. But by 00:05 licence p99 is 4 s and 30% of plays fail, so users retry and add more load. The licence service was sized for normal evenings. What do you do in the next 15 minutes, and how do you change licence issuing and capacity planning for the next surprise release?
 
+> **The idea:** One small step needed for every play can stop the whole service. Protect it, and stop retries from adding load.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:**
@@ -575,6 +599,8 @@ Also check how licences are designed. The app may ask for a licence **for each t
 ### Q460. Rate shock overloads a shared pricing service
 
 > **Scenario.** At 12:00 a central bank announces a surprise interest rate cut. By 12:03 a banking group's mortgage, savings and share-trading apps across four brands see 15 times normal traffic, all calling one shared rates and pricing service. By 12:08 its p99 is 5 s. Share order entry, which needs a price for every check before a trade, starts timing out while customers are only looking at mortgage rates. What do you put first right now, and how do you control priority on shared services before the next market shock?
+
+> **The idea:** A shared service that treats all callers alike lets browsing crowd out trading. Give each group a level and its own share.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -662,6 +688,8 @@ There is also a gap in the rules. Nobody ever ranked the service's users by how 
 ### Q461. Influencer video saturates the group ERP link
 
 > **Scenario.** At 19:40 an influencer's video shows a kettle sold by one of a retail group's small brands. By 19:44 that brand's traffic is 60 times normal, and every product view checks stock in an on-premises ERP over the group's shared ExpressRoute link. By 19:49 the link is 95% full, and stock checks for all 12 brands have slowed from 40 ms to 1.2 s. What do you do now, and how do you stop one brand's viral moment from slowing the whole group again?
+
+> **The idea:** A viral product makes thousands of identical checks across one shared link. Browsing shouldn't call the source system each time.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -786,6 +814,8 @@ See [Q456](#perf-m10/h-q456-broadcaster-share-turns-one-comment-thread-hot), [Q4
 
 > **Scenario.** A marketplace fills its product cache at 03:00 every day with a six-hour TTL. At 09:00:00, as the morning peak grows, all 1.2 million keys expire together. By 09:00:20 the catalogue database gets 70,000 queries a second instead of 2,000. By 09:01 product page p99 is 4 s, with many identical queries for popular items running at the same time. What do you do in the next five minutes, and which changes to expiry and cache filling stop this every morning?
 
+> **The idea:** Keys loaded together with one lifetime expire together. Spread the expiry, and let one request refill each key.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:**
@@ -874,6 +904,8 @@ var product = await cache.GetOrCreateAsync(
 ### Q463. Forty million apps resync the moment service returns
 
 > **Scenario.** At 14:25 a social app's API returns after a 25-minute region outage. By 14:26 request rate is nine times normal. 40 million apps retry every five seconds exactly, and each downloads its full timeline and unread counts instead of only the changes (a delta). By 14:31 the API fails again, and recovery keeps going in circles. How do you bring the service back now without a third failure? What do you change in the app and server so the next recovery is smooth?
+
+> **The idea:** Apps that all retry at the same moment can knock the service down again. Spread the retries and limit what gets in.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -967,6 +999,8 @@ flowchart LR
 
 > **Scenario.** At 11:00 a card company loses its link to the processor, and stand-in processing approves small payments offline. At 11:12 the link returns, and the stand-in system sends all 1.1 million stored payments at full speed for recording. By 11:14 live authorisation p99 has risen from 90 ms to 1.6 s, because replay and live traffic use the same ledger writes. Some authorisations near the scheme timeout are refused. What do you do now, and how should replay be designed afterwards?
 
+> **The idea:** Replayed payments share the database with live ones. Live work needs first place, and the replay can go slowly.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:**
@@ -1056,6 +1090,8 @@ sequenceDiagram
 ### Q465. Six hundred pods fetch one snapshot and crash-loop
 
 > **Scenario.** At 05:40, after an emergency node pool replacement, a grocer's 600 pricing pods start together. Each downloads a 2 GB price file from one storage account. By 05:46 downloads are throttled and take nine minutes. Liveness probes (health checks) kill pods after three minutes and restart them, so no pod ever becomes ready. Stores open at 07:00, and tills need prices. What do you do in the next 30 minutes, and how do you change start-up, probes and file distribution afterwards?
+
+> **The idea:** If loading takes longer than the health check allows, the pod restarts for ever. Give start-up its own time limit.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -1148,6 +1184,8 @@ livenessProbe:
 ### Q466. Weekend backlog drains into a capped mainframe
 
 > **Scenario.** At 07:00 on Monday, after a weekend mainframe upgrade, 45 cloud integration flows at a bank start clearing the 3 million requests they queued in Service Bus during the outage. Each team drains at full speed. By 07:08 the mainframe is at its capacity limit, and by 07:15 35% of mobile balance checks time out. Every team says its own drain speed is reasonable. What do you do in the next hour, and what company rule for catching up after outages do you set afterwards?
+
+> **The idea:** Sending faster than a system can accept doesn't finish sooner. One shared control must set the total rate.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -1276,6 +1314,8 @@ The architecture review board (approval group) owns the rule. The core banking p
 
 > **Scenario.** At 10:00 a short-video app finds that a bad release published wrong thumbnails, and the on-call engineer purges the whole CDN cache to clear them. By 10:03 origin requests are 30 times normal, origin storage is throttling, and video start time rises from 0.8 s to 8 s worldwide, though only 2% of files were wrong. What do you do now to recover the hit ratio and origin, and what purge, versioning and origin protection practices do you adopt afterwards?
 
+> **The idea:** An edge cache protects the origin only while it holds copies. Emptying all of it sends every request to the origin.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:**
@@ -1368,6 +1408,8 @@ Popular files refill within minutes. Rarely watched ones refill over hours.
 ### Q468. Released batch backlog misses store opening
 
 > **Scenario.** A retail group's shared job scheduler is down from 02:00 to 05:00. At 05:00 it recovers and starts all 2,400 held jobs at once, from price feeds and stock matching to marketing reports for 25 brands. By 05:20 the shared data platform and warehouse are full. At 06:30 store-opening stock and price files for nine brands are still not ready. What do you do in the next hour, and what catch-up and priority rules do you set for the group's batch jobs afterwards?
+
+> **The idea:** Releasing all held jobs at once makes each one slow. Run the most urgent chain first.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -1465,6 +1507,8 @@ The group data platform board owns these rules. Success means shop files are rea
 ### Q469. Telemetry agents flush two hours of logs at once
 
 > **Scenario.** At 13:00 a social media group's central log intake returns after a two-hour outage. Agents on 9,000 nodes send two hours of stored monitoring data at once. By 13:04 node network links are full and feed p99 is up 60%. By 13:10 some nodes remove user-facing pods because the agents' buffers fill the disk. The monitoring meant to help is now the outage. What do you do in the next 15 minutes, and what agent and pipeline rules do you set across the group afterwards?
+
+> **The idea:** Saved data sent all at once can fill the network and disks. Limit the rate and size, and decide which data matters.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -1623,6 +1667,8 @@ The lasting fix is one catch-up controller for the mainframe: budget = limit −
 
 > **Scenario.** Since a release nine days ago, each pod of a payments API grows from 1.2 GB to 3.6 GB and is killed for using too much memory about every 30 hours. p99 rises from 80 ms to 400 ms in its last six hours. At 10:15 today, 14 of 40 pods hit the limit within five minutes, because the same release started them together, and authorisation errors reach 6%. What do you do right now, and how do you find the leak and catch slow memory growth before it causes another incident?
 
+> **The idea:** A slow leak looks harmless until many pods reach the limit together. Buy time first, then find what holds the memory.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:**
@@ -1725,6 +1771,8 @@ Perf
 
 > **Scenario.** At 11:30 a shop's order status page misses its target: a lookup that took 4 ms six weeks ago now takes 140 ms on Azure Database for PostgreSQL flexible server. The orders table is nine times larger than its live rows. Autovacuum runs all the time but removes almost nothing, and one reporting session has been idle inside an open transaction for 41 days. Nobody noticed the slow climb. What do you do now, in what order, and which limits and alerts do you add so it cannot build up again?
 
+> **The idea:** Old row versions can't be removed while an old transaction is still open. End it, then clean up.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:**
@@ -1824,6 +1872,8 @@ ALTER ROLE reporting SET statement_timeout = '30min';
 ### Q472. Never-pruned notification inboxes creep to 85 RU
 
 > **Scenario.** At 20:05 a social app's notification inbox starts returning throttling errors from Cosmos DB. Nothing changed today. Over 14 months, the cost of reading the inbox has crept from 6 to 85 RU, because notifications are never deleted and the unread query searches each user's whole history. The busiest accounts' logical partitions are now close to the 20 GB maximum. What do you do tonight to restore the inbox, and how do you redesign data retention, the query and the data model afterwards?
+
+> **The idea:** A query's cost grows with what it must check, not what it returns. Delete old data and limit the search.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -1935,6 +1985,8 @@ flowchart LR
 ### Q473. Unowned data growth pushes index maintenance into business hours
 
 > **Scenario.** A banking group's shared SQL Managed Instance holds 60 application databases. Data grew four times in 18 months with no archiving rule. Nightly index maintenance that used to finish at 03:00 now runs until 09:40. At 09:15 today, online banking statement queries reach a p99 of 6 seconds while maintenance holds locks. No team owns data retention for the shared instance. What do you do this morning, and what retention, archiving and growth forecasting rule do you introduce across the group afterwards?
+
+> **The idea:** Maintenance time grows with data, but the quiet window doesn't. Archive data and give it an owner.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -2048,6 +2100,8 @@ The group data governance board and the chief data officer own data keeping. The
 
 > **Scenario.** At 19:30 on the evening before a sale, a shop's Azure Managed Redis cache is 97% full. About 60% of its keys are abandoned baskets from the last eight months, written with no expiry. Eviction now removes busy session and price keys, the hit ratio falls from 94% to 61%, and database load triples just as early-access shoppers arrive. What do you do in the next hour without losing live baskets, and what key expiry and memory rules do you set afterwards?
 
+> **The idea:** Keys with no expiry stay until memory is full. Then the cache may remove the data you need.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:**
@@ -2153,6 +2207,8 @@ foreach (var key in server.KeysAsync(pattern: "cart:*", pageSize: 500))
 
 > **Scenario.** At 20:10 a social network's timeline cache reaches its nodes' network limit, and feed p99 rises from 150 ms to 1.3 s. No release explains it. Over two years, each cached timeline has grown from 40 KB to 600 KB, as users followed more accounts and every entry gained ranking data. So the same request rate now moves 15 times more bytes. What do you do tonight, and how do you change the cache layout and add size limits so values cannot grow unnoticed?
 
+> **The idea:** A cache is limited by bytes as well as by requests. A value that grows can fill the network.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:**
@@ -2244,6 +2300,8 @@ Do not add servers first. On Azure Managed Redis, scaling moves data between nod
 ### Q476. Metric cardinality growth delays alerts by twelve minutes
 
 > **Scenario.** At 21:02 a social media group's feed gets worse. But the first alert fires at 21:14, because the group's own Prometheus monitoring is checking rules late. Active time series grew from 20 million to 140 million in a year, as teams added user ID, pod and URL labels, and the monitoring cluster is full. Finding the problem late, not the fault itself, made the incident three times longer. What do you do now to get alerts on time? How do you control metric cardinality (the number of different series) across 200 teams afterwards?
+
+> **The idea:** Each new label value creates another series to store and check. Too many make monitoring late.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -2346,6 +2404,8 @@ In Prometheus (a monitoring tool), every different combination of label values i
 ### Q477. Sanctions list growth slows screening past the deadline
 
 > **Scenario.** At 09:00 a banking group loads a sanctions list update with 20,000 new names. By 09:05 instant-payment screening p99 has risen from 300 ms to 1.4 s, so payments from nine channels start to miss the scheme deadline. The list has grown five times in two years, and the matcher compares every payment with every entry. Compliance will not allow screening to be skipped. What do you do now, and how do you redesign matching and plan capacity for future list growth?
+
+> **The idea:** If every payment is compared with every name, a longer list means more work each time. Narrow the candidates first.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -2484,6 +2544,8 @@ See [Q470](#perf-m10/h-q470-leaking-payment-pods-all-die-within-five-minutes) an
 
 > **Scenario.** At 12:10 a shop's outside tax calculation API slows from 80 ms to 4 s. Some calls hang until the client's default timeout of 30 seconds. By 12:15 checkout threads are waiting on it, checkout p99 reaches 30 s and sales conversion drops 40%, though the shop's own services are healthy. The supplier's status page says nothing. What do you do in the next ten minutes, and which timeouts, fallbacks and dependency budgets do you put in place afterwards?
 
+> **The idea:** A slow outside call holds your own threads while you wait. Give it a short time limit and a backup.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:**
@@ -2587,6 +2649,8 @@ flowchart LR
 
 > **Scenario.** At 12:30 an industry service that checks a payee's name slows from 150 ms to 3 s. A bank calls it and waits before each payment to a new payee, from the same mobile back end that serves balances. By 12:40 payment submission p99 is 7 s, the back end's worker pool is used up, and balance views, which never call that service, are slow too. What do you do now to protect balances and payments, and what separation and fallback design do you adopt afterwards?
 
+> **The idea:** A rare slow call can use up the workers that a busy, fast feature needs. Keep them apart.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:**
@@ -2666,6 +2730,8 @@ A second effect makes it worse. Slow users try again, and mobile apps often relo
 
 > **Scenario.** At 18:00 a breaking story means 30% of new posts on a social network contain a link to one news site. The posting service fetches each link to build a preview before saving the post. The news site, itself overloaded, now takes 20 seconds to reply. By 18:05 post creation p99 is 20 s and all posting workers are waiting, so posts without links fail too. What do you do now, and how do you redesign link previews afterwards?
 
+> **The idea:** An extra feature on the save path can stop the main action. Save first, and add the extra later.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:**
@@ -2742,6 +2808,8 @@ Two more effects add to it.
 ### Q481. Twelve business lines handle a slow fraud vendor differently
 
 > **Scenario.** At 10:20 an outside fraud scoring service used by 12 business lines of a banking group slows from 60 ms to 900 ms at p99. Each line built its own fallback: three fail open (allow), five fail closed and refuse good customers, and four just wait. By 10:35 card refusals are up 18%, two online channels are timing out, and the fraud risk on the fail-open lines is unknown. What does the war room decide now, and what group rule for degraded dependencies and risk appetite do you set afterwards?
+
+> **The idea:** What to do when a service is slow is a risk decision. Agree it once, before the incident.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -2828,6 +2896,8 @@ That one table turns "unknown risk" into a number.
 ### Q482. Hosted search vendor degrades for twenty brands at once
 
 > **Scenario.** At 13:00 on a Saturday, the hosted shop search service used by a retail group's 20 brands gets worse in one region, and search p99 rises from 120 ms to 5 s. About 35% of sales start with a search, and no brand has a fallback because the supplier contract promised high availability. By 13:20 sales are down 25% against the same hour last week. What do you do in the next hour, and how do you decide afterwards which fallback, exit option or second supplier is worth paying for?
+
+> **The idea:** A supplier's uptime promise is not a backup plan. Decide what customers see when search is slow.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -2920,6 +2990,8 @@ A test search from another region shows whether the vendor's other regions are h
 
 > **Scenario.** At 20:00, as a cup final starts, a social app's live chat service grows from 80 to 500 pods. Each new pod reads 30 secrets from Azure Key Vault at start-up, and Key Vault starts throttling. By 20:04 new pods are crash-looping on secret timeouts, the old 80 pods are overloaded, and chat send p99 is 5 s. What do you do in the next ten minutes? How do you change secret loading so that scaling never needs a Key Vault call per pod?
 
+> **The idea:** Many new pods reading secrets at once can pass the service's limit. Read once and share the copy.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:**
@@ -3008,6 +3080,8 @@ flowchart LR
 
 > **Scenario.** At 08:01 a bank's main exchange rate supplier feed falls four seconds behind the market. The pricing engine keeps quoting from it, because the feed is still connected and sending. By 08:06 rejected trades have risen from 0.5% to 22%, as clients trade on prices that have already moved. A second supplier feed is available but needs a manual switch. What do you do right now, and how do you detect old feed data and switch automatically afterwards?
 
+> **The idea:** A connected feed can still be sending old prices. Check how old the data is, not only the connection.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:**
@@ -3092,6 +3166,8 @@ Each rejection also costs more than one trade. Clients retry, which adds load, a
 ### Q485. Provider status page stays green while writes slow sixfold
 
 > **Scenario.** At 09:40 the managed database service in a retail group's main cloud region shows write p99 six times higher than normal for 30 teams. The provider's status page stays green until 10:25. Each team opens its own support ticket, and nobody has the authority or the proof to move to the second region. By 10:15 order intake runs at half speed. What do you do in the war room now? What health signals and rules for leaving a region do you agree for the group afterwards?
+
+> **The idea:** A provider's public status page can stay green during a partial fault. Use your own signals and agreed rules to act.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -3223,6 +3299,8 @@ See [Q478](#perf-m10/h-q478-tax-calculation-vendor-slows-every-checkout-to-30-se
 
 > **Scenario.** At 10:00 a shop's release runs a database change that adds an index to its orders table of 400 million rows in Azure SQL Database. The index is built offline (the table is locked). By 10:02 order inserts queue behind the change's lock, and by 10:06 30% of checkouts fail. The change is 40% done, and cancelling it means a rollback of unknown length. What do you do in the next five minutes, and what rules for changing busy tables do you set afterwards?
 
+> **The idea:** Some database changes lock the table while they run. Stop the change safely, then use a method that stays online.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:**
@@ -3309,6 +3387,8 @@ CREATE INDEX IX_Orders_CustomerDate
 
 > **Scenario.** At 14:00 a card company pushes a setting change meant to send 5% of authorisations to a new fraud model. A percentage was read as a fraction, so 100% of traffic moves. The new model's p99 is 70 ms against the old model's 25 ms, and by 14:03 end-to-end authorisation p99 is close to the scheme timeout, with 4% of authorisations refused. What do you do in the next two minutes, and how do you make settings changes and gradual rollout safe afterwards?
 
+> **The idea:** A wrong unit in a setting can send all traffic to a new version. Treat settings like releases, in small steps.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:**
@@ -3390,6 +3470,8 @@ Say the payment path had 60 ms of spare time below the card scheme's timeout (il
 
 > **Scenario.** At 06:00 a social media group moves the third of eight sites from an old CDN to Azure Front Door, as part of a merging programme. The caching rules were copied by hand, and the new rules include every query string in the cache key. By 08:00 the image hit ratio has fallen from 92% to 40%, origin CPU is 90% and image p99 has tripled for that site. What do you do this morning, and what checks must every later wave pass before switching?
 
+> **The idea:** A new cache key rule can turn one file into thousands of copies. Test it with real addresses first.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:**
@@ -3469,6 +3551,8 @@ The old CDN probably ignored query strings for pictures, or used only a few name
 ### Q489. Downstream polling swamps the new core on day one
 
 > **Scenario.** At 08:30 on the first Monday after a bank moves 2 million accounts from its mainframe to a new cloud core-banking platform, API load on the new core is five times the forecast. About 140 systems that used to read a nightly mainframe file now call the API every minute instead. By 09:10, payment posting is 25 minutes behind. What do you do this morning, and how should the migration programme have listed and controlled these users of data before switching?
+
+> **The idea:** A system that changes may still have many readers with old habits. Know who reads it, and how often.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -3560,6 +3644,8 @@ The condition for going live: every known user has moved to events or files, or 
 ### Q490. Debug logging left on triples checkout latency
 
 > **Scenario.** At 11:00 a shop releases a checkout change that by mistake sets one module's log level to debug. By 11:20 log volume is 30 times normal, the logging agent uses two cores on every node, log storage cost rises by the hour. Checkout p99 has gone from 300 ms to 900 ms. All functional tests passed. What do you do now, and what logging rules and release checks do you add so a log level change cannot hurt speed or the bill again?
+
+> **The idea:** Writing log lines costs time and CPU in the request. Very detailed logging should be limited and switch itself off.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -3667,6 +3753,8 @@ flowchart LR
 
 > **Scenario.** On Monday at 09:00, after the sixth of a retail group's 25 brands moved to the shared headless commerce platform (front end separate from back end) over the weekend, mobile product page LCP rises from 1.9 s to 3.4 s, and sales conversion is 7% below the same week last year. The programme's acceptance tests checked only server response time, which improved. By 11:00 the brand's director wants to roll back. What do you decide today, and what speed rules must every remaining brand meet before it moves?
 
+> **The idea:** A fast server can still give a slow page. Test what shoppers see, not only server time.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:**
@@ -3762,6 +3850,8 @@ The design authority owns the standard. The platform team owns template speed. E
 
 > **Scenario.** Over a weekend, a social media group moves 120 services from its own Kafka cluster to Azure Event Hubs through its Kafka endpoint, copying client settings unchanged. At 19:00 on Monday the evening peak arrives. Incoming data is throttled, because capacity was sized from average daily traffic, and by 19:30 notification consumer lag reaches 12 minutes. Thirty teams each report the problem separately. What do you do tonight, and how should the move have been sized and tested before switching?
 
+> **The idea:** An average day hides the busiest minute. Size a new platform from the peak.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:**
@@ -3856,6 +3946,8 @@ One query across the namespace shows that all 30 teams' problems come from one l
 ### Q493. New app version triples balance calls overnight
 
 > **Scenario.** At 07:00 a new mobile banking app version reaches 40% of users through store auto-updates. It calls the accounts endpoint on every tab change instead of reusing the result it already has. By 08:30 the accounts API gets three and a half times yesterday's requests, the adapter to core banking is queuing, and balance p99 has risen from 250 ms to 2 s. You cannot take back installed apps. What do you do now, and which checks would have caught this before release?
+
+> **The idea:** You can't pull back an installed app. Protect the service on the server side while a fix is released.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -3985,6 +4077,8 @@ See [Q487](#perf-m10/h-q487-five-percent-fraud-model-rollout-goes-to-everyone), 
 
 > **Scenario.** At 15:20 yesterday a marketplace's checkout p99 rose from 400 ms to 3 s. At 15:40 the team raised the database connection pool from 50 to 200, and by 15:55 p99 was normal. So they want to close the incident. You notice that traffic also fell 30% from 15:45, and this morning the database shows three times more lock waits than usual. How do you prove whether the change fixed the cause, only happened at the same time as lower traffic or made things worse? What proof must close this incident?
 
+> **The idea:** Two changes at the same time don't show which one helped. Test again under the same load.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:**
@@ -4067,6 +4161,8 @@ Three ideas (hypotheses) fit yesterday's timeline:
 ### Q495. Proving to a supervisor the payment slowdown cannot recur
 
 > **Scenario.** Last Tuesday from 12:05 to 12:52, a bank's instant payments slowed from a 2-second p99 to 40 seconds without failing. A blameless review (no blaming people) across six teams found three causes: a release with heavy locking, a missing timeout and a capacity limit nobody owned. The supervisor now asks the bank to show that the root causes are fixed and that the same load would be handled today. What proof do you gather, how do you recreate the conditions safely, and what changes to keep the proof up to date?
+
+> **The idea:** Saying a fault is fixed isn't proof. Run the same load again with the old fault added.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -4177,6 +4273,8 @@ Add the blameless review (one that does not blame people), the change records an
 
 > **Scenario.** At 20:31 tonight a social network's feed p99 reached 3 s when one Redis shard hit 100% CPU. At 20:44 the on-call engineer restarted the shard and the feed recovered, just as in three earlier incidents this half-year, each closed as "fixed by restart". Nobody has found which keys were busy, and the shard holds different trending posts each time. What do you record now, while the evidence is fresh, and what do you change so the next trending post does not get this far?
 
+> **The idea:** A restart removes the evidence along with the problem. Record the busy keys first.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:**
@@ -4274,6 +4372,8 @@ flowchart LR
 
 > **Scenario.** At 09:12 last Thursday, card authorisations on one of a payment processor's six acquirer routes (paths to card banks) started timing out for 8% of its merchants. Fleet-wide averages stayed green, and the first alert came at 09:38 from a merchant's phone call. The team has since added delay and error measures per route with burn-rate alerts (how fast the error budget is used). How do you prove the new alerts would have fired within minutes on Thursday's data? What else must change so customers are never again the first to notice?
 
+> **The idea:** A small group's failures can disappear in an overall average. Measure each route on its own.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:**
@@ -4370,6 +4470,8 @@ Auths
 
 > **Scenario.** At 10:05 last month a retail group's checkout slowed to 8 seconds for 50 minutes after a database migration. The review named the engineer who ran it. Since then, near-miss reports across the group's 40 teams have fallen from 30 a month to four, and two slowness incidents were found only through customer complaints. How do you redo the review without blame, so it explains why the change seemed safe? What process and rewards bring back early reporting of speed risks?
 
+> **The idea:** People stop reporting when reports lead to blame. Ask why the action seemed safe at the time.
+
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
 **In plain English:**
@@ -4461,6 +4563,8 @@ The first review answered "who ran it?" The useful question is "**why did runnin
 
 > **Scenario.** At 19:05 on Sunday a social media group's feed slowed for 40 minutes, its fourth incident this quarter where a slow downstream service spread trouble upstream. Each review led to local fixes in one team. Looking at the last 180 speed reviews, you suspect a third trace back to default timeout and retry settings in one shared client library. How do you confirm the pattern from incident data, fix it at platform level, and show that this type of incident has really gone down?
 
+> **The idea:** When many incidents share a cause, local fixes aren't enough. Change the shared default.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:**
@@ -4549,6 +4653,8 @@ Local fixes do not last. Each team changes its own calls, while new services get
 ### Q500. Proving chat holds before the next cup final
 
 > **Scenario.** At 20:47 during last month's cup final, a social app's live chat delivery fell nine minutes behind, and by 20:55 a third of messages were failing. Twelve teams released fixes over six weeks, and each says its part is done. The next final is in three weeks, with an expected peak of 1.5 times last month's traffic. What proof do you require before the final, how do you test the whole path at that load? How does the group approve event readiness from now on?
+
+> **The idea:** Separate fixes don't prove that the whole path holds. Test it from start to end at the expected load.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -4789,6 +4895,19 @@ So a fix made just before traffic fell proves nothing by itself. Replay the orig
 </details>
 
 > **Module 10 is complete.** All 500 answers in the bank are published. Each question number in the [master index](#perf-index) links straight to its answer.
+
+## Summary
+
+- First stop the harm and protect the most important journey.
+- Retries, expired keys and backlogs can keep a system down after the cause is gone.
+- Watch slow growth in memory, data and cache sizes before it becomes an incident.
+- Give outside services time limits, backups and an owner.
+- Prove the fix under the same load, and share the lesson without blame.
+
+## Next steps
+
+- [Master index · Performance engineering](#perf-index)
+- [Module 9 · Tricky and counter-intuitive questions](#perf-m09)
 
 ## Sources
 

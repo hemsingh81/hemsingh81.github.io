@@ -5,6 +5,18 @@ date: 2026-12-15
 summary: Full architecture answers to the Module 4 performance engineering questions, for Solution Architect and Enterprise Architect level. They cover capacity planning, large load tests, chaos testing and failover speed, company-wide baselines and SLOs, finding slow responses across services, and managing speed under regulation. Each answer gives the root cause, the production fix, the trade-offs, where the fix stops working, and a hard follow-up question.
 ---
 
+This page answers 52 questions about planning capacity, testing, failure and performance rules. You'll see how to predict load, prove a system can take it, and keep it fast over time. It helps because many outages come from a limit nobody measured.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Build a capacity model that finds which layer runs out first.
+- Design load tests and failure tests that show how production really behaves.
+- Set speed targets and time budgets that teams can own.
+- Trace slow requests across many services and name the slow step.
+- Set rules that balance speed, cost and legal duties.
+
 ## In short
 
 This page has the full answers to Module 4 of the performance engineering interview bank. The questions cover these topics:
@@ -57,6 +69,8 @@ Some root-cause sections end with a **worked example**. It puts the question's n
 ### Q157. Designer drop exhausts SQL log throughput first
 
 > **Scenario.** A fashion marketplace plans a 20-minute designer sale expected to bring 60 times normal traffic: 2.4 million visitors in the first five minutes. The normal checkout peak is 300 orders a second. Last year's plan made every layer bigger by the same amount. But Azure SQL ran out of log write throughput while the web layer sat at 30% CPU. How do you build a capacity model for each layer from the shopping steps (funnel), and which resource do you size first?
+
+> **The idea:** Each layer has its own limit and its own cost per action. Making all layers bigger by the same amount can miss the one that runs out first.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -170,6 +184,8 @@ flowchart LR
 
 > **Scenario.** A card company's authorisation service runs 9,000 TPS, and each transaction holds a PostgreSQL connection for about 40 ms. On Black Friday, lock waits on a few large shops' rows pushed hold time to 400 ms at 11,000 TPS. The 120 pods, each with a 30-connection pool, ran out of connections. Use Little's Law (in-progress work = arrival rate x time each takes) to show why. Then size concurrency, pools and the server's connection limit for a 15,000 TPS peak. What do you change besides the pool size?
 
+> **The idea:** Connections in use equal requests per second multiplied by the time each one holds a connection. A longer hold time can empty the pool.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** every payment to a large shop must take a turn at one shared record for that shop. On Black Friday each turn took ten times longer. Payments piled up while holding database connections. Cardholders were declined, although the servers were mostly idle.
@@ -258,6 +274,8 @@ GROUP BY blocking.query ORDER BY waiters DESC LIMIT 10;
 
 > **Scenario.** A short-video social app will live-stream an award show expected to have 12 million viewers at once, against the usual 1.5 million. When the winner is shown, comments and reactions burst to 900,000 messages a second. Its WebSocket gateway on AKS was sized by requests per second, not by open connections, memory per connection and bytes sent out. How do you model connection, memory and outgoing network capacity for the night, and how much spare do you keep?
 
+> **The idea:** Long-lived connections use memory and network even when idle. So count connections and bytes, not only requests.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** on award night, eight times the usual audience will use the app at the same time. Each person holds an open connection. When the winner is announced, everyone reacts in the same second. The plan counted requests, not open connections or bytes sent out. So the gateway could freeze for millions of viewers at the most important moment.
@@ -344,6 +362,8 @@ There is also a fourth number: the **reconnect rate**. If one gateway pod is los
 ### Q160. Payday queue exposes unowned shared bottlenecks
 
 > **Scenario.** A retail bank's 140 services all say they are ready for payday. But nobody models the shared limits: one pair of ExpressRoute circuits to the mainframe, a CICS region limited by its MIPS budget and a shared Azure SQL elastic pool. Last payday had three times normal logins. Balance checks waited for 40 minutes while every team's dashboard stayed green. How do you build a company capacity model that crosses team borders, and who should own the shared limits?
+
+> **The idea:** Each team can be ready while a shared part is not. Someone has to add up all the demand on every shared limit.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -435,6 +455,8 @@ flowchart LR
 
 > **Scenario.** A shop with several brands needs 4,000 extra vCPUs on AKS for five busy weeks from late November. Last year two regions could not supply the chosen VM size on Black Friday. Scale-out stopped at 70% of target while checkout p99 tripled. Finance will not pay for capacity reservations all year. How do you plan, secure and pay for peak compute across regions and VM families? What does a wrong guess cost, too high or too low?
 
+> **The idea:** Permission to create servers is not the same as hardware being there. Plan both well before the busy weeks.
+
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
 **In plain English:** the retailer needs many extra computers for five weeks. Last Black Friday, the region simply did not have enough of the chosen type. Having permission to use more is not the same as the machines being there. Checkout became very slow on the days that earn the most.
@@ -521,6 +543,8 @@ The CFO and CTO decide this together in the peak readiness review. They use the 
 ### Q162. Running slot booking hot breaks its p99
 
 > **Scenario.** A grocery-delivery platform runs its delivery-slot booking API at 85% average CPU to save money. When demand rises 10%, p99 jumps from 180 ms to 2.6 seconds while p50 hardly moves. Finance now asks why it cannot run at 90%. Explain the curve of delay against utilisation behind this. How do you choose each layer's CPU target from its p99 SLO, not from cost alone?
+
+> **The idea:** The busier a system is, the longer each request waits, and the wait grows very fast near full load. Choose the target from the speed you promise.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -617,6 +641,8 @@ Three effects make the real jump bigger than the table shows:
 
 > **Scenario.** A photo-sharing network's upload pipeline grows 9% a month and peaks at 40,000 uploads a second on New Year's Eve. It feeds an Event Hubs Standard-tier event hub with 32 partitions. That tier cannot change the number after creation. Consumers were already 6 minutes behind at last year's peak. How do you forecast 18 months ahead, including seasons, and what do you decide now about tier, partitions and parallel consumers?
 
+> **The idea:** Some settings can't be changed after creation. Forecast far enough ahead to choose them well.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** uploads grow every month, but the pipe for them has a fixed number of lanes. Last New Year's Eve it was full. This year's peak, two weeks from now, is forecast at nearly three times higher. If the pipe overflows, photos arrive late or never, on the night when people most want to share them.
@@ -688,6 +714,8 @@ It is now mid-December 2026, so last year's peak was 12 months ago. Growth of 9%
 ### Q164. Capacity requests by email across 300 teams
 
 > **Scenario.** A social network's platform team runs 60 shared AKS clusters for 300 product teams, who ask for capacity by email before launches. Spare room in clusters ranges from 5% to 70%. Last quarter one viral feature left three other teams without resources for two hours. How do you replace this with a company capacity process, with forecasts, limits, spare-capacity rules and chargeback, that still lets any team absorb a 20 times viral jump?
+
+> **The idea:** Asking for capacity by email shares it unfairly. Clear limits, guarantees and charging let spare room go where it is needed.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -792,6 +820,8 @@ spec:
 ### Q165. Market close surge across vendor-throttled tiers
 
 > **Scenario.** An asset manager's order platform takes 70% of its 1.2 million daily orders in the last ten minutes before the market closes. Next year's index-rebalancing days are expected to be four times that. The path crosses an on-premises matching engine, a cloud risk service and an outside FIX gateway with its own limits. How do you model capacity from start to end across parts you own and parts suppliers control? Which contract and design changes close the gap?
+
+> **The idea:** A surge in a short window needs capacity on every part of the path. Parts owned by suppliers need their limits written into contracts.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -907,6 +937,8 @@ See [Q158](#perf-m04/h-q158-lock-waits-exhaust-authorisation-connection-pools) a
 
 > **Scenario.** A ticketing marketplace's load test with 5,000 virtual users showed a p99 of 240 ms for its seat-booking API. But at the real ticket release, p99 reached 4 seconds and requests queued for minutes. Each virtual user waited for a reply before sending the next request. What did this closed workload model (new work only after a reply) hide? How do you redesign the test with an open arrival model, realistic pauses between actions and correctly recorded percentiles?
 
+> **The idea:** If each test user waits for a reply before sending again, a slow system gets less load. Real users keep arriving anyway.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** the test acted like 5,000 patient customers who each waited for an answer before asking again. So when the system slowed down, the test slowed down too. Real fans all arrive when ticket sales open, however long the wait is. The test said "fast", the real sale said "four seconds", and the business launched based on wrong evidence.
@@ -993,6 +1025,8 @@ rate(30000/sec) pause(1 min)
 
 > **Scenario.** A payments processor's load test sends 20,000 TPS spread randomly across fake accounts and passes. But production fails at 12,000 TPS, because 2% of merchants create 40% of traffic, and their ledger rows are updated one at a time. How do you build a test load shaped like production, with uneven keys, message sizes and cache hit ratios, without copying real customer data into the test system?
 
+> **The idea:** Real traffic is uneven, with a few very busy keys. A test with evenly spread data never fights over the same row.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** the test spread payments evenly over a million made-up accounts, so no account was ever busy. In real life a few big merchants get much of the traffic, and their records can only be updated one at a time. The test passed at 20,000 a second. Production failed at 12,000, and hurt the merchants who bring the most money.
@@ -1066,6 +1100,8 @@ So the test answered a question nobody asked: can the system do 20,000 TPS sprea
 ### Q168. Shadow traffic proves ranking at three times
 
 > **Scenario.** A messaging app must prove its new feed-ranking service at three times today's 250,000 requests a second before a global launch. But staging is a tenth of production's size and does not have its warm caches. The team suggests copying live traffic to the new service. How do you run shadow and fake load safely in production, stop side effects such as notifications and writes, and decide when to stop?
+
+> **The idea:** Copying live traffic gives a realistic test, but only at today's volume. Stop the copy from sending messages or writing data.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -1145,6 +1181,8 @@ flowchart LR
 ### Q169. Thirty isolated tests never cover payday
 
 > **Scenario.** A bank's 30 product teams each load-test alone, replacing the shared mainframe, fraud engine and card-scheme simulator with fakes. So no test has ever run the whole payday path at its forecast 3,500 TPS. An operational-resilience review asks for proof that payment services stay within limits at that peak. How do you set up a company-wide end-to-end speed test, with systems, data, fake dependencies and timing, that a regulator would believe?
+
+> **The idea:** Tests that replace shared parts with fakes remove the real limits. Only a test of the whole path shows how they behave together.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -1240,6 +1278,8 @@ Evidence pack, per test run
 
 > **Scenario.** A shop added Azure Load Testing to its pipelines, failing a build if p95 response time is 300 ms or more. Now one build in five fails from random noise. Last month a real 25% checkout slowdown passed, because it stayed under the limit. How do you design speed checks that catch real slowdowns, using baselines, repeated runs, statistics and server measures, without blocking every release?
 
+> **The idea:** One fixed limit, checked once, is noisy and misses slow decline. Compare with a baseline over several runs.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** your automatic speed check gives a false alarm on one build in five. So teams learn to ignore it. Last month it also passed a real slowdown in checkout, the page that takes the money. You pay with blocked releases and lost orders.
@@ -1330,6 +1370,8 @@ flowchart LR
 
 > **Scenario.** A live-streaming platform's load test aims for 2 million open WebSocket connections. But results stop rising at 600,000. The test machines show 95% CPU and no free network ports, while the service being tested is hardly busy. How do you prove whether the limit is in the load generator or the system under test? How do you spread connections across machines and regions so the test is realistic?
 
+> **The idea:** A load test can hit the test machine's own limit. Check the load generator before you blame the system.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** the test said the streaming service stops at 600,000 viewers. In fact the test machines ran out of capacity, not the service. If you believe the result, you will buy servers you do not need.
@@ -1403,6 +1445,8 @@ The service being "barely busy" is the clue: requests are waiting on the client 
 ### Q172. Year-round performance environment the CFO wants gone
 
 > **Scenario.** A global shop spends a fifth of its non-production cloud bill on a full-size performance test system. It runs all year but is used only six weeks before peak, and its results still differ from production by 30%. The CFO wants it shut down. How do you choose between short-lived full-size systems, smaller ones with calculated scaling, and testing in production? How do you show the return on each?
+
+> **The idea:** A test system is useful only if it matches what you need to prove. Different questions need different kinds of test.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -1485,6 +1529,8 @@ The real question is: what decision does each test support, and what is the chea
 ### Q173. Five tools and no comparable percentiles
 
 > **Scenario.** A social media group's 12 brands use five load-testing tools and report different percentiles over different time windows. So no two results can be compared. One brand passed "p95 under 1 second" by measuring only the time to the first byte. How do you set a group standard for tools, measure definitions, load models and reporting, without disturbing teams whose pipelines already work?
+
+> **The idea:** Results can't be compared if each tool measures something else. Agree the definitions before choosing tools.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -1579,6 +1625,8 @@ Five tools are not the problem. **Nobody has defined what is measured.** The sam
 ### Q174. Rate-change rush with untestable bureau APIs
 
 > **Scenario.** A mortgage lender must prove its new platform survives a rush of eight times normal applications after a rate change. But its credit-check and identity providers do not allow load tests against their APIs, and limit it to 200 requests a second. How do you test the whole flow with simulators built from real delay patterns? What contract and design evidence covers what simulators cannot prove?
+
+> **The idea:** You can simulate a supplier you can't test, but not change its limit. Design for that limit and put it in the contract.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -1691,6 +1739,8 @@ See [Q166](#perf-m04/h-q166-closed-model-test-hides-on-sale-queueing) and [Q173]
 
 > **Scenario.** A pan-European instant-payments processor's failover drill moves 6,000 TPS to the second region in 4 minutes. But p99 then rises from 120 ms to 3.5 seconds for 25 minutes. Caches and connection pools are empty, and the second AKS cluster has to grow from 20% capacity. The scheme's end-to-end limit is 10 seconds, and some payments time out. How do you make speed during failover, not only the failover itself, meet the target (SLO)?
 
+> **The idea:** Moving traffic is only half of failover. The second region also needs warm caches, connections and enough capacity.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** when the payment system switches to its backup region, the switch itself is quick. But the backup is not ready. So payments become very slow and some miss a legal 10-second limit. Each timeout leaves money in an unknown state and is a rule break that the regulator can count.
@@ -1759,6 +1809,8 @@ The drill met its recovery time target but missed the target that really matters
 ### Q176. Losing one zone overloads the other two
 
 > **Scenario.** A fashion marketplace runs across three availability zones at 70% CPU in each. A Chaos Studio test (a planned failure) shuts down one zone's AKS nodes. The other two then need 105% of their capacity. p99 climbs from 200 ms to 6 seconds, and the cluster autoscaler takes 11 minutes to add nodes. How much spare room should each zone keep? How do you choose between idle spare capacity, faster scaling and dropping some work?
+
+> **The idea:** When one zone fails, the others share its work. Keep enough spare room so they stay below full.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -1829,6 +1881,8 @@ Use all three methods, each sized for its own job.
 ### Q177. Write-region failover moves European writes abroad
 
 > **Scenario.** A social network writes posts to Cosmos DB in one write region, with two read regions. A drill forces the write region to fail over. Writes stop for more than a minute. Then European users' p99 write time rises from 15 ms to 180 ms, because the new write region is in North America. How do you design the drill, the failover order and the write layout so that failover keeps posting speed within the feed target?
+
+> **The idea:** With one write region, every write travels to it. Moving that region can put it far from most of your users.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -1909,6 +1963,8 @@ flowchart LR
 ### Q178. Resilience testing evidence for 400 bank services
 
 > **Scenario.** An EU banking group must show under DORA (an EU resilience law) that its key payment and card services survive serious but realistic disruption. But only 12 of its 400 services have ever been tested with faults, and none measured throughput while damaged. How do you build a group testing programme that ranks services by business impact, measures delay and throughput during faults, and gives evidence supervisors will accept?
+
+> **The idea:** Surviving a test is not enough evidence. Measure speed and throughput while something is broken, starting with the most important services.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -2001,6 +2057,8 @@ Testing only 12 of 400 services, with no throughput data while degraded, fails o
 
 > **Scenario.** A global shop sends card payments through two providers and assumes either can take all the traffic. A chaos test turns off one. The other starts refusing at 1,800 authorisations a second, against a 4,500 peak, and asks for a week's notice to raise the limit. How do you turn two-provider failover into a managed capacity promise, with regular tests, contract terms and weighted routing, not just a line on a diagram?
 
+> **The idea:** A backup provider is only real if it can take the load. Agree the capacity and test it often.
+
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
 **In plain English:** the shop assumed that if one card payment company failed, the other would take every payment. But the backup can handle only 40% of the busiest rush. On a peak day, it would turn away more than half of paying customers until the first provider recovers.
@@ -2082,6 +2140,8 @@ This happened for predictable reasons:
 
 > **Scenario.** A card company's fraud model runs on three GPU-based AKS pods per region. It scores 6,000 authorisations a second, using 50 ms of a 150 ms budget. A chaos test kills one pod. p99 jumps to 400 ms as queues build on the other two, and authorisations time out into the card scheme's stand-in processing (the scheme decides instead). How do you size to survive losing one copy, and when do you switch to a cheaper model?
 
+> **The idea:** Losing one of three copies removes a third of the capacity. The rest must still be able to carry the load.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** a card issuer's fraud checker runs on three machines. Losing one makes the other two so slow that card payments miss their deadline. The card network then decides using simpler rules. It lets some fraud through or declines good customers.
@@ -2155,6 +2215,8 @@ The autoscaler cannot save this. A new GPU pod needs a node, drivers and loading
 ### Q181. Region evacuation capacity that was never funded
 
 > **Scenario.** A social platform runs active-active in three regions at 60% of capacity each, and assumes it can move all traffic out of any one. A practice day shows the other two would need 90%. Traffic moves in about a minute, but AKS and Cosmos DB take 10 to 20 minutes to scale, and two shared services were never in the plan. How do you set a group rule for spare capacity to empty a region, and pay for it across 80 teams?
+
+> **The idea:** A plan to empty one region needs spare room in the others. If nobody pays for that room, the plan can't work.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -2241,6 +2303,8 @@ Cosmos DB has a special trap. Raising RU/s within the current physical partition
 ### Q182. Game-day findings that never get fixed
 
 > **Scenario.** A marketplace group's quarterly practice-failure days across 25 teams have produced 140 findings. For example, checkout loses 40% of its throughput when the search cluster slows. Only 15 are fixed, because fixes compete with new features. How do you turn these results into a managed list of resilience work with measured throughput and recovery targets, owners and funding? How do you show the board that risk is going down?
+
+> **The idea:** Fixes lose to new features when their cost is unclear. Give each finding a number, an owner and a retest.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -2362,6 +2426,8 @@ See [Q176](#perf-m04/h-q176-losing-one-zone-overloads-the-other-two) and [Q180](
 
 > **Scenario.** A large group with banking, retail and media divisions runs 900 APIs and has no shared meaning of "fast". Teams report averages, p95 or p99 over different time windows. The board's quarterly report is all green, while complaints about slowness rose 30%. How do you define a company speed baseline, with standard measures (SLIs), percentiles, time windows and levels by business importance, and introduce it without a two-year programme?
 
+> **The idea:** "Fast" has no meaning until everyone measures it the same way. Define what is timed, the percentile and the time window.
+
 **Level:** Enterprise Architect · **Domain:** Cross-industry
 
 **In plain English:** nine hundred teams each mark their own work using a different ruler. So the board sees green while customers wait. Complaints are up 30%, nobody is responsible for the slowness, and the board makes decisions from numbers that do not measure what customers feel.
@@ -2434,6 +2500,8 @@ The board is green because every team answers a different question, and none of 
 ### Q184. Per-service p99 targets miss checkout budget
 
 > **Scenario.** A marketplace's checkout must reply within 800 ms at p99. It calls 11 services, five of them one after another. Each team was told to keep its own p99 under 150 ms, and all do. Yet end-to-end p99 is 1.9 seconds. Why do the per-service percentiles not add up? How do you share a time budget across one-by-one calls, parallel calls and fan-out so the end-to-end target holds?
+
+> **The idea:** Separate targets for each service don't add up to the user's total. Share one time budget along the whole path.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -2510,6 +2578,8 @@ flowchart LR
 
 > **Scenario.** A trading venue's market-data gateway sends 2 million messages a second with a p99 of 40 microseconds. But members complain about p99.99 jumps of 3 milliseconds that lose them trades. Its SLO covers only p99 over one-minute windows. How do you set targets that cover the slowest cases members care about, measure them precisely in microseconds, and decide which causes of random delay to remove first?
 
+> **The idea:** A target on p99 ignores the rarest, slowest cases. Measure what the users of the system actually feel.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** the price feed is fast almost all the time, but sometimes it stops for a few thousandths of a second. These stops happen just when prices move, when trading firms are competing to be first. So members lose trades they should have won. The venue's report cannot see the stops, so it says everything is fine.
@@ -2580,6 +2650,8 @@ The SLO watches a percentile that cannot see the problem, over a time window tha
 ### Q186. Latency SLOs versus regulatory impact tolerances
 
 > **Scenario.** A UK bank has set impact tolerances (the most disruption it accepts) for its important services, such as payments. Its engineering SLO says 99.95% of payments complete within 2 seconds. A supervisor asks how the two relate when payments slow to 30 seconds, without failing, for three hours. How do you join speed targets, error budgets and impact tolerances into one system that acts before the tolerance is broken?
+
+> **The idea:** A speed target is an early warning, while an impact tolerance is the most disruption you accept. Link the two with clear steps of action.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -2656,6 +2728,8 @@ flowchart TD
 
 > **Scenario.** A social network's 200 teams all have speed targets, but missing them has no result. p99 feed load time has crept from 900 ms to 1.6 seconds in a year, through 400 small slowdowns, none big enough to fire an alert. How do you design a company delay-budget policy that catches slow creep, gives someone ownership of the shared budget, and balances new features against speed?
 
+> **The idea:** Many tiny slowdowns add up, though none raises an alarm. Someone must own the shared total and record every change.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:** the feed became 78% slower in a year, one very small change at a time, and no team broke its own rules. Users feel all of it: they see fewer posts and spend less time in the app.
@@ -2718,6 +2792,8 @@ This is a shared resource problem (everyone uses it, nobody protects it), with a
 ### Q188. Fast servers and slow first frames
 
 > **Scenario.** A short-video app's server p99 is 120 ms. But measurements from real users show a p75 time to the first video frame of 3.8 seconds on cheap Android phones in the markets where most new users join. Day-one retention there is half the global rate. How do you set budgets for the whole path, covering network, CDN, data size and device? Which server and delivery changes save the most time?
+
+> **The idea:** Fast servers don't mean a fast app. On phones, network trips, data size and the device often take most of the time.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -2796,6 +2872,8 @@ Server tuning comes last.
 ### Q189. Baselines that flag Saturdays and miss Tuesdays
 
 > **Scenario.** A grocery shop's automatic delay baselines report its Saturday morning peak as unusual every week. Yet they missed a 35% p99 slowdown released on a quiet Tuesday night, which ran for nine days. How do you build baselines that allow for weekly patterns, release dates and traffic mix? How do you tell a real slowdown from a change in demand?
+
+> **The idea:** A number can be unusual only because demand changed. Compare the same kind of work before and after each release.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -2879,6 +2957,8 @@ AppRequests
 
 > **Scenario.** A global shop's teams quote a rule of thumb that every extra 100 ms loses 1% of sales. They use it to justify 40% more infrastructure budget for a 200 ms p99 target on every page in every market. How do you test the claim with your own data? How do you set speed targets by page type and market from measured money impact, and decide where faster is no longer worth it?
 
+> **The idea:** A rule of thumb from another business may not fit yours. Test with your own users how speed changes sales.
+
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
 **In plain English:** teams want 40% more money for infrastructure. Their reason is a general rule from another company's shop many years ago. Nobody has checked it for your shoppers and pages. So you may pay for speed that nobody notices, while checkout stays too slow.
@@ -2955,6 +3035,8 @@ So the decision is about the margin: the extra revenue from each millisecond com
 ### Q191. Core ledger SaaS with no latency terms
 
 > **Scenario.** A bank is moving its core ledger to a vendor's SaaS platform. The vendor's SLA (service agreement) covers availability but says nothing about speed. The bank's mobile app needs balance queries under 300 ms at p99. Early tests show 450 ms at p99 from the vendor alone. How do you set speed terms, measurement points and remedies with the vendor? What do you build around the platform if the vendor cannot meet them?
+
+> **The idea:** An uptime promise says nothing about speed. Put speed terms in the contract, and design in case they are missed.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -3058,6 +3140,8 @@ See [Q183](#perf-m04/h-q183-nine-hundred-apis-with-no-shared-definition-of-fast)
 
 > **Scenario.** A social feed service sends each request to 80 ranking shards and waits for all of them. Each shard has a p99 of 25 ms, yet the feed's p50 is 60 ms and its p99 is 220 ms. Explain why fan-out makes the slowest requests worse. Then compare hedged requests, returning partial results at a deadline, and calling fewer shards. Which do you choose, and how much extra load does each add?
 
+> **The idea:** The more shards you wait for, the more likely one is slow. Ask fewer, or don't wait for all of them.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** each feed request waits for all 80 helper services. Each one is usually quick. But with 80 of them, one is almost always having a slow moment. So the feed feels slow while every part looks healthy.
@@ -3148,6 +3232,8 @@ sequenceDiagram
 
 > **Scenario.** A product-search API on AKS has p99 jumps to 700 ms every few seconds, while average CPU is only 35% of its limit. Each pod runs 40 busy threads with a 2-CPU limit. Container measures show many throttled CFS periods (the Linux scheduler paused the container). Why does a CPU limit hurt the slowest requests when average use is low? How do you prove it, and choose between removing limits, resizing pods or tuning the runtime?
 
+> **The idea:** A CPU limit gives a fixed amount of time in each short period. Busy threads can use it up and pause, even when average use is low.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** the search service looks only a third busy, but every few seconds it freezes, and shoppers wait almost a second for results. The container gets a fixed amount of CPU for each tenth of a second. Its 40 threads use it all in a moment, and then it must wait. Slow search means fewer sales.
@@ -3223,6 +3309,8 @@ resources:
 ### Q194. Finding the slow hop with sampled traces
 
 > **Scenario.** A brokerage's order path crosses 14 services, and its p99.9 has doubled to 1.2 seconds. With 1% head-based trace sampling (choose at the start which requests to record), on-call staff find only a few slow traces a day, none clear. How do you capture and study the slow requests in particular, with tail-based sampling, links from delay charts to traces and critical-path analysis, to prove which step is to blame?
+
+> **The idea:** Choosing which traces to keep before a request finishes misses most slow ones. Decide after you know how long it took.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -3319,6 +3407,8 @@ Azure Monitor accepts OTLP (the OpenTelemetry data format) from the Collector (g
 
 > **Scenario.** A messaging platform's chat delivery p99 rose from 80 ms to 210 ms after it spread across three availability zones, with no code change. Traces show each message makes six calls between services, and load balancing that ignores zones sends about two-thirds of them across zones. How do you measure the cost of crossing zones? Which routing, placement and data location changes reduce it without weakening zone safety?
 
+> **The idea:** Crossing zones adds a little time to each hop. Many hops and unbalanced routing make it add up.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** spreading chat across three availability zones (separate data centres in one region) made it safer but slower. The slowest deliveries went from 80 ms to 210 ms. Messages now jump between data centres, and each jump can cause many small trips. Users feel the chat lagging.
@@ -3397,6 +3487,8 @@ Data transfer between zones in one region is free in Azure. So this decision is 
 ### Q196. Single gRPC connection queues pricing calls
 
 > **Scenario.** A marketplace's pricing service calls inventory over gRPC using one HTTP/2 connection per pod. At 20,000 RPS, p99 rises to 900 ms while both services stay under 50% CPU. Traces show the time is spent before the request leaves the caller. Walk me through proving where the time goes. How do you fix it with connection pooling, stream limits or load balancing that spreads calls across inventory pods?
+
+> **The idea:** One connection allows only a limited number of calls at once. Extra calls wait inside the caller, where CPU graphs don't show it.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -3499,6 +3591,8 @@ builder.Services.AddGrpcClient<Inventory.InventoryClient>(o =>
 
 > **Scenario.** A payments API has p99.9 jumps to 1.5 seconds almost exactly every minute, in every service of the call chain at once, while p50 stays flat at 30 ms. The team blames garbage collection, but the jumps line up across services written in three languages. How do you find a regular cause across all servers, such as token refresh, DNS expiry, metric collection or scheduled jobs? What evidence proves which one it is?
 
+> **The idea:** When every service slows at the same moment, they share a trigger. Look for something that runs on a regular timer.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** once a minute, for a second or two, a small share of payments take fifty times longer than usual. Every service in the chain shows it at the same moment. The unlucky customers watch a loading circle in the middle of paying. Some give up or pay twice, while the team looks for the wrong cause.
@@ -3591,6 +3685,8 @@ AppRequests
 
 > **Scenario.** A social network's shared AKS platform hosts 300 services from 40 teams. Speed-critical services see p99 rise from 60 ms to 500 ms when batch and machine-learning jobs land on the same nodes. Each team blames another, with no shared evidence. How do you set platform rules, with workload classes, separate nodes, resource requests and delay data per team, so noisy neighbours can be found and prevented? Who pays for the separation?
 
+> **The idea:** Workloads on one machine share more than the scheduler manages. Speed-critical work needs its own rules and visibility.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:** hundreds of services share the same machines. When heavy batch and machine learning jobs land next to a service that users depend on, that service becomes eight times slower. Users get a slow feed. Forty teams waste hours blaming each other, because nobody can show who was on the machine at the time.
@@ -3681,6 +3777,8 @@ This makes separation a choice with a price, not an argument. Success is measure
 
 > **Scenario.** A bank's mobile balance check passes through Front Door, APIM, three AKS services, ExpressRoute, an on-premises ESB (integration bus) and a mainframe CICS transaction. Six teams and two vendors own the parts. p99 is 2.4 seconds against a 1-second target, and every team's dashboard shows its own part as healthy. How do you set up tracing from start to end and a shared view of where time goes, across cloud and on-premises? Who decides who fixes which part?
 
+> **The idea:** Each part can look healthy while the whole journey is slow. Trace one request from start to end.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** for the slowest customers, checking a balance in the bank's app takes more than twice the promised time. Six teams and two vendors each have proof that their own part is fine. Customers wait just when they want to feel sure. With no shared evidence, the problem has no owner and no budget.
@@ -3763,6 +3861,8 @@ flowchart LR
 ### Q200. Inter-cloud hop dominates product page tail
 
 > **Scenario.** A shop's website runs on Azure, but after buying another company, search and recommendations run on another cloud. Product-page p99 is 1.4 seconds. 40% of slow requests spend most of their time crossing between clouds, over the public internet with a new TLS handshake for each call. How do you measure that cost, and choose between a private link, reusing connections, placing services together or moving one side?
+
+> **The idea:** Opening a new connection for each call costs extra round trips. Reuse connections before you move systems.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -3868,6 +3968,8 @@ See [Q192](#perf-m04/h-q192-eighty-shard-fan-out-turns-p99-into-p50) and [Q193](
 
 > **Scenario.** A payments institution must sign every outgoing ISO 20022 message with keys held in a FIPS 140-3 Level 3 HSM (secure key hardware). At month-end volumes of 4,000 messages a second, signing speed becomes the limit, and queues grow by 20 minutes. Security will not allow private keys in application memory. How do you reach the target, by signing in batches where schemes allow, adding HSM capacity or changing the key hierarchy, while keeping the control?
 
+> **The idea:** A hardware key store can sign only so fast. Find whether the limit is the hardware or the way you call it.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** at month-end, the company must put a tamper-proof digital signature on 4,000 payment messages every second. The signing machine (HSM, hardware security module) cannot keep up. Payments wait for twenty minutes. That puts settlement deadlines, and the customers waiting for them, at risk.
@@ -3944,6 +4046,8 @@ The security rule stays fixed all the way: **private keys never leave a FIPS 140
 ### Q202. Synchronous audit writes on the order path
 
 > **Scenario.** A high-frequency trading firm must timestamp order events to within 100 microseconds of UTC and keep complete records under MiFID II. Compliance wants every event written to a remote store that cannot be changed, before the order is confirmed. This adds 6 ms to a 200-microsecond order path. How do you meet the clock and record rules without a remote write on the busy path? How do you prove nothing is lost?
+
+> **The idea:** Keeping good records and writing them remotely before confirming are two different things. Meet the goal without waiting on the busy path.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -4022,6 +4126,8 @@ Background (asynchronous) designs move the effort from delay into operations and
 
 > **Scenario.** A marketplace's checkout calls an outside tokenisation vault (it swaps card numbers for safe codes) for every card action. So its own services stay out of PCI DSS scope. Each call adds about 120 ms, with three calls per checkout, so checkout p99 is 1.4 seconds against an 800 ms target. How do you cut the delay, by making fewer calls, tokenising in the user's device or placing the vault nearby, while keeping the reduced scope? How does each option change the audit?
 
+> **The idea:** Calls made one after another add their delays. Make fewer calls, reuse connections and place the service closer.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** every card payment makes three calls to an outside service that keeps card numbers safe. Together they push checkout far over its time target, and some shoppers give up. But the service exists to keep the company's own systems out of a large card security audit. So the fix must keep that protection.
@@ -4098,6 +4204,8 @@ So the options that keep the smaller scope are the first three. Placing the vaul
 
 > **Scenario.** A social network must now keep EU and Indian users' personal data inside those regions, under laws and contracts. So its one global ranking cluster becomes three. Each sees a third of the traffic. Cache hit ratios fall from 92% to 70%, and ranking cost per request rises 45%. How do you redesign the feed pipeline to meet residency without losing the savings of size, and what may still be shared globally?
 
+> **The idea:** Splitting one system by region loses the savings of size, such as a high cache hit ratio. Share only what the law allows.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:** laws and contracts now require European and Indian users' data to stay in their own regions. So one large feed ranking system has become three smaller ones. Each works less efficiently, so the same feed now costs almost half as much again to produce.
@@ -4173,6 +4281,8 @@ Note what the law asks. Neither the GDPR nor India's DPDP Act, as passed, is a g
 ### Q205. Performance failures found two weeks before launch
 
 > **Scenario.** A group has 70 delivery teams. Last year 9 of its 14 big launches were late or performed badly for speed reasons, almost all found in the last two weeks. This is because its architecture review board approves designs from diagrams, with no capacity or delay evidence. How do you build speed checks into the delivery steps, with non-functional requirements, design-time models, test gates and production reviews, without making the board a bottleneck?
+
+> **The idea:** A diagram can't show whether a design is fast enough. Ask for numbers and a capacity model early.
 
 **Level:** Enterprise Architect · **Domain:** Cross-industry
 
@@ -4262,6 +4372,8 @@ flowchart LR
 
 > **Scenario.** A group's platform rule requires a service mesh with mutual TLS sidecars for all 600 services. Its trading and ad-bidding teams report 2 to 4 ms added per step at p99, which breaks their delay budgets. How do you measure the real extra time, control exceptions, and choose between a mesh mode without sidecars, exemptions per workload with other controls, or a separate low-delay platform level?
 
+> **The idea:** A sidecar mesh adds two proxies to every step. Most requests barely notice, but very tight delay budgets do.
+
 **Level:** Enterprise Architect · **Domain:** Cross-industry
 
 **In plain English:** the company sends every service's traffic through small security helpers (sidecars). They add a few milliseconds at each step. For trading and ad bidding, those milliseconds decide whether they win. These teams now miss their deadlines, or feel tempted to skip the standard completely.
@@ -4338,6 +4450,8 @@ Tuning often removes most of the p99 delay. What remains is the real cost.
 ### Q207. Mandatory content scanning backs up publishing
 
 > **Scenario.** A short-video platform must scan every upload for illegal content before it can be seen, and the scan is now the slowest step. At 15,000 uploads a minute, the queue builds up, and median time to publish has grown from 20 seconds to 9 minutes at evening peaks. How do you redesign the pipeline for more throughput and faster publishing, with levels of checking, priorities and flexible capacity, without weakening the safety control?
+
+> **The idea:** When work arrives faster than it is checked, the queue grows. Use more capacity and priorities without skipping the check.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -4441,6 +4555,8 @@ flowchart LR
 ### Q208. Rightsizing savings that tripled peak incidents
 
 > **Scenario.** A retail group's FinOps team cut the cloud bill by 18% by forcing size reductions on 2,000 workloads. Then peak-season incidents tripled, as databases and caches lost their spare room. How do you set rules that balance cost and speed, with cost per order, protected spare capacity for peak-critical layers and joint sign-off by FinOps and SRE? How do you show the balance is right?
+
+> **The idea:** Cutting unused capacity can remove the room needed at peak. Balance cost savings with protected spare capacity.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -4607,6 +4723,19 @@ Balance the calls on the client. One connection can carry at most streams ÷ lat
 </details>
 
 > **Module 4 is complete.** The answers continue in [Module 5 answers](#perf-m05).
+
+## Summary
+
+- Model each layer separately and find the shared limits that nobody owns.
+- Test with realistic traffic, uneven keys and the whole path, not with fakes alone.
+- Plan spare capacity for a lost zone or region, and prove it in drills.
+- Define speed the same way everywhere, and give each shared budget an owner.
+- Trace slow requests end to end before you choose a fix.
+
+## Next steps
+
+- [Module 5 · Runtime, data access and platform](#perf-m05)
+- [Module 3 · Cloud and infrastructure optimisation](#perf-m03)
 
 ## Sources
 

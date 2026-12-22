@@ -5,6 +5,17 @@ date: 2026-12-15
 summary: Full architecture answers to the Module 6 performance engineering questions, for Solution Architect and Enterprise Architect level. They cover stream processing and consumer lag, batch and warehouse work, AI and LLM inference, web and mobile speed, API gateways and rate limits, and speed checks in the delivery pipeline. Each answer gives the root cause, the production fix, the trade-offs, where the fix stops working, and a hard follow-up question.
 ---
 
+This page answers 52 questions about data pipelines, AI models and what users see on screen. You'll also cover API gateways and speed checks in the release process. Each area has its own limit, and finding it first saves time and money.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Find why a stream or batch job falls behind, and how to speed it up.
+- Explain where time goes in an AI request and how to share model capacity.
+- Improve what users see on web and mobile, on weak phones and networks.
+- Protect APIs with fair limits, and catch slowdowns before release.
+
 ## In short
 
 This page holds the full answers to Module 6 of the performance engineering interview bank. The examples come from banking, e-commerce and social networks. The scenarios cover:
@@ -56,6 +67,8 @@ Some root-cause sections end with a **worked example**. It does the sums with th
 ### Q261. Per-card ordering caps fraud stream parallelism
 
 > **Scenario.** A card company streams 22,000 authorisations a second through Event Hubs, split by card number so that velocity features (how often a card is used) see each card's events in order. Each partition's consumer handles one event at a time. The busiest consumers run at 85% CPU. p99 time from event to score is 1.8 s against a 250 ms target, and more consumers than partitions do nothing. How do you work in parallel inside a partition without breaking per-card order? What does that do to checkpoints (saved read position) and replay?
+
+> **The idea:** One partition keeps events in order and also limits parallel work. To go faster, process different keys side by side inside it.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -163,6 +176,8 @@ flowchart LR
 
 > **Scenario.** A marketplace works out sales speed per product (SKU) for changing prices, in Azure Stream Analytics with one-minute windows. During flash sales, events from phone apps arrive up to 90 seconds late. If late events are allowed five minutes, every price update is five minutes behind demand. If only five seconds, 12% of events are dropped or given new times, and sales speed is too low. Which time do you group by, how do you choose the allowed delay, and would you publish early results and correct them later?
 
+> **The idea:** An event has two times: when it happened and when it arrived. Waiting for late events makes results more complete but slower.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** during a flash sale (a short, big discount), the marketplace sets prices from how fast each product sells each minute. Some phone apps send their "someone bought this" events up to a minute and a half late. If the system waits for late events, prices react five minutes late. If it does not wait, it counts too few sales and sets prices too low.
@@ -259,6 +274,8 @@ GROUP BY PartitionId, SKU, TumblingWindow(minute, 1)
 
 > **Scenario.** A social network computes trending hashtags in Apache Flink using ten-minute sliding windows that move every ten seconds, so each event belongs to 60 windows. Stored state in RocksDB has grown to 1.4 TB. Checkpoints take four minutes and slow the job each time. On New Year's Eve the job falls seven minutes behind. How do you cut state and checkpoint cost, with smaller pre-totalled blocks, incremental checkpoints or approximate counting, and how much accuracy will you give up?
 
+> **The idea:** Overlapping windows can count the same event many times. Store small totals and add them together instead.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** a social network finds which hashtags are trending (popular right now). It counts the last ten minutes again every ten seconds. The stored counts have grown to 1.4 TB. Every safety copy (checkpoint) takes four minutes and slows the job. On New Year's Eve the job fell seven minutes behind. A "trending" list that is seven minutes old is not useful.
@@ -352,6 +369,8 @@ The third cost is **checkpointing** (saving a copy of state so the job can resta
 
 > **Scenario.** A trading firm publishes 1.2 million price messages a second to a Kafka cluster. Producer batching is in effect off, with the strongest confirmation setting, to keep publish delay low. Broker CPU is 80% and publish p99 is 45 ms. A test with a 5 ms linger (wait to fill a batch) halves broker load, but the trading programs will not accept the extra delay. Do you split speed-critical and analysis traffic into different topics or clusters, and how do you tune batching, compression and confirmations for each?
 
+> **The idea:** A message broker works per request more than per byte. Sending messages in batches saves work but adds a short wait.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** a trading firm sends over a million price updates (ticks) a second through its message system. It told the system to send each one at once and wait until it is safely copied. The servers (brokers) are now so busy that sending can take up to 45 ms in the slow cases. This hurts the trading programs that need prices fast. Waiting a few milliseconds to send messages in groups (batches) halves the load. But the trading programs will not accept that delay.
@@ -443,6 +462,8 @@ The second point: `acks=all` waits for every in-sync replica (up-to-date copy). 
 
 > **Scenario.** A fashion shop's recommendation pipeline reads 300,000 click events a second, adds data and writes to a feature store. Turning on exactly-once transactions (each event counted once) in its Kafka-compatible pipeline halved throughput. End-to-end delay rose from 2 to 9 seconds at sale peaks. The data team says duplicates would spoil recommendations. Is exactly-once worth this cost, or do you make the final store safe against repeats? How do you prove the duplicate rate does no harm?
 
+> **The idea:** Exactly-once transactions cost speed. A store that safely ignores repeats can give the same result more cheaply.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** a fashion shop sends every click to the system that recommends clothes. The data team turned on a strict "process every click exactly once" mode. The pipeline then handled half as many clicks. During sales it went from two seconds behind to nine. The team fears that without this mode, duplicate clicks would change what shoppers see.
@@ -522,6 +543,8 @@ Also check the platform. On the Kafka endpoint of Event Hubs, Learn lists Kafka 
 ### Q266. No freshness SLO across 140 streaming teams
 
 > **Scenario.** A banking group's 140 teams share Event Hubs for payments, fraud and customer alerts. Each team measures lag differently: in messages, offsets or not at all. The last three old-data incidents were reported by customers before any alert. The regulator now asks for proof that fraud signals reach decisions within agreed times. Which freshness measure becomes the company standard (SLI), how do you measure event age from start to end? Who owns lag on a shared stream?
+
+> **The idea:** The same number of waiting messages means different delays on different streams. Measure lag in time.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -630,6 +653,8 @@ flowchart LR
 
 > **Scenario.** After a merger, a social media group runs a 600-broker Kafka system of its own on another cloud, and Event Hubs on Azure. Topics are copied both ways so that feed ranking on each side sees all user activity. But copying adds 40 seconds of delay at peak and doubles traffic cost between clouds. Ranking needs events within ten seconds. Do you move to one platform, copy only the topics each side really uses, or move consumers to the data? How do you build the business case?
 
+> **The idea:** Copying every topic between clouds costs time and money. Copy only what the other side really reads.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:** two social media businesses merged. One runs a very large event platform that it manages itself on another cloud. The other runs Event Hubs on Azure. Every engagement event (likes, views, shares) is copied both ways, so both feed ranking systems see everything. But at peak the copy arrives 40 seconds late. It also doubles the bill for data leaving each cloud. Ranking needs events within ten seconds. So feeds are ranked with old signals.
@@ -724,6 +749,8 @@ Show it as **cost per million engagement events delivered to ranking**. Value fr
 
 > **Scenario.** A retail group's 30 brands process order, stock and click events on four different engines: Stream Analytics, Flink on AKS, Spark Structured Streaming and Functions triggered by Event Hubs. Cost per million events differs nine times between brands. Two brands missed real-time stock updates last Black Friday. The platform team wants one standard engine. How do you compare the engines fairly on throughput, delay and cost at peak, and move over without risking the next peak?
 
+> **The idea:** A large cost difference often comes from how an engine is used, not the engine. Compare them with the same test work.
+
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
 **In plain English:** a retail group has 30 brands. Each picked its own tool to process live orders, stock and clicks, and they ended up with four different tools. Some brands pay nine times more per million events than others. Two brands could not update stock in real time on Black Friday, so shoppers saw items that were already sold out. The platform team wants one standard tool, without breaking the next peak.
@@ -806,6 +833,8 @@ So a fair comparison keeps **workload, data and sink the same** and measures at 
 ### Q269. Auto-inflate ceiling throttles viral event ingress
 
 > **Scenario.** A social app sends likes, views and shares to a Standard-tier Event Hubs namespace with auto-inflate (automatic growth) limited to 20 throughput units. During a viral live event, incoming traffic hits the limit. Senders get "server busy" errors, and their retries add 30% more traffic, so like and view counts fall 12 minutes behind. Also, auto-inflate never shrank after last month's jump. How do you plan intake capacity, choose between a higher limit, another tier or sampling near the user, and stop retries making the overload worse?
+
+> **The idea:** A stream service limits both bytes and number of events. Many tiny events reach the count limit first.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -912,6 +941,8 @@ The fix:
 
 > **Scenario.** A retail bank's end-of-day run adds interest and general-ledger entries for 40 million accounts on Azure Databricks within a 3.5-hour window. Normal days take three hours. Month-end volumes are three times higher, and the run took five hours, so statements were late. The run is 14 steps one after another. Four of them share no inputs, and one checking step re-reads the whole ledger history every night. Where is the critical path (the longest chain of steps), and what do you change so the year-end run fits?
 
+> **The idea:** Total run time has a fixed part and a part that grows with data. Only the longest chain of steps decides when it ends.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** every night a bank calculates the interest on 40 million accounts and posts it to its accounts book (ledger). The job must finish in three and a half hours so statements go out on time. Normal nights take three hours. At month-end there is three times as much work, the job took five hours, and statements were late. Year-end will be even bigger.
@@ -1008,6 +1039,8 @@ flowchart LR
 
 > **Scenario.** A marketplace joins 12 TB of daily click data to a 1.8 GB product catalogue in Spark to build sales reports. The catalogue is too big to broadcast (send a copy to every worker), so both sides are shuffled (moved between workers): 9 TB moved, a 2.5-hour run and the biggest item on the data bill. A colleague wants to raise the broadcast limit to 2 GB. What happens to worker and driver memory if you do? How do you compare that with bucketing in advance, trimming the catalogue or another join method?
 
+> **The idea:** Joining a large table may move huge amounts of data between machines. Make each side smaller before the join.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** a marketplace joins one day of shopper clicks, 12 TB, to its product list, to see which products lead to sales. The product list is a little too big to copy everywhere. So Spark moves both sides around the network (a shuffle). It moves 9 TB, takes two and a half hours, and is the largest line on the data bill. A colleague wants to just raise the size limit, so the product list is copied to every machine instead.
@@ -1103,6 +1136,8 @@ GROUP BY c.category, c.brand, k.stage
 
 > **Scenario.** A video platform's creator dashboard queries raw viewing events in its lakehouse SQL endpoint. At 9 am, 3,000 creators open it at once. Each query reads 40 to 200 GB, p95 load time is 48 seconds, and the capacity slows other work. What do you total in advance, at what level of detail and how often? How do you add events that arrive late, and which questions should still use raw data?
 
+> **The idea:** A dashboard that reads raw events repeats the same work for every user. Total the data once, in advance.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** creators on a video platform open their statistics dashboard each morning, and at 9 am 3,000 of them do it at once. Each dashboard counts the raw viewing events again from the start. So pages take nearly a minute to load, and the shared analytics capacity is throttled (slowed or refused) for everyone else. Creators wait, and other teams' reports fail.
@@ -1183,6 +1218,8 @@ The design mistake is to serve **many reads with predictable questions** from ra
 ### Q273. Late loads collide with morning merchandising reports
 
 > **Scenario.** A grocery shop's nightly loads into its Synapse dedicated SQL pool used to finish by 05:00. Data has grown, and they now run to 08:30. From 08:00, the 400 buyers' reports wait up to six minutes behind them. Finance has refused to make the pool three times bigger. How do you use workload isolation, importance and scheduling, cached results or materialised views (saved query results) to protect morning reports? What would make you move the loads to separate compute?
+
+> **The idea:** Loads and reports compete for the same memory and queue. Give each group its own share and priority.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -1285,6 +1322,8 @@ Then transform the data in Spark on its own compute, and load only finished tabl
 
 > **Scenario.** An investment bank's daytime value-at-risk (possible loss) run revalues 2 million positions across 10,000 random market scenarios on an Azure Batch pool, in 40 minutes. The trading desk wants a new result every 15 minutes. But three times more nodes made the run only 1.6 times faster. What does that tell you about the part that cannot run in parallel? Where is that time likely to be, and how do you reach 15 minutes without tripling cost again?
 
+> **The idea:** Some part of a job can't run in parallel, and it limits the speed-up. Adding machines alone won't remove it.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** the bank's risk number, VaR (value at risk: how much it could lose), takes 40 minutes to calculate. Traders want a new one every 15 minutes. The team bought three times as many machines and the job only got a little faster. So most of the money paid for idle machines. Until the part that cannot be shared out is fixed, no number of machines gets the run under 15 minutes.
@@ -1382,6 +1421,8 @@ Illustrative result:
 
 > **Scenario.** A bank's overnight batch has 600 jobs across a mainframe, an on-premises data-moving (ETL) platform and Azure. Nine teams own them, and dependencies are held in two schedulers. Statements and regulator files must be ready by 06:00. But digital channels now need the core open 24 hours a day. So the time window gets smaller every year and has been missed four times this quarter. How do you map and own the company's critical path, and which work do you move first to run during the day or on events?
 
+> **The idea:** Only jobs on the longest dependent chain decide the finish time. First make that chain visible.
+
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
 **In plain English:** every night the bank runs 600 linked jobs to produce statements and regulatory files by 6 in the morning. Each year customers need the systems open for longer, so the night gets shorter. Four times this quarter the files were late. Nobody owns the whole chain. So each team improves only its own jobs, and the overall deadline is still missed.
@@ -1465,6 +1506,8 @@ Three things make it run too long:
 
 > **Scenario.** A global shop's data warehouse bill has tripled in two years. A review finds that 70% of query compute comes from 5% of dashboards. These refresh every 15 minutes across 40 brands, and most have not been opened in a month. Teams say they need near-live data on big trading days. How do you charge warehouse cost to dashboards and owners, set refresh rules by business need, and stop the bill growing again?
 
+> **The idea:** A dashboard that refreshes often costs money even if nobody opens it. Show each owner the cost and refresh by real need.
+
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
 **In plain English:** a few reports run their queries again every 15 minutes, day and night, for 40 brands. Almost nobody looks at them. They cause most of the data warehouse bill. Teams defend them because on busy sales days they want fresh numbers. But nobody has asked which decisions need data that fresh.
@@ -1545,6 +1588,8 @@ Idle warehouse time is not assigned to any query. So share it out in proportion.
 ### Q277. Analysts and feature pipelines on one capacity
 
 > **Scenario.** A social media group's 40 data teams (domains) share one large Fabric capacity. Unplanned queries from 3,000 analysts often slow the 06:00 refresh that feeds the ranking models, which then use data up to eight hours old. Giving each domain its own capacity would leave average use near 18%. How do you design the company capacity model, with levels, separation for critical pipelines and chargeback? Which use and freshness targets decide it?
+
+> **The idea:** Shared capacity lets one group's heavy use slow another. Protect the critical pipeline and set limits for the rest.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -1637,6 +1682,8 @@ Illustrative capacity:
 ### Q278. Full graph feature rebuild takes seven hours
 
 > **Scenario.** A social network recalculates follower features, such as mutual-follow counts and community scores, for 900 million users from 200 TB of connections every night, in a seven-hour Spark run. Only 0.4% of connections change each day. A design that processes only changes would take about 40 minutes. Unfollows, blocks and deleted accounts make it harder. How do you design it so deletes are handled correctly, and how often would you still rebuild everything to catch errors that build up?
+
+> **The idea:** If only a little data changes, process the changes. Deletes need care, and a regular full rebuild finds errors.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -1753,6 +1800,8 @@ To make it last: set a refresh rule linked to use and source freshness, plus wor
 
 > **Scenario.** A bank's customer-service assistant rewrites the question, searches in two ways with semantic reranking, writes an answer and runs a compliance check on the whole answer before showing anything. End-to-end p95 is 9.2 seconds, and the first word appears after six seconds, so 30% of users leave the chat. Compliance says nothing unchecked may reach a customer. Which steps can run in parallel, be shorter or be shown as they arrive? How do you keep the compliance check without holding back the whole answer?
 
+> **The idea:** A user waits for every step that runs before the first word. Run steps together and check the answer in pieces.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** when a customer asks the bank's chat assistant a question, they see an empty screen for six seconds, and almost a third give up. Most of that wait is steps running one after another. The last step is a compliance (rules) check of the whole answer. The check must stay. But it does not have to wait for the last word before the first word is checked.
@@ -1865,6 +1914,8 @@ Illustrative result:
 
 > **Scenario.** A marketplace must write descriptions for 3 million products, about 1,800 tokens each, before peak season starts in three weeks. Running them through its Standard deployment of Azure OpenAI in Microsoft Foundry produces 429s that also hurt the live shopping assistant, and at this speed the job needs eleven days. Do you use a global batch deployment, with its own queued-token limit and 24-hour target time, buy short-term provisioned throughput (reserved capacity) or slow the job yourself? What do the throughput numbers say?
 
+> **The idea:** A large job with a deadline doesn't need instant answers. Run it in batch, away from the live traffic.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** the marketplace needs millions of product descriptions written by AI before the busy season. The job runs through the same channel as the live shopping assistant. That makes both slow and full of errors, and customers notice. The job would finish in time anyway. The real problem is that it takes capacity away from customers.
@@ -1955,6 +2006,8 @@ job = client.batches.create(
 
 > **Scenario.** A short-video app runs an open-weight model on AKS GPU nodes, served with vLLM, to check comments. GPU use averages 35%, yet p99 delay is 2.1 seconds at peak and the team wants more GPUs. Requests are short texts with very small answers, and each copy handles at most eight at once. How do you tune batching, concurrency and the number of copies for throughput within a delay target? Which measures, such as tokens per second per GPU and queue time, decide?
 
+> **The idea:** A model server can work on many requests at once. A low limit on that leaves the GPU mostly idle.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** the app checks every comment with an AI model running on expensive graphics cards (GPUs). The cards are mostly idle. But at peak, a comment can wait two seconds to be checked, so the team wants to buy more cards. The waiting is not because the cards are busy. A rule lets each card work on only eight comments at once.
@@ -2036,6 +2089,8 @@ The 35% number is also misleading. The usual utilisation measure (`DCGM_FI_DEV_G
 
 > **Scenario.** A card company's dispute assistant writes a 1,500-token case summary for each chargeback (disputed payment), and staff wait about 30 seconds for it. The team wants a faster, more costly model. Input prompts are 6,000 tokens, the first token arrives after 900 ms, and writing runs at about 50 tokens a second. What do these numbers say about where time goes? How do output format, length limits, streaming and model choice each change the wait?
 
+> **The idea:** A model reads the prompt first, then writes one token at a time. A long answer spends most of its time on writing.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** staff who handle payment disputes wait half a minute for the AI to write each case summary. The team thinks a more expensive model will be faster. But almost all the wait is the model writing a long summary, one word at a time. Asking for a shorter, better organised summary helps much more than paying more.
@@ -2114,6 +2169,8 @@ Each change and its effect (illustrative where marked):
 
 > **Scenario.** An electronics shop's shopping assistant gets 400,000 product questions a day, mostly different forms of about 2,000 questions. A semantic cache (reuses answers to similar questions) before the model almost never hits at a 0.95 similarity limit. At 0.85 it hits 38% of the time, but some answers describe the wrong model of a similar product or give yesterday's price. How do you design the cache key and its limits, choose the threshold, and remove entries when price or stock changes?
 
+> **The idea:** Similar questions are not always the same question. A cached answer must match the right product and still be current.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** the shopping assistant saves answers and uses them again for similar questions. If it reuses them only for almost identical questions, it rarely saves anything. If it is less strict, it answers a question about one laptop with facts about another, or gives an old price. The fix is to decide which product the question is about before looking for a similar question.
@@ -2190,6 +2247,8 @@ Expected effect (illustrative): within one product's partition, a less strict th
 ### Q284. Forty-six AI apps with stranded provisioned throughput
 
 > **Scenario.** A banking group runs 46 generative AI use cases, each with its own Azure OpenAI deployments across nine subscriptions. Some reserved deployments are used only 15%, while other teams' Standard deployments are throttled at month-end. Each business line protects its own capacity. How do you share capacity behind one AI gateway with priorities and chargeback? What delay and risk does the gateway add, and how do you show each business line it will keep capacity at its own peak?
+
+> **The idea:** Reserved capacity split between teams can sit idle while others are refused. Share it through one gateway with fair rules.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -2283,6 +2342,8 @@ flowchart LR
 
 > **Scenario.** A social media group runs 3,000 GPUs for feed ranking, recommendation data and generative features, in its own data centres and two clouds. Average use is 31%, each product team has its own pool, and the GPU bill is now bigger than all other compute together. How do you move to one shared model-serving platform, and decide where GPU splitting, cheap spot capacity for batch work or cheaper models fit? Which unit cost, such as cost per thousand model calls at the delay target, do you manage by?
 
+> **The idea:** Separate pools each keep their own spare room. One shared platform can use the idle time better.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:** the company owns 3,000 very expensive chips (GPUs) for its AI features. On average they do useful work less than a third of the time. Every product team has its own private set, sized for its busiest hour. The bill could fall a lot by sharing them, filling quiet hours with work that can wait, and using smaller models where they are good enough.
@@ -2374,6 +2435,8 @@ Also check how "utilisation" is measured. A measure of time the GPU is busy can 
 
 > **Scenario.** A retail group's shopping assistant handles 30 million conversations a month on a managed large model, with p95 reply time of 4 seconds and a cost per conversation that finance says cannot continue. A team suggests a small open model, tuned on their data, on the company's own GPUs. They say it is three times faster and a fifth of the cost. How do you compare total cost and speed fairly, including quality, peak capacity, operations and model updates? What result would make you keep the managed model?
 
+> **The idea:** A test at full load makes self-hosting look cheap. Compare the whole cost at real usage and equal quality.
+
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
 **In plain English:** the shopping assistant uses a large AI model rented by use, and finance says each conversation costs too much. A team says a small model on the company's own hardware would be three times faster and five times cheaper. That may be true in a test lab and false on a busy Saturday. So the comparison must include everything the real service needs.
@@ -2461,6 +2524,8 @@ The best answer is often a **router**. The small model handles the common intent
 ### Q287. EU data-zone deployments raise assistant latency
 
 > **Scenario.** A European group with banking and retail divisions must process customer prompts inside the EU. So its assistants move from Global Standard to Data Zone Standard deployments. Afterwards p95 delay rises from 2.4 to 3.9 seconds, and 429s appear at the 11:00 and 20:00 peaks. Twelve apps are affected, and the business wants the old speed back. How do you get throughput back inside the data boundary, with reserved capacity, spreading over regions or changing the workload? How do you explain the choice to the risk committee?
+
+> **The idea:** A smaller allowed area means a smaller pool of capacity. Reserve the steady load and rent the extra.
 
 **Level:** Enterprise Architect · **Domain:** Cross-industry
 
@@ -2566,6 +2631,8 @@ The real changes are output length and when text is shown ([Q279](#perf-m06/h-q2
 
 > **Scenario.** A fashion shop's product list pages are a single-page app built in the browser. Real-user data shows a p75 Largest Contentful Paint of 4.1 seconds on mobile, against the 2.5-second "good" limit. This is because the main image is requested only after 1.4 MB of JavaScript has loaded and run. The team suggests server-side rendering (the server builds the page), but peak traffic is 20 times normal and those servers would need to grow with it. What gets LCP below 2.5 seconds? How do you compare SSR, streaming, static pages and edge caching against server cost at peak?
 
+> **The idea:** The main image can't appear until the browser knows about it and fetches it. Don't make it wait for scripts.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** on phones, the main product picture on the listing page takes about four seconds to appear. By then many shoppers start to leave. The picture waits for a large package of code to download and run first. The obvious fix, building pages on servers, looks expensive on sale days.
@@ -2646,6 +2713,8 @@ The worry about SSR (server-side rendering: the server builds the HTML) assumes 
 
 > **Scenario.** A homewares shop's checkout has a p75 Interaction to Next Paint (delay after a tap) of 480 ms on mid-range Android phones, more than twice the 200 ms "good" limit. Traces show long tasks from 34 marketing and analytics tags loaded through a tag manager. A basket component also redraws the whole page on every key press in the address form. How do you find and split the long tasks? What rules do you put on outside tags so marketing cannot silently undo the fix?
 
+> **The idea:** The browser can't respond to a tap while a long script runs. Remove or split the long tasks.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** on ordinary Android phones, the checkout page freezes for about half a second after a tap or key press. Shoppers typing their address feel the page working against them. Some give up at the last step, which is the most expensive place to lose a sale.
@@ -2719,6 +2788,8 @@ INP (Interaction to Next Paint) measures how long the page takes to respond. web
 ### Q290. Twenty-two SDKs delay app start to 4.8 seconds
 
 > **Scenario.** A social app's Android cold start (opening from closed) is now 4.8 seconds at p90. Data shows users who wait more than three seconds are twice as likely to leave the first session. Profiling shows 70% of start-up goes on setting up 22 SDKs (code libraries) on the main thread and waiting for remote settings before the first feed screen. How do you reorganise start-up, with lazy set-up, cached settings, baseline profiles and a first feed page fetched early? How do you stop the number creeping back?
+
+> **The idea:** Work done before the first screen delays it. Start only what that screen needs, and leave the rest for later.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -2798,6 +2869,8 @@ Android vitals treats a cold start of 5 seconds or more as excessive. It measure
 ### Q291. Offline-first balances on 2G networks
 
 > **Scenario.** A mobile bank is entering markets where many customers use 2G and busy 3G. From login to first balance takes nine seconds at p75, and 18% of sessions time out. Product wants an offline-first app that shows the last known balance at once and updates in the background. The risk team worries that customers may act on an old balance. How do you design caching, syncing and data size for poor networks, and how do you show data age so speed never misleads anyone?
+
+> **The idea:** On weak networks, each round trip is slow. Make fewer trips, send less, and show how old saved data is.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -2887,6 +2960,8 @@ So the timeout is a symptom. The cure is fewer round trips and fewer bytes.
 
 > **Scenario.** A retail group runs 25 brand websites on three front-end frameworks, built by its own teams and four agencies. Real-user data from Chrome shows nine sites failing Core Web Vitals on mobile, and the slowest also sell the least on mobile. Each brand's marketing team adds its own tags and media. How do you decide whether to move brands onto one front-end platform, set group speed rules with real-user monitoring, and show the return brand by brand?
 
+> **The idea:** A shared platform fixes some speed problems, not all of them. Measure real users first.
+
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
 **In plain English:** nine of the company's 25 shop websites are slow on phones by Google's own measure, and the slowest sell the least. Each brand built its site its own way, with different agencies, and each adds its own tracking and pictures. Leaders must choose: rebuild everyone on one shared platform, or set and enforce a group standard. They also want to know where the money comes back.
@@ -2974,6 +3049,8 @@ Core Web Vitals are Google's three speed measures: LCP (main content appears), I
 
 > **Scenario.** A social platform's web app is made of 14 micro-frontends (separately built page parts) owned by 14 teams. Each includes its own copy of the UI framework and design library. The home page now sends 3.2 MB of JavaScript, p75 INP is 410 ms, and no team's own budget looks wrong. How do you control shared libraries and runtime assembly across teams, share one page speed budget between them, and decide when micro-frontends cost more than the team independence they give?
 
+> **The idea:** Each team may meet its own budget while the page as a whole is too heavy. Share libraries and set one page budget.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:** the home page is built from 14 parts, each owned by a different team. Each team includes its own copy of the same heavy toolkit. So phones download and run the toolkit 14 times. Each team's own part looks fine. Only the whole page is slow, and nobody owns the whole page.
@@ -3050,6 +3127,8 @@ Each team's budget is for its own bundle (code package), so a team cannot see th
 ### Q294. Server rendering from Europe for Asian customers
 
 > **Scenario.** A bank offers web banking in 11 countries from server-rendered pages in two European regions. Asia-Pacific customers see a p75 LCP of 5 seconds, and regulators in two markets limit where customer data may be processed and cached. The digital team suggests rendering at the CDN edge. How do you choose between a fixed page shell with data loaded by the browser, regional rendering stamps and edge rendering? Which rule keeps personal data out of shared edge caches?
+
+> **The idea:** A personal page built far away pays the distance on every visit. Cache the common frame and keep personal data close.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -3138,6 +3217,8 @@ flowchart LR
 ### Q295. AV1 rollout versus low-end device decoding
 
 > **Scenario.** A short-video app's CDN traffic is 41% of its infrastructure bill, and the average user streams 2.2 GB a month. The media team wants to re-encode all videos with AV1 and quality steps chosen per video, claiming a third less traffic at the same quality. Many devices in growing markets cannot decode AV1 in hardware, and software decoding drains batteries and drops frames. How do you decide which videos, quality levels and devices get which codec (video format), and prove the saving without more buffering or slower starts?
+
+> **The idea:** A better video format saves data only on devices that can play it well. Work out the real saving first.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -3244,6 +3325,8 @@ The standard: one shared runtime, page-level budgets owned by the design authori
 
 > **Scenario.** A sportswear shop expects 50 times normal traffic for a limited sneaker release: about 600,000 requests a second for ten minutes. Its checkout handles 12,000 a second. Last time, API gateway rate limits returned 429s, clients retried hard, and real buyers lost to bots. Do you use a virtual waiting room at the edge, entry tickets tied to checkout capacity, or stricter gateway limits? How do you keep the queue fair and checkout p99 within budget?
 
+> **The idea:** Refused requests often come straight back as retries. A queue lets people in at the rate checkout can handle.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** for ten minutes, fifty times more people than the checkout can serve will try to buy the same shoes. Last time, the site refused most of them with errors, their apps kept retrying, and automated buyers (bots) won. The goal is to serve real customers fairly, keep checkout fast for those let in, and tell everyone else the truth quickly.
@@ -3348,6 +3431,8 @@ sequenceDiagram
 
 > **Scenario.** A bank's open-banking APIs serve 300 outside providers. Automatic background refreshes from account-gathering apps now make up 70% of API calls and put four times more load on the core than the bank's own app, although only 2% of checks find a new transaction. The regulator expects this interface to perform as well as the bank's own channels. How do you use limits per provider, cached account data and event notifications to cut load without breaking that expectation?
 
+> **The idea:** Most repeated checks find nothing new. Answer them from a cache, or tell the caller when something changes.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** budgeting apps and other outside companies check customers' bank accounts in the background, again and again. Almost every check finds nothing new. These checks now cost the bank's core systems four times more than its own app does. The regulator also says the bank must not make these companies' access worse than what its own customers get.
@@ -3424,6 +3509,8 @@ Also, if an aggregator checks each account 24 times a day, only 4 of those are a
 ### Q298. One nested GraphQL query fans out 40,000 resolvers
 
 > **Scenario.** A social network offers a GraphQL API (the caller chooses the fields) to its apps and partners. One partner query asks for followers, their recent posts and those posts' comments. It becomes 40,000 data-fetching (resolver) calls, takes nine seconds and pushes database CPU to 90%. API Management's GraphQL check limits depth, but this query is only four levels deep. How do you estimate and limit query cost, group resolver calls, and move clients to persisted queries (approved, saved queries) without breaking partners?
+
+> **The idea:** A short query can still ask for a huge amount of data. Cost is the list sizes multiplied together.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -3505,6 +3592,8 @@ API Management's `validate-graphql-request` policy limits **depth** (default 6) 
 ### Q299. Gateway policies add 38 ms to checkout
 
 > **Scenario.** A grocer's checkout API has a 120 ms p99 budget, and API Management now adds 38 ms of it. Its rules check JWT tokens, turn XML from an old pricing service into JSON, log full requests and replies to Event Hubs and call an outside service to add headers. How do you measure the time each rule adds? Which work do you move off the request path or only sample? How do you set a gateway time budget that every new rule must fit?
+
+> **The idea:** Every gateway rule runs while the user waits. Measure each one and move non-essential work off the path.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -3614,6 +3703,8 @@ flowchart LR
 
 > **Scenario.** A payment gateway limits each merchant with a token bucket, using exact shared counters in Azure Managed Redis. At 80,000 requests a second, the counter checks add 3 ms at p50 and 25 ms at p99, and one shard with the biggest merchants is overloaded. A colleague suggests a local bucket on each instance, synced every second. How far over the limit can a payments API accept? How do you choose between exact shared counting, local estimates and split counters?
 
+> **The idea:** An exact shared counter adds a network call to every request. Giving each instance a share is faster but less exact.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** before every payment, the gateway asks a central counter whether this merchant has used all its allowance. That question now takes real time, and the counter for the biggest merchants is overloaded. If you choose badly, you either slow every checkout or let a merchant go past a limit that was protecting someone.
@@ -3710,6 +3801,8 @@ flowchart LR
 
 > **Scenario.** A social network's developer platform serves 40,000 outside apps, yet 300 of them use 55% of API capacity, mostly by repeatedly checking timelines that rarely change. Every app has the same per-minute limit, whatever its level or value to the platform. How do you redesign levels, limits and fair shares so capacity follows business value, offer push or streaming instead of checking, and decide what the top level must pay for the capacity it reserves?
 
+> **The idea:** A request limit doesn't show how much capacity each call uses. Measure cost in one unit and share it fairly.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:** a few hundred outside apps keep asking "anything new?" every few seconds, and the answer is almost always "no". Those questions use more than half the platform's capacity. So small developers and the platform's own features compete with them for spare room. Everyone has the same limit, so nobody pays for the capacity they really use.
@@ -3799,6 +3892,8 @@ The same limit per minute for everyone measures the wrong thing. It limits each 
 ### Q302. Payment calls cross three gateways in a row
 
 > **Scenario.** After years of buying companies, a bank runs four API gateways: an old on-premises one, two API Management instances and another vendor's gateway before the card platform. A national payment request now passes through three of them. Each adds login checks, logging and throttling, 25 to 40 ms at p99 in total. Each has an owning team and a reason to exist. What target layout do you set, which rules belong at which layer, and how do you merge them in steps without one risky big change?
+
+> **The idea:** Each extra gateway repeats the same checks and adds delay. Give each rule one place.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -3890,6 +3985,8 @@ flowchart LR
 
 > **Scenario.** A retail group's shared API gateways are sized for Black Friday, when they serve 25,000 requests a second. But they average 2,000 for the other 51 weeks. Twelve brands share them, and each says it needs spare room for its own offers on different dates. How do you size, grow and divide the gateway capacity, charge brands for what they reserve compared with what they use, and decide whether scaling up only at peak is safe enough?
 
+> **The idea:** Capacity held all year for one week mostly sits unused. Plan peaks in a calendar and scale for them.
+
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
 **In plain English:** the group pays all year for a gateway big enough for one week. Twelve brands each want spare room for their own sales. If you add up every wish, the group pays for far more than it ever uses. Cutting back is safe only if the extra capacity reliably arrives before the rush.
@@ -3974,6 +4071,8 @@ The middle row is what the group needs for 51 weeks. That is roughly a third of 
 ### Q304. Ninety APIs and three ways to count requests
 
 > **Scenario.** A social media group's 90 public and partner APIs run in six regions behind three different gateway products, after two company purchases. Each counts requests differently: per region, per instance or globally in a shared store. So partners hit limits at different real rates, and support cannot explain why. A global counter would add delay between regions to every call. What company rate-limit standard do you set, how exact must each API type be, and how do you change the counting without breaking partner contracts?
+
+> **The idea:** The same limit counted in different places gives different real limits. Agree one rule for how to count.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -4084,6 +4183,8 @@ Instead:
 
 > **Scenario.** A derivatives desk's pricing library runs BenchmarkDotNet micro-benchmarks (tiny speed tests) on shared build servers for every pull request. Results vary by up to 12% between runs. So the check either fails at random or lets real 5% slowdowns through, and three such slowdowns reached production last quarter. How do you reduce noise with dedicated hardware, alternating old and new runs and more repeats? Which statistical test decides a slowdown, and would memory allocations be a steadier thing to check?
 
+> **The idea:** A test that varies more than the change you want to find can't decide. Reduce the noise first.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** the trading desk's speed tests run on busy shared machines. So the same code can look 12% faster or slower from one run to the next. A real 5% slowdown hides inside that variation. Three slowdowns (regressions) reached production, where slower pricing means old prices and lost trades.
@@ -4180,6 +4281,8 @@ public class PricerBench
 
 > **Scenario.** A marketplace releases search ranking changes to a 5% canary (small first group), and an automatic judge compares canary and production delay for 30 minutes. A release passed with the same p99. Then at full rollout it needed 18% more CPU per query and caused an emergency scale-out. The canary pods ran on newer nodes and were compared with week-old production pods. How do you design canary speed checks with a fair comparison, enough samples and cost measures such as CPU per request? What limit stops the rollout?
 
+> **The idea:** Delay may not change while CPU use grows. Compare a new version with a fresh copy of the old one.
+
 **Level:** Solution Architect · **Domain:** E-commerce
 
 **In plain English:** the release check compared the new search code on fast new machines with the old code on older ones, and looked only at response time. The new code used more processor power, but the faster machines hid it. When it reached everyone, they urgently needed almost a fifth more servers.
@@ -4270,6 +4373,8 @@ Three design faults added up:
 
 > **Scenario.** A social network's feed service uses 9% more CPU per request than three months ago. But no single release showed a slowdown above 1% in its tests. Two hundred engineers release to the service every week. How do you use always-on continuous profiling and difference flame graphs (charts showing where extra CPU goes) to trace the creep to functions, libraries and changes? How much profiling cost and data can you afford, and how do the findings reach the teams that caused them?
 
+> **The idea:** Many tiny slowdowns can't be seen one at a time. Profiling in production shows where the extra CPU goes.
+
 **Level:** Solution Architect · **Domain:** Social networks
 
 **In plain English:** the feed service now needs 9% more computing power for the same work than three months ago. Nobody noticed. No single change caused it. It is hundreds of very small changes, and each one looks harmless. Nobody owns the total, so the bill and the response time both slowly go up.
@@ -4359,6 +4464,8 @@ So the question is not "which release?". It is "which functions now cost more pe
 
 > **Scenario.** An exchange's order gateway must keep p99.9 at 80 microseconds, and its build speed tests always pass. Production shows stalls of 4 ms from time to time. The test tool sends each order only after the last reply, on shared virtual machines without fixed CPUs, and averages percentiles across runs. Why does this tool hide stalls? How do you fix the load generator and how delays are recorded, and what test system do you need before a speed check means anything?
 
+> **The idea:** A test that waits for each reply slows down when the system stalls. So it misses the stall.
+
 **Level:** Solution Architect · **Domain:** Finance and banking
 
 **In plain English:** the test waits politely for each answer before it sends the next order. So when the gateway freezes, the test freezes with it, and records one slow order instead of hundreds. Real traders do not wait. In production, hundreds of orders queue behind every freeze (stall). A test that cannot see stalls cannot protect the promise made to the market.
@@ -4444,6 +4551,8 @@ With an 80 µs target, these effects are as large as what you are measuring. The
 ### Q309. Performance tests add 40 minutes to every pull request
 
 > **Scenario.** A global shop's engineering platform runs a full load test on every pull request. With 1,200 pull requests a day, the tests add 40 minutes to each build and cost more than the test environment they run in. Teams have started to merge without them. Yet two big slowdowns still reached production this year. How do you set levels of speed checks for pull requests, nightly runs and release candidates? What must each level catch, and how do you compare the new cost with the incidents it should prevent?
+
+> **The idea:** One large test on every change is slow and costly. Use quick checks early and bigger tests later.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -4537,6 +4646,8 @@ flowchart LR
 ### Q310. Profiling production under banking data controls
 
 > **Scenario.** A bank wants always-on profiling across 400 production services to find CPU and delay slowdowns that earlier tests miss. The security team blocks it, because profilers might capture memory contents, values passed to functions or customer data, and data rules limit where diagnostic data may be stored. How do you decide which profile types may run all the time and which need special emergency approval? What extra cost is acceptable on payment paths, and what rules on storage time, place and access would you take to the risk committee?
+
+> **The idea:** Profilers differ in what data they can see. Allow the safe kinds always, and control the risky ones.
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -4634,6 +4745,8 @@ Two risks remain in the safe class:
 
 > **Scenario.** A social app releases every week, built by 40 feature teams. Twice this quarter, a release made cold start 600 ms slower and increased frozen screens by 30%. It was noticed only after it reached 100 million users. Device-lab tests cover twelve phone models, but users have thousands. How do you combine lab checks, a step-by-step rollout with speed data and automatic stops? Who owns the budget that makes a team fix a slowdown before the next release leaves?
 
+> **The idea:** A test lab can't copy every user's phone. Release in steps and measure speed on real devices.
+
 **Level:** Enterprise Architect · **Domain:** Social networks
 
 **In plain English:** twice this quarter, a weekly update made the app clearly slower to open and less smooth to scroll. Nobody noticed until it was on 100 million phones. Slow starts lose sessions (visits), and sessions are the business. Forty teams add code to each release. With no clear owner, everyone thinks someone else will fix it.
@@ -4723,6 +4836,8 @@ flowchart LR
 ### Q312. Shared logging library upgrade raises fleet CPU 15 percent
 
 > **Scenario.** A large group's platform team upgraded a shared logging and monitoring library used by 300 services across banking, retail and media. The change passed every functional test. But total CPU rose 15%, autoscalers added capacity worth a large part of the monthly cloud bill, and two speed-critical services missed their p99 targets. Who should have caught this, how do you speed-test shared libraries before rollout, and what step-by-step adoption rule do you set for platform libraries?
+
+> **The idea:** A shared library's cost is paid by every service that uses it. Test its speed and roll it out in steps.
 
 **Level:** Enterprise Architect · **Domain:** Cross-industry
 
@@ -4939,6 +5054,19 @@ So halving the load makes queueing six times smaller. A 5 ms producer linger hal
 </details>
 
 > **Module 6 is complete.** The answers continue in [Module 7 answers](#perf-m07).
+
+## Summary
+
+- In pipelines, find the partition, step or chain that decides the finish time.
+- AI delay comes from reading, writing and waiting for capacity. Measure each part.
+- Test what users feel on real devices and networks, not only server time.
+- Limit work by its true cost, and let people in at the rate the system can serve.
+- Catch slowdowns early with fair comparisons, step-by-step rollouts and profiling.
+
+## Next steps
+
+- [Module 7 · Performance fundamentals](#perf-m07)
+- [Module 5 · Runtime, data access and platform](#perf-m05)
 
 ## Sources
 
