@@ -2,158 +2,199 @@
 title: Chapter 5 · SQL vs NoSQL and storage engines
 track: System Design
 date: 2026-12-01
-summary: Why one database can't be a bank ledger, a hit counter and a firehose at the same time — choosing the right data model, and what really happens inside B-trees, LSM-trees, write-ahead logs, indexes and Bloom filters, with an Azure blueprint for PulseStream's polyglot redesign.
+summary: Why one database cannot be a bank ledger, a hit counter and a stream of events at the same time. How to choose the right data model, and what really happens inside B-trees, LSM-trees, write-ahead logs, indexes and Bloom filters, with an Azure design for PulseStream that uses several databases.
 ---
 
 ## In short
 
-Every database is a set of trade-offs frozen into software. **Relational** databases are brilliant at correctness and flexible queries; **document**, **key-value**, **wide-column**, **graph**, **time-series**, **search** and **vector** stores each give up something to be brilliant at one shape of data. Under the hood, the big choice is **B-tree** (read-friendly, updates in place) versus **LSM-tree** (write-friendly, appends and compacts later). This chapter teaches you to pick the right shape for each job, and to *see* what your choice costs on disk.
+Every database is good at some things and weak at others.
+
+- **Relational** databases (tables with rows) are very good at correct data and flexible queries.
+- Other types are **document**, **key-value**, **wide-column**, **graph**, **time-series**, **search** and **vector**. Each gives up something to be very good at one kind of data.
+- Inside the database, the big choice is **B-tree** or **LSM-tree**.
+  - A B-tree is good for reads. It changes data where it is.
+  - An LSM-tree is good for writes. It only adds new data and tidies up later.
+
+This chapter teaches you to pick the right type for each job. It also shows what your choice costs on disk.
 
 > **Related tracks:** [Databases in Depth: Ch 1 · How databases store data on disk and in memory](#db-storage-internals); [Databases in Depth: Ch 5 · PostgreSQL architecture, MVCC and vacuuming](#db-postgres-mvcc).
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Workload | The kind of work the database must do |
+| Transaction | A group of changes that all happen or none happen |
+| Lock | "I am changing this row. Others must wait." |
+| Schema | The defined shape of the data |
+| Index | An extra structure that makes searching fast |
+| Page | A fixed-size block of data on disk |
+| Write-ahead log (WAL) | A list of changes, written before the data is changed |
+| B-tree | A sorted tree of pages, changed in place |
+| LSM-tree | A design that only appends new files and merges them later |
+| Compaction | Merging files and removing old data |
+| Tombstone | A marker that says "this key is deleted" |
+| Bloom filter | A small memory check: "surely not here" or "maybe here" |
+| MVCC | Keeping old row versions so readers do not wait |
+| p99 | 99 out of 100 requests are faster than this time |
+| OLTP / OLAP | Many small transactions / big analysis queries |
 
 ## The scaling crisis
 
 **Year 2, spring. 1.8 million users.**
 
-Since [Chapter 4](#sd-replication-sharding), PulseStream's data has lived in Azure SQL: user and post data spread across shards, read replicas soaking up the browsing traffic. It works. Tanvi Reddy, PulseStream's database and data engineer, even took a weekend off. On Sunday evening she's at her cousin's wedding reception, plate of biryani in one hand, when her phone lights up with a graph she has never seen go vertical.
+Since [Chapter 4](#sd-replication-sharding), PulseStream's data has been in Azure SQL. User and post data is split across shards. Read replicas (read-only copies) handle the browsing traffic. It works. Tanvi Reddy, PulseStream's database and data engineer, even took a weekend off. On Sunday evening, she is at her cousin's wedding reception with a plate of biryani. Then her phone shows a graph going straight up, faster than she has ever seen.
 
-Then **Anushka Rathore** posted a 14-second teaser for her first Drop.
+**Anushka Rathore** had just posted a 14-second preview video for her first Drop (a timed limited sale).
 
-**19:00:04.** The video goes up. Anushka has 3.1 million followers by now, and her fans have a ritual: like within the first minute.
+**19:00:04.** The video goes live. Anushka has 3.1 million followers by now. Her fans always try to like her posts in the first minute.
 
-**19:00:40.** The likes endpoint p99 climbs from 30 ms to 900 ms. Each like does two things inside one transaction:
+**19:00:40.** The p99 time of the likes endpoint (API address) goes from 30 ms to 900 ms. Each like does two things in one transaction:
 
 ```sql
 INSERT INTO Likes (PostId, UserId, CreatedAt) VALUES (@postId, @userId, SYSUTCDATETIME());
 UPDATE Posts SET LikeCount = LikeCount + 1 WHERE PostId = @postId;
 ```
 
-The `INSERT` is fine. The `UPDATE` is not. Every single like in the world, for this one post, wants an exclusive lock on **the same row**. They queue up behind each other like cars at a single toll booth.
+The `INSERT` is fine. The `UPDATE` is not. Every like for this one post wants to lock **the same row**. Only one can have the lock at a time. So they wait in a queue, like cars at one toll booth.
 
-**19:02:15.** It spreads. The same database also holds the `ClientEvents` table, where the mobile app logs every view, scroll and tap for analytics: about 40,000 inserts a second at this hour, with **six secondary indexes** that the growth team added "just in case". The transaction log is now the busiest thing in the building. Write latency on the log disk climbs from 1 ms to 25 ms.
+**19:02:15.** The problem spreads. The same database also has the `ClientEvents` table. The mobile app saves every view, scroll and tap there for analytics. At this hour that is about 40,000 inserts a second. The table has **six secondary indexes** that the growth team added "just in case". The transaction log is now the busiest part of the system. The time to write to the log disk goes from 1 ms to 25 ms.
 
-**19:03:30.** Checkout for the upcoming Drop, which runs on the same shard group for "simplicity", starts timing out. Orders wait behind likes. Likes wait behind analytics events. Analytics events wait behind the log.
+**19:03:30.** Checkout for the next Drop starts to time out. It runs on the same group of shards, to keep things "simple". Orders wait behind likes. Likes wait behind analytics events. Analytics events wait behind the log.
 
-**19:06.** Sid (Siddharth Nair, backend engineer #1) kills the analytics writes with a feature flag. The log breathes. Checkout recovers. The like counter on Anushka's post is wrong by about 40,000 for the rest of the evening, because the app's retry logic gave up on thousands of updates.
+**19:06.** Sid (Siddharth Nair, backend engineer #1) turns off the analytics writes with a feature flag (an on/off switch in the app). The log recovers. Checkout works again. But the like count on Anushka's post is wrong by about 40,000 for the rest of the evening. The app's retry logic had given up on thousands of updates.
 
-The post-mortem the next morning is short. Tanvi draws three boxes on the whiteboard.
+The next morning, the review after the incident is short. Tanvi draws three boxes on the whiteboard.
 
-> **Tanvi:** "We're asking one database engine to be three different things at once. A **bank ledger** for orders and payments: every write must be correct, forever. A **hit counter** for likes: millions of tiny increments to a few hot rows, where being off by a few for a second is fine. And a **firehose** for analytics: a torrent of append-only events that nobody reads one at a time."
+> **Tanvi:** "We're asking one database to do three different jobs at once. First, a **bank ledger** (record book) for orders and payments: every write must be correct, forever. Second, a **hit counter** for likes: millions of tiny additions to a few busy rows. Being wrong by a few for a second is fine. Third, a **firehose** for analytics: a huge stream of events that are only added, and nobody reads them one at a time."
 >
 > **Ira Deshpande (CTO):** "And Azure SQL is…?"
 >
-> **Tanvi:** "Superb at the first one. Fine at the second if we design it right. Wrong for the third at this volume."
+> **Tanvi:** "Excellent at the first one. Fine at the second if we design it well. Wrong for the third at this volume."
 >
 > **Ishaan Kapoor (CEO):** "So we need a different database?"
 >
-> **You:** "We need *the right* database for each job. And before we pick, everyone in this room should understand what a database actually does with a write. Otherwise we'll pick by logo."
+> **You:** "We need *the right* database for each job. And before we choose, everyone here should understand what a database really does with a write. If not, we will choose by brand name."
 
-That's this chapter.
+This chapter is about that.
 
-> **Aha!** The crisis wasn't "SQL is slow". It was **three workloads with opposite needs sharing one engine, one log and one lock manager**. Most "we outgrew SQL" stories are really "we put the firehose in the ledger" stories.
+> **Aha!** The problem was not "SQL is slow". It was **three kinds of work with opposite needs, sharing one database, one log and one lock manager**. Many "SQL was not enough for us" stories are really "we put the firehose in the ledger" stories.
 
 ## The core mechanism in plain English
 
 ### 1. Data models: eight shapes of data
 
-Think of a big restaurant kitchen. Nobody stores everything in one cupboard. The **walk-in fridge** holds fresh ingredients, the **spice rack** has hundreds of tiny jars you grab by name, the **order spike** holds tickets in the order they arrived, the **recipe binder** is organised by dish, and the **ledger** in the office records every rupee. Same building, different storage, because the *access pattern* is different.
+Think of a big restaurant kitchen. Nobody keeps everything in one cupboard.
 
-Where the analogy breaks: a kitchen can move the butter from the fridge to the counter in a second. Moving a billion rows from one database to another takes months, so the first choice matters more than it looks.
+- The **cold room** holds fresh food.
+- The **spice rack** has many small jars that you take by name.
+- The **order spike** (a pin for paper orders) holds orders in the order they came.
+- The **recipe folder** is arranged by dish.
+- The **account book** in the office records every rupee.
 
-Databases are the same. Here are the eight shapes you'll meet.
+It is the same building, but different storage, because each thing is *used differently*.
+
+The example has a limit. A kitchen can move butter from the cold room to the table in a second. Moving a billion rows from one database to another takes months. So the first choice matters more than it seems.
+
+Databases are the same. Here are the eight types.
 
 #### Relational (tables, rows, joins)
 
-**How it thinks:** data lives in tables with a fixed schema. Relationships are expressed by keys, and you **join** at query time. The query language (SQL) is declarative: you say *what* you want, and the optimiser decides *how*.
+**How it thinks:** data is kept in tables with a fixed schema. Keys link the tables. You **join** them (combine them) when you query. The query language (SQL) is declarative: you say *what* you want, and the optimiser (the query planner) decides *how*.
 
-**Brilliant at:** correctness (transactions, constraints, foreign keys), ad-hoc queries nobody predicted, reporting across entities, and data that is genuinely relational: an order has lines, lines point at products, products belong to creators.
+**Brilliant at:**
 
-**Struggles with:** massive write throughput to a single node, very hot rows, schemas that change every week, and horizontal scaling (possible, as [Chapter 4](#sd-replication-sharding) showed, but it's work you do yourself).
+- correctness (transactions, constraints, foreign keys)
+- new queries that nobody planned for
+- reports across many kinds of data
+- data with real links: an order has lines, lines point to products, products belong to creators
 
-**PulseStream example:** orders, payments, Drop inventory, creator payouts. **Azure:** Azure SQL Database, Azure Database for PostgreSQL flexible server.
+**Struggles with:** very many writes on one server, very busy rows, schemas that change every week, and horizontal scaling (adding more servers). Scaling out is possible, as [Chapter 4](#sd-replication-sharding) showed, but you must do that work yourself.
+
+**PulseStream example:** orders, payments, Drop stock, payments to creators. **Azure:** Azure SQL Database, Azure Database for PostgreSQL flexible server.
 
 #### Document (JSON documents, grouped in collections)
 
-**How it thinks:** each record is a self-contained document, usually JSON, that can nest arrays and objects. There's no fixed schema across documents. You fetch a whole document by its key, or query by fields.
+**How it thinks:** each record is a complete document, usually JSON. It can contain lists and objects. Documents do not need the same schema. You get a whole document by its key, or search by its fields.
 
-**Brilliant at:** data you read and write as **one unit**: a user profile with its settings, a post with its caption, tags and media list. One read, no joins. Schemas can evolve document by document.
+**Brilliant at:** data you read and write as **one unit**. For example, a user profile with its settings, or a post with its caption, tags and media list. One read, no joins. The shape can change one document at a time.
 
-**Struggles with:** many-to-many relationships, joins across collections (often not supported, or slow), and transactions across many documents (limited scope in most document stores).
+**Struggles with:** many-to-many links, joins across collections (often not supported, or slow), and transactions across many documents (most document databases limit this).
 
-**PulseStream example:** posts, creator profiles, Drop pages. **Azure:** Cosmos DB for NoSQL; Cosmos DB for MongoDB (vCore), which Microsoft has been rebranding as Azure DocumentDB (check the current name).
+**PulseStream example:** posts, creator profiles, Drop pages. **Azure:** Cosmos DB for NoSQL; Cosmos DB for MongoDB (vCore), which Microsoft has been renaming to Azure DocumentDB (check the current name).
 
 #### Key-value (a giant dictionary)
 
-**How it thinks:** `key → value`. That's it. The value is opaque (or has a few simple types like counters, lists, sets). You get, set, delete and maybe increment by key.
+**How it thinks:** `key → value`. Nothing more. The database does not look inside the value (or it has a few simple types like counters, lists and sets). You get, set, delete and sometimes add to a value by its key.
 
-**Brilliant at:** extreme speed and simplicity: sessions, caches, feature flags, rate-limit counters, "has this user liked this post?" checks.
+**Brilliant at:** very high speed and simplicity: login sessions, caches, feature flags, rate-limit counters, and checks like "has this user liked this post?".
 
-**Struggles with:** anything that isn't "I know the exact key". No ad-hoc queries, no secondary indexes (or very limited ones).
+**Struggles with:** any question where you do not know the exact key. No free queries, and no secondary indexes (or very limited ones).
 
-**PulseStream example:** sessions, like counters, rate limiting. **Azure:** Azure Managed Redis (in memory), Azure Table Storage (durable, cheap), Cosmos DB point reads.
+**PulseStream example:** sessions, like counters, rate limiting. **Azure:** Azure Managed Redis (in memory), Azure Table Storage (saved on disk, cheap), Cosmos DB point reads (read one item by key).
 
 #### Wide-column (rows with many, sparse, sorted columns)
 
-**How it thinks:** a table where each row has a **partition key** (which node holds it) and **clustering columns** (how rows are sorted *inside* that partition). Rows can have different columns. Data is designed around the queries you'll run, often duplicated for each query.
+**How it thinks:** a table where each row has a **partition key** (which server holds it). It also has **clustering columns** (how rows are sorted *inside* that partition). Rows can have different columns. You design the data around your queries. You often store a copy for each query.
 
-**Brilliant at:** enormous write volumes, time-ordered data per entity ("the last 100 comments on post X"), and spreading load evenly over hundreds of nodes. Most wide-column engines are built on LSM-trees, which we'll meet shortly.
+**Brilliant at:** huge numbers of writes, data in time order for one thing ("the last 100 comments on post X"). Also good at spreading load evenly over hundreds of servers. Most wide-column databases use LSM-trees, explained below.
 
-**Struggles with:** ad-hoc queries, joins, and anything that wasn't designed into the table up front. Deletes are expensive (tombstones; see war story 2).
+**Struggles with:** free queries, joins, and anything you did not design into the table at the start. Deletes are costly (tombstones; see war story 2).
 
-**PulseStream example:** comments per post, notification inbox per user. **Azure:** Azure Managed Instance for Apache Cassandra (real Apache Cassandra, managed), Cosmos DB for Apache Cassandra (Cassandra wire protocol on the Cosmos DB engine).
+**PulseStream example:** comments for each post, notification inbox for each user. **Azure:** Azure Managed Instance for Apache Cassandra (real Apache Cassandra, managed for you). Also Cosmos DB for Apache Cassandra (speaks the Cassandra protocol, runs on the Cosmos DB engine).
 
 #### Graph (nodes and edges)
 
-**How it thinks:** entities are **nodes**, relationships are **edges**, and both can have properties. Queries *walk* the graph: "followers of followers who also bought from Anushka".
+**How it thinks:** things are **nodes**, links between them are **edges**, and both can have properties. A query *walks* the graph: "followers of followers who also bought from Anushka".
 
-**Brilliant at:** deep, variable-length relationships: recommendations, fraud rings, social distance, permission hierarchies.
+**Brilliant at:** long chains of links: recommendations, groups of fraudsters, how closely people are connected, layers of permissions.
 
-**Struggles with:** simple bulk queries ("all posts from yesterday"), very high write rates, and global analytics over the whole graph. Many teams adopt a graph database for a problem that two well-indexed tables could have solved.
+**Struggles with:** simple large queries ("all posts from yesterday"), very high write rates, and analysis of the whole graph. Many teams use a graph database for a problem that two tables with good indexes could solve.
 
-**PulseStream example:** "people you may follow", fraud detection on Drop purchases. **Azure:** Cosmos DB for Apache Gremlin.
+**PulseStream example:** "people you may follow", finding fraud in Drop purchases. **Azure:** Cosmos DB for Apache Gremlin.
 
 #### Time-series (timestamped measurements)
 
-**How it thinks:** every record is `(time, series identity, values)`. Data arrives roughly in time order, is rarely updated, and is queried by time range with aggregation: "average watch time per minute in the last 6 hours, by country".
+**How it thinks:** every record is `(time, series identity, values)`. Data arrives roughly in time order and is rarely changed. You query a time range and summarise it: "average watch time per minute in the last 6 hours, by country".
 
-**Brilliant at:** metrics, telemetry, clickstream, IoT. Heavy compression, fast range scans, automatic retention ("delete anything older than 90 days").
+**Brilliant at:** system measurements, telemetry (data sent by apps), click data, IoT (smart devices). It compresses data a lot, reads time ranges fast, and removes old data by itself ("delete anything older than 90 days").
 
-**Struggles with:** updates, point lookups by non-time keys, transactions.
+**Struggles with:** updates, finding one record by something other than time, and transactions.
 
-**PulseStream example:** the `ClientEvents` firehose. **Azure:** Azure Data Explorer (and Microsoft Fabric Real-Time Intelligence, which uses the same query language, KQL; check current names), fed by Event Hubs.
+**PulseStream example:** the `ClientEvents` firehose. **Azure:** Azure Data Explorer (and Microsoft Fabric Real-Time Intelligence, which uses the same query language, KQL; check current names). Event Hubs (a service that receives event streams) feeds it.
 
 #### Search (inverted index)
 
-**How it thinks:** instead of "row → words", it stores "word → list of documents containing it" (an inverted index), plus ranking. It's built for "find documents matching these words, best first".
+**How it thinks:** a normal table goes "row → words". Search stores "word → list of documents that contain it" (an inverted index). It also ranks results. It is built for "find documents with these words, best first".
 
-**Brilliant at:** full-text search, typo tolerance, facets, relevance ranking.
+**Brilliant at:** searching all the text, handling typing mistakes, facets (filter counts like "Shoes (20)"), and ranking by relevance.
 
-**Struggles with:** being the source of truth. It's usually a **derived copy** fed from your main database, and it's eventually consistent.
+**Struggles with:** being the source of truth (the main, correct copy). It is usually a **second copy** filled from your main database. It catches up a little later (eventually consistent).
 
-**PulseStream example:** searching creators, products and captions. **Azure:** Azure AI Search (its full-text engine is built on Apache Lucene). Deep dive in [Chapter 10](#sd-data-pipelines).
+**PulseStream example:** searching creators, products and captions. **Azure:** Azure AI Search (its text search engine is built on Apache Lucene). More in [Chapter 10](#sd-data-pipelines).
 
 #### Vector (embeddings and nearest-neighbour search)
 
-**How it thinks:** each item is a list of numbers (an **embedding**) that captures meaning. Queries find the nearest vectors: "videos similar to this one".
+**How it thinks:** each item is a list of numbers (an **embedding**) that captures its meaning. A query finds the closest lists: "videos similar to this one".
 
-**Brilliant at:** semantic search, recommendations, RAG for AI features.
+**Brilliant at:** search by meaning, recommendations, and RAG (giving an AI model your data before it answers).
 
-**Struggles with:** exact matching, filtering-heavy queries (unless the engine handles filters well), and being a source of truth.
+**Struggles with:** exact matching, queries with many filters (unless the database handles filters well), and being a source of truth.
 
-**PulseStream example:** "more like this" for videos. **Azure:** Azure AI Search vector fields, Cosmos DB vector search, PostgreSQL with pgvector. The full story lives in [Semantic search and vector stores](#azure-semantic-search) and [Embeddings in depth](#azure-embeddings).
+**PulseStream example:** "more like this" for videos. **Azure:** Azure AI Search vector fields, Cosmos DB vector search, PostgreSQL with pgvector. The full details are in [Semantic search and vector stores](#azure-semantic-search) and [Embeddings in depth](#azure-embeddings).
 
 #### The eight shapes side by side
 
 | Model | Unit of access | Query power | Write scale | Consistency (typical) | Schema | PulseStream use | Azure service |
 |---|---|---|---|---|---|---|---|
 | Relational | Rows, joins | Highest (ad hoc SQL) | One primary per shard | Strong, ACID | Fixed, enforced | Orders, payments, payouts | Azure SQL, PostgreSQL flexible server |
-| Document | Whole document | Good within a collection | Very high, partitioned | Tunable | Flexible | Posts, profiles, Drop pages | Cosmos DB for NoSQL, Azure DocumentDB |
-| Key-value | One key | Key only | Extreme | Strong per key or eventual | None | Sessions, counters, flags | Azure Managed Redis, Table Storage |
-| Wide-column | Partition + sorted rows | Designed-in queries only | Extreme, LSM-based | Tunable (quorums) | Per table, sparse | Comments, inboxes | Managed Instance for Apache Cassandra |
-| Graph | Traversals | Relationship queries | Moderate | Varies | Flexible | Follow suggestions, fraud | Cosmos DB for Apache Gremlin |
-| Time-series | Time ranges | Aggregations over time | Very high, append-only | Eventual (ingest delay) | Semi-structured | Clickstream, metrics | Azure Data Explorer, Fabric RTI |
-| Search | Ranked matches | Full text, facets | Batched indexing | Eventual (derived) | Defined index | Search box | Azure AI Search |
-| Vector | Nearest neighbours | Similarity + filters | Moderate | Eventual (derived) | Defined index | "More like this" | AI Search, Cosmos DB, pgvector |
+| Document | Whole document | Good within a collection | Very high, partitioned | You can tune it | Flexible | Posts, profiles, Drop pages | Cosmos DB for NoSQL, Azure DocumentDB |
+| Key-value | One key | Key only | Extreme | Strong per key, or eventual | None | Sessions, counters, flags | Azure Managed Redis, Table Storage |
+| Wide-column | Partition + sorted rows | Only queries you designed for | Extreme, LSM-based | You can tune it (quorums) | Per table, sparse | Comments, inboxes | Managed Instance for Apache Cassandra |
+| Graph | Walking links | Relationship queries | Medium | Varies | Flexible | Follow suggestions, fraud | Cosmos DB for Apache Gremlin |
+| Time-series | Time ranges | Summaries over time | Very high, add only | Eventual (ingest delay) | Semi-structured | Clickstream, metrics | Azure Data Explorer, Fabric RTI |
+| Search | Ranked matches | Full text, facets | Indexed in batches | Eventual (second copy) | Defined index | Search box | Azure AI Search |
+| Vector | Nearest neighbours | Similarity + filters | Medium | Eventual (second copy) | Defined index | "More like this" | AI Search, Cosmos DB, pgvector |
 
 #### Choosing, as a decision tree
 
@@ -172,54 +213,57 @@ flowchart TB
   Q3 -->|"Huge writes, sorted<br/>per partition"| WC["Wide-column<br/>Cassandra"]
 ```
 
-> **Watch out!** The decision tree starts with "must several records change together correctly?" for a reason. If the answer is yes and you pick anything but a relational store, you'll spend the next two years rebuilding transactions by hand, badly.
+> **Watch out!** The tree starts with "must several records change together correctly?" for a reason. If the answer is yes and you pick a non-relational database, you will spend two years building transactions yourself, badly.
 
 **A worked example: Tanvi's whiteboard, sorted.**
 
-| Workload | Must records change together? | How it's read | Model |
+| Workload | Must records change together? | How it is read | Model |
 |---|---|---|---|
-| Drop order: reserve stock, create order, record payment | Yes, always | By order, by user, ad hoc reports | Relational |
+| Drop order: reserve stock, create order, record payment | Yes, always | By order, by user, unplanned reports | Relational |
 | A post with caption, tags and media list | No | Whole object by id | Document |
-| "Post 42 has 3,104,212 likes" | No, and a second's lag is fine | By exact key, constantly | Key-value |
-| 40,000 client events a second | No | Aggregated by time range | Time-series |
+| "Post 42 has 3,104,212 likes" | No, and a second's delay is fine | By exact key, all the time | Key-value |
+| 40,000 client events a second | No | Summarised by time range | Time-series |
 
-> **Boundary check:** the tree picks a **model**, not a product, and a workload can need two. The like **record** must be unique (a constraint), while the like **count** is a hot number. Split the workload before you choose.
+> **Boundary check:** the tree chooses a **model**, not a product. One job can need two models. The like **record** must be unique (a constraint). The like **count** is a busy number. Split the work before you choose.
 
 **Edge cases and exceptions:**
 
-- **Multi-model products blur the lines.** Cosmos DB speaks document, key-value, graph and Cassandra APIs; PostgreSQL does JSON, vectors and time-series extensions. Choose by access pattern first, then see whether a store you already run covers it.
-- **"We'll need graph queries one day."** Then it's a derived copy you build that day, not today's source of truth.
+- **Some products do many models.** Cosmos DB has document, key-value, graph and Cassandra APIs. PostgreSQL handles JSON, and has add-ons for vectors and time-series. First choose by how you use the data. Then check if a database you already run can do it.
+- **"We'll need graph queries one day."** Then you build a second copy on that day. It is not today's source of truth.
 
-> **Mini-challenge:** Ishaan wants "creator payouts": every Friday, each creator receives their share of the week's Drop revenue, and finance must be able to explain every rupee. Which branch of the tree, and why not Cosmos DB "because it scales"?
+> **Mini-challenge:** Ishaan wants "creator payouts": every Friday, each creator gets their share of the week's Drop money. The finance team must be able to explain every rupee. Which branch of the tree, and why not Cosmos DB "because it scales"?
 
 <details><summary>Answer</summary>
 
-Relational. A payout touches several records that must change together (the payout, the ledger entries, the creator's balance), and finance will ask questions nobody predicted. Payouts run weekly at modest volume, so the scale argument doesn't apply.
+Relational. A payout changes several records that must change together (the payout, the ledger entries, the creator's balance). Finance will also ask questions nobody planned for. Payouts run weekly and are not very many, so the scaling argument does not apply.
 
 </details>
 
 ### 2. ACID vs BASE
 
-These are two philosophies, not two products.
+These are two ways of thinking, not two products.
 
-**In plain English:** ACID says "I will never show you a half-done change, and once I say yes, it stays done". BASE says "I will always answer quickly, and everyone will agree in the end".
+**In plain English:**
 
-**ACID** is the promise a bank makes:
+- ACID says: "I will never show you a half-done change. Once I say yes, it stays done."
+- BASE says: "I will always answer fast, and in the end everyone will agree."
 
-- **Atomicity**: a transaction happens completely or not at all. Debit and credit, never just one.
-- **Consistency**: the database moves from one valid state to another; constraints (no negative stock, every order line has an order) are never broken.
-- **Isolation**: concurrent transactions don't see each other's half-finished work (how strictly depends on the isolation level; see section 13).
-- **Durability**: once it says "committed", it survives a crash.
+**ACID** is what a bank promises:
 
-**BASE** is the promise a social feed makes:
+- **Atomicity**: a transaction happens fully or not at all. Money leaves one account and reaches the other, never only one of these.
+- **Consistency**: the database moves from one correct state to another. Rules (no negative stock, every order line has an order) are never broken.
+- **Isolation**: transactions running at the same time do not see each other's half-done work. How strict this is depends on the isolation level (see section 13).
+- **Durability**: after it says "committed" (saved), the data survives a crash.
+
+**BASE** is what a social feed promises:
 
 - **Basically Available**: the system answers, even if some parts are down.
-- **Soft state**: data may be changing in the background (replicas catching up).
-- **Eventually consistent**: if writes stop, all copies converge to the same value.
+- **Soft state**: data may still be changing in the background (copies catching up).
+- **Eventually consistent**: if writes stop, all copies end up with the same value.
 
-Analogy: ACID is a **notary**: slow, careful, every signature witnessed. BASE is **word of mouth**: fast, everyone hears eventually, and for a few seconds two friends might tell you different things.
+Example: ACID is like a **notary** (a legal official): slow, careful, and every signature is checked by a witness. BASE is like **news passed by talking**: fast, and everyone hears it in the end. For a few seconds two friends may tell you different things.
 
-Where the analogy breaks: a notary isn't always slow. A well-designed ACID transaction on one row takes about a millisecond. ACID gets expensive when transactions **collide** on the same rows, or span machines.
+The example has a limit. ACID is not always slow. A good ACID transaction on one row takes about a millisecond. ACID gets costly when transactions **want the same rows**, or use several machines.
 
 **A worked example:** buying the last pair in a Drop.
 
@@ -233,95 +277,111 @@ IF @@ROWCOUNT = 1
 COMMIT;
 ```
 
-Two fans racing for the last pair can't both win: the second `UPDATE` waits for the first's lock, then finds `Remaining = 0`. Kunal's like on the teaser needs none of this; if the count shows 3,104,211 for a second, nobody is harmed.
+Two fans who try to buy the last pair cannot both succeed. The second `UPDATE` waits for the first one's lock. Then it finds `Remaining = 0`. Kunal's like on the preview video needs none of this. If the count shows 3,104,211 for a second, nobody is harmed.
 
-> **Boundary check:** ACID stops at the edge of one database. The moment an order lives in Azure SQL and the payment at PaySetu, no transaction covers both; you need a saga, an outbox or idempotent retries ([Chapter 8](#sd-resilience) and the Services track).
+> **Boundary check:** ACID works only inside one database. Say the order is in Azure SQL and the payment is at PaySetu. No single transaction covers both. You need a saga (a chain of steps with undo steps) or safe retries. An outbox (save the message with the data, send it later) also helps. See [Chapter 8](#sd-resilience) and the Services track.
 
 **Edge cases and exceptions:**
 
-- **"ACID" doesn't mean "serialisable".** Most databases default to read committed, which still allows lost updates if you read a value, compute in the app and write it back. Do the arithmetic in the `UPDATE` itself, as above.
-- **Durable on the primary isn't durable everywhere.** With asynchronous geo-replication, a failover can lose the last few seconds of committed transactions. Check the recovery point objective your configuration promises.
+- **"ACID" does not mean "serialisable"** (as if transactions ran one at a time). Most databases use "read committed" by default. It still allows lost updates if you read a value, calculate in the app and write it back. Do the calculation inside the `UPDATE`, as above.
+- **Safe on the primary is not safe everywhere.** With asynchronous geo-replication (copy to another region later), a failover can lose the last few seconds of saved transactions. Check the recovery point objective (how much data you may lose) that your setup promises.
 
-> **Aha!** It's not "SQL = ACID, NoSQL = BASE" any more. Cosmos DB offers transactions within a logical partition and a strong consistency level; Azure SQL offers readable secondaries that are eventually consistent. The question is **per operation**: does *this* write need ACID? PulseStream's payment does. Its like counter doesn't.
+> **Aha!** "SQL = ACID, NoSQL = BASE" is no longer true. Cosmos DB has transactions inside one logical partition and a strong consistency level. Azure SQL has readable copies that are eventually consistent. Ask **for each action**: does *this* write need ACID? PulseStream's payment does. Its like counter does not.
 
 ### 3. Normalisation vs denormalisation
 
-**Normalised** data stores each fact **once**. The creator's display name lives in the `Creators` table; posts point to the creator by ID, and you join to show the name.
+**Normalised** data stores each fact **once**. The creator's display name is in the `Creators` table. Posts point to the creator by ID, and you join to show the name.
 
-**Denormalised** data **copies** facts to where they're read. Each post document embeds the creator's display name and avatar URL, so the feed can render with one read.
+**Denormalised** data **copies** facts to the places where they are read. Each post document holds the creator's display name and picture address, so the feed needs only one read.
 
-Think of a phone contact list versus business cards. Normalised: one contact list, everyone looks it up. Denormalised: a business card in every wallet; fast to read, but when someone changes their number, thousands of cards are out of date.
+Think of one phone contact list and business cards. Normalised: one contact list, and everyone looks in it. Denormalised: a business card in every wallet. It is fast to read. But when someone changes their number, thousands of cards are wrong.
 
 | | Normalised | Denormalised |
 |---|---|---|
 | Reads | Need joins | One read |
-| Writes | Update one place | Update every copy (or accept staleness) |
-| Storage | Minimal | Duplicated |
+| Writes | Update one place | Update every copy (or accept old data) |
+| Storage | Smallest | Repeated |
 | Consistency | Automatic | Your job (events, background jobs) |
-| Best for | Ledgers, admin data, anything edited often | Read-heavy views: feeds, product pages |
+| Best for | Ledgers, admin data, anything edited often | Views that are read a lot: feeds, product pages |
 
-PulseStream's rule: **normalise the source of truth, denormalise the read models.** When a creator changes their display name, an event updates the copies in the background (the pattern from [Services Chapter 3](#services-data)).
+PulseStream's rule: **normalise the source of truth, denormalise the read models** (the copies made for reading). When a creator changes their display name, an event updates the copies in the background (the pattern from [Services Chapter 3](#services-data)).
 
-**A worked example (illustrative):** Anushka renames herself from "Anushka R" to "Anushka Rathore". The `Creators` row changes once, in a millisecond. Her 4,000 post documents each embed the old name, so a background job patches 4,000 documents over the next minute. For that minute, some feed cards show the old name. Nobody notices, and that's exactly the deal you made.
+**A worked example (illustrative):**
 
-> **Boundary check:** denormalise only what is **read far more than it changes**. A display name changes a few times a year and is read millions of times a day; perfect. A stock count changes every second; copying it everywhere means copies that are always wrong.
+- Anushka changes her name from "Anushka R" to "Anushka Rathore".
+- The `Creators` row changes once, in a millisecond.
+- Her 4,000 post documents each hold the old name.
+- A background job updates 4,000 documents during the next minute.
+
+For that minute, some feed cards show the old name. Nobody notices. You accepted this when you chose to copy the data.
+
+> **Boundary check:** denormalise only data that is **read far more often than it changes**. A display name changes a few times a year and is read millions of times a day: a good choice. A stock count changes every second. Copies of it would always be wrong.
 
 **Edge cases and exceptions:**
 
-- **Some copies must never be updated.** An order line stores the price and product name **at the time of purchase**. That's not stale data; it's history. Mark these snapshot fields clearly so nobody's sync job "fixes" them.
-- **The sync job can fail halfway.** Make it idempotent and resumable, and keep a periodic check that compares the copies with the source.
+- **Some copies must never be updated.** An order line stores the price and product name **at the time of buying**. That is not old data. It is history. Mark these fields clearly, so no sync job "fixes" them.
+- **The sync job can fail half way.** Make it safe to repeat and able to continue. Also run a regular check that compares the copies with the source.
 
 ### 4. Schema-on-write vs schema-on-read
 
-- **Schema-on-write** (relational): the database checks every write against the schema. Bad data is rejected at the door. Changing the schema means a migration.
-- **Schema-on-read** (document, data lake): the database stores whatever you give it. The *reader* interprets it. Changing shape is easy; old documents may look different from new ones forever.
+- **Schema-on-write** (relational): the database checks every write against the schema. Bad data is rejected. To change the schema, you need a migration.
+- **Schema-on-read** (document, data lake): the database stores whatever you give it. The *reader* works out the meaning. Changing the shape is easy. Old documents may look different from new ones forever.
 
-**The everyday analogy:** passport control versus a shoebox of receipts. Passport control checks every document at the border, so everything inside is valid. The shoebox accepts anything, and the accountant sorts it out in April, cursing.
+**The everyday analogy:** passport control and a shoe box of receipts. Passport control checks every document at the border, so everything inside is valid. The shoe box accepts anything, and the accountant has to sort it all out later, at tax time.
 
-**A worked example:** posts began with one `videoUrl` field (version 1). Version 2 allowed several clips, so new posts have a `media` array instead. A reader now does: if `schemaVersion` is 1, wrap `videoUrl` into a one-item `media` array; otherwise use `media`. Old documents are upgraded lazily, the next time each is written, and a background job mops up the rest.
+**A worked example:**
 
-> **Watch out!** "Schemaless" never means "no schema". It means the schema lives **in your code** instead of the database. Every reader must cope with every version of the document ever written. Version your documents (`"schemaVersion": 3`) from day one.
+- Posts started with one `videoUrl` field (version 1).
+- Version 2 allowed several clips, so new posts have a `media` list instead.
+- A reader now does this: if `schemaVersion` is 1, put `videoUrl` into a `media` list with one item. If not, use `media`.
+- An old document is upgraded the next time it is written. A background job upgrades the rest.
+
+> **Watch out!** "Schemaless" never means "no schema". It means the schema is **in your code**, not in the database. Every reader must handle every version of the document ever written. Add a version number (`"schemaVersion": 3`) from the first day.
 
 **Edge cases and exceptions:**
 
-- **Missing is not the same as null.** A field that's absent in old documents and `null` in new ones can behave differently in queries and indexes. Decide which one "no value" means, and write it consistently.
-- **Old versions live forever** unless you backfill. Lazy upgrades never touch a post nobody edits. If you want to delete the version-1 reader code, run a backfill first.
+- **Missing is not the same as null.** A field may be absent in old documents and `null` in new ones. Queries and indexes may treat these differently. Decide which one means "no value", and always write it that way.
+- **Old versions stay forever** unless you backfill (update old data). Upgrading on write never touches a post that nobody edits. If you want to delete the code that reads version 1, run a backfill first.
 
 ### 5. Polyglot persistence
 
-**Polyglot persistence** means using several kinds of database in one system, each for the job it's best at. It's what PulseStream is about to do.
+**Polyglot persistence** means using several kinds of database in one system, each for the job it does best. PulseStream is about to do this.
 
-The benefit is obvious: each workload gets the right engine. The costs are less obvious and very real: more things to run, monitor, back up, secure and learn; data copied between stores (and therefore eventual consistency between them); and more ways for an on-call engineer to be confused at 3 a.m.
+The benefit is clear: each kind of work gets the right database. The costs are less clear but real:
 
-The rule: **add a new data store only when a workload clearly hurts in the current one, and you can name the owner.** Two or three well-chosen stores is healthy. Nine is a museum.
+- more things to run, monitor, back up, secure and learn
+- data copied between databases (so they agree only after a delay)
+- more ways for an on-call engineer to be confused at 3 a.m.
 
-**The everyday analogy:** a home kitchen with a bread maker, a rice cooker, a waffle iron and a yoghurt machine. Each is great at one job. Each also needs a cupboard, cleaning and a manual, and half of them are gathering dust by spring.
+The rule: **add a new database only when some work clearly suffers in the current one, and you can name the owner.** Two or three well-chosen databases is healthy. Nine is far too many.
 
-> **Boundary check:** the moment data lives in two stores, writing to both is not atomic. If the app writes the order to Azure SQL and then crashes before publishing the event, the search index never hears about it. Use one source of truth plus a reliable feed (an outbox or a change feed) rather than "dual writes" from the app.
+**The everyday analogy:** a home kitchen with a bread maker, a rice cooker, a waffle maker and a yoghurt maker. Each is very good at one job. Each also needs a shelf, cleaning and a manual. After a few months, half of them are not used.
+
+> **Boundary check:** once data is in two databases, writing to both is not one safe step. Say the app writes the order to Azure SQL and then crashes before it sends the event. The search index never learns about the order. Use one source of truth plus a reliable feed (an outbox or a change feed). Do not write to both from the app ("dual writes").
 
 **Edge cases and exceptions:**
 
-- **Restores don't line up.** Restore Azure SQL to 10:00 and Cosmos DB to 10:00 and they still disagree, because each backup is consistent only with itself. Derived stores must be rebuildable from the source.
-- **Security multiplies.** Every store needs its own access control, private endpoints, keys or managed identities, and audit logs. Count that work before you add one.
+- **Restores do not match.** Restore Azure SQL to 10:00 and Cosmos DB to 10:00, and they can still disagree. Each backup is consistent only with itself. You must be able to rebuild the second copies from the source.
+- **Security work grows.** Every database needs its own access control, private endpoints (private network addresses), keys or managed identities, and audit logs. Count that work before you add one.
 
 ### 6. Under the hood: the write-ahead log
 
-Here's a question that sounds simple: how does a database promise that a committed write survives a power cut?
+This question sounds simple: how does a database promise that a saved write survives a power cut?
 
-Writing the change directly into the data files is slow (they're big, and the change touches random places) and dangerous (a crash halfway through a page leaves garbage). So almost every serious database uses a **write-ahead log (WAL)**, also called the transaction log or redo log.
+Writing the change straight into the data files is slow and dangerous. It is slow because the files are big and the changes are in random places. It is dangerous because a crash half way through a page leaves broken data. So almost every serious database uses a **write-ahead log (WAL)**. It is also called the transaction log or redo log.
 
-**In plain English:** before changing anything, write down what you're about to change in a notebook that only ever grows at the end. If the lights go out, the notebook tells you how to finish or undo the work.
+**In plain English:** before you change anything, write what you are going to change in a notebook. You only ever add to the end of it. If the power fails, the notebook tells you how to finish or undo the work.
 
-Analogy: a busy restaurant. The chef doesn't rearrange the whole pantry every time an order comes in. The waiter writes each order on the **order pad** first, in sequence. If the kitchen catches fire, the pad tells you exactly which orders were promised. Reorganising the pantry can happen later, calmly.
+Example: a busy restaurant. The chef does not rearrange the whole food store for every order. The waiter first writes each order on the **order pad**, one after another. If there is a fire in the kitchen, the pad shows exactly which orders were promised. The food store can be tidied later.
 
 **The algorithm, step by step:**
 
-1. A transaction changes some data. The database changes the affected **pages in memory** (the buffer pool) and marks them "dirty".
-2. It describes each change as a small **log record** ("page 4711, slot 3, LikeCount 12 → 13") and appends it to the **end** of the log file. Appending is sequential, which disks love.
-3. On **commit**, the database forces the log to stable storage (an fsync or equivalent). Only when that returns does the client hear "committed". The data pages may still be dirty in memory; that's fine.
-4. Many transactions committing at the same moment share one flush. This is **group commit**, and it's why databases can commit thousands of transactions a second on one log.
-5. Periodically, a **checkpoint** writes dirty pages to the data files and records how far the data files are up to date.
-6. After a crash, **recovery** reads the log from the last checkpoint: it **redoes** committed changes that hadn't reached the data files, and **undoes** changes from transactions that never committed.
+1. A transaction changes some data. The database changes the **pages in memory** (the buffer pool) and marks them "dirty" (changed but not yet saved to the data files).
+2. It describes each change in a small **log record** ("page 4711, slot 3, LikeCount 12 → 13"). It adds this to the **end** of the log file. Writing one after another like this is very fast on disks.
+3. On **commit**, the database forces the log onto permanent storage (an fsync or similar). Only after that does the client hear "committed". The data pages may still be changed only in memory. That is fine.
+4. Many transactions that commit at the same moment share one disk write. This is **group commit**. It is why databases can commit thousands of transactions a second on one log.
+5. From time to time, a **checkpoint** writes the dirty pages to the data files. It records how far the data files are up to date.
+6. After a crash, **recovery** reads the log from the last checkpoint. It **redoes** committed changes that had not reached the data files. It **undoes** changes from transactions that never committed.
 
 ```mermaid
 flowchart TB
@@ -333,43 +393,52 @@ flowchart TB
   CRASH["After a crash"] --> REC["Recovery replays the WAL<br/>redo committed, undo the rest"]
 ```
 
-> **Aha!** This is why the log disk was the bottleneck in the crisis. **Every** write on that database, likes, events and orders alike, had to flush through the same sequential log. The log is the database's single heartbeat. If you flood it with analytics events, the payment transactions wait in the same queue.
+> **Aha!** This is why the log disk was the limit in the incident. **Every** write on that database (likes, events and orders) went through the same one log. The whole database depends on it. If you fill it with analytics events, payment transactions wait in the same queue.
 
-**A worked example (illustrative):** at 19:02, the log flush takes 1 ms and 300 transactions are waiting to commit. Group commit flushes them together: 300 commits in about 1 ms. At 19:03 the log disk is saturated by `ClientEvents`, and each flush takes 25 ms. Now every commit, including an order, waits at least 25 ms, and the queue behind it grows. Nothing was "slow" about the order itself; it was standing in the wrong queue.
+**A worked example (illustrative):**
 
-> **Boundary check:** the WAL makes a commit as durable as the storage under the log. If a disk or controller acknowledges writes it has only cached, the promise is hollow. Managed services handle this for you; self-managed VMs need storage that honours flushes.
+- At 19:02, a log write takes 1 ms and 300 transactions are waiting to commit.
+- Group commit writes them together: 300 commits in about 1 ms.
+- At 19:03, `ClientEvents` fills the log disk, and each write takes 25 ms.
+- Now every commit, including an order, waits at least 25 ms. The queue behind it grows.
+
+The order itself was not slow. It was waiting in the wrong queue.
+
+> **Boundary check:** a commit is only as safe as the storage under the log. A disk or controller may say "written" when the data is only in its cache. Then the promise is not real. Managed services handle this for you. If you run your own virtual machines, you need storage that really writes when told to.
 
 **Edge cases and exceptions:**
 
-- **One forgotten transaction can fill the log.** SQL Server can't truncate the log past the oldest active transaction. A session left open over lunch makes the log grow until it fills. Alert on long-running open transactions.
-- **Huge single transactions** (deleting 50 million rows at once) produce a huge log and a long rollback if they fail. Delete in batches of a few thousand.
+- **One forgotten transaction can fill the log.** SQL Server cannot clear the log past the oldest transaction that is still open. A session left open over lunch makes the log grow until it is full. Alert on transactions that stay open for a long time.
+- **Very large single transactions** (deleting 50 million rows at once) create a very large log. If they fail, undoing them takes a long time. Delete in batches of a few thousand.
 
-> **Mini-challenge:** to "fix" the 25 ms flushes, Sid proposes delayed durability: commits return before the log is flushed. Is that acceptable for likes? For orders?
+> **Mini-challenge:** to "fix" the 25 ms writes, Sid suggests delayed durability: a commit returns before the log is written to disk. Is that acceptable for likes? For orders?
 
 <details><summary>Answer</summary>
 
-For likes, arguably yes: losing a few likes in a crash is tolerable, and they can be recounted from the records. For orders, no: the buyer would be told "paid" for an order that might vanish. That's why the real fix was giving orders a log of their own, not weakening its promise.
+For likes, probably yes. Losing a few likes in a crash is acceptable, and you can count them again from the records.
+
+For orders, no. The buyer would hear "paid" for an order that might disappear. That is why the real fix was to give orders their own log, not to weaken the promise.
 
 </details>
 
-The same idea appears everywhere: Kafka *is* essentially a distributed log ([Messaging Chapter 5](#messaging-kafka)); replication ships log records to replicas ([Chapter 4](#sd-replication-sharding)); change data capture reads the log ([Messaging Chapter 3](#messaging-outbox)).
+The same idea appears in many places. Kafka is basically a log spread across servers ([Messaging Chapter 5](#messaging-kafka)). Replication sends log records to replicas ([Chapter 4](#sd-replication-sharding)). Change data capture reads changes from the log ([Messaging Chapter 3](#messaging-outbox)).
 
 ### 7. B-trees: the library card catalogue
 
-Most relational databases (Azure SQL, PostgreSQL, MySQL's InnoDB) store tables and indexes as **B-trees** (strictly, B+trees).
+Most relational databases (Azure SQL, PostgreSQL, MySQL's InnoDB) store tables and indexes as **B-trees** (to be exact, B+trees).
 
-Analogy: a library card catalogue with **drawers labelled A–F, G–M, N–S, T–Z**. Inside each drawer, dividers narrow it further, until you reach the card. You never scan the whole catalogue; you follow labels down.
+Example: a library card catalogue with **drawers marked A–F, G–M, N–S, T–Z**. Inside each drawer, dividers split the cards further, until you reach your card. You never look through the whole catalogue. You follow the labels down.
 
-Where the analogy breaks: card drawers never split themselves. A B-tree page that fills up does, and that split is where most B-tree write costs and fragmentation come from.
+The example has a limit. A card drawer never splits itself. A full B-tree page does split. Most B-tree write costs and fragmentation (data scattered and half-empty) come from these splits.
 
-**How it's built:**
+**How it is built:**
 
 - Data is stored in fixed-size **pages** (8 KB in SQL Server and PostgreSQL).
-- The **root page** holds a few hundred keys that split the key space, each pointing to a child page.
-- **Intermediate pages** do the same for their ranges.
-- **Leaf pages** hold the actual rows (for a clustered index) or the key plus a pointer to the row (for a secondary index). Leaves are linked side by side, so range scans just walk along.
+- The **root page** (the top page) holds a few hundred keys. They divide all the keys into ranges. Each range points to a child page.
+- **Intermediate pages** (middle pages) do the same for their own ranges.
+- **Leaf pages** (bottom pages) hold the actual rows (for a clustered index), or the key plus a row pointer (for a secondary index). Leaves are linked side by side, so reading a range just moves along them.
 
-Because each page holds hundreds of keys, the tree is **shallow**. With a fan-out of 500, three levels cover 500 × 500 × 500 = 125 million rows; four levels cover about 62 billion. Finding any row costs 3–4 page reads, and the top levels are almost always cached in memory.
+Each page holds hundreds of keys, so the tree has **few levels**. With 500 children per page, three levels cover 500 × 500 × 500 = 125 million rows. Four levels cover about 62 billion. Finding any row needs 3–4 page reads. The top levels are almost always in memory already.
 
 ```mermaid
 flowchart TB
@@ -386,66 +455,71 @@ flowchart TB
 
 **Lookup, step by step:**
 
-1. Read the root page; find the child whose range contains your key.
-2. Read that child; repeat.
-3. At the leaf, find the row (binary search within the page).
+1. Read the root page. Find the child whose range contains your key.
+2. Read that child, and repeat.
+3. In the leaf, find the row (with binary search inside the page).
 
 **Insert, step by step:**
 
 1. Find the leaf where the key belongs.
-2. If there's space, write it there (in place), and log the change in the WAL.
-3. If the page is full, **split** it: allocate a new page, move half the rows across, and add a new separator key to the parent. If the parent is full, it splits too. Very rarely, the root splits and the tree grows one level taller.
+2. If there is space, write it there (in place), and record the change in the WAL.
+3. If the page is full, **split** it. Create a new page, move half the rows to it, and add a new key to the parent page. If the parent is full, it splits too. Very rarely, the root splits and the tree gets one level taller.
 
-**Update:** find the row and change it **in place** (plus the WAL record). This is the B-tree's defining habit: one copy of each row, updated where it lives.
+**Update:** find the row and change it **in place** (and write the WAL record). This is the main habit of a B-tree: one copy of each row, changed where it is.
 
-> **Watch out!** **Random keys cause page splits everywhere.** If your clustered key is a random GUID, every insert lands in a random leaf. Leaves fill unevenly, split constantly, end up half-empty and scattered on disk. Sequential keys (an identity column, or a time-ordered ID like a Snowflake ID or ULID from [Chapter 9](#sd-coordination)) append to the right-most leaf instead. War story 1 is about exactly this.
+> **Watch out!** **Random keys cause page splits everywhere.** Say your clustered key is a random GUID (a long random ID). Then every insert goes to a random leaf. Leaves fill unevenly, split all the time, and end up half empty and scattered on disk. Keys that increase in order add to the last leaf instead. Examples are an identity column, or a time-ordered ID like a Snowflake ID or ULID from [Chapter 9](#sd-coordination). War story 1 is about this.
 
-**Fill factor** lets you leave free space in each page when an index is built, so future inserts don't split immediately. It trades space for fewer splits.
+**Fill factor** lets you leave free space in each page when an index is built. Then later inserts do not split the page at once. You use more space to get fewer splits.
 
 **A worked example: 1,000 new orders arrive.**
 
-| Clustered key | Where the 1,000 inserts land | Page splits | Pages touched |
+| Clustered key | Where the 1,000 inserts go | Page splits | Pages touched |
 |---|---|---|---|
-| Time-ordered `BIGINT` | The right-most leaf, then a fresh one | A handful (new pages at the end) | About 10, all hot in memory |
+| Time-ordered `BIGINT` | The last leaf, then a new one | Only a few (new pages at the end) | About 10, all already in memory |
 | Random GUID | 1,000 random leaves across the tree | Hundreds, once pages are full | Up to 1,000, many read from disk first |
 
-> **Boundary check:** B-trees shine when reads dominate and keys arrive in a sensible order. They struggle with very high random-insert rates on one node, which is exactly the firehose shape. That's when an LSM engine, or a different store, earns its keep.
+> **Boundary check:** B-trees are very good when most work is reading and keys arrive in a sensible order. They find it hard to take very many random inserts on one server. That is exactly the firehose kind of work. Then an LSM database, or a different kind of database, is worth it.
 
 **Edge cases and exceptions:**
 
-- **Sequential keys create a hot right-most page.** Under very high insert rates, every insert wants a latch on the same last page. SQL Server offers `OPTIMIZE_FOR_SEQUENTIAL_KEY` to reduce this contention; past that, spread inserts with a partitioned or slightly scattered key.
-- **Deletes leave gaps.** Deleted rows free space inside pages but don't shrink the tree. A table that loses most of its rows needs an index rebuild to give the space back.
+- **Increasing keys make the last page busy.** With very many inserts, all of them want the same last page at the same moment. SQL Server has `OPTIMIZE_FOR_SEQUENTIAL_KEY` to reduce this waiting. If that is not enough, spread inserts with a partitioned or slightly mixed key.
+- **Deletes leave gaps.** Deleting rows frees space inside pages but does not make the tree smaller. If a table loses most of its rows, you must rebuild the index to get the space back.
 
 > **Mini-challenge:** the comments table has 300 million rows and a GUID clustered key. Sid says, "Just raise the fill factor to 100% so pages are full." What happens to insert speed?
 
 <details><summary>Answer</summary>
 
-It gets worse. With random keys, full pages mean almost every insert lands on a page with no room and splits it. A **lower** fill factor (say 80%) leaves room and delays splits, at the cost of space. The real fix is still a time-ordered key.
+It gets worse. With random keys and full pages, almost every insert goes to a page with no space and splits it. A **lower** fill factor (say 80%) leaves space and delays splits, but uses more disk. The real fix is still a time-ordered key.
 
 </details>
 
 ### 8. LSM-trees: the notebook and the filing cabinet
 
-The **log-structured merge-tree (LSM-tree)** takes the opposite bet: **never update in place**. It powers write-heavy engines like Apache Cassandra, RocksDB, LevelDB and HBase.
+The **log-structured merge-tree (LSM-tree)** does the opposite: it **never changes data in place**. Databases with many writes use it, such as Apache Cassandra, RocksDB, LevelDB and HBase.
 
-Analogy: a busy journalist. New facts go into a **notebook** (fast, in order of arrival). When the notebook is full, she types it up as a **sorted, bound report** and files it. Every so often, she merges several old reports into one bigger, cleaner report and throws away anything outdated. To answer a question, she checks the notebook first, then the newest reports, then older ones.
+Example: a busy journalist.
 
-Where the analogy breaks: a journalist can stop merging when she's tired. An LSM engine can't: if compaction falls behind the write rate, reads get slower every hour until it catches up.
+- New facts go into a **notebook**. This is fast, in the order they arrive.
+- When the notebook is full, she types it as a **sorted report** and files it.
+- Sometimes she joins several old reports into one bigger, cleaner report, and throws away old facts.
+- To answer a question, she checks the notebook first, then the newest reports, then older ones.
+
+The example has a limit. A journalist can stop joining reports when she is tired. An LSM database cannot. If compaction (merging) is slower than the writes, reads get slower every hour until it catches up.
 
 **The write path, step by step:**
 
-1. Append the write to the **WAL** (for durability, exactly as before).
-2. Insert it into the **memtable**: a sorted structure in memory (often a skip list or balanced tree).
-3. When the memtable reaches a size limit, freeze it and **flush** it to disk as an **SSTable** (sorted string table): an immutable file, sorted by key, with a small index and a Bloom filter.
-4. Start a fresh memtable. Writes never stop.
-5. A **delete** is just another write: a **tombstone** marker saying "this key is deleted as of now".
-6. In the background, **compaction** merges SSTables: it keeps the newest version of each key, drops overwritten values and (eventually) tombstones, and writes new, larger SSTables.
+1. Add the write to the **WAL** (to keep it safe, as before).
+2. Put it into the **memtable**: a sorted structure in memory (often a skip list or balanced tree).
+3. When the memtable is full, stop writing to it and **flush** (save) it to disk as an **SSTable** (sorted string table). This is a file that never changes, sorted by key, with a small index and a Bloom filter.
+4. Start a new memtable. Writes never stop.
+5. A **delete** is just another write: a **tombstone** marker that says "this key is deleted from now on".
+6. In the background, **compaction** merges SSTables. It keeps the newest version of each key, removes old values and (later) tombstones, and writes new, larger SSTables.
 
 **The read path, step by step:**
 
 1. Check the memtable. Found? Done.
-2. Check SSTables from **newest to oldest**. For each one, first ask its **Bloom filter** "could this key be in here?" If the filter says no, skip the file without touching the disk.
-3. If the filter says "maybe", use the SSTable's index to find the right block and read it.
+2. Check SSTables from **newest to oldest**. For each one, first ask its **Bloom filter** "could this key be in here?". If it says no, skip the file without reading the disk.
+3. If it says "maybe", use the SSTable's index to find the right block and read it.
 4. Return the newest version found (or "not found" if the newest is a tombstone).
 
 ```mermaid
@@ -463,60 +537,60 @@ flowchart TB
 
 | Strategy | How it works | Good for | Cost |
 |---|---|---|---|
-| **Size-tiered** | Wait until there are several SSTables of similar size, then merge them into one bigger file | Write-heavy workloads | Reads may check many files; temporary space spikes during big merges (you need free disk headroom) |
-| **Levelled** | Organise SSTables into levels, each about 10× larger than the last; files within a level don't overlap, so a key lives in at most one file per level | Read-heavy and update-heavy workloads | Much more rewriting (higher write amplification) |
-| **Time-window** | Group SSTables by time window and compact within the window; whole old windows expire together | Time-series with TTLs | Bad if you update old data |
+| **Size-tiered** | Wait for several SSTables of a similar size, then merge them into one bigger file | Work with many writes | A read may check many files. Big merges need extra disk space for a while, so keep disk free. |
+| **Levelled** | Arrange SSTables in levels, each about 10× bigger than the one before. Files in one level do not overlap, so a key is in at most one file per level. | Work with many reads and many updates | Much more rewriting (higher write amplification) |
+| **Time-window** | Group SSTables by time period and merge inside each period. A whole old period expires together. | Time-series with TTLs (time to live, automatic expiry) | Bad if you update old data |
 
-> **Aha!** B-trees pay at **write time** (find the page, update it in place, maybe split). LSM-trees pay **later** (compaction rewrites data in the background). Neither avoids the work; they move it. That's the whole trade-off in one sentence.
+> **Aha!** B-trees pay at **write time**: find the page, change it in place, maybe split it. LSM-trees pay **later**: compaction rewrites data in the background. Neither avoids the work. They only move it. That is the whole trade-off.
 
 **A worked example: the life of one key.** Comment `c-77` on post 42 is written at 19:00, edited at 19:05, and deleted at 19:30.
 
-| Moment | What's on disk | A read of `c-77` |
+| Moment | What is on disk | A read of `c-77` |
 |---|---|---|
 | 19:00 | Version 1 in a memtable, then SSTable A | Finds version 1 |
-| 19:05 | Version 2 in a newer SSTable B; A still holds version 1 | Finds version 2 in B first and stops |
-| 19:30 | A tombstone in SSTable C; A and B still hold old versions | Finds the tombstone: "not found" |
-| Next compaction | Versions 1 and 2 dropped; the tombstone stays for its grace period | Still "not found" |
+| 19:05 | Version 2 in a newer SSTable B. A still has version 1. | Finds version 2 in B first and stops |
+| 19:30 | A tombstone in SSTable C. A and B still have old versions. | Finds the tombstone: "not found" |
+| Next compaction | Versions 1 and 2 are removed. The tombstone stays for its grace period (waiting time). | Still "not found" |
 | After the grace period | Nothing at all | Not found, with less to skip |
 
-Three writes produced three copies on disk, all kept until compaction. That's space amplification you can watch happen.
+Three writes made three copies on disk, and all stayed until compaction. This is space amplification (using more space than the live data).
 
-> **Boundary check:** LSM-trees love append-mostly data. Frequent updates or deletes to the same keys pile up versions and tombstones, and reads pay to skip them. If your workload rewrites the same rows all day, a B-tree is often the better engine.
+> **Boundary check:** LSM-trees are best when data is mostly added. If the same keys are updated or deleted often, old versions and tombstones pile up, and reads must skip them. If your work changes the same rows all day, a B-tree is often better.
 
 **Edge cases and exceptions:**
 
-- **Size-tiered compaction needs free disk.** Merging four large files temporarily needs room for the output as well as the inputs. Running a node at 90% disk is how compaction stops altogether.
-- **Range deletes and TTLs make tombstones in bulk.** Expiring a whole day of data writes a tombstone per row, unless the engine drops whole time windows (time-window compaction).
+- **Size-tiered compaction needs free disk.** Merging four large files needs room for the output as well as the inputs for a while. If a server's disk is 90% full, compaction can stop completely.
+- **Range deletes and TTLs make many tombstones.** When a whole day of data expires, there is one tombstone per row. The exception is a database that drops whole time periods (time-window compaction).
 
-> **Mini-challenge:** reads on the notifications table are fast at 09:00 and three times slower by 18:00, then fast again the next morning. Writes are steady all day. What's the likely cause?
+> **Mini-challenge:** reads on the notifications table are fast at 09:00 and three times slower by 18:00, then fast again the next morning. Writes are steady all day. What is the likely cause?
 
 <details><summary>Answer</summary>
 
-Compaction is falling behind during the day. SSTables pile up, so each read checks more files; overnight, compaction catches up. Give compaction more throughput or disk headroom, or switch strategy to match the workload.
+Compaction falls behind during the day. SSTables pile up, so each read checks more files. Overnight, compaction catches up. Give compaction more speed or disk space, or change the strategy to fit the work.
 
 </details>
 
 ### 9. The three amplifications
 
-Engineers compare storage engines with three numbers:
+Engineers compare storage engines with three numbers. "Amplification" means how much extra work or space there is.
 
-- **Write amplification**: bytes written to disk ÷ bytes the application wrote. A B-tree rewrites a whole 8 KB page to change a few bytes (plus the WAL). An LSM-tree writes each value once to the WAL, once to the first SSTable, then again at every compaction.
-- **Read amplification**: disk reads per logical read. A B-tree reads 3–4 pages (mostly cached). An LSM-tree may check several SSTables, softened by Bloom filters.
+- **Write amplification**: bytes written to disk ÷ bytes the app wrote. A B-tree rewrites a whole 8 KB page to change a few bytes (and also writes the WAL). An LSM-tree writes each value once to the WAL, once to the first SSTable, and again at every compaction.
+- **Read amplification**: disk reads for one request. A B-tree reads 3–4 pages (mostly from memory). An LSM-tree may check several SSTables. Bloom filters reduce this.
 - **Space amplification**: bytes on disk ÷ bytes of live data. B-tree pages are partly empty after splits. LSM-trees keep old versions and tombstones until compaction catches up.
 
-**A worked example (illustrative):** one like updates a 100-byte counter row. A B-tree writes a log record (about 150 bytes) and, at the next checkpoint, the whole 8 KB page: about 80 times the data that changed. Batch 50 updates to the same page before the checkpoint, though, and the page write is shared. That's why amplification is a ratio that depends on your workload, not a fixed number per engine.
+**A worked example (illustrative):** one like updates a 100-byte counter row. A B-tree writes a log record (about 150 bytes). At the next checkpoint, it writes the whole 8 KB page. That is about 80 times the data that changed. But if 50 updates hit the same page before the checkpoint, they share one page write. So amplification depends on your work. It is not a fixed number for each engine.
 
 | | B-tree | LSM-tree, size-tiered | LSM-tree, levelled |
 |---|---|---|---|
 | Write amplification | Medium (page rewrites) | Low | High (data rewritten across levels) |
-| Read amplification | Low, predictable | Higher (many files) | Low to medium |
-| Space amplification | Medium (half-full pages) | High (needs headroom for merges) | Low |
-| Write throughput | Good | Excellent | Very good |
-| Latency predictability | Very predictable | Compaction can cause spikes | Compaction can cause spikes |
+| Read amplification | Low, steady | Higher (many files) | Low to medium |
+| Space amplification | Medium (half-full pages) | High (needs free space for merges) | Low |
+| Write throughput (amount per second) | Good | Excellent | Very good |
+| Latency predictability | Very steady | Compaction can cause slow moments | Compaction can cause slow moments |
 | Updates in place | Yes | No (new version + compaction) | No |
 | Typical engines | SQL Server, PostgreSQL, InnoDB | Cassandra default, many time-series engines | RocksDB, LevelDB |
 
-Here are the three engines placed on two of those axes (judgement placements from the table, not measurements). Nothing lands in the cheap-both-ways corner:
+This chart places the three engines on two of these measures. The places are estimates from the table, not measurements. No engine is cheap for both reads and writes:
 
 ```mermaid
 quadrantChart
@@ -532,20 +606,20 @@ quadrantChart
   LSM levelled: [0.82, 0.4]
 ```
 
-There's no universally best column. There's only the column that matches your read/write ratio and your tolerance for latency spikes.
+No column is best for everything. The best one depends on your read/write ratio and how many slow moments you can accept.
 
-> **Boundary check:** these numbers are rules of thumb. Caching, compression, SSDs and the engine's tuning move them a lot. Use them to reason about direction, then measure your own workload.
+> **Boundary check:** these are rough rules. Caching, compression, SSDs and tuning change them a lot. Use them to think about direction, then measure your own work.
 
 ### 10. Indexes: the price of fast reads
 
-An index is a **second data structure, kept in sync with the table**, that lets you find rows without scanning everything. The book analogy is exact: the index at the back of a book. Great for finding "consistent hashing, page 212". But every time the author adds a page, someone must update the index.
+An index is a **second data structure, kept up to date with the table**. It lets you find rows without reading everything. It is like the index at the back of a book. It is great for finding "consistent hashing, page 212". But every time the author adds a page, someone must update the index.
 
 **Clustered vs secondary:**
 
-- A **clustered index** *is* the table: rows are stored in the leaf pages, sorted by the clustering key. One per table. (A table without one in SQL Server is a **heap**.)
-- A **secondary (non-clustered) index** is a separate B-tree with the index key plus a pointer back to the row: in SQL Server, the clustering key; in PostgreSQL, the physical row location.
+- A **clustered index** *is* the table. The rows are stored in its leaf pages, sorted by the clustering key. There is one per table. (In SQL Server, a table without one is a **heap**.)
+- A **secondary (non-clustered) index** is a separate B-tree. It holds the index key plus a pointer back to the row. In SQL Server, the pointer is the clustering key. In PostgreSQL, it is the physical place of the row.
 
-**Covering indexes:** if the index contains every column the query needs, the database never visits the table. In SQL Server you add extra columns with `INCLUDE`:
+**Covering indexes:** if the index has every column the query needs, the database never reads the table. In SQL Server, you add extra columns with `INCLUDE`:
 
 ```sql
 -- "Latest 20 comments on a post, with author and text" never touches the base table.
@@ -554,11 +628,17 @@ ON dbo.Comments (PostId, CreatedAt DESC)
 INCLUDE (AuthorId, Body);
 ```
 
-**Composite indexes and column order:** an index on `(PostId, CreatedAt)` is sorted by `PostId` first, then `CreatedAt` within each post. It's perfect for "comments on post X, newest first" and useless for "all comments created today" (that would need `CreatedAt` first). This is the **leftmost-prefix rule**: an index helps queries that filter on its first column, or its first two, and so on, but not on a later column alone.
+**Composite indexes and column order:** an index on `(PostId, CreatedAt)` is sorted by `PostId` first, then by `CreatedAt` inside each post. It is perfect for "comments on post X, newest first". It is useless for "all comments created today" (that needs `CreatedAt` first). This is the **leftmost-prefix rule**. An index helps queries that filter on its first column, or its first two, and so on. It does not help a filter on a later column alone.
 
-Rule of thumb for column order: **equality filters first, then range filters, then sort columns.**
+Simple rule for column order: **first the equals filters, then the range filters, then the sort columns.**
 
-**A worked example:** the query is "Kunal's orders from the last 30 days, newest first": `WHERE UserId = @u AND CreatedAt > @since ORDER BY CreatedAt DESC`. Equality first (`UserId`), then the range and the sort (`CreatedAt DESC`): that's exactly the `(UserId, CreatedAt DESC)` index in the blueprint below. One seek to Kunal's section, a short walk backwards, no sort step.
+**A worked example:**
+
+- The query is "Kunal's orders from the last 30 days, newest first": `WHERE UserId = @u AND CreatedAt > @since ORDER BY CreatedAt DESC`.
+- The equals filter comes first (`UserId`). Then the range and sort column (`CreatedAt DESC`).
+- That is exactly the `(UserId, CreatedAt DESC)` index in the design below.
+
+The database jumps straight to Kunal's part (a seek), reads a little further, and does not need to sort.
 
 **Filtered (partial) indexes:** index only the rows you query.
 
@@ -571,50 +651,52 @@ WHERE Status = 'Active';
 
 PostgreSQL calls these partial indexes (`CREATE INDEX … WHERE …`).
 
-**The write cost of indexes.** Every insert into a table with six secondary indexes is **seven** B-tree inserts, seven sets of log records, and up to seven page splits. That's exactly what happened to `ClientEvents`.
+**The write cost of indexes.** One insert into a table with six secondary indexes is **seven** B-tree inserts, seven sets of log records, and up to seven page splits. This is exactly what happened to `ClientEvents`.
 
 | Index type | Speeds up | Costs |
 |---|---|---|
-| Clustered | Lookups and ranges on the clustering key | Choice of key decides insert pattern (sequential vs random) |
-| Secondary | Lookups on other columns | Extra write per insert/update, extra storage |
-| Covering (`INCLUDE`) | Avoids lookups back into the table | Bigger index, more to write |
-| Composite | Multi-column filters and sorts | Only helps queries that match its leftmost prefix |
-| Filtered / partial | Queries on a small, well-defined subset | Only used if the query's filter matches |
-| Columnstore | Analytics scans and aggregates | Slower single-row lookups and updates |
+| Clustered | Lookups and ranges on the clustering key | The key you choose decides how inserts happen (in order or random) |
+| Secondary | Lookups on other columns | One extra write per insert or update, and extra storage |
+| Covering (`INCLUDE`) | Avoids going back to the table | A bigger index, more to write |
+| Composite | Filters and sorts on several columns | Only helps queries that match its leftmost prefix |
+| Filtered / partial | Queries on a small, clear set of rows | Used only if the query's filter matches |
+| Columnstore | Analysis queries that read and total many rows | Slower single-row lookups and updates |
 
-> **Try this yourself:** in any Azure SQL database you own, run `SELECT * FROM sys.dm_db_index_usage_stats WHERE database_id = DB_ID();` and compare `user_seeks + user_scans + user_lookups` with `user_updates` for each index. An index with zero reads and millions of updates is pure cost. (The counters reset when the database restarts, so look over a representative period.)
+> **Try this yourself:** in any Azure SQL database you own, run `SELECT * FROM sys.dm_db_index_usage_stats WHERE database_id = DB_ID();`. For each index, compare `user_seeks + user_scans + user_lookups` with `user_updates`. An index with zero reads and millions of updates only costs you. (The counters reset when the database restarts, so look over a normal period of time.)
 
-> **Boundary check:** an index only helps a query that can **seek** into it. A query that returns a large share of the table is often faster as a scan, and the optimiser will rightly ignore your index.
+> **Boundary check:** an index helps only a query that can **seek** (jump straight) into it. If a query returns a large part of the table, a scan (reading everything) is often faster. Then the optimiser correctly ignores your index.
 
 **Edge cases and exceptions:**
 
-- **Functions on the column hide the index.** `WHERE YEAR(CreatedAt) = 2026` can't seek on `CreatedAt`. Write the range instead: `CreatedAt >= '2026-01-01' AND CreatedAt < '2027-01-01'`.
-- **Type mismatches can turn a seek into a scan.** In SQL Server, comparing a `VARCHAR` column with an `NVARCHAR` parameter (the default for .NET strings) can force a conversion on every row. Match parameter types to column types.
-- **Low-selectivity columns** (a `Status` with three values) rarely deserve an index of their own. A filtered index on the rare value is usually the better tool.
+- **A function on the column hides the index.** `WHERE YEAR(CreatedAt) = 2026` cannot seek on `CreatedAt`. Write a range instead: `CreatedAt >= '2026-01-01' AND CreatedAt < '2027-01-01'`.
+- **Different data types can turn a seek into a scan.** In SQL Server, comparing a `VARCHAR` column with an `NVARCHAR` parameter (the default for .NET strings) can convert every row. Match the parameter type to the column type.
+- **Columns with few different values** (a `Status` with three values) rarely need their own index. A filtered index on the rare value is usually better.
 
-> **Mini-challenge:** with only the index `(PostId, CreatedAt DESC) INCLUDE (AuthorId, Body)`, which of these can seek? (a) Comments on post 42, newest first. (b) Comments on post 42 from today. (c) All comments by author 7. (d) All comments created in the last hour.
+> **Mini-challenge:** you have only the index `(PostId, CreatedAt DESC) INCLUDE (AuthorId, Body)`. Which of these can seek? (a) Comments on post 42, newest first. (b) Comments on post 42 from today. (c) All comments by author 7. (d) All comments created in the last hour.
 
 <details><summary>Answer</summary>
 
-(a) and (b) seek: both start with `PostId`. (c) and (d) can't: `AuthorId` is only an included column, and `CreatedAt` alone isn't a leftmost prefix. They'd need their own indexes, if they're frequent enough to pay for them.
+(a) and (b) can seek, because both start with `PostId`.
+
+(c) and (d) cannot. `AuthorId` is only an included column, and `CreatedAt` alone is not a leftmost prefix. They need their own indexes, if they run often enough to be worth the cost.
 
 </details>
 
 ### 11. Bloom filters: a bouncer with a very good memory
 
-Back to the LSM read path: "ask the Bloom filter whether this SSTable *might* contain the key." Here's how that works, and why it's one of the most useful tricks in system design.
+In the LSM read path, we "ask the Bloom filter whether this SSTable *might* contain the key". Here is how that works. It is one of the most useful tricks in system design.
 
-A **Bloom filter** answers one question: **"Is this item definitely NOT in the set, or MAYBE in the set?"** It never says "definitely yes".
+A **Bloom filter** answers one question: **"Is this item surely NOT in the set, or MAYBE in the set?"** It never says "surely yes".
 
-Analogy: a nightclub bouncer who doesn't remember faces, only a few features: "tall, red jacket, glasses". If you have none of the features he remembers for the guest list, you're definitely not on it. If you have all of them, you *might* be; he checks the real list.
+Example: a nightclub door guard who does not remember faces, only a few features: "tall, red jacket, glasses". If you have none of the features he remembers for the guest list, you are surely not on it. If you have all of them, you *might* be on it. He then checks the real list.
 
 **The algorithm, step by step:**
 
-1. Start with an array of **m bits**, all 0.
-2. Choose **k** different hash functions, each mapping an item to a position from 0 to m−1.
-3. **Add** an item: compute its k positions and set those bits to 1.
-4. **Check** an item: compute its k positions. If **any** of those bits is 0, the item was **definitely never added**. If **all** are 1, it was **probably** added (or those bits were set by other items: a **false positive**).
-5. You can't remove items from a plain Bloom filter (clearing a bit might erase someone else's). Variants like counting Bloom filters or cuckoo filters support deletion.
+1. Start with a row of **m bits**, all 0.
+2. Choose **k** different hash functions. Each turns an item into a position from 0 to m−1.
+3. **Add** an item: calculate its k positions and set those bits to 1.
+4. **Check** an item: calculate its k positions. If **any** of those bits is 0, the item was **surely never added**. If **all** are 1, it was **probably** added. It is also possible that other items set those bits. That is a **false positive**.
+5. You cannot remove items from a simple Bloom filter. Clearing a bit might remove another item's mark. Other types, such as counting Bloom filters or cuckoo filters, allow removal.
 
 Adding and checking, side by side:
 
@@ -647,9 +729,9 @@ Example: 1,000,000 items at 1%
            -> about 14.4 bits per item ~ 1.8 MB, k = 10
 ```
 
-Each 10× improvement in the false-positive rate costs only about 4.8 more bits per item. That's why Bloom filters are everywhere: a few megabytes of memory can save millions of disk reads.
+To make false positives 10× rarer, you need only about 4.8 more bits per item. That is why Bloom filters are used everywhere. A few megabytes of memory can save millions of disk reads.
 
-**A small C# implementation (shape only — check names against the package version you install):**
+**A small C# example (shape only — check names against the package version you install):**
 
 ```csharp
 using System.Collections;
@@ -695,37 +777,37 @@ public sealed class BloomFilter
 }
 ```
 
-> **Boundary check:** a Bloom filter is sized for an expected number of items. Keep adding past it and the false-positive rate climbs steeply, until the filter says "maybe" to almost everything. Rebuild it larger, or use a scalable variant that adds filters as it grows.
+> **Boundary check:** you size a Bloom filter for an expected number of items. If you add many more, false positives rise sharply, until the filter says "maybe" to almost everything. Build a bigger one, or use a scalable type that adds more filters as it grows.
 
 **Edge cases and exceptions:**
 
-- **Kunal's history keeps growing.** If his filter was sized for 1,800 videos and he watches 3,600, the false-positive rate rises from about 1% to roughly 10%, and good videos start disappearing from his feed. Rotate filters by month, or rebuild on a schedule.
-- **Hash quality matters.** Weak or correlated hash functions set the same bits for different items and quietly raise the false-positive rate. Use a well-tested hash, as the code above does.
+- **Kunal's history keeps growing.** Say his filter was sized for 1,800 videos and he watches 3,600. The false-positive rate rises from about 1% to roughly 10%. Then good videos start to disappear from his feed. Use a new filter each month, or rebuild on a schedule.
+- **Hash quality matters.** Weak or related hash functions set the same bits for different items. This quietly raises the false-positive rate. Use a well-tested hash, as the code above does.
 
-**Where Bloom filters show up:**
+**Where Bloom filters are used:**
 
-- **LSM engines** keep one per SSTable, so most reads skip most files.
-- **Caches** use them to block lookups for keys that don't exist at all (cache penetration, [Chapter 6](#sd-caching)).
-- **Web crawlers** use them for "have I already visited this URL?".
-- **Redis** offers a Bloom filter data type through a module (RedisBloom); check that your Azure Managed Redis tier supports the module before you design around it.
+- **LSM databases** keep one for each SSTable, so most reads skip most files.
+- **Caches** use them to block lookups for keys that do not exist at all (cache penetration, [Chapter 6](#sd-caching)).
+- **Web crawlers** (programs that visit web pages) use them for "have I already visited this URL?".
+- **Redis** has a Bloom filter data type through a module (RedisBloom). Check that your Azure Managed Redis tier supports the module before you design around it.
 
-> **Mini-challenge:** PulseStream wants to stop showing users videos they've already watched. Each user watches about 300 videos a month, and you keep 6 months of history. How big is a per-user Bloom filter at a 1% false-positive rate? What does a false positive mean for the user? Would a false *negative* be possible?
+> **Mini-challenge:** PulseStream wants to stop showing users videos they have already watched. Each user watches about 300 videos a month, and you keep 6 months of history. How big is a Bloom filter for one user at a 1% false-positive rate? What does a false positive mean for the user? Is a false *negative* possible?
 
 <details><summary>Answer</summary>
 
-About 1,800 items × 9.6 bits ≈ 17,300 bits ≈ 2.1 KB per user. A false positive means one new video wrongly hidden: annoying, harmless. A false negative isn't possible.
+About 1,800 items × 9.6 bits ≈ 17,300 bits ≈ 2.1 KB per user. A false positive means one new video is hidden by mistake. This is a bit annoying but does no harm. A false negative is not possible.
 
 </details>
 
 ### 12. Row stores vs column stores: OLTP vs OLAP
 
-Everything so far has been about **row stores**: each row's columns sit together on the page. Perfect for "fetch Kunal's order with all its fields".
+So far we have talked about **row stores**. All the columns of one row are stored together on the page. This is perfect for "get Kunal's order with all its fields".
 
-Analytics asks different questions: "total Drop revenue per country per day for the last year". That touches **three columns** across **billions of rows**. A row store must read every column of every row to get those three.
+Analysis asks different questions, such as "total Drop money per country per day for the last year". This uses **three columns** across **billions of rows**. A row store must read every column of every row to get those three.
 
-A **column store** turns the table sideways: each column is stored separately, in large compressed segments.
+A **column store** turns the table on its side. Each column is stored separately, in large compressed blocks.
 
-**The everyday analogy:** a shop's till receipts versus its stock sheet. Each receipt has everything about one sale: perfect for "what did this customer buy?". The stock sheet has one line per product with the day's total: perfect for "how many pairs did we sell this month?". Same sales, filed two ways.
+**The everyday analogy:** a shop's receipts and its stock sheet. Each receipt has everything about one sale. It is perfect for "what did this customer buy?". The stock sheet has one line per product with the day's total. It is perfect for "how many pairs did we sell this month?". The sales are the same, but filed in two ways.
 
 ```text
 Row store (one page)
@@ -742,42 +824,49 @@ Date:     2026-03-01 x 3, 2026-03-02 x 2 ...
 Amount:   1499, 799, 2499, 1499, 899 ...
 ```
 
-Why it's so fast for analytics:
+Why it is so fast for analysis:
 
-- **Read only the columns you need.** A query on 3 of 40 columns reads about 3/40 of the data.
-- **Compression loves columns.** A `City` column has few distinct values: store it with a **dictionary** (Pune = 1, Delhi = 2) and **run-length encoding** ("Pune × 3,104"). Ratios of 5–10× are common.
-- **Vectorised execution:** the engine processes thousands of values of one column at a time, which modern CPUs are very good at.
+- **It reads only the columns you need.** A query on 3 of 40 columns reads about 3/40 of the data.
+- **Columns compress very well.** A `City` column has few different values. Store a **dictionary** (Pune = 1, Delhi = 2) and use **run-length encoding** ("Pune × 3,104"). The data often becomes 5–10× smaller.
+- **Vectorised execution:** the database processes thousands of values of one column together. Modern processors are very good at this.
 
-**A worked example (illustrative):** 1 billion orders, 40 columns, 200 bytes per row: 200 GB in a row store. "Revenue per city per day" needs `City`, `CreatedAt` and `TotalMinor`. A row store reads all 200 GB. A column store reads only those three columns, say 24 GB before compression, and perhaps 3 to 5 GB after it. The same query goes from minutes to seconds.
+**A worked example (illustrative):**
+
+- 1 billion orders, 40 columns, 200 bytes per row: 200 GB in a row store.
+- "Money per city per day" needs `City`, `CreatedAt` and `TotalMinor`.
+- A row store reads all 200 GB.
+- A column store reads only those three columns. That is about 24 GB before compression, and perhaps 3 to 5 GB after it.
+
+The same query takes seconds instead of minutes.
 
 | | OLTP (transactions) | OLAP (analytics) |
 |---|---|---|
-| Typical query | Fetch or change a few rows by key | Scan and aggregate millions of rows |
-| Users | The app, thousands of concurrent requests | Analysts, dashboards, a few heavy queries |
+| Typical query | Get or change a few rows by key | Read and total millions of rows |
+| Users | The app, thousands of requests at the same time | Analysts, dashboards, a few heavy queries |
 | Storage layout | Row store, B-tree indexes | Column store, compressed |
-| Data freshness | Live | Minutes to hours old is usually fine |
+| Data freshness | Live | Minutes or hours old is usually fine |
 | Azure examples | Azure SQL, PostgreSQL, Cosmos DB | Azure Data Explorer, Fabric, Synapse-style warehouses, columnstore indexes in Azure SQL |
 
-> **Aha!** The crisis had an OLAP workload (`ClientEvents`) living inside an OLTP database. The fix isn't a faster OLTP database. It's moving the analytics to an engine built for it, and keeping production free of heavy scans.
+> **Aha!** In the incident, analysis work (`ClientEvents`) lived inside a transaction database. The fix is not a faster transaction database. The fix is to move the analysis to a database built for it, and keep heavy reads away from production.
 
-> **Boundary check:** column stores are poor at "fetch or update this one row". A single-row update touches every column segment it lives in, so engines buffer changes in a row-shaped delta area and merge later. Don't run your checkout on one.
+> **Boundary check:** column stores are bad at "get or update this one row". Updating one row touches every column block it is in. So these databases keep changes in a small row-shaped area (delta) and merge them later. Do not run your checkout on a column store.
 
 **Edge cases and exceptions:**
 
-- **Trickle inserts make small segments.** Inserting a few rows at a time into a columnstore leaves them in the delta store, and compressed segments stay small. Load in batches (in SQL Server, around 100,000 rows or more per batch for direct compression; check the current guidance).
-- **`SELECT *` throws the advantage away.** Asking for all 40 columns reads all 40. Name the columns you need.
+- **Small, frequent inserts make small blocks.** If you insert a few rows at a time into a columnstore, they stay in the delta store, and the compressed blocks stay small. Load in batches. In SQL Server, use around 100,000 rows or more per batch for direct compression (check the current guidance).
+- **`SELECT *` loses the benefit.** Asking for all 40 columns reads all 40. Name the columns you need.
 
 ### 13. MVCC and isolation levels, briefly
 
-How can a long report read a table while thousands of likes are updating it, without either waiting for the other? **Multi-version concurrency control (MVCC).**
+A long report reads a table while thousands of likes are changing it. How can neither wait for the other? The answer is **multi-version concurrency control (MVCC)**.
 
-**The everyday analogy:** a museum guide hands each visitor a printed map dated the morning they arrived. The museum can move exhibits all day; each visitor's map stays consistent with itself. Where the analogy breaks: the museum must keep every old exhibit in place until the last visitor holding an old map leaves. That's the version store, and it can grow.
+**The everyday analogy:** a museum gives each visitor a printed map with the date of the morning they arrived. The museum can move things all day. Each visitor's map stays the same and makes sense. The limit of the example: the museum must keep every old item in place until the last visitor with an old map leaves. In a database, this is the version store, and it can grow.
 
-Instead of overwriting a row in place and making readers wait, the database keeps **versions**: the old version stays readable for transactions that started earlier, while the new version is being written. Readers see a consistent **snapshot**; writers don't block readers, and readers don't block writers. (Writers still block other writers on the same row, which is exactly what bit PulseStream's like counter.)
+The database does not overwrite a row and make readers wait. It keeps **versions**. The old version stays readable for transactions that started earlier, while the new version is being written. Readers see a consistent **snapshot** (the data as it was at one moment). Writers do not block readers, and readers do not block writers. (Writers still block other writers on the same row. This is exactly what hurt PulseStream's like counter.)
 
-PostgreSQL keeps old row versions in the table and cleans them up with `VACUUM`. Azure SQL keeps them in a version store when **read committed snapshot isolation (RCSI)** or **snapshot isolation** is on; RCSI is on by default in Azure SQL Database.
+PostgreSQL keeps old row versions in the table and removes them later with `VACUUM`. Azure SQL keeps them in a version store when **read committed snapshot isolation (RCSI)** or **snapshot isolation** is on. RCSI is on by default in Azure SQL Database.
 
-Here's a long report and two likes touching the same row:
+Here is a long report and two likes on the same row:
 
 ```mermaid
 sequenceDiagram
@@ -797,26 +886,26 @@ sequenceDiagram
 
 | Isolation level | Prevents | Allows | Typical use |
 |---|---|---|---|
-| Read uncommitted | (very little) | Dirty reads | Almost never |
-| Read committed (with RCSI: statement snapshot) | Dirty reads | Non-repeatable reads, phantoms | The default for most apps |
+| Read uncommitted | (very little) | Dirty reads (seeing unsaved changes) | Almost never |
+| Read committed (with RCSI: snapshot per statement) | Dirty reads | Non-repeatable reads (a row changes between two reads), phantoms (new rows appear) | The default for most apps |
 | Repeatable read | Dirty and non-repeatable reads | Phantoms (in SQL Server) | Rare |
-| Snapshot | Reads see one consistent snapshot | Write skew | Reports, long reads |
-| Serializable | All of the above anomalies | Nothing (but more blocking/aborts) | Money movement with complex invariants |
+| Snapshot | Reads see one consistent snapshot | Write skew (two writes that together break a rule) | Reports, long reads |
+| Serializable | All of the problems above | Nothing (but more waiting and cancelled transactions) | Money movement with complex rules |
 
-How these relate to distributed consistency (linearizability, causal, eventual) is the subject of [Chapter 7](#sd-consistency).
+[Chapter 7](#sd-consistency) explains how these relate to consistency across many servers (linearizability, causal, eventual).
 
-> **Boundary check:** MVCC removes reader-writer waiting, not writer-writer waiting. Two transactions updating the same row still queue, which is why MVCC didn't save the like counter.
+> **Boundary check:** MVCC removes waiting between readers and writers, not between two writers. Two transactions that update the same row still queue. That is why MVCC did not save the like counter.
 
 **Edge cases and exceptions:**
 
-- **Long snapshots bloat storage.** A report that runs for three hours forces the database to keep three hours of old versions: `VACUUM` can't clean them in PostgreSQL, and the version store grows in Azure SQL. Run long reports on a replica, or make them shorter.
-- **Write skew under snapshot.** Rule: every live stream needs at least one moderator. Two admins, each seeing two moderators, each remove a different one at the same moment. Both checks passed on their snapshot; the stream ends up with none. Use serialisable isolation, or lock the rows you checked.
+- **Long snapshots use a lot of storage.** A report that runs for three hours forces the database to keep three hours of old versions. In PostgreSQL, `VACUUM` cannot remove them. In Azure SQL, the version store grows. Run long reports on a replica, or make them shorter.
+- **Write skew with snapshot.** The rule is: every live stream needs at least one moderator. There are two. Two admins each see two moderators, and at the same moment each removes a different one. Both checks passed on their snapshot, and the stream has no moderator. Use serialisable isolation, or lock the rows you checked.
 
-> **Mini-challenge:** the finance dashboard runs a 40-minute query on the primary Azure SQL database at 18:00 every day, under snapshot isolation. Writes are fine, but the database's storage climbs every evening. Why, and what's the fix?
+> **Mini-challenge:** the finance dashboard runs a 40-minute query on the primary Azure SQL database at 18:00 every day, with snapshot isolation. Writes are fine, but the database storage grows every evening. Why, and what is the fix?
 
 <details><summary>Answer</summary>
 
-The 40-minute snapshot pins 40 minutes of row versions in the version store, so it grows until the query ends. Move the query to a readable secondary, or to the analytics store, so production keeps only short-lived versions.
+The 40-minute snapshot makes the database keep 40 minutes of old row versions in the version store. It grows until the query ends. Move the query to a readable copy, or to the analytics database. Then production keeps old versions only for a short time.
 
 </details>
 
@@ -826,59 +915,67 @@ The 40-minute snapshot pins 40 minutes of row versions in the version store, so 
 
 | Model | Why | When to use | When NOT to use | Advantages | Disadvantages | Hidden costs |
 |---|---|---|---|---|---|---|
-| Relational | Correctness and flexible queries | Money, inventory, anything with invariants across rows; unknown future queries | Firehose ingestion; data with no stable shape; single hot counters at huge scale | ACID, joins, mature tooling, every engineer knows SQL | Scaling writes beyond one node is your problem | Schema migrations at scale; sharding logic in the app |
-| Document | Read and write an object as one unit | Profiles, posts, catalogues, Drop pages | Heavily relational data; cross-document transactions | Flexible schema, one read per view, scales horizontally | Duplication; partition key choice is hard to change | Every reader handles every document version; RU cost of large documents |
-| Key-value | Speed and simplicity | Sessions, counters, caches, flags, idempotency keys | Anything you need to query by value | Sub-millisecond, scales easily | No queries, little structure | In-memory stores cost RAM; durability options vary |
-| Wide-column | Huge write volumes with designed-in queries | Comments, inboxes, telemetry per entity | Ad-hoc queries, frequent deletes, small data | Linear write scaling, tunable consistency | Model per query; deletes create tombstones | Compaction tuning, repairs, one table per query pattern |
-| Graph | Multi-hop relationship queries | Recommendations, fraud rings, permissions | Simple lookups and bulk scans | Expressive traversals | Hard to scale writes and global analytics | A new query language and a new team skill |
-| Time-series | Ingest and aggregate by time | Metrics, clickstream, IoT | Records that get updated | Compression, retention, fast range queries | Weak at point lookups and updates | Ingestion pipelines; data arrives seconds to minutes late |
-| Search | Ranked text matching | Search boxes, filters, facets | As the source of truth | Relevance, typo tolerance, facets | Eventually consistent copy | Keeping the index in sync; reindexing on schema changes |
-| Vector | Similarity by meaning | Semantic search, "more like this" | Exact matching | Finds things keyword search misses | Approximate results; tuning | Embedding costs; re-embedding when models change |
+| Relational | Correct data and flexible queries | Money, stock, anything with rules across rows. Future queries you do not know yet. | A firehose of incoming data. Data with no stable shape. Single hot counters at very large scale. | ACID, joins, mature tools. Every engineer knows SQL. | Scaling writes past one server is your job | Schema changes on large tables. Sharding code in the app. |
+| Document | Read and write an object as one unit | Profiles, posts, catalogues, Drop pages | Data with many links. Transactions across documents. | Flexible schema, one read per view, grows across servers | Repeated data. The partition key is hard to change. | Every reader must handle every document version. Large documents cost more RU. |
+| Key-value | Speed and simplicity | Sessions, counters, caches, flags, idempotency keys (to spot repeat requests) | Anything you need to search by value | Under a millisecond, scales easily | No queries, little structure | In-memory stores cost RAM. Options for saving to disk differ. |
+| Wide-column | Very many writes, with queries planned in advance | Comments, inboxes, device data for each item | Free queries, frequent deletes, small data | Write capacity grows with servers. Consistency you can tune. | One data design per query. Deletes create tombstones. | Compaction tuning, repairs, one table per kind of query |
+| Graph | Queries over many steps of links | Recommendations, fraud groups, permissions | Simple lookups and large scans | Powerful link queries | Hard to scale writes and whole-graph analysis | A new query language and a new team skill |
+| Time-series | Take in and total data by time | Metrics, click data, IoT | Records that get updated | Compression, retention (how long data is kept), fast range queries | Weak at single lookups and updates | Pipelines to bring data in. Data arrives seconds to minutes late. |
+| Search | Ranked text matching | Search boxes, filters, facets | As the source of truth | Relevance, handles typing mistakes, facets | A copy that catches up later | Keeping the index in step. Rebuilding it when the schema changes. |
+| Vector | Similarity by meaning | Search by meaning, "more like this" | Exact matching | Finds things that word search misses | Results are approximate. Needs tuning. | Cost of creating embeddings. Creating them again when models change. |
 
 ### B-tree vs LSM-tree
 
 | | B-tree | LSM-tree |
 |---|---|---|
-| **Why** | Predictable reads, in-place updates | Absorb huge write rates sequentially |
-| **When to use** | Read-heavy OLTP, range queries, frequent updates to existing rows | Write-heavy ingestion, append-mostly data, time-ordered data |
-| **When NOT to use** | Firehose ingest with many indexes on one node | Workloads that update or delete the same keys constantly |
-| **Advantages** | Stable latency, mature, great for transactions | High write throughput, good compression, sequential I/O |
-| **Disadvantages** | Random writes, page splits, fragmentation | Read amplification, compaction spikes, tombstones |
-| **Hidden costs** | Index maintenance windows, fill factor tuning | Disk headroom for compaction, compaction tuning, delete-heavy pain |
+| **Why** | Steady reads, updates in place | Take very many writes, one after another |
+| **When to use** | Transaction work with many reads, range queries, frequent updates to existing rows | Heavy incoming writes, mostly new data, data in time order |
+| **When NOT to use** | A firehose of writes into many indexes on one server | Work that updates or deletes the same keys all the time |
+| **Advantages** | Stable response time, mature, very good for transactions | Many writes per second, good compression, sequential disk access |
+| **Disadvantages** | Random writes, page splits, fragmentation | Extra reads, slow moments during compaction, tombstones |
+| **Hidden costs** | Planned time for index upkeep, fill factor tuning | Free disk for compaction, compaction tuning, problems with many deletes |
 
 ### Denormalisation, indexes and polyglot persistence
 
 | Decision | Why | When NOT | Hidden cost |
 |---|---|---|---|
-| Denormalise read models | Fewer reads per page | Data that changes often and must be exact everywhere | Background sync jobs and staleness bugs |
-| Add a secondary index | Faster reads on that column | Write-heavy tables; indexes nobody uses | Every write pays for every index |
-| Use a covering index | Avoid table lookups for hot queries | Wide `INCLUDE` lists on frequently updated columns | Larger index, more log volume |
-| Add a column store | Analytics on large tables | Small tables, single-row lookups | Slower updates; still competes with OLTP if on the same server |
-| Adopt a new database | A workload clearly hurts | "It's trendy"; no named owner | Ops, security, backups, on-call, data sync, learning curve |
+| Denormalise read models | Fewer reads per page | Data that changes often and must be exact everywhere | Background sync jobs and old-data bugs |
+| Add a secondary index | Faster reads on that column | Tables with many writes. Indexes nobody uses. | Every write pays for every index |
+| Use a covering index | No trip back to the table for busy queries | Large `INCLUDE` lists on columns that change often | A bigger index, more log volume |
+| Add a column store | Analysis on large tables | Small tables, single-row lookups | Slower updates. It still shares the server with transaction work. |
+| Adopt a new database | Some work clearly suffers | "It is popular". No named owner. | Operations, security, backups, on-call, data sync, learning time |
 
-**How to choose, in one rule:** *Start from the access pattern, not the product.* Write down, for each workload, the read/write ratio, whether multiple records must change together, the exact queries, the latency target and the tolerance for staleness. The model follows from those answers; the Azure service follows from the model.
+**How to choose, in one rule:** *Start from how you use the data, not from the product.* For each kind of work, write down:
+
+- the read/write ratio
+- whether several records must change together
+- the exact queries
+- the response time you need
+- how old the data may be
+
+The answers give you the model. The model gives you the Azure service.
 
 ## The Azure blueprint and code
 
 ### Which Azure service for which model
 
-| Model | Azure service | What's documented about the engine | Notes for PulseStream |
+| Model | Azure service | What the documents say about the engine | Notes for PulseStream |
 |---|---|---|---|
-| Relational, OLTP | Azure SQL Database | B-tree rowstore indexes, optional columnstore indexes, In-Memory OLTP tables, RCSI on by default | Orders, payments, Drops inventory, payouts |
-| Relational, OLTP | Azure Database for PostgreSQL flexible server | B-tree default index, plus GIN, GiST, BRIN index types; MVCC with VACUUM | A good fit if the team prefers PostgreSQL and extensions such as pgvector |
-| Document | Cosmos DB for NoSQL | Automatic indexing of every property by default (tunable with indexing policies); Microsoft's research papers on its predecessor describe a latch-free Bw-tree index (a B-tree variant built for modern hardware) | Posts, profiles, Drop pages, partitioned per [Chapter 4](#sd-replication-sharding) |
-| Document | Azure DocumentDB / Cosmos DB for MongoDB (vCore) | MongoDB-compatible; check the current name and engine details | If teams already write MongoDB queries |
-| Wide-column | Azure Managed Instance for Apache Cassandra | Real Apache Cassandra: LSM-based (memtables, SSTables, compaction) | Comments and inboxes at very high write rates |
-| Wide-column | Cosmos DB for Apache Cassandra | Cassandra wire protocol on the Cosmos DB engine (not Cassandra's storage engine) | Cassandra drivers without running Cassandra |
-| Graph | Cosmos DB for Apache Gremlin | Graph traversals with Gremlin | Only for genuine multi-hop queries |
-| Key-value | Azure Managed Redis | In-memory data structures; optional persistence (snapshot and append-only options; check tier) | Counters, sessions, caches, rate limits |
-| Key-value | Azure Table Storage | PartitionKey + RowKey; cheap and durable | Large, simple lookups such as share-link targets |
-| Time-series | Azure Data Explorer | Columnar storage with compression and indexing, queried with KQL | The `ClientEvents` firehose |
+| Relational, OLTP | Azure SQL Database | B-tree row indexes, optional columnstore indexes, In-Memory OLTP tables, RCSI on by default | Orders, payments, Drop stock, payouts |
+| Relational, OLTP | Azure Database for PostgreSQL flexible server | B-tree is the default index. Also GIN, GiST and BRIN index types. MVCC with VACUUM. | A good choice if the team likes PostgreSQL and add-ons such as pgvector |
+| Document | Cosmos DB for NoSQL | Indexes every property automatically by default (you can change this with indexing policies). Microsoft's research papers on the earlier product describe a Bw-tree index without latches (a B-tree type made for modern hardware). | Posts, profiles, Drop pages, partitioned as in [Chapter 4](#sd-replication-sharding) |
+| Document | Azure DocumentDB / Cosmos DB for MongoDB (vCore) | Works like MongoDB. Check the current name and engine details. | If teams already write MongoDB queries |
+| Wide-column | Azure Managed Instance for Apache Cassandra | Real Apache Cassandra, LSM-based (memtables, SSTables, compaction) | Comments and inboxes with very many writes |
+| Wide-column | Cosmos DB for Apache Cassandra | Speaks the Cassandra protocol on the Cosmos DB engine (not Cassandra's own storage engine) | Use Cassandra drivers without running Cassandra |
+| Graph | Cosmos DB for Apache Gremlin | Graph queries with Gremlin | Only for real queries over many links |
+| Key-value | Azure Managed Redis | Data structures in memory. Optional saving to disk (snapshot and append-only options; check your tier). | Counters, sessions, caches, rate limits |
+| Key-value | Azure Table Storage | PartitionKey + RowKey. Cheap and safely stored. | Large, simple lookups such as share-link targets |
+| Time-series | Azure Data Explorer | Column storage with compression and indexing, queried with KQL | The `ClientEvents` firehose |
 | Search | Azure AI Search | Inverted index built on Apache Lucene, plus vector fields | Search and "more like this" |
 
 ### PulseStream's polyglot redesign
 
-After the crisis, the team splits the three workloads Tanvi drew on the whiteboard.
+After the incident, the team separates the three kinds of work that Tanvi drew on the whiteboard.
 
 ```mermaid
 flowchart TB
@@ -906,24 +1003,24 @@ flowchart TB
 
 What changed, and why:
 
-1. **Analytics left the OLTP database.** The app now sends client events to **Event Hubs**, and **Azure Data Explorer** ingests them in batches into compressed column storage. The production database no longer sees a single analytics write. (The full pipeline is [Chapter 10](#sd-data-pipelines).)
-2. **Orders and payments stayed in Azure SQL**, on their own database, so the ledger's log only carries ledger writes.
-3. **Posts and profiles moved to Cosmos DB for NoSQL**, partitioned by creator, because they're read and written as whole objects.
-4. **Likes got a purpose-built design**, below.
-5. **Search is a derived copy**, fed from the Cosmos DB change feed.
+1. **Analytics left the transaction database.** The app now sends events to **Event Hubs**. **Azure Data Explorer** loads them in batches into compressed column storage. The production database no longer gets any analytics writes. (The full pipeline is in [Chapter 10](#sd-data-pipelines).)
+2. **Orders and payments stayed in Azure SQL**, in their own database. So the ledger's log carries only ledger writes.
+3. **Posts and profiles moved to Cosmos DB for NoSQL**, split by creator, because they are read and written as whole objects.
+4. **Likes got their own design**, below.
+5. **Search is a second copy**, filled from the Cosmos DB change feed (a list of changes).
 
 ### The like counter, three ways
 
-There are really two pieces of data hiding in "likes":
+"Likes" is really two pieces of data:
 
-- **The like record**: "Kunal liked post 42." It must be unique (a user can like a post once) and it answers "have I liked this?" when rendering the heart icon.
-- **The count**: "post 42 has 3,104,212 likes." It's read constantly, written constantly, and nobody minds if it's a second behind.
+- **The like record**: "Kunal liked post 42." It must be unique (a user can like a post only once). It also answers "have I liked this?" when the app draws the heart icon.
+- **The count**: "post 42 has 3,104,212 likes." It is read all the time and written all the time. Nobody minds if it is a second old.
 
-The crisis came from storing the count as **one hot row** updated inside every like transaction. Three better designs:
+The incident happened because the count was **one busy row**, updated inside every like transaction. Here are three better designs.
 
 #### Option A: sharded counters in SQL
 
-Split the hot row into N rows and pick one at random for each increment. Reads sum them.
+Split the busy row into N rows. Pick one at random for each new like. A read adds them up.
 
 ```sql
 CREATE TABLE dbo.PostLikeCounters (
@@ -941,18 +1038,18 @@ WHERE PostId = @postId AND Shard = @shard;     -- @shard = random 0..N-1
 SELECT SUM(Likes) FROM dbo.PostLikeCounters WHERE PostId = @postId;
 ```
 
-Lock contention drops by roughly N times. The cost is an extra aggregation on read and choosing N per post (hot posts need more shards).
+Waiting for locks drops by about N times. The cost is adding up the rows on every read, and choosing N for each post (busy posts need more shards).
 
 #### Option B: Redis increments plus a periodic flush
 
-Count in memory, persist in batches.
+Count in memory, and save to the database in batches.
 
 **The algorithm in plain English:**
 
-1. On each like, write the like record (unique per user and post) to Cosmos DB, then `INCR` a counter in Redis and add the post ID to a "dirty posts" set.
-2. A background worker runs every few seconds: it takes the dirty set, reads and resets each counter's **delta** atomically, and adds the delta to the durable count in Cosmos DB.
-3. Reads serve the durable count plus any unflushed delta.
-4. If Redis loses data, you lose at most a few seconds of deltas, and you can rebuild the true count from the like records.
+1. For each like, write the like record (unique per user and post) to Cosmos DB. Then `INCR` (add 1 to) a counter in Redis, and add the post ID to a "dirty posts" (changed posts) set.
+2. A background worker runs every few seconds. It takes the changed set. For each counter, it reads and resets the **delta** (the new likes not yet saved) in one safe step. Then it adds the delta to the saved count in Cosmos DB.
+3. A read shows the saved count plus any delta not yet saved.
+4. If Redis loses data, you lose at most a few seconds of deltas. You can rebuild the true count from the like records.
 
 One like, then one flush, in order:
 
@@ -1015,31 +1112,35 @@ public sealed class LikeCounter(IConnectionMultiplexer redis, Container posts)
 }
 ```
 
-> **Watch out!** If the patch call fails after `GETDEL`, that delta is gone. A production version writes the delta to a durable "pending flush" record first, or re-adds it to Redis on failure. And keep a nightly job that recomputes the true count from the like records, so drift never lasts more than a day.
+> **Watch out!** If the save to Cosmos DB fails after `GETDEL`, that delta is lost. A production version first writes the delta to a safe "waiting to be saved" record, or adds it back to Redis on failure. Also run a job every night that counts the like records again. Then the count is never wrong for more than a day.
 
 #### Option C: Cosmos DB patch increments directly
 
-Cosmos DB's **partial document update** supports an atomic `Increment` operation, done on the server, so there's no read-modify-write race in your code. It's the simplest option. Its limit is physics: all increments to one document go to one **logical partition**, which has its own throughput ceiling (check the current per-partition limits). For an ordinary post that's plenty. For Anushka's post at 5,000 likes a second, combine it with sharding: spread the count over several documents (`post42#0` … `post42#9`) and sum them on read.
+Cosmos DB's **partial document update** (change part of a document) has a safe `Increment` operation. The server does it, so your code has no "read, change, write" race. It is the simplest option.
 
-| Option | Write throughput on one hot post | Read cost | Accuracy | Moving parts |
+Its limit comes from how the data is stored. All increments to one document go to one **logical partition**, which has a maximum speed (check the current limits per partition). For a normal post, that is plenty. For Anushka's post at 5,000 likes a second, add sharding. Spread the count over several documents (`post42#0` … `post42#9`) and add them up on read.
+
+| Option | Write speed on one hot post | Read cost | Accuracy | Moving parts |
 |---|---|---|---|---|
-| A. Sharded SQL counters | High (N× less contention) | SUM over N rows | Exact | Low |
-| B. Redis + flush | Very high | One durable read + one Redis read | A few seconds behind; rebuildable | Medium (worker, failure handling) |
-| C. Cosmos DB patch | Per-partition limit; shard if hot | One point read (or N if sharded) | Exact | Low |
+| A. Sharded SQL counters | High (N× less waiting) | SUM over N rows | Exact | Few |
+| B. Redis + flush | Very high | One database read + one Redis read | A few seconds behind. Can be rebuilt. | Medium (worker, failure handling) |
+| C. Cosmos DB patch | Limited per partition. Shard if busy. | One point read (or N if sharded) | Exact | Few |
 
-PulseStream picked **B for the counter**, with **like records in Cosmos DB partitioned by user ID** (so "has Kunal liked post 42?" is a cheap point read), plus a **nightly reconciliation** from the like records.
+PulseStream chose **B for the counter**. The **like records are in Cosmos DB, partitioned by user ID**, so "has Kunal liked post 42?" is a cheap point read. A **job every night** also checks the count against the like records.
 
-> **Mini-challenge:** a likes flush worker crashes for 10 minutes during Anushka's next teaser. What do users see, and what's lost?
+> **Mini-challenge:** the likes flush worker crashes for 10 minutes during Anushka's next preview video. What do users see, and what is lost?
 
 <details><summary>Answer</summary>
 
-Reads show the durable count plus the unflushed delta from Redis, so users still see a live count. Nothing is lost while Redis is healthy: deltas just accumulate and are flushed when the worker returns. If Redis also lost data, the nightly reconciliation from the like records puts the count right.
+A read shows the saved count plus the unsaved delta from Redis. So users still see a live count.
+
+Nothing is lost while Redis is healthy. Deltas build up and are saved when the worker returns. If Redis also lost data, the nightly check against the like records corrects the count.
 
 </details>
 
 ### Taming Azure SQL for the ledger
 
-The ledger stayed in Azure SQL, with a few habits:
+The ledger stayed in Azure SQL, with a few good habits:
 
 ```sql
 -- 1) Sequential clustered keys (a time-ordered BIGINT from Chapter 9), never random GUIDs.
@@ -1069,13 +1170,13 @@ CREATE NONCLUSTERED COLUMNSTORE INDEX NCCI_Orders_Analytics
 ON dbo.Orders (DropId, Status, TotalMinor, CreatedAt);
 ```
 
-**In-Memory OLTP** (memory-optimized tables) is another tool Azure SQL offers for very hot, short-lived data, such as a Drop's reservation table during a 10-minute sale: rows live in memory with lock-free structures. Check your service tier supports it, and remember that memory-optimized table data counts against a memory quota.
+**In-Memory OLTP** (tables kept in memory) is another Azure SQL tool. It suits very busy, short-lived data, such as a Drop's reservation table during a 10-minute sale. Rows live in memory in structures that do not use locks. Check that your service tier supports it. Remember that this table data counts against a memory limit.
 
-> **Watch out!** A columnstore index on an OLTP table is fine for *occasional* reporting. It's not a licence to put the firehose back. If analytics becomes constant, move it out, like PulseStream did.
+> **Watch out!** A columnstore index on a transaction table is fine for reports you run *sometimes*. It does not mean you can bring the firehose back. If analysis becomes constant, move it out, as PulseStream did.
 
 ### Time-series in Azure Data Explorer
 
-The firehose's new home, queried with KQL:
+This is the new home of the firehose. You query it with KQL:
 
 ```kusto
 // Watch time per country, per minute, for the last 6 hours.
@@ -1085,26 +1186,33 @@ ClientEvents
 | order by Timestamp asc
 ```
 
-Retention and caching policies (how long data is kept, and how much is kept on hot storage) are set per table, which is how "delete anything older than 90 days" becomes configuration instead of a nightly `DELETE`.
+You set retention and caching rules per table: how long data is kept, and how much stays on fast storage. So "delete anything older than 90 days" is a setting, not a `DELETE` job every night.
 
 ### Production guardrails
 
-- [ ] Every workload has written-down access patterns before a store is chosen.
-- [ ] Money, inventory and anything with cross-row invariants live in a relational, ACID store.
-- [ ] No analytics firehose writes to an OLTP database.
-- [ ] Clustered keys are sequential (or time-ordered), never random GUIDs.
-- [ ] Every secondary index has a named query that uses it; unused indexes are reviewed quarterly.
-- [ ] Hot counters are sharded, batched, or kept in a key-value store, never one hot row.
-- [ ] Documents carry a `schemaVersion`; readers handle every version still on disk.
-- [ ] Each new data store has an owner, backups, monitoring, access control and a restore drill.
-- [ ] Derived stores (search, caches, analytics) can be rebuilt from the source of truth.
-- [ ] LSM-based stores have disk headroom for compaction and a plan for tombstones.
+- [ ] For every kind of work, write down how the data is used before you choose a database.
+- [ ] Keep money, stock and anything with rules across rows in a relational, ACID database.
+- [ ] No analytics firehose writes to a transaction database.
+- [ ] Clustered keys increase in order (or by time). Never use random GUIDs.
+- [ ] Every secondary index has a named query that uses it. Review unused indexes every three months.
+- [ ] Busy counters are sharded, batched, or kept in a key-value store. Never one hot row.
+- [ ] Documents have a `schemaVersion`. Readers handle every version still stored.
+- [ ] Each new database has an owner, backups, monitoring, access control and a restore practice.
+- [ ] Second copies (search, caches, analytics) can be rebuilt from the source of truth.
+- [ ] LSM databases have free disk for compaction and a plan for tombstones.
 
 ## Back-of-the-envelope
 
 **1. How big is that comments index?**
 
-PulseStream at 3M users has about 2 billion comments. The covering index `IX_Comments_Post_Created` stores `PostId` (8 bytes), `CreatedAt` (8 bytes), `AuthorId` (8 bytes), the clustering key `CommentId` (8 bytes) and the included `Body` (say 100 bytes on average), plus roughly 10 bytes of row overhead.
+PulseStream at 3M users has about 2 billion comments. The covering index `IX_Comments_Post_Created` stores:
+
+- `PostId` (8 bytes)
+- `CreatedAt` (8 bytes)
+- `AuthorId` (8 bytes)
+- the clustering key `CommentId` (8 bytes)
+- the included `Body` (say 100 bytes on average)
+- roughly 10 bytes of extra data per row
 
 ```text
 per row:   8 + 8 + 8 + 8 + 100 + 10 ~ 142 bytes
@@ -1113,7 +1221,7 @@ leaf size: 2e9 x 142 B ~ 284 GB
            (plus ~15% page free space ~ 330 GB)
 ```
 
-That's almost a second copy of the table, because `INCLUDE (Body)` copies the comment text. Dropping `Body` from the index shrinks it to about 85 GB, at the cost of a lookup into the table for each of the 20 comments shown. For 20 rows, that's a perfectly good trade.
+That is almost a second copy of the table, because `INCLUDE (Body)` copies the comment text. Removing `Body` from the index makes it about 85 GB. The price is one lookup in the table for each of the 20 comments shown. For 20 rows, that is a very good trade.
 
 **2. Write amplification on the old ClientEvents table**
 
@@ -1126,7 +1234,7 @@ average log record:        ~150 bytes
 log at peak:               280,000 x 150 B ~ 42 MB/s
 ```
 
-That's 42 MB/s flowing through the same log that orders need. Moving the events to Event Hubs + Data Explorer takes all of it off the ledger.
+That is 42 MB/s going through the same log that orders need. Moving the events to Event Hubs + Data Explorer removes all of it from the ledger.
 
 **3. The hot-row ceiling**
 
@@ -1139,40 +1247,40 @@ sharded counters needed      = 5,000 / (~500/s safe
                                per shard) = 10 shards
 ```
 
-The exact numbers vary by hardware and configuration. The *shape* doesn't: a single row is a single queue.
+The exact numbers depend on hardware and settings. The main point does not change: one row is one queue.
 
-> **Mini-challenge:** Anushka's next post is expected to peak at 20,000 likes a second. Using the same numbers, how many counter shards would Option A need, and why might you pick Option B instead?
+> **Mini-challenge:** Anushka's next post should reach 20,000 likes a second at its busiest. Using the same numbers, how many counter shards would Option A need, and why might you choose Option B instead?
 
 <details><summary>Answer</summary>
 
-20,000 / 500 = 40 shards, and every read sums 40 rows. That's workable, but Option B absorbs the burst in Redis and writes a single delta every few seconds, so the database sees a handful of writes instead of 20,000 a second.
+20,000 / 500 = 40 shards, and every read adds up 40 rows. This can work. But Option B takes the sudden rush in Redis and writes one delta every few seconds. So the database gets a few writes instead of 20,000 a second.
 
 </details>
 
 ## Production war stories
 
-> **Production war story: the GUID that fragmented everything.** An early version of PulseStream's `Comments` table used `NEWID()` GUIDs as the clustered key. At a few million rows nobody noticed. At 300 million, inserts were landing on random leaf pages, splitting them constantly; pages ended up around 60% full and the index was nearly twice the size it should have been, with log volume to match. The fix: a time-ordered `BIGINT` ID as the clustered key ([Chapter 9](#sd-coordination)), with the GUID kept as a unique secondary column for the public API. Inserts went back to appending at the end.
+> **Production war story: the GUID that fragmented everything.** An early version of PulseStream's `Comments` table used `NEWID()` GUIDs as the clustered key. With a few million rows, nobody noticed. At 300 million, inserts went to random leaf pages and split them all the time. Pages ended up about 60% full. The index was nearly twice the size it should be, and the log volume grew in the same way. The fix: use a time-ordered `BIGINT` ID as the clustered key ([Chapter 9](#sd-coordination)). The GUID stayed as a unique secondary column for the public API. Inserts went back to the end of the table.
 
-> **Production war story: the tombstone graveyard.** A team at an imaginary partner company used a Cassandra table as a work queue: insert a job, process it, delete it. Reads of "the next job" got slower every day. Every delete had written a tombstone, and every read had to skip over hundreds of thousands of them before compaction could clean up (tombstones are kept for a grace period so replicas don't resurrect deleted data). The lesson: LSM-based wide-column stores are wonderful for append-mostly data and terrible as queues. Use a real queue ([Messaging Chapter 1](#messaging-why)).
+> **Production war story: the tombstone graveyard.** A team at an imaginary partner company used a Cassandra table as a work queue: insert a job, process it, delete it. Reading "the next job" got slower every day. Every delete wrote a tombstone. Every read had to skip hundreds of thousands of them until compaction could remove them. (Tombstones are kept for a grace period, so that other copies do not bring deleted data back.) The lesson: LSM-based wide-column databases are very good for data that is mostly added, and very bad as queues. Use a real queue ([Messaging Chapter 1](#messaging-why)).
 
-> **Production war story: fourteen indexes, three used.** During the crisis review, Tanvi ran the index-usage query from section 10 on the old `ClientEvents` table. Fourteen indexes (six on the hot table, eight on related tables), three with any reads in the last month. Each had been added for a dashboard someone built once. Dropping eleven indexes cut write latency on that database by half, before a single line of architecture changed.
+> **Production war story: fourteen indexes, three used.** During the incident review, Tanvi ran the index-usage query from section 10 on the old `ClientEvents` table. There were fourteen indexes (six on the busy table, eight on related tables). Only three had any reads in the last month. Each had been added for a dashboard that someone built once. Removing eleven indexes cut the write time on that database by half. No design change was needed for this.
 
 ## Interview corner
 
 **Q: When would you choose a document database over a relational one?**
-When the data is read and written as one self-contained unit (a profile, a product page), the schema evolves often, and you don't need transactions across many records. If money moves or invariants span records, stay relational. More in [Tier 1](#sd-interview-tier1).
+When the data is read and written as one complete unit (a profile, a product page). It also suits a schema that changes often, when you do not need transactions across many records. If money moves, or rules cover several records, stay relational. More in [Tier 1](#sd-interview-tier1).
 
 **Q: Explain B-tree vs LSM-tree in one breath.**
-B-trees update pages in place and keep reads cheap and predictable; LSM-trees append to a memtable and immutable sorted files, making writes cheap and paying later with compaction and read amplification.
+B-trees change pages in place and keep reads cheap and steady. LSM-trees add to a memtable and to sorted files that never change. This makes writes cheap, and they pay later with compaction and extra reads.
 
 **Q: What's a Bloom filter and why would an LSM engine use one?**
-A compact bit array that says "definitely not present" or "maybe present". An LSM engine keeps one per SSTable so a read can skip files that can't contain the key, avoiding most disk reads.
+It is a small row of bits that says "surely not present" or "maybe present". An LSM database keeps one for each SSTable. A read can then skip files that cannot contain the key, which avoids most disk reads.
 
 **Q: Your table has 12 indexes and inserts are slow. What do you do?**
-Measure index usage; drop indexes with no reads; merge overlapping ones; consider whether the workload (often analytics) belongs in a different store. Deeper follow-ups in [Tier 2](#sd-interview-tier2).
+I measure how each index is used. I remove indexes with no reads and merge ones that overlap. I also ask if this work (often analytics) belongs in a different database. More follow-ups in [Tier 2](#sd-interview-tier2).
 
 **Q: How do you design a counter for a post with millions of likes a minute?**
-Separate the like records (unique per user) from the count; shard the count or accumulate in Redis and flush in batches; reconcile periodically from the records.
+I separate the like records (unique per user) from the count. I shard the count, or collect it in Redis and save it in batches. I check it against the records from time to time.
 
 ## Check your understanding
 
@@ -1180,7 +1288,7 @@ Separate the like records (unique per user) from the count; shard the count or a
 
 <details><summary>Answer</summary>
 
-Three workloads with opposite needs sharing one engine, one log and one lock manager: a ledger, a hot counter and an analytics firehose.
+Three kinds of work with opposite needs shared one database, one log and one lock manager: a ledger, a busy counter and an analytics firehose.
 
 </details>
 
@@ -1188,7 +1296,7 @@ Three workloads with opposite needs sharing one engine, one log and one lock man
 
 <details><summary>Answer</summary>
 
-Each insert lands on a random leaf page, causing constant page splits, half-empty pages and extra log volume. Time-ordered keys append at the end instead.
+Each insert goes to a random leaf page. This causes constant page splits, half-empty pages and extra log volume. Time-ordered keys add to the end instead.
 
 </details>
 
@@ -1196,7 +1304,7 @@ Each insert lands on a random leaf page, causing constant page splits, half-empt
 
 <details><summary>Answer</summary>
 
-A tombstone is written. Old versions and the tombstone stay until compaction (and a grace period) removes them, so reads must skip them meanwhile.
+A tombstone is written. Old versions and the tombstone stay until compaction (and a grace period) removes them. Until then, reads must skip them.
 
 </details>
 
@@ -1204,7 +1312,7 @@ A tombstone is written. Old versions and the tombstone stay until compaction (an
 
 <details><summary>Answer</summary>
 
-Check the real data. A "no" is always correct: Bloom filters have false positives, never false negatives.
+Check the real data. A "no" is always correct. Bloom filters have false positives, never false negatives.
 
 </details>
 
@@ -1212,7 +1320,7 @@ Check the real data. A "no" is always correct: Bloom filters have false positive
 
 <details><summary>Answer</summary>
 
-Azure Data Explorer. It's a time-range aggregate over a firehose, which a column store handles cheaply and without touching the production database.
+Azure Data Explorer. It is a total over a time range on a firehose of events. A column store does this cheaply and does not touch the production database.
 
 </details>
 
@@ -1220,20 +1328,20 @@ Azure Data Explorer. It's a time-range aggregate over a firehose, which a column
 
 <details><summary>Answer</summary>
 
-No. MVCC stops readers and writers blocking each other. Writers to the same row still queue, which is why the counter had to be sharded or moved.
+No. MVCC stops readers and writers from blocking each other. Writers to the same row still wait in a queue. That is why the counter had to be sharded or moved.
 
 </details>
 
 ## Key takeaways
 
-1. **Choose by access pattern, not by logo.** Write down reads, writes, invariants and staleness tolerance first.
-2. **Keep the ledger relational.** Money and inventory need ACID; almost everything else can relax.
-3. **Never mix an OLAP firehose into an OLTP database.** They share a log, a lock manager and a fate.
+1. **Choose by how you use the data, not by brand name.** First write down reads, writes, rules and how old data may be.
+2. **Keep the ledger relational.** Money and stock need ACID. Almost everything else can be less strict.
+3. **Never put an analytics firehose into a transaction database.** They share a log and a lock manager, so they fail together.
 4. **B-trees pay at write time; LSM-trees pay later.** Match the engine to your read/write ratio.
-5. **Every index is a tax on every write.** Keep the ones a real query uses.
+5. **Every index is a cost on every write.** Keep the ones that a real query uses.
 6. **One hot row is one queue.** Shard it, batch it, or move it to a counter store.
-7. **Bloom filters buy you "definitely not" for a few bits per item.** Use them anywhere a miss is expensive.
-8. **Polyglot persistence is a cost as well as a benefit.** Add a store only with a hurting workload and a named owner.
+7. **Bloom filters give you "surely not" for a few bits per item.** Use them where a useless lookup is costly.
+8. **Using many databases has costs as well as benefits.** Add one only when some work really suffers and a named person owns it.
 
 ## Sources
 
