@@ -2,24 +2,61 @@
 title: The HorizonCloud story and Azure service map
 track: Azure Services Field Guide
 date: 2026-12-02
-summary: The premise, cast and crisis map behind a story-driven field guide to about sixty Azure services, with the master quick-lookup matrix, a retirement watchlist, the six-point service blueprint and links to every deep-dive track.
+summary: The story, the people and the problems behind a guide to about sixty Azure services. It has a quick-lookup table, a list of retirements, a six-point plan for each service and links to every deep-dive track.
 ---
 
 ## In short
 
-This track is the site's **master catalogue of Azure services**. It covers about sixty of them, from virtual machines to Microsoft Foundry. For each service it tells you what it's for, when not to use it, which tier to start with, and how to configure it for production: private networking, managed identity, scaling, backup and the cost traps. It's taught through one story. You're the new principal Azure architect at **HorizonCloud**, a UK and EU start-up building three digital products on Azure at once. Until now, every service it runs was chosen by whoever got to the portal first.
+This track is the site's **master catalogue (full list) of Azure services**. It covers about sixty of them, from virtual machines to Microsoft Foundry.
 
-The other tracks on this site go deep. The Databases track explains how a Cosmos DB partition really works. The Kubernetes track explains every hop a request takes into a pod. This track goes **wide**. It answers the questions you face on a Monday morning: *which* service, *which* tier, *which* settings, and *what's retiring*. Every service section ends with a link to the deep dive, so you never read the same explanation twice.
+For each service it tells you:
 
-Each chapter follows the same six-point blueprint for every service: what it is, when to use it, a production checklist, a reference architecture, the `az` CLI and Bicep to configure it, and field notes from real failures. You'll finish able to pick the right service in a minute, defend the tier in a design review, and spot the retired SKU in someone else's architecture before it ships.
+- what it is for, and when not to use it;
+- which tier (edition) to start with;
+- how to set it up for production: private networking, managed identity, scaling, backup and the cost traps.
+
+One story teaches it all. You are the new principal Azure architect at **HorizonCloud**, a UK and EU start-up (a new, young company). It is building three digital products on Azure at once. Until now, whoever opened the portal first chose each service.
+
+The other tracks on this site go deep. The Databases track explains how a Cosmos DB partition really works. The Kubernetes track explains every step a request takes into a pod.
+
+This track goes **wide**. It answers the questions of a normal working day: *which* service, *which* tier, *which* settings, and *what is retiring* (being switched off). Every service section ends with a link to the detailed page. So you never read the same explanation twice.
+
+Each chapter uses the same six-point blueprint (plan) for every service:
+
+- what it is;
+- when to use it;
+- a production checklist;
+- a reference architecture (an example design);
+- the `az` CLI and Bicep code to set it up;
+- field notes from real failures.
+
+At the end you can pick the right service in a minute. You can defend the tier in a design review. You can also spot a retired SKU (edition) in someone else's design before it goes live.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Service | One product that Azure sells, such as a database or a queue |
+| Tier / SKU | The edition of a service. It sets the price, limits and features |
+| Production | The live system that real customers use |
+| Portal | The Azure website where you create things by clicking |
+| Catalogue | The team's list of services, with rules for each one |
+| Standard | An agreed, written way to do something |
+| Subnet | A smaller part of a virtual network |
+| VNet | A virtual network: your private network in Azure |
+| Public IP | An address that anyone on the internet can reach |
+| Egress | Network traffic that goes out |
+| Managed identity | A sign-in for an Azure resource, with no password for you to keep |
+| Retirement | Microsoft ends a service, tier or model |
+| Estate | All the things a company runs in the cloud |
 
 ## Week 1: the invoice, the dead subnet and the scan
 
 ### Monday, 09:10: the first full invoice
 
-You join HorizonCloud at the start of its second month. Your badge works, your laptop doesn't, and Jeevan Pawaskar, the FinOps analyst, is already standing at your desk with the first full month's Azure invoice.
+You join HorizonCloud at the start of its second month. Your badge works, but your laptop does not. Jeevan Pawaskar, the FinOps analyst (he looks after cloud costs), is already at your desk. He has the first full month's Azure bill.
 
-It's £6,100. About £2,400 of that is one GPU virtual machine. Manasi Gore, the data and AI lead, borrowed it for a Horizon Insights demo three weeks ago. It has been running, idle, ever since. Every number in this story is illustrative, but the shape is real.
+It is £6,100. About £2,400 of that is one GPU virtual machine (a computer with a graphics processor). Manasi Gore, the data and AI lead, borrowed it for a Horizon Insights demo three weeks ago. It has been running ever since, doing nothing. Every number in this story is illustrative (an example), but the pattern is real.
 
 ```mermaid
 pie showData
@@ -32,9 +69,11 @@ pie showData
   "Everything else" : 200
 ```
 
-The GPU is the headline, but Jeevan's real point is the rest of the list. Nobody can say who owns half of it, or why it's on the tier it's on.
+The GPU is the biggest item. But Jeevan's real point is the rest of the list. Nobody can say who owns half of it, or why it is on that tier.
 
-Mangesh Ingle built most of what's running. He's HorizonCloud's most productive developer: whenever someone needed something live, he opened the portal, picked the first service that worked and shipped it. There were no standards, so nobody told him otherwise, and most of it works. Here's the estate at the start of month 2:
+Mangesh Ingle built most of what is running. He is HorizonCloud's most productive developer. When someone needed something live, he opened the portal, picked the first service that worked and released it. There were no standards, so nobody told him to do it differently. Most of it works.
+
+This is the estate at the start of month 2:
 
 | Part | What Mangesh chose | Why it seemed fine |
 |---|---|---|
@@ -42,20 +81,20 @@ Mangesh Ingle built most of what's running. He's HorizonCloud's most productive 
 | Shop catalogue API | App Service on a Basic plan | Basic was the cheapest |
 | Orders database | Azure SQL Database on the DTU model | The portal showed it first |
 | Cache | Azure Cache for Redis, Premium tier | It had every feature the docs mentioned |
-| Learn video transcoder | Azure Functions on a Windows Consumption plan | Scale to zero felt clever; it times out on every long video |
+| Learn video transcoder | Azure Functions on a Windows Consumption plan | Scale to zero seemed clever. But it times out on every long video |
 | Learn videos | One storage account, Hot tier, anonymous read, account key in an app setting | The web player could fetch files with no token |
 | Insights assistant prototype | The borrowed GPU VM | It was there |
 | Nightly report | A second VM that exists to run one cron job | Cron is familiar |
 | Partner webhook receiver | Azure Container Instances, with no VNet | The fastest way to run a container |
 | Container images | A public Docker Hub repository under Mangesh's personal account | He already had an account |
 
-Mangesh is at your desk by 10:00, apologising for the GPU. You stop him. "You shipped seven prototypes in a month. Nobody gave you a list of what's allowed in production. That's a missing standard, not a mistake."
+Mangesh is at your desk by 10:00. He says sorry for the GPU. You stop him. "You released seven prototypes (early versions) in a month. Nobody gave you a list of what is allowed in production. A standard was missing. You did not make a mistake."
 
 ### Tuesday, 11:30: the subnet that couldn't reach anything
 
 On Tuesday, Mangesh creates a new subnet for the Shop's payment workers and a second storefront VM. Nothing in it can reach the internet. Package installs time out. The payment partner's API times out. The old subnet next to it still works.
 
-Nobody changed anything. Since **31 March 2026**, new subnets are **private by default**: default outbound access has been retired for new networks, so a VM or app needs an explicit way out.
+Nobody changed anything. Since **31 March 2026**, new subnets are **private by default**. Azure has retired default outbound access (automatic internet access) for new networks. So a VM or app now needs a way out that you set up yourself.
 
 ```mermaid
 sequenceDiagram
@@ -72,42 +111,48 @@ sequenceDiagram
   Note over NEW,NET: Fix with an explicit egress path, not a public IP on the VM
 ```
 
-Rasika Patwardhan, the cloud platform lead, sees it within minutes. "It's not broken. It's the new default, and it's the right one. We just haven't decided how anything leaves the network." She'll decide properly in [Chapter 2](#azs-networking), with a NAT Gateway on every subnet that needs egress.
+Rasika Patwardhan, the cloud platform lead, sees the cause within minutes. "It's not broken. It's the new default, and it's the right one. We just haven't decided how traffic leaves the network." She will decide properly in [Chapter 2](#azs-networking). Every subnet that needs egress gets a NAT Gateway (a managed way out to the internet).
 
 ### Wednesday, 15:00: the peering that failed
 
-On Wednesday, Rasika tries to peer the Shop VNet with the Learn VNet, so Learn can call the Shop's catalogue API. Azure refuses. Both VNets use `10.0.0.0/16`, the portal's default address space. So does the Insights VNet.
+On Wednesday, Rasika tries to peer (connect) the Shop VNet with the Learn VNet. Then Learn can call the Shop's catalogue API. Azure refuses. Both VNets use `10.0.0.0/16`, the portal's default address space (range of network addresses). The Insights VNet uses it too.
 
-It's the cheapest mistake of the week to make and the most expensive to undo. An address plan is the one network decision you can't change without rebuilding what sits on it.
+This was the easiest mistake of the week to make and the most expensive to undo. To change an address plan, you must rebuild everything that uses it. No other network decision is like that.
 
 ### Thursday, 16:15: Sanika's scan
 
-On Thursday, Sanika Barve, the security engineer, runs her first external scan and sends a list with no greeting:
+On Thursday, Sanika Barve, the security engineer, runs her first scan from outside. She sends this list, with no greeting:
 
-1. RDP is open to the internet on the storefront VM, and SSH on four more.
+1. RDP (remote desktop) is open to the internet on the storefront VM. SSH (remote command line) is open on four more VMs.
 2. The nightly report VM has no backup.
 3. Every container image lives in a public registry under one person's personal account.
 4. The Learn video container allows anonymous read, and the storage account key sits in plain text in an app setting.
 5. The Learn admin portal is reachable by anyone who guesses its URL.
-6. The one Key Vault was created from an old Bicep sample. It uses access policies, purge protection is off, and the template pins a control-plane API version that retires in February 2027.
+6. The one Key Vault (a safe for secrets) was created from an old Bicep sample. It uses access policies, and purge protection is off. The template also fixes a control-plane API version that retires in February 2027.
 
-"None of these is exotic," Sanika says. "They're the defaults. That's the problem."
+"None of these is unusual," Sanika says. "They are the default settings. That is the problem."
 
 ### Friday: what you write on the whiteboard
 
-On Friday you get the people who matter into one room: Pushpa Hardikar, the founder and CEO; Kaustubh Dhavale, the CTO; Rasika; Mangesh; Sanika; Manasi and Jeevan. You draw HorizonCloud's estate as you understand it after four days. Then you write three lines under it.
+On Friday you bring the key people into one room:
 
-> 1. **Choose by the problem, not by the first tile.** Every new service starts from a written scenario and the chooser, not from the portal's quick-create blade.
-> 2. **Every production service has a standard.** Tier, network, identity, scaling, backup and cost are written down before production, using the same six-point blueprint every time.
-> 3. **Private by default, identities not keys, an owner and a budget on everything.** No anonymous access, no secrets humans can read, and no resource without a tag that says whose it is.
+- Pushpa Hardikar, the founder and CEO;
+- Kaustubh Dhavale, the CTO;
+- Rasika, Mangesh, Sanika, Manasi and Jeevan.
+
+You draw HorizonCloud's estate as you understand it after four days. Then you write three lines under it.
+
+> 1. **Choose by the problem, not by what the portal shows first.** Every new service starts from a written scenario and the chooser. It does not start from the portal's quick-create page.
+> 2. **Every production service has a standard.** Before production, the team writes down tier, network, identity, scaling, backup and cost. It uses the same six-point blueprint every time.
+> 3. **Private by default, identities not keys, an owner and a budget on everything.** No anonymous access. No secrets that people can read. No resource without a tag (label) that says who owns it.
 
 Rasika adds a fourth line in the corner: **and a retirement date column.** Several of Mangesh's choices were reasonable defaults two years ago and are on a retirement list today.
 
 Pushpa asks only one question. "I promised investors three products by month 6. Does this slow us down?"
 
-"It speeds up month 6," you say. "Right now every team learns the same lessons separately. Kaustubh wants a compute standard by the end of this month. The rest comes in the order the business feels it."
+"It makes month 6 faster," you say. "Today every team learns the same lessons alone. Kaustubh wants a compute standard by the end of this month. The other standards come when the business needs them."
 
-Here's the week as it'll be remembered:
+This is how people will remember the week:
 
 ```mermaid
 timeline
@@ -119,7 +164,7 @@ timeline
   Friday : Three rules and a retirement date column
 ```
 
-> **Aha!** Nothing in week 1 was an outage. The bill, the dead subnet, the failed peering and the open ports were all *quiet* failures, the kind a standard catches before they turn loud. The loud ones come later: the spring sale in month 5, a flash sale in month 6 and the Black Friday rehearsal in month 9. Each chapter shows which standard would have stopped one of them.
+> **Aha!** Nothing in week 1 was an outage (the site going down). The bill, the dead subnet, the failed peering and the open ports were all *quiet* failures. A standard catches this kind before it becomes a big problem. The big problems come later: the spring sale in month 5, a flash sale in month 6 and the Black Friday rehearsal in month 9. Each chapter shows which standard would have stopped one of them.
 
 ## The premise
 
@@ -129,8 +174,8 @@ HorizonCloud is a start-up with an office in Manchester and customers across the
 
 | Product | What it does | What it asks of Azure |
 |---|---|---|
-| **Horizon Shop** | Online commerce: storefront, catalogue, checkout, orders, and a marketplace for suppliers | Spiky web traffic around sales, strong consistency for orders and payments, outbound calls to a payment partner, a link to the Milton Keynes fulfilment centre |
-| **Horizon Learn** | Video learning: courses, streaming, progress tracking and certificates | Large video files, bursty transcoding, many small progress writes, enterprise customers with security questionnaires |
+| **Horizon Shop** | Online commerce: storefront, catalogue, checkout, orders, and a marketplace for suppliers | Sudden peaks in web traffic during sales, strong consistency for orders and payments, outbound calls to a payment partner, a link to the Milton Keynes fulfilment centre |
+| **Horizon Learn** | Video learning: courses, streaming, progress tracking and certificates | Large video files, transcoding (converting video) that comes in bursts, many small progress writes, business customers who send security questionnaires |
 | **Horizon Insights** | Analytics and an AI assistant for merchants and internal teams | A data platform, document extraction, retrieval over private data with permissions, model choice and guardrails |
 | **The platform** | Shared landing zone, networking, identity, observability and pipelines | Standards every product team can reuse without asking |
 
@@ -147,38 +192,38 @@ HorizonCloud's numbers, all illustrative:
 
 ### Why a service catalogue
 
-Azure offers hundreds of services, and many of them overlap. There are four ways to balance load, at least five ways to run a container, three message brokers and several places to store a vector. Each choice has tiers, and the tiers differ in things that matter in production: zone redundancy, private networking, SLAs and scale limits.
+Azure has hundreds of services, and many of them do similar jobs. There are four ways to balance load, at least five ways to run a container, three message brokers and several places to store a vector. Each choice has tiers. The tiers differ in things that matter in production: zone redundancy, private networking, SLAs (promised uptime) and scale limits.
 
-At HorizonCloud, that freedom produced exactly what you'd expect: seven prototypes in seven different homes, each with its own way of handling secrets, networking and logs. The fix is a **catalogue with opinions**. For each service, it says:
+At HorizonCloud, that freedom caused what you would expect. There are seven prototypes in seven different places. Each one handles secrets, networking and logs in its own way. The fix is a **catalogue that makes recommendations**. For each service, it says:
 
 - what the service is for;
 - the tier to start with;
 - the settings every production deployment must have;
 - the runner-up, and when to pick it instead.
 
-Rasika will own the catalogue as a product. This track is its text.
+Rasika will own the catalogue and run it like a product. This track is its text.
 
 ### What this track is not
 
-- **Not a deep dive.** It doesn't explain B-trees, Kafka partitions or the Kubernetes scheduler. The sibling tracks do, and every section links to them.
-- **Not a price list.** It quotes no prices, because they change by region and month. It names the meters and the cost traps; you check the current pricing page.
-- **Not an exam guide.** The AZ-305 exam map lives in the [Azure Infrastructure track](#az-story/h-the-az-305-exam-map). This track overlaps with it, but it's organised by service, not by exam objective.
-- **Not frozen.** Azure changes monthly. Every status and date here was checked in early December 2026; anything uncertain is marked "check the current docs".
+- **Not a deep dive.** It does not explain B-trees, Kafka partitions or the Kubernetes scheduler. The other tracks do, and every section links to them.
+- **Not a price list.** It gives no prices, because they change by region and month. It names the things you pay for and the cost traps. You check the current pricing page.
+- **Not an exam guide.** The AZ-305 exam map is in the [Azure Infrastructure track](#az-story/h-the-az-305-exam-map). This track overlaps with it, but it's organised by service, not by exam objective.
+- **Not fixed.** Azure changes every month. Every status and date here was checked in early December 2026. Anything that is not certain is marked "check the current docs".
 
 ## Meet the cast
 
 Each person has one fixed role on every page of this track.
 
-| Who | Role | Where they shine | What they care about |
+| Who | Role | Where they help most | What they care about |
 |---|---|---|---|
 | **Pushpa Hardikar** | Founder and CEO | The month-6 promise to investors; "Will the next sale lose orders?" (Ch 5) | Three products that stay up on sale days, and a bill that grows slower than revenue |
-| **Kaustubh Dhavale** | CTO | Asking for a compute standard by the end of month 2 (Ch 1); the Black Friday rehearsal (Ch 7) | Teams shipping features instead of fighting infrastructure |
+| **Kaustubh Dhavale** | CTO | Asking for a compute standard by the end of month 2 (Ch 1); the Black Friday rehearsal (Ch 7) | Teams release features instead of struggling with infrastructure |
 | **Rasika Patwardhan** | Cloud platform lead; owns the landing zone and the service standards | The hub-and-spoke network and egress (Ch 2), the catalogue itself (every chapter) | One way to do each thing, written down, enforced by policy |
-| **Mangesh Ingle** | Developer who picked the first service that worked in the portal | The "before" picture in most chapters, and later the sharpest reviewer of new standards | Never again being the person whose default fell over |
+| **Mangesh Ingle** | Developer who picked the first service that worked in the portal | The "before" picture in most chapters. Later he is the best reviewer of new standards | Never again being the person whose default setting failed |
 | **Sanika Barve** | Security engineer | Thursday's scan; the insurer's security questionnaire (Ch 6) | No secrets a human can read, no public endpoints without a reason |
-| **Manasi Gore** | Data and AI lead | The Insights assistant, Foundry and the data platform choice (Ch 8) | Models and data platforms that won't retire under her feet |
+| **Manasi Gore** | Data and AI lead | The Insights assistant, Foundry and the data platform choice (Ch 8) | Models and data platforms that will not be retired while she still needs them |
 | **Jeevan Pawaskar** | FinOps analyst | The first invoice (week 1), the storage bill (Ch 3), the log bill (Ch 7) | Every resource tagged, every steady workload committed, every log on the right plan |
-| **You** | HorizonCloud's new principal Azure architect | Every chapter | Decisions that hold up on the busiest day of the year |
+| **You** | HorizonCloud's new principal Azure architect | Every chapter | Decisions that still work on the busiest day of the year |
 
 And the people outside HorizonCloud, all described by role:
 
@@ -191,22 +236,22 @@ And the people outside HorizonCloud, all described by role:
 | **A large UK insurer's security team** | Sends 140 questions before an enterprise pilot (Ch 6) |
 | **The auditors** | Want Shop invoices kept, unaltered, for years (Ch 3) |
 
-> **Watch out!** Mangesh appears at the start of most chapters, because his first choices are the "before" picture. He is never the villain. If your design review produces a name instead of a standard, you'll get the same failure again with a different name.
+> **Watch out!** Mangesh appears at the start of most chapters, because his first choices are the "before" picture. He is never the bad person in the story. A design review should produce a standard, not a name to blame. If it produces a name, the same failure happens again with a different name.
 
 ## The crisis map
 
-Every chapter opens with a business problem that forces the choices in it. Here's the whole map, in story order:
+Every chapter starts with a business problem. That problem forces the choices in the chapter. Here is the full list, in story order:
 
 | Ch | Stage | The business problem | What it forces |
 |---|---|---|---|
-| [1](#azs-compute) | Month 2 | Seven prototypes in seven homes: a storefront on a VM with open RDP, a transcoder that times out, an idle GPU VM, a VM that only runs cron, and images in a personal registry | VMs and scale sets vs App Service vs Functions vs Container Apps vs AKS; plans, tiers, zones and autoscale; ACI for one-off jobs; ACR for images |
+| [1](#azs-compute) | Month 2 | Seven prototypes, each hosted in a different way: a storefront on a VM with open RDP, a transcoder that times out, an idle GPU VM, a VM that only runs cron, and images in a personal registry | VMs and scale sets vs App Service vs Functions vs Container Apps vs AKS; plans, tiers, zones and autoscale; ACI for one-off jobs; ACR for images |
 | [2](#azs-networking) | Month 2 | A new subnet that can't reach the payment partner, three VNets on the same address space, and SSH open on four VMs | VNets and NSGs, NAT Gateway, Bastion, Load Balancer vs Application Gateway vs Front Door vs Traffic Manager, Azure Firewall, Private Link, DNS, VPN and ExpressRoute to Milton Keynes |
-| [3](#azs-storage) | Month 3 | The storage bill doubles because every Learn video is Hot; anonymous read and an account key; auditors want invoices kept unaltered; a failing office file server; Premium SSD v2 refused as an OS disk | Blob tiers and lifecycle rules, immutable storage, redundancy, Files with File Sync, Queue and Table storage, managed disk types, and Elastic SAN |
-| [4](#azs-databases) | Month 5 | The spring sale pins the DTU orders database at 100%. A vendor needs SQL Agent and CLR. Learn's PostgreSQL runs out of connections. A MySQL-only CMS. Chat history for UK and EU users. The Redis retirement notice | Azure SQL vCore and Hyperscale, Managed Instance, SQL Server on VMs, PostgreSQL and MySQL flexible server, Cosmos DB, and Azure Managed Redis |
-| [5](#azs-integration) | Month 6 | A flash sale: checkout blocked by a synchronous warehouse call, duplicate charges, and lost orders because commands were sent as events. A partner wants an API. Clickstream lands row by row in SQL. The token bill doubles | Service Bus vs Event Grid vs Event Hubs, API Management and its AI gateway policies, Logic Apps, and Data Factory vs Fabric Data Factory |
-| [6](#azs-security) | Month 6 | An insurer's 140-question security questionnaire: SMS MFA, permanent Owners, a home-grown password table, keys in settings, an old Key Vault, a free-tier Defender, no policies, and a Purview retirement banner | Entra ID and Entra External ID, managed identities and federation, Key Vault and Managed HSM, Defender for Cloud, Azure Policy, and Purview's split future |
+| [3](#azs-storage) | Month 3 | The storage bill doubles because every Learn video is Hot; anonymous read and an account key; auditors want invoices kept unaltered; a failing office file server; Azure does not allow Premium SSD v2 as an OS disk | Blob tiers and lifecycle rules, immutable storage, redundancy, Files with File Sync, Queue and Table storage, managed disk types, and Elastic SAN |
+| [4](#azs-databases) | Month 5 | The spring sale keeps the DTU orders database stuck at 100%. A vendor needs SQL Agent and CLR. Learn's PostgreSQL runs out of connections. A MySQL-only CMS. Chat history for UK and EU users. The Redis retirement notice | Azure SQL vCore and Hyperscale, Managed Instance, SQL Server on VMs, PostgreSQL and MySQL flexible server, Cosmos DB, and Azure Managed Redis |
+| [5](#azs-integration) | Month 6 | A flash sale (short, very busy sale). Checkout waits for a slow warehouse call. Customers are charged twice. Orders are lost because commands were sent as events. A partner wants an API. Clickstream data goes into SQL row by row. The token bill doubles | Service Bus vs Event Grid vs Event Hubs, API Management and its AI gateway policies, Logic Apps, and Data Factory vs Fabric Data Factory |
+| [6](#azs-security) | Month 6 | An insurer's 140-question security questionnaire: SMS MFA, permanent Owners, a password table they built themselves, keys in settings, an old Key Vault, a free-tier Defender, no policies, and a Purview retirement banner | Entra ID and Entra External ID, managed identities and federation, Key Vault and Managed HSM, Defender for Cloud, Azure Policy, and Purview's split future |
 | [7](#azs-observability-devops) | Month 9 | The Black Friday rehearsal: checkout latency jumps from 400 ms to 6 s with no traces, the log bill jumps from £900 to £7,400, and a bad release takes 40 minutes to roll back | Azure Monitor and Log Analytics, Application Insights with OpenTelemetry, Managed Prometheus and Grafana, Chaos Studio, App Configuration, and Azure DevOps vs GitHub Actions |
-| [8](#azs-ai-data) | Month 11 | The assistant runs on On Your Data, `o3-mini` and the Assistants API, all retired. It nearly leaks a finance spreadsheet. Supplier invoices are re-keyed by hand. Two data platforms arrived by accident | Microsoft Foundry and its models, Foundry IQ (Azure AI Search), Content Safety, Document Intelligence vs Content Understanding, Fabric vs Databricks |
+| [8](#azs-ai-data) | Month 11 | The assistant uses On Your Data, `o3-mini` and the Assistants API, which are all retired. It almost shows a private finance spreadsheet. People type supplier invoices in again by hand. The company got two data platforms without planning it | Microsoft Foundry and its models, Foundry IQ (Azure AI Search), Content Safety, Document Intelligence vs Content Understanding, Fabric vs Databricks |
 | [I–III](#azs-interview-tier1) | Any time | The interview loop for HorizonCloud's next cloud hire, and for yours | 56 questions in three tiers, each with follow-ups |
 
 The same story, laid out in time:
@@ -222,7 +267,7 @@ timeline
   Month 11 : The assistant rebuilt on Foundry : Fabric for Insights BI, Databricks for Learn ML
 ```
 
-In week 1, Rasika plots every service Mangesh chose on a simple grid. The axes are her estimates: how risky the current choice is in production, and how hard it would be to change. The top-left quadrant gets fixed this month; the top-right gets a project of its own.
+In week 1, Rasika puts every service Mangesh chose on a simple grid. The two directions are her estimates: how risky the choice is in production, and how hard it is to change. The team fixes the top-left group this month. Each item in the top-right group gets its own project.
 
 ```mermaid
 quadrantChart
@@ -248,7 +293,7 @@ quadrantChart
 
 ## HorizonCloud's estate, before and after
 
-This is Friday's whiteboard, cleaned up. Every weak spot on it becomes a chapter.
+This is Friday's whiteboard, tidied up. Every weak point on it becomes a chapter.
 
 ### Before: the first tile that worked
 
@@ -281,8 +326,8 @@ Read it as a list of findings:
 | A storefront on a VM, a function that times out, an idle GPU, a cron-only VM, images in a personal registry | The compute boxes | [Ch 1](#azs-compute) |
 | No egress plan, overlapping address spaces, public IPs and open management ports | Every box with an internet arrow | [Ch 2](#azs-networking) |
 | Every video in the Hot tier, anonymous read, an account key in settings | The storage account | [Ch 3](#azs-storage) |
-| A DTU tier that the spring sale will pin at 100%, and a cache tier on a retirement list | The SQL and Redis boxes | [Ch 4](#azs-databases) |
-| Direct calls between services, and later, commands sent as events | Not on the diagram yet, which is the point | [Ch 5](#azs-integration) |
+| A DTU tier that will be stuck at 100% in the spring sale, and a cache tier on a retirement list | The SQL and Redis boxes | [Ch 4](#azs-databases) |
+| Direct calls between services, and later, commands sent as events | Not on the diagram yet, and that is the problem | [Ch 5](#azs-integration) |
 | Keys in settings, public endpoints, an old Key Vault, no policies | Almost every arrow | [Ch 6](#azs-security) |
 | Logs without traces, and no plan for what gets logged where | Not on the diagram at all | [Ch 7](#azs-observability-devops) |
 | An assistant prototype with no model, data or guardrail standard | The GPU box | [Ch 8](#azs-ai-data) |
@@ -323,21 +368,21 @@ flowchart LR
   aca --> fdry
 ```
 
-The shape of the change, in one table:
+The changes, in one table:
 
 | Concern | Month 2 | Month 11 | Taught in |
 |---|---|---|---|
 | Storefront | One Windows VM with open RDP | App Service Premium v4 with deployment slots and a private endpoint, behind Front Door | [Ch 1](#azs-compute) |
 | APIs and workers | App Service Basic; a webhook in ACI with no VNet | Container Apps in a VNet-integrated environment | [Ch 1](#azs-compute) |
 | Batch, GPU and images | A Consumption function that times out, an idle GPU VM, a cron VM, a personal registry | A Spot scale set for transcoding, Container Apps serverless GPUs and jobs, ACR with managed identity pulls | [Ch 1](#azs-compute) |
-| Network | Three VNets on `10.0.0.0/16`, no egress plan, public IPs | Hub-and-spoke per region with a planned address space, NAT Gateway, Bastion and Azure Firewall | [Ch 2](#azs-networking) |
+| Network | Three VNets on `10.0.0.0/16`, no plan for outbound traffic, public IPs | Hub-and-spoke per region with a planned address space, NAT Gateway, Bastion and Azure Firewall | [Ch 2](#azs-networking) |
 | Storage | One Hot-tier account, anonymous read, an account key | An account baseline, lifecycle tiers, immutable invoices, Entra RBAC instead of keys | [Ch 3](#azs-storage) |
-| Orders | A DTU database pinned at 100% in the spring sale | Azure SQL Database Hyperscale on vCore | [Ch 4](#azs-databases) |
+| Orders | A DTU database stuck at 100% in the spring sale | Azure SQL Database Hyperscale on vCore | [Ch 4](#azs-databases) |
 | Learn and Insights data | A Burstable PostgreSQL server out of connections; no store for chat history | PostgreSQL General Purpose with built-in PgBouncer; Cosmos DB for activity and chat history | [Ch 4](#azs-databases) |
 | Cache | Azure Cache for Redis Premium, retiring | Azure Managed Redis | [Ch 4](#azs-databases) |
 | Asynchronous work | Synchronous calls, and commands sent through Event Grid | Service Bus for commands, Event Grid for notifications, Event Hubs for clickstream | [Ch 5](#azs-integration) |
 | Partner API | The internal backend, open to the internet | API Management with subscriptions, JWT validation, rate limits and AI gateway policies | [Ch 5](#azs-integration) |
-| Customer sign-in | A home-grown password table | Microsoft Entra External ID | [Ch 6](#azs-security) |
+| Customer sign-in | A password table they built themselves | Microsoft Entra External ID | [Ch 6](#azs-security) |
 | Secrets | Keys in settings, an old Key Vault | Managed identities everywhere; Key Vault with Azure RBAC and purge protection | [Ch 6](#azs-security) |
 | Observability and delivery | Logs without trace IDs, every diagnostic setting on one plan, a pipeline secret | OpenTelemetry traces, table plans by value, feature flags, federated pipelines | [Ch 7](#azs-observability-devops) |
 | AI assistant | On Your Data, `o3-mini` and the Assistants API | Foundry, a current model on the Responses API, Foundry IQ with document-level access, Content Safety | [Ch 8](#azs-ai-data) |
@@ -345,7 +390,7 @@ The shape of the change, in one table:
 
 ### One order, end to end
 
-The "after" diagram is easier to trust once you follow one request through it. Here's a shopper placing an order on Black Friday:
+The "after" diagram is easier to trust after you follow one request through it. Here a shopper places an order on Black Friday:
 
 ```mermaid
 sequenceDiagram
@@ -371,11 +416,11 @@ sequenceDiagram
   Note over API,PW: No secrets anywhere. Every hop uses a managed identity.
 ```
 
-Every arrow on that diagram is a decision this track makes once: the edge, the compute plan, the database tier, the broker, the egress path and the identity.
+Every arrow on that diagram is a decision that this track makes once: the edge, the compute plan, the database tier, the message broker, the way out to the internet and the identity.
 
 ### Mangesh's experience, as he'd score it
 
-Mangesh kept notes when he shipped his first prototypes, and again in month 10, when he shipped Learn's certificate service against the new standards. His scores, from 1 (awful) to 5 (great):
+Mangesh kept notes when he released his first prototypes. He did it again in month 10, when he released Learn's certificate service using the new standards. His scores go from 1 (very bad) to 5 (very good):
 
 ```mermaid
 journey
@@ -394,17 +439,22 @@ journey
     First busy day on the new service: 5: Mangesh
 ```
 
-> **Aha!** The catalogue made Mangesh's first five minutes slightly slower and his first busy day much calmer. That's the trade every platform standard makes. If a standard makes the first five minutes *much* slower, people route around it, so keep the Bicep copy-pasteable.
+> **Aha!** With the catalogue, Mangesh's first five minutes were a little slower. His first busy day was much calmer. Every platform standard makes this trade. If a standard makes the first five minutes *much* slower, people avoid it. So keep the Bicep code easy to copy and paste.
 
 ## The Master Azure Services Quick-Lookup Matrix
 
-This is the catalogue Rasika pins to the platform team's wiki: every service in the eight chapters, one row each. Read across a row and you know what the service is for, where to start, the one thing that bites, and which chapter has the full six-point treatment.
+This is the catalogue that Rasika keeps on the platform team's wiki. It has every service in the eight chapters, one row each. One row tells you:
+
+- what the service is for;
+- where to start;
+- the one problem that catches people;
+- which chapter covers all six points.
 
 How to read the columns:
 
 - **Category** is the job the service does, not Microsoft's marketing group.
 - **Start with** gives a dev/test choice and a production choice, separated by an arrow. These follow Microsoft Learn as checked in early December 2026. Tier feature sets change, so check the current tier comparison before you buy.
-- **Watch out** is the trap that catches teams most often, or a retirement you must plan around.
+- **Watch out** is the mistake teams make most often, or a retirement you must plan for.
 
 If you only want the "which one?" answer for a scenario, go straight to [the chooser](#azs-chooser).
 
@@ -412,9 +462,9 @@ If you only want the "which one?" answer for a scenario, go straight to [the cho
 
 | Service | Category | What it's for | Start with | Watch out | Ch |
 |---|---|---|---|---|---|
-| **Azure Virtual Machines** | IaaS compute | Full control of the OS: lift-and-shift, licensed or legacy software, custom agents | Small general-purpose size with auto-shutdown → a current v6 or v7 family across availability zones, for example the AMD-based Dasv7 family (GA January 2026) | You own patching, hardening and backup. F, Fs and Fsv2 capacity restrictions began in July 2026, so don't standardise on them | [1](#azs-compute) |
-| **Virtual Machine Scale Sets** | Elastic IaaS | Many identical VMs that scale on metrics and spread across zones | Manual scale for tests → zone-spanning scale set with autoscale rules and health probes | Autoscale reacts in minutes, not seconds; images must be baked and versioned | [1](#azs-compute) |
-| **Azure App Service** | PaaS web hosting | Web apps and APIs in code or containers, without managing servers | Basic for dev → Premium v4 (GA September 2025, Windows and Linux, NVMe local storage) with zone redundancy and autoscale | A Basic or Standard plan in production has fewer instances and fewer features; one plan shared by unrelated apps becomes a noisy neighbour | [1](#azs-compute) |
+| **Azure Virtual Machines** | IaaS compute (rented servers) | Full control of the operating system: moving old apps unchanged, licensed or old software, custom agents | Small general-purpose size with auto-shutdown → a current v6 or v7 family across availability zones, for example the AMD-based Dasv7 family (GA January 2026) | You must patch, harden and back up. F, Fs and Fsv2 capacity restrictions began in July 2026, so don't make them your standard | [1](#azs-compute) |
+| **Virtual Machine Scale Sets** | Elastic IaaS | Many identical VMs that scale on metrics and spread across zones | Manual scale for tests → zone-spanning scale set with autoscale rules and health probes | Autoscale reacts in minutes, not seconds; you must build VM images in advance and give them versions | [1](#azs-compute) |
+| **Azure App Service** | PaaS web hosting (Azure runs the servers) | Web apps and APIs in code or containers, without managing servers | Basic for dev → Premium v4 (GA September 2025, Windows and Linux, NVMe local storage) with zone redundancy and autoscale | A Basic or Standard plan in production has fewer instances and fewer features. If unrelated apps share one plan, one busy app slows the others | [1](#azs-compute) |
 | **Azure Functions** | Serverless functions | Event-driven code on queue, timer, HTTP and event triggers | Flex Consumption (GA November 2024, Linux only) → Flex Consumption with always-ready instances and VNet integration | Linux Consumption gets no new features and retires after 30 September 2028. Windows Consumption is unaffected | [1](#azs-compute) |
 | **Azure Container Apps** | Serverless containers | APIs, microservices, jobs and event-driven workers in containers, with scale to zero | Consumption plan → a workload-profiles environment with Dedicated profiles for steady load; serverless GPUs on Consumption GPU profiles | Dedicated GPU profiles must be added when the environment is created. No access to the Kubernetes API | [1](#azs-compute) |
 | **Azure Kubernetes Service** | Managed Kubernetes | Many services, custom operators and a platform team that wants the full Kubernetes API | Free tier for dev → Standard tier (uptime SLA), usually AKS Automatic; Premium when you need long-term support | Managed ingress-nginx patches ended 30 November 2026: use Gateway API. Kubenet retires 31 March 2028. You must upgrade several times a year | [1](#azs-compute) |
@@ -431,10 +481,10 @@ If you only want the "which one?" answer for a scenario, go straight to [the cho
 | **Azure Bastion** | Secure admin access | RDP and SSH from the browser, with no public IP on the VM | Developer (free, one VM at a time, no peering) → Standard; Premium for session recording and private-only deployment | You can upgrade a SKU but not downgrade it | [2](#azs-networking) |
 | **Azure Load Balancer** | Regional layer 4 | TCP and UDP balancing inside a region, internal or public | Standard → Standard, zone-redundant | Basic retired on 30 September 2025. No TLS termination and no WAF | [2](#azs-networking) |
 | **Application Gateway** | Regional layer 7 | HTTP routing, TLS termination and WAF inside a region | v2 with a WAF policy → v2 with WAF DRS 2.2 and autoscale | v1 retired on 28 April 2026. Subnet must be dedicated | [2](#azs-networking) |
-| **Azure Front Door** | Global layer 7 edge | Global edge entry point, CDN caching, WAF and global failover for HTTP | Standard → Premium for Private Link origins and managed WAF rule sets | Front Door (classic) retires 31 March 2027; CDN Standard from Microsoft (classic) retires 30 September 2027 | [2](#azs-networking) |
+| **Azure Front Door** | Global layer 7 edge | The worldwide entry point for HTTP: CDN caching, WAF and global failover | Standard → Premium for Private Link origins and managed WAF rule sets | Front Door (classic) retires 31 March 2027; CDN Standard from Microsoft (classic) retires 30 September 2027 | [2](#azs-networking) |
 | **Traffic Manager** | DNS-based routing | Global routing for any protocol by answering DNS differently | Priority or performance routing with health probes | Failover waits for client DNS caches to expire; it never proxies traffic | [2](#azs-networking) |
-| **Azure Firewall** | Central network firewall | Stateful filtering of egress and east-west traffic, with FQDN rules | Basic for small sites (about 250 Mbps) → Standard; Premium for TLS inspection, IDPS and URL filtering | Every packet through the hub has a processing meter; forced tunnelling needs careful routing | [2](#azs-networking) |
-| **Private Link and private endpoints** | Private PaaS access | A private IP in your VNet for a PaaS service, so its public endpoint can be switched off | One private endpoint per service per hub or spoke → plus a DNS zone group and policy-driven DNS | DNS, not the endpoint, is what breaks. A UDR must be at least as broad as the VNet prefix to override the /32 route | [2](#azs-networking) |
+| **Azure Firewall** | Central network firewall | Stateful filtering of egress and east-west traffic, with FQDN rules | Basic for small sites (about 250 Mbps) → Standard; Premium for TLS inspection, IDPS and URL filtering | You pay to process every packet that goes through the hub. Forced tunnelling needs careful routing | [2](#azs-networking) |
+| **Private Link and private endpoints** | Private PaaS access | A private IP in your VNet for a PaaS service, so its public endpoint can be switched off | One private endpoint per service per hub or spoke → plus a DNS zone group and policy-driven DNS | When it fails, the cause is usually DNS, not the endpoint. A UDR must be at least as broad as the VNet prefix to override the /32 route | [2](#azs-networking) |
 | **Azure DNS and DNS Private Resolver** | Name resolution | Public zones, private zones and hybrid resolution without DNS VMs | Private DNS zones linked to the hub → Private Resolver with inbound and outbound endpoints and forwarding rulesets | Resolver endpoint subnets must be dedicated, between /28 and /24 | [2](#azs-networking) |
 | **VPN Gateway** | Hybrid over the internet | Encrypted site-to-site and point-to-site tunnels | A zone-redundant gateway SKU → active-active, also as ExpressRoute backup | Throughput depends on the SKU; check the current SKU table | [2](#azs-networking) |
 | **ExpressRoute** | Private hybrid circuit | A private connection to Microsoft through a provider | Standard circuit with a VPN backup → Metro for two edge sites in one metro, FastPath where latency matters | FastPath for private endpoints is limited GA and only on ExpressRoute Direct | [2](#azs-networking) |
@@ -448,7 +498,7 @@ If you only want the "which one?" answer for a scenario, go straight to [the cho
 | **Azure Files** | Managed file shares | SMB and NFS shares for lift-and-shift apps and shared content | Standard shares → Premium shares for low latency | Azure Files doesn't support RA-GRS or RA-GZRS | [3](#azs-storage) |
 | **Queue Storage** | Simple queue | Cheap, durable work queues between two components | Same storage account as the app → its own account with a private endpoint | No sessions, no dead-letter queue, no topics. Use Service Bus when you need any of them | [3](#azs-storage) |
 | **Table Storage** | Simple key-value | Cheap key-value rows by partition and row key | Standard account → Cosmos DB for Table when you need global distribution or guaranteed latency | Queries that don't use the keys scan everything | [3](#azs-storage) |
-| **Managed disks** | VM block storage | OS and data disks for VMs and scale sets | Standard SSD for dev → Premium SSD for OS disks, Premium SSD v2 for data disks with IOPS and throughput set independently | Premium SSD v2 can't be an OS disk. Deleting a VM can leave its disks behind, still billing | [3](#azs-storage) |
+| **Managed disks** | VM block storage | OS and data disks for VMs and scale sets | Standard SSD for dev → Premium SSD for OS disks, Premium SSD v2 for data disks with IOPS and throughput set independently | Premium SSD v2 can't be an OS disk. Deleting a VM can leave its disks behind, and you still pay for them | [3](#azs-storage) |
 | **Azure Elastic SAN** | Pooled block storage | One SAN-like pool of iSCSI volumes for many VMs, AKS or AVS | Smallest base capacity (GA February 2024, 1 TiB increments) → sized pools per workload family | Worth it only at fleet scale; a few disks are cheaper as managed disks | [3](#azs-storage) |
 
 ### Databases and caching (Chapter 4)
@@ -471,8 +521,8 @@ If you only want the "which one?" answer for a scenario, go straight to [the cho
 | **Azure Service Bus** | Enterprise message broker | Commands and jobs: queues, topics, sessions, dead-lettering and transactions | Standard → Premium for isolation, predictable throughput and large messages | Standard allows 256 KB messages. Premium allows 1 MB by default and up to 100 MB per entity over AMQP. SBMP retired on 30 September 2026 | [5](#azs-integration) |
 | **Azure Event Grid** | Event routing | Reacting to things that happened: resource events, custom events, MQTT | Basic tier (system and custom topics, push) → Standard tier namespaces for MQTT and pull delivery | Events are notifications, not jobs: no sessions, no ordering guarantees across subscribers | [5](#azs-integration) |
 | **Azure Event Hubs** | Event streaming | High-volume telemetry and clickstream, with a Kafka-compatible endpoint | Standard → Premium for isolation; Dedicated for the largest workloads | Standard self-serves up to 20 throughput units, 40 by support request. Partition count is a long-term decision | [5](#azs-integration) |
-| **Azure API Management** | API gateway | Partner and public APIs, developer portal, rate limits, and an AI gateway | Developer for non-production → Basic v2 or Standard v2; Premium v2 (GA November 2025) for the largest and most isolated workloads. HorizonCloud runs Premium v2 with VNet injection, because every backend is private | v2 scale limits: Basic v2 and Standard v2 up to 10 units, Premium v2 up to 30. A forgotten classic Premium instance is a classic cost trap | [5](#azs-integration) |
-| **Azure Logic Apps** | Low-code workflows | Integrations with SaaS connectors, approvals and business processes | Consumption (multitenant, one workflow per resource) → Standard (single-tenant, many workflows, VNet integration) | Agent workflows are preview on Consumption. Per-action billing on Consumption surprises busy workflows | [5](#azs-integration) |
+| **Azure API Management** | API gateway | Partner and public APIs, developer portal, rate limits, and an AI gateway | Developer for non-production → Basic v2 or Standard v2; Premium v2 (GA November 2025) for the largest and most isolated workloads. HorizonCloud runs Premium v2 with VNet injection, because every backend is private | v2 scale limits: Basic v2 and Standard v2 up to 10 units, Premium v2 up to 30. An old classic Premium instance that nobody remembers can cost a lot | [5](#azs-integration) |
+| **Azure Logic Apps** | Low-code workflows | Integrations with SaaS connectors, approvals and business processes | Consumption (multitenant, one workflow per resource) → Standard (single-tenant, many workflows, VNet integration) | Agent workflows are preview on Consumption. Consumption charges per action, so busy workflows can cost more than you expect | [5](#azs-integration) |
 | **Azure Data Factory** | Data integration | Copying and orchestrating data movement, including from on-premises | Keep for existing pipelines → Microsoft recommends Fabric Data Factory for new work | No new Managed Airflow instances since 1 January 2026. Memory Optimized data flows retire 1 April 2027 | [5](#azs-integration) |
 
 ### Identity, secrets and governance (Chapter 6)
@@ -515,7 +565,7 @@ If you only want the "which one?" answer for a scenario, go straight to [the cho
 | **Microsoft Fabric** | SaaS analytics | Lakehouse, warehouse, pipelines, real-time intelligence and Power BI on OneLake | Trial capacity (equal to F64) → an F SKU sized from measured CU use | Throttling depends on smoothing and bursting. Below F64, viewers need Pro or PPU licences. The Fabric IQ workload is still preview | [8](#azs-ai-data) |
 | **Azure Databricks** | Spark lakehouse | Large-scale data engineering, ML and SQL on Delta with Unity Catalog | Serverless workspace (GA January 2026) → Unity Catalog governance, job compute and private networking | Lakebase (managed Postgres) went GA in March 2026; Unity Catalog ABAC changed how view policies evaluate | [8](#azs-ai-data) |
 
-That's 67 rows. Here's how they spread across the chapters:
+That is 67 rows. Here is how they divide between the chapters:
 
 ```mermaid
 pie showData
@@ -530,7 +580,7 @@ pie showData
   "Ch 8 AI and data" : 9
 ```
 
-And the same catalogue as a map you can hold in your head:
+Here is the same catalogue as a map that is easy to remember:
 
 ```mermaid
 mindmap
@@ -584,11 +634,11 @@ mindmap
       Fabric and Databricks
 ```
 
-> **Interview tip:** When an interviewer asks "which service would you use for X?", name the service, the tier and the runner-up in one breath: "Service Bus Premium; Event Grid if it's a notification nobody has to process exactly once." The runner-up proves you chose, rather than recalled.
+> **Interview tip:** An interviewer may ask "which service would you use for X?". In one short answer, name the service, the tier and the runner-up (second-best choice). For example: "Service Bus Premium; Event Grid if it's a notification nobody has to process exactly once." The runner-up shows that you made a choice and did not just remember a name.
 
 ## The retirement watchlist
 
-Rasika's fourth whiteboard line became a page of its own. These are the retirements and cut-offs that change which service or tier you should pick in December 2026. Dates are from Microsoft Learn and Azure Updates as checked in early December 2026.
+Rasika's fourth whiteboard line became its own page. It lists retirements and end dates that change which service or tier you should pick in December 2026. The dates are from Microsoft Learn and Azure Updates, checked in early December 2026.
 
 | Date | What changes | What to do instead | Ch |
 |---|---|---|---|
@@ -609,7 +659,7 @@ Rasika's fourth whiteboard line became a page of its own. These are the retireme
 | 31 Mar 2028 | AKS kubenet retires | Azure CNI Overlay, ideally powered by Cilium | [1](#azs-compute) |
 | 30 Sep 2028 | Azure Cache for Redis Basic, Standard and Premium retire; Linux Consumption functions retire after this date | Azure Managed Redis; Functions Flex Consumption | [4](#azs-databases), [1](#azs-compute) |
 
-The same list as a calendar. Anything to the left of today is already a production risk if you still run it:
+This is the same list as a timeline. If you still run something whose date has passed, it is already a production risk:
 
 ```mermaid
 gantt
@@ -641,16 +691,16 @@ gantt
   Groundedness detection retires :milestone, a3, 2027-04-30, 0d
 ```
 
-> **Watch out!** "Retiring" doesn't always mean "switched off on the day". Some services keep running without support or SLA, and some block new resources long before the end date. Front Door (classic) and the classic CDN, for example, haven't accepted new profiles since 15 August 2025. Read the retirement FAQ for the exact stages, and treat the earliest stage as your deadline.
+> **Watch out!** "Retiring" does not always mean "switched off on that day". Some services keep running with no support and no SLA. Some stop new resources long before the end date. For example, Front Door (classic) and the classic CDN have not accepted new profiles since 15 August 2025. Read the retirement FAQ for the exact stages. Treat the first stage as your deadline.
 
-Not every service on the old list is retiring. Two that people often assume are:
+Not every service on the old list is retiring. People often think these two are:
 
 - **Azure Data Factory** has no retirement date. Microsoft calls Fabric Data Factory its next generation and recommends it for new work.
-- **Azure Synapse Analytics** has no retirement date either, but it's frozen at Spark 3.5, and Synapse Data Explorer retired on 7 October 2025. Microsoft calls Fabric the strategic platform and provides migration assistants.
+- **Azure Synapse Analytics** has no retirement date either. But it stays on Spark 3.5 and gets no newer version. Synapse Data Explorer retired on 7 October 2025. Microsoft calls Fabric the main platform and provides migration assistants.
 
 ## The six-point service blueprint
 
-Rasika's second rule was "every production service has a standard". Here's the shape of that standard. Every service section in every chapter uses the same six headings, in the same order, so you can jump straight to the part you need.
+Rasika's second rule was "every production service has a standard". This is the shape of that standard. Every service section in every chapter uses the same six headings, in the same order. So you can go straight to the part you need.
 
 ```mermaid
 flowchart LR
@@ -666,28 +716,28 @@ flowchart LR
 
 | Step | Heading in each service section | The question it answers | What you get |
 |---|---|---|---|
-| **1** | What it is and the problem it solves | What is this, in one breath? | A plain-English definition and an everyday analogy |
-| **2** | When to use it and when not | Is this the right service, or is its sibling? | Decision triggers, anti-patterns, and a comparison with the nearest alternative |
+| **1** | What it is and the problem it solves | What is this, in one short sentence? | A plain-English definition and an everyday comparison |
+| **2** | When to use it and when not | Is this the right service, or is a similar one better? | Signs that you need it, common wrong uses, and a comparison with the closest other choice |
 | **3** | Production checklist | What must be true before it takes real traffic? | Tier for dev/test and production; private endpoint, VNet integration and public access off; managed identity, RBAC roles, TLS 1.2 or later, CMK where relevant; zones, autoscale, geo-DR, RPO and RTO; cost traps |
 | **4** | Reference architecture | What does it look like next to its neighbours? | A Mermaid diagram using exact Azure product names |
-| **5** | Configure it | How do I build it today? | Concise `az` CLI and Bicep. Anything whose exact property name or API version may change is marked "shape only — check the current API version" |
-| **6** | Field notes | How does it fail, and what will I be asked? | A short war story and one interview question with a one-line answer |
+| **5** | Configure it | How do I build it today? | Short `az` CLI and Bicep. Anything whose exact property name or API version may change is marked "shape only — check the current API version" |
+| **6** | Field notes | How does it fail, and what will I be asked? | A short story of a real problem and one interview question with a one-line answer |
 
-Each chapter then closes with a decision matrix for its services, a production checklist summary, key takeaways and sources from Microsoft Learn.
+Each chapter ends with a decision table for its services, a short production checklist, key points and sources from Microsoft Learn.
 
-Step 3 is the one that changes HorizonCloud most. Most of Mangesh's services weren't wrong; they were missing step 3. Here are the five rows every production checklist must have, with the example from HorizonCloud's first year that proves each one matters:
+Step 3 changes HorizonCloud the most. Most of Mangesh's services were not wrong. They only missed step 3. Every production checklist must have these five rows. Each row has an example from HorizonCloud's first year that shows why it matters:
 
 | Checklist row | The question | HorizonCloud example |
 |---|---|---|
 | **Tier and SKU** | Does this tier have the SLA, zones and limits production needs? | The DTU orders database pinned at 100% in the spring sale; a Basic App Service plan for a production API |
 | **Network isolation** | Is the public endpoint off, and is traffic private? | The storefront VM with open RDP; the Learn admin portal anyone could reach |
 | **Identity and security** | Does anything use a key, a password or a connection string? | The storage account key in an app setting; images in a personal registry |
-| **Scale, HA and backup** | What happens at ten times the load, or when a zone fails? | The report VM with no backup; the flash sale that blocked checkout |
-| **Cost traps** | Which meter grows without anyone noticing? | The idle GPU VM; every video in the Hot tier; every diagnostic setting on one log plan |
+| **Scale, HA and backup** | What happens at ten times the load, or when a zone fails? | The report VM with no backup; the flash sale that stopped checkout from working |
+| **Cost traps** | Which cost grows without anyone noticing? | The idle GPU VM; every video in the Hot tier; every diagnostic setting on one log plan |
 
 ### How a service earns a standard
 
-A service doesn't become "standard" because someone used it once. Rasika runs every service through the same lifecycle, and the catalogue shows each service's state:
+A service does not become "standard" because someone used it once. Rasika moves every service through the same life cycle. The catalogue shows the state of each service:
 
 ```mermaid
 stateDiagram-v2
@@ -703,13 +753,13 @@ stateDiagram-v2
   Retired --> [*]
 ```
 
-The **Watch** state is Rasika's fourth line made real. When Microsoft announced the Azure Cache for Redis retirement, every Redis instance at HorizonCloud moved to Watch on the same day, and the catalogue linked to the Azure Managed Redis standard as the replacement.
+The **Watch** state puts Rasika's fourth line into practice. Microsoft announced that Azure Cache for Redis will retire. On the same day, every Redis instance at HorizonCloud moved to Watch. The catalogue linked to the Azure Managed Redis standard as the replacement.
 
-> **Try this yourself:** Open Azure Advisor for one subscription you own and look for its service retirement recommendations (the exact blade name moves, so check the current portal). Count the resources that are on a retirement list. Most teams find at least one they didn't know about.
+> **Try this yourself:** Open Azure Advisor for one subscription you own. Look for its service retirement recommendations (the exact page name changes, so check the current portal). Count the resources that are on a retirement list. Most teams find at least one they did not know about.
 
 ## Naming, tagging and the resource hierarchy
 
-A catalogue only works if you can find what's running. HorizonCloud's naming standard is short:
+A catalogue only works if you can find what is running. HorizonCloud's naming standard is short:
 
 | Resource | Pattern | Example |
 |---|---|---|
@@ -724,9 +774,9 @@ A catalogue only works if you can find what's running. HorizonCloud's naming sta
 
 > **Watch out!** Some resource types have stricter naming rules than the pattern. Storage account names allow only lowercase letters and numbers, so the `st-horizon` prefix loses its hyphen. Key Vault names have a short maximum length (24 characters at the time of writing), so a long product or environment name needs an agreed abbreviation. Check the current naming rules for each resource type before you publish a pattern.
 
-Every resource also carries four tags: `product`, `env`, `owner` and `costCentre`. A policy at the management group denies resource groups without them and copies them onto resources. That's how Jeevan's spreadsheet becomes a report instead of an investigation.
+Every resource also has four tags: `product`, `env`, `owner` and `costCentre`. A policy at the management group (a level above subscriptions) refuses resource groups without them. It also copies the tags onto resources. So Jeevan gets a report and does not have to search for owners.
 
-How the pieces relate:
+This is how the parts relate:
 
 ```mermaid
 erDiagram
@@ -751,19 +801,19 @@ erDiagram
   }
 ```
 
-The landing zone itself, with its management groups, subscriptions and policy archetypes, is taught in the Azure Infrastructure track's [landing zone reference architecture](#az-hierarchy-alz/h-the-azure-landing-zone-reference-architecture) and its [naming and tagging standard](#az-cheatsheet/h-naming-and-tagging-standard). This track assumes it exists and builds services inside it.
+The landing zone (the prepared base setup in Azure) is taught in the Azure Infrastructure track. That includes its management groups, subscriptions and policy groups. See its [landing zone reference architecture](#az-hierarchy-alz/h-the-azure-landing-zone-reference-architecture) and its [naming and tagging standard](#az-cheatsheet/h-naming-and-tagging-standard). This track assumes the landing zone exists and builds services inside it.
 
 ## The cross-link map
 
-This track has one rule above all others: **breadth here, depth there.** When a service needs a deep explanation that another track already gives, the chapter does three things:
+This track has one main rule: **wide coverage here, deep detail there.** Sometimes a service needs a deep explanation that another track already gives. Then the chapter does three things:
 
 1. It explains what the service is for, which tier to pick and how to configure it.
-2. It gives a one- or two-sentence recap of the deep concept, not a second lesson.
-3. It ends the service section with a callout linking to the exact deep-dive section, like this:
+2. It repeats the deep idea in one or two sentences. It does not teach it again.
+3. It ends the service section with a note that links to the exact detailed section, like this:
 
 > 🔗 **Deep dive:** How SNAT ports run out, and why NAT Gateway fixes it, is explained in [Azure Infrastructure Ch 3 · Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access).
 
-Here's which tracks feed which chapters:
+This table shows which tracks support which chapters:
 
 ```mermaid
 flowchart LR
@@ -794,7 +844,7 @@ flowchart LR
   de -.-> c78
 ```
 
-The tables below list the deep dives each chapter links to most. If you've read the linked section, skim the matching service section here for the tier and the checklist.
+The tables below list the detailed pages that each chapter links to most. If you have read a linked section, read the matching service section here quickly for the tier and the checklist.
 
 ### Compute and containers
 
@@ -852,7 +902,7 @@ The tables below list the deep dives each chapter links to most. If you've read 
 
 | # | Page | One line |
 |---|---|---|
-| — | [The HorizonCloud story and Azure service map](#azs-story) | The premise, cast, master matrix, retirement watchlist and every link out of this track (you are here) |
+| — | [The HorizonCloud story and Azure service map](#azs-story) | The story, the people, the main table, the retirement list and every link out of this track (you are here) |
 | — | [Which Azure service should I pick?](#azs-chooser) | 66 scenarios with the best service and runner-up, decision flowcharts and 36 rules of thumb |
 | 1 | [Choosing and configuring Azure compute](#azs-compute) | VMs and scale sets, App Service, Functions, Container Apps, AKS, ACI and ACR |
 | 2 | [Core networking, load balancing and hybrid connectivity](#azs-networking) | VNets, NSGs, NAT Gateway, Bastion, the four load balancers, Firewall, Private Link, DNS, VPN and ExpressRoute |
@@ -889,9 +939,9 @@ flowchart TB
 |---|---|---|
 | **Making one decision** | [Chooser](#azs-chooser) → the chapter for that service → its deep-dive link | The chooser gives you the answer and the runner-up; the chapter gives you the production settings |
 | **A platform engineer** | This page → [2](#azs-networking) → [6](#azs-security) → [7](#azs-observability-devops) → [1](#azs-compute) to [5](#azs-integration) | Network, identity and observability standards apply to every other service, so set them first |
-| **An application developer** | [Chooser](#azs-chooser) → [1](#azs-compute) → [4](#azs-databases) → [5](#azs-integration) → [6](#azs-security) | Compute, data and messaging are the services you touch daily; identity is how they talk safely |
+| **An application developer** | [Chooser](#azs-chooser) → [1](#azs-compute) → [4](#azs-databases) → [5](#azs-integration) → [6](#azs-security) | Compute, data and messaging are the services you use every day; identity is how they talk safely |
 | **An AI or data engineer** | [8](#azs-ai-data) → [4](#azs-databases) → [5](#azs-integration) → [6](#azs-security) | Models and data platforms depend on the stores, pipelines and identities around them |
-| **Preparing for an interview** | [Chooser](#azs-chooser) → the matrix above → [Tier 1](#azs-interview-tier1) → [Tier 2](#azs-interview-tier2) → [Tier 3](#azs-interview-tier3) | Interviewers probe pairs people confuse: Service Bus vs Event Grid, Front Door vs Application Gateway, ACA vs AKS, SQL vs Cosmos DB |
+| **Preparing for an interview** | [Chooser](#azs-chooser) → the matrix above → [Tier 1](#azs-interview-tier1) → [Tier 2](#azs-interview-tier2) → [Tier 3](#azs-interview-tier3) | Interviewers often ask about pairs that people mix up: Service Bus vs Event Grid, Front Door vs Application Gateway, ACA vs AKS, SQL vs Cosmos DB |
 
 **A ten-day interview plan** (about an hour a day):
 
@@ -899,10 +949,10 @@ flowchart TB
 |---|---|---|
 | 1 | This page's matrix and the watchlist | Name the service, tier and runner-up for ten random rows in under ten minutes |
 | 2 | The chooser's master table | Cover the "Best service" column and answer each scenario from memory |
-| 3 | Chapter 1 | Defend App Service vs Container Apps vs AKS for a web API with sale-day spikes, as HorizonCloud chose in month 2 |
+| 3 | Chapter 1 | Explain your choice between App Service, Container Apps and AKS for a web API with sale-day peaks, as HorizonCloud did in month 2 |
 | 4 | Chapter 2 | Explain SNAT exhaustion and the NAT Gateway fix in two minutes |
 | 5 | Tier 1 bank | Every answer in under two minutes |
-| 6 | Chapters 3 and 4 | Pick a blob tier for video; pick SQL, PostgreSQL or Cosmos DB for carts and defend it |
+| 6 | Chapters 3 and 4 | Pick a blob tier for video; pick SQL, PostgreSQL or Cosmos DB for carts and explain why |
 | 7 | Chapters 5 and 6 | Service Bus vs Event Grid vs Event Hubs; managed identity end to end |
 | 8 | Tier 2 bank | Three minutes per answer, trade-offs first |
 | 9 | Chapters 7 and 8 | Log Analytics table plans; Content Understanding vs Document Intelligence |
@@ -917,21 +967,21 @@ flowchart TB
 | **Availability zone** | A physically separate datacentre group within one region | [Ch 1](#azs-compute), [Ch 4](#azs-databases) |
 | **Workload profile** | A Container Apps compute type: Consumption, or a Dedicated size you pick | [Ch 1](#azs-compute) |
 | **Private endpoint** | A private IP in your VNet for one PaaS resource | [Ch 2](#azs-networking) |
-| **Default outbound access** | The implicit internet access old subnets had; new subnets don't since 31 March 2026 | [Ch 2](#azs-networking) |
+| **Default outbound access** | The automatic internet access that old subnets had; new subnets don't since 31 March 2026 | [Ch 2](#azs-networking) |
 | **SNAT port** | One of the limited source ports used when private addresses talk to the internet | [Ch 2](#azs-networking) |
 | **NAT Gateway** | A managed service that gives a subnet outbound internet with many SNAT ports and a fixed IP | [Ch 2](#azs-networking) |
 | **WAF** | Web Application Firewall: managed rules that block common HTTP attacks at the edge | [Ch 2](#azs-networking) |
-| **Access tier** | Hot, Cool, Cold or Archive: cheaper storage, dearer access, and a minimum retention period | [Ch 3](#azs-storage) |
+| **Access tier** | Hot, Cool, Cold or Archive: cheaper to store, more expensive to read, and data must stay for a minimum time | [Ch 3](#azs-storage) |
 | **LRS, ZRS, GRS, GZRS** | How many copies of your data, and in how many zones and regions | [Ch 3](#azs-storage) |
 | **vCore vs DTU** | Two ways to buy Azure SQL: separate CPU and storage, or a blended unit | [Ch 4](#azs-databases) |
 | **Hyperscale** | An Azure SQL tier that separates compute, log and page servers for large, fast-growing databases | [Ch 4](#azs-databases) |
-| **Request unit (RU)** | Cosmos DB's currency for the cost of one operation | [Ch 4](#azs-databases) |
-| **Partition key** | The property Cosmos DB uses to spread data; the decision that decides everything else | [Ch 4](#azs-databases) |
+| **Request unit (RU)** | The unit Cosmos DB uses to measure the cost of one operation | [Ch 4](#azs-databases) |
+| **Partition key** | The property Cosmos DB uses to spread data; this choice affects almost everything else | [Ch 4](#azs-databases) |
 | **Consistency level** | How fresh a Cosmos DB read is guaranteed to be; Session is the default | [Ch 4](#azs-databases) |
-| **Queue vs topic vs event stream** | One consumer per message; many subscribers per message; a replayable log | [Ch 5](#azs-integration) |
+| **Queue vs topic vs event stream** | One consumer per message; many subscribers per message; a log you can read again | [Ch 5](#azs-integration) |
 | **Dead-letter queue** | Where messages go after they can't be processed, for a human or a tool to inspect | [Ch 5](#azs-integration) |
 | **Managed identity** | An Entra identity for an Azure resource, with credentials Azure manages | [Ch 6](#azs-security) |
-| **Federated identity credential** | A trust record that lets a token from elsewhere replace a secret | [Ch 6](#azs-security) |
+| **Federated identity credential** | A trust record that lets a token from another system replace a secret | [Ch 6](#azs-security) |
 | **Azure RBAC** | Role assignments at a scope; the default access model for new Key Vaults | [Ch 6](#azs-security) |
 | **CSPM** | Cloud security posture management: finding misconfigurations before attackers do | [Ch 6](#azs-security) |
 | **Table plan** | Analytics, Basic or Auxiliary / Lake: how a Log Analytics table is stored, queried and billed | [Ch 7](#azs-observability-devops) |
@@ -945,13 +995,26 @@ flowchart TB
 
 ## A promise before you begin
 
-This track won't pretend there's one right service for everything. HorizonCloud runs App Service *and* Container Apps, SQL *and* Cosmos DB, Service Bus *and* Event Hubs, because each one is the best fit for a different job. The skill isn't knowing every service. It's knowing which question decides between two of them.
+This track will not say that one service is right for everything. HorizonCloud runs App Service *and* Container Apps, SQL *and* Cosmos DB, Service Bus *and* Event Hubs. Each one is the best for a different job. You do not need to know every service. You need to know which question decides between two of them.
 
-It also won't pretend HorizonCloud gets everything right after week 1. Mangesh tries to put a VM's OS disk on Premium SSD v2 and the portal refuses. Fulfilment runs through an Event Grid topic until a long weekend loses orders. A diligent clean-up turns on every diagnostic setting at once and multiplies the log bill. Each mistake becomes a row in a production checklist, which is the point of having one.
+HorizonCloud also does not get everything right after week 1:
 
-The goal isn't to memorise sixty services. It's to look at any architecture and ask, for each box on it: what job does it do, which tier is it on, is it private, does it use a key, what happens at ten times the load, and is it on a retirement list?
+- Mangesh tries to put a VM's OS disk on Premium SSD v2, and the portal refuses.
+- Fulfilment (packing and sending orders) goes through an Event Grid topic. After a long weekend, orders are lost.
+- A careful clean-up turns on every diagnostic setting at once. The log bill grows many times over.
 
-Back to week 1. An idle GPU, a storefront on a VM and seven prototypes in seven homes. Let's start where Kaustubh asked: a compute standard by the end of the month.
+Each mistake becomes a row in a production checklist. That is why the checklist exists.
+
+You do not need to memorise sixty services. The goal is to look at any design and ask these questions for each box:
+
+- What job does it do?
+- Which tier is it on?
+- Is it private?
+- Does it use a key?
+- What happens at ten times the load?
+- Is it on a retirement list?
+
+Back to week 1. There is an idle GPU, a storefront on a VM and seven prototypes in seven places. Let's start where Kaustubh asked: a compute standard by the end of the month.
 
 **Next:** [Chapter 1 · Choosing and configuring Azure compute](#azs-compute), or jump to [the chooser](#azs-chooser) if you have a decision to make today.
 

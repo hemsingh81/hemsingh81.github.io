@@ -2,36 +2,69 @@
 title: Chapter 1 · Choosing and configuring Azure compute
 track: Azure Services Field Guide
 date: 2026-12-02
-summary: How HorizonCloud picks, configures and hardens every Azure compute service, from Spot scale sets and Premium v4 App Service plans to Flex Consumption Functions, Container Apps with serverless GPUs, AKS, Container Instances and Container Registry, ending with a master decision matrix.
+summary: How HorizonCloud chooses, sets up and secures every Azure compute service. It covers Spot scale sets, Premium v4 App Service plans, Flex Consumption Functions, Container Apps with serverless GPUs, AKS, Container Instances and Container Registry. It ends with a main decision table.
 ---
 
 ## In short
 
-Azure gives you at least seven places to run code. They sit on a ladder. At the bottom you rent a whole computer and do everything yourself. At the top you hand Azure a function and it does everything except write your business logic. Every step up the ladder buys you less operational work and costs you some control.
+Azure gives you at least seven places to run code. Think of them as steps on a ladder. At the bottom, you rent a whole computer and do everything yourself. At the top, you give Azure a function (a small piece of code), and you write only your business logic. Every step up means less running work for you and less control.
 
-This chapter is the field guide to that ladder. For each service you get the same six things: what it is, when to use it and when not to, a production configuration checklist, a reference architecture, the `az` CLI and Bicep to build it, and field notes from real failures. It ends with the **Master Compute Decision Matrix**, a single table that compares VMs, App Service, Functions, Container Apps and AKS across the dimensions that actually decide the choice.
+This chapter is a guide to that ladder. For each service you get the same six things:
 
-The rules of thumb, before the detail:
+- what it is;
+- when to use it and when not to;
+- a production setup checklist;
+- a reference architecture (an example design);
+- the `az` CLI and Bicep code to build it;
+- field notes from real failures.
 
-- **Start as high up the ladder as the workload allows**, and only step down for a reason you can write in one sentence.
-- **Virtual Machines and scale sets** are for software that needs an operating system you control: vendor appliances, licensed products, custom kernels, and big interruptible batch farms on **Spot**.
-- **App Service** is the default home for a web app or API with steady traffic. **Premium v4** is GA and is the tier to start production on where your region offers it.
-- **Azure Functions** is for short, event-triggered work. **Flex Consumption** is the default plan for new apps. It's **Linux-only**, and **Linux Consumption retires after 30 September 2028**.
-- **Azure Container Apps** is the default for containerised microservices and workers: KEDA scale to zero, revisions, optional Dapr, and **serverless GPUs** for inference.
+It ends with the **Master Compute Decision Matrix**. This one table compares VMs, App Service, Functions, Container Apps and AKS on the points that really decide the choice.
+
+The simple rules first:
+
+- **Start as high on the ladder as the work allows.** Step down only for a reason that you can write in one sentence.
+- **Virtual Machines and scale sets** are for software that needs an operating system you control. Examples are vendor appliances, licensed products and custom kernels. They also suit big batch work on **Spot** that can be stopped at any time.
+- **App Service** is the normal home for a web app or API with steady traffic. **Premium v4** is GA. Start production on it where your region offers it.
+- **Azure Functions** is for short work that an event starts. **Flex Consumption** is the default plan for new apps. It is **Linux-only**, and **Linux Consumption retires after 30 September 2028**.
+- **Azure Container Apps** is the default for small services and workers in containers. It has KEDA scale to zero, revisions, optional Dapr and **serverless GPUs** for inference (running a model).
 - **AKS** is for teams that need the Kubernetes API itself, and have the people to run it.
-- **Azure Container Instances** runs a container on demand. **Azure Container Registry** is where every image in this chapter lives.
+- **Azure Container Instances** runs a container on demand. **Azure Container Registry** stores every image in this chapter.
 
-> 🔗 **Deep dive:** this chapter is the catalogue and the configuration reference. The basics of the compute choice, told through SwiftBite's hosting zoo, live in the Services track at [Where do services live?](#services-compute). The deep comparison of ACA and AKS, with twelve dimensions and a decision playbook, lives in the Kubernetes track at [AKS vs Azure Container Apps](#k8s-aks-vs-aca). This page links to both rather than repeating them.
+> 🔗 **Deep dive:** this chapter is the list of services and how to set them up. The basics of choosing compute are in the Services track at [Where do services live?](#services-compute). It uses SwiftBite's examples. The Kubernetes track compares ACA and AKS in detail at [AKS vs Azure Container Apps](#k8s-aks-vs-aca). This page links to both and does not repeat them.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Compute | The computers that run your code |
+| VM | Virtual machine: a computer you rent in Azure |
+| Scale set | A group of identical VMs that Azure adds and removes |
+| Container | Your app packed with everything it needs to run |
+| Scale to zero | No copies run when there is no work, so you do not pay |
+| Cold start | The wait while a new copy starts |
+| Patching | Installing security and bug fixes |
+| Zone | A separate datacentre group inside one region |
+| SNAT port | A port used for one outgoing connection. There is a limit |
+| Egress | Traffic that goes out |
+| Spot VM | A cheap VM that Azure can take back at short notice |
+| Revision | One fixed version of a container app |
+| Private endpoint | A private address for an Azure service, inside your network |
 
 ## The business problem
 
 ### Month 2: seven prototypes, seven different homes
 
-It's 08:55 on the Friday of your first week. Kaustubh's whiteboard still has Monday's invoice taped to it, with £2,400 circled in red and "GPU???" written next to it. Underneath, someone has drawn seven boxes with seven different Azure logos and an arrow labelled "who chose these?". Nobody is going to like the answer, because the honest one is "whoever got to the portal first".
+It is 08:55 on the Friday of your first week. Monday's invoice is still stuck to Kaustubh's whiteboard. £2,400 has a red circle, and next to it someone wrote "GPU???". Underneath are seven boxes with seven different Azure logos and an arrow that says "who chose these?". Nobody will like the honest answer: "whoever opened the portal first".
 
-HorizonCloud is two months old. Pushpa Hardikar, the founder, has promised investors three products by month 6: **Horizon Shop** for commerce, **Horizon Learn** for video courses, and **Horizon Insights** for analytics with an AI assistant. Kaustubh Dhavale, the CTO, has a small team and a short runway.
+HorizonCloud is two months old. Pushpa Hardikar, the founder, has promised investors three products by month 6:
 
-Mangesh Ingle has been the team's most productive developer. Whenever someone needed something running, Mangesh opened the portal, picked the first service that worked and shipped it. There were no standards yet, so nobody told him otherwise, and most of what he built works. By the start of month 2, the estate looks like this:
+- **Horizon Shop** for online selling;
+- **Horizon Learn** for video courses;
+- **Horizon Insights** for analytics with an AI assistant.
+
+Kaustubh Dhavale, the CTO, has a small team and money for only a short time.
+
+Mangesh Ingle has been the team's most productive developer. When someone needed something running, he opened the portal, picked the first service that worked and released it. There were no standards yet, so nobody told him to do it differently. Most of what he built works. At the start of month 2, the setup looks like this:
 
 - The **Horizon Shop storefront** runs on one Windows VM with a public IP and RDP open to the internet, because that's how the tutorial did it.
 - The **Shop catalogue API** runs on App Service, on a Basic plan, because Basic was cheapest.
@@ -43,9 +76,13 @@ Mangesh Ingle has been the team's most productive developer. Whenever someone ne
 
 Then three things happen in one week.
 
-Jeevan Pawaskar, the FinOps analyst, opens the first full month's invoice. The idle GPU VM alone is about **£2,400** of a **£6,100** bill (illustrative numbers). Sanika Barve, the security engineer, runs her first scan and finds the open RDP port, a VM with no backup, and a registry nobody at HorizonCloud controls. And on Tuesday, Mangesh creates a new subnet for a second storefront VM and it can't reach the internet to install packages. Nobody changed anything. Since **31 March 2026**, new subnets are **private by default**: default outbound access has been retired, so a VM needs an explicit way out, such as a NAT Gateway.
+Jeevan Pawaskar, the FinOps analyst (he looks after cloud costs), opens the first full month's invoice. The idle GPU VM alone is about **£2,400** of a **£6,100** bill (example numbers).
 
-Kaustubh calls you in. "I don't want a lecture on Kubernetes," he says. "I want Rasika to have a compute standard by the end of the month. For each service: when we use it, how we configure it for production, and one table that settles arguments."
+Sanika Barve, the security engineer, runs her first scan. She finds the open RDP port, a VM with no backup, and a registry that nobody at HorizonCloud controls.
+
+On Tuesday, Mangesh creates a new subnet for a second storefront VM. It cannot reach the internet to install packages. Nobody changed anything. Since **31 March 2026**, new subnets are **private by default**. Default outbound access has been retired, so a VM needs a way out that you set up, such as a NAT Gateway.
+
+Kaustubh asks you in. "I don't want a lecture on Kubernetes," he says. "I want Rasika to have a compute standard by the end of the month. For each service: when we use it, how we set it up for production, and one table that ends arguments."
 
 Rasika Patwardhan, the cloud platform lead, owns the landing zone and will own that standard. This chapter is what the two of you write.
 
@@ -72,11 +109,18 @@ flowchart LR
   A5 --> B5
 ```
 
-*The same workloads, moved to homes chosen by rule rather than by whatever worked first in the portal.*
+*The same work, moved to homes chosen by rules, not by what worked first in the portal.*
 
 ### The ladder you'll climb in this chapter
 
-Think of compute as housing. A **VM** is buying a house: you fix the roof, the boiler and the plumbing. A **scale set** is a street of identical houses you can build and demolish on demand. **App Service** is a hotel room: you bring your luggage, the hotel runs the building. **Functions** is a taxi: you pay per ride and never think about the car. **Container Apps** is a serviced apartment: more space and freedom than a hotel, still no building to run. **AKS** is owning the apartment block, with a building manager (Microsoft) for the foundations only.
+Think of compute as housing:
+
+- A **VM** is buying a house. You fix the roof, the boiler and the water pipes.
+- A **scale set** is a street of identical houses that you can build and remove when you need to.
+- **App Service** is a hotel room. You bring your bags, and the hotel looks after the building.
+- **Functions** is a taxi. You pay for each ride and never think about the car.
+- **Container Apps** is a serviced apartment. You get more space and freedom than in a hotel, and still no building to look after.
+- **AKS** is owning the whole block of flats. A building manager (Microsoft) looks after the foundations only.
 
 ```mermaid
 flowchart LR
@@ -87,51 +131,57 @@ flowchart LR
   APP --> FN["Azure Functions<br/>you run a function"]
 ```
 
-*Left to right: less to operate, less to control. Container Instances and Container Registry sit beside the ladder as supporting services.*
+*From left to right: less work to run, and less control. Container Instances and Container Registry sit beside the ladder as helper services.*
 
-The order isn't a ranking. A vendor appliance can only live at the left end. A five-line webhook handler belongs at the right. Your job is to place each workload as far right as its real requirements allow.
+The order does not mean one is better than another. A vendor appliance can only live at the left end. A five-line webhook handler belongs at the right. Put each piece of work as far right as its real needs allow.
 
-Where the analogy breaks: you can't move house in an afternoon, but you can often move a container between Container Apps and AKS in a week. The ladder's rungs are close together at the container end and far apart at the VM end, so choose most carefully where moving is hardest.
+One difference from real housing: you cannot move house in one afternoon. But you can often move a container between Container Apps and AKS in a week. The steps are close together at the container end and far apart at the VM end. So choose most carefully where moving is hardest.
 
-> **Boundary check:** "more managed" isn't always cheaper. A workload that's busy every hour of the day can cost more on per-execution billing than on a plan or a reserved VM. The ladder ranks operating effort, not the bill; check both before you commit.
+> **Where this stops:** "more managed" is not always cheaper. Work that is busy every hour of the day can cost more on a price per run than on a plan or a reserved VM. The ladder compares running effort, not the bill. Check both before you decide.
 
-**Edge cases and exceptions:**
+**Special cases and exceptions:**
 
-- **One app, two rungs.** Horizon Learn's transcoding splits: a function reacts to the upload (right end) and a Spot scale set does the encoding (left end). Place each *unit of work*, not each product.
-- **Requirements that push you down quietly.** A Windows-only library, a GPU, a 40-minute job or a vendor's support contract can each move a workload down a rung. Write the reason in the decision record, so someone can move it back up when the reason goes away.
+- **One app, two steps.** Horizon Learn's transcoding (video conversion) is split. A function reacts to the upload (right end), and a Spot scale set converts the video (left end). Place each *piece of work*, not each product.
+- **Needs that quietly push you down.** A Windows-only library, a GPU, a 40-minute job or a vendor's support contract can each move work down a step. Write the reason in the decision record. Then someone can move it back up when the reason is gone.
 
-> **Mini-challenge:** where on the ladder does Mangesh's partner webhook receiver belong: a few hundred milliseconds per call, bursty, idle at night, with a partner that allow-lists one egress IP?
+> **Mini-challenge:** where on the ladder does Mangesh's partner webhook receiver belong? Each call takes a few hundred milliseconds. Calls come in bursts, and nothing happens at night. The partner's allow-list takes one outgoing IP.
 
 <details><summary>Answer</summary>
 
-Near the right end: Container Apps with a minimum of zero (or Functions on Flex Consumption), behind Front Door, with egress through a NAT Gateway so the partner allow-lists one stable IP. That's where the field notes in the Container Instances section move it. The fixed IP is a networking requirement, not a reason to step down to a VM.
+Near the right end: Container Apps with a minimum of zero (or Functions on Flex Consumption), behind Front Door. Outgoing traffic goes through a NAT Gateway, so the partner allows one fixed IP. The field notes in the Container Instances section move it there. The fixed IP is a network need. It is not a reason to step down to a VM.
 
 </details>
 
 ## The compute services
 
-Each service below follows the same six steps: what it is, when to use it and when not, a production configuration checklist, a reference architecture, how to configure it, and field notes. They start with virtual machines, then the code-first platforms (App Service and Functions), then the container platforms (Container Apps and AKS), and end with the two supporting services. Skip to the one you need; the decision matrix at the end ties them together.
+Each service below has the same six steps: what it is, when to use it and when not, a production checklist, a reference architecture, how to set it up, and field notes. The order is: virtual machines, then the code platforms (App Service and Functions), then the container platforms (Container Apps and AKS). The two helper services come last. Go to the one you need. The decision matrix at the end brings them together.
 
 ### Virtual Machines and Virtual Machine Scale Sets
 
 #### What it is and the problem it solves
 
-**In plain English:** a VM is a whole computer in Azure that you look after yourself, and a scale set is a group of identical ones that Azure creates and removes for you. You choose them when nothing more managed can run your software, or when cheap, interruptible cores are the whole point.
+**In plain English:** a VM is a whole computer in Azure that you look after yourself. A scale set is a group of identical VMs that Azure creates and removes for you. Choose them when nothing more managed can run your software, or when cheap computing power that can be stopped is the main goal.
 
-A **virtual machine** is a computer you rent by the second. You choose a size (vCPUs, memory, disks, network), an image (Windows Server, Ubuntu, a vendor appliance), and where it lives. Azure runs the physical host and the hypervisor. Everything from the operating system upwards is yours: patching, hardening, agents, backups, the application and its runtime.
+A **virtual machine** is a computer that you rent by the second. You choose:
 
-A **Virtual Machine Scale Set** is a group of VMs that Azure creates, spreads and removes for you. You give it a template (image, size, network, extensions) and a count, or an autoscale rule. It's the difference between hiring builders one house at a time and owning a factory that builds identical houses to order.
+- a size (vCPUs, memory, disks, network);
+- an image (Windows Server, Ubuntu, a vendor appliance);
+- where it runs.
 
-**The everyday analogy:** a VM is owning a house: you fix the roof and the boiler. A **Spot** VM is a standby airline ticket: very cheap, but you can be bumped at the gate with a few seconds' warning. Where the analogy breaks: a bumped passenger gets rebooked by the airline. An evicted Spot VM rebooks nothing, so your design (a queue and checkpoints) must put the work back in line.
+Azure runs the physical machine and the hypervisor (the layer that runs VMs). Everything from the operating system upwards is your job: patching, hardening, agents, backups, the app and its runtime.
 
-Scale sets have two orchestration modes. **Uniform** is the older mode, where every instance is identical and managed as a set. **Flexible** lets you mix sizes, mix Spot and regular instances, and treat each instance as a normal VM resource with the normal VM APIs. Flexible is the mode Microsoft recommends for new scale sets; check the current docs for the few features that still differ.
+A **Virtual Machine Scale Set** is a group of VMs that Azure creates, spreads out and removes for you. You give it a template (image, size, network, extensions) and a number, or an autoscale rule. It is like a factory that builds identical houses when you order them, instead of building one house at a time.
 
-The problem VMs solve is **control**. Some software assumes it owns a whole operating system: it installs a kernel driver, reads a hardware dongle over the network, needs a specific Windows Server build, or is sold only as a marketplace image. Some workloads are big, batch-shaped and interruptible, where raw cores at the lowest price matter more than anything a platform can add.
+**An everyday comparison:** a VM is owning a house, so you fix the roof and the boiler. A **Spot** VM is a standby plane ticket. It is very cheap, but you can lose your seat at the gate with a few seconds' warning. One difference: the airline books a new seat for that passenger. Nobody rebooks a removed Spot VM. So your design (a queue and checkpoints) must put the work back in line.
+
+Scale sets have two orchestration modes. **Uniform** is the older mode. Every instance is the same, and you manage them as a set. **Flexible** lets you mix sizes, mix Spot and regular instances, and treat each instance as a normal VM resource with the normal VM APIs. Flexible is the mode Microsoft recommends for new scale sets; check the current docs for the few features that still differ.
+
+VMs solve the problem of **control**. Some software expects to own a whole operating system. It may install a kernel driver, read a hardware key over the network, need a specific Windows Server version, or be sold only as a marketplace image. Some work is large, batch-style and can be stopped. There, the cheapest computing power matters more than any platform feature.
 
 **Three features you need to know by name:**
 
-- **Spot VMs** use Azure's spare capacity at a deep discount. Azure can **evict** them when it needs the capacity back, or when the current price rises above the maximum you set. You get a short warning through **Scheduled Events** (about 30 seconds at the time of writing; check the current docs), and the VM is either **deallocated** or **deleted**, depending on the eviction policy you chose. There is no SLA for Spot capacity.
-- **Proximity placement groups (PPGs)** keep a set of VMs physically close, in the same datacentre, so network latency between them is as low as Azure can make it. They exist for tightly coupled clusters: a trading engine and its gateway, an in-memory grid, an HPC job that talks between nodes constantly.
+- **Spot VMs** use Azure's spare capacity at a large discount. Azure can **evict** (remove) them when it needs the capacity back, or when the price goes above your maximum. You get a short warning through **Scheduled Events** (about 30 seconds at the time of writing; check the current docs). The VM is then **deallocated** (stopped and kept) or **deleted**, as your eviction policy says. There is no SLA for Spot capacity.
+- **Proximity placement groups (PPGs)** keep a set of VMs close together, in the same datacentre. This makes network delay between them as low as Azure can. They are for groups that talk all the time: a trading engine and its gateway, an in-memory grid, or a heavy computing (HPC) job.
 - **Size families** tell you what a VM is built for. The letter is the purpose, the digits are the size, and the suffix after the underscore is the generation.
 
 **The current generation is v7.** From the Microsoft Learn migration overview for v6 and v7 sizes:
@@ -147,9 +197,11 @@ The problem VMs solve is **control**. Some software assumes it owns a whole oper
 
 Read a size name left to right. In `Standard_D4as_v7`, **D** is general purpose, **4** is four vCPUs, **a** is AMD, **s** means it supports Premium SSD, and **v7** is the generation. **l** means low memory per vCPU, **m** means more memory, **d** means a local temporary disk, and **b** means higher remote storage throughput. **E** is memory optimised and **F** is compute optimised.
 
-> **Aha!** A newer generation is usually faster per vCPU, so a v7 VM with fewer cores can often replace a v5 VM with more. Since many licences (SQL Server, some vendor products) are priced per core, a generation upgrade can cut the licence bill more than the compute bill. Test with your own workload before you shrink.
+> **Aha!** A newer generation is usually faster per vCPU. So a v7 VM with fewer cores can often replace a v5 VM with more. Many licences (SQL Server, some vendor products) are priced per core. So a newer generation can cut the licence bill more than the compute bill. Test with your own work before you make the VM smaller.
 
-**A worked example: the pricing engine's licence, illustrative.** The vendor pricing engine is licensed per vCPU. The vendor's sizing guide suggested 12-vCPU nodes of an older generation, where a test showed peaks of about 50% CPU. A benchmark on `Standard_E8as_v7` (8 vCPUs) peaked at about 70% under the same load. With three nodes per zone across three zones, that's 72 licensed cores instead of 108: a third off a licence bill several times larger than the compute bill. The benchmark, not the spec sheet, made the decision.
+**A worked example: the pricing engine's licence, illustrative.** The vendor pricing engine is licensed per vCPU. The vendor's guide suggested nodes with 12 vCPUs from an older generation. A test there showed peaks of about 50% CPU. A test on `Standard_E8as_v7` (8 vCPUs) reached about 70% under the same load.
+
+With three nodes per zone across three zones, that is 72 licensed cores instead of 108. It takes a third off a licence bill that is several times bigger than the compute bill. The test made the decision, not the specification sheet.
 
 #### When to use it and when not
 
@@ -157,18 +209,18 @@ Read a size name left to right. In `Standard_D4as_v7`, **D** is general purpose,
 
 - The software is sold or supported **only as a VM** or marketplace image, or the vendor's support contract names an OS version.
 - You need **OS-level control**: kernel modules, a custom kernel, GPU drivers a platform doesn't offer, Windows features like MSDTC or COM+, or an agent that must run as root on the host.
-- You're doing a **lift-and-shift** with a deadline and the application can't be changed this quarter. Rehost now, modernise later.
-- You run large, **interruptible batch work** where Spot pricing changes the economics: video transcoding, rendering, CI build agents, Monte Carlo simulations.
-- You need a **tightly coupled cluster** with the lowest possible latency between nodes, which is where a proximity placement group earns its keep.
+- You're doing a **lift-and-shift** with a deadline and the application can't be changed this quarter. Move it as it is now, and improve it later.
+- You run large batch work that **can be stopped**, where Spot prices change the cost a lot: video transcoding, rendering, CI build agents, Monte Carlo simulations.
+- You need a **tightly linked cluster** with the lowest possible delay between nodes. A proximity placement group is useful here.
 
 **Don't use them when:**
 
 - It's a web app or an API. App Service or Container Apps will patch the OS, terminate TLS, scale and deploy for you.
-- It's a cron job. A **Container Apps job** or a timer-triggered function runs it without a VM idling for 23 hours a day.
-- You're tempted to build "your own little platform" of VMs with a reverse proxy and a deploy script. That's a platform team's worth of work, and you'll do it worse than App Service.
+- It's a cron (timer) job. A **Container Apps job** or a timer function runs it, and no VM sits idle for 23 hours a day.
+- You want to build "your own little platform" from VMs with a reverse proxy and a deploy script. That needs a whole platform team, and the result will be worse than App Service.
 - You need **Spot** for anything that holds state you can't rebuild, or for anything a customer waits on.
 
-**VMs vs their siblings.** A scale set is the right step up from single VMs once you have more than one identical machine. AKS runs its nodes *on* scale sets, so if the workload is already containerised, AKS or Container Apps gives you the scheduling you'd otherwise script. For HPC-style batch with a job queue, **Azure Batch** is a managed scheduler over VM pools (including Spot); check whether it fits before you hand-roll one.
+**VMs and similar services.** A scale set is the right next step when you have more than one identical machine. AKS runs its nodes *on* scale sets. So if the work is already in containers, AKS or Container Apps does the scheduling that you would otherwise write yourself. For batch work with a job queue, **Azure Batch** is a managed scheduler over groups of VMs (including Spot). Check if it fits before you build your own.
 
 #### Production configuration checklist
 
@@ -177,7 +229,7 @@ Read a size name left to right. In `Standard_D4as_v7`, **D** is general purpose,
 | **Size** | A small burstable or v7 D-series size, with autoshutdown | Current-generation v7 sizes; benchmark Intel and AMD variants with your workload; avoid new deployments on F, Fs and Fsv2 |
 | **Orchestration** | Single VM is fine | **Scale set, Flexible orchestration**, even for a count of two, so replacement and spreading are automatic |
 | **Zones** | Single zone | Spread across **availability zones 1, 2 and 3**; traffic between zones has been free since May 2024 |
-| **Inbound network** | Private IP only; **Azure Bastion Developer** (free, one VM at a time) for access | No public IPs on instances; a **Standard Load Balancer** or Application Gateway in front; **Azure Bastion** Standard or Premium for admin access (Premium adds session recording and private-only deployment) |
+| **Inbound network** | Private IP only; **Azure Bastion Developer** (free, one VM at a time) for access | No public IPs on instances. a **Standard Load Balancer** or Application Gateway in front; **Azure Bastion** Standard or Premium for admin access (Premium adds session recording and private-only deployment) |
 | **Outbound network** | **NAT Gateway** on the subnet | **NAT Gateway** (StandardV2 is GA, zone-redundant and needs StandardV2 public IPs) or a hub firewall; new subnets are private by default |
 | **NSGs** | Deny inbound by default | Deny inbound by default, allow only from the load balancer and Bastion subnets; use application security groups for tiers |
 | **Identity** | System-assigned managed identity | **User-assigned managed identity**, shared by the scale set, with least-privilege RBAC; Entra ID login for SSH and RDP instead of local passwords |
@@ -185,22 +237,22 @@ Read a size name left to right. In `Standard_D4as_v7`, **D** is general purpose,
 | **Patching** | Automatic guest patching | **Azure Update Manager** with maintenance configurations; **automatic OS image upgrades** for scale sets with a health extension |
 | **Health** | None | **Application Health extension** or a load balancer probe, so the scale set replaces unhealthy instances (automatic repairs) |
 | **Backup and DR** | None, or a daily policy | **Azure Backup** with the Enhanced policy for hourly backups where RPO needs it; **Azure Site Recovery** for cross-region failover of stateful VMs |
-| **Scaling** | Manual | Autoscale on a metric that leads the load (queue depth, requests per instance), not only CPU; scale-in policy and instance protection for stateful members |
+| **Scaling** | Manual | Autoscale on a metric that rises before the load does (queue depth, requests per instance), not only CPU. scale-in policy and instance protection for stateful members |
 | **Threat protection** | Foundational CSPM | **Defender for Servers** Plan 1 or Plan 2 |
-| **Cost traps** | Forgotten VMs, unattached disks and public IPs | Paying on-demand for a steady floor (use **reservations** for fixed SKUs, a **savings plan** for the flexible floor); Windows and SQL licences you already own (**Azure Hybrid Benefit**); Spot for interruptible work only |
+| **Cost traps** | Forgotten VMs, unattached disks and public IPs | Paying on-demand for the capacity you always use (use **reservations** for fixed SKUs, a **savings plan** for the flexible part); Windows and SQL licences you already own (**Azure Hybrid Benefit**); Spot for interruptible work only |
 
-> **Watch out!** A **proximity placement group** pins VMs to one datacentre. That's the opposite of spreading across zones. If you put a whole tier in one PPG, a datacentre failure takes the whole tier down, and allocation can fail when that datacentre is short of a size. The pattern is **one PPG per zone**, each holding a complete, smaller copy of the cluster, with the application tolerating the loss of one copy.
+> **Watch out!** A **proximity placement group** pins VMs to one datacentre. That's the opposite of spreading across zones. If you put a whole tier in one PPG, a datacentre failure takes the whole tier down, and allocation can fail when that datacentre is short of a size. The pattern is **one PPG per zone**, each holding a complete, smaller copy of the cluster, and the application must keep working if it loses one copy.
 
-**Spot settings you must decide on purpose:**
+**Spot settings you must choose carefully:**
 
 | Setting | Choices | HorizonCloud's choice for transcoding |
 |---|---|---|
 | **Eviction policy** | Deallocate (keeps disks, you still pay for them) or Delete | **Delete**: instances are stateless and rebuilt from the image |
 | **Maximum price** | A cap per hour, or `-1` for "never evict for price, only for capacity" | `-1`: losing a job costs more than a slightly higher hourly price |
 | **Priority mix** (Flexible scale sets) | A base count of regular VMs plus a percentage of Spot above the base | Base of **2 regular** instances, **80% Spot** above that, so the queue always drains a little |
-| **Size flexibility** | One size, or several sizes the scheduler can choose from | Several v7 sizes, so eviction in one size doesn't stop the farm; check what your scale set mode supports |
+| **Size flexibility** | One size, or several sizes the scheduler can choose from | Several v7 sizes, so evicting one size doesn't stop all the transcoding; check what your scale set mode supports |
 
-**A worked example: the priority mix during an eviction storm, illustrative.** On a launch evening, autoscale grows the farm to 12 instances. With a base of 2 regular instances and 20% regular above the base, that's 2 + 2 = 4 regular and 8 Spot.
+**A worked example: the priority mix when many instances are evicted at once, illustrative.** On a launch evening, autoscale grows the farm to 12 instances. With a base of 2 regular instances and 20% regular above the base, that's 2 + 2 = 4 regular and 8 Spot.
 
 | Moment | Regular | Spot | Videos finished per hour |
 |---|---|---|---|
@@ -208,27 +260,27 @@ Read a size name left to right. In `Standard_D4as_v7`, **D** is general purpose,
 | Every Spot instance evicted at once | 4 | 0 | About 40 |
 | Ten minutes later, Spot capacity back in other sizes | 4 | 8 | About 120 |
 
-The queue never stops draining, it just slows to a third. That's the trade Rasika signed: about two-thirds of the farm at Spot prices, in exchange for occasional slow evenings. A farm of 100% Spot would have stopped dead.
+The queue keeps getting emptied. It only goes at a third of the speed. Rasika accepted this trade: about two-thirds of the machines at Spot prices, and sometimes a slow evening. A farm with 100% Spot would have stopped completely.
 
-> **Boundary check:** a VM gives you control, not resilience. Zone spreading, patching, backup and recovery are all settings you must choose, and Spot has no SLA at all. If nobody on the team will own the operating system for the life of the workload, that's a reason to move up the ladder, not a detail.
+> **Where this stops:** a VM gives you control, not resilience (the ability to survive failures). Zone spreading, patching, backup and recovery are all settings you must choose. Spot has no SLA at all. If nobody on the team will look after the operating system for as long as the work runs, move up the ladder.
 
-**Edge cases and exceptions:**
+**Special cases and exceptions:**
 
-- **A worker that doesn't listen.** The eviction warning arrives through Scheduled Events only if your code polls for it. A worker that never polls gets no grace period; it just disappears mid-segment.
+- **A worker that does not listen.** The eviction warning comes through Scheduled Events only if your code asks for it. A worker that never asks gets no warning time. It just stops in the middle of a piece of work.
 - **Deallocate keeps billing.** The Deallocate eviction policy keeps the disks, and you keep paying for them. For a stateless farm, Delete is cheaper and simpler.
-- **A size nobody has.** A single VM size in one zone can run short of capacity, and both Spot and regular allocations fail. Allow several sizes and all three zones.
+- **A size that is not available.** One VM size in one zone can run out of capacity. Then both Spot and regular requests fail. Allow several sizes and all three zones.
 
-> **Mini-challenge:** a teammate proposes cutting cost further with a base of 0 regular instances and 100% Spot, "because we have a queue and checkpoints now". What's the risk, and when would it be acceptable?
+> **Mini-challenge:** a team member wants to save more money with 0 regular VMs and 100% Spot, "because we have a queue and checkpoints now". What is the risk, and when is it acceptable?
 
 <details><summary>Answer</summary>
 
-When every Spot instance is evicted at once, as in the war story below, the farm has zero capacity and the queue stops draining until Spot comes back, which could be minutes or hours. Nothing is lost, thanks to the queue and checkpoints, but nothing finishes either. It's acceptable for work with no deadline, such as re-encoding the back catalogue overnight. For new course uploads that authors are waiting on, keep the regular floor.
+Azure can evict every Spot VM at once, as in the story below. Then the farm has no capacity, and the queue waits until Spot comes back. That can take minutes or hours. Nothing is lost, thanks to the queue and checkpoints, but nothing finishes either. This is acceptable for work with no deadline, such as converting old videos again overnight. For new course uploads that authors are waiting for, keep some regular VMs.
 
 </details>
 
 #### Reference architecture
 
-Horizon Learn's transcoding farm and the vendor pricing engine for Horizon Shop are HorizonCloud's two VM workloads. The farm is a Flexible scale set of mostly Spot instances that pulls jobs from a queue. The pricing engine is a vendor product sold only as a VM image, with three tightly coupled nodes per zone in a proximity placement group.
+HorizonCloud has two VM workloads: Horizon Learn's transcoding farm and the vendor pricing engine for Horizon Shop. The farm is a Flexible scale set, mostly Spot VMs, that takes jobs from a queue. The pricing engine is a vendor product sold only as a VM image. It has three closely linked nodes per zone in a proximity placement group.
 
 ```mermaid
 flowchart TB
@@ -252,7 +304,7 @@ flowchart TB
   FARM --> LOG["Log Analytics"]
 ```
 
-*The queue is what makes Spot safe: an evicted instance's message becomes visible again and another instance picks it up.*
+*The queue is what makes Spot safe. When a VM is evicted, its message shows up again and another VM takes it.*
 
 What happens when Azure takes a Spot instance back:
 
@@ -275,7 +327,7 @@ sequenceDiagram
   Q->>W: another instance receives the job and resumes from the checkpoint
 ```
 
-*Spot isn't free capacity. It's capacity you agreed to give back at short notice, so the design must make giving it back cheap.*
+*Spot is not free capacity. You agreed to give it back at short notice. So the design must make giving it back cheap.*
 
 #### Configure it
 
@@ -405,13 +457,24 @@ resource vmss 'Microsoft.Compute/virtualMachineScaleSets@2024-07-01' = {
 
 #### Field notes
 
-> **War story:** in month 3, Horizon Learn moved transcoding onto the Spot scale set. The first week went well. Then one Tuesday evening, a capacity squeeze in one size evicted every Spot instance within ten minutes. Three hundred course videos sat half-finished, because the worker wrote its output only at the end of each video, and it completed the Service Bus message *before* starting work so the lock wouldn't expire on long videos. Every evicted job was lost, not retried. The fixes were small: process in segments with a checkpoint to blob storage after each one, renew the message lock instead of completing early, keep a base of two regular instances, and allow three v7 sizes instead of one. The next eviction storm cost twenty minutes of delay and nothing else.
+> **War story:** in month 3, Horizon Learn moved transcoding to the Spot scale set. The first week went well. Then one Tuesday evening, one VM size ran short, and every Spot VM was evicted within ten minutes. Three hundred course videos were half done.
+>
+> The worker saved its output only at the end of each video. It also marked the Service Bus message as complete *before* it started work, so the lock would not expire on long videos. So every evicted job was lost, not tried again.
+>
+> The fixes were small:
+>
+> - process each video in parts, and save a checkpoint to blob storage after each part;
+> - renew the message lock instead of completing early;
+> - keep two regular VMs at all times;
+> - allow three v7 sizes instead of one.
+>
+> The next wave of evictions cost twenty minutes of delay and nothing else.
 
-A second, quieter failure: the second storefront VM from the business problem. Mangesh's new subnet had no NAT Gateway, so `apt` and `dnf` timed out. The fix wasn't a public IP on the VM. It was a NAT Gateway on the subnet, as the standard now requires for every new subnet that needs egress.
+There was a second, quieter failure: the second storefront VM from the business problem. Mangesh's new subnet had no NAT Gateway, so `apt` and `dnf` (package installers) timed out. The fix was not a public IP on the VM. It was a NAT Gateway on the subnet. The standard now requires one for every new subnet that needs a way out.
 
-> **Interview tip:** when someone says "we'll use Spot to save money", ask two questions back. What happens to in-flight work when an instance is evicted? And what's the minimum capacity you need when *every* Spot instance is evicted at once? A strong answer has a queue, a checkpoint and a regular-priority floor.
+> **Interview tip:** when someone says "we'll use Spot to save money", ask two questions. What happens to work in progress when a VM is evicted? And how much capacity do you still need when *every* Spot VM is evicted at once? A strong answer has a queue, a checkpoint and a minimum number of regular VMs.
 
-**Interview check.** *Why not put the whole pricing cluster in one proximity placement group for the lowest latency?* Because a PPG pins everything to one datacentre, so you'd trade a zone-level failure domain for microseconds; use one PPG per zone, each a complete smaller cluster.
+**Interview check.** *Why not put the whole pricing cluster in one proximity placement group for the lowest delay?* A PPG keeps everything in one datacentre. You would lose protection against a zone failure to save microseconds. Use one PPG per zone, each with a complete smaller cluster.
 
 > 🔗 **Deep dive:** zone spreading, availability sets and Backup vs Site Recovery are covered in the Azure Infrastructure track at [Availability sets vs availability zones](#az-bcdr/h-availability-sets-vs-availability-zones) and [Azure Backup vs Azure Site Recovery](#az-bcdr/h-azure-backup-vs-azure-site-recovery). Spot, reservations and savings plans are in [The levers: commitments, licences, Spot and scale-to-zero](#az-cost/h-the-levers-commitments-licences-spot-and-scale-to-zero). Private subnets and NAT Gateway are in [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access).
 
@@ -420,13 +483,13 @@ A second, quieter failure: the second storefront VM from the business problem. M
 
 #### What it is and the problem it solves
 
-**In plain English:** App Service runs your website or API for you. You hand over code or one container, and it handles the servers, patching, HTTPS, scaling and safe releases.
+**In plain English:** App Service runs your website or API for you. You give it code or one container. It handles the servers, patching, HTTPS, scaling and safe releases.
 
-**App Service** is a managed platform for web apps and APIs. You bring code or a container. It gives you a running site with HTTPS, a domain, scaling, deployment slots, built-in authentication and patched operating systems. It has been part of Azure for well over a decade, and it's one of the most mature services on the platform.
+**App Service** is a managed platform for web apps and APIs. You bring code or a container. It gives you a running site with HTTPS, a domain, scaling, deployment slots (extra copies for safe releases), built-in sign-in and a patched operating system. It has been part of Azure for well over ten years, and it is one of the most mature services there.
 
-**The everyday analogy:** a **hotel room**. You don't own the building, fix the boiler or hire the cleaners. You choose a room size, bring your luggage, and the hotel handles the rest. If you want a bigger room, you move. If you want more rooms, you book them. Where the analogy breaks: hotel guests don't share each other's electricity, but apps on one plan share every instance's CPU and memory. The mini-challenge in the field notes shows what that costs.
+**An everyday comparison:** a **hotel room**. You do not own the building, fix the boiler or hire cleaners. You choose a room size and bring your bags, and the hotel does the rest. For a bigger room, you move. For more rooms, you book them. One difference: hotel guests do not share each other's electricity, but apps on one plan share each machine's CPU and memory. The mini-challenge in the field notes shows the cost of that.
 
-Under the hood, the thing you pay for is the **App Service plan**: a set of VM instances that Azure manages. Each **app** you put on a plan runs on *every* instance of that plan. Several small apps can share one plan and one bill. A shared front-end layer terminates TLS and load-balances requests across the instances.
+What you pay for is the **App Service plan**: a set of VMs that Azure manages. Each **app** on a plan runs on *every* VM of that plan. Several small apps can share one plan and one bill. A shared front layer handles TLS (encryption) and spreads requests across the VMs.
 
 The plan's **tier** decides the hardware, the features and the price:
 
@@ -441,14 +504,14 @@ The plan's **tier** decides the hardware, the features and the price:
 
 Premium v4 isn't in every region yet, and its SKU names (including memory-optimised variants) are listed in the Premium v4 configuration guide; check that guide for what your region offers before you write a SKU into a template.
 
-The problem App Service solves is the **undifferentiated heavy lifting of running a website**: OS patching, TLS certificates, load balancing, zero-downtime deploys, scaling and log streaming. If your workload is a web app or an HTTP API, all of that is work you'd otherwise do yourself on VMs, and do worse.
+App Service removes the **routine work of running a website**: operating system patching, TLS certificates, load balancing, releases with no downtime, scaling and live logs. For a web app or HTTP API, you would otherwise do all that yourself on VMs, and do it worse.
 
 #### When to use it and when not
 
 **Reach for App Service when:**
 
 - It's a **web app or HTTP API with steady or predictable traffic**: a storefront, a portal, an admin site, a back-office API.
-- The team wants **the least operational work** and doesn't need containers, or wants to run one container without learning an orchestrator.
+- The team wants **the least operational work** and doesn't need containers, or wants to run one container without learning an orchestrator (a tool that runs many containers).
 - You need **deployment slots** for blue-green releases with warm-up and instant rollback.
 - You're moving a **.NET Framework app on Windows** that can't be containerised easily. App Service runs it without you owning Windows Server.
 - You want **built-in authentication** (Easy Auth) in front of an internal tool with no code changes.
@@ -456,40 +519,44 @@ The problem App Service solves is the **undifferentiated heavy lifting of runnin
 **Don't use it when:**
 
 - The workload is **event-driven and mostly idle**. App Service doesn't scale to zero: at least one instance per plan is always billed. Use Functions or Container Apps.
-- You have **many small services** that call each other, need service discovery, sidecars or per-service scaling on queue depth. Container Apps fits that shape.
-- It's a **background worker** whose real scaling signal is a queue. WebJobs exist, but the scaling model is the plan's, not the queue's.
+- You have **many small services** that call each other, need service discovery, sidecars or per-service scaling on queue depth. Container Apps is made for that.
+- It's a **background worker** whose real scaling signal is a queue. WebJobs exist, but they scale with the plan, not with the queue.
 - You need **GPUs** or a custom kernel.
 
-**App Service vs its siblings.** Against **Container Apps**, App Service wins on maturity, slots and the simplest path for a single web app, and loses on scale to zero, event-driven scaling and multi-service patterns. Against **Functions on a Dedicated plan**, App Service is the same infrastructure; choose by programming model, not by hosting. Against **VMs**, there's no contest for a web app.
+**App Service and similar services.**
+
+- Compared with **Container Apps**, App Service is more mature, has slots and is the simplest path for one web app. It has no scale to zero, no event-based scaling and weaker support for many services.
+- Compared with **Functions on a Dedicated plan**, it is the same machinery. Choose by how you like to write the code.
+- Compared with **VMs**, App Service is clearly better for a web app.
 
 #### Production configuration checklist
 
 | Area | Dev and test | Production |
 |---|---|---|
-| **Tier** | Basic or Standard; Premium v4 P0-class sizes for a production-like test | **Premium v4** where available, otherwise Premium v3; Isolated v2 only when single-tenancy is a hard requirement |
+| **Tier** | Basic or Standard; Premium v4 P0-class sizes for a production-like test | **Premium v4** where available, otherwise Premium v3; Isolated v2 only when you must have a single-tenant setup |
 | **Instances and zones** | One instance | **Zone-redundant plan** with enough instances to survive a zone loss (check the current minimum for zone redundancy); never one instance in production |
 | **Inbound** | Public with access restrictions | **Private Endpoint** for the app and each slot, **public network access disabled**, Azure Front Door Premium or Application Gateway with WAF in front |
 | **Outbound** | Default | **Regional VNet integration** into a dedicated, delegated subnet, with **all outbound traffic routed into the VNet**, and a **NAT Gateway** on that subnet for a stable egress IP and plenty of SNAT ports |
 | **Identity** | System-assigned managed identity | **User-assigned managed identity** for data access with RBAC; **Key Vault references** in app settings instead of secrets; **basic auth publishing credentials disabled** |
 | **TLS and protocol** | HTTPS only | **HTTPS only**, minimum TLS 1.2 (1.3 where clients support it), FTPS disabled, HTTP/2 on, managed or Key Vault certificates |
 | **Health** | Health check path | **Health check** path that checks the app, not its dependencies; **Always On**; ARR affinity off unless the app truly needs sticky sessions |
-| **Deploy** | Zip deploy | **Staging slot** with warm-up, **swap with preview** for apps with slot-specific config, slot-sticky settings for anything that mustn't move |
-| **Scaling** | Manual | **Automatic scaling** (platform-managed, HTTP-driven) or **rule-based autoscale** on a leading metric; a maximum that downstream databases can survive; scheduled profiles for known peaks |
+| **Deploy** | Zip deploy | **Staging slot** with warm-up, **swap with preview** for apps with slot-specific config, slot-sticky settings for anything that must not move |
+| **Scaling** | Manual | **Automatic scaling** (platform-managed, HTTP-driven) or **rule-based autoscale** on a leading metric; a maximum that the databases behind the app can handle; scheduled profiles for known peaks |
 | **Backup and DR** | None | Code and config live in Git and Bicep, so DR is "redeploy into the second region"; App Service backups only for content that isn't in source control |
 | **Observability** | Application Insights | Application Insights through the **Microsoft OpenTelemetry Distro** for new .NET, Node.js and Python apps; diagnostic settings to Log Analytics |
 | **Threat protection** | None | **Defender for App Service** |
-| **Cost traps** | A plan per developer | **One plan per app** sprawl (pack small apps), **idle slots on a big plan** (slots share the plan's instances), Premium in dev, autoscale maximums nobody reviewed |
+| **Cost traps** | A plan per developer | Too many plans, **one plan per app** (put small apps on one plan), **idle slots on a big plan** (slots share the plan's instances), Premium in dev, autoscale maximums nobody reviewed |
 
-> **Aha!** **VNet integration** and a **private endpoint** solve opposite problems. VNet integration is the app's **outbound** door: it lets the app call private resources and sends its egress through your network. A private endpoint is the app's **inbound** door: it gives the app a private IP so clients reach it without the internet. A production app usually needs both.
+> **Aha!** **VNet integration** and a **private endpoint** solve two opposite problems. VNet integration is the app's way **out**: it lets the app call private resources and sends its outbound traffic through your network. A private endpoint is the way **in** to the app: it gives the app a private IP so clients reach it without the internet. A production app usually needs both.
 
 **Two scaling models, one choice per plan:**
 
 | | Rule-based autoscale | Automatic scaling |
 |---|---|---|
 | **Who decides** | Rules you write on Azure Monitor metrics (CPU, memory, HTTP queue) and schedules | The platform, based on HTTP traffic, with pre-warmed instances |
-| **Good for** | Predictable patterns, scheduled peaks, metrics beyond HTTP | Spiky web traffic where you don't want to tune rules |
+| **Good for** | Predictable patterns, scheduled peaks, metrics beyond HTTP | Web traffic with sudden peaks, where you don't want to tune rules |
 | **Controls** | Minimum, maximum, rules, cool-downs, profiles | Maximum burst per plan, always-ready instances per app, a per-app scale-out limit |
-| **Watch for** | Flapping when scale-out and scale-in rules overlap | A burst that overwhelms the database; set the per-app limit |
+| **Watch for** | Scaling up and down again and again when scale-out and scale-in rules overlap | A burst that overwhelms the database; set the per-app limit |
 
 **A worked example: sizing the storefront for a zone loss, illustrative.** Load tests show the sale-day peak needs the capacity of 4 P1v4 instances.
 
@@ -499,17 +566,25 @@ The problem App Service solves is the **undifferentiated heavy lifting of runnin
 | 4 instances | 2, 1, 1 | 2 or 3 | No |
 | 6 instances | 2, 2, 2 | 4 | Yes |
 
-Zone redundancy spreads instances; it doesn't add any. HorizonCloud runs 3 day to day and a scheduled autoscale profile takes the plan to 6 before each sale, so a zone failure at the worst moment still leaves enough capacity.
+Zone redundancy spreads VMs across zones. It does not add any VMs. HorizonCloud runs 3 on a normal day. A timed autoscale profile raises the plan to 6 before each sale. So a zone failure at the worst moment still leaves enough.
 
-> **Boundary check:** App Service never scales to zero, and every app on a plan shares that plan's instances, slots included. It's the right home for steady HTTP work and the wrong one for queue consumers that should scale with a backlog, or for dozens of small services that each need their own scaling.
+> **Where this stops:** App Service never scales to zero. Every app on a plan shares that plan's VMs, and so do slots. It suits steady HTTP work. It does not suit queue readers that should scale with the waiting work, or dozens of small services that each need their own scaling.
 
-**Edge cases and exceptions:**
+**Special cases and exceptions:**
 
-- **A health check that checks the database.** If `/healthz` calls Azure SQL and SQL blips, every instance fails its check at once and the platform starts replacing healthy instances. Check the app itself; watch dependencies with alerts.
-- **ARR affinity left on.** Sticky sessions pin users to the instances they started on, so new instances from a scale-out stay idle while old ones struggle. Turn affinity off unless the app keeps session state in memory, and fix that instead.
+- **A health check that checks the database.** Suppose `/healthz` calls Azure SQL, and SQL has a short problem. Every VM fails its check at once, and the platform starts to replace healthy VMs. Check only the app. Watch other services with alerts.
+- **ARR affinity left on.** With sticky sessions, each user stays on the same VM. So new VMs from a scale-out stay idle while old ones struggle. Turn affinity off unless the app keeps session data in memory. If it does, fix that.
 - **An automatic-scaling burst into the database.** The platform can add instances faster than Azure SQL can add connections. Set the per-app scale-out limit from what the database can take.
 
-**A worked example: rules that flap, illustrative.** Mangesh's first autoscale rules said "add an instance above 70% CPU, remove one below 60%". At 4 instances and 55% average CPU, the scale-in rule fires. The same load on 3 instances is 55 × 4 ÷ 3, about 73%, which fires the scale-out rule. Ten minutes later it's back to 4, then 3, all afternoon. Each flap costs a warm-up and a little latency. The fix is a gap wide enough for the arithmetic: scale in only below 40%, so that removing one of 4 instances lands at about 53%, safely inside the band. Or switch the plan to automatic scaling and let the platform do the sums.
+**A worked example: rules that go up and down, illustrative.** Mangesh's first rules said "add a VM above 70% CPU, remove one below 60%".
+
+- At 4 VMs and 55% average CPU, the scale-in rule fires.
+- The same load on 3 VMs is 55 × 4 ÷ 3, about 73%.
+- That fires the scale-out rule.
+
+Ten minutes later it is back to 4, then 3, all afternoon. Each change costs a warm-up and a little delay.
+
+The fix is a wider gap: remove a VM only below 40%. Then going from 4 to 3 lands at about 53%, safely between the limits. Or switch the plan to automatic scaling and let the platform do the maths.
 
 #### Reference architecture
 
@@ -538,7 +613,7 @@ flowchart LR
   PROD --> KV["Key Vault"]
 ```
 
-*Front Door reaches the app through Private Link; the app reaches everything through the VNet. Nothing in this picture accepts traffic from the open internet except Front Door.*
+*Front Door reaches the app through Private Link. The app reaches everything through the VNet. Only Front Door takes traffic from the open internet.*
 
 How a slot swap gives a zero-downtime release:
 
@@ -561,7 +636,7 @@ sequenceDiagram
   CI->>APP: if errors rise, swap back to restore build 411
 ```
 
-*The rollback is another swap. Build 411 is still warm in the staging slot until you deploy over it.*
+*To go back, swap again. Build 411 stays ready in the staging slot until you deploy over it.*
 
 #### Configure it
 
@@ -675,15 +750,29 @@ Each slot needs its own private endpoint if clients must reach it privately. Add
 
 #### Field notes
 
-> **War story:** two weeks after the storefront moved to App Service, checkout started failing at lunchtime with intermittent `SocketException` errors on calls to the payment partner. CPU sat at 15%. Nothing was wrong with the code. Each new `HttpClient` the checkout code created opened a fresh outbound connection, and App Service gives each instance a limited allocation of **SNAT ports** for outbound connections to the internet. At lunchtime volume, the instances ran out of ports and new connections queued, then failed. The fix had two halves. In code, reuse connections through `IHttpClientFactory`. In the platform, route all outbound traffic through **VNet integration** and attach a **NAT Gateway** to the integration subnet, which gives the app roughly 64,000 SNAT ports per public IP (check the current docs) and a stable egress IP the partner could allow-list. This exact failure is a question in the [Tier 2 interview bank](#azs-interview-tier2), and NAT Gateway itself is configured in [Chapter 2](#azs-networking).
+> **War story:** two weeks after the storefront moved to App Service, checkout started to fail at lunchtime. Calls to the payment partner sometimes gave `SocketException` errors. CPU was at only 15%.
+>
+> The checkout code created a new `HttpClient` again and again. Each one opened a new outgoing connection. App Service gives each VM a limited number of **SNAT ports** for connections to the internet. At lunchtime, the VMs ran out. New connections waited, then failed.
+>
+> The fix had two parts:
+>
+> - In code, reuse connections through `IHttpClientFactory`.
+> - In the platform, send all outgoing traffic through **VNet integration** and add a **NAT Gateway** to that subnet. This gives the app roughly 64,000 SNAT ports per public IP (check the current docs). It also gives a fixed IP that the partner can allow.
+>
+> This exact failure is a question in the [Tier 2 interview bank](#azs-interview-tier2). [Chapter 2](#azs-networking) shows how to set up NAT Gateway.
 
 > **Watch out!** App settings and connection strings **swap with the slot** unless you mark them as **deployment slot settings**. If staging points at a staging database and the setting isn't sticky, the swap carries the staging database connection into production. Make environment-specific settings sticky, and test with swap with preview.
 
-> **Mini-challenge:** the storefront plan has three P1v4 instances and hosts the storefront, its staging slot, and a small admin site. During a load test, the admin site's memory leak pushes every instance to 95% memory and the storefront slows down. What's happening, and what are your two options?
+> **Mini-challenge:** the storefront plan has three P1v4 VMs. It hosts the storefront, its staging slot and a small admin site. In a load test, a memory leak in the admin site pushes every VM to 95% memory, and the storefront slows down. What is happening, and what are your two choices?
 
 <details><summary>Answer</summary>
 
-Every app on a plan runs on every instance of the plan, so the admin site's leak consumes memory on the same instances the storefront uses. Slots also run on the plan's instances. Option one: move the admin site to its own small plan, so noisy neighbours can't share resources. Option two: keep it on the plan but use per-app scaling to pin the admin site to fewer instances than the plan has, and fix the leak. For a revenue path like checkout, option one is the standard.
+Every app on a plan runs on every VM of the plan. So the admin site's leak uses memory on the same VMs as the storefront. Slots also run there.
+
+- Choice one: move the admin site to its own small plan, so it cannot affect the storefront.
+- Choice two: keep it on the plan, use per-app scaling to limit it to fewer VMs, and fix the leak.
+
+For a path that earns money, like checkout, choice one is the standard.
 
 </details>
 
@@ -695,13 +784,13 @@ Every app on a plan runs on every instance of the plan, so the admin site's leak
 
 #### What it is and the problem it solves
 
-**Azure Functions** runs small pieces of code when something happens. An HTTP request arrives, a message lands on a Service Bus queue, a blob is uploaded, a timer fires, a Cosmos DB document changes. Each of those is a **trigger**. **Bindings** let a function read from and write to other services declaratively, so a function that moves a message from a queue into a table can be a few lines.
+**Azure Functions** runs small pieces of code when something happens. An HTTP request arrives, a message lands on a Service Bus queue, a file is uploaded, a timer fires, or a Cosmos DB document changes. Each of these is a **trigger**. **Bindings** let a function read from and write to other services with a few lines of settings. So moving a message from a queue to a table takes very little code.
 
-**The everyday analogy:** a **taxi**. You don't own a car, insure it or park it. You pay for the ride. When fifty people need rides at once, fifty taxis turn up. When nobody needs one, you pay nothing. The catch is that a taxi has to drive to you first, which is the **cold start**. Where the analogy breaks: a taxi firm runs out of cars eventually, but Functions will happily send hundreds of instances to the same small database. The cap is yours to set.
+**An everyday comparison:** a **taxi**. You do not own, insure or park a car. You pay for the ride. When fifty people need rides at once, fifty taxis come. When nobody needs one, you pay nothing. The catch is that the taxi must first drive to you. This is the **cold start**. One difference: a taxi firm runs out of cars. Functions can send hundreds of copies to the same small database. You must set the limit.
 
-Under the hood, a **Functions host** process watches trigger sources, and a **scale controller** decides how many instances to run based on the event rate or backlog. For .NET, the **isolated worker model** runs your code in its own process, separate from the host; it's the model to use for new apps. The older in-process model had an announced end of support in November 2026; check the current docs and move any remaining in-process apps.
+A **Functions host** process watches the trigger sources. A **scale controller** decides how many copies to run, based on the number of events or waiting work. For .NET, use the **isolated worker model** for new apps. It runs your code in its own process. The older in-process model had an announced end of support in November 2026. Check the current docs and move any in-process apps that remain.
 
-The problem Functions solves is **glue and event processing without servers**: short units of work, triggered by events, often bursty and often idle.
+Functions solves one problem: **connecting services and handling events with no servers to manage**. The work is short, started by events, often comes in bursts and is often idle.
 
 **In plain English:** Functions runs a small piece of your code each time something happens, such as a message arriving or a file landing, and charges you for those runs. When nothing happens, there's nothing to pay for and nothing to look after.
 
@@ -731,12 +820,16 @@ Execution time limits, memory per instance and maximum instance counts differ by
 
 **Don't use it when:**
 
-- Each unit of work is **long and CPU-heavy**, like transcoding a 40-minute video. Plan limits and per-execution billing make this expensive and fragile. A Spot scale set or a Container Apps job fits better.
-- It's a **full web app** with pages, sessions and many routes. App Service or Container Apps will be simpler to reason about.
-- You need **predictable, low tail latency on every request** and can't pay for always-ready or pre-warmed instances.
+- Each piece of work is **long and uses much CPU**, like converting a 40-minute video. Plan limits and the price per run make this costly and likely to break. A Spot scale set or a Container Apps job fits better.
+- It's a **full web app** with pages, sessions and many routes. App Service or Container Apps will be easier to understand.
+- You need **predictable, low latency even for the slowest requests** and can't pay for always-ready or pre-warmed instances.
 - You'd end up with **hundreds of tiny functions** and no ownership boundaries. Group them into function apps by domain.
 
-**Functions vs its siblings.** Against **Container Apps**, Functions wins on triggers, bindings and the pure pay-per-use model, and loses when the unit of work is a whole service or needs sidecars. Against **Logic Apps**, Functions is code-first; Logic Apps is designer-first with hundreds of connectors (covered in the Integration chapter of this track). Against **App Service WebJobs**, Functions is the modern answer for almost every new case.
+**Functions and similar services.**
+
+- Compared with **Container Apps**, Functions has better triggers, bindings and a true pay-per-use price. It is weaker when you deploy a whole service or need sidecars (helper containers).
+- Compared with **Logic Apps**, Functions is written in code. Logic Apps is built in a visual designer with hundreds of connectors (see the Integration chapter).
+- Compared with **App Service WebJobs**, Functions is the modern choice for almost every new case.
 
 Which plan, in one picture:
 
@@ -753,19 +846,31 @@ flowchart TB
   LIVE -- "No" --> FLEX["Flex Consumption<br/>the default"]
 ```
 
-*No path ends at Linux Consumption. Existing Linux Consumption apps get a migration ticket with a date well before 30 September 2028.*
+*No path ends at Linux Consumption. Each existing Linux Consumption app gets a move task with a date well before 30 September 2028.*
 
-**A worked example: two HorizonCloud apps through the picker.** The order notifications app is modern .NET with no Windows dependency, runs on its own and has no spare plan to borrow, so it lands on **Flex Consumption**. Horizon Shop's invoice-stamping function uses a .NET Framework PDF library that only runs on Windows, and it must reach a private storage account: "Windows?" yes, "VNet?" yes, so **Premium on Windows**, with a ticket to port the library to modern .NET and move it to Flex later.
+**A worked example: two HorizonCloud apps.**
+
+- The order notifications app is modern .NET with no Windows need. It runs alone and has no spare plan to use. So it goes to **Flex Consumption**.
+- The Horizon Shop function that stamps invoices uses a .NET Framework PDF library that runs only on Windows. It must also reach a private storage account. So "Windows?" is yes and "VNet?" is yes: **Premium on Windows**. A task is logged to move the library to modern .NET and then to Flex.
 
 #### Cold starts, and what actually helps
 
-A cold start is everything that happens between "an event arrived and no instance is ready" and "your code runs": allocate an instance, start the host, load your deployment package, start the worker, run your startup code, open connections. On an idle scale-to-zero app, the first request pays for all of it.
+A cold start is everything between "an event arrived and no copy is ready" and "your code runs". The platform must:
+
+- get a machine;
+- start the host;
+- load your code package;
+- start the worker;
+- run your start-up code;
+- open connections.
+
+On an idle app that scaled to zero, the first request waits for all of this.
 
 What helps, roughly in order of impact:
 
 1. **Always-ready instances** on Flex Consumption, or **pre-warmed instances** on Premium. You pay for them continuously, so set them per function group (HTTP, for example) only where latency matters.
 2. **A smaller deployment package and fewer dependencies.** Every assembly or module loaded at startup is time the caller waits.
-3. **Cheaper startup code.** Don't fetch configuration from five services in the constructor. Lazy-load what you can.
+3. **Cheaper startup code.** Don't fetch configuration from five services in the constructor. Load things only when you need them, where you can.
 4. **Reuse connections.** Create `HttpClient`, `ServiceBusClient` and `CosmosClient` once per instance, not per invocation. This also prevents the SNAT exhaustion from the App Service field notes.
 5. **ReadyToRun or native AOT for .NET**, where your bindings and libraries support it; measure before and after.
 
@@ -779,22 +884,22 @@ What helps, roughly in order of impact:
 | First request | About 5.2 s | About 2.2 s |
 | With one always-ready instance for the HTTP group | — | No cold start for the first request |
 
-Trimming the package and the startup code more than halved the cold start for free. Always-ready removed it for the one group where users were waiting, at the price of one instance billed around the clock.
+A smaller package and less start-up code more than halved the cold start, at no cost. Always-ready removed it for the one group where users were waiting. The price is one VM billed day and night.
 
-> **Aha!** On Flex Consumption, **per-function scaling** means HTTP functions, blob functions and Durable Functions in the same app scale as separate groups. A flood of queue messages doesn't steal instances from your HTTP API, and always-ready instances can be given to just the HTTP group.
+> **Aha!** On Flex Consumption, **per-function scaling** means HTTP functions, blob functions and Durable Functions in one app scale as separate groups. Many queue messages do not take machines away from your HTTP API. You can also give always-ready instances to the HTTP group only.
 
 #### Durable Functions
 
-Plain functions should be short and stateless. **Durable Functions** adds **orchestrations**: ordinary code that calls activities, waits for events and sleeps for days, with its progress saved automatically. If the instance dies, the orchestration **replays** its history and carries on where it stopped.
+Plain functions should be short and keep no state. **Durable Functions** adds **orchestrations** (long workflows written as normal code). The code calls activities, waits for events and can sleep for days. Progress is saved automatically. If the machine dies, the orchestration **replays** its history and continues where it stopped.
 
-**The everyday analogy:** a recipe card where you tick each step as you finish it. If you're called away mid-recipe, you come back, read down the ticks, and carry on from the first unticked step. Replay is reading the ticks. Where the analogy breaks: a cook reading ticks doesn't redo the steps, but an orchestrator *re-runs its code* on every replay and only skips the activities, which is why that code must be deterministic.
+**An everyday comparison:** a recipe card where you tick each step when it is done. If someone calls you away, you come back, read the ticks and continue from the first step with no tick. Replay is reading the ticks. One difference: the code *runs again* from the start on each replay and only skips the finished activities. So that code must give the same result every time (deterministic).
 
 The pieces:
 
 - An **orchestrator function** describes the workflow. It must be **deterministic**, because it's replayed: no `DateTime.UtcNow` (use the context's current time), no random numbers, no direct I/O.
 - **Activity functions** do the real work: call APIs, write to databases, send messages.
 - **Entity functions** hold small pieces of state addressed by a key, like a counter per course.
-- A **storage backend** keeps the history. Azure Storage is the long-standing default. Microsoft also offers the managed **Durable Task Scheduler**; check its current status and the supported backends for your plan before you choose.
+- A **storage backend** keeps the history. Azure Storage has been the default for a long time. Microsoft also offers the managed **Durable Task Scheduler**; check its current status and the supported backends for your plan before you choose.
 
 Horizon Learn's course-publishing workflow, which waits for the transcoding farm from the VM section:
 
@@ -818,9 +923,9 @@ sequenceDiagram
   Note over ORC: if the timer wins, call NotifyAuthor instead and stop
 ```
 
-*The orchestration costs almost nothing while it waits. It isn't running; its state is saved and it wakes on the next event.*
+*The workflow costs almost nothing while it waits. It is not running. Its state is saved, and it wakes up at the next event.*
 
-> **Boundary check:** Durable Functions is a workflow engine for developers, not for business users who want to draw the process; that's Logic Apps. And every step writes history to storage, so thousands of tiny steps per second are better as plain functions over a queue.
+> **Where this stops:** Durable Functions is a workflow tool for developers. It is not for business users who want to draw the process; that is Logic Apps. Also, every step writes history to storage. So thousands of tiny steps per second work better as plain functions on a queue.
 
 #### Production configuration checklist
 
@@ -832,13 +937,13 @@ sequenceDiagram
 | **Host storage** | A storage account | A **dedicated storage account** per function app, reached through **private endpoints** (blob, queue, table) with **identity-based connections** and shared key access disabled where supported |
 | **Identity** | System-assigned | **User-assigned managed identity**; identity-based trigger connections (for example the `__fullyQualifiedNamespace` setting suffix for Service Bus) instead of connection strings |
 | **Secrets** | Local settings | **Key Vault references**; no secrets in app settings |
-| **Scaling** | Defaults | A **maximum instance count** that downstream databases can survive; per-instance **concurrency** tuned per trigger; always-ready only on latency-sensitive groups |
+| **Scaling** | Defaults | A **maximum instance count** that the databases behind the app can handle; per-instance **concurrency** tuned per trigger; always-ready only on latency-sensitive groups |
 | **Resilience** | Defaults | Retry policies on triggers that support them; dead-letter handling for Service Bus; idempotent handlers because every trigger can deliver twice |
 | **Zones and DR** | Single zone | Zone redundancy where the plan and region support it (check the current docs); a second region deployed from the same Bicep; Durable task hubs per region |
-| **Observability** | Application Insights | Application Insights with sampling, and log levels set per category so a hot path doesn't flood the workspace |
-| **Cost traps** | None | Always-ready and pre-warmed instances billed around the clock; Premium minimums; log ingestion from chatty functions; storage transactions from Durable Functions polling |
+| **Observability** | Application Insights | Application Insights with sampling, and log levels set per category so a very busy code path doesn't fill the workspace with logs |
+| **Cost traps** | None | Always-ready and pre-warmed instances billed around the clock; Premium minimums; the cost of logs from functions that log too much; storage transactions from Durable Functions polling |
 
-**A worked example: sizing the cap for order notifications, illustrative.** Each notification handler opens up to 2 connections to Cosmos DB and the template service. The downstream services are comfortable with about 1,500 concurrent connections in total.
+**A worked example: sizing the cap for order notifications, illustrative.** Each notification handler opens up to 2 connections to Cosmos DB and the template service. The services behind it can safely handle about 1,500 concurrent connections in total.
 
 | Setting | Uncapped | HorizonCloud's cap |
 |---|---|---|
@@ -847,17 +952,17 @@ sequenceDiagram
 | Concurrent handlers | Unbounded | 40 × 16 = 640 |
 | Downstream connections | Unbounded | About 1,280, inside the limit |
 
-A sale-day backlog of 200,000 messages now drains over minutes instead of seconds, and nothing downstream falls over. The queue absorbs the difference; that's what it's for.
+On a sale day, 200,000 messages may be waiting. They now clear over minutes instead of seconds, and no other service is overloaded. The queue holds the extra work. That is its job.
 
-> **Watch out!** "Scales automatically" includes scaling into your database. A Service Bus backlog of 200,000 messages can bring hundreds of instances, each opening a connection pool to Azure SQL. Set the **maximum instance count** and the trigger's **concurrency** so the product of the two stays inside what the database can take.
+> **Watch out!** "Scales automatically" also means it can overload your database. A Service Bus backlog of 200,000 messages can bring hundreds of instances, each opening a connection pool to Azure SQL. Set the **maximum instance count** and the trigger's **concurrency** so that the two numbers multiplied stay below what the database can handle.
 
-> **Boundary check:** Functions is for short units of work. Plan limits on execution time and memory, no deployment slots on Flex Consumption, and per-execution billing all push back once a unit of work runs for minutes or the load never stops. Then a Container Apps job, an App Service plan or a VM is the better home.
+> **Where this stops:** Functions is for short pieces of work. It has limits on run time and memory, no deployment slots on Flex Consumption, and a price per run. These all cause trouble when work runs for minutes or the load never stops. Then use a Container Apps job, an App Service plan or a VM.
 
-**Edge cases and exceptions:**
+**Special cases and exceptions:**
 
 - **Every trigger can deliver twice.** A Service Bus message whose lock expires mid-handler is delivered again. Make handlers idempotent, for example by recording the notification ID before sending.
-- **Orchestration history that never stops growing.** A Durable orchestration that loops forever (a monitor, say) accumulates history until replay gets slow. Restart it periodically with `ContinueAsNew`.
-- **Changing an orchestrator with instances in flight.** In-flight orchestrations replay their history against the *new* code. Add or reorder an activity and the replay no longer matches; see the mini-challenge below.
+- **A history that never stops growing.** An orchestration that loops for ever (a monitor, for example) keeps adding history, so replay becomes slow. Restart it from time to time with `ContinueAsNew`.
+- **Changing an orchestrator while copies are running.** Running orchestrations replay their history against the *new* code. If you add or reorder an activity, the replay no longer matches. See the mini-challenge below.
 
 #### Reference architecture
 
@@ -883,7 +988,7 @@ flowchart LR
   FN --> AI["Azure Monitor"]
 ```
 
-*The function's own storage account is a dependency on the critical path. If it's unreachable, the host can't start, so it gets private endpoints like any other data store.*
+*The function's own storage account is on the critical path. If the host cannot reach it, it cannot start. So it gets private endpoints like any other data store.*
 
 #### Configure it
 
@@ -982,17 +1087,21 @@ The identity needs data-plane roles on the storage account and the Service Bus n
 
 #### Field notes
 
-> **War story:** Mangesh's first transcoder was a function on Windows Consumption. Short clips worked. Anything longer hit the plan's execution timeout, and the platform killed the function mid-encode. He raised the timeout to the plan's maximum, which helped for a week, until course authors started uploading full lectures. Nobody had told him that Functions is for short units of work, so he did the reasonable thing with the tool he had. The standard Rasika wrote afterwards says it plainly: **if a single unit of work takes minutes of full CPU, it isn't a function**. Transcoding moved to the Spot scale set, and the function kept the part it was good at: reacting to the upload and queueing the job.
+> **War story:** Mangesh's first transcoder was a function on Windows Consumption. Short videos worked. Longer ones passed the plan's time limit, and the platform stopped the function in the middle. He raised the limit to the plan's maximum. That helped for a week, until course authors started to upload full lectures.
+>
+> Nobody had told him that Functions is for short pieces of work, so he did the sensible thing with the tool he had. Rasika's later standard says it clearly: **if one piece of work needs minutes of full CPU, it is not a function**. Transcoding moved to the Spot scale set. The function kept the part it did well: reacting to the upload and putting the job in a queue.
 
-> **Interview tip:** if you're asked "what replaces Linux Consumption?", don't stop at "Flex Consumption". Add the three facts that show you've done a migration: Flex is **Linux-only**, it has **no deployment slots** (so you need another safe-release method), and Windows Consumption is **not** part of the retirement.
+> **Interview tip:** if someone asks "what replaces Linux Consumption?", do not stop at "Flex Consumption". Add three facts that show you have done a migration: Flex is **Linux-only**, it has **no deployment slots** (so you need another safe way to release), and Windows Consumption is **not** part of the retirement.
 
 **Interview check.** *Your Durable orchestrator calls `DateTime.UtcNow` and behaves strangely after a restart. Why?* The orchestrator is replayed from history, so non-deterministic calls return different values on each replay; use the orchestration context's current time instead.
 
-> **Mini-challenge:** thirty `PublishCourse` orchestrations are waiting for their transcodes. A developer deploys a change that adds a `GenerateThumbnails` activity before `GenerateCaptions`. What happens to the thirty, and how should the change have shipped?
+> **Mini-challenge:** thirty `PublishCourse` orchestrations are waiting for their videos to be converted. A developer releases a change that adds a `GenerateThumbnails` activity before `GenerateCaptions`. What happens to the thirty, and how should the change have been released?
 
 <details><summary>Answer</summary>
 
-When each one wakes up, it replays its history against the new code. The history says "the next thing I did was `GenerateCaptions`", but the code now says `GenerateThumbnails`, so the replay doesn't match and those orchestrations fail with a non-determinism error (check the current docs for how your version reports it). Ship breaking orchestrator changes side by side: a new orchestrator name or version for new instances, with the old one left in place until its in-flight instances finish. Additive changes *after* the current wait point are safer, but test replay either way.
+When each one wakes up, it replays its history against the new code. The history says "my next step was `GenerateCaptions`", but the code now says `GenerateThumbnails`. So the replay does not match, and those orchestrations fail with a non-determinism error (check the current docs for how your version reports it).
+
+Release changes that break replay side by side. Use a new orchestrator name or version for new copies, and keep the old one until its running copies finish. Changes that only add steps *after* the current waiting point are safer, but test replay in both cases.
 
 </details>
 
@@ -1003,29 +1112,37 @@ When each one wakes up, it replays its history against the new code. The history
 
 #### What it is and the problem it solves
 
-**In plain English:** Container Apps runs your containers and scales them on the signals that matter, from zero upwards, while Microsoft runs the Kubernetes underneath. You get most of the power of Kubernetes without owning a cluster.
+**In plain English:** Container Apps runs your containers and adds or removes copies based on real demand, starting from zero. Microsoft runs the Kubernetes underneath. You get most of the power of Kubernetes without owning a cluster.
 
-**Azure Container Apps (ACA)** runs containers without asking you to run Kubernetes. You give it images. It gives you HTTPS ingress, scaling from zero to many replicas on almost any signal, immutable revisions with traffic splitting, service discovery by app name, jobs, optional Dapr, and GPUs. Underneath, Microsoft runs Kubernetes, **KEDA** for event-driven scaling, **Envoy** for ingress and **Dapr** for distributed-application building blocks. You never see the cluster, upgrade it or patch its nodes.
+**Azure Container Apps (ACA)** runs containers, and you do not have to run Kubernetes. You give it images. It gives you:
 
-**The everyday analogy:** a **serviced apartment**. You get more room and freedom than a hotel: your own kitchen (any language, any image, sidecars), your own front door (internal or external ingress), and space for long stays (workers, jobs). The building, the lifts and the cleaners are still someone else's problem. Where the analogy breaks: a real apartment is still there when you come home. An app with a minimum of zero is folded away when idle and rebuilt when the next request knocks, which is the cold start.
+- HTTPS for incoming traffic;
+- scaling from zero to many copies on almost any signal;
+- fixed revisions (versions) with traffic splitting;
+- apps that find each other by name;
+- jobs, optional Dapr and GPUs.
+
+Underneath, Microsoft runs Kubernetes, **KEDA** for event-based scaling, **Envoy** for incoming traffic and **Dapr** (ready-made helpers for distributed apps). You never see, upgrade or patch the cluster.
+
+**An everyday comparison:** a **serviced apartment**. You get more room and freedom than in a hotel: your own kitchen (any language, any image, helper containers), your own front door (internal or external access), and space for long stays (workers, jobs). The building, lifts and cleaners are still someone else's job. One difference: a real apartment is still there when you come home. An app with a minimum of zero is put away when idle and built again at the next request. That is the cold start.
 
 The vocabulary, in one list:
 
 - An **environment** is the boundary. It owns one VNet integration, one internal DNS zone, one log destination and one ingress layer. Apps in the same environment call each other at `http://<app-name>`.
 - A **container app** is a long-running service or worker. It has **replicas** (running copies) and **revisions**.
-- A **revision** is an immutable snapshot of the app's template: image, environment variables, scale rules, resources. Changing any of these creates a new revision. Changing **application-scope** settings (secrets, ingress, registries, Dapr settings) doesn't.
+- A **revision** is a fixed copy (it never changes) of the app's template: image, environment variables, scale rules, resources. Changing any of these creates a new revision. Changing **application-scope** settings (secrets, ingress, registries, Dapr settings) doesn't.
 - A **job** runs a container to completion: manually, on a schedule, or on an event such as a queue message.
 - A **workload profile** is the kind of capacity an app runs on. An environment on the **workload profiles** model can mix them:
   - the **Consumption** profile, serverless, billed per vCPU-second and GiB-second while replicas run, with scale to zero;
-  - **Dedicated** profiles, reserved VM-based capacity of a family and size you choose, billed per instance whether you fill it or not;
+  - **Dedicated** profiles, reserved VM-based capacity of a family and size you choose, billed per instance even if it is not full;
   - **GPU profiles**: **serverless GPUs** on **Consumption GPU profiles** (NVIDIA **A100** and **T4**, scale to zero, per-second billing, **GA since March 2025**), and Dedicated GPU profiles, which **must be added when the environment is created**.
 
-The problem ACA solves is the gap between App Service and AKS. Teams building microservices and workers want Kubernetes-like power (any container, sidecars, event-driven scaling, canary releases) without Kubernetes-like work (cluster upgrades, node pools, ingress controllers, CVE patching).
+ACA fills the gap between App Service and AKS. Teams with many small services want Kubernetes-like power (any container, sidecars, event-based scaling, canary releases). They do not want Kubernetes-like work (cluster upgrades, node groups, incoming traffic controllers, security patching).
 
 **Three mechanisms you need to understand by name:**
 
-1. **KEDA scale to zero.** Each app has **scale rules**: HTTP concurrency, TCP connections, CPU, memory, or one of KEDA's event scalers such as Service Bus queue length, Event Hubs lag, Kafka consumer lag or a cron schedule. You set **minimum** and **maximum replicas**. With a minimum of zero, the app costs nothing while idle. When an event arrives, KEDA scales the app from zero to one, and the first request waits for that **cold start**. Scaling on "how much work is waiting" beats scaling on CPU, which only moves after the work has already piled up.
-2. **Dapr.** An optional sidecar that gives your code a local HTTP or gRPC API for pub/sub, state, service invocation, secrets, bindings, actors and workflows. Your code says "publish this" and a **component** on the environment decides whether that means Service Bus or Kafka. Use it when it removes real code or real coupling, not because it's on the menu.
+1. **KEDA scale to zero.** Each app has **scale rules**: HTTP requests at the same time, TCP connections, CPU, memory, or a KEDA event source such as Service Bus queue length, Event Hubs lag, Kafka consumer lag or a timer. You set **minimum** and **maximum replicas** (copies). With a minimum of zero, an idle app costs nothing. When an event arrives, KEDA starts one copy, and the first request waits for this **cold start**. Scaling on "how much work is waiting" is better than scaling on CPU, because CPU rises only after work has piled up.
+2. **Dapr.** An optional helper container that gives your code a simple local API for publishing messages, saving state, calling other services, secrets, bindings, actors and workflows. Your code says "publish this". A **component** (setting) on the environment decides if that means Service Bus or Kafka. Use Dapr when it really removes code or ties to one product, not only because it is there.
 3. **Revisions and traffic splitting.** In **single-revision mode**, a new revision replaces the old one once it's healthy. In **multiple-revision mode**, several revisions run side by side and you set **traffic weights** between them, which is how you run a canary. **Labels** give a revision its own stable URL, so testers can reach the canary directly before it takes any real traffic.
 
 How a canary release moves through revisions:
@@ -1045,7 +1162,7 @@ stateDiagram-v2
   Deactivated --> [*]
 ```
 
-*The old revision keeps running until you move its weight to zero, so rollback is a traffic change, not a redeploy.*
+*The old revision keeps running until you set its share of traffic to zero. So going back is a traffic change, not a new release.*
 
 #### When to use it and when not
 
@@ -1065,7 +1182,7 @@ stateDiagram-v2
 - It's a **single web app** with steady traffic and a team that knows App Service well. App Service with slots is simpler.
 - You need **sub-second response on the first request after quiet** but won't pay for a minimum replica. Either set the minimum or pick a different service.
 
-**ACA vs its siblings.** Against **AKS**, ACA wins on operational effort and loses on control; the Kubernetes track scores the two across twelve dimensions. Against **Functions**, ACA wins when the unit of deployment is a whole service, and Functions wins on triggers and bindings. You can also host Functions *inside* an ACA environment to get both. Against **App Service**, ACA wins on scale to zero, event-driven scaling and multi-service patterns.
+**ACA vs its siblings.** Against **AKS**, ACA needs less work to run, but gives you less control. the Kubernetes track scores the two across twelve dimensions. Against **Functions**, ACA is better when you deploy a whole service. Functions is better for triggers and bindings. You can also host Functions *inside* an ACA environment to get both. Against **App Service**, ACA is better at scale to zero, event-driven scaling and multi-service patterns.
 
 #### Production configuration checklist
 
@@ -1079,10 +1196,10 @@ stateDiagram-v2
 | **Secrets** | Inline secrets | **Key Vault references** for secrets; restart the revision after rotation so replicas pick up the new value |
 | **Ingress** | External | **Internal** ingress for service-to-service; external only behind a WAF; **HTTPS only**, minimum TLS 1.2; client certificates or Entra ID auth where callers support them |
 | **Health** | Defaults | **Startup, readiness and liveness probes** that match the app's real start-up time; liveness never checks a database |
-| **Scaling** | Min 0, small max | **Minimum 2** on hot-path APIs so there's no cold start and no single replica; minimum 0 for workers and webhooks; a **maximum** downstream systems can survive; scale rules on leading signals |
+| **Scaling** | Min 0, small max | **Minimum 2** on hot-path APIs so there's no cold start and no single replica; minimum 0 for workers and webhooks; a **maximum** that the systems behind it can handle; scale rules on signals that rise early |
 | **Release** | Single-revision mode | **Multiple-revision mode** with labels and weighted canaries for customer-facing apps |
 | **Observability** | Log Analytics | Container logs to Log Analytics with a sensible plan; OpenTelemetry in the app; the environment's managed OpenTelemetry agent where it fits |
-| **Cost traps** | None | **Dedicated profile minimums** billed whether full or empty; **GPU apps with a minimum above zero**, which bill a GPU around the clock; chatty logs; oversized replicas |
+| **Cost traps** | None | **Dedicated profile minimums** billed whether full or empty; **GPU apps with a minimum above zero**, which bill a GPU around the clock; too many logs; oversized replicas |
 
 **A worked example: a canary that saved a Saturday, illustrative.** The basket API's version 42 changes how discount codes are validated. It goes out in multiple-revision mode at 10%.
 
@@ -1092,15 +1209,15 @@ stateDiagram-v2
 | 15 to 30 | 1,800 a minute | 200 a minute | 0.2% | 2.1%, rising |
 | 31 | 2,000 a minute | 0 | 0.2% | — |
 
-At minute 31, the release pipeline sees v42's error rate breach the budget and sets its weight to zero. About 60 shoppers saw an error; with a straight replacement, all 2,000 a minute would have. The bug turned out to be a currency format for EU shoppers that tests hadn't covered.
+At minute 31, the release pipeline sees that v42's error rate is over the limit. It sets v42's traffic to zero. About 60 shoppers saw an error. If v42 had replaced v41 completely, all 2,000 a minute would have. The bug was a currency format for EU shoppers that the tests did not cover.
 
-> **Boundary check:** Container Apps hides the cluster, so anything that needs the cluster is out: DaemonSets, privileged containers, CRDs and node tuning. Several environment-level choices, such as your own VNet and zone redundancy, are also fixed at creation; get them right on day one, because changing them means a new environment.
+> **Where this stops:** Container Apps hides the cluster. So anything that needs the cluster is not possible: DaemonSets, privileged containers, CRDs and node tuning. Some environment settings, such as your own VNet and zone redundancy, are fixed when you create it. Get them right on day one, because a change means a new environment.
 
-**Edge cases and exceptions:**
+**Special cases and exceptions:**
 
-- **Two revisions, one database.** In a canary, v41 and v42 run at the same time against the same database. A schema change must work for both: add columns first, ship code, remove old columns later (expand and contract).
+- **Two revisions, one database.** In a canary, v41 and v42 use the same database at the same time. A database change must work for both. First add columns, then release the code, and remove old columns later (expand and contract).
 - **The maximum is reached.** When a worker hits its maximum replicas, the backlog grows silently. Alert on the age of the oldest message, not just on errors.
-- **Spiky arrivals and polling.** KEDA polls the queue on an interval, so a burst waits for the next poll before scale-out begins. For tight latency targets, keep a minimum replica rather than shortening the poll to the point of hammering the broker.
+- **Bursts and polling.** KEDA checks the queue at set intervals. So a burst waits for the next check before new copies start. If delay matters a lot, keep a minimum replica. Do not check so often that you overload the broker.
 
 #### Reference architecture
 
@@ -1128,13 +1245,19 @@ flowchart TB
   ENV --> LOG["Log Analytics"]
 ```
 
-*One environment, four kinds of capacity: Dedicated for the steady catalogue, Consumption for the spiky basket, stock service and worker, a scheduled job for the report, and a serverless GPU for inference.*
+*One environment with four kinds of capacity: Dedicated for the steady catalogue; Consumption for the basket, stock service and worker, whose load jumps; a timed job for the report; and a serverless GPU for inference.*
 
-**A worked example: retiring the cron VM.** The nightly report needed a whole VM for one cron entry. As a Container Apps **scheduled job**, it has a cron expression of `0 2 * * *` (02:00 UTC), one replica, a replica timeout of 30 minutes and one retry on failure. It runs for about 15 minutes, on the Consumption profile, and bills only while it runs. The VM it replaced billed 24 hours a day and needed patching, backup and an SSH port; the job needs none of those. When the report failed one night because a source table was locked, the retry succeeded 20 minutes later and nobody was paged.
+**A worked example: removing the cron VM.** The nightly report used a whole VM for one timer entry. Now it is a Container Apps **scheduled job**:
 
-**Why a minimum of 2 on hot paths:** with one replica, any restart, image update or node move is a moment with nothing serving, and a zone loss takes the only copy. Two replicas in different zones turn both into non-events, for the price of one more small replica.
+- timer `0 2 * * *` (02:00 UTC);
+- one copy, with a time limit of 30 minutes and one retry on failure;
+- it runs for about 15 minutes on the Consumption profile and is billed only while it runs.
 
-**Naming rule for Container Apps.** A Container App takes its **service name** (`catalogue-api`, `basket-api`, `stock-api`, `order-worker`) and nothing more. Container App names are limited to 32 characters, and the environment (`cae-horizon-prod-uks`) and the resource group (`rg-horizon-platform-prod-uks`) already say "prod" and "UK South". The long `ca-horizon-<service>-prod-uks` pattern would break the limit for `ca-horizon-catalogue-api-prod-uks` (33 characters). Every later chapter uses these short names.
+The old VM was billed 24 hours a day and needed patching, backup and an SSH port. The job needs none of these. One night the report failed because a source table was locked. The retry worked 20 minutes later, and nobody was woken.
+
+**Why at least 2 copies on busy paths:** with one copy, any restart, image update or machine move leaves nothing serving for a moment. A zone failure takes the only copy. With two copies in different zones, neither is a problem. The price is one more small copy.
+
+**Naming rule for Container Apps.** A Container App uses only its **service name** (`catalogue-api`, `basket-api`, `stock-api`, `order-worker`). Container App names are limited to 32 characters, and the environment (`cae-horizon-prod-uks`) and the resource group (`rg-horizon-platform-prod-uks`) already say "prod" and "UK South". The long `ca-horizon-<service>-prod-uks` pattern would break the limit for `ca-horizon-catalogue-api-prod-uks` (33 characters). Every later chapter uses these short names.
 
 How KEDA scales the order worker from zero:
 
@@ -1156,7 +1279,7 @@ sequenceDiagram
   K->>ACA: after the cool-down, scale to 0
 ```
 
-*The polling interval and cool-down period are the two settings that decide how quickly the worker reacts and how long it lingers. Check the current defaults.*
+*The polling interval and the cool-down period are the two settings that decide how fast the worker starts and how long it stays. Check the current defaults.*
 
 #### Configure it
 
@@ -1271,15 +1394,17 @@ resource worker 'Microsoft.App/containerApps@2025-01-01' = {
 
 #### Field notes
 
-> **War story:** in month 5, Manasi moved the Insights assistant's inference model from the idle GPU VM to a serverless T4 GPU on Container Apps. The first week, she set the minimum replicas to 1 so the demo would never wait for a cold start. Jeevan's weekly cost report showed a GPU bill that looked a lot like the old VM's: a minimum of one GPU replica is a GPU billed around the clock. The fix used KEDA rather than a person remembering to turn things off. The app got a **minimum of zero**, an HTTP scale rule, and a **cron scale rule** that holds one warm replica from 08:00 to 19:00 UK time on weekdays, when analysts actually use the assistant. Out of hours, the first question pays a cold start, which the team agreed was fine. The bill dropped to a fraction of the VM's.
+> **War story:** in month 5, Manasi moved the assistant's model from the idle GPU VM to a serverless T4 GPU on Container Apps. In the first week, she set the minimum to 1 copy, so the demo would never wait for a cold start. Jeevan's weekly cost report then showed a GPU bill much like the old VM's. One GPU copy that always runs is billed day and night.
+>
+> The fix used KEDA, so no person had to remember to turn things off. The app got a **minimum of zero**, an HTTP scale rule, and a **cron scale rule** (timer rule). The timer keeps one warm copy from 08:00 to 19:00 UK time on weekdays, when analysts use the assistant. At other times, the first question waits for a cold start, and the team agreed that was fine. The bill fell to a small part of the VM's.
 
-> **Watch out!** Model weights make GPU cold starts long. A multi-gigabyte model baked into the image means a multi-gigabyte pull on every scale from zero. Keep images lean, and test where to load weights from (a mounted file share or a storage download at start-up) against your latency budget; check the serverless GPU docs for current guidance and regional availability, and request GPU quota before you need it.
+> **Watch out!** Model files make GPU cold starts long. If a model of several gigabytes is inside the image, every start from zero downloads several gigabytes. Keep images small. Test where to load the model from (a shared file drive or a download at start) against the time you can wait. Check the serverless GPU docs for current advice and regions, and ask for GPU quota before you need it.
 
 > **Mini-challenge:** you rotate the payment partner's API key in Key Vault. The basket API's secret is a Key Vault reference. An hour later, the API still sends the old key. What happened, and what do you do?
 
 <details><summary>Answer</summary>
 
-Secrets are an **application-scope** setting in Container Apps, so changing them doesn't create a new revision, and running replicas keep the value they started with. The platform refreshes the secret value from Key Vault, but the existing replicas don't reload it. Restart the active revision (or deploy a new revision) so replicas start with the new value. Make "restart after rotation" part of the rotation runbook, or have the app read the secret from Key Vault directly with its managed identity and cache it briefly.
+Secrets are an **application-scope** setting in Container Apps. So a change does not create a new revision, and running copies keep the value they started with. The platform reads the new value from Key Vault, but running copies do not load it again. Restart the active revision (or deploy a new one). Make "restart after a key change" a step in your written procedure. Or let the app read the secret from Key Vault itself with its managed identity and keep it for a short time.
 
 </details>
 
@@ -1291,11 +1416,11 @@ Secrets are an **application-scope** setting in Container Apps, so changing them
 
 #### What it is and the problem it solves
 
-**In plain English:** AKS gives you a real Kubernetes cluster where Microsoft looks after the control plane and you look after everything that runs on it, including the nodes and the upgrade calendar.
+**In plain English:** AKS gives you a real Kubernetes cluster. Microsoft looks after the control plane (the cluster's brain). You look after everything that runs on it, including the nodes (machines) and the upgrade calendar.
 
-**AKS** is managed Kubernetes. Azure runs the control plane: the API server, the scheduler and etcd. You run the worker nodes, as scale sets in **node pools**, and everything you deploy on them. In return you get the full Kubernetes API and its ecosystem: Helm, operators, custom resources, service meshes, GitOps and any scheduling trick Kubernetes supports.
+**AKS** is managed Kubernetes. Azure runs the control plane: the API server, the scheduler and etcd. You run the worker nodes, as scale sets in **node pools**, and everything you deploy on them. In return you get the full Kubernetes API and the tools around it: Helm, operators, custom resources, service meshes, GitOps and any scheduling trick Kubernetes supports.
 
-**The everyday analogy:** if Container Apps is a serviced apartment, AKS is **owning the apartment block** with a building manager who looks after the foundations. You choose the floors, the locks and the lifts. You also fix them. Where the analogy breaks: a building can stand unrenovated for decades. A Kubernetes version reaches end of support on a fixed calendar, so an unmaintained cluster doesn't just age, it stops being supportable.
+**An everyday comparison:** if Container Apps is a serviced apartment, AKS is **owning the block of flats** with a building manager who looks after the foundations. You choose the floors, locks and lifts, and you also repair them. One difference: a building can go decades without repairs. A Kubernetes version stops being supported on a fixed date.
 
 The current state of the platform, from the facts this track is built on:
 
@@ -1311,26 +1436,26 @@ The current state of the platform, from the facts this track is built on:
 
 **Reach for AKS when** you need something only the Kubernetes API gives you (operators, CRDs, DaemonSets, privileged agents, a mesh you control, Windows containers, fine-grained GPU scheduling), **and** you have a platform team to own upgrades, node images, add-ons and incident response. Both conditions, not one.
 
-**Don't use it when** the honest reason is "everyone uses Kubernetes" or "we might need it later". Container Apps covers most microservice estates with a fraction of the operational load, and a workload can graduate to AKS later if it truly needs to. If you need AKS but lack the platform team, start with **AKS Automatic**, which removes many day-2 decisions.
+**Do not use it when** the honest reason is "everyone uses Kubernetes" or "we might need it later". Container Apps covers most sets of small services with much less running work. A workload can move to AKS later if it really needs to. If you need AKS but have no platform team, start with **AKS Automatic**, which makes many of the later decisions for you.
 
 HorizonCloud's position, written into Rasika's standard: **no AKS in year one**. The one candidate was Horizon Learn's live-streaming relay, which needed a vendor operator. The vendor also shipped a managed offering, and the team bought that instead.
 
-**A worked example: the two-yeses test on two candidates.**
+**A worked example: the two-question test (both answers must be yes) on two cases.**
 
 | Candidate | A Kubernetes-only requirement? | A team to own upgrades, nodes and add-ons? | Result |
 |---|---|---|---|
 | Live-streaming relay | Yes: a vendor operator with CRDs | No: Rasika's team is three people | No AKS; the vendor's managed offering |
 | Shop catalogue API | No: plain HTTP with scale rules | Not needed | Container Apps |
 
-Neither candidate got two yeses. The test isn't anti-Kubernetes: the day HorizonCloud has thirty services, a platform team and a genuine operator dependency, the same table says AKS.
+Neither one got two yeses. The test is not against Kubernetes. One day HorizonCloud may have thirty services, a platform team and a real need for an operator. Then the same table says AKS.
 
-> **Boundary check:** AKS gives you the Kubernetes API, not a platform. Golden paths, upgrade runbooks, policy, observability and on-call are still yours to build. AKS Automatic removes many decisions, but you still own the cluster, its version calendar and its incidents.
+> **Where this stops:** AKS gives you the Kubernetes API, not a finished platform. You must still build ready-made paths for teams, upgrade instructions, policy, monitoring and on-call duty. AKS Automatic removes many decisions, but the cluster, its version calendar and its incidents are still yours.
 
-**Edge cases and exceptions:**
+**Special cases and exceptions:**
 
 - **Windows on Automatic.** Automatic relies on Node Auto Provisioning, which doesn't support Windows node pools. Windows containers mean Standard mode with Windows pools.
 - **LTS needs Premium.** Long-term support needs the Premium tier and an explicit opt-in, so it isn't available on Automatic, which runs on Standard.
-- **Workloads on the system pool.** Application pods scheduled onto the system pool can starve CoreDNS and other system components. Keep user workloads on user pools.
+- **Apps on the system pool.** App pods on the system node pool can take resources from CoreDNS and other system parts. Keep your apps on user pools.
 
 #### Production configuration checklist
 
@@ -1345,7 +1470,7 @@ Neither candidate got two yeses. The test isn't anti-Kubernetes: the day Horizon
 | **Secrets** | Secrets Store CSI driver with the Key Vault provider and rotation |
 | **Security** | Defender for Containers, Pod Security Admission at `restricted` where possible, Azure Policy for Kubernetes |
 | **Zones** | Node pools across zones 1, 2 and 3; zone-redundant storage classes for stateful sets |
-| **Cost traps** | Idle node pools, oversized system pools, unbounded autoscaler maximums, log ingestion from every container |
+| **Cost traps** | Idle node pools, oversized system pools, autoscaler maximums with no limit, log ingestion from every container |
 
 #### Reference architecture
 
@@ -1366,7 +1491,7 @@ flowchart TB
   CLUSTER --> LOG["Log Analytics"]
 ```
 
-*Every box inside the cluster is something your team upgrades, sizes and troubleshoots. That's the cost the decision matrix weighs.*
+*Every box inside the cluster is something your team must upgrade, size and fix. The decision matrix weighs this cost.*
 
 #### Configure it
 
@@ -1410,7 +1535,7 @@ resource aks 'Microsoft.ContainerService/managedClusters@2025-05-01' = {
 
 #### Field notes
 
-> **War story:** at Rasika's previous employer, a team ran a small AKS cluster on Azure Linux 2.0 node pools and missed the end-of-support notices. Nothing broke on the day support ended. Then, on a busy Monday in April 2026, the cluster autoscaler tried to add nodes, and every scale-out failed: the 2.0 node images had been **removed on 31 March 2026**. The pods stayed pending for hours while the team upgraded the pools to Azure Linux 3.0 under pressure. The lesson Rasika took for HorizonCloud: a cluster has a calendar, and someone must own it.
+> **War story:** at Rasika's old company, a team ran a small AKS cluster with Azure Linux 2.0 nodes and missed the end-of-support notices. Nothing broke on the day support ended. Then, on a busy Monday in April 2026, the cluster tried to add nodes, and every attempt failed. The 2.0 node images had been **removed on 31 March 2026**. Pods waited for hours while the team rushed to upgrade to Azure Linux 3.0. Rasika's lesson for HorizonCloud: a cluster has a calendar, and someone must own it.
 
 **Interview check.** *Your AKS cluster still uses the app routing add-on's managed NGINX. What's your plan?* Its patches ended on 30 November 2026, so migrate to Gateway API through app routing on Istio or to Application Gateway for Containers, route by route, behind the same front door.
 
@@ -1418,7 +1543,13 @@ resource aks 'Microsoft.ContainerService/managedClusters@2025-05-01' = {
 
 <details><summary>Answer</summary>
 
-Automatic can't add Windows node pools, because Node Auto Provisioning doesn't support them. Options: a second, Standard-mode cluster with a Windows pool (another cluster to own); App Service for Windows containers, if the agent is a simple service; or pushing the vendor for a Linux build or a managed offering. Pick the option with the least new operating burden, usually App Service or the vendor's offering, and save a second cluster for when several Windows workloads justify it.
+Automatic cannot add Windows node pools, because Node Auto Provisioning does not support them. The options are:
+
+- a second, Standard-mode cluster with a Windows pool (one more cluster to look after);
+- App Service for Windows containers, if the agent is a simple service;
+- asking the vendor for a Linux version or a managed offering.
+
+Pick the one that adds the least running work, usually App Service or the vendor's offering. Add a second cluster only when several Windows workloads justify it.
 
 </details>
 
@@ -1428,18 +1559,18 @@ Automatic can't add Windows node pools, because Node Auto Provisioning doesn't s
 
 #### What it is and the problem it solves
 
-**In plain English:** ACI starts a container when you ask, runs it, and stops billing when it stops. There's no platform around it: no scaling, no releases, no stable address.
+**In plain English:** ACI starts a container when you ask, runs it, and stops billing when it stops. There is no platform around it: no scaling, no releases, no fixed address.
 
 **Azure Container Instances (ACI)** runs a container, or a small group of containers, on demand. No cluster, no environment, no plan. You ask for a **container group** with a CPU and memory size, it starts, and you pay per second until it stops. Containers in one group share a lifecycle, a network namespace and volumes, like a Kubernetes pod.
 
-**The everyday analogy:** a **pop-up stall**. You don't lease a shop. You set up a stall for an afternoon, sell what you came to sell, and pack it away. Where the analogy breaks: a stallholder comes back to the same pitch next week. A container group that restarts can come back with a different IP, as the war story below shows.
+**An everyday comparison:** a **market stall for one day**. You do not rent a shop. You set up for an afternoon, sell, and pack up. One difference: a stall owner returns to the same spot next week. A restarted container group can come back with a different IP, as the story below shows.
 
 ACI is active, with no retirement announced. Two newer capabilities matter:
 
 - **Standby pools** keep a number of container groups pre-created and ready, so a request gets a running container in a fraction of the usual start time. A June 2025 announcement made them GA, though some Learn pages still label them "preview"; check the current docs for status and limits in your region.
 - **NGroups**, a feature for managing many identical container groups as a set, has a status the facts for this track couldn't confirm. Treat it as "check the current docs" before you design around it.
 
-ACI also underpins other services. AKS **virtual nodes** have historically scheduled pods onto ACI for burst capacity; check the current docs for the supported version of that integration.
+Other services also use ACI underneath. AKS **virtual nodes** have historically scheduled pods onto ACI for burst capacity; check the current docs for the supported version of that integration.
 
 #### When to use it and when not
 
@@ -1455,16 +1586,18 @@ ACI also underpins other services. AKS **virtual nodes** have historically sched
 - It's a **recurring job**. Container Apps jobs give you schedules, event triggers, retries and shared networking and logging with your other services.
 - You need a **stable public endpoint** over time. A container group's public IP can change when it restarts.
 
-**ACI vs ACA jobs**, the comparison people get wrong: ACA jobs are the better home for anything recurring or event-driven that belongs with your other services. ACI is the better home for one-off runs, per-request sandboxes and workloads that must not share an environment with anything else.
+**ACI vs ACA jobs**, people often compare these wrongly: ACA jobs are better for anything recurring or event-driven that belongs with your other services. ACI is better for one-off runs, per-request sandboxes and workloads that must not share an environment with anything else.
 
-**A worked example: the Insights backfill.** A one-off job recalculates two years of merchant metrics. It runs as `aci-horizon-backfill-0412` (in Configure it below): 2 vCPU, 4 GB, restart policy `Never`. It runs for about 12 minutes, writes its output and exits; HorizonCloud pays for about 12 minutes of compute and nothing after. If someone had copied a template with restart policy `Always`, the container would exit, restart and run the backfill again, all night, rewriting the same metrics and billing every minute. Restart policy is the difference between a job and a loop.
+**A worked example: the Insights backfill.** A one-time job calculates two years of merchant figures again. It runs as `aci-horizon-backfill-0412` (see Configure it below) with 2 vCPU, 4 GB and restart policy `Never`. It runs for about 12 minutes, writes its output and ends. HorizonCloud pays for about 12 minutes and nothing more.
 
-> **Boundary check:** ACI has no autoscale, no revisions, no traffic splitting and no stable public endpoint. It runs containers; it doesn't host services. Anything that should keep running, scale or be released safely belongs on Container Apps.
+Suppose someone copied a template with restart policy `Always`. The container would end, restart and run the job again all night, writing the same figures and billing every minute. The restart policy makes the difference between one job and an endless loop.
 
-**Edge cases and exceptions:**
+> **Where this stops:** ACI has no autoscale, no revisions, no traffic splitting and no fixed public address. It runs containers; it does not host services. Anything that should keep running, scale or be released safely belongs on Container Apps.
 
-- **Sandboxes that can phone home.** A per-request sandbox isolates memory and files, but untrusted code can still make outbound calls. Route sandbox egress through the firewall with a deny-by-default rule set.
-- **Standby pools sized for a peak.** Pre-created groups are billed while they wait. Size the pool from real request rates, and shrink it out of hours.
+**Special cases and exceptions:**
+
+- **Isolated runs that can call out.** A separate container per request protects memory and files. But untrusted code can still make outgoing calls. Send its traffic through the firewall and block everything by default.
+- **Standby pools sized for a peak.** Waiting container groups are billed. Set the pool size from real request numbers, and make it smaller out of hours.
 
 #### Production configuration checklist
 
@@ -1478,7 +1611,7 @@ ACI also underpins other services. AKS **virtual nodes** have historically sched
 | **Start time** | **Standby pools** where start latency matters; small images otherwise |
 | **Restart policy** | `Never` or `OnFailure` for jobs, `Always` only for deliberate long-runners |
 | **Observability** | Container logs to Log Analytics through diagnostic settings |
-| **Cost traps** | Groups that never stop (restart policy `Always` on a job), standby pools sized for a peak that never comes |
+| **Cost traps** | Groups that never stop (restart policy `Always` on a job), standby pools made large for a peak that never happens |
 
 #### Reference architecture
 
@@ -1552,7 +1685,9 @@ Standby pools are a separate resource type with their own CLI extension. Their s
 
 #### Field notes
 
-> **War story:** Mangesh's partner webhook receiver ran in ACI with a public IP and restart policy `Always`. One night the host it ran on was serviced, the container group restarted elsewhere, and it came back with a **different public IP**. The partner had allow-listed the old one, so webhooks failed silently until a customer complained two days later. Nobody had done anything wrong; ACI simply isn't built to be a stable public endpoint. The receiver moved to Container Apps behind Front Door, with egress through a NAT Gateway whose IP the partner could allow-list once.
+> **War story:** Mangesh's partner webhook receiver ran in ACI with a public IP and restart policy `Always`. One night, Azure serviced the host machine. The container group started again elsewhere with a **different public IP**. The partner allowed only the old one, so webhooks failed with no alert. A customer complained two days later.
+>
+> Nobody did anything wrong. ACI is just not built to be a fixed public address. The receiver moved to Container Apps behind Front Door. Outgoing traffic goes through a NAT Gateway, whose IP the partner could allow once.
 
 **Interview check.** *Why might an egress design that works for VMs fail on an ACI subnet?* ACI uses a delegated subnet, and NAT Gateway StandardV2 isn't supported on delegated ACI subnets, so use a Standard NAT Gateway or route through a firewall.
 
@@ -1560,7 +1695,7 @@ Standby pools are a separate resource type with their own CLI extension. Their s
 
 <details><summary>Answer</summary>
 
-It's a service, not a job. ACI has no autoscale, no revisions for safe releases, no traffic splitting and no stable endpoint, so every deploy is an outage and every traffic spike is a queue. The stock API belongs in the existing Container Apps environment, where it already has internal ingress, a minimum of two replicas and canary releases. The "environment cost" is shared with every other app and is no reason to give those up.
+It is a service, not a job. ACI has no autoscale, no revisions for safe releases, no traffic splitting and no fixed address. So every release is an outage, and every busy period makes requests wait. The stock API belongs in the existing Container Apps environment. There it already has internal access, at least two copies and canary releases. All apps share the "environment cost", so it is no reason to lose those.
 
 </details>
 
@@ -1571,11 +1706,11 @@ It's a service, not a job. ACI has no autoscale, no revisions for safe releases,
 
 #### What it is and the problem it solves
 
-**In plain English:** ACR is HorizonCloud's private store for container images: the only place production pulls from, reachable privately, scanned, and copied to every region that runs containers.
+**In plain English:** ACR is HorizonCloud's private store for container images. It is the only place production downloads from. It is reached privately, scanned for problems, and copied to every region that runs containers.
 
 **Azure Container Registry (ACR)** is a private registry for container images and other OCI artifacts: Helm charts, SBOMs, signatures. Every container service in this chapter, from Container Apps and AKS to ACI and App Service, pulls from it.
 
-**The everyday analogy:** a **bonded warehouse**. Goods (images) arrive, get inspected (scanned), get a label (tag) and a fingerprint (digest), and are released only to people with the right papers (an identity with `AcrPull`). You can open branches in other cities (geo-replicas) so collection is local. Where the analogy breaks: a warehouse label stays on its crate. An image tag can be moved to different bytes at any time; only the digest is a true fingerprint.
+**An everyday comparison:** a **controlled warehouse**. Goods (images) arrive and are inspected (scanned). Each gets a label (tag) and a fingerprint (digest). Only people with the right papers (an identity with `AcrPull`) can take them. You can open branches in other cities (geo-replicas), so collection is local. One difference: a warehouse label stays on its box. An image tag can be moved to different content at any time. Only the digest is a true fingerprint.
 
 ACR comes in three tiers:
 
@@ -1596,33 +1731,33 @@ The features you'll use most:
 - **Signing** with the Notary Project (Notation) lets a cluster verify that an image came from your pipeline. Docker Content Trust in ACR is on a deprecation path; check the current docs before you build on it.
 - **Repository-scoped permissions** (tokens and scope maps, and newer role-based repository permissions) let a team or a partner pull only some repositories. Check the current docs for the role names.
 
-The problem ACR solves is **trust and locality for your software supply chain**: images you control, reachable privately, scanned, signed, and close to where they run.
+ACR solves the problem of **trust and nearness for your software supply**: images that you control, reached privately, scanned, signed and close to where they run.
 
 #### When to use it and when not
 
-**Reach for ACR when** you run containers on Azure at all. Use one **Premium** registry for production, geo-replicated to every region you run in, and a separate **Standard** registry for development and test. Promote images from non-production to production with `az acr import`, so the bytes you tested are the bytes you ship. Don't rebuild them.
+**Reach for ACR when** you run containers on Azure at all. Use one **Premium** registry for production, geo-replicated to every region you run in, and a separate **Standard** registry for development and test. Promote images from non-production to production with `az acr import`, so you release exactly the same image that you tested. Don't rebuild them.
 
 **Don't** pull production images from a personal or public account, from a registry in another tenant without private networking, or straight from Docker Hub at scale-out time. If your organisation is standardised on another registry (GitHub Container Registry, for example), you can use it, but you give up private endpoints in your VNet, managed-identity pulls and geo-replication next to your workloads.
 
-**ACR vs its siblings.** There isn't really a sibling. The decision is about **how many registries**: one per environment tier is the usual answer, with geo-replicas rather than separate registries per region.
+**ACR vs its siblings.** There isn't really a similar service to compare. The decision is about **how many registries**: one per environment tier is the usual answer, with geo-replicas rather than separate registries per region.
 
-**A worked example: patch Tuesday for the basket API.** Microsoft patches the .NET base image. The ACR task with a base-image trigger rebuilds `shop/basket-api` in the non-production registry within hours. The pipeline runs the tests, then imports the tested image into `crhorizonproduks` **by digest** and tags it `3.2.1`. Container Apps deploys it as a canary revision. The bytes in production are, provably, the bytes that passed the tests, and no developer touched the code.
+**A worked example: a base image update for the basket API.** Microsoft patches the .NET base image. An ACR task with a base-image trigger rebuilds `shop/basket-api` in the test registry within hours. The pipeline runs the tests. It then imports the tested image into `crhorizonproduks` **by digest** and tags it `3.2.1`. Container Apps releases it as a canary. Production runs exactly the content that passed the tests, and no developer changed any code.
 
-Geo-replication earns its place on the bad day: if UK South has a regional problem, West Europe workloads keep pulling from their local replica, and a failover deployment there doesn't depend on the region that's down. Check the current docs for how pushes and replica health behave during a regional outage.
+Geo-replication helps on a bad day. If UK South has a problem, West Europe apps keep downloading from their local copy. A failover release there does not depend on the region that is down. Check the current docs for how uploads and copy health behave during a regional outage.
 
-> **Boundary check:** scanning finds *known* vulnerabilities in what's already stored; it doesn't find your bugs, and a clean image today may not be clean next month. ACR also can't stop a running app from using an old image: rebuilding is half the job, redeploying is the other half.
+> **Where this stops:** scanning finds *known* weaknesses in stored images. It does not find your bugs, and a clean image today may not be clean next month. ACR also cannot stop a running app from using an old image. Rebuilding is half the job; releasing again is the other half.
 
-**Edge cases and exceptions:**
+**Special cases and exceptions:**
 
-- **Purge versus rollback.** An `acr purge` task that keeps only recent tags can delete the image your last good revision needs. Keep the last few releases and anything currently deployed, and test a rollback after setting up purge.
+- **Clean-up against going back.** An `acr purge` task that keeps only new tags can delete the image your last good version needs. Keep the last few releases and everything now running. Test going back after you set up clean-up.
 - **A rebuild nobody asked for.** A base-image trigger produces a new image with no code change. Treat it like any release: tests, canary, then promotion.
-- **CMK as an afterthought.** Customer-managed keys can't be switched on after creation. If policy might require them, decide on day one.
+- **Thinking about CMK too late.** Customer-managed keys can't be switched on after creation. If policy might require them, decide on day one.
 
 > **Mini-challenge:** during an incident, you try to roll the basket API back to `3.1.4` and the revision fails with an image-pull error. The registry, network and identity are all fine. What's the most likely cause?
 
 <details><summary>Answer</summary>
 
-The image is gone. A purge task deleted the `3.1.4` tag and its untagged manifest because it was older than the retention window. Restore it from the non-production registry by digest with `az acr import`, if it's still there, and change the purge filter to keep released versions. A rollback plan that depends on an image you may have deleted isn't a plan.
+The image is gone. A clean-up task deleted the `3.1.4` tag and its untagged manifest (file list) because it was too old. If it is still in the test registry, restore it by digest with `az acr import`. Then change the clean-up filter to keep released versions. A plan to go back is no plan if you may have deleted the image.
 
 </details>
 
@@ -1638,7 +1773,7 @@ The image is gone. A purge task deleted the `3.1.4` tag and its untagged manifes
 | **Replication and zones** | One region | **Geo-replicas** in every region you run in (UK South and West Europe for HorizonCloud); zone redundancy as the current docs describe |
 | **Supply chain** | Scanning on | **Defender for Containers** scanning, **signed images**, immutable tags or digest pinning for releases, artifact cache rules for upstream base images |
 | **Lifecycle** | Manual clean-up | A scheduled `acr purge` task for old tags and untagged manifests; check retention policy status for your tier |
-| **Cost traps** | None | Unbounded storage growth from every CI build; a geo-replica in a region you left; Premium on every dev registry |
+| **Cost traps** | None | Storage that keeps growing with every CI build, with no limit; a geo-replica in a region you left; Premium on every dev registry |
 
 #### Reference architecture
 
@@ -1741,7 +1876,11 @@ resource pull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 
 #### Field notes
 
-> **War story:** for HorizonCloud's first six weeks, every image lived in a public Docker Hub repository under Mangesh's personal account, because that's where his tutorials pushed. It worked until the first launch-day scale-out, when thirty Container Apps replicas tried to pull their base images from Docker Hub at once and hit the anonymous pull rate limit. Half the replicas sat in image-pull back-off for twenty minutes. Sanika had a second worry: anyone could read HorizonCloud's images, and the only person who could delete them was on holiday. Mangesh had made a sensible choice with what he knew; the platform simply had no standard yet. The fix: a Premium ACR with private endpoints, an artifact cache rule for upstream base images, and a pipeline that pushes only to ACR.
+> **War story:** for HorizonCloud's first six weeks, every image was in a public Docker Hub repository under Mangesh's personal account, because his tutorials used it. It worked until the first launch-day scale-out. Thirty Container Apps copies tried to download base images from Docker Hub at once and hit the limit for anonymous downloads. Half of them waited and retried for twenty minutes.
+>
+> Sanika had a second worry. Anyone could read HorizonCloud's images, and the only person who could delete them was on holiday. Mangesh had made a sensible choice with what he knew. There was just no standard yet.
+>
+> The fix: a Premium ACR with private endpoints, a cache rule for outside base images, and a pipeline that uploads only to ACR.
 
 > **Try this yourself:** disable public network access on a test registry with a private endpoint, then run `az acr check-health --name <registry> --vnet <vnet>` from a VM in the VNet. Then remove the data endpoint records from the private DNS zone and run it again. The login succeeds and the pull fails, which teaches you the difference between the registry endpoint and the data endpoint faster than any diagram.
 
@@ -1753,11 +1892,11 @@ resource pull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 
 ### The Master Compute Decision Matrix
 
-This is the table Kaustubh asked for, the one that settles arguments. Read it by column when you're evaluating one service, and by row when you're deciding on one dimension. Where a cell says "check", the limit has changed often enough that you should look at the current docs.
+This is the table Kaustubh asked for. It helps the team stop arguing. Read it by column when you're evaluating one service, and by row when you're deciding on one dimension. Where a cell says "check", the limit has changed often enough that you should look at the current docs.
 
-**In plain English:** the matrix puts every compute service side by side on the questions that decide a choice, so an argument becomes a lookup.
+**In plain English:** the table puts every compute service side by side on the questions that decide a choice. Then you can look up the answer instead of arguing.
 
-**The everyday analogy:** the comparison table in a consumer magazine's car review. Nobody reads every cell; you find the row you care about (boot space, running cost) and read across. Where the analogy breaks: a car table compares cars of one class, but these five services aren't rivals for every job; most rows show two or three serious contenders at most.
+**An everyday comparison:** the comparison table in a magazine's car review. Nobody reads every cell. You find the row you care about (boot space, running cost) and read across. One difference: a car table compares similar cars. These five services do not all compete for every job. Most rows have at most two or three serious choices.
 
 | Dimension | VMs and scale sets | App Service | Azure Functions | Azure Container Apps | AKS |
 |---|---|---|---|---|---|
@@ -1776,21 +1915,21 @@ This is the table Kaustubh asked for, the one that settles arguments. Read it by
 | **Ops effort** | Highest | Low | Lowest | Low to medium | High |
 | **Team skills** | OS administration | Web development | Event-driven thinking | Containers | Containers, Kubernetes, platform engineering |
 | **Pick it when** | OS control, vendor images, licensed software, Spot batch farms, tightly coupled clusters | A web app or API with steady traffic; slots; Windows .NET | Short, event-triggered, bursty or idle work; glue; workflows in code | Microservices, workers, jobs, event-driven scaling, GPU inference with scale to zero | You need the Kubernetes API and have the people to run it |
-| **Avoid it when** | It's a web app, an API or a cron job | Idle-heavy or queue-driven workloads; many small services | Long CPU-heavy units; full web apps | You need CRDs, DaemonSets, Windows or node tuning | The only reason is fashion or "we might need it" |
+| **Avoid it when** | It's a web app, an API or a cron job | Idle-heavy or queue-driven workloads; many small services | Long CPU-heavy units; full web apps | You need CRDs, DaemonSets, Windows or node tuning | The only reason is that it is popular, or "we might need it" |
 | **HorizonCloud uses it for** | Spot transcoding farm; vendor pricing engine with one PPG per zone | Horizon Shop storefront | Order notifications; course publishing workflow | Catalogue, basket, order worker, nightly report job, AI assistant inference | Nothing in year one |
 
 Two supporting services complete the picture. **Container Instances** is for one-off containers, per-request sandboxes and burst runs; it isn't a home for services. **Container Registry** sits under every container column: one Premium registry for production, geo-replicated, private, with managed-identity pulls.
 
-> **Interview tip:** when a panel asks "which compute service would you choose?", answer with the **dimension that decides**, not the service. "This is idle 20 hours a day and triggered by a queue, so idle cost and the scaling signal decide it: Container Apps or Functions, not App Service." Then name what would change your mind.
+> **Interview tip:** when an interviewer asks "which compute service would you choose?", name the **point that decides**, not the service. "This is idle 20 hours a day and started by a queue. So idle cost and the scaling signal decide it: Container Apps or Functions, not App Service." Then say what would change your mind.
 
-**A worked example: reading by row, then by column.** The order worker's deciding dimension is idle cost: it's idle most of the night. Read the **Idle cost** row: VMs and AKS lose at once, App Service bills an instance, and Functions and Container Apps are near zero. Then read the **Container Apps** column for the rest: KEDA on queue depth, Linux containers, private environment. That's two minutes from argument to decision.
+**A worked example: reading by row, then by column.** For the order worker, the deciding point is idle cost, because it is idle most of the night. Read the **Idle cost** row. VMs and AKS drop out at once, App Service bills a machine, and Functions and Container Apps cost almost nothing. Then read the **Container Apps** column for the rest: KEDA on queue depth, Linux containers, private environment. It takes two minutes to go from argument to decision.
 
-> **Boundary check:** the matrix compares defaults, not your bill or your team. A cell like "Ops effort: High" assumes an average team; a strong Kubernetes team finds AKS less work than the table suggests, and a team new to containers finds Container Apps more.
+> **Where this stops:** the table compares default behaviour, not your bill or your team. "Ops effort: High" assumes an average team. A strong Kubernetes team finds AKS less work than the table says. A team new to containers finds Container Apps more work.
 
-**Edge cases and exceptions:**
+**Special cases and exceptions:**
 
-- **A dimension the matrix doesn't have.** Licensing (per-core products), data residency and vendor support contracts can decide a choice on their own. Add the row in your decision record rather than forcing a fit.
-- **Cells that move.** Execution limits, GPU types and zone support change. Every "check" cell means "look it up on the day you decide".
+- **A dimension the matrix doesn't have.** Licensing (per-core products), data residency and vendor support contracts can decide a choice on their own. Add a row in your decision record. Don't force the choice into this table.
+- **Cells that change.** Execution limits, GPU types and zone support change. Every "check" cell means "look it up on the day you decide".
 
 ### How to walk the matrix
 
@@ -1807,23 +1946,23 @@ flowchart TB
   Q4 -- "No" --> ACA["Azure Container Apps"]
 ```
 
-*The tree deliberately asks about control first and convenience last, so the default answer is the most managed service that fits.*
+*The tree deliberately asks about control first and convenience last, so the usual answer is the service where Azure does the most work for you and that still fits.*
 
-**Edge case worth knowing:** walk the Insights notebook sandboxes through the tree and they land on Container Apps, yet the scenario lookup below says Container Instances. The tree knows nothing about per-request isolation; it asks about control, events and web traffic. When a requirement isn't one of its questions, the scenario lookup or a written exception wins.
+**A special case to know:** follow the tree for the Insights notebook sandboxes (isolated runs), and it leads to Container Apps. But the scenario table below says Container Instances. The tree does not ask about isolating each request. It asks about control, events and web traffic. When a need is not one of its questions, the scenario table or a written exception wins.
 
 ### Scenario lookup
 
-**The everyday analogy:** a phrasebook. You don't learn grammar to order coffee; you find the situation and read the line. When your situation isn't in the book, you go back to the grammar: the matrix and the tree above.
+**An everyday comparison:** a phrase book for travel. You do not learn grammar to order coffee. You find your situation and read the line. When your situation is not in the book, you go back to the grammar: the table and the tree above.
 
 | Scenario | Pick | Runner-up | Why |
 |---|---|---|---|
-| A server-rendered storefront with steady daytime traffic | App Service, Premium v4 | Container Apps | Slots, maturity, the least to operate |
+| A server-rendered storefront with steady daytime traffic | App Service, Premium v4 | Container Apps | Slots, a well-proven service, the least to operate |
 | A queue worker that's idle overnight | Container Apps, minimum 0 | Functions, Flex Consumption | Scales on queue depth, costs nothing idle |
 | Image resizing when a blob is uploaded | Functions, Flex Consumption | Container Apps job | Blob trigger and bindings, bursty |
 | A workflow that waits days for an approval | Durable Functions | Logic Apps | Orchestration state saved for free while waiting |
 | Transcoding hours of video a day | Spot scale set | Container Apps jobs | Long CPU-heavy units, cheapest cores, interruptible |
 | A vendor product sold only as a VM image | VMs in a scale set | None | The vendor decides |
-| A tightly coupled three-node engine | VMs with one PPG per zone | None | Lowest inter-node latency without losing zone resilience |
+| A tightly coupled three-node engine | VMs with one PPG per zone | None | Lowest inter-node latency without losing protection from a zone failure |
 | Inference for an assistant used in office hours | Container Apps serverless GPU | AKS GPU pool | Scale to zero, per-second GPU billing |
 | A .NET Framework 4.8 web app | App Service on Windows | VMs | Runs unchanged, no Windows Server to patch |
 | A .NET Framework function that needs VNet | Functions Premium on Windows | App Service WebJob | Flex Consumption is Linux-only |
@@ -1836,33 +1975,33 @@ flowchart TB
 
 <details><summary>Answer</summary>
 
-It's the image-resizing row in a different coat: short, event-triggered, bursty. **Functions on Flex Consumption**, triggered by a `CourseCompleted` message on Service Bus, with a maximum instance count sized for the PDF library's memory and the storage account it writes to. The runner-up is a **Container Apps job** triggered by the queue, if the PDF renderer needs a native dependency that's awkward in Functions. The month-end burst is exactly what the queue and the scale cap are for.
+It is like the image resizing row: short, started by events, in bursts. Use **Functions on Flex Consumption**, started by a `CourseCompleted` message on Service Bus. Set the maximum number of copies from the PDF library's memory use and the storage account it writes to. The runner-up is a **Container Apps job** started by the queue, if the PDF tool needs a native library that is hard to use in Functions. The queue and the limit handle the month-end burst.
 
 </details>
 
 ### Production checklist
 
-The short version Rasika published as HorizonCloud's compute standard, one line per rule:
+This is the short version that Rasika published as HorizonCloud's compute standard, one line per rule:
 
-**In plain English:** a standard is the list of things every production workload does without anyone having to ask. Teams can still break a rule, but only in writing, with an owner and an end date.
+**In plain English:** a standard is the list of things every production workload does without being asked. Teams can still break a rule, but only in writing, with an owner and an end date.
 
-- **Placement:** start at the most managed service that fits; write down the reason for every step down the ladder.
+- **Placement:** start with the most managed service that fits. Write down the reason for every step down the ladder.
 - **Network:** no public IPs on compute; private endpoints in, VNet integration or private environments out; a NAT Gateway or hub firewall for egress on every subnet, because new subnets are private by default.
 - **Identity:** user-assigned managed identities everywhere; no registry passwords, connection strings or publishing credentials; Key Vault references for the secrets that must exist.
 - **Zones:** spread across zones 1, 2 and 3 for every production workload; one PPG per zone where a PPG is needed.
-- **Scaling:** scale on leading signals (queue depth, concurrency), cap every maximum at what downstream systems survive, and set minimums deliberately: 2 on hot paths, 0 on workers and GPUs outside working hours.
+- **Scaling:** scale on signals that rise early (queue depth, concurrency). Limit every maximum to what the systems behind can handle. Choose minimums carefully: 2 on hot paths, 0 on workers and GPUs outside working hours.
 - **Releases:** slots on App Service, revisions with weights on Container Apps, rolling upgrades with health checks on scale sets.
 - **Currency:** current generations by default (v7 VM sizes, Premium v4, Flex Consumption, Azure Linux 3.0); a ticket and a date for anything on a retirement path (Linux Consumption, F-series, kubenet, managed NGINX).
 - **Images:** one Premium registry for production, geo-replicated and private; base images from an artifact cache; promotion by import, not rebuild.
-- **Cost:** reservations or a savings plan for the steady floor, Spot for interruptible batch, scale to zero for idle, and a weekly look at always-on minimums.
+- **Cost:** reservations or a savings plan for the capacity you always use, Spot for interruptible batch, scale to zero for idle, and a weekly look at always-on minimums.
 - **Threat protection:** Defender for Servers, App Service and Containers on every production subscription.
 
-> **Boundary check:** a standard written once ages like the services in it. Rasika's has a review every six months and a "currency" line precisely because v7 sizes, Premium v4 and Flex Consumption will one day be the old generation too.
+> **Where this stops:** a standard that is written once gets old, like the services in it. Rasika reviews hers every six months. It has a line about current versions, because v7 sizes, Premium v4 and Flex Consumption will also be old one day.
 
-**Edge cases and exceptions:**
+**Special cases and exceptions:**
 
-- **The justified exception.** The vendor pricing engine needs a PPG, and the invoice-stamping function needs Windows. Each has a written exception with a reason and a review date, so the exception doesn't quietly become the new default.
-- **Policy that enforces the standard.** "No public IPs on compute" is a sentence until Azure Policy denies it. Turn the lines that can be checked into policy, and keep the rest in design review.
+- **The accepted exception.** The vendor pricing engine needs a PPG, and the invoice stamping function needs Windows. Each has a written exception with a reason and a review date. So the exception does not quietly become the new normal.
+- **Policy that enforces the standard.** "No public IPs on compute" is only a sentence until Azure Policy blocks them. Turn the rules that can be checked into policy. Keep the others for design review.
 
 ## Check your understanding
 
@@ -1916,12 +2055,12 @@ So the bytes you ship are exactly the bytes you tested. A rebuild can pull diffe
 
 ## Key takeaways
 
-- Compute is a ladder from **control** to **convenience**. Place each workload as high up as its real requirements allow, and name the requirement that pushes it down.
+- Compute services go from most **control** to most **convenience**, like steps on a ladder. Place each workload as high up as its real requirements allow, and name the requirement that pushes it down.
 - **VMs and scale sets** are for OS control, vendor images and Spot batch farms. Use **Flexible orchestration**, **v7 sizes**, zones, and a **queue plus checkpoints** to make Spot safe. Use **one proximity placement group per zone**, never one for everything.
-- **App Service** is the default for steady web apps. **Premium v4** is GA. Pair **VNet integration** (out) with a **private endpoint** (in), and put a **NAT Gateway** on the integration subnet before SNAT exhaustion finds you.
+- **App Service** is the default for steady web apps. **Premium v4** is GA. Pair **VNet integration** (out) with a **private endpoint** (in), and put a **NAT Gateway** on the integration subnet before you run out of SNAT ports.
 - **Functions**: **Flex Consumption** is the default and is **Linux-only**. **Linux Consumption** gets no new features and **retires after 30 September 2028**; Windows Consumption is unaffected. Cap scale-out at what your database survives.
 - **Container Apps** is the default for microservices and workers: **KEDA scale to zero**, **revisions with traffic weights**, optional **Dapr**, jobs, and **serverless GPUs** that bill per second and scale to zero.
-- **AKS** needs two yeses: a real Kubernetes-only requirement and a team to run it. Start with **AKS Automatic**, move off ingress-nginx to **Gateway API**, and keep node images current.
+- **AKS** needs two "yes" answers: a real Kubernetes-only requirement and a team to run it. Start with **AKS Automatic**, move off ingress-nginx to **Gateway API**, and keep node images current.
 - **Container Instances** is for one-off and per-request containers; **standby pools** cut start time. **Container Registry Premium**, private and geo-replicated, sits under all of it.
 
 ## Sources
