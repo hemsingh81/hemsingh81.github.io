@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: How Spark really runs your code on Azure Databricks (driver and executors, jobs, stages and tasks, lazy evaluation, narrow and wide transformations, the shuffle, Catalyst, Tungsten, Photon and Adaptive Query Execution), what changed in Spark 4.x, and how to find and fix the four Spark killers (skew, spill, OOM and small files) using the Spark UI, with PySpark fixes, broadcast thresholds and the choice between job, all-purpose and serverless compute.
 ---
 
+This chapter opens up Apache Spark so you can see why a job is slow or crashes. When you know how it splits work, you can fix the cause instead of buying bigger machines.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how the driver, executors, jobs, stages and tasks fit together.
+- Explain what a shuffle is and why it costs time.
+- Find skew, spill, memory errors and small files.
+- Choose the right compute for a production job.
+
 ## In short
 
 Spark is a tool that processes very large data by splitting the work across many machines. Think of a **restaurant kitchen team**.
@@ -69,6 +80,8 @@ Key facts to remember:
 | Delta table | A table stored as files plus a log of changes |
 
 ## The 6:00 AM pipeline failure
+
+This story follows one task that ran far longer than all the others. It shows how to read the clues in the Spark UI.
 
 ### Month 3, Wednesday 03:10: task 87 of 100
 
@@ -195,6 +208,11 @@ At Friday's blameless review (find the cause, do not blame a person), you start 
 The rest of this chapter explains how each finding works, then fixes them one by one.
 
 ## Under the hood
+
+This section follows your code from a plan to tasks on machines. It explains where time and memory go.
+
+> [!CAUTION]
+> `collect` and `toPandas` bring data into the driver's memory. A large result can crash the driver.
 
 ### Driver and executors: the head chef and the line cooks
 
@@ -738,6 +756,8 @@ Spark Connect is still **not** the default (`spark.api.mode = classic`).
 
 ## Boundaries, trade-offs and anti-patterns
 
+Spark isn't the answer to every data problem. This section shows when to use it and when to use something else.
+
 ### When to use it
 
 Spark on Azure Databricks is the right tool when:
@@ -791,6 +811,8 @@ Swati's month-5 bill ([Chapter 6](#de-warehouse-showdown)) starts here. General 
 | Bigger workers to "fix" skew | Bill doubles, task still fails | Fix how data is spread first |
 
 ## Tool and architecture showdown
+
+These tables compare the four common slow-job causes, join methods and compute types.
 
 ### The four Spark killers at a glance
 
@@ -952,6 +974,11 @@ Jobs compute with a cluster policy, the documented exception. Serverless limits 
 Everything in this chapter about how Spark works applies to all three. They differ in the fast engine, the automatic table upkeep and the governance layer.
 
 ## Production code and pipeline blueprints
+
+Each example here finds or fixes one problem. Start with the diagnosis notebook.
+
+> [!IMPORTANT]
+> Measure before you change a setting. Otherwise you can't tell if the change helped.
 
 All code is PySpark or Spark SQL on Databricks Runtime 18, using Unity Catalog tables in the catalog `omni`. Where a property or API is newer or only on one platform, it is marked **shape only — check the current docs**.
 
@@ -1392,6 +1419,8 @@ The cluster policy is where the platform's standard settings live. It fixes `spa
 
 ## War stories
 
+These stories show how Spark jobs fail in real projects.
+
 > **War story:** *The guest who bought everything.* A shop company had a job that worked out how much each customer is worth over time. It joined orders to customers. One night it started failing with a single task that ran for an hour. The hot key was not a person. It was `NULL`. A change to checkout had stopped adding customer IDs to guest orders. Millions of rows with a null key all went to the same partition. Broadcasting did not help (the customer table was large), and salting nulls did not feel right. **Lesson:** a row with a null join key can never match in an inner join. So filter those rows out before the join. For a left join, handle them on a separate path and add them back with a union. Count nulls in join keys when you check for skew.
 
 > **War story:** *The hint that grew up.* A team added `broadcast()` to a join with a 30 MB product table and got a big speed gain. Eighteen months later the product table held image embeddings (number lists that describe images) and was 4 GB in memory. Jobs started to die with driver OOM, and later with broadcast timeouts, in code nobody had changed. **Lesson:** a broadcast hint is a promise about how big a table will be in the future. Put a size check next to every hint, or let AQE decide during the run from real sizes.
@@ -1399,6 +1428,8 @@ The cluster policy is where the platform's standard settings live. It fixes `spa
 > **War story:** *The faster cluster that cost more.* A team "fixed" a slow nightly job by moving it to workers with double the memory and Photon. It got 30% faster, and the bill for that job nearly doubled. The real problem was a skewed stage. One task ran for most of the job while every other core did nothing, now on more expensive machines. One day of checking found a 40-column table being shuffled to join on a key with one very common value. Removing columns and broadcasting the small side made the job five times faster on the old, smaller cluster. **Lesson:** read the stage summary numbers before you buy bigger machines. Skew is a problem of how data is spread, and money does not spread rows.
 
 ## Interview corner
+
+Practise these questions to explain performance problems step by step.
 
 **Q1. A Spark job joining 5 TB of orders: 99 tasks finish in two minutes and one runs for 45 minutes, then fails with OutOfMemoryError. What's the root cause and how do you fix it?**
 
@@ -1507,6 +1538,12 @@ When you have decided that `NULL` is the correct answer for that value, and you 
 6. **Small files are first a writing problem.** Use optimised writes, auto compaction, liquid clustering and predictive optimisation. No partitioning under 1 TB. ZORDER is the old method.
 7. **Spark 4 is stricter.** ANSI mode turns silent nulls into errors. Handle them on purpose with `try_*` functions and quarantine. Use VARIANT for semi-structured data.
 8. **Production jobs do not run on all-purpose compute.** Use serverless jobs by default, and jobs compute with a policy when you need control. Fix the data before you buy bigger machines.
+
+## Next steps
+
+- [Chapter 5: Delta Lake, Unity Catalog and streaming pipelines](#de-delta-streaming)
+- [Interview bank, Tier 2](#de-interview-tier2)
+- [Data orchestration and platform cheat sheet](#de-cheatsheet)
 
 ## Sources
 

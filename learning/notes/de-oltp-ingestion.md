@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: How OmniRetail Data stopped an hourly SELECT from locking the orders database and started seeing deleted rows, covering full and high-watermark loads and their blind spots, SQL Server Change Tracking vs CDC, PostgreSQL logical replication and slot bloat, Debezium into Event Hubs, Fabric mirroring, ADF self-hosted and managed VNet integration runtimes, and reading from replicas without hurting production.
 ---
 
+This chapter shows how to copy data from live databases without hurting them. It matters because a careless copy job can slow down the checkout page.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why a watermark can miss rows.
+- Compare Change Tracking, CDC, logical replication and mirroring.
+- Choose an integration runtime for your network.
+- Protect a live database from your copy jobs.
+
 ## In short
 
 Every reporting platform starts by reading from databases that were built to run the business, not to be read by analysts. These **operational (OLTP) databases** take orders, hold stock and update loyalty points thousands of times a minute. Your copy job (extraction job) is a guest in their house. A good guest takes only what it needs, leaves no mess and never blocks the door.
@@ -57,6 +68,8 @@ Key facts to remember:
 
 
 ## The 6:00 AM pipeline failure
+
+This story shows a copy job harming the business it reads from. It also shows rows that never left the lake after the source deleted them.
 
 ### Month 1, Tuesday 11:00: checkout slows every hour
 
@@ -197,6 +210,11 @@ pie title Month 1 target, 500 source tables by ingestion pattern
 *These are the 500 tables in `etl.ingestion_control`. No single pattern suits all of them. You must choose one for each table.*
 
 ## Under the hood
+
+This section explains each way to read changes from a database. It then covers the machine that does the copying.
+
+> [!WARNING]
+> A forgotten PostgreSQL replication slot keeps old log files. It can fill the disk and stop the database.
 
 ### Full loads, and why they stop scaling
 
@@ -1048,6 +1066,8 @@ Each of the 500 tables in `etl.ingestion_control` gets a `load_pattern` column (
 
 ## Boundaries, trade-offs and anti-patterns
 
+No method fits every table. This section shows when to use each one, when not to, and what it costs.
+
 ### When to use it
 
 - **Full loads** for small tables and reference data, comparing snapshots in silver to catch deletes.
@@ -1079,6 +1099,8 @@ Each of the 500 tables in `etl.ingestion_control` gets a `load_pattern` column (
 - **Managed VNet IRs add start-up delay.** The TTL that hides it costs money.
 
 ## Tool and architecture showdown
+
+These tables compare the capture methods and the paths into the platform. Use them to choose for one source at a time.
 
 ### Which capture method?
 
@@ -1149,6 +1171,11 @@ gantt
 *The dates are illustrative. The limit and alerts on the replication slot are set up before Debezium starts, not after the first incident.*
 
 ## Production code and pipeline blueprints
+
+This section gives you code for each source. It starts with the control tables that all the other code uses.
+
+> [!TIP]
+> Ask the database administrator before you turn on change features or run heavy reads in production.
 
 First the control tables, because every piece of code below reads or writes them:
 
@@ -1681,6 +1708,8 @@ For SCD2 history from mirrored data, turn on Change Data Feed through extended m
 
 ## War stories
 
+These short stories show how copy jobs have hurt real systems. Read them before you go live.
+
 > **War story:** *The Saturday the loyalty database stopped.* A team tried Debezium on a PostgreSQL server. When the trial ended, they removed the Kafka Connect setup. Nobody deleted the replication slot. The server had no `max_slot_wal_keep_size`. For five weeks the slot kept every WAL file without anyone seeing it. On a Saturday morning the disk was full, and the database stopped accepting writes in the middle of a promotion. To recover, they deleted the slot and waited for the WAL to be cleared. **Lesson:** a replication slot is part of your systems. It needs an owner, a limit and an alert. Removing a reader is not finished until its slot is gone.
 
 > **War story:** *The long weekend that lost the changes.* A Change Tracking extract stopped during a four-day holiday because a password expired. Retention was the default two days. When the job restarted, it read `CHANGETABLE` from its old marker without checking the minimum valid version. The results were not complete, and the job did not notice. For two weeks, reports were missing about 4% of updates, with no error. A comparison with the source then found it. **Lesson:** every CT and CDC reader must compare its marker with the minimum valid version or LSN on every run, and fail with a clear error. Retention must be longer than your longest likely failure.
@@ -1688,6 +1717,8 @@ For SCD2 history from mirrored data, turn on Change Data Feed through extended m
 > **War story:** *The integration runtime under the desk.* A company's only SHIR was on a desktop PC in a warehouse office. That was where someone had admin rights on the day of the first test. Three years later, the PC restarted for Windows updates every second Tuesday, and the ERP loads failed every second Wednesday. Nobody connected the two until the PC was replaced, and the new one was not registered at all. **Lesson:** a SHIR is a production system. It needs at least two machines, on servers, with updates, monitoring and an owner.
 
 ## Interview corner
+
+Practise these answers to show you understand how changes are captured.
 
 **Q1. Why do high-watermark loads miss data, and how do you fix each gap?**
 
@@ -1792,6 +1823,12 @@ A self-hosted integration runtime on at least two servers inside the network (in
 6. **At-least-once in, effectively-once out.** Apply changes by key and source sequence, ignoring copies and older events.
 7. **Choose the runtime by the network.** SHIR (or the Fabric gateway) for your own servers, managed VNet IR with private endpoints for Azure services, managed identity wherever Entra works.
 8. **Mirroring is the normal no-pipeline choice on Fabric** for current-state copies of supported sources. It does not replace CDC when you need history.
+
+## Next steps
+
+- [Chapter 3: Azure Data Factory and choosing an orchestrator](#de-adf-orchestration)
+- [Interview bank, Tier 1](#de-interview-tier1)
+- [Data orchestration and platform cheat sheet](#de-cheatsheet)
 
 ## Sources
 

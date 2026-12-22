@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Twenty-two practical data engineering questions. They cover metadata-driven ADF and tumbling window backfills, Spark shuffle, skew and salting, AQE, spill, OOM, small files, broadcast joins, Catalyst, the Delta log, liquid clustering, VACUUM, streaming watermarks, Auto Loader, Lakeflow pipelines, Unity Catalog, Snowflake micro-partitions, Snowpipe, warehouse sizing, Fabric capacity and dbt incremental models. Each has an OmniRetail answer, PySpark code and follow-up questions.
 ---
 
+This page holds the second set of data engineering interview questions. They're about running pipelines at scale: orchestration, Spark performance, Delta Lake, governance and warehouses.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Design a metadata-driven pipeline and run large backfills safely.
+- Diagnose skew, spill, memory errors and small files in Spark.
+- Explain the Delta log, clustering, VACUUM and streaming watermarks.
+- Describe what Unity Catalog, Lakeflow pipelines and Auto Loader give you.
+- Control warehouse and capacity costs.
+
 ## In short
 
 This is part 2 of the Data Engineering and Data Platforms interview bank: **Q17–Q38**. Tier 1 asked "do you know how a pipeline loads data correctly?" Tier 2 asks a harder question: **can you run a data platform at large scale, and fix it when it is slow, costly or wrong?** These questions show the difference between senior engineers who have read a Spark UI at 3 a.m. and those who have only read about Spark.
@@ -81,6 +93,8 @@ Keep the [cheat sheet](#de-cheatsheet) open, especially the four Spark killers a
 ## Orchestration at scale
 
 ### Q17. OmniRetail has 500 hard-coded ADF pipelines, one per source table. How would you redesign this as a metadata-driven framework?
+
+> **The idea:** When many pipelines differ only in names, put the names in a table. One pipeline reads the table and does the work for each row.
 
 **Short answer:** Replace 500 copies of the same logic with **one pipeline with parameters, driven by a control table**. `etl.ingestion_control` has one row per source table: source name and object, load pattern (`full`, `watermark`, `change_tracking`, `cdc` or `logical_replication`), key and watermark columns, target table, integration runtime, batch group, priority, owner and an `enabled` flag. A main pipeline then:
 
@@ -179,6 +193,8 @@ No ADF JSON changes, no new pipeline, no new linked service.
 
 ### Q18. A new tumbling window trigger caused a "backfill storm". What happened, and how do you run large backfills safely?
 
+> **The idea:** A tumbling window trigger with an old start time creates a run for every past window. Backfills need their own limits, so they don't crowd out normal loads.
+
 **Short answer:** A tumbling window trigger with a **start time in the past** creates one window for each interval since then. It starts running them when published, up to **`maxConcurrency`** at a time. Six months of hourly windows is about 4,300 runs per trigger. With high concurrency on many triggers, thousands of copies hit production at once, and normal loads wait behind them. Run backfills **carefully**: a separate pipeline with low concurrency and an end time, **larger windows**, reading **from bronze or a copy, not production**, at quiet times. And alert on failed and missing runs, so a 2 a.m. failure is never first seen at 7 a.m.
 
 **Full answer:**
@@ -252,6 +268,8 @@ The rule: history comes from a copy, live changes come from CDC, and production 
 
 ### Q19. What is a shuffle in Spark, and why is it usually the most expensive part of a job?
 
+> **The idea:** A shuffle moves rows between machines so matching keys end up together. That movement uses disk and network, which is slow.
+
 **Short answer:** A **shuffle** moves rows around the cluster so that all rows with the same key are in the same partition. Joins (except broadcast joins), `groupBy`, `distinct`, windows and `repartition` need one. First, tasks sort rows by a hash of the key and **write shuffle files to local disk**. Then the next tasks **fetch their share over the network** from every first task. This costs converting data, disk, network and a **stage boundary**. It is where skew, spill and many OOMs start. In a plan, a shuffle is an **Exchange** step.
 
 **Full answer:**
@@ -321,6 +339,8 @@ daily.explain(mode="formatted")
 ---
 
 ### Q20. One task out of 100 hangs for 45 minutes and dies with OutOfMemory. Diagnose it and fix it in PySpark.
+
+> **The idea:** One key has far more rows than the others, so one task gets most of the work. More machines don't help, because hashing can't split one key.
 
 This is the question as it is asked in interviews for staff-level data engineers, word for word:
 
@@ -560,6 +580,8 @@ Also, when it does split a join partition, each part needs a full copy of the ma
 
 ### Q21. What does Adaptive Query Execution do, and what can't it do?
 
+> **The idea:** Adaptive Query Execution changes the plan while the job runs, using real sizes. It can fix several problems, but not every kind of skew.
+
 **Short answer:** AQE improves a query plan **while it runs**. It uses real sizes measured at the end of each shuffle stage, not guesses made before the run. It has been on by default since Spark 3.2. It:
 
 - **joins** small partitions after a shuffle (towards 64 MB by default),
@@ -629,6 +651,8 @@ df.explain(mode="formatted")   # look for "AdaptiveSparkPlan isFinalPlan=true",
 
 ### Q22. What is spill, how do you spot it, and how do you get rid of it?
 
+> **The idea:** Spill means a task ran short of memory and used disk instead. The job may finish, but slowly.
+
 **Short answer:** **Spill** happens when a task's **execution memory** (for sorts, totals, joins and shuffle) cannot hold its data. So Spark writes part of it to local disk and reads it back. This avoids OOM but is slow. The Spark UI shows **Spill (Memory)** and **Spill (Disk)** per stage and per task. Causes: partitions that are **too large**, **skew**, **wide rows** (many columns) or `explode`, and too little memory per core. Fixes: more and smaller partitions, fix skew, select fewer columns, and use machines with more memory per core.
 
 **Full answer:**
@@ -680,6 +704,8 @@ slim = (spark.table("omni.bronze.orders_raw")
 
 ---
 ### Q23. Driver OOM vs executor OOM: how do you tell them apart, and what causes each?
+
+> **The idea:** First ask who ran out of memory. The driver plans the work, and executors do it, so their failures have different causes.
 
 **Short answer:** A **driver OOM** kills the process that coordinates everything, usually the whole application. Causes: `collect()` or `toPandas()` on large results, **broadcasting a table that is too big** (the driver builds it), huge plans from loops, and listing millions of files. An **executor OOM** kills a worker, and its task is retried. Causes: **skew**, partitions too large, `explode` or `collect_list` on huge groups, and **Python or pandas UDF memory outside the Java heap**. The last one shows as a container killed for going over its limit, not as a Java OutOfMemoryError. Read where it failed before you change memory settings.
 
@@ -737,6 +763,8 @@ spark.conf.set("spark.sql.execution.arrow.maxRecordsPerBatch", "5000")
 ---
 
 ### Q24. The daily job wrote 2 million small files. Why is that a problem, and how do you fix it and keep it fixed?
+
+> **The idea:** Every file has a fixed cost to list and open. Millions of tiny files make that cost bigger than the real work.
 
 **Short answer:** Every file costs a listing call, a log entry, an open and a footer read, and often a task. About 2.1 million files of a few megabytes mean slow listings, a huge Delta log, thousands of tiny tasks and poor compression. Causes: **too much partitioning**, **many writers times many partitions**, and **very frequent small streaming batches**. Fixes on Databricks:
 
@@ -808,6 +836,8 @@ ORDER BY start_time DESC;
 
 ### Q25. How does a broadcast join work, when does Spark choose it, and when is it dangerous?
 
+> **The idea:** A broadcast join copies the small table to every worker, so the big table stays put. It's only safe when the small side is truly small.
+
 **Short answer:** In a **broadcast hash join**, Spark sends a full copy of the **small** side to every executor. So the **large side is never shuffled**, which removes the shuffle cost and any skew on the join key. Spark chooses it when a side's estimated size is under `spark.sql.autoBroadcastJoinThreshold` (**10 MB** by default), and AQE can change to it during the run. You can force it with `broadcast()`. It is dangerous when the small side is not small: the **driver** builds it and **every executor** holds a copy. In outer joins, you can only broadcast the side whose rows are not all kept.
 
 **Full answer:**
@@ -862,6 +892,8 @@ If the batch is small (a few thousand changed orders), broadcast the **batch** i
 ---
 
 ### Q26. Walk me through what the Catalyst optimizer does to a DataFrame query.
+
+> **The idea:** Catalyst is Spark's planner. It takes what you asked for and rewrites it into a cheaper way to run it.
 
 **Short answer:** Catalyst (Spark's query optimizer) turns a DataFrame or SQL query into a physical plan in four steps.
 
@@ -949,6 +981,8 @@ Rewrite it with built-in functions on the raw column (`order_ts >= '2026-12-01' 
 
 ### Q27. How does the Delta transaction log give you ACID and concurrency control? What happens when two jobs write at once?
 
+> **The idea:** The log is the list of which files make up the table. A writer only succeeds if it can add the next entry in that list.
+
 **Short answer:** A Delta table is Parquet files plus `_delta_log/`, an **ordered list of commits**. Each JSON commit lists **actions** (files added and removed, changes to table details). Regular **checkpoints** summarise the state. Readers read exactly the files that a version lists, so they never see a half-written commit. Writers use **optimistic concurrency**:
 
 1. Read version N.
@@ -1021,6 +1055,8 @@ Then add retries to both.
 
 ### Q28. Liquid clustering vs partitioning and ZORDER: what changed, and how would you migrate?
 
+> **The idea:** Both methods try to place similar rows together so queries read less. Liquid clustering lets you change the keys without rewriting the table.
+
 **Short answer:** **ZORDER** put similar values together in files inside Hive-style partitions. But it rewrote data each time, had to run again as data arrived, and could not change when queries changed. **Liquid clustering** replaces **both partitioning and ZORDER** on Databricks:
 
 - up to **four keys** with `CLUSTER BY`,
@@ -1088,6 +1124,8 @@ OPTIMIZE omni.gold.fact_sales FULL;     -- force a full recluster, for example a
 ---
 
 ### Q29. A VACUUM broke time travel during an audit. Explain how VACUUM and time travel interact, and how you would design for audit history.
+
+> **The idea:** Time travel needs old files. VACUUM deletes old files, so a short retention setting can erase history you still need.
 
 **Short answer:** Time travel reads an **older version** of the log and the **files it listed**. Updates and deletes mark old files "removed" but keep them in storage. **VACUUM** deletes files that are no longer listed and are older than `delta.deletedFileRetentionDuration` (**7 days** by default). The log is kept for `delta.logRetentionDuration` (**30 days** by default). Once VACUUM removes a version's files, you cannot read it. A VACUUM with a short time limit destroys history and can break readers that are running. **Time travel is not an archive**: for audits, create snapshot or history tables with their own keeping time.
 
@@ -1159,6 +1197,8 @@ With 7 days of retention, the files are gone after about a week. With 30 days, t
 
 ---
 ### Q30. What is a watermark in Structured Streaming, and how do you handle late-arriving events?
+
+> **The idea:** Events can arrive late. A watermark is the limit on how long Spark waits before it closes a time window.
 
 **Short answer:** A **watermark** says how late data may arrive, measured in **event time** (when it happened). `withWatermark("event_ts", "30 minutes")` sets it to the latest event time seen, minus 30 minutes. Records inside the limit are always processed. Later records **may or may not** be dropped. The watermark lets Spark **close** time window totals and **delete old state** (stored memory). In append mode, a window is written once the watermark passes its end. With several streams, the shared watermark uses the **minimum** by default. For very late events, still load them into bronze and fix the totals with a batch job.
 
@@ -1236,6 +1276,8 @@ OmniRetail measured how late events are, using bronze (event time against load t
 
 ### Q31. What is Auto Loader, and how does it compare with a scheduled batch read of a folder?
 
+> **The idea:** Auto Loader remembers which files it has already processed. You don't have to track that yourself.
+
 **Short answer:** **Auto Loader** is Databricks' `cloudFiles` streaming source for files that arrive in cloud storage. It **finds new files as they come** and records each processed file in **RocksDB** (a small built-in database) **in the checkpoint**. This gives **exactly-once** processing into Delta. It finds files by **listing the folder** (the default) or by **file notifications**, and Databricks now recommends **file events** for most work. It works out the schema and **changes it over time**, keeping unexpected values in a **rescued data column**. It does not promise the order of files. Run it with `availableNow` on a schedule, or all the time.
 
 **Full answer:**
@@ -1298,6 +1340,8 @@ Compared with a scheduled batch read of the folder, you do not build file tracki
 ---
 
 ### Q32. What are Lakeflow pipelines and expectations, and when would you use them instead of notebooks in a job?
+
+> **The idea:** With declarative pipelines, you say which tables you want. The platform works out the order, retries and checkpoints.
 
 **Short answer:** **Lakeflow Spark Declarative Pipelines** (earlier called Delta Live Tables, also "Lakeflow pipelines") let you **declare** tables and their queries. The platform works out the order, processing of only new data, checkpoints, retries and compute. In Python, you write `from pyspark import pipelines as dp`, with `@dp.table` for **streaming tables** and `@dp.materialized_view`. **Expectations** are quality rules: `dp.expect` (keep and count), `dp.expect_or_drop` and `dp.expect_or_fail`, plus `expect_all` forms. Results go to the event log. Use pipelines for medallion flows. Use jobs with notebooks when you need step-by-step control.
 
@@ -1376,6 +1420,8 @@ For CDC sources, the AUTO CDC flow applies inserts, updates and deletes in order
 ---
 
 ### Q33. What does Unity Catalog give you, and how does it change governance now that Purview data governance is retiring?
+
+> **The idea:** Governance answers who owns data, who can read it and where it goes. Unity Catalog keeps those answers in one place.
 
 **Short answer:** **Unity Catalog** gives:
 
@@ -1469,6 +1515,8 @@ So Kalpana Bhonsle's plan was:
 
 ### Q34. How do Snowflake micro-partitions and pruning work, and how do they compare with Delta's data skipping?
 
+> **The idea:** Both systems keep small statistics about each block or file. A query skips blocks that can't contain what it needs.
+
 **Short answer:** Snowflake stores tables as **micro-partitions**. These are small column-based blocks that never change, created **automatically** in the order data is loaded. The docs say each is roughly 50 MB to 500 MB before compression; check the current docs. For each block, Snowflake keeps the **min and max** of each column, plus counts of distinct values and nulls. The optimiser **prunes** (skips) blocks whose ranges cannot match the filter. This works well when data is **naturally ordered** by the filter column. It fails when values are spread everywhere. Then a **clustering key** helps, kept up by the **Automatic Clustering** service, which you pay for. The Delta equivalent is file statistics plus liquid clustering.
 
 **Full answer:**
@@ -1536,6 +1584,8 @@ Fix the filter first. If the layout is the problem, sort it once by date (an ord
 ---
 
 ### Q35. How does Snowpipe ingest data, and how does it compare with Snowpipe Streaming, COPY INTO and Auto Loader?
+
+> **The idea:** These tools all move new data into tables. They differ in whether they load files or rows, and when they run.
 
 **Short answer:** **Snowpipe** is Snowflake's **serverless, continuous file loading**. A `PIPE` wraps a `COPY INTO`. An **event notification** (on Azure, Event Grid and a storage queue) tells it when files arrive, so they load within about a minute. It records each loaded file, which stops double loading within a certain history period. **Snowpipe Streaming** loads **rows** through an SDK or REST API. Its high-performance design became GA on Azure on 2025-11-05, with up to 10 GB/s per table and usually under 10 seconds before you can query. **`COPY INTO`** is the batch version. The Databricks equivalents are **Auto Loader** and Structured Streaming.
 
@@ -1607,6 +1657,8 @@ Most failures are permissions or event filters, not Snowpipe.
 ---
 
 ### Q36. An XL warehouse was left running and the compute bill hit $60K a month. How do you size, scale and control warehouses?
+
+> **The idea:** Size, cluster count and idle time are three separate controls. A warehouse that keeps running with no work still costs money.
 
 **Short answer:** Choose size for **how hard the queries are**. Add more clusters for **many users at once**. And **stop paying when idle**.
 
@@ -1683,6 +1735,8 @@ ALTER WAREHOUSE BI_WH SET RESOURCE_MONITOR = bi_monthly;
 
 ### Q37. How does Microsoft Fabric capacity work: CUs, bursting, smoothing and throttling?
 
+> **The idea:** Everyone shares one pool of compute. Heavy use is averaged over time, and too much of it leads to delays or refusals.
+
 **Short answer:** Fabric compute is a **capacity** (a fixed amount of compute you buy), from F2 to **F8192**. The number is the **capacity units (CUs)**. All workspaces on it share it. Work can **burst** (use more than the size for a short time). Fabric then **smooths** the usage (spreads it over time):
 
 - **interactive** work (a user is waiting) over 5 to 64 minutes,
@@ -1748,6 +1802,8 @@ stateDiagram-v2
 ---
 
 ### Q38. How do dbt incremental models work, and what goes wrong with them?
+
+> **The idea:** An incremental model only processes new or changed rows. Its bugs usually come from deciding wrongly what is new.
 
 **Short answer:** An **incremental model** builds the full table once. Later runs process **only new or changed rows**. To set it up:
 
@@ -1870,6 +1926,14 @@ If all else fails, the matching check before gold publish (Tier 1, Q16) finds th
 - [The OmniRetail Data story](#de-story) and the [cheat sheet](#de-cheatsheet).
 - Chapters: [ELT and medallion](#de-elt-medallion), [connecting operational databases](#de-oltp-ingestion), [ADF and orchestration](#de-adf-orchestration), [Spark internals](#de-spark-internals), [Delta and streaming](#de-delta-streaming), [warehouses](#de-warehouse-showdown), [vector pipelines](#de-vector-pipelines), [quality, governance and FinOps](#de-quality-governance).
 - Related tracks: [System Design: data pipelines](#sd-data-pipelines), [Messaging: Kafka and Event Hubs](#messaging-kafka), [Messaging: delivery and idempotency](#messaging-delivery), [Databases: execution plans](#db-execution-plans), [Enterprise Architecture: data and AI governance](#ea-data-ai), [Enterprise Architecture: FinOps](#ea-finops), [Azure: cost optimisation](#az-cost), [Security: managed identities](#sec-managed-identity).
+
+## Summary
+
+- Use one pipeline and a control table instead of hundreds of copies.
+- Skew happens because every row with the same key goes to the same partition.
+- Time travel isn't an archive. VACUUM removes the old files it needs.
+- A streaming watermark says how late data may arrive.
+- Control cost by sizing for the query, adding clusters for users and stopping idle compute.
 
 ## Sources
 

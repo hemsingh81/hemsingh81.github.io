@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Why a $60K/month compute bill came from six ordinary habits, how shared-disk, shared-nothing and Snowflake's multi-cluster shared-data designs differ, how micro-partitions, pruning, clustering keys, zero-copy clones, Time Travel, Snowpipe and dynamic tables work, how to size and suspend Snowflake warehouses and Databricks SQL warehouses with Photon, when to use a Fabric Warehouse or a Lakehouse and how F SKU smoothing and throttling behave, and how to choose between Databricks, Snowflake and Fabric or run them together over Iceberg with one catalog and FinOps for each platform.
 ---
 
+This chapter compares Snowflake, Databricks SQL and Microsoft Fabric. It matters because a warehouse bills you for compute that stays on, even when nobody needs it.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Compare shared-disk, shared-nothing and shared-data designs.
+- Explain how pruning makes queries cheaper.
+- Choose when to scale up, scale out or suspend.
+- Find the first cost controls on each platform.
+- Run more than one platform on one copy of the data.
+
 ## In short
 
 A cloud warehouse bill is not a hardware bill. It is a meter. It runs whenever compute (processing power) is switched on, multiplied by how much compute you switched on.
@@ -55,6 +67,8 @@ In 2026 you do not have to pick only one. Several engines can read one copy of t
 | FinOps | Managing and sharing out cloud costs |
 
 ## The 6:00 AM pipeline failure
+
+This story starts with a surprise bill. It shows how three platforms can cost a lot while nobody breaks a rule.
 
 ### Month 5, Monday 07:45: the $60K email
 
@@ -165,6 +179,11 @@ Everyone has a view:
 Your job for the rest of month 5 is to understand how each platform really works, measure them on OmniRetail's own queries, and make a decision that still looks right when the next bill arrives.
 
 ## Under the hood
+
+This section explains where each platform keeps data and which computers read it. That explains what you pay for.
+
+> [!IMPORTANT]
+> Set auto-suspend, auto-stop or pausing first. Compute that is left on costs money without doing work.
 
 ### Three ways to build a warehouse: shared-disk, shared-nothing, shared-data
 
@@ -947,6 +966,8 @@ Which catalog for what:
 
 ## Boundaries, trade-offs and anti-patterns
 
+This section helps you decide which platform suits which job, and which limits to expect.
+
 ### When to use it
 
 - **Snowflake** when a team wants a fully managed SQL warehouse that needs almost no tuning, keeps each warehouse's work well apart, offers zero-copy clones for test data, and suits users who work in SQL first. OmniRetail's UK finance close is a perfect example.
@@ -974,6 +995,8 @@ Which catalog for what:
 | All | Reading across platforms through Iceberg needs one owning catalog per table and matching Iceberg versions (v2 or v3, deletion vectors). |
 
 ## Tool and architecture showdown
+
+This section shows how the team compared the three platforms and what decided it.
 
 ### The decision matrix
 
@@ -1101,6 +1124,11 @@ erDiagram
 > 🔗 **Deep dive:** why cost per unit ends budget arguments is explained in [Unit economics: the number that ends arguments](#ea-finops/h-unit-economics-the-number-that-ends-arguments). [Chapter 8](#de-quality-governance) builds the full data FinOps chargeback on this model.
 
 ## Production code and pipeline blueprints
+
+Each example fixes one cost or speed problem on one platform.
+
+> [!NOTE]
+> The Snowflake examples show the shape only. Check the current Snowflake docs for exact syntax.
 
 Everything about Snowflake below is **shape only: check the current Snowflake docs** for exact syntax and view names.
 
@@ -1441,6 +1469,8 @@ COMMIT TRANSACTION;
 
 ## War stories
 
+These stories show how small settings can create large bills.
+
 > **War story:** *The dashboard that restarted the warehouse every 55 seconds.* A reporting tool refreshed one dashboard tile every minute against a Snowflake warehouse with a 60-second auto-suspend. The warehouse never suspended. The team saw "auto-suspend: 60" and thought it was cheap. **Lesson:** auto-suspend protects you from idle time, not from repeated checking. See what is querying, and cache the result or refresh less often.
 
 > **War story:** *The capacity that slowed itself down on Sunday.* A team scheduled a full reload of every Fabric Warehouse table for Sunday night "when nobody's using it". Background smoothing spread the load over 24 hours. By Monday 08:00 the capacity was in the stage that rejects interactive work. **Lesson:** in Fabric, the question is not "is anyone using it now?". It is "how much of tomorrow am I borrowing?".
@@ -1448,6 +1478,8 @@ COMMIT TRANSACTION;
 > **War story:** *The faster engine that did not help.* A team made a classic SQL warehouse two sizes bigger to fix a slow report. Then they turned on Photon for the jobs that fed it. The report got a little faster and much more expensive. The query had a `CAST(order_ts AS DATE) = …` filter and read the whole table. **Lesson:** pruning first, engine second, size last.
 
 ## Interview corner
+
+Practise explaining cost and architecture choices with these questions.
 
 **Q1. Explain Snowflake's architecture and why it changes how you think about cost.**
 
@@ -1554,6 +1586,12 @@ Say no. Choose one owning catalog and one writer for each table. Everyone else r
 6. **Snowflake's clones, Time Travel, Snowpipe and dynamic tables are strong tools.** But check every Snowflake detail in the current docs.
 7. **Run platforms together through one copy and one owning catalog for each table**: UniForm or managed Iceberg in Unity Catalog, catalog-linked databases and Horizon in Snowflake, mirroring and shortcuts in Fabric.
 8. **Every compute resource needs an owner, a tag and a budget.** This would have caught month 5 in week 1.
+
+## Next steps
+
+- [Chapter 7: Production vector data pipelines](#de-vector-pipelines)
+- [Interview bank, Tier 3](#de-interview-tier3)
+- [Data orchestration and platform cheat sheet](#de-cheatsheet)
 
 ## Sources
 

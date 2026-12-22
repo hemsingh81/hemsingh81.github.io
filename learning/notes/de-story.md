@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: The premise, cast, crisis map and platform behind a story-driven data engineering masterclass, from fragile nightly cron scripts to an idempotent, governed lakehouse, plus a map of where every related topic lives on this site and what this track owns.
 ---
 
+This page starts the data engineering track. You'll meet OmniRetail, a retailer whose nightly reports break, and the team you'll help. Read it first, so every later chapter makes sense.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what data engineering covers on this track.
+- Describe the failures in week 1 and why they happened.
+- Explain the bronze, silver and gold layers of the medallion architecture.
+- Find the right chapter for your role and your problem.
+
 ## In short
 
 This track teaches **data engineering and data platform architecture** on Azure. Data engineering means moving data and preparing it for use.
@@ -64,6 +75,8 @@ At the end you will be able to:
 
 
 ## Week 1: the 6:00 AM failure
+
+This section tells what broke in your first week. Four problems show up: a failed job, a doubled day, a silent data change and three different revenue numbers.
 
 ### Monday, 06:00: the job that didn't finish
 
@@ -168,6 +181,8 @@ Bharat reads it twice. "Which one first?"
 
 ## The premise
 
+This section explains who OmniRetail is and why the track follows one story. It also says what the track doesn't teach.
+
 ### What OmniRetail is
 
 OmniRetail is a retailer in the US and the UK. It is omnichannel (customers can buy in many ways). It sells through:
@@ -220,6 +235,8 @@ OmniRetail's story keeps the same tables, people and compute bill across all eig
 
 ## Meet the cast
 
+Here you meet the people in the story. Each one has a fixed role, so you can follow who owns what.
+
 Each person has one fixed role on every page of this track.
 
 | Who | Role | Where they do their best work | What they care about |
@@ -248,6 +265,8 @@ And the people outside OmniRetail Data, named by their role only:
 > **Watch out!** Dinesh appears in week 1 and again in month 4, because the problems show up in his scripts and folders. He is never the bad person. His cron jobs ran a business for six years. An incident review should end with a missing control (a missing safety check). If it ends with a person's name, you will have the same incident again next quarter.
 
 ## The crisis map
+
+This table lists every chapter's failure and what the team must do about it. Use it to find the problem that looks like yours.
 
 Every chapter starts with a failure at, or near, 6:00 AM. Here is the whole list, in story order:
 
@@ -316,6 +335,8 @@ pie showData
 > **Interview tip:** An interviewer may ask "how would you fix an unreliable pipeline?" Do not start with a tool. Start with a table like Dinesh's: incidents grouped by root cause. Then fix the biggest group first. Here, loads that are idempotent and can restart solve the first two groups. So Chapter 1 starts there.
 
 ## OmniRetail's data platform, before and after
+
+This section compares the old platform with the new one. You'll see each weakness and the chapter that fixes it.
 
 This is the whiteboard from Friday of week 1, made tidy. Every weakness on it becomes a chapter.
 
@@ -521,6 +542,11 @@ erDiagram
 
 ## The medallion overview
 
+This section explains the three data layers that the whole track uses. Bronze keeps what arrived, silver cleans it and gold shapes it for the business.
+
+> [!IMPORTANT]
+> Every step between the layers must be safe to repeat. Then a retry can't double your numbers.
+
 The medallion architecture is a way of naming data by how far it has moved from its source. Think of a restaurant kitchen:
 
 - **Bronze** is the delivery area. It holds everything that arrived, exactly as it arrived, with a note of when and from whom.
@@ -595,6 +621,8 @@ Three warnings before you start drawing gold boxes everywhere:
 
 ## The 5-step loop
 
+Every chapter follows the same five steps. Once you know them, you'll know where to look on any page.
+
 Every chapter is taught with the same five steps, in the same order:
 
 ```mermaid
@@ -631,6 +659,8 @@ Step 3 is the most useful part of this track. Most data engineering material tel
 > If step 3 is hard to write, read that chapter first.
 
 ## The cross-link map
+
+Some topics are taught in other tracks. These tables show where to go, and what this track adds.
 
 This track has one rule about other tracks: **teach the pipeline here. The engine, the message broker (the system that passes messages) or the policy may already be taught elsewhere. Then link to it.** When a chapter touches a topic that another track covers fully, it does three things:
 
@@ -728,6 +758,8 @@ Two topics belong to tracks next to this one. The [Observability and SRE track](
 
 ## Master table of contents
 
+This table lists every page in the track with one line about each.
+
 | # | Page | One line |
 |---|---|---|
 | — | [The OmniRetail Data story and cross-link map](#de-story) | The starting situation, people, list of crises, platform before and after, and every link out of this track (you are here) |
@@ -780,6 +812,8 @@ mindmap
 
 ## Choose your reading path
 
+You don't have to read everything in order. Find your role in the table and follow that path.
+
 Start from what you need this month:
 
 ```mermaid
@@ -829,6 +863,8 @@ flowchart TB
 
 ## The seven-month programme
 
+This section shows the plan over seven months. Each chapter sits in the month when OmniRetail had that problem.
+
 Bharat asks for a plan on one page. This is it. Each chapter belongs to the month when OmniRetail had that problem. Some fixes, once started, keep running at the same time as others:
 
 ```mermaid
@@ -857,6 +893,8 @@ gantt
 The chart counts weeks from your first day. The story does the same: week 1, month 3, never a calendar date.
 
 ## The 2026 landscape: names and statuses that changed
+
+Many products have new names. Check this table if you learned the field from older material.
 
 Between 2024 and 2026, half of the data platform products got new names. If you learned this field from older material, these are the most important changes. Every chapter uses the current names, and says "formerly" (the old name) once.
 
@@ -892,6 +930,8 @@ The full table, with every new name that this track uses, is in the [cheat sheet
 > **Watch out!** Versions and statuses in this track were checked in early December 2026. Data platforms release changes every month. Before you put a version number, a GA date (general release date) or a limit into a design document, check the current docs.
 
 ## Vocabulary
+
+These are the main terms of the track in plain words. Each one points to the chapter that teaches it.
 
 | Term | Plain meaning | Taught in |
 |---|---|---|
@@ -938,6 +978,8 @@ The full table, with every new name that this track uses, is in the [cheat sheet
 
 ## A promise before you begin
 
+This section says how honest the track will be. Not every first fix in the story works.
+
 This track will not just tell you that "data is the new oil". It will show you exactly which promises each engine makes, which it does not, and what your pipeline must do itself.
 
 It also will not pretend that OmniRetail gets everything right the first time:
@@ -959,6 +1001,45 @@ The goal is not to remember setting names. The goal is to look at any pipeline a
 Back to week 1. A crashed job, a Sunday counted twice and three definitions of revenue. Let's start by making a re-run safe.
 
 **Next:** [Chapter 1 · ETL vs ELT, batch vs streaming and the medallion architecture](#de-elt-medallion)
+
+## Check your knowledge
+
+**1. Why did the retry double Sunday's sales?**
+
+<details><summary>Show answer</summary>
+
+The first run had already saved Sunday's rows before it failed on a later step. The retry used a plain `INSERT`, so it added them all again.
+
+</details>
+
+**2. Why was Tuesday's successful job worse than Monday's failure?**
+
+<details><summary>Show answer</summary>
+
+A supplier added a column, and the loader read columns by position. Ninety days of history changed, and no alert started.
+
+</details>
+
+**3. What must be true of the silver layer?**
+
+<details><summary>Show answer</summary>
+
+It merges on business keys in a way that is safe to repeat. The schema is enforced, and bad rows are kept aside, not dropped silently.
+
+</details>
+
+## Summary
+
+- Data engineering moves data and prepares it for use.
+- A job is idempotent when running it twice gives the same result as running it once.
+- Bronze keeps data as received, silver cleans it, and gold shapes it for the business.
+- Every number on the dashboard needs a written definition and a named owner.
+- Every chapter follows five steps: failure, internals, limits, comparison and code.
+
+## Next steps
+
+- [Chapter 1: ETL vs ELT, batch vs streaming and the medallion architecture](#de-elt-medallion)
+- [Data orchestration and platform cheat sheet](#de-cheatsheet)
 
 ## Sources
 

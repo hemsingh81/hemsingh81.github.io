@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: One page to keep open in design reviews, incidents and interviews, with choosers for ETL vs ELT, ingestion, ADF activities and triggers, orchestrators and platforms, the four Spark killers, Delta commands, streaming guarantees, vector sync, data contracts, quality checks, FinOps levers, the 2026 names table and rules of thumb.
 ---
 
+This page puts the main data engineering decisions in one place. Use it when you know the topic and need to choose quickly.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose a load pattern and a safe way to run it again.
+- Pick a method for reading only changed data.
+- Choose an orchestrator and a platform.
+- Find the cause of a slow Spark job.
+
 ## In short
 
 This is the page that OmniRetail Data's engineers keep open. It does not teach. The chapters do that. This page helps you **decide**:
@@ -888,6 +899,12 @@ mindmap
 33. The most useful quality check is often a distribution check. A broken contract can produce rows that look completely correct.
 34. Every job and warehouse has an owner tag, or it gets switched off.
 35. All-purpose clusters are for people. Jobs run on job compute or serverless.
+
+## Next steps
+
+- [The OmniRetail Data story and cross-link map](#de-story)
+- [Chapter 1: ETL vs ELT and the medallion architecture](#de-elt-medallion)
+- [Interview bank, Tier 1](#de-interview-tier1)
 
 ## Sources
 

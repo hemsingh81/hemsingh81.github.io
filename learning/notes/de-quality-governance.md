@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How one upstream column silently changed from dollars to cents and broke dashboards, search filters and loyalty points in one night. Then how to stop it happening again with Bitol Open Data Contract Standard contracts, schema drift rules, quality gates in Lakeflow pipelines, GX Core, Soda and dbt, quarantine tables and freshness SLOs. Plus lineage with Unity Catalog, OpenLineage and the Fabric OneLake catalog, what the Purview data governance retirement means and where to move, and the data FinOps actions that bring a $60K monthly compute bill down to target.
 ---
 
+This chapter shows how to stop bad data before it reaches a dashboard. You'll also learn how to govern your tables and keep the platform bill under control.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what a data contract promises.
+- Choose checks that find wrong meaning, not only wrong shape.
+- Quarantine bad rows and stop bad batches.
+- Trace where a column comes from and who reads it.
+- Lower compute costs with owners, tags and budgets.
+
 ## In short
 
 Every table you publish is an **API**. Other teams call it with SQL, not HTTP. But they depend on its shape, meaning and timing, just as an app depends on a REST endpoint. An API with no written rules, tests or versions breaks the programs that use it. Data teams usually learn that at 6:00 AM.
@@ -50,6 +62,8 @@ Key facts to remember (as of December 2026):
 
 
 ## The 6:00 AM pipeline failure
+
+This story shows a number that looked valid to every schema check but was badly wrong. It shows how far bad data can travel.
 
 ### Month 7, Tuesday 6:00 AM: Home and Garden is up 9,900%
 
@@ -154,6 +168,11 @@ The engine was rolled back at 7:30. So the next batch arrives in dollars, and th
 </details>
 
 ## Under the hood
+
+This section explains contracts, checks, quarantine, lineage and cost control.
+
+> [!CAUTION]
+> A schema check can't see a change in meaning. A price in cents can pass the same type check as a price in dollars.
 
 ### A data contract is a supplier specification
 
@@ -866,6 +885,8 @@ Spot saves only $1.5K because it works on what line 2 left, and only on workers.
 
 ## Boundaries, trade-offs and anti-patterns
 
+You can't put a contract on everything at once. This section helps you choose where to start and what to skip.
+
 ### When to use it
 
 - **Contracts:** for every dataset that crosses a team boundary and that someone would be paged about. Start with tier-1 sources (prices, orders, customers, inventory) and the gold tables behind executive reports. OmniRetail started with 40 tables, not 4,000.
@@ -912,6 +933,8 @@ Spot saves only $1.5K because it works on what line 2 left, and only on workers.
 </details>
 
 ## Tool and architecture showdown
+
+These tables compare quality tools, lineage tools and ways to cut compute cost.
 
 ### Quality tools
 
@@ -991,6 +1014,11 @@ Use a row-level consistency rule that joins to silver orders: a Lakeflow expecta
 </details>
 
 ## Production code and pipeline blueprints
+
+Each example puts one rule into practice, from the contract file to the cost report.
+
+> [!TIP]
+> Start with tier-1 sources, such as prices, orders, customers and inventory.
 
 Everything below runs with managed identities. Lakeflow pipelines and jobs use Unity Catalog permissions and the workspace's access connector. Nothing stores a password ([Managed identities and Key Vault](#sec-managed-identity)).
 
@@ -1616,6 +1644,8 @@ A scheduled automation suspends `fcomnidev` at 20:00 and starts it again at 07:0
 
 ## War stories
 
+These stories show how quality rules and cost controls can fail.
+
 > **War story:** *The gate that cried wolf.* (It gave too many false alarms.) In the first week of the price gate, the batch distribution rule held three batches, and all were false alarms. A clearance sale really did halve the middle price of winter coats. The merchandising team started asking to turn the rule off. Instead, the rule got a **calendar of planned events**. Big promotions are registered before they happen, with the expected direction and size. The gate then allows a wider range for those categories and days. **Lesson:** a quality rule that ignores how the business really works gets switched off. A switched-off rule is worse than none, because everyone believes it is working.
 
 > **War story:** *The quarantine nobody read.* A SaaS supplier feed had quarantined about 2% of its rows for five weeks before anyone noticed. All the rows were from one new warehouse whose code was missing from the reference table. So that warehouse's stock never reached silver, and the chatbot told customers its items were not available. The quarantine table had no rate alarm and no age alert. **Lesson:** quarantine with no owner and no time limit is only a slower way to drop data. Every quarantine table now has both. The source owner also gets a weekly "oldest quarantined row" report.
@@ -1623,6 +1653,8 @@ A scheduled automation suspends `fcomnidev` at 20:00 and starts it again at 07:0
 > **War story:** *The tag that found a zombie, and the gap that hid one.* (A zombie is a job that still runs but nobody needs.) When cluster policies made tags required, untagged spend fell from 38% to 6% in a month. The newly visible lines showed a forgotten job cluster that still ran an old forecasting job every hour. That is line 10 of the walk-down, turned off in one afternoon. A month later, the untagged line was back to 11%. A team had found that serverless notebooks were not covered by the classic cluster policy. **Lesson:** require tags on every compute type you allow, including serverless and SQL warehouses. Alert on the untagged share, not only on the total.
 
 ## Interview corner
+
+Practise explaining contracts, quality and cost with these questions.
 
 More scenarios on contracts, platform trade-offs and FinOps are in [Interview bank · Tier 3](#de-interview-tier3).
 
@@ -1724,6 +1756,12 @@ The nightly batch: job compute, spot workers, on-demand driver. Spark recalculat
 8. **dbt changed shape in 2026.** v2 is GA as "dbt" and "dbt OSS", Core 1.12.8 is maintained, and Fabric is not yet on the v2 adapter list.
 9. **No owner, no compute.** Required tags, showback then chargeback, untagged spend under 5%.
 10. **Every saving needs a guard.** Job compute by policy, spot by default for batch, Photon only after measuring, warehouses that stop, capacities that pause.
+
+## Next steps
+
+- [Data orchestration and platform cheat sheet](#de-cheatsheet)
+- [Interview bank, Tier 3](#de-interview-tier3)
+- [The OmniRetail Data story and cross-link map](#de-story)
 
 ## Sources
 

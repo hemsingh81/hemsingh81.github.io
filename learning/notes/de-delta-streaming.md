@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How the Delta transaction log turns a folder of Parquet files into an ACID table on ADLS Gen2, how optimistic concurrency, time travel, VACUUM, deletion vectors, OPTIMIZE, liquid clustering and predictive optimization really work, how Structured Streaming handles triggers, checkpoints, watermarks, exactly-once sinks and real-time mode, how Auto Loader and Lakeflow Spark Declarative Pipelines build the medallion layers with expectations, and how Unity Catalog, UniForm, managed Iceberg and OpenSharing give every table an owner, a history of where its data came from and a way for others to read it.
 ---
 
+This chapter shows how Delta Lake turns a folder of files into a real table. You'll also learn how to govern tables with Unity Catalog and how to process data as it arrives.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how the Delta transaction log protects readers and writers.
+- Use time travel, and explain its two retention limits.
+- Choose liquid clustering, OPTIMIZE and schema settings.
+- Explain what gives exactly-once results in streaming.
+- Give each table an owner and access rules in Unity Catalog.
+
 ## In short
 
 A data lake is cheap file storage for large data. A lake without a table format is just a shared folder. Every reader sees whatever files are there at that moment. That works while one script writes one folder at night. It fails the first time two jobs write the same folder at once. This happens to OmniRetail Data in month 4.
@@ -61,6 +73,8 @@ Versions to remember, as of December 2026:
 | Lineage | The record of where data came from and where it goes |
 
 ## The 6:00 AM pipeline failure
+
+This story shows what happens when a data lake is only a shared folder. Two jobs write at once, and history disappears.
 
 ### Month 4, Tuesday 05:52: two writers, one folder
 
@@ -197,6 +211,11 @@ These are the design goals you write on the whiteboard:
 | No owners or lineage | Every table has an owner, policies and lineage | Unity Catalog, governed tags, ABAC and system lineage tables |
 
 ## Under the hood
+
+This section explains the transaction log first. Then it covers table upkeep, streaming and Unity Catalog.
+
+> [!WARNING]
+> `VACUUM` removes old data files. After that, you can't time travel to versions that need them.
 
 ### Delta in one picture: a folder of files plus a ledger
 
@@ -1128,6 +1147,8 @@ The facts:
 
 ## Boundaries, trade-offs and anti-patterns
 
+This section shows when Delta and streaming are the right choice, and what limits you must plan for.
+
 ### When to use it
 
 - **Delta (or managed Iceberg) for every shared table.** If there is more than one writer, or reading happens during writing, you need a transaction log.
@@ -1178,6 +1199,8 @@ The facts:
 
 ## Tool and architecture showdown
 
+These tables compare table formats and processing choices side by side.
+
 **Table format for shared lake tables**
 
 | | Parquet folder | Delta (UC managed) | Delta with UniForm | Managed Iceberg (UC) |
@@ -1218,6 +1241,11 @@ So `fact_sales` stays Delta with UniForm for their reading. The forecasts become
 > **Interview tip:** the strongest platform answers end with a rule. Here it is: *every shared table goes through a catalog that owns its commits, its layout and its access; nobody touches the files directly*.
 
 ## Production code and pipeline blueprints
+
+Here you get code for the lake, safe merges, streaming, audits and permissions.
+
+> [!TIP]
+> Put keys and a clear condition in your `MERGE`. It can then run again without adding duplicates.
 
 ### 1. Bicep: the lake, the access connector and its role
 
@@ -1502,6 +1530,8 @@ GRANT SELECT ON SHARE supplier_daily TO RECIPIENT supplier_118;
 
 ## War stories
 
+These stories show mistakes that only appear in production.
+
 > **War story:** *The compaction that fought the MERGE.* A nightly `OPTIMIZE … ZORDER BY` on a partitioned table started at 02:00. A refunds MERGE into the same recent partitions started at 02:30. Most nights one of them failed with `ConcurrentDeleteReadException`, because compaction removed files the MERGE had read. The retry setting ran the MERGE again until compaction finished. So the job "worked", two hours late. **Lesson:** compaction is a writer like any other. Move to liquid clustering with predictive optimization, turn on row-level concurrency, and never schedule a rewrite of data that a busy writer is using.
 
 > **War story:** *The view that went blank.* After ABAC became GA, a finance report view began to return masked email and phone columns. A powerful group owned the view and 40 analysts used it. Nothing had changed in the view. The rules were now checked for the analysts, not the view's owner. **Lesson:** read the GA notes for breaking changes. Then decide whether the analysts should see that data at all. Here they should not have, and the "bug" closed a gap.
@@ -1509,6 +1539,8 @@ GRANT SELECT ON SHARE supplier_daily TO RECIPIENT supplier_118;
 > **War story:** *The checkpoint that was "cleaned up".* A team put a streaming job's checkpoint folder under a storage lifecycle rule to tidy temporary data. The rule deleted anything not changed for 30 days. The `state/` files for a total that rarely changed were older than 30 days, and were deleted. The query restarted with no state and sent out every window again. A month of totals in gold doubled. **Lesson:** checkpoints are production data. Keep them out of lifecycle rules, back them up with the table, and send an alert when a query's batch ID starts again.
 
 ## Interview corner
+
+Practise explaining concurrent writes, streaming and governance with these questions.
 
 **Q1. Walk me through what happens when two Spark jobs MERGE into the same Delta table at the same time.**
 
@@ -1600,6 +1632,12 @@ An `availableNow` job run every hour: the same checkpoints and exactly-once reco
 6. **A watermark is a promise about what you will count.** Size it from data, and recalculate from bronze for the rest. Real-time mode is for Kafka-like paths that need under a second.
 7. **Lakeflow pipelines (`from pyspark import pipelines as dp`)** declare the medallion flow with expectations. Auto Loader feeds them exactly once.
 8. **Unity Catalog gives every table an owner, a rule and a lineage.** Remember the ABAC view change, and do not build on Purview data governance.
+
+## Next steps
+
+- [Chapter 6: Snowflake, Databricks SQL and Fabric](#de-warehouse-showdown)
+- [Interview bank, Tier 2](#de-interview-tier2)
+- [Data orchestration and platform cheat sheet](#de-cheatsheet)
 
 ## Sources
 

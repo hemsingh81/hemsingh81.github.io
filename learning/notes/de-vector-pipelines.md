@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Why a nightly "re-embed everything" job quotes yesterday's prices, wastes tokens and keeps deleted products alive. Then how to replace it with an AI ingestion pipeline that handles only changes, using CDC, content hashing, tombstones and versioning, embedding spread across Azure Databricks with per-worker rate limiting, idempotent upserts and deletes into Azure AI Search and pgvector, freshness SLAs, reconciliation jobs and a zero-downtime migration from products-v1 to products-v2.
 ---
 
+This chapter shows how to keep an AI search index in step with your real data. Without this, a chatbot can quote old prices or suggest products that are gone.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why a vector index is a derived table.
+- Feed inserts, updates and deletes from a change stream.
+- Use content hashing to skip text that didn't change.
+- Set and check a freshness promise for each kind of data.
+- Move to a new index without downtime.
+
 ## In short
 
 A vector index is **a derived table** (a table built from other data). It is a copy of your product catalogue, your loyalty offers and your store policies. The copy is cut into chunks (small pieces) and turned into numbers. It goes out of date as soon as the source changes. So, like any derived table, it needs inserts, updates and deletes, not a full rebuild every night.
@@ -61,6 +73,8 @@ Key facts to remember (as of December 2026):
 
 
 ## The 6:00 AM pipeline failure
+
+This story shows a chatbot giving old answers. It explains why a bigger quota doesn't solve the problem.
 
 ### Month 6, Monday 6:00 AM: the price check
 
@@ -194,6 +208,11 @@ flowchart LR
 *The whole chapter in one picture: for every change, pick the cheapest action that keeps the index correct.*
 
 ## Under the hood
+
+This section follows a change from the source database to the search index. It covers hashing, deletes, versions and cost.
+
+> [!IMPORTANT]
+> Deletes must be explicit. An upload only adds or overwrites what you send, so removed products stay in the index.
 
 ### A vector index is a materialised view with an expensive transform
 
@@ -956,6 +975,8 @@ No. The backfill embeds silver as it was at `V0`. The relaunch arrives later as 
 
 ## Boundaries, trade-offs and anti-patterns
 
+This kind of pipeline takes work to build. This section shows when you need it and when you don't.
+
 ### When to use it
 
 Build a CDC-driven, hash-gated, reconciled vector pipeline when:
@@ -985,6 +1006,8 @@ Build a CDC-driven, hash-gated, reconciled vector pipeline when:
 - **Hashes only see text.** Hash what you embed; send metadata changes as merges.
 
 ## Tool and architecture showdown
+
+This section compares who moves the data and where the vectors live.
 
 ### Push from your own pipeline vs pull with an indexer
 
@@ -1043,6 +1066,11 @@ flowchart TD
 *Pull for files, rebuild for slow-changing tables, push for fast-changing tables. The push pipeline is only as good as the CDC under it.*
 
 ## Production code and pipeline blueprints
+
+Here is the pipeline in small parts, from the change feed to the nightly check.
+
+> [!CAUTION]
+> A late backfill task can bring back deleted content. Make every write path check the version.
 
 Here is the month-6 pipeline, cut down to the parts that teach. It runs as a Lakeflow Job with Unity Catalog. It signs in with the managed identity (an Azure identity with no password) on the Databricks access connector, set up as a Unity Catalog **service credential**. There are no API keys ([Managed identities and Key Vault](#sec-managed-identity)).
 
@@ -1624,6 +1652,8 @@ A second canary edits the hidden product's description once an hour. This tests 
 
 ## War stories
 
+These stories show how vector pipelines go wrong after they go live.
+
 > **War story:** *The recall that came back.* Two weeks after the new pipeline went live, the BaseCamp Lite tent came back into chatbot answers for about four minutes. A `products-v2` backfill task had started before the recall tombstone and finished late. It pushed the tent's chunks after the live job had deleted them, and did not check the registry. **Lesson:** every writer to an index, including one-time backfills and repair jobs, uses the same registry version check. No write path is too temporary to need it. A recall canary now runs every minute.
 
 > **War story:** *The polite cluster that was too polite.* After the token buckets were added, a Black Friday catalogue load took eleven hours, not the expected three. The job's cluster was changed from 16 cores to 4, and nobody changed `CONCURRENT_TASKS` from 16. So only 4 tasks ran at a time, and each still had only a 1/16 share of the quota. The pipeline used a quarter of what it paid for. **Lesson:** work out the concurrency from the cluster (or set both in one place). Alert on **how much quota you use**, not only on 429s. Using too little of a quota also costs money and freshness.
@@ -1631,6 +1661,8 @@ A second canary edits the hidden product's description once an hour. This tests 
 > **War story:** *The hash that changed every night.* A month after go-live, Swati's daily report showed embedding tokens going up again: 40 million one day, 90 million the next. Every specification chunk for every product was embedded again every day. The specifications came from a JSON column in Azure SQL. The chunker built the text by looping over a dictionary made from a set of attribute names. In Python, the order of strings in a set is not the same in every process. So "Weight: 1.9 kg, Packed size: 46 x 15 cm" became "Packed size: 46 x 15 cm, Weight: 1.9 kg" on another executor. The hash changed, but the meaning did not. **Lesson:** a content hash is only as good as your ability to produce the same text every time. Sort keys, fix number formats, fix the chunker version, and alert when the share of changed hashes per run goes above normal.
 
 ## Interview corner
+
+Practise explaining freshness, deletes and cost with these questions.
 
 More vector-sync scenarios are in [Interview bank · Tier 3](#de-interview-tier3).
 
@@ -1726,6 +1758,12 @@ Between the components. The canary's times for each step show which step got slo
 7. **Promise freshness per attribute and measure it end to end** with a canary.
 8. **Reconcile every night.** Every incremental pipeline drifts. The walk through the shop catches it.
 9. **Change models with a new index**, a dual-write window, a quality gate and a one-line rollback.
+
+## Next steps
+
+- [Chapter 8: Data contracts, data quality, governance and data FinOps](#de-quality-governance)
+- [Interview bank, Tier 3](#de-interview-tier3)
+- [Data orchestration and platform cheat sheet](#de-cheatsheet)
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Eighteen data platform scenarios for principal (most senior) level, from a 500-table CDC platform, exactly-once into Delta and GDPR erasure to choosing Databricks, Snowflake or Fabric, life after Synapse, ADF and Purview, updating a vector index, the $60K bill and the 6:00 AM postmortem, each answered with OmniRetail diagrams, red flags and hard follow-ups.
 ---
 
+This page holds the hardest data engineering interview questions. They ask you to design whole systems, weigh platforms, plan for AI workloads and explain cost and reliability.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Design change data capture for hundreds of tables.
+- Explain how to get exactly-once results and handle schema changes.
+- Choose and combine data platforms without copying data.
+- Plan vector sync, model migration and lineage for AI.
+- Explain cost, chargeback, data SLOs and late data.
+
 ## In short
 
 Tier 1 checked that you know what ELT, a medallion layer and an SCD2 dimension are. Tier 2 checked that you can drive ADF from metadata (control data in a table), fix a skewed Spark join and choose a warehouse. Tier 3 checks whether **a company can trust you with its whole data platform**: its change streams, its choice of vendors, the data its AI reads, its bill and its worst morning.
@@ -81,6 +93,8 @@ Each question below has a **Short answer**, a **Full answer** with OmniRetail di
 ## Part A · Change data capture at scale
 
 ### Q39. OmniRetail has 500 source tables across Azure SQL, PostgreSQL and an on-premises SQL Server ERP. Design the end-to-end CDC platform that lands them in the lakehouse.
+
+> **The idea:** Not every table needs the same speed or method. Sort them into groups, then run a few lanes from one control table.
 
 **Short answer:** Do not build one method 500 times. **Group the tables into tiers** by how fresh they must be, how much they change and how rows are deleted. Then run three lanes, all driven by one control table (`etl.ingestion_control`):
 
@@ -200,6 +214,8 @@ SQL Server's CDC cleanup job deletes change rows after a set time (about three d
 ---
 
 ### Q40. Debezium is at-least-once. Finance says sales must never be double-counted. Prove that a change in Azure SQL lands exactly once in `gold.fact_sales`.
+
+> **The idea:** Messages can arrive twice. You can still get a correct total if writing the same change again has no effect.
 
 **Short answer:** Across different systems there is no exactly-once **delivery**. There is exactly-once **effect** (the end result is as if each change happened once). Three locks give it to you:
 
@@ -353,6 +369,8 @@ Add the results of the failure test and the code review of the version check. Au
 
 ### Q41. In one release, upstream adds a column, renames another and changes `price` from a decimal in dollars to an integer in cents. Your CDC pipelines stream 500 tables. What happens, and how do you design for it?
 
+> **The idea:** Some schema changes are harmless and some break readers. The worst kind changes what a value means while its type still looks fine.
+
 **Short answer:** First, sort the change into a type:
 
 - **Additive** changes (a new column that can be empty) should flow automatically to bronze and silver.
@@ -443,6 +461,8 @@ def prices_clean():
 ---
 
 ### Q42. A UK loyalty member asks OmniRetail to erase their personal data. It's in PostgreSQL, the CDC stream, bronze, `silver.dim_customer` history, gold, Power BI extracts, chatbot transcripts, Delta time travel and backups. Design erasure.
+
+> **The idea:** One person's data is copied to many places. You need a repeatable process that reaches each place and records proof.
 
 **Short answer:** Erasure is a **process that leaves proof**, not one `DELETE`. Three design choices make it manageable:
 
@@ -577,6 +597,8 @@ sequenceDiagram
 
 ### Q43. Bharat asks you to choose between Databricks, Snowflake and Fabric for OmniRetail. Make the call.
 
+> **The idea:** Choose a platform by the work, the team's skills, governance and the cost of leaving. A long feature list isn't a reason.
+
 **Short answer:** Decide by **type of work, skills, governance and cost of leaving**, not by feature lists. And do not run three platforms.
 
 For OmniRetail I would choose:
@@ -670,6 +692,8 @@ Run each on the candidates for two weeks, with each vendor's best-practice setti
 
 ### Q44. The UK finance team, inherited with an acquired UK online retailer, runs its month-end close on Snowflake and needs OmniRetail's gold tables. Engineering stays on Databricks. Design it so nobody copies data.
 
+> **The idea:** Sharing doesn't have to mean copying. One platform writes the table, and others read the same files through a catalog.
+
 **Short answer:** One **writer** per table, many **readers**, through open catalogs. Databricks writes gold as Unity Catalog managed tables that can be read as Iceberg (UniForm with IcebergCompatV3, or managed Iceberg tables, both GA). Snowflake reads them as externally managed Iceberg tables. It uses a catalog-linked database on Unity Catalog's Iceberg REST catalog, with credential vending (short-lived keys); the Snowflake-side setup is shape only — check the current docs. Tables that UK finance owns stay in Snowflake. Databricks reads them as foreign Iceberg tables through Snowflake Horizon's Iceberg REST endpoint. Set access rules where each table is written, keep one definition of each metric, and watch data transfer costs (egress).
 
 **Full answer:**
@@ -727,6 +751,8 @@ flowchart LR
 ---
 
 ### Q45. Suppose OmniRetail had also inherited a Synapse workspace: finance marts on a dedicated SQL pool, and two Synapse Spark pools still on Spark 3.4. Plan the move.
+
+> **The idea:** A frozen product can still work, but an unsupported runtime is a risk. Move the riskiest parts first.
 
 **Short answer:** Synapse is not retired and has no announced retirement date, but it is **frozen** (no new development). Spark 3.5 is the newest runtime, and Microsoft calls Fabric its main platform for the future. The urgent part: **Spark 3.4 support ended on 2026-03-31**, so those pools already have no support. Move in waves, by risk:
 
@@ -798,6 +824,8 @@ The Migration Assistant marks these and suggests new code, but someone who knows
 ---
 
 ### Q46. OmniRetail's ingestion runs on metadata-driven ADF, which replaced 500 hand-built pipelines, and 14 Airflow 2 DAGs for Databricks notebooks and SaaS pulls still run in ADF's Managed Airflow. Microsoft recommends Fabric Data Factory for new work. Do you migrate, and to what?
+
+> **The idea:** Separate what you must move now from what you may move later. An end of life date makes it urgent.
 
 **Short answer:** Separate what is urgent from what is a choice.
 
@@ -885,6 +913,8 @@ For OmniRetail, the metadata-driven design from [Chapter 3](#de-adf-orchestratio
 
 ### Q47. Microsoft announced on 2026-11-12 that Purview's data governance features (Unified Catalog, Data Map) are retiring, with end of support on 2027-11-12. OmniRetail uses Purview for scanning, glossary and ADF lineage. What's your plan?
 
+> **The idea:** A retiring feature doesn't mean the whole product goes. List what you use it for, then move each job to a new home.
+
 **Short answer:** Do not rush to buy a new catalog. Purview's **data security and compliance** features (sensitivity labels, DLP, audit) stay. Only **data governance** is retiring, and Microsoft is moving it into the Fabric **OneLake catalog**. Set governance where the data lives:
 
 - **Unity Catalog** for Databricks (lineage, ABAC, governed tags, data classification),
@@ -958,6 +988,8 @@ The contract for `gold.fact_sales` names the earlier sources, so the chain is wr
 ## Part C · Data pipelines for AI
 
 ### Q48. Abhay's product search index `products-v1` holds about 400,000 products as about 2.43 million chunks, and today it's rebuilt every night by re-embedding everything. Design incremental vector sync that would still hold if the marketplace grew to 50 million products.
+
+> **The idea:** Rebuilding everything wastes work when little changes. Feed only the changes, and embed only text that is new.
 
 **Short answer:** Treat the index as a **copy built from a gold table**, kept up to date from change data, not rebuilt. Build `gold.product_search_doc` (one row per product: the text to embed, the filter fields, a `doc_version`). Turn on Delta **Change Data Feed** (a list of row changes) on it. Then send each change one of three ways:
 
@@ -1082,6 +1114,8 @@ The outbox table (a to-send list) lets the sender restart. It records each docum
 
 ### Q49. The chatbot quoted yesterday's price to a customer, who complained. Define freshness SLAs for AI answers and design to meet them.
 
+> **The idea:** Some facts change often and some rarely. Give each field its own freshness promise, and check live facts at answer time.
+
 **Short answer:** Freshness belongs to **each field**, not to the whole index. Sort what the chatbot says:
 
 - **Fast-changing facts** (price, stock) are in the index only as **filter fields** (`price_usd`, `price_gbp`, `in_stock`). A `merge` with no embedding call updates them, visible within 5 minutes for 99% of changes. So filters such as "tents under $200 in stock" are right.
@@ -1169,6 +1203,8 @@ The error budget is shared. When the target is missed, we check step by step wit
 
 ### Q50. You need to move `products-v1` from `text-embedding-ada-002` to a newer embedding model. There's no in-place upgrade. Plan the migration with zero downtime.
 
+> **The idea:** Vectors from different models can't be compared. So you build a new index beside the old one, then switch.
+
 **Short answer:** Embeddings from different models are in **different vector spaces** (their numbers cannot be compared). So you cannot mix them. There is no upgrade path: you embed everything again. Run it **blue-green** (old and new side by side):
 
 1. Build `products-v2` next to v1.
@@ -1235,6 +1271,8 @@ Storage costs little compared with embedding 2.4 million chunks again, and even 
 ---
 
 ### Q51. A regulator asks why the chatbot recommended a product, and a data scientist asks which data trained the ranking model. Design feature and embedding lineage.
+
+> **The idea:** Lineage means you can trace an output back to its inputs. For AI, that includes the model and index versions.
 
 **Short answer:** Lineage (the history of where data came from) must answer four questions: **which source rows, which code version, which model, which index version** produced this output? Unity Catalog records table and column lineage automatically for Spark and SQL, plus models and jobs. Add what it cannot see:
 
@@ -1319,6 +1357,8 @@ If the receipts were written, each step is a simple lookup, not an investigation
 ## Part D · FinOps and reliability
 
 ### Q52. Swati shows you a $60K/month data compute bill that climbed from about $22K in four months. Nobody can say why. Walk me through the forensics.
+
+> **The idea:** You can't cut a cost you can't explain. First link each cost to a job and an owner.
 
 **Short answer:** **Share out the cost before you cut it.** Get usage data at the most detailed level the platform gives you (Databricks billing system tables, Azure Cost Management exports, the Fabric Capacity Metrics app). Link every line to a workload and an owner using tags, job IDs and warehouse IDs, and sort by spend. Then find **how** each top item wastes money. At OmniRetail, six lines explained all of it:
 
@@ -1412,6 +1452,8 @@ pie showData
 
 ### Q53. Bharat wants each domain team to pay for its data platform usage. Design chargeback.
 
+> **The idea:** Teams change behaviour when they see their own cost. Show it first, and charge only when they trust the numbers.
+
 **Short answer:** Start with **showback** (show each team its cost) and move to **chargeback** (make them pay) only when teams trust the numbers.
 
 - Assign **direct costs** from tags, job IDs, warehouses and Fabric workspaces.
@@ -1475,6 +1517,8 @@ flowchart LR
 
 ### Q54. Design a data SLO programme for OmniRetail. Where do you start, and what do you measure?
 
+> **The idea:** An SLO is a target that users can feel, such as data being ready on time. Start with a few important data products.
+
 **Short answer:** SLOs (service targets) for data measure what **users of the data** experience:
 
 - **freshness** (is it ready when they need it),
@@ -1535,6 +1579,8 @@ The first three products:
 ---
 
 ### Q55. Run the postmortem for the original 6:00 AM incident: the nightly job crashed, an on-call retry duplicated a day of sales, and the executives saw Sunday at twice its real value.
+
+> **The idea:** A blameless postmortem asks what let the mistake happen. The goal is to fix the system, not find a guilty person.
 
 **Short answer:** Run it **without blame**: the system allowed it, so you fix the system. Build the timeline from logs. State the impact in business terms. Find the **things that contributed**, not one guilty person. At OmniRetail they were:
 
@@ -1650,6 +1696,8 @@ Run it once or five times; the day's result is the same.
 ---
 
 ### Q56. Stores in the UK lose connectivity for up to three days and then upload their sales. E-commerce events arrive minutes late. Design OmniRetail's pipelines for late data.
+
+> **The idea:** Some data arrives after you've already counted. Decide how long you'll wait, and what happens to anything later.
 
 **Short answer:**
 
@@ -1787,6 +1835,15 @@ At principal level, the questions you ask are also judged:
 | 9 | This page | Q55 as a full mock postmortem with a friend playing Bharat |
 
 Related tracks: the Databases track for [CDC and migrations](#db-cloud-migrations), the Messaging track for [delivery semantics](#messaging-delivery), Enterprise Architecture for [data governance](#ea-data-ai) and [FinOps](#ea-finops), and Security for [managed identity](#sec-managed-identity), which every pipeline in this page should use instead of secrets.
+
+## Summary
+
+- Group tables by need, then give each group the right copy method.
+- Exactly-once delivery doesn't exist across systems. Aim for exactly-once effect.
+- Schema checks can't see a change in meaning, so check the values too.
+- Personal data erasure is a process that leaves proof.
+- Share out the cost to owners before you try to cut it.
+- Never drop late data without saying so.
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How Azure Data Factory really works (control flow vs data flow, linked services, datasets, the key activities, integration runtimes and triggers), how to replace 500 hard-coded pipelines with one metadata-driven framework that reads etl.ingestion_control, how to stop tumbling-window backfill storms and silent 2 a.m. failures, how to release ADF through Git and ARM/Bicep, where Fabric Data Factory fits now that Microsoft recommends it for new work, and how to choose between ADF, Fabric Data Factory, Lakeflow Jobs, Airflow 3 and Dagster.
 ---
 
+This chapter explains the tool that runs your data jobs in the right order. You'll see how Azure Data Factory works, how it can fail without telling anyone, and how to choose an orchestrator.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the difference between the ADF control plane and integration runtimes.
+- Compare control flow with data flow.
+- Build one metadata-driven framework that loads many tables.
+- Make sure a failed run reaches a person.
+- Choose an orchestrator for new work.
+
 ## In short
 
 An orchestrator is the tool that **runs your data jobs in the right order**. It does not do the data work itself.
@@ -69,6 +81,8 @@ Key facts to remember:
 | CI/CD | Automatic testing and releasing of changes |
 
 ## The 6:00 AM pipeline failure
+
+This story shows a dashboard that was wrong while every status light was green. It explains why error handling and alerts matter.
 
 ### Month 2, Monday 02:14: the failure nobody saw
 
@@ -200,6 +214,11 @@ flowchart LR
 *The result: most pipelines become one. The rest are written down as exceptions. Every path ends in a log row and, on failure, an alert.*
 
 ## Under the hood
+
+This section explains the parts of Azure Data Factory and how they work together.
+
+> [!CAUTION]
+> A pipeline that catches an error can still report success. Log the error, then make the run fail.
 
 ### ADF in one picture: a control plane that borrows muscles
 
@@ -751,6 +770,8 @@ The limited design has **one** backfill trigger for the whole loyalty batch grou
 
 ## Boundaries, trade-offs and anti-patterns
 
+This section shows what ADF is good at and what it isn't. It also lists mistakes OmniRetail stopped making.
+
 ### When to use it
 
 **In plain English:** ADF is very good at reliably moving many similar tables from many places, especially places behind firewalls. It is bad as a tool for heavy data changes or for real-time work.
@@ -842,6 +863,8 @@ The framework has fewer pipelines but more activity runs per table. So Swati Mha
 > - ends with how a failed table reaches a person.
 
 ## Tool and architecture showdown
+
+This section covers ADF's status and the other orchestrators you could choose.
 
 ### ADF's status in 2026, and the Fabric path
 
@@ -1042,6 +1065,11 @@ Fourteen DAGs, two answers, no Airflow.
 > </details>
 
 ## Production code and pipeline blueprints
+
+Here you see one framework that loads many tables from settings in a control table. Each step adds one part.
+
+> [!TIP]
+> Add a new table with one row in the control table. You don't need a new pipeline.
 
 This is the framework OmniRetail has run since month 2. It has:
 
@@ -2201,11 +2229,15 @@ unpublish_all_orphan_items(workspace)   # remove items deleted from Git
 
 ## War stories
 
+These stories show how orchestration fails in real companies.
+
 > **War story:** *The pipeline that succeeded every night for a month.* A shop company loaded supplier invoices every night. A try-catch wrote failures to an error table "the ops team reads every morning". After a team reorganisation, nobody read it. The supplier's SFTP (secure file transfer) password expired. Every run "succeeded" through the error path. Finance closed a month with no supplier invoices loaded. The gap was found when a supplier asked about an unpaid bill. **Lesson:** a handled error must still fail the run, unless the handler really fixes the problem. Send alerts to a named owner, not to a table or a shared mailbox.
 
 > **War story:** *The trigger that remembered everything.* A team moved a tumbling window trigger's start time back by a year to "pick up a missing week". They planned to stop it after a few windows. It was a Friday afternoon. With `maxConcurrency` at its maximum, the trigger ran thousands of hourly windows over the weekend against a production database. The database had autoscaling on. It grew and stayed large. Nobody knew until Monday's bill. **Lesson:** a backfill is a change that can cause wide damage. Give it its own trigger with an `endTime`, a low `maxConcurrency`, a replica as its source, and a person who watches it.
 
 ## Interview corner
+
+Practise explaining ADF and orchestration choices with these questions.
 
 **Q1. What's the difference between control flow and data flow in ADF, and why does it matter?**
 
@@ -2319,6 +2351,12 @@ Fabric Data Factory. Microsoft recommends it for new work, and nothing on the ga
 6. **Parallel limits multiply.** Slow at trigger, pipeline, ForEach, Copy and SHIR levels. Run backfills on their own limited, slowed path.
 7. **Everything is code.** Git in dev, ARM export in CI, Bicep for the factory and its identity, no secrets in pipelines.
 8. **ADF is supported. Fabric Data Factory is the advised start for new work.** Use the migration tools. Choose orchestrators layer by layer, with no Airflow 2 left anywhere.
+
+## Next steps
+
+- [Chapter 4: Azure Databricks and Apache Spark internals](#de-spark-internals)
+- [Interview bank, Tier 2](#de-interview-tier2)
+- [Data orchestration and platform cheat sheet](#de-cheatsheet)
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How OmniRetail Data went from a 6:00 AM cron crash, a retry that doubled a day of sales and a silent schema break to an idempotent ELT lakehouse, covering ETL vs ELT, batch, micro-batch and streaming triggers, the rules for bronze, silver and gold, Kimball star schemas, SCD types 1, 2 and 3 with worked rows, and the MERGE, replaceWhere, watermark and run-ID patterns that make retries safe.
 ---
 
+This chapter shows how to build pipelines that give numbers people can trust, every time. You'll learn when to transform data, how to layer it and how to make a retry harmless.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Compare ETL and ELT, and explain why ELT became common.
+- Choose between batch, micro-batch and streaming.
+- Explain what bronze, silver and gold each promise.
+- Choose a slowly changing dimension type.
+- Make a load safe to run twice.
+
 ## In short
 
 A data pipeline has one job. It turns what happened in the business into numbers that people can trust, on time, every time. Most pipelines fail at "every time". They work on a quiet Tuesday. They break when:
@@ -57,6 +69,8 @@ Key facts to remember:
 
 
 ## The 6:00 AM pipeline failure
+
+This story shows what goes wrong when nobody can safely run a job again. It gives a reason for every pattern later in the chapter.
 
 ### Week 1, Monday 06:00: the job that always finished
 
@@ -187,6 +201,11 @@ flowchart LR
 *Save raw data, change it inside, serve from gold. Every arrow on the right is idempotent, or it is not released.*
 
 ## Under the hood
+
+This section explains how the pieces work. It covers ETL and ELT, the three layers, data modelling and safe retries.
+
+> [!IMPORTANT]
+> A load is idempotent when running it twice gives the same result as once. Every load on this platform needs that.
 
 ### From ETL appliances to cloud ELT
 
@@ -1001,6 +1020,8 @@ The changes, most important first:
 
 ## Boundaries, trade-offs and anti-patterns
 
+Every pattern has a cost. This section helps you decide when these patterns are worth it and when they're extra work.
+
 ### When to use it
 
 **In plain English:** the patterns in this chapter are worth it when data comes from several places, is used by several people, and may need to be rebuilt. When none of that is true, they are extra work.
@@ -1046,6 +1067,8 @@ The changes, most important first:
 > </details>
 
 ## Tool and architecture showdown
+
+These tables compare your choices side by side. Start with the question you have, then read that row.
 
 ### ETL, ELT or EtLT?
 
@@ -1119,6 +1142,8 @@ The changes, most important first:
 | Read more | Chapters 4 and 5 | Chapter 6 | Chapter 6 |
 
 ## Production code and pipeline blueprints
+
+Here the ideas become code you can adapt. Each example solves one job, from the raw layer to safe retries.
 
 All examples use OmniRetail's names. Databricks reaches `stomnilakeprod` through a Unity Catalog **external location** (a registered storage path). It uses the **managed identity** (an identity that Azure manages) of an access connector. So there are no storage keys anywhere. The pattern is in [Entra auth to data services: no connection strings](#sec-managed-identity/h-entra-auth-to-data-services-no-connection-strings).
 
@@ -1525,6 +1550,8 @@ Chapter 3 ([de-adf-orchestration](#de-adf-orchestration)) covers how ADF, Fabric
 
 ## War stories
 
+These short stories show how real pipelines fail. Each one ends with a lesson.
+
 > **War story:** *Black Friday counted twice.* A shop's nightly job added each sales channel in separate steps. On its busiest night the cluster was taken away between two steps. The scheduler ran the whole job again. The morning report showed store sales twice. The CFO (finance chief) said the number on a call with investors before anyone noticed. **Lesson:** atomic writes are not enough if a job has several of them. Make the retry and the save the same size: one `replaceWhere` for each slice, or MERGE on a business key.
 
 > **War story:** *The keys that changed overnight.* A team fixed a bug and rebuilt their customer dimension from nothing. It used an identity (auto-number) column for the surrogate key, so every customer got a new number. The fact table still had the old numbers. For two days, every sale joined to the wrong customer, and reports by customer group were nonsense. **Lesson:** surrogate keys must always come out the same (a hash of the business key and `valid_from`), or must never be created again. If you cannot rebuild a table without breaking its users, it cannot really be rebuilt.
@@ -1532,6 +1559,8 @@ Chapter 3 ([de-adf-orchestration](#de-adf-orchestration)) covers how ADF, Fabric
 > **War story:** *The streaming job that was read once a day.* A team moved a daily finance report to "real-time", with an always-on cluster and a 10-second trigger. Finance read the report once, at 08:00. Eight months later a cost review found that the cluster had cost more than all the team's other jobs together. Changing to `availableNow` on a nightly schedule changed one line of code. **Lesson:** the trigger is a cost decision. Choose it from how often someone acts on the answer, not from what sounds modern.
 
 ## Interview corner
+
+Use these questions to practise explaining the chapter out loud.
 
 **Q1. What's the difference between ETL and ELT, and why did the industry move?**
 
@@ -1634,6 +1663,12 @@ EtLT: replace it with a token while moving, save everything else raw, and record
 5. **Every load must be safe to run twice.** `MERGE` on fixed keys, `replaceWhere` for each slice, watermarks after the save, run IDs on every row.
 6. **Assume at-least-once everywhere.** Effectively-once is at-least-once delivery plus idempotent writes, and you can prove it with a rerun test.
 7. **One measure, one definition, one owner.** Technology cannot fix three numbers called revenue. A named owner can.
+
+## Next steps
+
+- [Chapter 2: Connecting operational databases safely](#de-oltp-ingestion)
+- [Interview bank, Tier 1](#de-interview-tier1)
+- [Data orchestration and platform cheat sheet](#de-cheatsheet)
 
 ## Sources
 

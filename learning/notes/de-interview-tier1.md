@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Sixteen basic data engineering questions. They cover ETL vs ELT, batch vs streaming, the medallion layers, idempotent loads, MERGE, SCD types, star schemas, watermark loads, CDC, Azure Data Factory parts, integration runtimes, triggers, Parquet vs Delta, partitioning and data quality. Each has a short answer, a full OmniRetail answer, red flags and follow-up questions.
 ---
 
+This page holds the first set of data engineering interview questions. It covers the basics: ELT, the medallion layers, safe loads, data modelling and Azure Data Factory.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain ELT, batch, streaming and the medallion layers in plain words.
+- Describe how to make a load safe to run twice.
+- Compare SCD types, star schemas, facts and dimensions.
+- Choose between watermark loads, Change Tracking and CDC.
+- Name the parts of Azure Data Factory and what each does.
+
 ## In short
 
 This is part 1 of the Data Engineering and Data Platforms interview bank: **Q1–Q16, the basics**. These questions start almost every interview for data engineers, analytics engineers and data platform roles:
@@ -90,6 +102,8 @@ Keep the [cheat sheet](#de-cheatsheet) open while you practise. For the story be
 ## Foundations: moving data and keeping it honest
 
 ### Q1. What is the difference between ETL and ELT, and why did ELT become the default?
+
+> **The idea:** The real difference is when you change the data. If you keep the raw copy first, you can redo any change without asking the source again.
 
 **Short answer:** In **ETL** (extract, transform, load), a separate engine changes the data *before* it reaches the target. So only the cleaned result arrives. In **ELT** (extract, load, transform), you first store the data **raw** in cheap storage. Then you transform it **inside** the target platform with SQL or Spark. ELT became the normal choice for three reasons: cloud storage is cheap, compute can grow and shrink separately from storage, and the raw copy lets you **run any transformation again without going back to the source**. ETL is still useful when data must be cleaned or masked before it is allowed to arrive, or when the target is small and cannot do heavy work.
 
@@ -179,6 +193,8 @@ In other cases, loading raw first is cheaper to run, because every fix is a re-r
 
 ### Q2. Batch vs streaming: how do you decide, and what is micro-batch?
 
+> **The idea:** Start from how late the answer may be. Faster delivery costs more and adds harder problems, so only pay for it when a decision depends on it.
+
 **Short answer:** **Batch** processes a fixed set of data on a schedule (every night, every hour). **Streaming** processes data that never ends, all the time, with delay of seconds or less. **Micro-batch**, the default in Spark Structured Streaming, is in the middle. The engine treats the stream as a table that keeps growing, and processes new rows in small, frequent batches. The choice is **how little delay the business needs, against cost and difficulty**. Streaming adds event time, late data, stored state, checkpoints and compute that is always on. Choose streaming when a decision changes within minutes; otherwise use batch.
 
 **Full answer:**
@@ -244,6 +260,8 @@ For delays under one second, Structured Streaming has a real-time mode, which be
 
 ### Q3. Explain the medallion architecture. What goes in bronze, silver and gold?
 
+> **The idea:** Each layer makes a different promise about quality. Bronze keeps what arrived, silver cleans it and gold shapes it for people who use it.
+
 **Short answer:** Medallion is a way to arrange a lakehouse in layers. **Bronze** holds data as it arrived: raw, only added to, with load details, so you can replay anything. **Silver** holds cleaned, checked, de-duplicated and standardised data, usually one table per business object (orders, customers, products), with a fixed schema. **Gold** holds data ready for business use: star schemas, totals and features for BI, reports and ML. Databricks calls it "a recommended best practice but not a requirement"; Fabric calls it "the recommended design approach". The value is not the names. It is the **promise** each layer makes to its readers.
 
 **Full answer:**
@@ -303,6 +321,8 @@ We pay a known storage cost to avoid the unknown cost of another 6:00 AM failure
 ---
 
 ### Q4. What does "idempotent" mean for a data pipeline, and how do you make a load idempotent?
+
+> **The idea:** Retries will happen. An idempotent load is one where a second run with the same input changes nothing.
 
 **Short answer:** A load is **idempotent** if running it twice (or ten times) with the same input leaves the target the same as running it once. Pipelines retry: schedulers retry failed tasks, people run jobs again, and events can be delivered more than once. So every write must be safe to repeat. The main patterns:
 
@@ -396,6 +416,8 @@ So first remove duplicate keys from the source, with a fixed tie-breaker. Always
 
 ### Q5. How does MERGE work, and what goes wrong with it in production?
 
+> **The idea:** `MERGE` matches new rows to old rows, then updates or inserts. It only works well when the source has one row for each key.
+
 **Short answer:** `MERGE` (an upsert) compares a **source** set with a **target** table using a join condition. In one all-or-nothing statement it:
 
 - updates the rows that match (`WHEN MATCHED`),
@@ -483,6 +505,8 @@ Then read the MERGE numbers in `DESCRIBE HISTORY`: `numTargetFilesRemoved` and `
 ---
 
 ### Q6. Explain SCD Types 1, 2 and 3. How would you build `silver.dim_customer` as Type 2?
+
+> **The idea:** A customer's details change over time. The SCD type says whether you overwrite the old value or keep the history.
 
 **Short answer:** Slowly changing dimensions (SCD) describe what a dimension does when a value changes.
 
@@ -579,6 +603,8 @@ If you use Lakeflow pipelines (earlier called Delta Live Tables), the AUTO CDC f
 
 ### Q7. What is a star schema, and why does OmniRetail's gold layer use one?
 
+> **The idea:** A star schema puts measurements in the middle and descriptions around them. That shape is easy for people to read and fast to query.
+
 **Short answer:** A **star schema** has one **fact table** of measurements in the centre, at a **stated grain** (what one row means). Surrogate keys join it to **dimension tables** that describe who, what, where and when. Dimension tables are **denormalised** (they repeat some values to avoid extra joins). It is Ralph Kimball's dimensional model. People understand it easily, and BI tools run it fast (few joins, simple filters). It suits Power BI semantic models well. A **snowflake schema** splits dimensions into smaller tables. **One big table** (OBT) puts everything in one wide table. Gold uses a star because the executive dashboard, Power BI and the analysts all need the same, agreed numbers.
 
 **Full answer:**
@@ -652,6 +678,8 @@ erDiagram
 ---
 
 ### Q8. Fact vs dimension: how do you tell them apart, and what kinds of fact tables exist?
+
+> **The idea:** A fact is something you measure. A dimension is what you use to filter or group it.
 
 **Short answer:** A **fact** records a **measurement of a business event or state** at a stated grain: amounts and quantities, mostly numbers, and often ones you can add. A **dimension** gives the **background** you use to filter and group facts: product, store, customer, date. Kimball has four fact table types:
 
@@ -739,6 +767,8 @@ The state diagram is the life of one row in an accumulating snapshot. `gold.fact
 ## Ingesting from operational databases
 
 ### Q9. How does a watermark (incremental) load work, and where does it break?
+
+> **The idea:** A watermark is a bookmark in the source. You copy only what is newer than the bookmark, so anything that doesn't move the mark gets missed.
 
 **Short answer:** A watermark load copies only the rows that changed since the last run. It uses a column that always goes up when a row changes, best a `rowversion` in SQL Server or a `modified_at` set by a trigger. The steps:
 
@@ -840,6 +870,8 @@ Each option moves work away from his production database. The choice depends on 
 
 ### Q10. What is change data capture (CDC), and how does it differ from Change Tracking and watermark loads?
 
+> **The idea:** You can ask the table what looks new, or you can read the database's own record of changes. Only the second reliably sees deletes.
+
 **Short answer:** **CDC** (change data capture) reads the database's **transaction log**. It turns every committed insert, update and delete into a change record, in commit order, usually with old and new values. Because it reads the log and does not query tables, it sees **hard deletes**, adds little load to the source, and never misses a late commit. **SQL Server Change Tracking** is lighter. It records *which* primary keys changed and what happened, but not old values or middle states, so you join back to the table for current values. A **watermark load** is a query on a column and sees neither deletes nor middle changes.
 
 The main CDC options on Azure are:
@@ -926,6 +958,8 @@ In the lake, bronze accepts the new column through schema evolution (automatic s
 ## Azure Data Factory basics
 
 ### Q11. What are the main components of Azure Data Factory, and how do they fit together?
+
+> **The idea:** Think of ADF as a plan plus helpers. Pipelines hold the steps, linked services hold connections, and triggers decide when to start.
 
 **Short answer:**
 
@@ -1030,6 +1064,8 @@ This shows the shape only. A real pipeline also has the source query, the upper 
 
 ### Q12. What are integration runtimes, and when do you need a self-hosted one?
 
+> **The idea:** An integration runtime is the machine that does the work. Where your data sits on the network decides which one you need.
+
 **Short answer:** An **integration runtime** (IR) is the compute ADF uses to move data and run activities.
 
 - The **Azure IR** is run by Microsoft, with no servers for you to manage. It reaches public addresses. It can also run inside a **managed virtual network** with **managed private endpoints** to reach private Azure services.
@@ -1098,6 +1134,8 @@ The usual fixes: add a node or use a bigger VM, turn on source partitioning, cop
 
 ---
 ### Q13. What trigger types does ADF offer, and when would you use a tumbling window trigger instead of a schedule trigger?
+
+> **The idea:** A schedule trigger only knows the clock. A tumbling window trigger remembers each time slot, so it can rerun or backfill one.
 
 **Short answer:** ADF has four trigger types, plus manual runs.
 
@@ -1189,6 +1227,8 @@ gantt
 
 ### Q14. What is the difference between Parquet and Delta Lake?
 
+> **The idea:** Parquet is a file format. Delta adds a log on top of those files, which turns a folder into a real table.
+
 **Short answer:** **Parquet** is a **file format that stores data by column**. Each file is compressed and keeps the smallest and largest value for each column chunk, so analysis reads are fast. A folder of Parquet files has no transactions: two writers can collide, readers can see half-written data, and there is no UPDATE, DELETE or MERGE. **Delta Lake** is a **table format** built on Parquet. The data is still Parquet files. It adds a **transaction log** (`_delta_log`) of JSON commits and Parquet checkpoints, which records exactly which files make up each version of the table. The log gives:
 
 - ACID transactions (all or nothing),
@@ -1262,6 +1302,8 @@ DESCRIBE HISTORY omni.silver.store_sales;
 
 ### Q15. How do you choose a partitioning strategy for a lake table, and when should you not partition at all?
 
+> **The idea:** Partitioning splits a table into folders so queries can skip some. Too many small folders make it slower, not faster.
+
 **Short answer:** Table partitioning splits a table into folders by the value of a column. Queries that filter on that column read only the matching folders (**partition pruning**). Choose a column with **few different values that almost every query filters on**, usually a date. Make sure each partition holds plenty of data. Databricks advises:
 
 - **at least 1 GB per partition**,
@@ -1334,6 +1376,8 @@ ALTER TABLE omni.bronze.orders_raw CLUSTER BY AUTO;
 ---
 
 ### Q16. What does "data quality" mean in a pipeline, and where would you put the checks?
+
+> **The idea:** Quality means the data is fit for its use. Check it where data moves between layers, so bad rows don't travel further.
 
 **Short answer:** Data quality means the data is good enough for its use. The usual measures are:
 
@@ -1456,6 +1500,14 @@ Any one of them would catch it. Together, it is almost impossible to miss.
 - [The OmniRetail Data story](#de-story) and the [cheat sheet](#de-cheatsheet).
 - Chapters: [ELT and medallion](#de-elt-medallion), [connecting operational databases](#de-oltp-ingestion), [ADF and orchestration](#de-adf-orchestration), [Spark internals](#de-spark-internals), [Delta and streaming](#de-delta-streaming), [warehouses](#de-warehouse-showdown), [vector pipelines](#de-vector-pipelines), [quality, governance and FinOps](#de-quality-governance).
 - Related tracks: [System Design: data pipelines](#sd-data-pipelines), [Messaging: delivery and idempotency](#messaging-delivery), [Databases: cloud migrations and CDC](#db-cloud-migrations), [Security: managed identities](#sec-managed-identity), [Enterprise Architecture: data and AI governance](#ea-data-ai), [Azure: private endpoints](#az-private-endpoints-dns).
+
+## Summary
+
+- Store raw data first, then transform it, so you can replay any change.
+- A load is idempotent when a repeat leaves the target the same.
+- State the grain of a fact table before you design anything else.
+- A watermark load can't see hard deletes. CDC reads the log, so it can.
+- Put data quality checks at the gates between the layers.
 
 ## Sources
 
