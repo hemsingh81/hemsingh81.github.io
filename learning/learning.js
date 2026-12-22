@@ -751,7 +751,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261231a";
+  const V = "20261232a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -2056,14 +2056,15 @@ const OVERLAPS = [
       const q = norm(sel.toString());
       if (q.length < 3) return;
       const x = bySlug.get(shown);
-      tbState = { sel: true, x, prose, q: q.slice(0, 600), h: secOf(prose, rg.startContainer) };
-      tb.innerHTML = `<button type="button" data-k="ask" class="pri">❓ Explain more</button><button type="button" data-k="hl">🖍 Highlight</button><button type="button" data-k="note">✎ Note</button>`;
+      tbState = { sel: true, x, prose, q: q.slice(0, 600), h: secOf(prose, rg.startContainer), r: rg.cloneRange() };
+      tb.innerHTML = `${window.LabReader ? `<button type="button" data-k="listen">🎧 Listen from here</button>` : ""}<button type="button" data-k="ask" class="pri">❓ Explain more</button><button type="button" data-k="hl">🖍 Highlight</button><button type="button" data-k="note">✎ Note</button>`;
       tb.querySelectorAll("button").forEach((b) => {
         b.addEventListener("pointerdown", (e) => e.preventDefault());
         b.addEventListener("click", () => {
           const st = tbState; if (!st) return;
           const k = b.dataset.k;
           getSelection().removeAllRanges();
+          if (k === "listen") { hideBar(); window.LabReader.from(st.r); return; }
           if (k === "hl") { addMark(st.x, st.prose, "hl", st.q, st.h); hideBar(); return; }
           noteForm(k === "ask" ? "What needs more explanation?" : "Your note", "", (n) => { if (n !== null) addMark(st.x, st.prose, k, st.q, st.h, n); });
         });

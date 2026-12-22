@@ -152,8 +152,8 @@
   const rank = (v) => (/natural|premium|siri/i.test(v.name) ? 0 : /enhanced|neural/i.test(v.name) ? 1 : /^google/i.test(v.name) ? 2 : /samantha|daniel|karen|rishi|aman|moira|ava|zoe/i.test(v.name) ? 3 : 4);
   const deviceVoices = () => (synth ? synth.getVoices().filter((v) => /^en/i.test(v.lang) && !FUN.test(v.name)).sort((a, b) => rank(a) - rank(b)).slice(0, 10) : []);
   let canNatural = false;
+  const phone = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
   const checked = (async () => {
-    const phone = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
     if (phone || !navigator.gpu || !navigator.storage || !navigator.storage.getDirectory) return;
     try { canNatural = !!(await navigator.gpu.requestAdapter()); } catch (e) { /* no usable graphics chip */ }
   })();
@@ -169,12 +169,13 @@
   const forget = () => { made.forEach((u) => URL.revokeObjectURL(u)); made.clear(); gen++; busy = false; };
 
   const wav = (pcm, rate, gap) => {
-    // Trim the model's own silence, then add the pause a person would make
+    // Trim the model's own silence, then add the pause a person would make. A fifth of a second stays
+    // before the first word: speakers and headphones swallow a sound that starts at once
     let a = 0, b = pcm.length;
     while (a < b && Math.abs(pcm[a]) < 0.008) a++;
     while (b > a && Math.abs(pcm[b - 1]) < 0.008) b--;
-    a = Math.max(0, a - rate * 0.03 | 0); b = Math.min(pcm.length, b + rate * 0.08 | 0);
-    const n = b - a + (gap * rate | 0), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    a = Math.max(0, a - rate * 0.2 | 0); b = Math.min(pcm.length, b + rate * 0.08 | 0);
+    const n = b - a + (Math.max(0.05, gap - 0.17) * rate | 0), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
     const str = (o, s) => [...s].forEach((c, k) => v.setUint8(o + k, c.charCodeAt(0)));
     str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
     v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, n * 2, true);
@@ -206,7 +207,7 @@
         busy = false;
         // One sentence that fails is skipped, not the whole page
         made.set(d.id, d.type === "audio" ? wav(d.audio, d.rate, items[d.id].gap) : wav(new Float32Array(1), 24000, 0.1));
-        if (d.id === i && state === "play") sound();
+        if (d.id === i && state === "play" && !early) sound();
         pump();
       }
     };
@@ -218,7 +219,22 @@
     if (state === "play") go(i); else draw();
   };
 
-  const quiet = () => { token++; clearTimeout(gapT); audio.pause(); if (synth) synth.cancel(); };
+  // An inaudible signal keeps the speaker or headphones awake between sentences.
+  // Returns how long to wait (ms) before the first word, when they were asleep
+  let ctx = null;
+  const wake = () => {
+    if (phone || !window.AudioContext) return 0;
+    if (!ctx) { ctx = new AudioContext(); const c = ctx.createConstantSource(); c.offset.value = 1e-5; c.connect(ctx.destination); c.start(); }
+    else if (ctx.state === "running") return 0;
+    ctx.resume().catch(() => {});
+    return 450;
+  };
+  const sleep = () => { if (ctx) ctx.suspend().catch(() => {}); };
+  let early = false, cutAt = 0;                    // early: still in the wait before a sentence. cutAt: when the device voice was last cut off
+  const quiet = () => {
+    token++; early = false; clearTimeout(gapT); audio.pause();
+    if (synth && (synth.speaking || synth.pending)) { synth.cancel(); cutAt = performance.now(); }
+  };
   const next = () => { if (i + 1 < items.length) go(i + 1); else { stop(); note = "End of the chapter."; draw(); } };
   const sound = () => {
     const u = made.get(i);
@@ -236,7 +252,7 @@
     const it = items[i], my = token;
     const begin = () => {
       if (my !== token) return;
-      light(it); draw();
+      early = false;
       if (mode === "natural") { sound(); pump(); return; }
       utter = new SpeechSynthesisUtterance(it.say);
       const v = deviceVoices().find((x) => x.voiceURI === cfg.device) || deviceVoices()[0];
@@ -253,15 +269,39 @@
       };
       synth.speak(utter);
     };
-    if (it.wait) { light(it); draw(); if (mode === "natural") pump(); gapT = setTimeout(begin, it.wait * 1000 / cfg.speed); } else begin();
+    light(it); draw();
+    // A device voice loses its first word when it starts right after being cut off
+    const ms = Math.max(wake(), mode === "device" && performance.now() - cutAt < 200 ? 200 : 0) + (it.wait || 0) * 1000 / cfg.speed;
+    if (!ms) return begin();
+    early = true; if (mode === "natural") pump();
+    gapT = setTimeout(begin, ms);
   };
-  const pause = () => { if (state !== "play") return; state = "pause"; token++; clearTimeout(gapT); audio.pause(); if (synth) synth.cancel(); draw(); };
-  const stop = () => { quiet(); state = "stop"; unlight(); note = ""; draw(); };
+  const pause = () => { if (state !== "play") return; state = "pause"; quiet(); sleep(); draw(); };
+  const stop = () => { quiet(); sleep(); state = "stop"; unlight(); note = ""; draw(); };
   const onScreen = () => {
     if (detail.scrollTop < 150) return 0;
     const top = detail.getBoundingClientRect().top + 70;
     const k = items.findIndex((it) => { const b = rangeOf(it).getBoundingClientRect(); return b.height && b.bottom > top + 10; });
     return k < 0 ? 0 : k;
+  };
+  // The item where a selection starts; a sentence picked in the middle is split there. -1: not a part that is read
+  let startAt = null;
+  const seek = (sel) => {
+    const at = [sel.startContainer, sel.startOffset];
+    const k = items.findIndex((it) => { const r = rangeOf(it); return r.comparePoint(...at) <= 0 && !(r.endContainer === at[0] && r.endOffset === at[1]); });
+    const it = items[k];
+    if (!it || it.s == null) return k;
+    const nodes = nodesOf(it.el), n = nodes.indexOf(at[0]);
+    if (n < 0) return k;
+    const text = nodes.map((x) => x.data).join("");
+    let off = nodes.slice(0, n).reduce((a, x) => a + x.data.length, at[1]);
+    while (off > it.s && /\S/.test(text[off - 1])) off--;           // back to the start of the word
+    if (off >= it.e) return k;
+    const a = speak(text.slice(it.s, off)), b = speak(text.slice(off, it.e)), real = /[\p{L}\p{N}]/u;
+    if (off <= it.s || !real.test(a) || !real.test(b)) return k;
+    items.splice(k, 1, { ...it, e: off, say: a, gap: 0.15 }, { ...it, s: off, say: /[.!?:]["”')]*$/.test(b) ? b : b + "." });
+    forget();
+    return k + 1;
   };
   const play = () => {
     const p = detail.querySelector(".pane");
@@ -271,8 +311,19 @@
     if (!items.length) return;
     if (mode === "natural" && !worker) startWorker();
     hold = 0;
+    if (startAt) {
+      quiet();
+      const k = seek(startAt); startAt = null;
+      if (k < 0) { stop(); note = "That part is not read aloud."; return draw(); }
+      return go(k);
+    }
     if (state === "pause") {
-      if (mode === "natural" && audio.src === made.get(i) && !audio.ended) { state = "play"; light(items[i]); sound(); pump(); } else go(i);
+      if (mode === "natural" && audio.src === made.get(i) && !audio.ended) {
+        // Go back half a second, so the word you paused on is heard again
+        state = "play"; light(items[i]); pump(); draw();
+        const my = token; audio.currentTime = Math.max(0, audio.currentTime - 0.5);
+        gapT = setTimeout(() => { if (my === token) sound(); }, wake());
+      } else go(i);
     } else go(onScreen());
   };
   const jump = (d) => { if (!items.length || state === "stop") return; hold = 0; const was = state; go(i + d); if (was === "pause") pause(); };
@@ -283,7 +334,7 @@
   const box = player;
   box.className = "player"; box.hidden = true; box.setAttribute("aria-label", "Listen to this chapter");
   box.innerHTML = `
-    <header title="Drag to move"><i class="pl-grip" aria-hidden="true"></i><span class="pl-msg" role="status"></span><button type="button" data-p="pin"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 3h8v2l-1 1v5l3 3v2h-5v5l-1 1-1-1v-5H6v-2l3-3V6L8 5z"/></svg></button><button type="button" data-p="close" aria-label="Close the player" title="Close">✕</button></header>
+    <header title="Drag to move"><i class="pl-grip" aria-hidden="true"></i><span class="pl-msg" role="status"></span><span class="pl-seg" role="group" aria-label="Where the player sits"><button type="button" data-p="float" title="Float: drag it anywhere">Float</button><button type="button" data-p="pin" title="Pin: fixed at the bottom of the page">📌 Pin</button></span><button type="button" data-p="close" aria-label="Close the player" title="Close">✕</button></header>
     <div class="pl-bar"><span></span></div>
     <div class="pl-get" hidden><p><b>Want a voice that sounds like a real person?</b> It is a free, one-time download of 326 MB and stays on this computer.</p>
       <div><button type="button" data-p="get" class="pl-pri">Get the natural voice</button><button type="button" data-p="basic">Use the basic voice</button></div></div>
@@ -318,10 +369,8 @@
   };
   // Pinned: a bar along the bottom that takes its own space. Floating: stay inside the window, wherever it was dragged
   const place = (x, y) => {
-    const pin = $('[data-p="pin"]');
     box.classList.toggle("pinned", !!cfg.pin);
-    pin.setAttribute("aria-pressed", !!cfg.pin);
-    pin.title = cfg.pin ? "Unpin (let it float)" : "Pin to the bottom"; pin.setAttribute("aria-label", pin.title);
+    $('[data-p="pin"]').setAttribute("aria-pressed", !!cfg.pin); $('[data-p="float"]').setAttribute("aria-pressed", !cfg.pin);
     $("header").title = cfg.pin ? "" : "Drag to move";
     document.body.style.setProperty("--pl-h", cfg.pin && !box.hidden ? box.offsetHeight + "px" : "0px");
     if (cfg.pin) { box.style.left = box.style.top = ""; return; }
@@ -359,7 +408,8 @@
     box.hidden = false; fillVoices(); draw(); place(cfg.x, cfg.y);
     if (!canNatural || cfg.asked) play();
   };
-  const close = () => { stop(); box.hidden = true; place(cfg.x, cfg.y); };
+  const from = (range) => { unlock(); startAt = range; open(); };
+  const close = () => { stop(); startAt = null; box.hidden = true; place(cfg.x, cfg.y); };
   box.addEventListener("click", (e) => {
     const b = e.target.closest("[data-p]"); if (!b) return;
     unlock();
@@ -369,7 +419,7 @@
     else if (p === "back") jump(-1);
     else if (p === "fwd") jump(1);
     else if (p === "close") close();
-    else if (p === "pin") { cfg.pin = !cfg.pin; save(); place(cfg.x, cfg.y); }
+    else if (p === "pin" || p === "float") { cfg.pin = p === "pin"; save(); place(cfg.x, cfg.y); }
     else { cfg.asked = true; mode = cfg.mode = p === "get" ? "natural" : "device"; save(); fillVoices(); play(); draw(); place(cfg.x, cfg.y); }
   });
   $('[data-s="speed"]').addEventListener("change", (e) => { cfg.speed = +e.target.value; save(); audio.playbackRate = cfg.speed; if (state === "play" && mode === "device") go(i); });
@@ -389,5 +439,5 @@
   cfg.voice = NATURAL.some(([v]) => v === cfg.voice) ? cfg.voice : "af_heart";
   $('[data-s="speed"]').value = cfg.speed;
   checked.then(() => { if (canNatural && cfg.mode === "natural") mode = "natural"; });
-  window.LabReader = { build, speak };             // for checks from the console
+  window.LabReader = { from, build, speak };       // from: used by the text selection bar; the rest: checks from the console
 })();
