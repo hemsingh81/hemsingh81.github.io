@@ -7,88 +7,136 @@ summary: The five rate-limiting algorithms with code and Redis Lua scripts for d
 
 ## In short
 
-Every system has a maximum speed. **Rate limiting** decides, at the front door, who gets to use that capacity and how fast. **Fault tolerance** decides what happens inside when a dependency gets slow or fails, so that one sick component doesn't drag everything else down with it. Get these wrong and a busy day turns into an outage you caused yourself: retries multiply load, slow calls pile up, and a problem in payments takes out the home feed.
+Every system has a top speed.
+
+- **Rate limiting** works at the front door. It decides who may use the system, and how fast.
+- **Fault tolerance** works inside. It decides what happens when a dependency (another service you call) becomes slow or fails.
+- The aim: one broken part must not break everything else.
+
+If you get these wrong, a busy day becomes an outage (the system stops working) that you caused yourself:
+
+- Retries (trying again) create much more load.
+- Slow calls collect and wait.
+- A problem in payments also breaks the home feed.
 
 > **Related tracks:** [Observability and SRE: Ch 5 · Multi-window, multi-burn-rate alerting](#sre-burn-rate); [Observability and SRE: Ch 9 · Blameless postmortems and chaos engineering](#sre-postmortems-chaos).
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Rate limiter | A check that limits how many requests a caller can send |
+| Dependency | Another service or system that your code calls |
+| Latency | The time a call takes |
+| p99 | 99 out of 100 calls are faster than this time |
+| Timeout | The longest time you wait before you give up |
+| Retry | Try the same call again |
+| Backoff | Wait longer before each new try |
+| Jitter | A random part added to the wait |
+| Idempotent | Safe to repeat. Doing it twice gives the same result as once. |
+| Circuit breaker | A switch that stops calls to a service that is failing |
+| Bulkhead | A separate, limited set of resources for each job |
+| Load shedding | Rejecting some work on purpose, so the rest can succeed |
+| Burst | Many requests in a very short time |
+| Thread / connection pool | A shared set of workers, or of open network links |
 
 ## The scaling crisis
 
 ### 20 million users, a headphone Drop, and the outage PulseStream inflicted on itself
 
-PulseStream is at **20 million users** and growing fast. Ishaan Kapoor has lined up Anushka Rathore's second Drop: a limited headphone colourway, **20,000 units**, 9 p.m. India time. After the oversold-sneakers fiasco ([Chapter 7](#sd-consistency)), stock is now strongly consistent. Nobody is worried about overselling. They should have been worried about something else.
+PulseStream has **20 million users** and is growing fast. Ishaan Kapoor has planned Anushka Rathore's second Drop (a timed limited sale). It is a limited headphone colour, **20,000 units**, at 9 p.m. India time.
 
-It's 20:55 in the war room. One wall shows the Drop page counter ticking past five million. Another shows a single green line: PaySetu, healthy, 300 ms. Ishaan is pacing with untouched chai. "Twenty thousand pairs," he says. "Gone in ninety seconds. Watch." Nikhil isn't watching the counter. He's watching the sign-up graph, which has a shape he doesn't like.
+Last time, the sneakers were oversold ([Chapter 7](#sd-consistency)). Now the stock count is strongly consistent (always correct). So nobody is worried about selling too many. They should have been worried about something else.
 
-The checkout path at the time looked like this:
+It is 20:55 in the war room (the room where the team watches a big event live).
 
-- The **mobile app** calls the API with a 10-second timeout and **retries 3 times** on any error or timeout.
-- **API Management** in front of the API **retries twice** on a 5xx.
-- The **Checkout service** calls the payment provider, **PaySetu** (a made-up provider), through its SDK, which **retries 3 times** by default with no delay.
-- The Checkout service and the **Feed service** run in the same container app and share **one HTTP connection pool** and **one thread pool**.
+- One wall shows the Drop page visitor count going past five million.
+- Another wall shows one green line: PaySetu is healthy, 300 ms.
 
-**20:59.** 6.2 million people are on the Drop page. Nikhil Bose, the SRE lead, notices something odd: **71% of requests to `/drops/checkout` come from 400,000 accounts created in the last 48 hours**. Bots.
+Ishaan is walking up and down. He has not touched his tea. "Twenty thousand pairs," he says. "Gone in ninety seconds. Watch."
 
-**21:00:00.** The Drop opens. 180,000 checkout requests per second hit the API, about **six times** the load test.
+Nikhil is not watching that counter. He is watching the sign-up graph, and its shape worries him.
 
-**21:00:20.** PaySetu, swamped by every retailer's evening traffic plus PulseStream's spike, slows down. Its p99 latency climbs from 300 ms to **8 seconds**.
+At that time, the checkout path (the steps to pay) looked like this:
 
-**21:00:35.** Each slow PaySetu call holds a connection and a thread for 8 seconds. The shared pool runs dry. **The feed starts timing out too**, even though the feed has nothing to do with payments.
+- The **mobile app** calls the API with a 10-second timeout. It **retries 3 times** on any error or timeout.
+- **API Management** (the gateway, a front door for APIs) sits in front of the API. It **retries twice** on a 5xx (server error).
+- The **Checkout service** calls the payment provider, **PaySetu** (a made-up provider). PaySetu's SDK (code library) **retries 3 times** by default, with no delay.
+- The Checkout service and the **Feed service** run in the same container app. They share **one HTTP connection pool** and **one thread pool**.
 
-**21:00:45.** The retries kick in, at every layer at once. One user tap becomes up to **(1 + 3) × (1 + 2) × (1 + 3) = 48 calls** to PaySetu. Retries have no delay, no jitter, no budget. Load on the already-failing dependency multiplies.
+**20:59.** 6.2 million people are on the Drop page. Nikhil Bose, the SRE lead (he keeps the site running), sees something strange. **71% of requests to `/drops/checkout` come from 400,000 accounts created in the last 48 hours**. These are bots (programs, not people).
 
-**21:01:30.** PaySetu starts returning 503 to PulseStream, rate-limiting it as an abusive client. Checkout success drops to 4%.
+**21:00:00.** The Drop opens. 180,000 checkout requests per second arrive at the API. That is about **six times** the load test.
 
-**21:03.** The home feed, search and profile pages are down for **everyone**, worldwide, because they share the starved pool with checkout.
+**21:00:20.** PaySetu is very busy. It has evening traffic from every shop, plus PulseStream's sudden rise. It becomes slow. Its p99 latency goes from 300 ms to **8 seconds**.
 
-> "We didn't get DDoSed," Nikhil says during the review. "We DDoSed ourselves, and then we DDoSed PaySetu, and then PaySetu defended itself against us."
+**21:00:35.** Each slow PaySetu call holds a connection and a thread for 8 seconds. The shared pool becomes empty. **The feed starts to time out too**, even though the feed has nothing to do with payments.
+
+**21:00:45.** The retries start, at every layer at the same time. One tap by a user becomes up to **(1 + 3) × (1 + 2) × (1 + 3) = 48 calls** to PaySetu. The retries have no delay, no jitter and no budget. The load on the failing service grows many times.
+
+**21:01:30.** PaySetu starts to return 503 (service unavailable) to PulseStream. It is now limiting PulseStream as an abusive client. Only 4% of checkouts succeed.
+
+**21:03.** The home feed, search and profile pages are down for **everyone** in the world. They share the empty pool with checkout.
+
+> "Nobody attacked us with a DDoS (flood of traffic)," Nikhil says in the review. "We flooded ourselves. Then we flooded PaySetu. Then PaySetu protected itself from us."
 >
-> Siddharth Nair, who leads Core Platform, adds: "And the feed went down because it was standing next to checkout."
+> Siddharth Nair, who leads Core Platform, adds: "And the feed went down because it shared resources with checkout."
 >
-> Ira Deshpande writes the actions on the whiteboard: **limit at the door, cap the retries, fail fast, isolate the pools, shed what we can't serve.**
+> Ira Deshpande writes the actions on the whiteboard: **limit at the door, cap the retries, fail fast, isolate the pools, shed what we can't serve.** (Cap means limit, isolate means separate, shed means reject.)
 
-That whiteboard is this chapter.
+This chapter explains that whiteboard.
 
 ## The core mechanism in plain English
 
-Picture a hospital emergency department on a festival night. At the door, triage decides who comes in and how fast: that's **rate limiting**. Inside, if the X-ray machine breaks, doctors route around it rather than all queueing at the X-ray room: that's **fault tolerance**. Both answer one question: **when demand or failure exceeds what you can handle, who decides what gets dropped?** Decide in advance, or the overload decides for you, and it always chooses "everything, slowly".
+Think of a hospital emergency department on a festival night.
+
+- At the door, staff decide who comes in, and how fast. That is **rate limiting**.
+- Inside, the X-ray machine breaks. Doctors find another way. They do not all wait at the X-ray room. That is **fault tolerance**.
+
+Both answer one question: **when demand or failure is more than you can handle, who decides what gets dropped?** Decide before it happens. If you do not, the overload decides for you. It always chooses "everything, slowly".
 
 
 ## Part A: Rate limiting
 
 ### Why limit at all?
 
-A rate limiter answers one question for every request: **"Should this caller be allowed to do this, right now?"** You need one because:
+A rate limiter answers one question for every request: **"Should this caller be allowed to do this, right now?"** You need it for these reasons:
 
-1. **Protection:** no single client, bot or bug can consume all the capacity.
-2. **Fairness:** 6 million fans each get a fair chance; 400,000 bots don't get 71% of the checkout.
-3. **Cost control:** expensive operations (payments, AI calls, SMS) are capped.
-4. **Contracts:** partners and API keys get the quota they paid for.
-5. **Self-defence:** a retry storm from your own app is still a storm.
+1. **Protection:** no single client, bot or bug can use all the capacity.
+2. **Fairness:** 6 million fans each get a fair chance. 400,000 bots do not get 71% of the checkout.
+3. **Cost control:** expensive actions (payments, AI calls, SMS) have a limit.
+4. **Contracts:** partners and API keys get the quota (allowed amount) they paid for.
+5. **Self-defence:** too many retries from your own app can also flood you.
 
-**The analogy:** a nightclub bouncer with a clicker. The bouncer doesn't care why you want in; they care how many are inside and how fast people are arriving.
+**The comparison:** a guard at a club door with a hand counter. The guard does not care why you want to come in. The guard cares how many are inside, and how fast people arrive.
 
-**A worked example (illustrative numbers):** on Drop night, checkout capacity was about 30,000 requests per second, and 180,000 arrived. With no limiter, bots sent 71% of requests, so fans got roughly 29% of the slots. With a limit of 3 checkout attempts per minute per account, 400,000 bot accounts can send at most 400,000 x 3 / 60 = 20,000 requests per second between them.
+**A worked example (illustrative numbers):**
 
-> **Boundary check:** a rate limiter rations capacity; it doesn't create any, or stop a failure spreading inside. That's Part B's job.
+- On Drop night, checkout could handle about 30,000 requests per second. 180,000 arrived.
+- With no limiter, bots sent 71% of requests. So fans got only about 29% of the places.
+- Now set a limit of 3 checkout tries per minute per account.
+- 400,000 bot accounts can then send at most 400,000 x 3 / 60 = 20,000 requests per second, all together.
+
+> **Boundary check** (where this stops working): a rate limiter shares out capacity. It does not create more. It also does not stop a failure from spreading inside. That is the job of Part B.
 
 
 
-Here are the five classic algorithms. For each: the idea, the algorithm in plain words, a picture, the code, and its honest pros and cons.
+Here are the five common algorithms (methods). For each one you get the idea, the steps in simple words, a picture or example, and the good and bad points.
 
 ### Algorithm 1: Token bucket
 
-**The idea:** each caller has a bucket that holds up to **B** tokens. Tokens drip in at a steady rate **r** per second. Each request takes one token. No token, no entry.
+**The idea:** each caller has a bucket that holds up to **B** tokens (permits). New tokens are added at a steady rate, **r** per second. Each request takes one token. If there is no token, the request is not allowed.
 
-**The analogy:** a parking meter that slowly fills with free minutes. You can save up for a burst, but only up to the meter's size.
+**The comparison:** a parking meter that slowly fills with free minutes. You can save minutes and use many at once, but only up to the meter's size.
 
 **The algorithm in plain words:**
 
-1. Store two numbers per caller: `tokens` and `lastRefillTime`.
-2. When a request arrives, work out how much time passed since `lastRefillTime`.
+1. Store two numbers for each caller: `tokens` and `lastRefillTime`.
+2. When a request arrives, find how much time has passed since `lastRefillTime`.
 3. Add `elapsed × r` tokens, but never more than the capacity **B**.
-4. If `tokens >= 1`, subtract one and **allow** the request.
-5. Otherwise **reject** it, and tell the caller how long until the next token: `(1 − tokens) / r` seconds.
-6. Save `tokens` and `now` as the new `lastRefillTime`.
+4. If `tokens >= 1`, take one away and **allow** the request.
+5. If not, **reject** it. Tell the caller how long until the next token: `(1 − tokens) / r` seconds.
+6. Save `tokens`, and save `now` as the new `lastRefillTime`.
 
 ```mermaid
 flowchart TB
@@ -100,7 +148,7 @@ flowchart TB
 ```
 
 ```csharp
-// Shape only. An in-memory token bucket for one caller (not thread-safe by itself; lock or use one per partition).
+// Shape only (a sketch). A token bucket in memory for one caller. Not thread-safe alone; lock it, or use one per partition.
 public sealed class TokenBucket(double capacity, double refillPerSecond, TimeProvider clock)
 {
     private double _tokens = capacity;
@@ -122,13 +170,13 @@ public sealed class TokenBucket(double capacity, double refillPerSecond, TimePro
 
 | Pros | Cons |
 |---|---|
-| Allows short **bursts** (up to B) while enforcing an average rate r | Two parameters to tune, which people often get wrong |
-| Tiny memory: two numbers per caller | A full bucket lets a burst of B through at once, which may hurt a fragile backend |
-| Easy to compute retry-after | Needs care with clocks when distributed |
+| Allows short **bursts** (up to B) but keeps the average rate at r | Two settings to choose, and people often choose them wrong |
+| Very little memory: two numbers per caller | A full bucket lets B requests through at once. This may hurt a weak backend. |
+| Easy to calculate retry-after (how long to wait) | Needs care with clocks when spread over many servers |
 
 **Memory:** about 16 bytes of state per caller, plus key overhead.
 
-> **Aha!** Token bucket is the default for user-facing APIs because **humans are bursty**. Kunal opens the app and it fires 15 requests in 300 ms, then nothing for a minute. A token bucket with B = 20 and r = 2 per second welcomes that pattern while still stopping a script that sends 2,000 requests a minute.
+> **Aha!** Token bucket is the usual choice for APIs that people use, because **people send requests in bursts**. Kunal opens the app and it sends 15 requests in 300 ms. Then it sends nothing for a minute. A token bucket with B = 20 and r = 2 per second allows that. It still stops a script that sends 2,000 requests a minute.
 
 **A worked example:** Kunal's bucket has B = 20 and r = 2 per second.
 
@@ -138,39 +186,39 @@ public sealed class TokenBucket(double capacity, double refillPerSecond, TimePro
 | 21:00:10 | Ten quiet seconds refill 20 tokens, capped at B | 20 |
 | 21:00:10 to 21:01:10 | A script on Kunal's key sends 2,000 requests | Allowed: 20 + 2 x 60 = 140. Rejected: 1,860 |
 
-> **Boundary check:** a token bucket caps each **caller**, not the **total**. A million well-behaved callers each using their fair share can still exceed your capacity. You need a global limit or load shedding for that.
+> **Boundary check:** a token bucket limits each **caller**, not the **total**. A million honest callers, each within their limit, can still be too much for you. You need a global limit or load shedding for that.
 
 **Edge cases and exceptions:**
 
-- **New keys start full.** 400,000 fresh bot accounts x 20 tokens = 8 million "free" requests at 21:00:00. Give unverified accounts a smaller bucket.
-- **Costly calls can take several tokens** (the Lua script's `want` argument), so a checkout weighs more than a like.
+- **New keys start full.** 400,000 new bot accounts x 20 tokens = 8 million "free" requests at 21:00:00. Give accounts that are not verified a smaller bucket.
+- **Expensive calls can take more than one token** (the `want` value in the Lua script). So a checkout counts for more than a like.
 
-> **Mini-challenge:** Ishaan asks for B = 1,000 for Drop night, "so fans never see a 429". Every account has been idle all day. What does the backend see at 21:00:00?
+> **Mini-challenge:** Ishaan asks for B = 1,000 on Drop night, "so fans never see a 429" (the "too many requests" error). No account has been used all day. What does the backend (the servers behind) see at 21:00:00?
 
 <details><summary>Answer</summary>
 
-Every idle account may burst 1,000 requests in the first second: the limiter is off exactly when you need it. Keep B near a real human burst (about 20) and protect fans with a waiting room instead.
+Every unused account may send 1,000 requests in the first second. The limiter is off exactly when you need it. Keep B close to what a real person does in a burst (about 20). Protect fans with a waiting room instead.
 
 </details>
 
 ### Algorithm 2: Leaky bucket
 
-There are two flavours, and interviewers love it when you know both.
+There are two types. In interviews, it helps to know both.
 
-**As a queue:** requests go into a bucket (a FIFO queue) of fixed size. They **leak out** to the backend at a constant rate. If the bucket is full, new requests are dropped.
+**As a queue:** requests go into a bucket of fixed size. It is a FIFO queue (first in, first out). Requests **leak out** to the backend at a fixed rate. If the bucket is full, new requests are dropped.
 
-**The analogy:** a funnel. Pour as fast as you like; it drips out at one steady speed, and if you pour too fast it overflows.
+**The comparison:** a funnel. You can pour as fast as you like, but the water comes out at one steady speed. If you pour too fast, it spills over.
 
 **The algorithm in plain words (queue version):**
 
-1. When a request arrives, if the queue has room, add it; otherwise reject it.
-2. A worker takes one request off the queue every `1/r` seconds and sends it to the backend.
+1. When a request arrives, add it to the queue if there is room. If not, reject it.
+2. A worker takes one request from the queue every `1/r` seconds and sends it to the backend.
 
-**As a meter:** no actual queue. You track a "water level" that drains at rate r; each request adds one unit; if the level would overflow capacity, reject. This version is mathematically the **mirror image of the token bucket** and behaves almost identically.
+**As a meter:** there is no real queue. You keep a "water level" that goes down at rate r. Each request adds one unit. If the level would go over the capacity, reject the request. In maths, this is the **opposite picture of the token bucket**, and it behaves almost the same.
 
 ```mermaid
 flowchart TB
-  IN["Bursty incoming requests"] --> Q{"Room in the bucket?"}
+  IN["Incoming requests in bursts"] --> Q{"Room in the bucket?"}
   Q -->|"no"| DROP["Reject"]
   Q -->|"yes"| BUCKET["Queue - fixed size"]
   BUCKET -->|"leaks at a constant rate r"| BACK["Backend sees a smooth,<br/>steady stream"]
@@ -178,32 +226,38 @@ flowchart TB
 
 | Pros | Cons |
 |---|---|
-| **Smooths** traffic perfectly: the backend sees a constant rate | Queue version adds **latency** (requests wait) |
-| Great in front of fragile systems with a hard rate limit, like a partner API | Bursts aren't served faster even when capacity exists |
-| Simple to reason about | A full queue of old requests can starve new ones; stale requests may time out while queued |
+| Makes traffic fully **smooth**: the backend sees a fixed rate | The queue type adds **latency** (requests wait) |
+| Very good in front of weak systems with a strict rate limit, like a partner API | Bursts are not served faster, even when there is spare capacity |
+| Easy to understand | A queue full of old requests can block new ones. Old requests may time out while they wait. |
 
-**PulseStream uses it for:** calls **to** PaySetu. PaySetu's contract allows 2,000 calls per second; a leaky bucket in front of the client guarantees PulseStream never exceeds it, however bursty checkout gets.
+**PulseStream uses it for:** calls **to** PaySetu. PaySetu's contract allows 2,000 calls per second. A leaky bucket in front of the caller makes sure PulseStream never sends more, however many checkouts arrive at once.
 
-**A worked example (illustrative):** 6,000 checkout payments arrive in one second. The leak rate is 2,000 per second and the queue holds 3,000. 2,000 go out, 3,000 wait (the last for about 1.5 seconds) and 1,000 are rejected at once. So queue size is never a free choice: **queue size = leak rate x the longest wait the caller will accept**. Here, 2,000 x 1.5 s = 3,000.
+**A worked example (illustrative):** 6,000 checkout payments arrive in one second. The leak rate is 2,000 per second. The queue holds 3,000.
 
-> **Boundary check:** a leaky bucket turns overload into **latency**. That's ideal when callers can wait, and harmful when they can't. If the queue wait exceeds the client's deadline, you are smoothly delivering requests nobody is waiting for.
+- 2,000 go out.
+- 3,000 wait. The last one waits about 1.5 seconds.
+- 1,000 are rejected at once.
+
+So you cannot pick any queue size you like: **queue size = leak rate x the longest wait the caller will accept**. Here, 2,000 x 1.5 s = 3,000.
+
+> **Boundary check:** a leaky bucket changes overload into **waiting time**. That is good when callers can wait, and bad when they cannot. If the wait in the queue is longer than the caller's deadline, you are sending requests that nobody is waiting for.
 
 **Edge cases and exceptions:**
 
-- **One bucket per instance multiplies the rate.** 50 instances each leaking 2,000 per second send 100,000 per second to PaySetu. Divide the contract by the instance count (and recompute on autoscale), or hold the bucket in Redis.
+- **One bucket per server multiplies the rate.** 50 servers, each leaking 2,000 per second, send 100,000 per second to PaySetu. Divide the contract number by the number of servers (and calculate it again on autoscale). Or keep the bucket in Redis (a fast shared memory store).
 
 ### Algorithm 3: Fixed window counter
 
-**The idea:** divide time into fixed windows (say, each minute). Count requests per caller per window. Over the limit, reject until the next window starts.
+**The idea:** cut time into fixed windows (for example, each minute). Count the requests of each caller in each window. If the count is over the limit, reject until the next window starts.
 
-**The everyday analogy:** a monthly mobile data allowance. Use it all on the 30th, and on the 1st you get a full new one, however hard you used it yesterday.
+**The everyday comparison:** a monthly mobile data plan. You can use it all on the 30th. On the 1st you get a full new one, even if you used a lot yesterday.
 
 **The algorithm in plain words:**
 
-1. Compute the window number: `floor(now / windowLength)`.
-2. Increment the counter for `caller + window`.
+1. Find the window number: `floor(now / windowLength)`.
+2. Add one to the counter for `caller + window`.
 3. If the counter is above the limit, reject.
-4. Let the counter expire after the window ends.
+4. Delete the counter after the window ends.
 
 ```text
 Limit: 100 per minute
@@ -220,62 +274,62 @@ and both windows say "fine".
 
 | Pros | Cons |
 |---|---|
-| Simplest possible: one counter per caller per window | **Boundary burst:** up to **2×** the limit can pass around a window edge |
-| Tiny memory; one `INCR` in Redis | Everyone's window resets at the same instant, causing a synchronised surge |
-| Easy to explain to customers ("1,000 calls per hour") | Coarse: a caller blocked at second 2 waits 58 seconds |
+| The simplest: one counter per caller per window | **Edge burst:** up to **2×** the limit can pass where two windows meet |
+| Very little memory; one `INCR` (add one) in Redis | All windows reset at the same moment, so many calls come together |
+| Easy to explain to customers ("1,000 calls per hour") | Rough: a caller blocked at second 2 waits 58 seconds |
 
-**PulseStream uses it for:** long-period quotas where the edge burst doesn't matter, like "10,000 API calls per day" for partner keys.
+**PulseStream uses it for:** long limits where the edge burst does not matter, like "10,000 API calls per day" for partner keys.
 
 **Edge cases and exceptions:**
 
-- **Which midnight?** A "daily" window in UTC resets at 05:30 in India. Document the time zone, or use a rolling 24-hour window.
-- **The synchronised reset.** Every partner's queued batch jobs fire the instant quotas renew. Offset each key's window start by a hash of the key.
+- **Which midnight?** A "daily" window in UTC (world standard time) resets at 05:30 in India. Write down the time zone, or use a moving 24-hour window.
+- **All reset together.** All the partners' waiting batch jobs start the moment the limits reset. Move each key's window start by a different amount, based on a hash of the key (a number made from the key).
 
 ### Algorithm 4: Sliding window log
 
-**The idea:** keep a log of the **timestamp of every allowed request** per caller. On each request, throw away timestamps older than the window, count what's left, and decide.
+**The idea:** for each caller, keep a log with the **time of every allowed request**. On each request, delete the times older than the window. Count what is left, and decide.
 
-**The everyday analogy:** a gym's sign-in sheet with a rule of "three visits in any seven days". At the desk, the receptionist crosses out entries older than a week and counts what's left. Exact, fair, and the sheet gets long for busy members.
+**The everyday comparison:** a gym sign-in sheet with the rule "three visits in any seven days". At the desk, the receptionist crosses out entries older than a week and counts the rest. It is exact and fair. For busy members, the sheet becomes long.
 
 **The algorithm in plain words:**
 
-1. Remove all timestamps older than `now − window`.
-2. Count the remaining timestamps.
+1. Remove all times older than `now − window`.
+2. Count the times that are left.
 3. If the count is below the limit, add `now` to the log and allow.
-4. Otherwise reject. The retry-after time is when the oldest timestamp falls out of the window.
+4. If not, reject. The caller can retry when the oldest time leaves the window.
 
 ```mermaid
 flowchart TB
   A["Request at time now"] --> B["Drop timestamps older<br/>than now minus window"]
   B --> C{"Count below the limit?"}
   C -->|"yes"| D["Add now to the log<br/>Allow"]
-  C -->|"no"| E["Reject<br/>Retry when the oldest entry expires"]
+  C -->|"no"| E["Reject<br/>Retry when the oldest entry is too old"]
 ```
 
 | Pros | Cons |
 |---|---|
-| **Exact**: no boundary burst, ever | **Memory heavy:** stores one entry per request, so up to `limit` entries per caller |
-| Precise retry-after | More CPU per request (trim and count) |
-| Works for any window length | Expensive at high limits (a limit of 10,000 per hour means 10,000 entries per caller) |
+| **Exact**: no edge burst, ever | **Uses a lot of memory:** one entry per request, so up to `limit` entries per caller |
+| Exact retry-after time | More CPU per request (delete old entries and count) |
+| Works for any window length | Expensive at high limits (10,000 per hour means 10,000 entries per caller) |
 
-**PulseStream uses it for:** low-limit, high-value actions where exactness matters: "5 password attempts per 15 minutes", "3 Drop checkout attempts per minute per account".
+**PulseStream uses it for:** important actions with a low limit, where the count must be exact: "5 password tries per 15 minutes", "3 Drop checkout tries per minute per account".
 
 **Edge cases and exceptions:**
 
-- **Member ids must be unique.** A sorted set overwrites a repeated member, so using `now` as the id lets a bot's same-millisecond requests count as one. That's why the script takes a unique id in `ARGV[3]`.
+- **Each entry needs its own id.** A sorted set (a Redis list kept in order) replaces an entry with the same id. If `now` is the id, two bot requests in the same millisecond count as one. So the script takes a unique id in `ARGV[3]`.
 
 ### Algorithm 5: Sliding window counter
 
-**The idea:** the clever compromise. Keep only **two counters**: the current window and the previous one. Estimate the count in the sliding window by **weighting** the previous window by how much of it still overlaps.
+**The idea:** a smart middle way. Keep only **two counters**: the current window and the previous one. Guess the count for the moving window. Count only the part of the previous window that still overlaps it.
 
-**The everyday analogy:** a train guard estimating how many people boarded "in the last hour" from two numbers: the count for the previous hour and the count so far this hour. If you're a quarter of the way into this hour, assume three quarters of last hour's passengers still count.
+**The everyday comparison:** a train guard guesses how many people got on "in the last hour". The guard has two numbers: last hour's total, and the total so far this hour. If a quarter of this hour has passed, the guard counts three quarters of last hour's people.
 
 **The algorithm in plain words:**
 
 1. Find the current window's counter `curr` and the previous window's counter `prev`.
-2. Work out how far into the current window you are, as a fraction `f` (0 to 1).
-3. Estimate: `estimated = prev × (1 − f) + curr`.
-4. If `estimated` is below the limit, increment `curr` and allow; otherwise reject.
+2. Work out how far you are into the current window, as a fraction `f` (0 to 1).
+3. Calculate: `estimated = prev × (1 − f) + curr`.
+4. If `estimated` is below the limit, add one to `curr` and allow. If not, reject.
 
 ```text
 Limit 100 per minute. Now = 21:01:15, so f = 15/60 = 0.25
@@ -289,48 +343,51 @@ estimated = 84 x (1 - 0.25) + 30 = 63 + 30 = 93
 
 | Pros | Cons |
 |---|---|
-| Nearly as accurate as the log, with **two numbers** of memory | An **approximation**: it assumes the previous window's requests were spread evenly |
-| No meaningful boundary burst | Slightly harder to explain |
-| Cheap in Redis | Can be a little strict or lenient with very bursty traffic |
+| Almost as exact as the log, with only **two numbers** of memory | It is only a **guess**: it assumes last window's requests were spread evenly |
+| No real edge burst | A little harder to explain |
+| Cheap in Redis | Can be a bit too strict or too soft when traffic comes in big bursts |
 
-**Where the approximation bites (illustrative):** limit 100 per minute, and it's 21:01:30, so f = 0.5. Last window saw 100 requests.
+**Where the guess goes wrong (illustrative):** the limit is 100 per minute. The time is 21:01:30, so f = 0.5. The last window had 100 requests.
 
 | When last window's 100 really arrived | True count in the last 60 s | Estimate | Effect |
 |---|---|---|---|
-| All at 21:00:59 | 100 + curr | 100 x 0.5 + curr = 50 + curr | Too lenient: allows up to 50 more |
+| All at 21:00:59 | 100 + curr | 100 x 0.5 + curr = 50 + curr | Too soft: allows up to 50 more |
 | All at 21:00:01 | 0 + curr | 50 + curr | Too strict: blocks after 50 |
 
-Real traffic is rarely that lopsided, so the error is small in practice; keep exact limits where it matters.
+Real traffic is rarely this uneven, so in practice the error is small. Where it matters, use an exact method.
 
-> **Aha!** Cloudflare has written publicly about using this approach at huge scale and finding the approximation error tiny in practice. It's the best default when you need a per-minute limit with no edge burst and low memory.
+> **Aha!** Cloudflare has written publicly that they use this method at very large scale. They found the error very small in practice. It is the best default when you need a per-minute limit with no edge burst and little memory.
 
 ### The five algorithms side by side
 
 | Algorithm | Allows bursts? | Smooths output? | Memory per caller | Accuracy | Best for |
 |---|---|---|---|---|---|
 | **Token bucket** | Yes, up to B | No | 2 numbers | Exact average rate | User-facing APIs |
-| **Leaky bucket (queue)** | No | **Yes** | Queue of size B | Exact output rate | Protecting a fragile downstream |
-| **Fixed window** | Yes, up to 2× at edges | No | 1 number | Coarse | Daily or monthly quotas |
-| **Sliding window log** | No | No | Up to `limit` entries | **Exact** | Low limits, security-sensitive actions |
+| **Leaky bucket (queue)** | No | **Yes** | Queue of size B | Exact output rate | Protecting a weak service behind you |
+| **Fixed window** | Yes, up to 2× at edges | No | 1 number | Rough | Daily or monthly quotas |
+| **Sliding window log** | No | No | Up to `limit` entries | **Exact** | Low limits, actions important for security |
 | **Sliding window counter** | Minimal | No | 2 numbers | Very close | Per-minute limits at scale |
 
-> **Mini-challenge:** pick an algorithm for each. (a) Gauri must never send more than 500 SMS per second to the SMS gateway. (b) Partners get 50,000 calls per month. (c) "2 password resets per hour" per account. (d) The public comments API, used by bursty phones.
+> **Mini-challenge:** pick an algorithm for each case. (a) Gauri must never send more than 500 SMS per second to the SMS gateway. (b) Partners get 50,000 calls per month. (c) "2 password resets per hour" per account. (d) The public comments API, used by phones that send in bursts.
 
 <details><summary>Answer</summary>
 
-(a) Leaky bucket: the gateway needs a smooth output rate. (b) Fixed window: a long quota where the edge burst doesn't matter. (c) Sliding window log: tiny limit, security-sensitive, exactness matters. (d) Token bucket, or the sliding window counter if you also want no edge burst.
+- (a) Leaky bucket: the gateway needs a smooth output rate.
+- (b) Fixed window: a long limit where the edge burst does not matter.
+- (c) Sliding window log: a very small limit, important for security, so it must be exact.
+- (d) Token bucket. Or the sliding window counter, if you also want no edge burst.
 
 </details>
 
 ### Distributed rate limiting with Redis
 
-One API instance can keep a token bucket in memory. PulseStream runs **hundreds** of instances. If each has its own bucket with a limit of 100 per minute, a caller spread across 300 instances gets 30,000 per minute. You need **shared state**, and the usual place for it is **Redis**.
+One API server (instance) can keep a token bucket in memory. PulseStream runs **hundreds** of instances. Suppose each one has its own bucket with a limit of 100 per minute. A caller whose requests go to 300 instances gets 30,000 per minute. So you need **shared state** (one count that all servers use). The usual place for it is **Redis**.
 
-**The everyday analogy:** a festival with 300 entrance gates. If each gate keeps its own clicker, nobody knows when the field is full, so every gate radios one central counter. Redis is that counter, and now it sits on the path of every request.
+**The everyday comparison:** a festival with 300 entry gates. If each gate counts alone, nobody knows when the ground is full. So every gate reports to one central counter. Redis is that counter. Now every request goes through it.
 
 #### The race condition
 
-A naive implementation does read, decide, write as three separate Redis calls:
+A simple version reads, decides and writes with three separate Redis calls. This causes a race condition (the result depends on who gets there first):
 
 ```text
 Instance 1: GET count  -> 99
@@ -342,7 +399,7 @@ Instance 2: SET count 100
 Two requests allowed; the counter says one.
 ```
 
-**The fix:** make the read-decide-write **atomic** by running it inside Redis as a **Lua script**. Redis runs each script start-to-finish with no other command interleaved.
+**The fix:** make read, decide and write **atomic** (one step that nothing can interrupt). Do this by running them inside Redis as a **Lua script** (a small program). Redis runs each script from start to end. No other command runs in the middle.
 
 #### Token bucket in Lua
 
@@ -353,7 +410,7 @@ local capacity = tonumber(ARGV[1])
 local rate     = tonumber(ARGV[2])
 local want     = tonumber(ARGV[3])
 
--- Use Redis's own clock so app servers with drifting clocks can't skew the maths
+-- Use the Redis clock, so app servers with wrong clocks cannot spoil the maths
 local t   = redis.call('TIME')
 local now = tonumber(t[1]) * 1000 + math.floor(tonumber(t[2]) / 1000)   -- milliseconds
 
@@ -372,7 +429,7 @@ else
 end
 
 redis.call('HSET', KEYS[1], 'tokens', tokens, 'ts', now)
--- Expire idle buckets: after 2 full refills an absent key behaves the same as a full bucket
+-- Delete unused buckets after the time for 2 full refills: a missing key then acts like a full bucket
 redis.call('PEXPIRE', KEYS[1], math.ceil(capacity * 1000 / rate) * 2)
 
 return { allowed, math.floor(tokens), retry_ms }
@@ -412,7 +469,7 @@ public sealed class RedisTokenBucket(IConnectionMultiplexer redis, string luaSou
 
     public async Task<RateDecision> CheckAsync(string callerKey, int capacity, double perSecond)
     {
-        // Hash tag {...} keeps related keys in one cluster slot if you ever need several keys.
+        // The hash tag {...} keeps related keys in one cluster slot, if you ever need several keys.
         RedisKey key = $"rl:tb:{{{callerKey}}}";
         var r = (RedisResult[])(await _db.ScriptEvaluateAsync(
             luaSource, new[] { key }, new RedisValue[] { capacity, perSecond, 1 }))!;
@@ -429,124 +486,135 @@ public sealed record RateDecision(bool Allowed, int Remaining, TimeSpan RetryAft
 
 #### Clock problems
 
-- **Use the Redis server's clock** (`TIME`) inside the script, not the app server's. Fifty API instances with clocks a few hundred milliseconds apart would otherwise compute different refills.
-- **Redis failover** can briefly lose recent writes (replication is asynchronous). A few callers get a slightly generous limit for a second. That's acceptable for rate limiting; it's **not** acceptable for stock (see [Chapter 7](#sd-consistency)).
+- **Use the Redis server's clock** (`TIME`) inside the script, not the app server's clock. Fifty API instances may have clocks a few hundred milliseconds apart. They would each calculate a different refill.
+- **Redis failover** (switching to a backup server) can lose the latest writes for a moment. This is because the copy is made a little later (asynchronous). A few callers get a slightly higher limit for a second. That is acceptable for rate limiting. It is **not** acceptable for stock (see [Chapter 7](#sd-consistency)).
 
 #### Local plus global: the hybrid that scales
 
-At very high rates, calling Redis on **every** request becomes the bottleneck itself. The hybrid design:
+At very high rates, calling Redis on **every** request makes Redis itself the slow point. The mixed (hybrid) design:
 
-1. Each API instance keeps a **local** token bucket per caller, holding a small **lease** of tokens it borrowed from Redis (say 10).
-2. Requests spend local tokens with no network call.
-3. When the local lease runs low, the instance asks Redis for another batch (one Lua call per 10 requests instead of per request).
-4. Unused leased tokens expire quickly, so the global limit stays roughly correct.
+1. Each API instance keeps a **local** token bucket per caller. It holds a small **lease** (a borrowed set) of tokens from Redis, say 10.
+2. Requests use local tokens with no network call.
+3. When the local tokens are almost used up, the instance asks Redis for more. That is one Lua call per 10 requests, not one per request.
+4. Borrowed tokens that are not used expire quickly. So the global limit stays about right.
 
-You trade a little accuracy for a 10× drop in Redis traffic. For PulseStream's busiest endpoints that's a great deal.
+You lose a little accuracy and get 10× less Redis traffic. For PulseStream's busiest endpoints (API addresses), that is a very good deal.
 
-> **Boundary check:** the worst overshoot is **instances x lease size**. Kunal at 600 per minute across 30 instances could briefly get up to 300 extra. Fine for generous limits; for "3 checkouts per minute", one lease already exceeds the limit, so low, exact limits go straight to Redis on every call.
+> **Boundary check:** the most you can go over the limit is **instances x lease size**. Kunal has 600 per minute across 30 instances. He could get up to 300 extra for a short time. That is fine for high limits. For "3 checkouts per minute", one lease is already more than the limit. So low, exact limits call Redis every time.
 
 #### What happens when Redis is down?
 
-Decide this **in advance**:
+Decide this **before** it happens:
 
-- **Fail open** (allow everything): keeps the product working but removes protection exactly when you might be under attack.
-- **Fail closed** (reject everything): safe, but turns a Redis blip into a full outage.
-- **The usual answer:** fail **open to a local in-memory limiter** with conservative per-instance limits. Protection degrades but doesn't vanish.
+- **Fail open** (allow everything): the product keeps working. But you lose protection, maybe exactly when you are under attack.
+- **Fail closed** (reject everything): safe, but a short Redis problem becomes a full outage.
+- **The usual answer:** fail **open to a local in-memory limiter** with low limits on each instance. Protection is weaker but does not disappear.
 
-Size the local fallback as **global limit / instance count**, and recompute it on autoscale: tuned for 50 instances, it's twice as generous at 100.
+Set the size of this local backup as **global limit / instance count**. Calculate it again on autoscale. If you set it for 50 instances, it allows twice as much at 100.
 
 ### Where to limit: three layers
 
-**The everyday analogy:** an airport. Security at the door stops crowds without knowing who you are, check-in knows your ticket and baggage allowance, and the gate checks one boarding pass per seat. Each check is cheap where it is and wrong anywhere else.
+**The everyday comparison:** an airport.
+
+- Security at the door stops crowds. It does not need to know who you are.
+- Check-in knows your ticket and your baggage limit.
+- The gate checks one boarding pass per seat.
+
+Each check is cheap in its own place, and wrong anywhere else.
 
 
 ```mermaid
 flowchart TB
-  U["Users, bots, partners"] --> E["Edge: Front Door WAF<br/>per IP, per geography, bot rules<br/>cheap and coarse"]
+  U["Users, bots, partners"] --> E["Edge: Front Door WAF<br/>per IP, per geography, bot rules<br/>cheap and rough"]
   E --> G["Gateway: API Management<br/>per subscription key, per user, quotas<br/>business contracts"]
-  G --> S["Service: ASP.NET Core limiter<br/>per user per action, concurrency<br/>precise and close to the cost"]
+  G --> S["Service: ASP.NET Core limiter<br/>per user per action, concurrency<br/>exact and close to the cost"]
   S --> D["Downstream: leaky bucket<br/>protects partners like PaySetu"]
 ```
 
 | Layer | Limit by | Good at | Weak at |
 |---|---|---|---|
-| **Edge (WAF)** | IP, geography, request signature | Absorbing floods before they cost you compute | Can't see users or business rules; shared IPs (offices, mobile carriers) get unfairly grouped |
-| **Gateway (APIM)** | Subscription key, user claim, product | Partner quotas, consistent policy across APIs | Counters across regions are approximate; adds latency |
-| **Service** | User + action, tenant, concurrency | Precise, knows the real cost of the operation | Load has already reached your compute |
-| **Downstream client** | The partner's contract | Never exceeding a partner's limit | Needs queueing or shedding when exceeded |
+| **Edge (WAF)** | IP, geography, shape of the request | Stopping floods before they cost you server power | Cannot see users or business rules. People who share an IP (offices, mobile networks) are wrongly grouped. |
+| **Gateway (APIM)** | Subscription key, user claim, product | Partner quotas, the same policy for all APIs | Counts across regions are not exact. Adds some delay. |
+| **Service** | User + action, tenant (customer), concurrency (calls running at once) | Exact. Knows the real cost of the action. | The load has already reached your servers |
+| **Downstream client** | The partner's contract | Never going over a partner's limit | Extra calls must wait in a queue or be rejected |
 
-**A worked example: one bot request's journey.** A bot on a residential IP sends its fourth checkout in a minute. The edge lets it through (few requests per IP). The gateway sees the account's fourth attempt and returns `429` before any Checkout compute is spent. A fresh account would still hit "one pair per verified account" in the order path.
+**A worked example: the path of one bot request.** A bot on a home internet IP sends its fourth checkout in one minute. (WAF means web application firewall. APIM means API Management.)
 
-> **Boundary check:** layers don't add up; the **tightest** wins. If the edge allows 60 per minute and the gateway 3, users get 3. Keep all limits in one table, or teams tune a layer that never decides anything.
+- The edge lets it through, because this IP sends few requests.
+- The gateway sees the account's fourth try and returns `429`. Checkout spends no work on it.
+- A new account would still be stopped by "one pair per verified account" in the order step.
+
+> **Boundary check:** the layers do not add together. The **strictest** one wins. If the edge allows 60 per minute and the gateway 3, users get 3. Keep all limits in one table. If not, teams may tune a limit that never has any effect.
 
 ### What to limit by
 
-- **Per IP:** catches dumb floods. Hurts users behind shared NAT (a whole campus or mobile carrier can share one IP).
-- **Per user (authenticated):** fair and precise. Useless before login.
+- **Per IP:** catches simple floods. It hurts users who share one IP through NAT (a whole college or mobile network can share one).
+- **Per user (logged in):** fair and exact. Useless before login.
 - **Per API key or subscription:** the right unit for partners and paid plans.
-- **Per tenant:** stops one big customer from starving the rest in a multi-tenant system.
-- **Per action:** "post comment" is cheap, "checkout" is expensive; limit them differently.
-- **Global:** a hard ceiling to protect a dependency, regardless of who's calling.
+- **Per tenant:** stops one big customer from taking everything from the others, in a system shared by many customers.
+- **Per action:** "post comment" is cheap and "checkout" is expensive. Give them different limits.
+- **Global:** one top limit to protect a dependency, whoever is calling.
 
 **Edge cases and exceptions:**
 
-- **IPv6 gives one user millions of addresses.** A home connection usually gets a whole `/64` block. Limit IPv6 callers by prefix, not by full address, or one bot rotates past every per-IP rule.
-- **Caller-supplied keys can be forged.** The APIM example below keys on an `x-user-id` header. Trust it only if the gateway sets it from a validated token, or a bot rotates it for a fresh bucket each time.
+- **IPv6 gives one user millions of addresses.** A home connection usually gets a whole `/64` block. Limit IPv6 callers by the block (prefix), not by the full address. If not, one bot changes address and passes every per-IP rule.
+- **A caller can fake the key it sends.** The APIM example below uses an `x-user-id` header as the key. Trust it only if the gateway sets it from a checked token. If not, a bot changes it and gets a new bucket each time.
 
-> **Watch out!** Limit **after** authentication where you can. A per-IP limit of 100 per minute will block an entire university during a Drop, while a botnet spread over 400,000 residential IPs sails through.
+> **Watch out!** Where you can, limit **after** login. A per-IP limit of 100 per minute will block a whole university during a Drop. A bot network spread over 400,000 home IPs will pass easily.
 
 ### Telling callers they've been limited
 
 - **Status code:** `429 Too Many Requests`.
-- **`Retry-After`:** seconds (or a date) until it's worth trying again. Well-behaved clients wait this long.
-- **Remaining quota headers:** many APIs send `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. The IETF HTTP API working group has a draft standard for **RateLimit header fields**; field names have changed between drafts, so check the latest before adopting it.
-- **Don't** use `503` for rate limiting: clients and proxies treat it as "the server is broken" and may retry immediately.
-- **Jitter the `Retry-After` value.** Tell 200,000 phones "come back in 5 seconds" and they all return at second 5.
+- **`Retry-After`:** the seconds (or a date) until it is worth trying again. Good clients wait this long.
+- **Remaining quota headers:** many APIs send `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. The IETF HTTP API working group has a draft standard for **RateLimit header fields**. Field names have changed between drafts, so check the latest one before you use it.
+- **Don't** use `503` for rate limiting. Clients and proxies read it as "the server is broken" and may retry at once.
+- **Add jitter to the `Retry-After` value.** If you tell 200,000 phones "come back in 5 seconds", they all return at second 5.
 
 ### Bot defence basics
 
-Rate limits alone don't stop a determined botnet with 400,000 accounts. Layer these:
+Rate limits alone do not stop a serious bot network with 400,000 accounts. Use these layers together:
 
-1. **WAF bot rules** (Front Door Premium's managed bot protection) to block known bad bots and flag suspicious ones.
-2. **Challenges** for suspicious traffic (a JavaScript or CAPTCHA-style challenge at the edge; check current Front Door WAF support).
-3. **Account signals:** account age, verified phone or payment method, past purchase history.
-4. **Business limits:** **one pair per verified account per Drop**, enforced in the strongly consistent order path.
-5. **A virtual waiting room** for big Drops: everyone gets a random queue position before the sale opens, so speed of clicking (bots' advantage) stops mattering. ([Case study 2](#sd-case-flash-sale) builds this.)
+1. **WAF bot rules** (Front Door Premium's managed bot protection) to block known bad bots and mark suspicious ones.
+2. **Challenges** for suspicious traffic (a JavaScript or CAPTCHA-style test at the edge; check what Front Door WAF supports today).
+3. **Account signals:** age of the account, verified phone or payment method, past purchases.
+4. **Business limits:** **one pair per verified account per Drop**, checked in the strongly consistent order step.
+5. **A virtual waiting room** for big Drops. Everyone gets a random place in the line before the sale opens. So clicking fast (where bots win) no longer matters. ([Case study 2](#sd-case-flash-sale) builds this.)
 
 **Edge cases and exceptions:**
 
-- **Paid challenge-solving services exist**, so the business limit, not the challenge, is the last line ([Case study 2 · Deep dive 5](#sd-case-flash-sale/h-deep-dive-5-bots-scalpers-and-fairness)).
-- **Genuine new fans look like bots.** Thousands sign up the day Anushka announces a Drop. Use account age as one weight in a score, and challenge low scores rather than banning them.
+- **There are paid services that solve challenges.** So the business limit, not the challenge, is the last defence ([Case study 2 · Deep dive 5](#sd-case-flash-sale/h-deep-dive-5-bots-scalpers-and-fairness)).
+- **Real new fans can look like bots.** Thousands sign up on the day Anushka announces a Drop. Use account age as one part of a score. Give low scores a challenge, do not ban them.
 
 ## Part B: Fault tolerance
 
-Rate limiting controls what comes **in**. Fault tolerance controls what happens **inside** when something you depend on misbehaves.
+Rate limiting controls what comes **in**. Fault tolerance controls what happens **inside** when a service you depend on behaves badly.
 
-> 🔗 **Deep dive:** this part keeps each tool at system-design level. For each pattern's internals, boundaries and Polly pipeline in full, see [Design Patterns · Resilience patterns](#dp-resilience), which goes several levels deeper on [timeouts](#dp-resilience/h-pattern-timeout), [retries](#dp-resilience/h-pattern-retry-with-exponential-backoff-and-jitter), [circuit breakers](#dp-resilience/h-pattern-circuit-breaker) and [bulkheads](#dp-resilience/h-pattern-bulkhead).
+> 🔗 **Deep dive:** this part explains each tool only at system design level. For how each pattern works inside, its limits and its full Polly (.NET library) setup, see [Design Patterns · Resilience patterns](#dp-resilience). It goes much deeper on [timeouts](#dp-resilience/h-pattern-timeout), [retries](#dp-resilience/h-pattern-retry-with-exponential-backoff-and-jitter), [circuit breakers](#dp-resilience/h-pattern-circuit-breaker) and [bulkheads](#dp-resilience/h-pattern-bulkhead).
 
 ### Timeouts and deadline propagation
 
-**The everyday analogy:** a restaurant kitchen. If table 12's main isn't out in 25 minutes, the manager steps in. And there's no point starting table 12's dessert after they've paid and left: that's deadline propagation.
+**The everyday comparison:** a restaurant kitchen. If table 12's main dish is not ready in 25 minutes, the manager steps in. And there is no point in making table 12's dessert after they have paid and left. That is deadline propagation (passing the time limit to the next step).
 
-**Every network call needs a timeout.** Without one, a slow dependency holds your thread or connection forever, and your service dies of resource exhaustion even though it's "healthy".
+**Every network call needs a timeout.** Without one, a slow dependency holds your thread or connection forever. Then your service runs out of resources and stops, even though it looks "healthy".
 
-**How to set a timeout:** look at the dependency's latency distribution and set the timeout just above its **p99 or p99.9** under normal load, not at a round number like 30 seconds. PaySetu's p99 is 300 ms, so a 30-second timeout meant every slow call held resources for 100 times longer than necessary.
+**How to set a timeout:** look at how long the dependency's calls normally take. Set the timeout just above its **p99 or p99.9** under normal load, not at a round number like 30 seconds. PaySetu's p99 is 300 ms. So with a 30-second timeout, every slow call held resources 100 times longer than needed.
 
-**A worked example with Little's Law (illustrative):** calls in flight = calls per second x seconds each call takes. Say one Checkout instance makes 100 PaySetu calls per second.
+**A worked example with Little's Law (illustrative):** calls in progress = calls per second x seconds each call takes. Say one Checkout instance makes 100 PaySetu calls per second.
 
 | PaySetu latency | Calls in flight on one instance | Fits a shared pool of 500? |
 |---|---|---|
 | Healthy, about 0.3 s | 100 x 0.3 = 30 | Easily |
-| Drop night, 8 s | 100 x 8 = 800 | No: the feed starves |
+| Drop night, 8 s | 100 x 8 = 800 | No: the feed gets no connections |
+| Slow, but limited by a 1.5 s timeout per try | 100 x 1.5 = 150 | Yes, with space left |
 | Slow, but capped by a 1.5 s attempt timeout | 100 x 1.5 = 150 | Yes, with room to spare |
 
-The timeout didn't make PaySetu faster. It capped how much of **your** capacity PaySetu's slowness could occupy.
+The timeout did not make PaySetu faster. It limited how much of **your** capacity the slow PaySetu could use.
 
-**Deadline propagation:** the user only waits so long in total. If the mobile app gives up after 5 seconds, it's pointless for the Checkout service to still be waiting on PaySetu at second 12. So pass the **remaining time budget** down the chain:
+**Deadline propagation:** the user waits only a certain total time. If the mobile app gives up after 5 seconds, it is useless for Checkout to still wait for PaySetu at second 12. So pass the **time that is left** to the next service:
 
-1. The edge stamps the request with a deadline: "must finish by 21:00:05.000".
-2. Each service subtracts its own work and passes a shorter deadline to the next call.
-3. If the deadline has already passed, **don't start the call**; fail immediately.
+1. The edge marks the request with a deadline: "must finish by 21:00:05.000".
+2. Each service takes away the time for its own work and passes a shorter deadline to the next call.
+3. If the deadline has already passed, **do not start the call**. Fail at once.
 
 ```mermaid
 sequenceDiagram
@@ -557,7 +625,7 @@ sequenceDiagram
   A->>G: Pay, deadline 21:00:05.000
   G->>C: Same deadline, about 4.9 s left
   Note over C: 300 ms of its own work
-  C->>P: Attempt, capped at 1.5 s and at the time left
+  C->>P: Try, at most 1.5 s and at most the time left
   P--xC: No answer in 1.5 s
   Note over C: About 3 s left, room for one retry
   C->>P: Retry with the same idempotency key
@@ -565,10 +633,10 @@ sequenceDiagram
   C-->>A: Paid, before the deadline
 ```
 
-gRPC does this natively with deadlines. In HTTP you pass a header (for example `x-request-deadline`) and convert it to a `CancellationToken`:
+gRPC (a fast call protocol) has deadlines built in. In HTTP you send a header (for example `x-request-deadline`) and turn it into a `CancellationToken` (a .NET "stop now" signal):
 
 ```csharp
-// Shape only: turn a propagated deadline into a cancellation token for downstream calls.
+// Shape only: turn a deadline received from the caller into a cancellation token for the next calls.
 public static CancellationToken FromDeadline(HttpContext http, TimeProvider clock, out CancellationTokenSource cts)
 {
     cts = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted);
@@ -583,26 +651,26 @@ public static CancellationToken FromDeadline(HttpContext http, TimeProvider cloc
 }
 ```
 
-> **Boundary check:** a timeout ends **your** wait, not the remote work. When the PaySetu call times out, the payment may still go through. Treat a timed-out payment as "unknown": retry only with the same idempotency key, or ask PaySetu for the payment's status.
+> **Boundary check:** a timeout ends **your** waiting, not the work on the other side. When the PaySetu call times out, the payment may still succeed. Treat a timed-out payment as "unknown". Retry only with the same idempotency key, or ask PaySetu for the payment's status.
 
 **Edge cases and exceptions:**
 
-- **Absolute deadlines need synchronised clocks.** "Finish by 21:00:05.000" breaks if one server is 400 ms fast. gRPC sends a **relative** timeout on each hop for this reason; send remaining milliseconds, or keep a margin.
-- **Library defaults are huge.** .NET's `HttpClient.Timeout` defaults to 100 seconds. "We didn't set one" means "we set 100 seconds".
+- **Exact-time deadlines need clocks that agree.** "Finish by 21:00:05.000" fails if one server's clock is 400 ms fast. For this reason, gRPC sends the **time left** on each step. Send the milliseconds left, or keep a safety margin.
+- **Library defaults are very large.** .NET's `HttpClient.Timeout` is 100 seconds by default. "We didn't set one" means "we set 100 seconds".
 
-> **Mini-challenge:** the app gives up at 5 seconds, APIM at 30, and Checkout tries PaySetu 3 times at 10 seconds each. PaySetu hangs. What happens at second 20?
+> **Mini-challenge:** the app gives up at 5 seconds and APIM at 30. Checkout tries PaySetu 3 times, 10 seconds each. PaySetu stops answering. What happens at second 20?
 
 <details><summary>Answer</summary>
 
-An error at 5 seconds, and probably another tap. At second 20, APIM and Checkout are still waiting on PaySetu for nobody: zombie work holding a thread and a connection. Let the deadline flow down so Checkout stops at about 5 seconds too.
+The user sees an error at 5 seconds, and probably taps again. At second 20, APIM and Checkout are still waiting for PaySetu, but nobody wants the answer. This useless work holds a thread and a connection. Pass the deadline down, so Checkout also stops at about 5 seconds.
 
 </details>
 
 ### Retries done right: backoff, jitter and budgets
 
-**The everyday analogy:** ringing a popular restaurant on a Saturday. Busy? Wait a bit, try again, wait longer, and after three tries book elsewhere. Now imagine 6 million people on automatic redial every 100 ms, in step. The line is never free again.
+**The everyday comparison:** you phone a popular restaurant on a Saturday. Busy? Wait a little and try again. Wait longer next time. After three tries, book another place. Now think of 6 million phones that redial every 100 ms, all at the same moment. The line is never free again.
 
-Retries are powerful and dangerous. They fix **transient** failures (a dropped packet, a brief failover) and amplify **overload** failures (a dependency that's slow because it's busy).
+Retries are useful and also dangerous. They fix **transient** (short, passing) failures, like a lost network packet or a quick failover. They make **overload** failures much worse, where a dependency is slow because it is busy.
 
 **Rule 1: only retry what's worth retrying.**
 
@@ -611,15 +679,20 @@ Retries are powerful and dangerous. They fix **transient** failures (a dropped p
 | Timeouts, connection resets, `503`, `429` (after `Retry-After`), `408` | `400`, `401`, `403`, `404`, `409`, validation errors |
 | Only if the operation is **idempotent**, or carries an **idempotency key** | Non-idempotent operations with no key (you'll charge twice) |
 
-**Rule 2: retry at one layer only.** The crisis had retries at three layers: (1 + 3) × (1 + 2) × (1 + 3) = 48 attempts per tap. Pick **one** layer, usually the one closest to the failing dependency, and make the others pass the error up.
+**Rule 2: retry at one layer only.** The crisis had retries at three layers: (1 + 3) × (1 + 2) × (1 + 3) = 48 tries per tap. Choose **one** layer, usually the one closest to the failing dependency. The other layers just pass the error up.
 
-**Rule 3: back off exponentially, with jitter.**
+**Rule 3: back off exponentially (double the wait each time), with jitter.**
 
-Without delays, retries hammer the dependency instantly. With plain exponential backoff, every client that failed at the same moment retries at the same moments: 100 ms, 200 ms, 400 ms… waves of synchronised traffic. **Jitter** randomises the delay so retries spread out.
+- With no delay, retries hit the dependency again at once.
+- With simple doubling, all clients that failed together also retry together: 100 ms, 200 ms, 400 ms. The traffic comes in waves.
+- **Jitter** makes each delay random, so the retries spread out.
 
-**A worked example (illustrative):** 10,000 checkouts fail together at 21:00:45. Without jitter, all 10,000 retry at exactly +100 ms, then again at +300 ms: two walls. With full jitter (random 0 to 200 ms), they arrive at about 50 per millisecond: a gentle ramp.
+**A worked example (illustrative):** 10,000 checkouts fail together at 21:00:45.
 
-**Full jitter** (the variant Marc Brooker's analysis on the AWS Architecture Blog found works best in most cases):
+- Without jitter, all 10,000 retry at exactly +100 ms, then again at +300 ms. That is two big walls of traffic.
+- With full jitter (random 0 to 200 ms), they arrive at about 50 per millisecond. The load rises gently.
+
+**Full jitter** means a random delay from 0 up to the maximum. Marc Brooker's study on the AWS Architecture Blog found it works best in most cases:
 
 ```text
 delay(attempt) =
@@ -643,9 +716,12 @@ static TimeSpan FullJitter(int attempt, TimeSpan baseDelay, TimeSpan cap)
 }
 ```
 
-**Rule 4: use a retry budget.** Even with jitter, if every request fails and every request retries 3 times, you've quadrupled load on a dependency that's already struggling. A **retry budget** caps retries as a fraction of normal traffic: "retries may be at most 10% of requests in the last minute". When the budget is spent, fail fast instead.
+**Rule 4: use a retry budget.** Think of a case where every request fails and every request retries 3 times. Even with jitter, the load on a struggling dependency is now 4 times bigger. A **retry budget** limits retries to a share of normal traffic, for example "retries may be at most 10% of requests in the last minute". When the budget is used up, fail at once.
 
-The Google SRE book describes a related idea, **client-side adaptive throttling**: each client tracks `requests` (attempted) and `accepts` (succeeded) over a recent window, and rejects new requests **locally**, before sending them, with probability:
+The Google SRE book describes a similar idea, **client-side adaptive throttling** (the caller slows itself down):
+
+- Each client counts `requests` (tried) and `accepts` (succeeded) over a recent time window.
+- Before it sends a new request, it may reject it **locally**, with this chance:
 
 ```text
 P(reject locally) =
@@ -653,32 +729,35 @@ P(reject locally) =
 
 K = 2 is a typical setting.
 When the backend accepts everything,
-  requests ~ accepts, so P = 0.
-When it rejects more than half (with K = 2), P rises,
-  and the client stops sending doomed requests.
+  requests are about equal to accepts, so P = 0.
+When it rejects more than half (with K = 2), P goes up,
+  and the client stops sending requests that will fail.
 ```
 
-> **Aha!** Retries are a **loan** from the future. Backoff spreads the repayments out; jitter stops everyone repaying at the same instant; a budget stops you borrowing more than you can ever pay back.
+> **Aha!** A retry is like a **loan** from the future. Backoff spreads out the repayments. Jitter stops everyone repaying at the same moment. A budget stops you borrowing more than you can ever pay back.
 
-> **Boundary check:** retries only help when the fault is **temporary and independent** of your load. When a dependency is slow **because** it's busy, retries are extra customers at a full shop. That's why a budget and a breaker sit next to every retry.
+> **Boundary check:** retries help only when the fault is **short and not caused** by your load. When a dependency is slow **because** it is busy, retries are extra customers in a full shop. That is why every retry needs a budget and a circuit breaker next to it.
 
 **Edge cases and exceptions:**
 
-- **A partner's `429` is a request to slow down.** Retrying faster is how PulseStream got treated as abusive at 21:01:30.
+- **A partner's `429` asks you to slow down.** Retrying faster is why PulseStream was treated as abusive at 21:01:30.
 
-> **Mini-challenge:** after the review, the app keeps 2 retries, APIM keeps 1 and the PaySetu SDK is set to 0. Sid says, "That's only three retries in total." Is he right? How many PaySetu calls can one tap cause?
+> **Mini-challenge:** after the review, the app keeps 2 retries and APIM keeps 1. The PaySetu SDK is set to 0. Sid says, "That's only three retries in total." Is he right? How many PaySetu calls can one tap cause?
 
 <details><summary>Answer</summary>
 
-No. Retries multiply: (1 + 2) x (1 + 1) x (1 + 0) = 6 calls per tap. "One layer" means zero everywhere else: keep retries next to PaySetu, where the key and budget live.
+No. Retries multiply: (1 + 2) x (1 + 1) x (1 + 0) = 6 calls per tap. "One layer" means zero retries in all other layers. Keep retries next to PaySetu, where the idempotency key and the budget are.
 
 </details>
 
 ### Circuit breakers
 
-A **circuit breaker** watches calls to a dependency. When failures cross a threshold, it **opens** and fails calls **immediately** for a while, instead of waiting on a dependency that's clearly down. After a cool-down, it lets a few **trial** calls through to see whether the dependency has recovered.
+A **circuit breaker** watches the calls to a dependency.
 
-**The analogy:** the circuit breaker in your house. When there's a fault, it trips so the wiring doesn't catch fire. You don't keep flipping it back on every second; you wait, then try once.
+- When failures pass a set level (threshold), it **opens**. For a while, calls fail **at once**. You do not wait for a dependency that is clearly down.
+- After a cool-down time, it lets a few **trial** (test) calls through, to see if the dependency is healthy again.
+
+**The comparison:** the circuit breaker in your house. When there is a fault, it switches off so the wires do not catch fire. You do not switch it on again every second. You wait, then try once.
 
 ```mermaid
 flowchart TB
@@ -693,10 +772,10 @@ flowchart TB
 
 **The algorithm in plain words:**
 
-1. **Closed:** pass calls through. Track successes and failures over a sliding window (say, the last 10 seconds).
-2. If at least `minimumThroughput` calls happened and the failure ratio is above the threshold (say 50%), **open** the breaker.
-3. **Open:** for the break duration (say 15 seconds), reject every call instantly with a "circuit open" error.
-4. After the break duration, go **half-open:** allow one or a few trial calls.
+1. **Closed** (normal): let calls through. Count successes and failures over a moving window (say, the last 10 seconds).
+2. If there were at least `minimumThroughput` calls and the share of failures is above the threshold (say 50%), **open** the breaker.
+3. **Open:** for the break time (say 15 seconds), reject every call at once with a "circuit open" error.
+4. After the break time, go **half-open:** allow one or a few trial calls.
 5. If they succeed, **close** the breaker. If one fails, **open** it again.
 
 **A worked example with the PaySetu settings below:** a 10-second window, at least 50 calls, open at 50% failures, break for 15 seconds.
@@ -708,48 +787,53 @@ flowchart TB
 | 21:00:55 | **Half-open:** a few trial calls go through |
 | 21:00:56 | Trials succeed: **closed**. Or one fails: open for another 15 s |
 
-**Tuning thresholds:**
+**Choosing the settings:**
 
 | Setting | Too low | Too high |
 |---|---|---|
-| Failure ratio | Trips on normal noise | Takes ages to react to a real outage |
-| Minimum throughput | Trips on 2 failures out of 3 calls at 3 a.m. | Never trips for low-volume dependencies |
-| Sampling window | Reacts to blips | Reacts slowly |
-| Break duration | Hammers a dependency that's still recovering | Keeps a recovered dependency cut off too long |
+| Failure ratio | Opens because of normal small errors | Reacts very late to a real outage |
+| Minimum throughput | Opens after 2 failures out of 3 calls at 3 a.m. | Never opens for dependencies with few calls |
+| Sampling window | Reacts to very short problems | Reacts slowly |
+| Break duration | Hits a dependency that is still recovering | Keeps a healthy-again dependency cut off too long |
 
-> **Watch out!** Breakers should be **per dependency** (and often per endpoint or per region of that dependency), never one global breaker. One sick partner shouldn't open the breaker for all your outbound calls.
+> **Watch out!** Use one breaker **per dependency** (often per endpoint or region of that dependency). Never use one global breaker. One failing partner should not block all your calls to others.
 
-> **Boundary check:** a breaker reacts to **failures**. A dependency that is slow but eventually succeeds never trips it, unless an attempt timeout turns slowness into failures. Breaker and timeout always travel together.
+> **Boundary check:** a breaker reacts to **failures**. A dependency that is slow but still succeeds never opens it, unless a timeout per try turns slowness into failures. Always use a breaker and a timeout together.
 
 **Edge cases and exceptions:**
 
-- **Every instance has its own breaker.** 50 instances discover the outage separately and each sends half-open trials. Usually fine; just don't expect one fleet-wide "open".
-- **Count the right failures.** A `400` means **you** sent a bad request, not that PaySetu is down. Count timeouts, connection errors and `5xx`; ignore `4xx` except `429`.
+- **Every instance has its own breaker.** 50 instances find the outage separately, and each sends its own trial calls. This is usually fine. Just do not expect one "open" state for all of them.
+- **Count the right failures.** A `400` means **you** sent a bad request, not that PaySetu is down. Count timeouts, connection errors and `5xx`. Ignore `4xx` except `429`.
 
 > **Mini-challenge:** at 03:00, a dependency gets 20 calls every 10 seconds, and all of them fail. The breaker has `MinimumThroughput = 50` over 10 seconds. Does it open?
 
 <details><summary>Answer</summary>
 
-Never. The window never reaches 50 calls, so every call waits its full timeout. Lower the minimum throughput or lengthen the window for low-traffic dependencies.
+Never. The window never reaches 50 calls, so every call waits for its full timeout. For dependencies with little traffic, lower the minimum number of calls or make the window longer.
 
 </details>
 
 ### Bulkheads: isolate the blast radius
 
-Ships are divided into watertight compartments (**bulkheads**) so one hole doesn't sink the whole ship. In software, a bulkhead gives each dependency or workload its **own limited pool of resources**, so one slow dependency can only exhaust **its** pool.
+The "blast radius" is how much gets damaged when something fails. Ships are split into closed rooms that keep water out (**bulkheads**). So one hole does not sink the whole ship. In software, a bulkhead gives each dependency or type of work its **own limited pool of resources**. So one slow dependency can use up only **its own** pool.
 
-In the crisis, checkout and feed shared one HTTP connection pool and one thread pool. PaySetu's slowness filled the shared pool, so the feed died too.
+In the crisis, checkout and feed shared one HTTP connection pool and one thread pool. The slow PaySetu calls filled the shared pool, so the feed failed too.
 
-Where the analogy breaks: steel walls never need tuning. A software pool that's too small fails fast at normal peak, so sizing is the whole game.
+Where the ship comparison is not enough: steel walls never need adjusting. A software pool that is too small fails at normal busy times. So choosing the right size is the most important part.
 
 **Ways to build bulkheads:**
 
-1. **Separate connection pools per dependency:** a dedicated `HttpClient` per dependency, with `MaxConnectionsPerServer` set on its handler.
-2. **Concurrency limits per dependency:** "at most 200 in-flight calls to PaySetu; the 201st fails fast."
-3. **Separate deployments:** checkout and feed in different container apps with their own scaling and resources. This is the strongest bulkhead.
+1. **A separate connection pool per dependency:** its own `HttpClient`, with `MaxConnectionsPerServer` set on its handler.
+2. **A limit on calls at once per dependency:** "at most 200 calls to PaySetu in progress; the 201st fails at once."
+3. **Separate deployments:** checkout and feed run in different container apps with their own scaling and resources. This is the strongest bulkhead.
 4. **Separate queues or worker pools** for different priorities.
 
-**A worked example: sizing the PaySetu pool (illustrative).** Little's Law again. At peak, one instance makes 400 PaySetu calls per second at 0.3 s: 400 x 0.3 = 120 in flight. Add 50% headroom: about 180, round to 200. When PaySetu slows to 8 s, the 201st call fails fast and the feed's 300 connections are untouched.
+**A worked example: choosing the PaySetu pool size (illustrative).** Little's Law again.
+
+- At peak, one instance makes 400 PaySetu calls per second at 0.3 s.
+- 400 x 0.3 = 120 calls in progress.
+- Add 50% spare space: about 180. Round up to 200.
+- When PaySetu slows to 8 s, the 201st call fails at once. The feed's 300 connections are not touched.
 
 ```mermaid
 flowchart TB
@@ -766,21 +850,21 @@ flowchart TB
   end
 ```
 
-> **Boundary check:** pools inside one process still share CPU, memory and the garbage collector. A dependency that makes Checkout burn CPU will slow the feed even with separate connection pools. Only separate deployments (option 3) isolate those.
+> **Boundary check:** pools inside one process still share CPU, memory and the garbage collector (the part of .NET that frees unused memory). If a dependency makes Checkout use a lot of CPU, the feed slows too, even with separate pools. Only separate deployments (option 3) protect against that.
 
 **Edge cases and exceptions:**
 
-- **Blocking code bypasses your pools.** Sync-over-async (`.Result`, `.GetAwaiter().GetResult()`) pins thread-pool threads, and the thread pool is shared by everything in the process. The deep version of this failure is in [Design Patterns · Resilience patterns](#dp-resilience/h-how-one-slow-dependency-starved-everything).
+- **Blocking code goes around your pools.** Waiting on async code in a blocking way (`.Result`, `.GetAwaiter().GetResult()`) holds thread-pool threads. Everything in the process shares the thread pool. A full explanation is in [Design Patterns · Resilience patterns](#dp-resilience/h-how-one-slow-dependency-starved-everything).
 
 ### Load shedding and admission control
 
-When demand exceeds capacity, **something** won't get served. The only question is whether you choose what, or let the overload choose for you (usually by failing everything slowly).
+When demand is more than capacity, **something** will not be served. The only question is who chooses. You can choose. Or the overload chooses, usually by making everything slow and then failing.
 
-**Load shedding** means deliberately rejecting some work, quickly and cheaply, so the rest succeeds.
+**Load shedding** means you reject some work on purpose, quickly and cheaply, so that the rest succeeds. **Admission control** means deciding which requests are let in.
 
-**The everyday analogy:** hospital triage on a bad night. Chest pain goes straight in, the sprained ankle waits, the repeat prescription comes back tomorrow. Everyone who **must** be seen is seen.
+**The everyday comparison:** a hospital on a bad night. A person with chest pain goes straight in. The twisted ankle waits. The repeat prescription comes back tomorrow. Everyone who **must** be seen is seen.
 
-1. **Shed by priority.** Not all requests are equal. During a Drop, PulseStream ranks them:
+1. **Shed by priority.** Some requests matter more. During a Drop, PulseStream orders them like this (P0 is most important):
 
    | Priority | Requests | Shed first? |
    |---|---|---|
@@ -789,18 +873,21 @@ When demand exceeds capacity, **something** won't get served. The only question 
    | P2 | Feed, comments, profile views | Early |
    | P3 | Recommendations, analytics events, "people you may know" | First |
 
-2. **Admission control by queueing time.** If a request has already waited in a queue longer than the client will wait, serving it is pure waste: the client has given up. Reject requests whose queue time exceeds a threshold.
+2. **Reject requests that waited too long.** A request may already have waited longer than the client will wait. Serving it is a waste, because the client has given up. Reject requests whose time in the queue is above a limit.
 
-3. **Adaptive LIFO under overload.** Normally serve requests first-in-first-out. Under overload, switch to **last-in-first-out**: the newest requests are the ones whose clients are still waiting, while the oldest have probably timed out. Facebook described this in "Fail at Scale".
+3. **Newest first under overload (adaptive LIFO).** Normally, serve the oldest request first (first in, first out). Under overload, serve the **newest** first (last in, first out). The newest clients are still waiting. The oldest have probably given up. Facebook described this in "Fail at Scale".
 
-4. **The CoDel idea (controlled delay).** Originally a network queue algorithm: instead of measuring queue **length**, measure how long items **wait**. If the minimum wait over a recent interval stays above a small target, the queue is persistently overloaded, not just bursty, so start dropping. Applied to RPC servers: when a queue hasn't been empty for a while, cut the time items may wait in it drastically.
+4. **The CoDel idea (controlled delay).** It was first made for network queues.
+   - Do not measure how **long the queue is**. Measure how long items **wait**.
+   - If even the shortest wait stays above a small target for some time, the queue is truly overloaded, not just a short burst. Start dropping.
+   - For servers: if the queue has not been empty for a while, allow items to wait only a much shorter time.
 
 ```csharp
 // Shape only: priority-based shedding middleware.
 app.Use(async (ctx, next) =>
 {
     int priority = ctx.GetEndpoint()?.Metadata.GetMetadata<PriorityAttribute>()?.Level ?? 2;
-    double load = LoadMonitor.CurrentUtilisation;          // e.g. CPU, in-flight requests, queue time
+    double load = LoadMonitor.CurrentUtilisation;          // for example CPU, requests in progress, queue time
     bool shed = (load > 0.95 && priority >= 1)
              || (load > 0.85 && priority >= 2)
              || (load > 0.75 && priority >= 3);
@@ -814,7 +901,7 @@ app.Use(async (ctx, next) =>
 });
 ```
 
-What that middleware sheds at each level of load:
+This is what that code rejects at each level of load (utilisation means how busy the system is):
 
 ```mermaid
 flowchart TB
@@ -826,22 +913,25 @@ flowchart TB
   S1 --> P0["P0 keeps running<br/>checkout, payment callbacks, login"]
 ```
 
-**A worked example (illustrative):** at 21:00:40 utilisation hits 88%. Recommendations and analytics events (P3) and the feed, comments and profile views (P2) get an instant `503` with `Retry-After: 5`. Each rejection costs microseconds, and the freed capacity goes to the Drop page and checkout. Kunal's feed stalls for a minute; his checkout goes through.
+**A worked example (illustrative):** at 21:00:40, the load reaches 88%.
 
-> **Boundary check:** shedding only helps if rejecting is **much cheaper** than serving. If you authenticate and query the database before deciding, the rejection costs nearly as much as the request. Shed as early in the pipeline as possible.
+- Recommendations and analytics events (P3) get an instant `503` with `Retry-After: 5`.
+- So do the feed, comments and profile views (P2).
+- Each rejection costs only microseconds. The freed capacity goes to the Drop page and checkout.
+- Kunal's feed stops for a minute, but his checkout succeeds.
+
+> **Boundary check:** shedding helps only if rejecting is **much cheaper** than serving. If you check the login and query the database first, rejecting costs almost as much as serving. Reject as early as you can.
 
 **Edge cases and exceptions:**
 
-- **Priority belongs to the request, not only the route.** PaySetu's payment callback is a webhook, not a user call, but losing it loses money. Tag it P0 even though no user is waiting on it.
-- **The load signal can lag.** A CPU figure averaged over 60 seconds reacts after the damage. Prefer fast signals: in-flight requests, queue wait time.
+- **Priority belongs to the request, not only to the web address.** PaySetu's payment callback is a webhook (a message PaySetu sends to your server), not a user call. But if you lose it, you lose money. Mark it P0, even though no user is waiting for it.
+- **The load reading can be late.** A CPU number averaged over 60 seconds reacts after the damage. Use fast readings: requests in progress and waiting time in the queue.
 
 ### Graceful degradation and fallbacks
 
-Better than a rejection is a **smaller answer**. Decide in advance what each feature does when its dependency is down:
+A **smaller answer** is better than a rejection. This is called graceful degradation: the feature gets simpler but still works. A fallback is the backup answer you give. Decide before what each feature does when its dependency is down.
 
-**The everyday analogy:** a restaurant whose fish delivery didn't arrive. A good one crosses the fish off the menu and serves everything else. A bad one closes for the night.
-
-
+**The everyday comparison:** a restaurant did not get its fish delivery. A good one removes fish from the menu and serves everything else. A bad one closes for the night.
 
 | Feature | Healthy | Degraded fallback |
 |---|---|---|
@@ -852,27 +942,33 @@ Better than a rejection is a **smaller answer**. Decide in advance what each fea
 | Search | Full search | Search titles only, or a friendly "search is busy" |
 | Checkout | Pay now | **No fallback**: fail clearly and keep the cart |
 
-> **Boundary check:** a fallback must not share the failure it covers. A "cached trending feed" stored in the same Redis that just went down is not a fallback. And anything involving money, stock or permissions has no "close enough" answer: it fails clearly.
+> **Boundary check:** a fallback must not depend on the thing that failed. A "saved trending feed" kept in the same Redis that just went down is not a fallback. And anything about money, stock or permissions has no "almost right" answer. It must fail clearly.
 
 **Edge cases and exceptions:**
 
-- **The fallback becomes the hot path.** When ranking fails, 20 million users hit the trending cache at once. Load-test it at full traffic.
-- **Stale answers can mislead.** A cached like count is harmless; a cached "In stock" banner sends fans to a sold-out checkout. Hence "Limited stock", with no number.
+- **The fallback gets all the traffic.** When ranking fails, 20 million users ask the trending cache at once. Test it under full traffic.
+- **Old answers can mislead.** An old like count does no harm. An old "In stock" banner sends fans to a sold-out checkout. That is why it says "Limited stock", with no number.
 
-> **Watch out!** A fallback that's **never tested** is a second outage waiting to happen. Turn fallbacks on deliberately in game days, using feature flags, and confirm they work.
+> **Watch out!** A fallback that is **never tested** can cause a second outage. Switch fallbacks on on purpose during game days (planned failure practice), using feature flags (on/off switches), and check that they work.
 
 ### Hedged requests: taming tail latency
 
-Sometimes the problem isn't failure, it's the **slow tail**. If one replica out of many is having a bad moment, the 1% of requests that hit it set your p99.
+Tail latency means the time of the slowest few requests. Sometimes the problem is not failure, but this **slow tail**. If one replica (server copy) out of many is slow for a moment, the 1% of requests that reach it decide your p99.
 
-A **hedged request** sends the request to one replica; if no answer arrives within, say, the **95th-percentile** latency, it sends a **second** copy to another replica and uses whichever answers first, cancelling the other. Jeff Dean and Luiz André Barroso's "The Tail at Scale" showed this cuts tail latency dramatically for a small increase in load (only around 5% of requests get a second copy).
+A **hedged request** works like this:
 
-One hedged read, step by step:
+- Send the request to one replica.
+- If there is no answer within about the **95th-percentile** time (95 of 100 calls are faster), send a **second** copy to another replica.
+- Use the first answer and cancel the other.
+
+Jeff Dean and Luiz André Barroso showed in "The Tail at Scale" that this cuts tail latency a lot, for a small increase in load. Only around 5% of requests get a second copy.
+
+Here is one hedged read, step by step:
 
 ```mermaid
 sequenceDiagram
   participant C as Caller
-  participant R1 as Replica 1, having a bad moment
+  participant R1 as Replica 1, slow for a moment
   participant R2 as Replica 2
   C->>R1: Read request
   Note over C: No answer by the 95th-percentile latency
@@ -884,47 +980,57 @@ sequenceDiagram
 
 **Only hedge idempotent reads.** Hedging a payment is how you charge someone twice.
 
-**The everyday analogy:** you book a cab on one app, and if no driver accepts in two minutes you try a second app too, then cancel the slower one.
+**The everyday comparison:** you book a cab on one app. If no driver accepts in two minutes, you also try a second app. Then you cancel the slower one.
 
-**A worked example (illustrative):** profile reads have a p95 of 40 ms and a p99 of 400 ms, because one replica in twenty pauses now and then. Hedging at 40 ms sends the unlucky 5% a second copy, and the p99 drops towards about 80 ms for about 5% extra reads.
+**A worked example (illustrative):** profile reads have a p95 of 40 ms and a p99 of 400 ms, because one replica in twenty pauses sometimes. You hedge at 40 ms, so the unlucky 5% get a second copy. The p99 falls to about 80 ms, for about 5% extra reads.
 
-> **Boundary check:** hedging assumes slowness is **random and per replica**. If every replica is slow because the system is overloaded, a hedge is 5% more load at the worst moment. Cap hedges with a budget, and turn them off when load shedding starts. Cancellation must reach the server too, or you pay for both copies ([more depth](#dp-resilience/h-pattern-hedging)).
+> **Boundary check:** hedging assumes the slowness is **random and only on some replicas**. If every replica is slow because the system is overloaded, a hedge adds 5% more load at the worst time. Give hedges a budget, and turn them off when load shedding starts. The cancel must also reach the server, or you pay for both copies ([more depth](#dp-resilience/h-pattern-hedging)).
 
 ### Backpressure
 
-**Backpressure** means a component that's falling behind **tells its callers to slow down**, instead of buffering more and more until it runs out of memory. Examples: a bounded queue that rejects when full; a `429` with `Retry-After`; a message consumer that stops pulling new messages; TCP's own flow control. The key is **bounded** buffers everywhere. Any unbounded queue is a memory leak that only shows up under load.
+**Backpressure** means a part that is falling behind **tells its callers to slow down**. It does not keep storing more and more until it runs out of memory. Examples:
 
-**The everyday analogy:** traffic lights on a motorway slip road. When the motorway is full, the lights hold cars on the ramp, so the motorway keeps moving. Without them, every car squeezes on and the whole road stops.
+- a queue with a size limit that rejects when full
+- a `429` with `Retry-After`
+- a message consumer (reader) that stops taking new messages
+- TCP's own flow control (the network slows the sender).
 
-**A worked example (illustrative):** the Feed service writes analytics events to an in-memory channel for a background sender. Unbounded, it grew by 50,000 events a second while the sender was stuck, until the container ran out of memory. Bounded at 100,000 with "drop oldest", it lost some events and kept serving feeds.
+The key is a **size limit on every buffer** (waiting area). A queue with no limit is a memory leak that you only see under load.
 
-> **Boundary check:** backpressure needs a caller that **can** slow down: a service, a consumer, TCP. A fan tapping "Buy" can't, so at the human edge you shed or queue visibly (the waiting room).
+**The everyday comparison:** traffic lights where a small road joins a motorway. When the motorway is full, the lights hold cars back, so the motorway keeps moving. Without them, every car pushes in and the whole road stops.
+
+**A worked example (illustrative):** the Feed service writes analytics events to a queue in memory, and a background task sends them.
+
+- With no size limit, it grew by 50,000 events a second while the sender was stuck. Then the container ran out of memory.
+- With a limit of 100,000 and "drop oldest", it lost some events but kept serving feeds.
+
+> **Boundary check:** backpressure needs a caller that **can** slow down: a service, a consumer, TCP. A fan tapping "Buy" cannot. So for people, you either reject or show them a queue (the waiting room).
 
 **Edge cases and exceptions:**
 
-- **Prefetch hides pressure.** A consumer holding thousands of prefetched messages looks busy while it's stuck. Keep prefetch small so the broker holds the backlog.
-- **Choose what a full buffer does:** block, drop newest or drop oldest. Analytics can drop; payments must block and push back.
+- **Prefetch hides the problem.** A consumer that has taken thousands of messages in advance looks busy while it is stuck. Keep prefetch small, so the message broker (the server that holds the queue) keeps the waiting messages.
+- **Choose what a full buffer does:** block, drop the newest or drop the oldest. Analytics can be dropped. Payments must block and push back.
 
 ### The Drop, replayed with the new design
 
-Here's the same night with everything in this chapter applied:
+Here is the same night with everything in this chapter in place:
 
-1. **Edge:** Front Door WAF rate-limits `/drops/checkout` per IP and blocks known bots; suspicious traffic gets a challenge.
-2. **Waiting room:** everyone gets a random queue position at 20:55; the clicking-speed advantage of bots disappears.
-3. **Gateway:** APIM limits each account to 3 checkout attempts per minute.
-4. **Service:** the Checkout service has its **own** container app (bulkhead), a concurrency limit of 200 in-flight PaySetu calls per instance, and a **leaky bucket** that never exceeds PaySetu's 2,000 per second.
-5. **Calls to PaySetu:** 1.5-second attempt timeout, at most 2 retries with full jitter, a retry budget of 10%, and a circuit breaker.
-6. **Idempotency keys** on every payment call, so a retry can't charge twice.
-7. **Load shedding:** at 85% utilisation, recommendations and analytics are shed first.
-8. **Clients:** the mobile app no longer retries checkout itself; it shows "You're in the queue" and honours `Retry-After`.
+1. **Edge:** Front Door WAF limits `/drops/checkout` per IP and blocks known bots. Suspicious traffic gets a challenge.
+2. **Waiting room:** at 20:55, everyone gets a random place in the line. Bots no longer win by clicking faster.
+3. **Gateway:** APIM allows each account 3 checkout tries per minute.
+4. **Service:** the Checkout service has its **own** container app (bulkhead). Each instance allows 200 PaySetu calls in progress. A **leaky bucket** never sends more than PaySetu's 2,000 per second.
+5. **Calls to PaySetu:** a 1.5-second timeout per try, at most 2 retries with full jitter, a retry budget of 10%, and a circuit breaker.
+6. **Idempotency keys** on every payment call, so a retry cannot charge twice.
+7. **Load shedding:** at 85% load, recommendations and analytics are dropped first.
+8. **Clients:** the mobile app no longer retries checkout itself. It shows "You're in the queue" and obeys `Retry-After`.
 
-Result in the next Drop: PaySetu slowed down again, the breaker opened for 30 seconds, buyers saw "Payment is busy, we're holding your pair for 5 minutes", and **the feed never blinked**.
+Result in the next Drop: PaySetu became slow again. The breaker opened for 30 seconds. Buyers saw "Payment is busy, we're holding your pair for 5 minutes". And **the feed kept working normally**.
 
-> **Mini-challenge:** Ira gives you budget for only **one** change before next week's Drop. Which line of the replay do you pick, and why?
+> **Mini-challenge:** Ira gives you budget for only **one** change before next week's Drop. Which line of the replay do you choose, and why?
 
 <details><summary>Answer</summary>
 
-Lines 5 and 8 together: retry at one layer with a budget, and stop the app retrying. That takes the worst case from 48 calls per tap to about 1.2, which is what tipped PaySetu over. Line 4 (Checkout in its own app) is a strong second: it alone keeps the feed up.
+Lines 5 and 8 together: retry at one layer with a budget, and stop the app from retrying. That cuts the worst case from 48 calls per tap to about 1.2. Those 48 calls are what broke PaySetu. Line 4 (Checkout in its own app) is a strong second choice: it alone keeps the feed up.
 
 </details>
 
@@ -934,71 +1040,75 @@ Lines 5 and 8 together: retry at one layer with a budget, and stop the app retry
 
 | | |
 |---|---|
-| **Why** | Protect capacity, ensure fairness, enforce contracts, control cost |
-| **When to use** | Every public endpoint; every call to a paid or fragile dependency |
-| **When NOT to use** | Internal calls already protected by concurrency limits and bulkheads may not need a second rate limit; don't rate-limit health probes |
-| **Advantages** | Stops floods early and cheaply; predictable cost |
-| **Disadvantages** | Legitimate users get blocked if limits are wrong; per-IP limits hit shared networks |
-| **Hidden costs** | Redis load at high RPS; tuning effort; support tickets from partners; a Redis outage forces a fail-open or fail-closed decision |
+| **Why** | Protect capacity, be fair, keep contracts, control cost |
+| **When to use** | Every public endpoint; every call to a paid or weak dependency |
+| **When NOT to use** | Internal calls that already have concurrency limits and bulkheads may not need a second rate limit. Do not rate-limit health probes (checks that ask "are you alive?"). |
+| **Advantages** | Stops floods early and cheaply; cost you can predict |
+| **Disadvantages** | Real users get blocked if limits are wrong; per-IP limits hit shared networks |
+| **Hidden costs** | Redis load at high RPS; tuning work; support tickets from partners; a Redis outage forces a fail-open or fail-closed decision |
 
 ### Retries
 
 | | |
 |---|---|
-| **Why** | Recover from transient faults without the user noticing |
-| **When to use** | Idempotent operations, transient error codes, with backoff, jitter and a budget |
-| **When NOT to use** | Non-idempotent operations without a key; overload errors without backoff; at more than one layer |
-| **Advantages** | Hides blips; cheap to add |
-| **Disadvantages** | Amplifies overload; adds latency |
-| **Hidden costs** | Multiplicative retry storms across layers; duplicate side effects |
+| **Why** | Recover from short faults without the user noticing |
+| **When to use** | Idempotent actions and short-lived error codes, with backoff, jitter and a budget |
+| **When NOT to use** | Actions that are not safe to repeat and have no key; overload errors without backoff; at more than one layer |
+| **Advantages** | Hides short problems; cheap to add |
+| **Disadvantages** | Makes overload worse; adds delay |
+| **Hidden costs** | Retry storms (floods of retries) that multiply across layers; actions done twice |
 
 ### Circuit breakers
 
 | | |
 |---|---|
-| **Why** | Stop wasting resources on a dependency that's down, and give it room to recover |
-| **When to use** | Every remote dependency with meaningful traffic |
-| **When NOT to use** | Very low-traffic calls (they can't gather enough samples), or where every call must be attempted |
+| **Why** | Stop wasting resources on a dependency that is down, and give it time to recover |
+| **When to use** | Every remote dependency with a fair amount of traffic |
+| **When NOT to use** | Very few calls (not enough data to judge), or where every call must be tried |
 | **Advantages** | Fails fast; protects threads and connections; helps the dependency recover |
-| **Disadvantages** | Tuning is fiddly; can open on a partial outage and cut off healthy capacity |
-| **Hidden costs** | Needs a fallback plan for the open state, or users just see faster errors |
+| **Disadvantages** | Hard to tune; can open on a partial outage and cut off the healthy part too |
+| **Hidden costs** | Needs a fallback plan for the open state, or users just see errors sooner |
 
 ### Bulkheads
 
 | | |
 |---|---|
-| **Why** | Contain failures to one compartment |
-| **When to use** | Any service calling several dependencies with different reliability; mixed-priority workloads |
-| **When NOT to use** | Tiny services where splitting pools wastes capacity |
-| **Advantages** | One slow dependency can't take everything down |
-| **Disadvantages** | Idle capacity in some pools while others are full |
-| **Hidden costs** | More configuration and more deployments to run |
+| **Why** | Keep a failure inside one section |
+| **When to use** | Any service that calls several dependencies with different reliability; work with mixed priorities |
+| **When NOT to use** | Very small services where splitting pools wastes capacity |
+| **Advantages** | One slow dependency cannot bring everything down |
+| **Disadvantages** | Some pools sit unused while others are full |
+| **Hidden costs** | More settings and more deployments to run |
 
 ### Load shedding and degradation
 
 | | |
 |---|---|
-| **Why** | Serve the most valuable work when you can't serve all of it |
-| **When to use** | Any system that can see demand above capacity, like Drops and launches |
-| **When NOT to use** | Shedding without priorities just becomes random failure |
-| **Advantages** | Keeps critical paths alive; recovers faster |
+| **Why** | Serve the most important work when you cannot serve all of it |
+| **When to use** | Any system that can get more demand than capacity, like Drops and launches |
+| **When NOT to use** | Shedding without priorities is just random failure |
+| **Advantages** | Keeps the most important parts working; recovers faster |
 | **Disadvantages** | Some users get a worse experience on purpose |
-| **Hidden costs** | Priority classification work; fallbacks that rot if untested |
+| **Hidden costs** | Work to set priorities; fallbacks that stop working if not tested |
 
 ### Hedged requests
 
 | | |
 |---|---|
-| **Why** | Cut tail latency caused by occasionally slow replicas |
-| **When to use** | Idempotent reads against replicated backends, where p99 matters |
-| **When NOT to use** | Writes, payments, anything with side effects; when the backend is overloaded (hedging adds load) |
-| **Advantages** | Big p99 improvement for a few percent extra load |
-| **Disadvantages** | Extra load; needs cancellation support |
-| **Hidden costs** | Can push an already-hot backend over the edge if not capped |
+| **Why** | Cut the slow tail caused by replicas that are sometimes slow |
+| **When to use** | Idempotent reads from several copies, where p99 matters |
+| **When NOT to use** | Writes, payments, anything that changes data; when the backend is overloaded (hedging adds load) |
+| **Advantages** | Much better p99 for a few percent extra load |
+| **Disadvantages** | Extra load; needs a way to cancel |
+| **Hidden costs** | Without a limit, can break a backend that is already very busy |
 
 ### How to choose: the rule
 
-> Limit at the **edge** for floods, at the **gateway** for contracts and at the **service** for real cost. Give every call a **timeout** from its p99. Retry at **one** layer, with **full jitter** and a **budget**, and only idempotent work. Put a **breaker** and a **bulkhead** around every important dependency. Decide **in advance** what to shed and what to degrade to.
+> - Limit at the **edge** for floods, at the **gateway** for contracts and at the **service** for real cost.
+> - Give every call a **timeout** based on its p99.
+> - Retry at **one** layer, with **full jitter** and a **budget**, and only work that is safe to repeat.
+> - Put a **breaker** and a **bulkhead** around every important dependency.
+> - Decide **before** it happens what to shed and what simpler answer to give.
 
 ## The Azure blueprint and code
 
@@ -1025,9 +1135,9 @@ flowchart TB
 
 ### Edge: Front Door WAF rate-limit rule
 
-Bicep shape for a WAF policy with a rate-limit custom rule (check the current API version and the available grouping options):
+This is the Bicep (Azure's setup-as-code language) shape for a WAF policy with a custom rate-limit rule. Check the current API version and the grouping options.
 
-> **Boundary check:** edge limits are counted near where traffic arrives, so a client spread across edge locations may exceed the threshold. Treat the WAF limit as flood protection, not an exact business limit (check the current Front Door docs on how counts aggregate).
+> **Boundary check:** edge limits are counted near where the traffic arrives. So a client spread over several edge locations may go over the limit. Use the WAF limit as flood protection, not as an exact business limit (check the current Front Door docs on how counts are added together).
 
 
 ```bicep
@@ -1064,7 +1174,7 @@ resource waf 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-02-
 
 ### Gateway: API Management policies
 
-Per-user limits and per-partner quotas (more on APIM in [Services Chapter 7](#services-gateways)):
+Limits per user and quotas per partner (more on APIM in [Services Chapter 7](#services-gateways)):
 
 ```xml
 <inbound>
@@ -1083,11 +1193,11 @@ Per-user limits and per-partner quotas (more on APIM in [Services Chapter 7](#se
 </inbound>
 ```
 
-> **Watch out!** In multi-region APIM deployments, rate-limit counters may be tracked per region or synchronised approximately. Treat gateway limits as **approximate** and keep the exact ones (like "one pair per account") in the strongly consistent order path. Check the current APIM documentation for counter behaviour in your tier.
+> **Watch out!** When APIM runs in several regions, rate-limit counts may be kept per region or synced only roughly. Treat gateway limits as **approximate**. Keep exact limits (like "one pair per account") in the strongly consistent order step. Check the current APIM documentation for how counters work in your tier.
 
 ### Service: ASP.NET Core's four built-in limiters
 
-ASP.NET Core ships a rate-limiting middleware with **fixed window**, **sliding window**, **token bucket** and **concurrency** limiters, and partitioned limiters for per-user limits:
+ASP.NET Core includes rate-limiting middleware (code that runs on every request). It has **fixed window**, **sliding window**, **token bucket** and **concurrency** limiters. It can also split limits per user:
 
 ```csharp
 // Shape only: Microsoft.AspNetCore.RateLimiting (built into ASP.NET Core).
@@ -1104,7 +1214,7 @@ builder.Services.AddRateLimiter(options =>
         await context.HttpContext.Response.WriteAsync("Slow down a little and try again.", ct);
     };
 
-    // 1. Fixed window: daily export quota per user
+    // 1. Fixed window: daily export limit per user
     options.AddPolicy("export-daily", http => RateLimitPartition.GetFixedWindowLimiter(
         UserKey(http), _ => new FixedWindowRateLimiterOptions
         { PermitLimit = 20, Window = TimeSpan.FromDays(1), QueueLimit = 0 }));
@@ -1114,7 +1224,7 @@ builder.Services.AddRateLimiter(options =>
         UserKey(http), _ => new SlidingWindowRateLimiterOptions
         { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), SegmentsPerWindow = 6, QueueLimit = 0 }));
 
-    // 3. Token bucket: general API traffic, bursty humans welcome
+    // 3. Token bucket: general API traffic, people's bursts are fine
     options.AddPolicy("api", http => RateLimitPartition.GetTokenBucketLimiter(
         UserKey(http), _ => new TokenBucketRateLimiterOptions
         {
@@ -1122,12 +1232,12 @@ builder.Services.AddRateLimiter(options =>
             AutoReplenishment = true, QueueLimit = 0
         }));
 
-    // 4. Concurrency: at most 2,000 checkouts in flight on this instance, short queue
+    // 4. Concurrency: at most 2,000 checkouts in progress on this instance, short queue
     options.AddConcurrencyLimiter("checkout-inflight", o =>
     {
         o.PermitLimit = 2000;
         o.QueueLimit = 200;
-        o.QueueProcessingOrder = QueueProcessingOrder.NewestFirst;   // LIFO under pressure
+        o.QueueProcessingOrder = QueueProcessingOrder.NewestFirst;   // newest first (LIFO) under pressure
     });
 });
 
@@ -1141,11 +1251,11 @@ app.MapPost("/api/comments", PostComment).RequireRateLimiting("comments");
 app.MapPost("/api/drops/checkout", Checkout).RequireRateLimiting("checkout-inflight");
 ```
 
-> **Aha!** These built-in limiters are **per instance** (in-memory). For limits that must hold across all instances, use the Redis Lua scripts above, or put the global limit at APIM and keep the in-process limiters as a fast local safety net.
+> **Aha!** These built-in limiters work **per instance** (in memory). For limits that must hold across all instances, use the Redis Lua scripts above. Or put the global limit at APIM and keep these as a fast local backup.
 
 ### Calls to PaySetu: the resilience pipeline
 
-The algorithms you've learned map directly onto a `Microsoft.Extensions.Http.Resilience` pipeline (built on Polly v8). [Services Chapter 5](#services-resilience) covers the library in depth; here's the configuration that matches this chapter's rules:
+The algorithms you learned fit directly into a `Microsoft.Extensions.Http.Resilience` pipeline, a chain of protection steps (built on Polly v8). [Services Chapter 5](#services-resilience) explains the library in detail. Here is the setup that follows this chapter's rules:
 
 ```csharp
 // Shape only: Microsoft.Extensions.Http.Resilience and Polly v8.
@@ -1157,13 +1267,13 @@ builder.Services.AddHttpClient<PaySetuClient>(c => c.BaseAddress = new Uri("http
     })
     .AddResilienceHandler("paysetu", pipeline =>
     {
-        // Outermost: the total budget for the whole call, including retries
+        // Outer step: the total time for the whole call, including retries
         pipeline.AddTimeout(TimeSpan.FromSeconds(4));
 
-        // Concurrency bulkhead: the 201st concurrent call fails fast instead of queueing forever
+        // Bulkhead for calls at once: the 201st call fails fast and does not wait in a queue
         pipeline.AddConcurrencyLimiter(permitLimit: 200, queueLimit: 0);
 
-        // Retry at this one layer only: 2 retries, exponential backoff with jitter
+        // Retry at this one layer only: 2 retries, doubling delay with jitter
         pipeline.AddRetry(new HttpRetryStrategyOptions
         {
             MaxRetryAttempts = 2,
@@ -1181,12 +1291,12 @@ builder.Services.AddHttpClient<PaySetuClient>(c => c.BaseAddress = new Uri("http
             BreakDuration = TimeSpan.FromSeconds(15)
         });
 
-        // Innermost: each attempt gets 1.5 s (just above PaySetu's healthy p99)
+        // Inner step: each try gets 1.5 s (just above PaySetu's healthy p99)
         pipeline.AddTimeout(TimeSpan.FromMilliseconds(1500));
     });
 ```
 
-The layers a PaySetu call passes through, outermost first:
+These are the layers a PaySetu call goes through, from the outside in:
 
 ```mermaid
 flowchart TB
@@ -1200,7 +1310,7 @@ flowchart TB
   CB -.->|"while open: fail instantly"| CALL
 ```
 
-And every payment call carries an **idempotency key** so the retries above can never double-charge:
+And every payment call carries an **idempotency key**, so the retries above can never charge twice:
 
 ```csharp
 var request = new HttpRequestMessage(HttpMethod.Post, "/v1/payments")
@@ -1212,33 +1322,37 @@ request.Headers.Add("Idempotency-Key", $"order-{orderId}-attempt-group-1");
 
 ### Distributed limits: Azure Managed Redis
 
-- Use **Azure Managed Redis** for the shared counters, with **Entra ID** authentication and private endpoints.
-- Put rate-limit keys in their **own** database or instance if Redis also serves your cache, so a cache stampede can't starve the rate limiter.
-- Set **TTLs on every rate-limit key** (the Lua scripts above do) so idle callers don't fill memory.
-- Monitor **server load and operations per second**; rate limiting at very high RPS can become Redis's biggest workload.
+- Use **Azure Managed Redis** for the shared counters, with **Entra ID** (Azure's login system) and private endpoints (private network addresses).
+- If Redis also holds your cache, put rate-limit keys in their **own** database or instance. Then a sudden flood of cache requests cannot block the rate limiter.
+- Set a **TTL** (time to live, then auto-delete) **on every rate-limit key**, as the Lua scripts above do. Then unused callers do not fill the memory.
+- Watch **server load and operations per second**. At very high request rates, rate limiting can become Redis's biggest job.
 
 ### Production guardrails
 
-- [ ] Every public endpoint has a rate-limit policy at the right layer, and a documented limit.
+- [ ] Every public endpoint has a rate-limit rule at the right layer, and a written limit.
 - [ ] Rejections return `429` with `Retry-After`, never `503`.
-- [ ] Distributed counters use **atomic Lua scripts** and the **Redis server clock**.
-- [ ] A Redis outage falls back to conservative **local** limits (decided and tested).
-- [ ] Every outbound call has a **timeout** derived from the dependency's p99, and deadlines propagate.
-- [ ] Retries happen at **one** layer, use **full jitter**, have a **budget**, and only cover idempotent or keyed operations.
+- [ ] Shared counters use **atomic Lua scripts** and the **Redis server clock**.
+- [ ] If Redis is down, the system uses low **local** limits (decided and tested).
+- [ ] Every outgoing call has a **timeout** based on the dependency's p99, and deadlines are passed on.
+- [ ] Retries happen at **one** layer, use **full jitter**, have a **budget**, and only cover actions that are safe to repeat or have a key.
 - [ ] Every important dependency has its own **circuit breaker** and **bulkhead** (pool or concurrency limit).
-- [ ] Endpoints are tagged with a **priority**, and load shedding drops the lowest first.
-- [ ] Every feature has a **tested** degraded mode, toggled in game days.
-- [ ] Hedging is used only for idempotent reads, with a cap on extra load.
-- [ ] Every queue and buffer is **bounded**.
-- [ ] Mobile and web clients honour `Retry-After` and don't add their own blind retries.
+- [ ] Endpoints are marked with a **priority**, and load shedding drops the lowest first.
+- [ ] Every feature has a **tested** simpler mode, switched on in game days.
+- [ ] Hedging is used only for idempotent reads, with a limit on extra load.
+- [ ] Every queue and buffer has a **size limit**.
+- [ ] Mobile and web clients obey `Retry-After` and do not add their own blind retries.
 
 ## Back-of-the-envelope
 
 ### How much Redis does rate limiting at 1 million requests per second need?
 
-PulseStream at peak: **1,000,000 API requests per second**, every one checked by a distributed token bucket.
+PulseStream at peak has **1,000,000 API requests per second**. A shared token bucket checks every one.
 
-**Operations:** one Lua call per request = **1,000,000 script executions per second**. A single Redis shard typically handles on the order of **100,000 to a few hundred thousand simple operations per second**, and Lua scripts are heavier than a plain `INCR`. Benchmark your own tier; for this estimate assume ~100,000 script calls per shard per second:
+**Operations:** one Lua call per request = **1,000,000 script runs per second**.
+
+- One Redis shard (one part of a split Redis) usually handles about **100,000 to a few hundred thousand simple operations per second**.
+- Lua scripts cost more than a simple `INCR`.
+- Test your own tier. For this estimate, assume ~100,000 script calls per shard per second:
 
 ```text
 1,000,000 / 100,000 = ~10 shards
@@ -1246,28 +1360,28 @@ PulseStream at peak: **1,000,000 API requests per second**, every one checked by
 With 2x headroom    = ~20 shards
 ```
 
-**With the local-lease hybrid** (each instance borrows 10 tokens at a time):
+**With the local-lease mixed design** (each instance borrows 10 tokens at a time):
 
 ```text
 1,000,000 / 10 = 100,000 script calls per second
                = ~1-2 shards
 ```
 
-That's a **10× reduction**, for a small loss of precision.
+That is **10× less**, for a small loss of accuracy.
 
-**Memory for token buckets:** each bucket is a small hash (two fields plus key overhead), roughly **100 bytes** in practice. With 50 million users active within the bucket expiry window:
+**Memory for token buckets:** each bucket is a small hash (two fields plus the cost of the key), about **100 bytes** in practice. Say 50 million users are active before the buckets expire:
 
 ```text
 50,000,000 x 100 bytes = 5 GB
 ```
 
-**Memory for sliding-window logs** with a limit of 100 per minute: each entry is a sorted-set member (~16-plus bytes of data, more with overhead). Say ~50 bytes per entry, up to 100 entries per user:
+**Memory for sliding-window logs** with a limit of 100 per minute: each entry is one item in a sorted set (~16 bytes of data or more, plus extra). Say ~50 bytes per entry, and up to 100 entries per user:
 
 ```text
 50,000,000 users x 100 entries x 50 bytes = 250 GB
 ```
 
-That's why sliding-window **logs** are kept for low-limit, high-value actions only, and the **counter** or **token bucket** variants carry everything else.
+That is why sliding-window **logs** are used only for important actions with low limits. The **counter** or **token bucket** types handle everything else.
 
 ### How bad is a retry storm?
 
@@ -1277,41 +1391,41 @@ With retries at three layers (3, 2 and 3 retries):
 attempts per user action = (1 + 3) x (1 + 2) x (1 + 3) = 48
 ```
 
-With retries at one layer only, and a retry budget that caps retries at 10% of requests (Rule 4), the worst case is:
+With retries at one layer only, and a retry budget that limits retries to 10% of requests (Rule 4), the worst case is:
 
 ```text
 attempts per user action <= 1 + 0.10 = 1.1
   (on average, even when every call fails)
 ```
 
-From 48× to about 1.1×. That single change would have kept PaySetu healthy on Drop night.
+The load drops from 48× to about 1.1×. That one change would have kept PaySetu healthy on Drop night.
 
 ## Production war stories
 
-> **Production war story: the university that couldn't buy sneakers.** PulseStream's first per-IP limit (60 checkouts per minute per IP) blocked an entire university campus during a Drop: thousands of students shared one public IP. Meanwhile the botnet, spread across residential proxies, used fewer than 5 requests per IP. **Fix:** per-IP limits at the edge only for flood protection (thousands per minute), with the real limits **per verified account** at the gateway and in the order path.
+> **Production war story: the university that couldn't buy sneakers.** PulseStream's first per-IP limit was 60 checkouts per minute per IP. During a Drop, it blocked a whole university, because thousands of students shared one public IP. Meanwhile the bot network used many home IPs, with fewer than 5 requests per IP. **Fix:** per-IP limits at the edge only against floods (thousands per minute). The real limits are **per verified account**, at the gateway and in the order step.
 
-> **Production war story: the breaker that never closed.** A circuit breaker on the search dependency had a break duration of 60 seconds and a half-open state that allowed just **one** trial call. The trial call happened to hit a cold cache and took 3 seconds, which exceeded the attempt timeout, so the breaker reopened. Again. And again. Search was "down" for 40 minutes after the dependency had fully recovered. **Fix:** half-open now allows a small batch of trial calls and judges the ratio, and the attempt timeout for trial calls is more forgiving.
+> **Production war story: the breaker that never closed.** The search dependency's circuit breaker had a break time of 60 seconds. When half-open, it allowed just **one** trial call. That call hit an empty cache and took 3 seconds. This was longer than the timeout per try, so the breaker opened again. This happened again and again. Search stayed "down" for 40 minutes after the dependency had fully recovered. **Fix:** half-open now allows a small group of trial calls and judges the share that fail. Trial calls also get a longer timeout.
 
-> **Production war story: the health check that got rate-limited.** A new global limiter was applied to **every** route, including `/healthz`. Under load, the load balancer's health probes were rejected with 429, instances were marked unhealthy and removed, the remaining instances got more load, more probes were rejected… a cascading removal of healthy capacity. **Fix:** health and readiness endpoints are explicitly excluded from rate limiting and load shedding.
+> **Production war story: the health check that got rate-limited.** A new global limiter was added to **every** web address, including `/healthz` (the health check). Under load, the load balancer's health checks got 429. So servers were marked unhealthy and removed. The other servers got more load, and more checks failed. Healthy servers were removed one after another. **Fix:** health and readiness addresses are clearly left out of rate limiting and load shedding.
 
 ## Interview corner
 
 **Q: Token bucket vs leaky bucket: what's the difference?**
-A: A token bucket allows bursts up to its capacity while enforcing an average rate; a leaky bucket (queue form) smooths output to a constant rate by queueing. Use a token bucket for user-facing APIs and a leaky bucket in front of a fragile downstream with a hard rate limit.
+A: A token bucket allows bursts up to its capacity and keeps an average rate. A leaky bucket (queue type) makes the output a fixed, smooth rate by holding requests in a queue. Use a token bucket for APIs that people use. Use a leaky bucket in front of a weak service with a strict rate limit.
 
 **Q: Why is a fixed window limiter unfair at the boundary?**
-A: A caller can send the full limit at the end of one window and again at the start of the next, so up to twice the limit passes in a short span. Sliding window log or counter fixes it.
+A: A caller can send the full limit at the end of one window, and again at the start of the next. So up to twice the limit passes in a short time. A sliding window log or counter fixes this.
 
 **Q: How do you implement a rate limiter across 300 servers?**
-A: Shared state in Redis with an atomic Lua script that uses the Redis server's clock; optionally local token leases to cut Redis traffic; a decided fail-open-to-local-limits behaviour when Redis is down.
+A: Keep the shared count in Redis, using an atomic Lua script with the Redis server's clock. You can also lease tokens to each server to cut Redis traffic. Decide before what happens when Redis is down: fail open to local limits.
 
 **Q: What is a retry storm and how do you prevent one?**
-A: Retries multiplying load on an already struggling dependency, often across several layers. Prevent it by retrying at one layer only, with exponential backoff and full jitter, a retry budget, idempotency keys, and a circuit breaker.
+A: Retries that multiply the load on a dependency that is already struggling, often across several layers. To prevent it: retry at one layer only, use exponential backoff with full jitter, set a retry budget, use idempotency keys, and add a circuit breaker.
 
 **Q: What's the difference between a circuit breaker and a bulkhead?**
-A: A breaker stops calling a dependency that's failing; a bulkhead limits how much of your resources any one dependency can consume. You want both: the breaker reacts to failure, the bulkhead contains slowness.
+A: A breaker stops calling a dependency that is failing. A bulkhead limits how much of your resources any one dependency can use. You need both: the breaker reacts to failure, and the bulkhead holds slowness inside one area.
 
-More practice: [Tier 1](#sd-interview-tier1) covers rate-limiting basics, [Tier 2](#sd-interview-tier2) distributed limits and retry design, and [Tier 3](#sd-interview-tier3) overload and cascading-failure scenarios.
+More practice: [Tier 1](#sd-interview-tier1) covers rate-limiting basics. [Tier 2](#sd-interview-tier2) covers shared limits and retry design. [Tier 3](#sd-interview-tier3) covers overload and cases where one failure causes many more.
 
 ## Check your understanding
 
@@ -1319,7 +1433,7 @@ More practice: [Tier 1](#sd-interview-tier1) covers rate-limiting basics, [Tier 
 
 <details><summary>Answer</summary>
 
-A token bucket with a small capacity (B = 20) and a modest refill (r = 2 per second): it welcomes a human burst and enforces the average.
+A token bucket with a small capacity (B = 20) and a modest refill (r = 2 per second). It allows a person's burst and keeps the average rate.
 
 </details>
 
@@ -1327,7 +1441,7 @@ A token bucket with a small capacity (B = 20) and a modest refill (r = 2 per sec
 
 <details><summary>Answer</summary>
 
-The caller can get up to 30,000 per minute. Shared limits need shared state, usually an atomic Lua script in Redis, or a lease scheme with a known overshoot.
+The caller can get up to 30,000 per minute. Shared limits need a shared count. This is usually an atomic Lua script in Redis, or a lease design where you know how far it can go over.
 
 </details>
 
@@ -1335,7 +1449,7 @@ The caller can get up to 30,000 per minute. Shared limits need shared state, usu
 
 <details><summary>Answer</summary>
 
-You don't know. A timeout ends your wait, not PaySetu's work. Retry only with the same idempotency key, or check the payment's status.
+You do not know. A timeout ends your waiting, not PaySetu's work. Retry only with the same idempotency key, or check the payment's status.
 
 </details>
 
@@ -1351,20 +1465,20 @@ You don't know. A timeout ends your wait, not PaySetu's work. Retry only with th
 
 <details><summary>Answer</summary>
 
-Its own container app. A bigger pool doesn't help if the shared resource is threads or CPU; a separate deployment is the strongest bulkhead.
+Its own container app. A bigger pool does not help if the shared resource is threads or CPU. A separate deployment is the strongest bulkhead.
 
 </details>
 
 ## Key takeaways
 
-- **Five algorithms:** token bucket (bursty APIs), leaky bucket (smoothing to a fragile downstream), fixed window (long quotas), sliding window log (exact, low limits), sliding window counter (accurate and cheap).
-- **Distributed limits** need atomic Redis Lua scripts with the server's clock, plus a plan for when Redis is down.
-- **Limit in layers:** edge for floods, gateway for contracts, service for real cost, client-side for partners' limits.
-- **Every call gets a timeout** based on p99, and deadlines propagate down the chain.
-- **Retry at one layer**, with full jitter, a budget, and only idempotent or keyed operations.
-- **Breakers** stop calling the sick; **bulkheads** stop the sick from consuming everything.
-- **Shed by priority, degrade gracefully, keep buffers bounded.**
-- **Hedge** only idempotent reads to cut tail latency.
+- **Five algorithms:** token bucket (APIs with bursts), leaky bucket (smooth flow to a weak service), fixed window (long limits), sliding window log (exact, low limits), sliding window counter (accurate and cheap).
+- **Shared limits** need atomic Redis Lua scripts that use the server's clock, plus a plan for when Redis is down.
+- **Limit in layers:** edge for floods, gateway for contracts, service for real cost, and the calling side for partners' limits.
+- **Every call gets a timeout** based on p99, and deadlines are passed to the next services.
+- **Retry at one layer**, with full jitter, a budget, and only for actions that are safe to repeat or have a key.
+- **Breakers** stop calls to a failing service. **Bulkheads** stop a failing service from using up everything.
+- **Shed by priority, give simpler answers when needed, and limit every buffer.**
+- **Hedge** only idempotent reads, to cut the slow tail.
 
 ## Sources
 
