@@ -51,7 +51,7 @@ onmessage = async ({ data }) => {
       await tts.generate("Hello.", { voice: data.voice });   // the first run is slow; get it out of the way
       postMessage({ type: "ready" });
     } else {
-      const { audio, sampling_rate: rate } = await tts.generate(data.text, { voice: data.voice });
+      const { audio, sampling_rate: rate } = await tts.generate(data.text, { voice: data.voice, speed: 0.95 });   // a teacher's pace
       postMessage({ type: "audio", id: data.id, gen: data.gen, audio, rate }, [audio.buffer]);
     }
   } catch (e) {

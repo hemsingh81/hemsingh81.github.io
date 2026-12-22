@@ -16,7 +16,7 @@
     [/https?:\/\/\S+/g, "the link on screen"],
     [/\b(\d{4})-(\d\d)-(\d\d)\b/g, (m, y, mo, d) => (+mo >= 1 && +mo <= 12 && +d >= 1 && +d <= 31 ? `${+d} ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][mo - 1]} ${y}` : m)],
     [/\be\.g\.,?/gi, "for example,"], [/\bi\.e\.,?/gi, "that is,"], [/\betc\./gi, "and so on."], [/\bvs\.?(?=\s)/gi, "versus"],
-    [/\bCI\/CD\b/g, "C I C D"], [/\bTCP\/IP\b/g, "T C P I P"], [/\bI\/O\b/g, "I O"], [/\bRU\/s\b/g, "R U per second"], [/\b24\/7\b/g, "24 7"], [/\bpub\/sub\b/gi, "pub sub"],
+    [/\bCI\/CD\b/g, "C I C D"], [/\bTCP\/IP\b/g, "T C P I P"], [/\bI\/O\b/g, "I O"], [/\bRU\/s\b/g, "R U per second"], [/\b24\/7\b/g, "24 7"], [/\bpub\/sub\b/gi, "pub sub"], [/\bCh\.? (?=\d)/g, "Chapter "], [/\bpublish\/subscribe\b/gi, "publish subscribe"],
     [/₹\s?([\d,.]*\d)/g, "$1 rupees"], [/€\s?([\d,.]*\d)/g, "$1 euros"], [/\s*−\s*(?=\d)/g, " minus "], [/\s+–\s+/g, ", "],
     [/\bC#/g, "C sharp"], [/\bF#/g, "F sharp"], [/(^|[\s(])\.NET\b/g, "$1dot net"], [/\bASP\.NET\b/g, "A S P dot net"],
     [/\bK8s\b/gi, "Kubernetes"], [/\bkubectl\b/g, "kube control"], [/\bnginx\b/gi, "engine x"], [/\bIaC\b/g, "infrastructure as code"], [/\bPostgreSQL\b/g, "Postgres"],
@@ -31,7 +31,72 @@
     [/([a-z])\/(?=[a-z])/gi, "$1 or "], [/([a-z])([A-Z][a-z])/g, "$1 $2"], [/_+/g, " "], [/[`*{}[\]|<>\\]/g, " "],
     [/[\p{Extended_Pictographic}\u{FE0F}\u{20E3}\u{200D}]/gu, " "], [/\s*—\s*/g, ", "], [/\s+/g, " "], [/\s+([,.;:!?])/g, "$1"], [/,\s*,/g, ","],
   ];
-  const speak = (t) => SAY.reduce((s, [a, b]) => s.replace(a, b), t).trim().replace(/^[,;:.]\s*/, "");
+  // People don't read brackets out; they say them as an aside. "CQRS (Command Query ...)" → "CQRS, which stands for ..."
+  const aside = (m, word, inside) => {
+    const initials = (inside.match(/\b\p{L}/gu) || []).join("").toUpperCase();
+    const w = word.replace(/[^A-Za-z]/g, "").toUpperCase();
+    if (/^[A-Z][A-Za-z]*[A-Z]s?$/.test(word) && w.length > 1 && initials.startsWith(w[0]) && w.replace(/S$/, "").split("").every((c) => initials.includes(c))) return `${word}, which ${/[A-Z]s$/.test(word) ? "stand" : "stands"} for ${inside},`;
+    if (/^[A-Z]{2,6}s?$/.test(inside)) return `${word}, or ${inside} for short,`;
+    if (/^(an?|the) /.test(inside)) return `${word}, that's ${inside},`;
+    if (/^[a-z][a-z -]*$/.test(inside) && inside.split(" ").length <= 4 && !/^(and|or|but|for|see|with|in|on|to|from|not|one|about|at|by|if|as|like|also|only|per|then|plus|both|no|yes|optional|illustrative|example|called|known)\b/.test(inside)) return `${word}, or ${inside},`;
+    return `${word}, ${inside},`;
+  };
+  // Joining a sentence to a few words said before it: "First, " + "The queue" → "First, the queue"
+  const tidy = (t) => t.replace(/,\s*(?=[.,;:!?])/g, "").replace(/([.!?])["”']?\.$/, "$&").replace(/([.!?]["”'])\.$/, "$1");
+  const join = (a, b) => a + (a && /^(\p{Lu}\p{Ll}+|A)\s(?!\p{Lu})/u.test(b) ? b[0].toLowerCase() + b.slice(1) : b);
+  const NOT = { "can not": "can't", cannot: "can't", "will not": "won't" };
+  const CHAT = [
+    [/([^\s(]+)\s\(([^()]{2,90})\)/g, aside],
+    [/\b(cannot|(?:do|does|did|is|are|was|were|has|have|had|would|should|could|will|can) not)\b(?=\s[a-z])/g, (m) => NOT[m] || m.replace(" not", "n't")],
+    [/\b(you|we|they|it) will(?=\s[a-z])/gi, "$1'll"], [/(^|[.,;:!?]\s)(it|that|there) is(?=\s[a-z])/gi, "$1$2's"], [/(^|[.,;:!?]\s)(you|we|they) are(?=\s[a-z])/gi, "$1$2're"],
+    [/,\s*([.,;:!?])/g, "$1"], [/;$/, "."],
+  ];
+  const run = (list, t) => list.reduce((s, [a, b]) => s.replace(a, b), t);
+  const speak = (t) => run(CHAT, run(SAY, t.replace(/\(([^()]{2,90})\)/g, (m) => m))).trim().replace(/^[,;:.]\s*/, "");
+
+  /* What a teacher says around the text. Lists of phrases are used in turn, so it doesn't repeat itself. */
+  const turn = (list) => { let k = 0; return () => list[k++ % list.length]; };
+  const teacher = () => ({
+    code: turn(["I've put the code on the screen. Take a quick look, and then we'll go on.", "Here's how that looks in code. Have a look for a moment.", "Now look at the code on your screen. Don't worry about every line, just get the idea.", "There's some code here. Pause me if you want to read it slowly."]),
+    picture: turn(["Have a look at the picture on the screen. Follow the arrows with your eyes.", "Here's a diagram of what I just said. Take a moment with it.", "Look at the diagram now. It shows how the parts connect.", "This is easier to see in a picture, so have a look at the screen."]),
+    table: turn(["Let me walk you through this table.", "There's a table here. Let's go through it together.", "Let's look at the table, one row at a time."]),
+    answer: turn(["What do you think? Take a moment. Okay, here's the answer.", "Think about it before I tell you. Right, let's check.", "Have a guess first. Okay, here's what I would say.", "Pause me if you need more time. Now, the answer."]),
+    about: turn(["Now, let's talk about", "Next, let's look at", "Okay, let's move on to", "Now I want to show you"]),
+    next: turn(["Okay, next.", "Now, the next point.", "Let's keep going.", "Alright."]),
+    goal: turn(["You'll be able to", "You'll know how to", "You'll also be able to"]),
+  });
+  const HEADS = [
+    [/^learning objectives$/i, "First, let me tell you what you'll learn today."], [/^in short$/i, "Let me give you the short version first."],
+    [/^words you need$/i, "Before we go on, here are some words you'll hear a lot."], [/^key takeaways$/i, "Okay, let's go over the main points one more time."],
+    [/^check yourself$/i, "Now it's your turn. Let's see how much you remember."], [/^common mistakes$/i, "Now let's talk about the mistakes people often make."], [/^summary$/i, "So, let's sum up what we've learned."], [/^check your (understanding|knowledge)$/i, "Now it's your turn. Let's see how much you remember."],
+    [/^interview corner$/i, "Now, let's see how this comes up in an interview."], [/^(production )?war stories$/i, "Now let me tell you some stories about things going wrong."],
+    [/^(next steps|where to go next|what next\??)$/i, "So, where do you go from here?"], [/^mini-challenges$/i, "I have some small challenges for you."],
+    [/^rapid-fire round$/i, "Let's do some quick questions. Try to answer before I do."], [/^the crisis$/i, "Let me tell you how the trouble started."],
+    [/^under the hood$/i, "Now, let's look inside and see how it really works."], [/(^| )in plain english$/i, "Let me explain it in simple words."],
+  ];
+  const LABELS = [
+    [/^(production )?war story:\s*/i, "Let me tell you a story. "], [/^interview tip:\s*/i, "Here's a tip for your interview. "], [/^watch out[!:.]\s*/i, "Be careful here. "],
+    [/^mini-challenge:\s*/i, "Here's a small challenge for you. "], [/^rule of thumb:\s*/i, "Here's a simple rule to remember. "], [/^key idea:\s*/i, "The main idea is this. "],
+    [/^in plain english:\s*/i, "In simple words, "], [/^deep dive:\s*/i, "If you want to go deeper: "], [/^quick answer:\s*/i, "The quick answer is this. "], [/^scenario[.:]\s*/i, "Picture this. "],
+    [/^the idea[.:]\s*/i, "Here's the idea. "], [/^try this yourself:\s*/i, "Here's something you can try yourself. "], [/^aha!\s*/i, "And here's the nice part. "],
+    [/^note\.?$/i, "One small note here."], [/^tip\.?$/i, "Here's a tip."], [/^important\.?$/i, "Now, this part is important."], [/^(caution|warning)\.?$/i, "Be careful with this one."],
+    [/^after reading this page, you'll be able to:$/i, "By the end of this chapter, you can do all of these things."],
+  ];
+  const DOING = /^(choose|build|use|pick|write|add|make|test|start|avoid|check|keep|design|set|turn|send|run|measure|put|create|deploy|read|know|find|fix|stop|don't|do|say|ask|show|let|give|name|plan|move|split|trust|never|always)\b/i;
+  const heading = (t, big, T) => {
+    const x = t.replace(/[.:,]+$/, ""), words = x.split(" ").length;
+    const known = HEADS.find(([re]) => re.test(x));
+    if (known) return known[1];
+    // Headings that follow a template in many chapters: "Event sourcing: The Simple Concept"
+    const part = x.match(/^(.+): (the simple concept|how it works.*|the microsoft.*stack|real-world use case|trade-offs.*)$/i);
+    if (part) return ({ t: `What is ${part[1]}, in simple words?`, h: `So how does ${part[1]} work? Let's follow it step by step.`, m: `Which Azure services do we use for ${part[1]}?`, r: `Let's see a real example of ${part[1]}.`, o: `So what's good about ${part[1]}, and what's not so good?` })[/^trade/i.test(part[2]) ? "o" : /^the m/i.test(part[2]) ? "m" : part[2][0].toLowerCase()];
+    if (/^Q\d+/.test(x)) return x.replace(/^Q(\d+)[.:]?\s*/, "Question $1. ");
+    if (/^\d+\.\s/.test(x)) return "Number " + x;
+    if (/\?$/.test(x)) return big ? join("So, ", x) : x;
+    if (/^(how|why|what|when|where)\b/i.test(x)) return join("Let's see ", x);
+    if (!big) return x;
+    return words <= 8 && !DOING.test(x) && (/^(the|a|an|two|three|four|five|\w+ing)\b/i.test(x) || words <= 4) ? join(T.about() + " ", x) : `${T.next()} ${x}`;
+  };
 
   /* ---------- 2. The page → a list of things to say ----------
      Each item: { say, gap: silence after it (seconds), el, s, e: where it sits in el's text (none = all of el) } */
@@ -58,59 +123,81 @@
       out.push([s, e]); return out;
     });
   };
-  const CODE = ["Here is a code example. Have a look at it on the screen.", "The next part is code. Take a moment to read it on the screen.", "There is some code here for you to look at."];
-  const PICTURE = ["Have a look at the diagram here.", "There is a diagram on the screen. Follow the arrows for a moment.", "The next diagram shows the same idea as a picture."];
   const build = (pane) => {
-    const items = []; let nCode = 0, nPic = 0;
-    const add = (el, gap, { before = "", from = null } = {}) => {
+    const items = [], T = teacher(); let section = "", nList = 0;
+    const add = (el, gap, { before = "", from = null, as = null, brk = false } = {}) => {
       const text = (from || nodesOf(el)).map((n) => n.data).join("");
       const off = from && from.length ? nodesOf(el).slice(0, nodesOf(el).indexOf(from[0])).reduce((a, n) => a + n.data.length, 0) : 0;
       const parts = cut(text).map(([s, e]) => ({ s: s + off, e: e + off, say: speak(text.slice(s, e)) })).filter((x) => /[\p{L}\p{N}]/u.test(x.say));
       parts.forEach((x, i) => {
-        if (!i && before) x.say = before + x.say;
-        if (i === parts.length - 1 && !/[.!?:]["”')]*$/.test(x.say)) x.say += ".";
+        if (!i) { x.say = as ? as(x.say) : run(LABELS, x.say); x.top = true; x.brk = brk; }
+        if (!i && before) x.say = join(before, x.say);
+        if (i === parts.length - 1 && !/[.!?:]["”')]*$/.test(x.say)) x.say = x.say.replace(/[,;]$/, "") + ".";
         items.push({ ...x, el, gap: i === parts.length - 1 ? gap : 0.18 });
       });
+    };
+    // What a person says before each point of a list. Every second short list, or it gets tiring
+    const lead = (li) => {
+      const ul = li.parentElement, all = [...ul.children].filter((c) => c.tagName === "LI"), k = all.indexOf(li), n = all.length, last = k === n - 1;
+      if (section === "learning objectives") return (last ? "And you'll be able to" : T.goal()) + " ";
+      if (ul.tagName === "OL") return n <= 5 && (ul.start || 1) === 1 ? ["First, ", "Second, ", "Third, ", "Fourth, ", "And fifth, "][k] : `Number ${k + (ul.start || 1)}. `;
+      if (!k) nList++;
+      if (n < 3 || n > 6 || nList % 2 || ul.parentElement.closest("li") || /^\s*(first|then|next|finally|and|step|q?\d|\()/i.test(li.textContent)) return "";
+      return last ? "And finally, " : k ? (k % 2 ? "Then, " : "") : "First, ";
     };
     const BLOCK = "p, ul, ol, pre, table, blockquote, details, figure, div, h1, h2, h3, h4, h5, h6";
     const walk = (el) => {
       if (el.matches(NOT_TEXT) || el.hidden) return;
       const t = el.tagName;
-      if (/^H[1-6]$/.test(t)) return add(el, 0.6);
+      if (/^H[1-6]$/.test(t)) return add(el, 0.65, { brk: true, as: (x) => heading(x, t === "H2", T) });
       if (t === "P") return el.querySelector("figure") ? [...el.children].forEach(walk) : add(el, 0.45);
-      if (t === "PRE") return void items.push({ el, say: CODE[nCode++ % CODE.length], gap: 1.2 });
-      if (t === "FIGURE") return void items.push({ el, say: PICTURE[nPic++ % PICTURE.length], gap: 1.5 });
+      if (t === "PRE") return void items.push({ el, say: T.code(), gap: 1.2, solo: true });
+      if (t === "FIGURE") return void items.push({ el, say: T.picture(), gap: 1.6, solo: true });
       if (t === "SUMMARY") {
-        if (/^(show |see )?(the )?(answers?|solution|hint)\.?$/i.test(el.textContent.trim())) return void items.push({ el, say: "Think about it for a moment. Now, here is the answer.", gap: 0.4, wait: 1.5 });
+        if (/^(show |see )?(the )?(answers?|solution|hint)\.?$/i.test(el.textContent.trim())) return void items.push({ el, say: T.answer(), gap: 0.4, wait: 0.6, top: true });
         return add(el, 0.5);
       }
       if (t === "LI") {
         const kids = [...el.children].filter((c) => c.matches(BLOCK));
         const own = nodesOf(el).filter((n) => !kids.some((k) => k.contains(n)));
-        const n = el.parentElement.tagName === "OL" ? `${[...el.parentElement.children].indexOf(el) + (el.parentElement.start || 1)}. ` : "";
-        if (own.some((x) => x.data.trim())) add(el, 0.3, { before: n, from: own });
+        if (own.some((x) => x.data.trim())) add(el, 0.35, { before: lead(el), from: own });
         return kids.forEach(walk);
       }
       if (t === "TABLE") {
         const heads = [...el.querySelectorAll("thead th")].map((h) => h.textContent.trim());
+        const words = heads.length === 2 && /^(word|term|name)s?$/i.test(heads[0]);
+        if (!words && el.querySelectorAll("tbody tr").length > 2) items.push({ el: el.querySelector("thead tr") || el, say: T.table(), gap: 0.4, top: true });
         return el.querySelectorAll("tbody tr").forEach((tr) => {
-          const cells = [...tr.cells], lead = (i) => (i && cells.length > 2 && heads[i] ? speak(heads[i]) + ": " : "");
+          const cells = [...tr.cells], label = (i) => (i && cells.length > 2 && heads[i] ? speak(heads[i]) + ": " : "");
           // A short row is one sentence ("Event: a fact"), a long one is read cell by cell
-          const row = cells.map((c, i) => [lead(i), speak(c.textContent)]).filter(([, t]) => /[\p{L}\p{N}]/u.test(t));
-          const say = row.map(([a, t]) => a + t.replace(/\.$/, "")).join(cells.length > 2 ? ". " : ": ") + ".";
-          if (say.length <= MAX) return void (row.length && items.push({ el: tr, say, gap: 0.5 }));
-          cells.forEach((c, i) => add(c, i === cells.length - 1 ? 0.5 : 0.15, { before: lead(i) }));
+          const row = cells.map((c, i) => [label(i), speak(c.textContent)]).filter(([, t]) => /[\p{L}\p{N}]/u.test(t));
+          // "Producer. That's the app that sends the message."
+          const def = words && row.length === 2 ? row[1][1] : "", whole = /^(an?|the) [\w-]+ (is|are|was|depends?|happens?|means?|does|doesn't|do|don't|can|can't|has|have|must|keeps?)(?=\s)/i.test(def);
+          const say = def ? `${row[0][1]}. ${whole ? def : `${/^(an?|the)\b/i.test(def) ? "That's" : "That means"} ${join(" ", def).trim()}`}${/[.!?]$/.test(def) ? "" : "."}` : row.map(([a, t]) => a + t.replace(/\.$/, "")).join(cells.length > 2 ? ". " : ": ") + ".";
+          if (say.length <= MAX) return void (row.length && items.push({ el: tr, say, gap: 0.5, top: true }));
+          cells.forEach((c, i) => add(c, i === cells.length - 1 ? 0.5 : 0.15, { before: label(i) }));
         });
       }
       if (el.children.length && [...el.children].some((c) => c.matches(BLOCK + ", li, summary"))) return [...el.children].forEach(walk);
       if (el.textContent.trim()) add(el, 0.4);
     };
-    pane.querySelectorAll(".note-head h1, .note-head .lead").forEach((e) => add(e, 0.7));
+    const h1 = pane.querySelector(".note-head h1"), ld = pane.querySelector(".note-head .lead");
+    if (h1) add(h1, 0.7, { as: (x) => {
+      const m = x.match(/^(Chapter|Ch|Case|Module) (\d+)( answers)?,? (.+)$/i);
+      return m ? `Hello, and welcome. This is ${m[1].replace(/^ch$/i, "chapter")} ${m[2]}${m[3] || ""}, and it's about ${join(" ", m[4]).trim()}` : join("Hello, and welcome. Today's topic is ", x);
+    } });
+    if (ld) {
+      add(ld, 0.8, { as: (x) => (/^(how|why|what)\b/i.test(x) ? join("Today you'll see ", x) : x) });
+      for (let k = items.length - 1; k > 0; k--) if (/^(explained|written) (simply |here )?for /i.test(items[k].say)) items.splice(k, 1);
+    }
     let skip = false;
     [...pane.querySelector(".prose").children].forEach((e) => {
-      if (e.tagName === "H2") skip = /^(sources|references)$/i.test(e.textContent.trim());
+      if (e.tagName === "H2") { section = e.textContent.trim().toLowerCase(); skip = /^(sources|references)$/.test(section); }
       if (!skip) walk(e);
     });
+    items.forEach((x) => { x.say = tidy(x.say); });
+    const end = pane.querySelector(".done-box");
+    if (end) items.push({ el: end, say: "And that's the end of this chapter. Well done! If it's clear to you, mark it as done, and I'll see you in the next one.", gap: 0.3, brk: true });
     return items;
   };
   const rangeOf = (it) => {
@@ -165,29 +252,77 @@
   let items = [], pane = null, i = 0, state = "stop";   // stop | play | pause
   let mode = "device", token = 0, gapT = 0;
   let worker = null, ready = false, loading = false, gen = 0, busy = false;
-  const made = new Map();                          // item number -> audio url
-  const forget = () => { made.forEach((u) => URL.revokeObjectURL(u)); made.clear(); gen++; busy = false; };
+  const made = new Map();                          // group number -> { url, t: when each of its sentences starts }
+  const forget = () => { made.forEach((m) => URL.revokeObjectURL(m.url)); made.clear(); gen++; busy = false; };
+  // Sentences are spoken in groups of about a paragraph, so the voice flows from one to the next
+  // instead of starting again each time. The model sounds best at this length
+  let groups = [];
+  const size = (t) => t.length + 4 * (t.match(/\d/g) || []).length;       // a number takes longer to say than to write
+  const regroup = () => {
+    groups = [];
+    items.forEach((it, k) => {
+      const g = groups[groups.length - 1], p = items[k - 1], n = size(it.say) + 1;
+      // A long sentence that was cut in parts stays together when it can
+      const most = p && !it.top && !/[.!?:]["”')]*$/.test(p.say) ? 400 : 270;
+      if (!g || it.brk || it.wait || it.solo || p.solo || g.len + n > most || (it.top && g.len > 140)) groups.push({ a: k, b: k, len: n });
+      else { g.b = k; g.len += n; }
+      it.g = groups.length - 1;
+    });
+  };
+  const here = () => (items[i] ? made.get(items[i].g) : null);
 
-  const wav = (pcm, rate, gap) => {
+  // Where does each sentence end inside a group? Pick the pauses that are long and close to where the text says they should be
+  const splits = (pcm, rate, says) => {
+    const step = rate / 100 | 0, runs = [];
+    for (let f = 0, st = -1, n = pcm.length / step | 0; f <= n; f++) {
+      let e = 1; if (f < n) { e = 0; for (let k = f * step; k < (f + 1) * step; k++) e += pcm[k] * pcm[k]; e = Math.sqrt(e / step); }
+      if (e < 0.006) { if (st < 0) st = f; } else { if (st > 0 && f - st >= 6) runs.push([st * step, f * step]); st = -1; }
+    }
+    const w = says.map((x) => x.length + 8 + 3 * (x.match(/\d/g) || []).length), all = w.reduce((a, b) => a + b, 0), N = says.length - 1;
+    const want = []; w.reduce((a, b, k) => { if (k < N) want.push(((a + b) / all) * pcm.length); return a + b; }, 0);
+    if (runs.length < N) return want.map((x) => [x | 0, x | 0]);
+    const cost = (k, r) => (0.4 * Math.abs((r[0] + r[1]) / 2 - want[k]) - (r[1] - r[0])) / rate;
+    let best = runs.map((r) => ({ c: N ? cost(0, r) : 0, path: [r] }));
+    for (let k = 1; k < N; k++) {
+      let m = null; const nx = [];
+      runs.forEach((r, j) => { if (j && best[j - 1] && (!m || best[j - 1].c < m.c)) m = best[j - 1]; nx[j] = m ? { c: m.c + cost(k, r), path: [...m.path, r] } : null; });
+      best = nx;
+    }
+    return best.filter(Boolean).reduce((a, b) => (b.c < a.c ? b : a)).path;
+  };
+
+  const wav = (pcm, rate, its) => {
     // Trim the model's own silence, then add the pause a person would make. A fifth of a second stays
     // before the first word: speakers and headphones swallow a sound that starts at once
     let a = 0, b = pcm.length;
     while (a < b && Math.abs(pcm[a]) < 0.008) a++;
     while (b > a && Math.abs(pcm[b - 1]) < 0.008) b--;
     a = Math.max(0, a - rate * 0.2 | 0); b = Math.min(pcm.length, b + rate * 0.08 | 0);
-    const n = b - a + (Math.max(0.05, gap - 0.17) * rate | 0), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const x = pcm.subarray(a, b), cuts = its.length > 1 ? splits(x, rate, its.map((it) => it.say)) : [];
+    // Pieces of sound, each followed by some silence
+    const parts = [], t = [0]; let from = 0, len = 0;
+    cuts.forEach(([p, q], k) => {
+      const mid = (p + q) >> 1, more = q > p ? Math.max(0, its[k].gap * rate - (q - p)) | 0 : 0;
+      parts.push([from, mid, more]); len += mid - from + more; from = mid;
+      t.push(Math.max(0, (len + q - mid) / rate - 0.12));
+    });
+    const tail = Math.max(0.05, its[its.length - 1].gap - 0.17) * rate | 0;
+    parts.push([from, x.length, tail]); len += x.length - from + tail;
+    const buf = new ArrayBuffer(44 + len * 2), v = new DataView(buf);
     const str = (o, s) => [...s].forEach((c, k) => v.setUint8(o + k, c.charCodeAt(0)));
-    str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, n * 2, true);
-    for (let k = a; k < b; k++) v.setInt16(44 + (k - a) * 2, Math.max(-1, Math.min(1, pcm[k])) * 32767, true);
-    return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+    str(0, "RIFF"); v.setUint32(4, 36 + len * 2, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, len * 2, true);
+    let o = 44;
+    parts.forEach(([p, q, more]) => { for (let k = p; k < q; k++, o += 2) v.setInt16(o, Math.max(-1, Math.min(1, x[k])) * 32767, true); o += more * 2; });
+    return { url: URL.createObjectURL(new Blob([buf], { type: "audio/wav" })), t };
   };
   // Keep the next few sentences ready, so there is no wait between them
   const pump = () => {
     if (!ready || busy || mode !== "natural") return;
-    for (const [k, u] of made) if (k < i - 6 || k > i + 12) { URL.revokeObjectURL(u); made.delete(k); }
-    for (let k = i; k < Math.min(items.length, i + 6); k++) if (!made.has(k)) {
-      busy = true; worker.postMessage({ type: "say", id: k, gen, text: items[k].say, voice: cfg.voice }); return;
+    const g = items[i].g;
+    for (const [k, m] of made) if (k < g - 3 || k > g + 6) { URL.revokeObjectURL(m.url); made.delete(k); }
+    for (let k = g; k < Math.min(groups.length, g + 4); k++) if (!made.has(k)) {
+      busy = true; worker.postMessage({ type: "say", id: k, gen, text: items.slice(groups[k].a, groups[k].b + 1).map((it) => it.say).join(" "), voice: cfg.voice }); return;
     }
   };
   const startWorker = () => {
@@ -205,9 +340,10 @@
       else if (d.type === "error" && d.stage === "load") fail(d.message);
       else if (d.gen === gen) {
         busy = false;
-        // One sentence that fails is skipped, not the whole page
-        made.set(d.id, d.type === "audio" ? wav(d.audio, d.rate, items[d.id].gap) : wav(new Float32Array(1), 24000, 0.1));
-        if (d.id === i && state === "play" && !early) sound();
+        // One paragraph that fails is skipped, not the whole page
+        const its = items.slice(groups[d.id].a, groups[d.id].b + 1);
+        made.set(d.id, d.type === "audio" ? wav(d.audio, d.rate, its) : wav(new Float32Array(1), 24000, its.slice(0, 1)));
+        if (d.id === items[i].g && state === "play" && !early) sound();
         pump();
       }
     };
@@ -236,15 +372,28 @@
     if (synth && (synth.speaking || synth.pending)) { synth.cancel(); cutAt = performance.now(); }
   };
   const next = () => { if (i + 1 < items.length) go(i + 1); else { stop(); note = "End of the chapter."; draw(); } };
-  const sound = () => {
-    const u = made.get(i);
-    if (!u) return draw();
-    if (audio.src !== u) audio.src = u;
+  const sound = (resume) => {
+    const m = here();
+    if (!m) return draw();
+    if (audio.src !== m.url) audio.src = m.url;
+    if (!resume) audio.currentTime = m.t[i - groups[items[i].g].a] || 0;
     audio.playbackRate = cfg.speed;
     audio.play().catch((e) => { if (e.name === "NotAllowedError") pause(); });
     draw();
   };
-  audio.addEventListener("ended", () => { if (state === "play" && mode === "natural" && audio.src === made.get(i)) next(); });
+  // Move the highlight along with the voice
+  setInterval(() => {
+    const m = state === "play" && mode === "natural" && !audio.paused && here();
+    if (!m || audio.src !== m.url) return;
+    const g = groups[items[i].g]; let k = i;
+    while (k < g.b && m.t[k + 1 - g.a] != null && audio.currentTime >= m.t[k + 1 - g.a]) k++;
+    if (k !== i) { i = k; light(items[i]); draw(); pump(); }
+  }, 80);
+  audio.addEventListener("ended", () => {
+    const m = here();
+    if (state !== "play" || mode !== "natural" || !m || audio.src !== m.url) return;
+    i = groups[items[i].g].b; next();
+  });
   let utter = null, dud = 0;                       // utter is kept, or Chrome may drop it before it ends
   const go = (k) => {
     quiet();
@@ -300,14 +449,15 @@
     const a = speak(text.slice(it.s, off)), b = speak(text.slice(off, it.e)), real = /[\p{L}\p{N}]/u;
     if (off <= it.s || !real.test(a) || !real.test(b)) return k;
     items.splice(k, 1, { ...it, e: off, say: a, gap: 0.15 }, { ...it, s: off, say: /[.!?:]["”')]*$/.test(b) ? b : b + "." });
-    forget();
+    items[k + 1].brk = true;
+    forget(); regroup();
     return k + 1;
   };
   const play = () => {
     const p = detail.querySelector(".pane");
     if (!p || !p.querySelector(".prose > :not(.note-loading)")) return;
     note = "";
-    if (p !== pane) { quiet(); forget(); pane = p; items = build(p); state = "stop"; }
+    if (p !== pane) { quiet(); forget(); pane = p; items = build(p); regroup(); state = "stop"; }
     if (!items.length) return;
     if (mode === "natural" && !worker) startWorker();
     hold = 0;
@@ -318,11 +468,11 @@
       return go(k);
     }
     if (state === "pause") {
-      if (mode === "natural" && audio.src === made.get(i) && !audio.ended) {
+      if (mode === "natural" && here() && audio.src === here().url && !audio.ended) {
         // Go back half a second, so the word you paused on is heard again
         state = "play"; light(items[i]); pump(); draw();
         const my = token; audio.currentTime = Math.max(0, audio.currentTime - 0.5);
-        gapT = setTimeout(() => { if (my === token) sound(); }, wake());
+        gapT = setTimeout(() => { if (my === token) sound(true); }, wake());
       } else go(i);
     } else go(onScreen());
   };
@@ -347,7 +497,7 @@
   document.body.append(box);
   const $ = (s) => box.querySelector(s);
   const draw = () => {
-    const on = state === "play", waiting = on && mode === "natural" && !made.has(i);
+    const on = state === "play", waiting = on && mode === "natural" && !here();
     const b = $('[data-p="play"]'), want = on ? "pause" : "play";
     if (b.dataset.i !== want) { b.dataset.i = want; b.innerHTML = ICO[want]; b.title = on ? "Pause" : "Play"; b.setAttribute("aria-label", b.title); }
     const asking = canNatural && !cfg.asked;
@@ -395,7 +545,7 @@
 
   // Safari only lets a page play sound later if it was started inside a click
   let unlocked = false;
-  const unlock = () => { if (unlocked) return; unlocked = true; audio.src = wav(new Float32Array(1), 24000, 0.05); audio.play().catch(() => {}); };
+  const unlock = () => { if (unlocked) return; unlocked = true; audio.src = wav(new Float32Array(1), 24000, [{ gap: 0.2, say: "" }]).url; audio.play().catch(() => {}); };
   const pick = (v) => {
     const was = state;
     quiet(); forget(); note = "";
@@ -439,5 +589,5 @@
   cfg.voice = NATURAL.some(([v]) => v === cfg.voice) ? cfg.voice : "af_heart";
   $('[data-s="speed"]').value = cfg.speed;
   checked.then(() => { if (canNatural && cfg.mode === "natural") mode = "natural"; });
-  window.LabReader = { from, build, speak };       // from: used by the text selection bar; the rest: checks from the console
+  window.LabReader = { from, build, speak, splits };       // from: used by the text selection bar; the rest: checks from the console
 })();
