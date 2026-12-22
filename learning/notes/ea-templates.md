@@ -2,62 +2,63 @@
 title: The template library: ADR, RFC, scorecards, memos and more
 track: Enterprise Architecture
 date: 2026-12-02
-summary: Twenty-six copy-paste templates for the enterprise architect's year, from ADRs and RFCs to TCO models, FinOps reviews, executive memos and a 30-60-90 plan, each with a blank version, a short NexaCorp example and a link to the chapter that explains it.
+summary: Twenty-six templates to copy for the enterprise architect's year, from ADRs and RFCs to cost models, FinOps reviews, executive memos and a 30-60-90 plan. Each has a blank version, a short NexaCorp example and a link to the chapter that explains it.
 ---
 
 ## In short
 
-This page is the course's `templates/` folder. Every template appears twice:
+This page is the course's `templates/` folder. Each template appears twice:
 
-- a **blank version** you can copy straight into a repo, a wiki or a document;
+- a **blank version** you can copy straight into a repo (code storage), a wiki or a document;
+- a **short filled example** from NexaCorp, so you can see what a good one looks like.
 - a **short filled example** from NexaCorp, so you can see what "good" looks like.
 
-Each one has a one-line **when to use** and a link to the chapter that explains the thinking behind it. The templates are deliberately short. A template that takes longer to fill in than the decision takes to make will be skipped, faked, or both.
+Each one has a one-line **when to use** and a link to the chapter that explains the reasons. The templates are short on purpose. Sometimes a template takes longer to fill in than the decision takes to make. Then people skip it, fill it with false content, or both.
 
 | # | Template | Use it when | Chapter |
 |---|---|---|---|
 | 1 | ADR (Nygard) | Recording one decision that someone might reverse | [Ch 3](#ea-adr-rfc) |
 | 2 | ADR (MADR) | Recording a decision with several serious options | [Ch 3](#ea-adr-rfc) |
-| 3 | RFC | Proposing a one-way door that crosses teams | [Ch 3](#ea-adr-rfc) |
+| 3 | RFC | Proposing a decision that is hard to undo and affects several teams | [Ch 3](#ea-adr-rfc) |
 | 4 | ARB request and decision record | Asking the review board for advice or a decision | [Ch 3](#ea-adr-rfc) |
 | 5 | Architecture principle card | Writing a principle teams can apply without you | [Ch 1](#ea-what-is) |
-| 6 | Capability map (L1–L3) | Mapping what the business does, independent of systems | [Ch 2](#ea-capabilities) |
-| 7 | Application portfolio and TIME | Deciding what to tolerate, invest in, migrate or eliminate | [Ch 2](#ea-capabilities) |
+| 6 | Capability map (L1–L3) | Showing what the business does, separate from systems | [Ch 2](#ea-capabilities) |
+| 7 | Application portfolio and TIME | Deciding which applications to keep as they are, invest in, move or remove | [Ch 2](#ea-capabilities) |
 | 8 | Build vs buy weighted scorecard | Choosing between building, buying and open source | [Ch 4](#ea-build-buy) |
 | 9 | TCO model (3–5 years) | Comparing the full cost of options over time | [Ch 4](#ea-build-buy) |
 | 10 | Vendor exit plan | Signing with any vendor you depend on | [Ch 4](#ea-build-buy) |
 | 11 | Tech radar entry | Placing one technology in Adopt, Trial, Assess or Hold | [Ch 5](#ea-tech-strategy) |
 | 12 | Tech radar review | The quarterly radar meeting | [Ch 5](#ea-tech-strategy) |
 | 13 | Quarterly roadmap one-pager | Showing leaders what changes this quarter and why | [Ch 5](#ea-tech-strategy) |
-| 14 | Modernisation wave plan | Sequencing a multi-quarter migration | [Ch 5](#ea-tech-strategy) |
-| 15 | FinOps monthly review | The monthly cloud cost conversation | [Ch 6](#ea-finops) |
-| 16 | Unit-economics sheet | Turning the bill into cost per customer outcome | [Ch 6](#ea-finops) |
-| 17 | Cost-allocation tagging standard | Making every pound attributable to an owner | [Ch 6](#ea-finops) |
-| 18 | Governance policy request | Asking for a new guardrail or an exemption | [Ch 7](#ea-governance) |
-| 19 | Tech-debt register | Tracking debt with its interest, not just its existence | [Ch 7](#ea-governance) |
+| 14 | Modernisation wave plan | Putting a long migration (move) into ordered steps | [Ch 5](#ea-tech-strategy) |
+| 15 | FinOps monthly review | The monthly talk about cloud cost | [Ch 6](#ea-finops) |
+| 16 | Unit-economics sheet | Turning the bill into cost for each customer result | [Ch 6](#ea-finops) |
+| 17 | Cost-allocation tagging standard | Giving every pound of cost an owner | [Ch 6](#ea-finops) |
+| 18 | Governance policy request | Asking for a new safety rule or an exception | [Ch 7](#ea-governance) |
+| 19 | Tech-debt register | Tracking debt with its ongoing cost, not only its existence | [Ch 7](#ea-governance) |
 | 20 | Risk register entry | Recording one risk with an owner and a response | [Ch 7](#ea-governance), [Ch 8](#ea-data-ai) |
 | 21 | Architecture review checklist | Reviewing a design in 30 minutes | [Ch 3](#ea-adr-rfc), [Ch 7](#ea-governance) |
 | 22 | One-page executive memo | Asking an executive for a decision | [Ch 9](#ea-exec-communication) |
 | 23 | Six-page narrative outline | Making a strategic case that needs depth | [Ch 9](#ea-exec-communication) |
 | 24 | Stakeholder map | Planning who to persuade, and how | [Ch 10](#ea-leading-influence) |
-| 25 | Mentoring plan, senior to architect | Growing the next architect deliberately | [Ch 10](#ea-leading-influence) |
+| 25 | Mentoring plan, senior to architect | Developing the next architect on purpose | [Ch 10](#ea-leading-influence) |
 | 26 | 30-60-90 plan | Starting a new architecture or leadership role | [Ch 1](#ea-what-is), [Ch 10](#ea-leading-influence) |
 
 ## How to use these templates
 
 ### Five rules before you copy anything
 
-1. **Delete sections you don't need.** Every template here is a ceiling, not a floor. If a section would say "N/A", remove it.
-2. **Fill the hardest section first.** For an ADR that's Consequences; for a TCO it's the exit cost; for a memo it's the one-sentence ask. If you can't fill it, you're not ready to write the rest.
-3. **Keep templates in the repo**, versioned, next to the work they govern. Change a template through a pull request, like any other standard.
-4. **Link, don't copy.** An RFC links to the scorecard and TCO; the ADR links to the RFC; the roadmap links to the ADRs. One fact lives in one place.
-5. **Measure use, not compliance.** If nobody uses a template, the template is wrong, not the teams.
+1. **Delete sections you do not need.** Each template shows the most you might write, not the least. If a section would say "N/A" (not applicable), remove it.
+2. **Fill the hardest section first.** For an ADR that is Consequences. For a TCO it is the exit cost. For a memo it is the one-sentence request. If you cannot fill it, you are not ready to write the rest.
+3. **Keep templates in the repo**, with version history, next to the work they control. Change a template through a pull request (a reviewed change), like any other standard.
+4. **Link, do not copy.** An RFC links to the scorecard and TCO. The ADR links to the RFC. The roadmap links to the ADRs. One fact lives in one place.
+5. **Measure use, not obedience.** If nobody uses a template, the template is wrong, not the teams.
 
-> **Ivory tower alert:** A template library becomes an ivory tower the day it's enforced by a checklist rather than adopted because it saves time. If a team produces a good decision in a different shape, accept the decision and ask what they'd change in the template.
+> **Ivory tower alert:** A set of templates becomes an ivory tower when a checklist forces people to use it. People should use it because it saves time. A team may produce a good decision in a different shape. Then accept the decision, and ask what they would change in the template.
 
 ### How the templates flow through a decision
 
-Most templates aren't standalone. They're stations on one journey, from "someone has an idea" to "we've delivered it, and we're watching what it costs".
+Most templates do not work alone. They are stops on one journey. It starts with "someone has an idea". It ends with "we have delivered it, and we are watching what it costs".
 
 ```mermaid
 flowchart TD
@@ -78,7 +79,7 @@ flowchart TD
     RUN -.->|"assumptions change"| RFC
 ```
 
-The dotted line at the bottom matters most. When the FinOps review shows costs running at three times the TCO forecast, or the risk register shows a new regulation, that's the trigger to revisit the ADR, by writing a new one that supersedes it.
+The dotted line at the bottom matters most. The FinOps review may show costs at three times the TCO estimate. The risk register may show a new law. That is the signal to look at the ADR again. You write a new ADR that replaces the old one.
 
 ### The year's cadence
 
@@ -131,7 +132,7 @@ mindmap
 
 ### 1. ADR (Nygard)
 
-**When to use:** one decision that is architecturally significant and that someone might reasonably reverse. Explained in [Chapter 3](#ea-adr-rfc).
+**When to use:** one decision that matters to the system design and that someone might reasonably reverse. Explained in [Chapter 3](#ea-adr-rfc).
 
 ```markdown
 # ADR-NNNN: [Short noun phrase describing the decision]
@@ -179,7 +180,7 @@ patch. Harder: less control over networking and node pools. We accept that
 
 ### 2. ADR (MADR style)
 
-**When to use:** a decision with more than one serious option, or more than one team affected. Explained in [Chapter 3](#ea-adr-rfc).
+**When to use:** a decision with more than one serious option, or one that affects more than one team. Explained in [Chapter 3](#ea-adr-rfc).
 
 ```markdown
 # ADR-NNNN: [Title as a decision]
@@ -224,7 +225,7 @@ a review question.]
 [Links: RFC, scorecard, TCO, work items, related ADRs.]
 ```
 
-**NexaCorp example** (abridged; the full version is ADR-0007 in [Chapter 3](#ea-adr-rfc)):
+**NexaCorp example** (shortened; the full version is ADR-0007 in [Chapter 3](#ea-adr-rfc)):
 
 ```markdown
 # ADR-0007: Use Azure SQL Hyperscale for the policy ledger, not Cosmos DB
@@ -258,7 +259,7 @@ Azure Policy audits the ledger's SKU.
 
 ### 3. RFC
 
-**When to use:** a one-way door that crosses teams, before the decision is made. Explained in [Chapter 3](#ea-adr-rfc).
+**When to use:** a decision that is hard to undo and affects several teams, before you decide it. Explained in [Chapter 3](#ea-adr-rfc).
 
 ```markdown
 # RFC-NNN: [Title]
@@ -286,21 +287,21 @@ Azure Policy audits the ledger's SKU.
 ## 10. Outcome: link to ADR(s)
 ```
 
-**NexaCorp example (abridged from RFC-012):**
+**NexaCorp example (shortened from RFC-012):**
 
 | Field | Value |
 |---|---|
 | Title | RFC-012: Consolidate commerce-payments and payhub |
 | Driver / Approver / Agree | Mohit Chawla / Sushant Grover / Jagdish Naidu (PCI scope) |
-| Door type | One-way: team ownership, data migration, PCI scope |
-| Summary | Two payment services do the same job. One Payments capability on commerce-payments; payhub callers move behind an anti-corruption layer over three quarters. |
-| Options | 1 keep both with shared library · 2 consolidate with strangler · 3 big-bang merge · 4 buy an orchestration platform |
-| Comment summary | 31 comments; peak-season risk moved card migration after peak; vendor option deferred to the build-vs-buy review |
+| Door type | One-way (hard to undo): team ownership, data migration, PCI scope (systems that must follow card rules) |
+| Summary | Two payment services do the same job. Make one Payments capability on commerce-payments. Over three quarters, payhub users move behind an anti-corruption layer (a translator between old and new). |
+| Options | 1 keep both with a shared code library · 2 combine step by step (strangler) · 3 combine all at once (big-bang) · 4 buy a platform that coordinates payments |
+| Comment summary | 31 comments. Risk in the busy season moved card migration to after it. The option to use an outside seller was left for the build-vs-buy review |
 | Outcome | Accepted with changes → ADR-0013 |
 
 ### 4. ARB request and decision record
 
-**When to use:** asking the architecture review board for advice (two-way doors) or a decision (one-way doors). Explained in [Chapter 3](#ea-adr-rfc).
+**When to use:** asking the architecture review board for advice (decisions easy to undo) or a decision (decisions hard to undo). Explained in [Chapter 3](#ea-adr-rfc).
 
 ```markdown
 # ARB request: [title]
@@ -354,7 +355,7 @@ Azure Policy audits the ledger's SKU.
 
 ### 5. Architecture principle card
 
-**When to use:** writing a principle teams can apply to their own decisions without asking you. TOGAF's form: name, statement, rationale, implications. Explained in [Chapter 1](#ea-what-is).
+**When to use:** writing a principle that teams can use for their own decisions without asking you. TOGAF's form is: name, statement, rationale (reason), implications (what follows). Explained in [Chapter 1](#ea-what-is).
 
 ```markdown
 ## Principle: [Short, memorable name]
@@ -396,7 +397,7 @@ may be wrong at 500,000. Reversible choices keep the option to change cheap.
 
 ### 6. Capability map (L1–L3)
 
-**When to use:** describing *what* the business does, independent of systems and org charts, so spend, risk and ownership can be mapped onto it. Explained in [Chapter 2](#ea-capabilities).
+**When to use:** describing *what* the business does, separate from systems and team charts. Then you can link spending, risk and ownership to it. Explained in [Chapter 2](#ea-capabilities).
 
 | L1 capability | L2 capability | L3 capability | Owning team | Main applications | Health (1–5) | Strategic importance | Spend (illustrative, monthly) |
 |---|---|---|---|---|---|---|---|
@@ -414,17 +415,22 @@ may be wrong at 500,000. Reversible choices keep the option to change cheap.
 | Customer | Identity | Sign-in and MFA | Identity | Microsoft Entra External ID, legacy auth | 3 | Commodity | £11K |
 | Customer | Engagement | Notifications | Three teams | 3 home-grown senders | 1 | Commodity | £17K |
 
-> **Aha!** Two rows already tell a story the board understands: Payments has two teams for one capability, and Notifications, a commodity, has three home-grown solutions and the worst health score. That's Chapter 2's crisis and Chapter 4's opportunity in two lines.
+> **Aha!** Two rows already tell a story that the board understands. Payments has two teams for one capability. Notifications (messages to users) is a commodity (a standard thing anyone can buy). It has three home-made solutions and the worst health score. That is Chapter 2's crisis and Chapter 4's chance in two lines.
 
 ### 7. Application portfolio and TIME assessment
 
-**When to use:** twice a year, to decide for each application whether to **T**olerate, **I**nvest, **M**igrate or **E**liminate, based on business value and technical fit. Explained in [Chapter 2](#ea-capabilities) and used for waves in [Chapter 5](#ea-tech-strategy).
+**When to use:** twice a year, to decide for each application whether to **T**olerate (keep as it is), **I**nvest, **M**igrate (move) or **E**liminate (remove). You judge business value and technical fit. Explained in [Chapter 2](#ea-capabilities) and used to plan waves in [Chapter 5](#ea-tech-strategy).
 
 | Application | Capability | Business value (1–5) | Technical fit (1–5) | TIME | Reason | Action and date | Owner |
 |---|---|---|---|---|---|---|---|
 | [ ] | [ ] | [ ] | [ ] | T / I / M / E | [ ] | [ ] | [ ] |
 
-Rule of thumb: high value and high fit → **Invest**; high value, low fit → **Migrate**; low value, high fit → **Tolerate**; low value, low fit → **Eliminate**.
+Simple rule:
+
+- high value and high fit: **Invest**;
+- high value, low fit: **Migrate**;
+- low value, high fit: **Tolerate**;
+- low value, low fit: **Eliminate**.
 
 **NexaCorp example:**
 
@@ -456,11 +462,11 @@ quadrantChart
     notification senders: [0.15, 0.25]
 ```
 
-> **Watch out!** payhub plots in the Invest quadrant but is marked **Eliminate**. TIME is a starting point, not an algorithm: a valuable application that *duplicates* another is still a candidate for elimination. Always write the reason column.
+> **Watch out!** payhub sits in the Invest area of the chart but is marked **Eliminate**. TIME is where you start, not a fixed formula. A valuable application that *does the same job* as another may still be removed. Always fill in the reason column.
 
 ### 8. Build vs buy weighted scorecard
 
-**When to use:** choosing between building, buying SaaS, or adopting open source for one capability. Explained in [Chapter 4](#ea-build-buy).
+**When to use:** choosing between building, buying SaaS (rented online software), or using open source for one capability. Explained in [Chapter 4](#ea-build-buy).
 
 ```markdown
 # Build vs buy: [capability]
@@ -496,13 +502,13 @@ Recommendation:              Decided in: ADR-NNNN
 | Differentiation (10%) | 1 | 1 | 1 |
 | **Weighted total** | **2.75** | **3.60** | **3.15** |
 
-Notifications are **commodity**: no customer chooses NexaCorp for its reminder emails. Buy NotifyHub, with a vendor exit plan (template 10) that keeps message templates and consent records in NexaCorp's own store. Decided in ADR-0015.
+Notifications are **commodity**: no customer chooses NexaCorp for its reminder emails. Buy NotifyHub. Have an exit plan for this seller (template 10) that keeps message templates and consent records in NexaCorp's own storage. Decided in ADR-0015.
 
-> 🔗 **Deep dive:** Where notification fan-out meets messaging architecture, see [System Design · Case 3 · Notifications and news feed](#sd-case-news-feed).
+> 🔗 **Deep dive:** For sending notifications to many users with messaging, see [System Design · Case 3 · Notifications and news feed](#sd-case-news-feed).
 
 ### 9. TCO model (3–5 years)
 
-**When to use:** comparing the full cost of options over time, including the costs people forget: people, migration, run, and exit. Explained in [Chapter 4](#ea-build-buy).
+**When to use:** comparing the full cost of options over time. Include the costs people forget: people, migration, running and exit. Explained in [Chapter 4](#ea-build-buy).
 
 | Cost line (£K, illustrative) | Year 0 (set-up) | Year 1 | Year 2 | Year 3 | Year 4 | Year 5 | Total |
 |---|---|---|---|---|---|---|---|
@@ -516,7 +522,7 @@ Notifications are **commodity**: no customer chooses NexaCorp for its reminder e
 | Exit or switching cost | | | | | | | |
 | **Total** | | | | | | | |
 
-Assumptions: [volumes, growth, salary rate, price escalators]. Sensitivity: [what doubles the cost].
+Assumptions: [volumes, growth, salary rate, price increases]. Sensitivity (what changes the result most): [what doubles the cost].
 
 **NexaCorp example:** notifications, 5 years. Every figure is **illustrative**, not a vendor price.
 
@@ -530,13 +536,13 @@ Assumptions: [volumes, growth, salary rate, price escalators]. Sensitivity: [wha
 | Exit cost (estimated, if needed) | 0 | 60 |
 | **5-year total** | **1,000** | **655** |
 
-Sensitivity: if message volume triples, NotifyHub's tiered licence could reach build cost by year 4; set a review trigger at 2× forecast volume.
+Sensitivity: if message volume grows three times, NotifyHub's tiered licence (price levels) could reach the cost of building by year 4. Set a review when volume is 2× the forecast.
 
-> 🔗 **Deep dive:** For an honest way to cost infrastructure options in a scorecard, see [Messaging · Ch 7 · Choosing a broker — The honest cost method](#messaging-choosing/h-the-honest-cost-method).
+> 🔗 **Deep dive:** For an honest way to price infrastructure options in a scorecard, see [Messaging · Ch 7 · Choosing a broker — The honest cost method](#messaging-choosing/h-the-honest-cost-method).
 
 ### 10. Vendor exit plan
 
-**When to use:** at signing, for every vendor NexaCorp depends on. Test it once a year. Explained in [Chapter 4](#ea-build-buy).
+**When to use:** when you sign, for every outside seller that NexaCorp depends on. Test it once a year. Explained in [Chapter 4](#ea-build-buy).
 
 ```markdown
 # Vendor exit plan: [vendor and product]
@@ -574,7 +580,7 @@ Sensitivity: if message volume triples, NotifyHub's tiered licence could reach b
 
 ### 11. Tech radar entry
 
-**When to use:** placing one technology, tool, platform or technique in a ring (Adopt, Trial, Assess, Hold), so teams know what's safe to use. Explained in [Chapter 5](#ea-tech-strategy).
+**When to use:** putting one technology, tool, platform or method in a ring (Adopt, Trial, Assess, Hold), so teams know what is safe to use. Explained in [Chapter 5](#ea-tech-strategy).
 
 ```markdown
 ## [Technology name]
@@ -611,7 +617,7 @@ Sensitivity: if message volume triples, NotifyHub's tiered licence could reach b
 
 ### 12. Tech radar review
 
-**When to use:** the quarterly meeting where radar entries move rings. Explained in [Chapter 5](#ea-tech-strategy).
+**When to use:** the meeting every three months where radar entries move between rings. Explained in [Chapter 5](#ea-tech-strategy).
 
 ```markdown
 # Tech radar review: [quarter]
@@ -638,7 +644,7 @@ Attendees: [architects, platform, 3–5 rotating engineers]   Time: 90 minutes
 
 ### 13. Quarterly roadmap one-pager
 
-**When to use:** showing executives and teams what architecture work changes this quarter, in outcomes, not projects. Explained in [Chapter 5](#ea-tech-strategy).
+**When to use:** showing leaders and teams what architecture work changes this quarter, as results, not projects. Explained in [Chapter 5](#ea-tech-strategy).
 
 ```markdown
 # Technology roadmap: [quarter]   Owner: [name]   Updated: [date]
@@ -668,11 +674,11 @@ Attendees: [architects, platform, 3–5 rotating engineers]   Time: 90 minutes
 | Cloud cost grows slower than revenue | Cost per active policy, illustrative £0.83 → £0.70 | Tagging standard; reservations review | FinOps lead | Medium |
 | Fewer front-end stacks to secure | Frameworks used by new work: 5 → 1 | Radar: React Adopt, others Hold | Platform | High |
 
-**Not doing this quarter:** splitting the ledger by bounded context (TD-031); a new API gateway; any AI feature using customer data before the AI use policy is approved.
+**Not doing this quarter:** splitting the ledger by bounded context (business area) (TD-031); a new API gateway; any AI feature that uses customer data before the AI use policy is approved.
 
 ### 14. Modernisation wave plan
 
-**When to use:** sequencing a multi-quarter migration so each wave delivers value and lowers risk for the next. Explained in [Chapter 5](#ea-tech-strategy).
+**When to use:** ordering a migration that lasts several quarters, so each wave (step) gives value and lowers risk for the next. Explained in [Chapter 5](#ea-tech-strategy).
 
 | Wave | Timing | Scope (apps or capabilities) | Pattern | Business value delivered | Entry criteria | Exit criteria | Risks |
 |---|---|---|---|---|---|---|---|
@@ -680,7 +686,7 @@ Attendees: [architects, platform, 3–5 rotating engineers]   Time: 90 minutes
 | 1 | | | | | | | |
 | 2 | | | | | | | |
 
-**NexaCorp example:** moving risk-scoring rules out of LedgerOne, the old core system.
+**NexaCorp example:** moving the risk-scoring rules out of LedgerOne, the old main system.
 
 | Wave | Timing | Scope | Pattern | Value | Exit criteria |
 |---|---|---|---|---|---|
@@ -689,13 +695,13 @@ Attendees: [architects, platform, 3–5 rotating engineers]   Time: 90 minutes
 | 2 | Year 2, quarter 1 | Shop and café rules | Strangler fig | EU rules can be added without LedgerOne releases | Same, for retail |
 | 3 | Year 2, quarter 2 | Remaining rules; LedgerOne read-only | Strangler fig, then archive | Licence and hosting removed | LedgerOne switched off; data archived for 7 years |
 
-> 🔗 **Deep dive:** The migration patterns are covered in detail in [Design Patterns · Ch 6 · Strangler fig, branch by abstraction and ACL — How these patterns combine](#dp-strangler-acl/h-how-these-patterns-combine).
+> 🔗 **Deep dive:** The migration patterns are explained in detail in [Design Patterns · Ch 6 · Strangler fig, branch by abstraction and ACL — How these patterns combine](#dp-strangler-acl/h-how-these-patterns-combine).
 
 ## Cloud economics
 
 ### 15. FinOps monthly review
 
-**When to use:** the monthly conversation between engineering, finance and product about cloud spend. Explained in [Chapter 6](#ea-finops).
+**When to use:** the monthly talk between engineering, finance and product about cloud spending. Explained in [Chapter 6](#ea-finops).
 
 ```markdown
 # FinOps monthly review: [month]   Chair: FinOps lead   45 minutes
@@ -725,7 +731,7 @@ Unallocated spend (untagged) %:
 
 ### 16. Unit-economics sheet
 
-**When to use:** turning the cloud bill into cost per business outcome, so the CFO can see whether growth is getting more or less efficient. Explained in [Chapter 6](#ea-finops).
+**When to use:** turning the cloud bill into cost per business result. Then the CFO (head of finance) can see whether growth is getting more or less efficient. Explained in [Chapter 6](#ea-finops).
 
 | Capability or product | Monthly cost (allocated) | Business driver | Driver volume | Unit cost | Last month | Target | Notes |
 |---|---|---|---|---|---|---|---|
@@ -745,7 +751,7 @@ Unallocated spend (untagged) %:
 
 ### 17. Cost-allocation tagging standard
 
-**When to use:** making every pound in the bill attributable to an owner and a capability. Explained in [Chapter 6](#ea-finops).
+**When to use:** giving every pound in the bill an owner and a capability. Explained in [Chapter 6](#ea-finops).
 
 | Tag key | Required on | Allowed values | Example | Enforced by |
 |---|---|---|---|---|
@@ -762,13 +768,18 @@ Unallocated spend (untagged) %:
 | `data-class` | Resource group | `public`, `internal`, `confidential`, `pci`, `personal` | `pci` | Azure Policy deny; reviewed by the CISO's office |
 | All of the above | Resources | Inherited from the resource group | — | Azure Policy modify (inherit tag from resource group) |
 
-Rules: tags are lower-case with hyphens; values come from catalogues, not free text; shared platform costs are split with Cost Management cost allocation rules, by usage where possible. Exceptions go through template 18.
+Rules:
+
+- tags (labels on Azure resources) are lower-case with hyphens;
+- values come from agreed lists, not free text;
+- shared platform costs are split with Cost Management cost allocation rules, by usage where possible;
+- exceptions go through template 18.
 
 ## Governance and risk
 
 ### 18. Governance policy request
 
-**When to use:** asking for a new guardrail (an Azure Policy assignment, a pipeline check) or an exemption from one. Explained in [Chapter 7](#ea-governance).
+**When to use:** asking for a new safety rule (an Azure Policy assignment, a pipeline check) or an exception from one. Explained in [Chapter 7](#ea-governance).
 
 ```markdown
 # Policy request: [new guardrail | exemption]  [title]
@@ -805,7 +816,7 @@ Rules: tags are lower-case with hyphens; values come from catalogues, not free t
 
 ### 19. Tech-debt register
 
-**When to use:** tracking technical debt with its **interest** (the ongoing cost of not fixing it), so it competes fairly with features. Classify with Martin Fowler's quadrant: reckless or prudent, deliberate or inadvertent. Explained in [Chapter 7](#ea-governance).
+**When to use:** tracking technical debt (old shortcuts) with its **interest** (the ongoing cost of not fixing it), so it competes fairly with new features. Sort it with Martin Fowler's quadrant: reckless (careless) or prudent (careful), deliberate (on purpose) or inadvertent (by accident). Explained in [Chapter 7](#ea-governance).
 
 | ID | Debt | Capability | Quadrant | Interest (cost of not fixing) | Principal (cost to fix) | Trigger to fix | Owner | Status |
 |---|---|---|---|---|---|---|---|---|
@@ -820,11 +831,11 @@ Rules: tags are lower-case with hyphens; values come from catalogues, not free t
 | TD-027 | No contract tests between quotes and pricing | Prudent-inadvertent | 3 incidents last quarter, \~40 hours each | 3 weeks | Next incident or quarter 4 | Quotes |
 | TD-031 | Ledger is one large shared database | Prudent-deliberate (ADR-0007) | Schema changes need 3 teams to coordinate | 2–3 quarters | When a 4th team needs to write to it | Policy Core |
 
-> **Aha!** The interest column is what gets debt funded. "TD-027 costs about 120 engineer-hours a quarter in incidents, and fixing it costs about 120 hours once" is a sentence Kamini Sarin can approve in a minute. "We should add contract tests" is not.
+> **Aha!** The interest column is what gets money for fixing debt. Kamini Sarin can approve this in a minute: "TD-027 costs about 120 engineer-hours a quarter in incidents, and fixing it costs about 120 hours once." She cannot act on "We should add contract tests".
 
 ### 20. Risk register entry
 
-**When to use:** recording one significant risk with an owner, a score and a response. Explained in [Chapter 7](#ea-governance) and, for AI and data risks, [Chapter 8](#ea-data-ai).
+**When to use:** recording one important risk with an owner, a score and a response. Explained in [Chapter 7](#ea-governance) and, for AI and data risks, [Chapter 8](#ea-data-ai).
 
 ```markdown
 # Risk R-NNN: [risk as "event, causing impact"]
@@ -864,7 +875,7 @@ Rules: tags are lower-case with hyphens; values come from catalogues, not free t
 
 ### 21. Architecture review checklist
 
-**When to use:** reviewing a design in about 30 minutes, at the ARB or in a pull request. Explained in [Chapter 3](#ea-adr-rfc) and [Chapter 7](#ea-governance).
+**When to use:** reviewing a design in about 30 minutes, at the ARB (review board) or in a pull request. Explained in [Chapter 3](#ea-adr-rfc) and [Chapter 7](#ea-governance).
 
 ```markdown
 # Architecture review checklist   Design: [name]   Reviewer: [name]
@@ -900,25 +911,25 @@ Change and exit
 Outcome: Accept | Accept with changes | Revisit   SLA met: Yes/No
 ```
 
-**NexaCorp example (abridged, quote-session service on Cosmos DB):**
+**NexaCorp example (shortened, quote-session service on Cosmos DB):**
 
 | Check | Finding |
 |---|---|
-| Door type | Two-way inside the team; consulted, not approved |
-| Options | Cosmos DB for NoSQL vs Azure Managed Redis vs Azure SQL; Cosmos chosen for TTL and single-entity access by quote ID |
-| ADR | Quotes team ADR-0003 drafted; negative: cross-quote reporting needs the change feed into the data platform |
-| Data | Contains personal data (name, business address); classified `personal`; 30-day TTL |
-| Reliability | RPO 15 minutes acceptable (quotes are re-creatable); multi-region reads not needed |
-| Cost | Estimated £0.004 per quote, illustrative; autoscale max set; budget alert added |
+| Door type | Two-way (easy to undo) inside the team; asked for advice, not approval |
+| Options | Cosmos DB for NoSQL vs Azure Managed Redis vs Azure SQL. Cosmos chosen for TTL (automatic delete after a time) and reading one item by quote ID |
+| ADR | Quotes team ADR-0003 drafted. Bad side: reports across quotes need the change feed (list of changes) sent into the data platform |
+| Data | Contains personal data (name, business address); labelled `personal`; deleted after 30 days (TTL) |
+| Reliability | RPO 15 minutes is acceptable (data you may lose; quotes can be made again); reads from several regions not needed |
+| Cost | Estimated £0.004 per quote, illustrative; autoscale maximum set; budget alert added |
 | Outcome | Accept with changes: partition key `/quoteId` confirmed; add the TTL to the data catalogue entry |
 
-> 🔗 **Deep dive:** A pattern-level review checklist is in [Design Patterns · Ch 13 · The pattern selection matrix — The review checklist](#dp-selection-matrix/h-the-review-checklist), and the Well-Architected review in [Services · Ch 11 · Scale, reliability and cost — 11. The Well-Architected review](#services-scale/h-11-the-well-architected-review).
+> 🔗 **Deep dive:** A review checklist for patterns is in [Design Patterns · Ch 13 · The pattern selection matrix — The review checklist](#dp-selection-matrix/h-the-review-checklist). The Well-Architected review is in [Services · Ch 11 · Scale, reliability and cost — 11. The Well-Architected review](#services-scale/h-11-the-well-architected-review).
 
 ## Communication
 
 ### 22. One-page executive memo
 
-**When to use:** asking an executive for a decision. Answer first (the Minto pyramid): the decision, then three supporting reasons, then the detail they can skip. Explained in [Chapter 9](#ea-exec-communication).
+**When to use:** asking an executive for a decision. Give the answer first (the Minto pyramid): the decision, then three reasons, then detail they can skip. Explained in [Chapter 9](#ea-exec-communication).
 
 ```markdown
 # [Decision needed, in one line]
@@ -981,7 +992,7 @@ We keep paying twice for every payment feature, and SME churn stays high.
 
 ### 23. Six-page narrative outline
 
-**When to use:** a strategic case that needs depth, read silently at the start of a meeting (the Amazon-style narrative memo, described generally). Explained in [Chapter 9](#ea-exec-communication).
+**When to use:** a strategy proposal that needs depth. People read it silently at the start of a meeting (the Amazon-style written memo, described generally). Explained in [Chapter 9](#ea-exec-communication).
 
 ```markdown
 # [Title: the strategy or decision]   Pages: 6 maximum, prose not bullets
@@ -1006,19 +1017,19 @@ Appendices: FAQ (anticipated hard questions), data tables, ADR links
 | Section | NexaCorp content (one line each) |
 |---|---|
 | Introduction | Agree the year-2 platform strategy and its three measures |
-| Context and tenets | 30 databases, 5 front-end frameworks, £400K a month at the peak; tenets: reversible by default, buy for commodity, one paved road |
-| The problem | Hiring, security patching and cost all scale with the number of stacks, not the number of customers |
-| The proposal | Converge to 4 data stores, 1 front-end framework, 1 compute default over 4 waves |
-| Alternatives | "Let teams choose freely" and "mandate everything centrally", both rejected with reasons |
-| Costs, risks, measures | Illustrative £1.2M of redirected effort; measures: stacks in use, cost per policy, lead time for changes |
+| Context and tenets | 30 databases, 5 front-end frameworks, £400K a month at the highest. Tenets (basic rules): easy to undo by default, buy commodity things, one paved road |
+| The problem | Hiring, security patching and cost all grow with the number of technology stacks, not the number of customers |
+| The proposal | Move to 4 data stores, 1 front-end framework, 1 default place to run code, over 4 waves |
+| Alternatives | "Let teams choose freely" and "force everything from the centre", both rejected with reasons |
+| Costs, risks, measures | Illustrative £1.2M of effort used differently. Measures: technology stacks in use, cost per policy, lead time for changes |
 | Asks | Approve the wave plan; agree that new work on Hold technologies needs an ARB exception |
-| FAQ | "Will teams lose autonomy?" "What if React falls out of favour?" "Who pays for migrations?" |
+| FAQ | "Will teams lose their freedom?" "What if React becomes unpopular?" "Who pays for migrations?" |
 
 ## Leadership
 
 ### 24. Stakeholder map
 
-**When to use:** planning who you need to persuade, what each person cares about, and how often to talk. Explained in [Chapter 10](#ea-leading-influence).
+**When to use:** planning whom you need to persuade, what each person cares about, and how often to talk. Explained in [Chapter 10](#ea-leading-influence).
 
 | Stakeholder | Role | Influence (1–5) | Interest (1–5) | Cares about | Current stance | Desired stance | Approach | Cadence |
 |---|---|---|---|---|---|---|---|---|
@@ -1055,7 +1066,7 @@ quadrantChart
 
 ### 25. Mentoring plan: senior engineer to architect
 
-**When to use:** growing the next architect deliberately rather than hoping it happens. Explained in [Chapter 10](#ea-leading-influence).
+**When to use:** developing the next architect on purpose instead of hoping it happens. Explained in [Chapter 10](#ea-leading-influence).
 
 ```markdown
 # Mentoring plan: [mentee] → [target role]   Mentor:   Period: 6 months
@@ -1116,11 +1127,11 @@ pyramid principle.
 
 | Phase | Goal | Activities | Deliverables | Success looks like |
 |---|---|---|---|---|
-| Days 1–30 | Understand before changing anything | 1:1s with all 10 leaders and 22 tech leads; read the bill; sit in on 5 team stand-ups; decision archaeology | A one-page "what I heard" note to Sushant Grover; list of top 10 relitigated decisions | Leaders say "you listened"; no new process announced |
-| Days 31–60 | Two visible wins that make teams faster | ADR-0001 and the first 10 backfilled ADRs; ARB office hours; first capability map draft | ADR-0007 accepted; ARB charter v1 drafted; capability map L1–L2 | The ledger debate closes; the first team asks for office hours |
-| Days 61–90 | Commit to measurable change | ARB SLAs live; RFC-012 opened; tagging standard draft with platform and finance | ARB scorecard; quarterly roadmap one-pager; RFC-012 | Median ARB decision time under 2 weeks; Gayatri Khanna agrees the scorecard measures |
+| Days 1–30 | Understand before you change anything | 1:1s (one-to-one talks) with all 10 leaders and 22 tech leads; read the bill; join 5 team stand-ups (short daily meetings); search for old decisions | A one-page "what I heard" note to Sushant Grover; list of the top 10 decisions that people keep reopening | Leaders say "you listened"; no new process announced |
+| Days 31–60 | Two visible wins that make teams faster | ADR-0001 and the first 10 ADRs written for past decisions; ARB office hours; first capability map draft | ADR-0007 accepted; ARB charter (written rules) v1 drafted; capability map L1–L2 | The ledger argument ends; the first team asks for office hours |
+| Days 61–90 | Promise change that can be measured | ARB SLAs (promised times) start; RFC-012 opened; draft tagging standard with platform and finance | ARB scorecard; quarterly roadmap one-pager; RFC-012 | Typical (median) ARB decision time under 2 weeks; Gayatri Khanna agrees the scorecard measures |
 
-> **Try this Monday:** Pick the three templates that would have saved you the most time last quarter. Copy them into your team's repo under `docs/templates`, delete every section you wouldn't fill in, and use them on the next real decision. Improve them in the pull request after.
+> **Try this Monday:** Pick the three templates that would have saved you most time last quarter. Copy them into your team's repo under `docs/templates`. Delete every section you would not fill in. Use them on the next real decision. Then improve them in a later pull request.
 
 ## Sources
 
