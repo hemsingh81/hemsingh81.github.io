@@ -7,15 +7,46 @@ summary: How QuickCart cut a 4.8 MB bundle with lazy routes, kept shoppers out o
 
 ## In short
 
-The router decides three things on every click: **which code to download**, **who may enter** and **what happens to the page you're leaving**. QuickCart got all three wrong at once. Every shopper downloaded the whole Admin app, a curious shopper walked into `/admin/refunds`, and Radhika lost 40 minutes of edits to a mouse button. This chapter fixes all three with lazy routes, functional guards (`canMatch`, `canActivate`, `canActivateChild`, `canDeactivate`), resolvers, route inputs, smart preloading, `@defer` and view transitions, and shows the complete Angular 22 route setup for the Storefront and Admin.
+The router (the part of Angular that handles page addresses) decides three things on every click: **which code to download**, **who may enter** and **what happens to the page you are leaving**. QuickCart got all three wrong at the same time:
+
+- every shopper downloaded the whole Admin app;
+- a curious shopper walked into `/admin/refunds`;
+- Radhika lost 40 minutes of edits because of a mouse button.
+
+This chapter fixes all three with lazy routes, functional guards (`canMatch`, `canActivate`, `canActivateChild`, `canDeactivate`), resolvers, route inputs, smart preloading, `@defer` and view transitions. It shows the complete Angular 22 route setup for the Storefront and Admin.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Route | A rule that links a URL to a screen |
+| Bundle | The JavaScript files the browser downloads |
+| Chunk | One separate piece of that code |
+| Lazy loading | Download code only when it is needed |
+| Preloading | Download code early, in the background |
+| Guard | A function that says yes or no to a page change |
+| Resolver | Gets data before the page is shown |
+| Navigation | Moving from one page to another |
+| Redirect | Send the user to a different page |
+| Path parameter | A changing part of the URL, such as an ID |
+| Query parameter | The part after `?` in a URL |
+| Skeleton | Grey shapes shown while content loads |
+| Below the fold | Lower on the page, seen only after scrolling |
+| SPA | One web page that changes its content without reloading |
 
 ## The crisis
 
 ### Year 2: one app to rule them all
 
-Friday, 09:05. Three printouts are taped to the whiteboard in the small meeting room: a bundle chart with one huge block in it, a screenshot of QuickCart's refunds screen with thousands of reposts underneath, and Radhika's Slack message about a mouse button. Riya caps her marker. "Same bug, three times," she says. To see why, go back nine months.
+It is Friday, 09:05. Three printouts are taped to the whiteboard in the small meeting room:
 
-When QuickCart Admin launched (that was [Chapter 5](#ng-signals), with Gopal's live dashboard), it didn't get its own app. It got a folder: `src/app/admin`, inside the Storefront. Tarun's reasoning was sensible at the time: one repo, one build, one deploy, shared buttons and pipes. The route table looked like this:
+- a chart of the bundle with one huge block in it;
+- a screenshot of QuickCart's refunds screen, shared thousands of times;
+- Radhika's Slack message about a mouse button.
+
+Riya puts the cap on her marker pen. "It is the same bug, three times," she says. To see why, we go back nine months.
+
+When QuickCart Admin was launched (in [Chapter 5](#ng-signals), with Gopal's live dashboard), it did not get its own app. It got a folder, `src/app/admin`, inside the Storefront. Tarun's reason was sensible at the time: one repository, one build, one deployment, and shared buttons and pipes. The route table looked like this:
 
 ```ts
 // app.routes.ts, year 2 (every import is static, so everything ships in main.js)
@@ -36,17 +67,17 @@ export const routes: Routes = [
 ];
 ```
 
-Nothing guarded. Nothing lazy. Over the next nine months, Admin grew a data grid, a charting library, a rich-text editor, a PDF invoice generator and a CSV exporter.
+No guards. No lazy loading. Over the next nine months, Admin gained a data table, a chart library, a text editor with formatting, a PDF invoice generator and a CSV export tool.
 
 ### Tuesday, 08:47: the bundle
 
-Riya Malhotra runs a Lighthouse test on the product page, emulating a mid-range Android phone on throttled 4G. She reads the numbers out loud to nobody in particular.
+Riya Malhotra runs a Lighthouse test (Google's page speed test) on the product page. It imitates a mid-range Android phone on a slow 4G network. She reads the numbers aloud to nobody in particular.
 
 - `main.js`: **4.8 MB** raw, about **1.1 MB** over the wire.
 - Script evaluation: **3.1 seconds** before the page responds to a tap.
 - Largest Contentful Paint: **4.9 seconds**.
 
-She opens the bundle analyser and scrolls. "Why," she asks the empty room, "does the headphones page ship a PDF invoice generator?"
+She opens the bundle analyser (a tool that shows what is in the bundle) and scrolls. "Why," she asks the empty room, "does the headphones page include a PDF invoice generator?"
 
 ```text
 main.js  4.8 MB  (illustrative breakdown)
@@ -59,47 +90,47 @@ main.js  4.8 MB  (illustrative breakdown)
 `-- framework and shared ....... 0.4 MB
 ```
 
-Over **60%** of every shopper's download is code that only QuickCart staff will ever run.
+More than **60%** of every shopper's download is code that only QuickCart staff will ever run.
 
 ### Wednesday, 10:12: the curious shopper
 
-A shopper who happens to be a developer opens DevTools, searches `main.js` for "admin" and finds the whole route table: `admin/refunds`, `admin/payouts`, `admin/fraud-rules`. They type `/admin/refunds` into the address bar.
+A shopper who is also a developer opens DevTools. They search `main.js` for "admin" and find the whole route table: `admin/refunds`, `admin/payouts`, `admin/fraud-rules`. They type `/admin/refunds` into the address bar.
 
-The page renders. The Admin sidebar, the refunds table headers, the filters and a big green **Approve refund** button are all there. The table is empty, and a red toast says "403". The shopper posts a screenshot: *"QuickCart's admin panel is just... public?"* By lunch it has thousands of reposts.
+The page appears. It shows the Admin sidebar, the column headers of the refunds table, the filters and a large green **Approve refund** button. The table is empty, and a red message says "403" (not allowed). The shopper posts a screenshot: *"QuickCart's admin panel is just... public?"* By lunch it has been shared thousands of times.
 
 **10:41.** Chetan Mehta pulls the API logs: **41** calls to `/api/admin/*` from that session, every one answered with **403 Forbidden**.
 
 **10:44.** Vivek Chauhan, who owns the APIs: "Every admin endpoint has an authorization policy. Nothing leaked. Not one row."
 
-Naina Oberoi, the CTO, isn't comforted. "Good. Then why does it *look* like we leaked?"
+Naina Oberoi, the CTO, does not feel better. "Good. Then why does it *look* like we leaked?"
 
-Pallavi Shah, the payments lead, is staring at the screenshot. "There's an **Approve refund** button on the internet. People will think they can press it. I'll be answering emails about this for a week."
+Pallavi Shah, the payments lead, is looking at the screenshot. "There is an **Approve refund** button on the internet. People will think they can press it. I will be answering emails about this for a week."
 
-What actually leaked: the names of the fraud rules in the sidebar, the internal API paths, and a dozen feature-flag names compiled into the JavaScript. Naina sums it up: "The vault held. But we printed the floor plan and handed it out at the front door."
+What really leaked: the names of the fraud rules in the sidebar, the internal API paths, and about twelve feature flag names built into the JavaScript. Naina says it like this: "The safe stayed closed. But we printed a map of the building and gave it out at the front door."
 
 ### Thursday, 16:05: Radhika's Back button
 
-Radhika Pandey, the product manager for Admin, is preparing 18 Black Friday listings. She has spent **40 minutes** on one: the noise-cancelling headphones. New title, six bullet points, nine variant prices and a long description.
+Radhika Pandey, the product manager for Admin, is preparing 18 Black Friday product pages. She has spent **40 minutes** on one, the noise-cancelling headphones. It has a new title, six bullet points, nine prices for different versions and a long description.
 
-Her mouse has a Back button on its side. Reaching for her coffee, she brushes it.
+Her mouse has a Back button on its side. As she reaches for her coffee, she touches it by accident.
 
-The router does exactly what it's told. It navigates to the product list. The editor component is destroyed, and the form state goes with it. No prompt. No draft. Nothing.
+The router does exactly what it is told. It goes to the product list. The editor component is destroyed, and the form content goes with it. No question. No draft. Nothing.
 
 Her Slack message at **16:06** is short: *"I just lost 40 minutes of work to a mouse button. Please tell me this is fixable."*
 
 ### Friday: the post-mortem
 
-You put the three incidents side by side. Riya writes one line on the whiteboard:
+You look at the three problems side by side. Riya writes one line on the whiteboard:
 
-> **"Our router is a hallway with no doors."**
+> **"Our router is a corridor with no doors."**
 
-1. **Everyone downloads every room.** Shoppers pay for Admin code in bytes, battery and seconds.
-2. **Any visitor can walk into any room.** The API stops them *taking* anything, but they can see everything.
+1. **Everyone downloads every room.** Shoppers pay for Admin code in data, battery and waiting time.
+2. **Any visitor can walk into any room.** The API stops them from *taking* anything, but they can see everything.
 3. **Leaving a room throws away whatever you were holding.**
 
-Naina asks her two questions. "What does it cost?"
+Naina asks her two questions. First: "What does it cost?"
 
-"Two sprints to make the routes lazy," says Riya. "The guards are a day. The rest is discipline."
+"Two sprints (two-week work periods) to make the routes lazy," says Riya. "The guards take one day. The rest is careful work."
 
 "And what happens at 3 a.m.?"
 
@@ -111,28 +142,28 @@ That's this chapter.
 
 ### The router as a building
 
-**In plain English:** the router turns a URL into a screen. On the way, it decides which code to fetch, asks a few questions (may you come in? may you leave?), fetches data if needed, and then builds the page.
+**In plain English:** the router turns a URL into a screen. On the way, it decides which code to download and asks a few questions (may you come in? may you leave?). It gets data if needed, and then builds the page.
 
-Think of your app as an office building, and the router as everything that gets a visitor from the street to the right room.
+Think of your app as an office building. The router is everything that takes a visitor from the street to the right room.
 
 | In the building | In Angular |
 |---|---|
 | The street address on the envelope | The URL |
 | The directory board in the lobby | The route config, `Routes` |
 | The receptionist who reads the address and finds the floor | Route **matching** |
-| Floors that aren't even listed for visitors | `canMatch` |
-| The doorman at a floor's entrance | `canActivate` |
+| Floors that are not even listed for visitors | `canMatch` |
+| The doorkeeper at the entrance of a floor | `canActivate` |
 | A guard who checks you at every room on a floor | `canActivateChild` |
-| The coat check that won't let you leave without your coat | `canDeactivate` |
-| The concierge who fetches your file before you walk in | A **resolver** |
-| Rooms that are only furnished once someone books them | **Lazy loading** |
-| A facilities manager who furnishes likely rooms while the lifts are quiet | **Preloading** |
-| Furniture delivered to a corner of the room only when you walk over to it | `@defer` |
-| A coffee machine that only exists on the 9th floor | Route-level `providers` |
+| The cloakroom that will not let you leave without your coat | `canDeactivate` |
+| The assistant who gets your file before you walk in | A **resolver** |
+| Rooms that get furniture only when someone books them | **Lazy loading** |
+| A building manager who prepares likely rooms while the lifts are quiet | **Preloading** |
+| Furniture brought to one corner of a room only when you walk towards it | `@defer` |
+| A coffee machine that exists only on the 9th floor | Route-level `providers` |
 
-The year 2 QuickCart building had one floor, no doors and every room fully furnished before the front door opened. Let's build the real thing.
+The year 2 QuickCart building had one floor, no doors, and every room fully furnished before the front door opened. Let us build a proper one.
 
-Where the analogy breaks: a real building's plans are locked in the architect's office. An Angular app's "plans", the route table and every chunk, are public files any visitor can download and read. That's why the doors in this chapter are about manners and bandwidth, and the vault lives on the server.
+The example is not perfect in one way. The plans of a real building are locked in the architect's office. An Angular app's "plans", the route table and every chunk, are public files that any visitor can download and read. So the doors in this chapter are about politeness and saving data. The safe is on the server.
 
 ```mermaid
 flowchart LR
@@ -147,7 +178,7 @@ flowchart LR
 
 ### One navigation, step by step
 
-Every navigation runs the same pipeline. Knowing the order explains most router bugs you'll ever meet.
+Every navigation goes through the same steps. If you know the order, you can explain most router bugs.
 
 ```mermaid
 sequenceDiagram
@@ -167,13 +198,13 @@ sequenceDiagram
   R-->>U: NavigationEnd, then title, scroll position and focus
 ```
 
-1. **Match.** The router walks the route tree, depth first, and takes the **first** route that fits. While matching, it runs `canMatch` guards. A `false` means "this route doesn't exist for you; keep looking".
+1. **Match.** The router searches the route tree, going deep first, and takes the **first** route that fits. While matching, it runs `canMatch` guards. A `false` means "this route does not exist for you; keep looking".
 2. **Load.** If the matched route uses `loadComponent` or `loadChildren`, the router downloads that chunk now.
-3. **Leave.** `canDeactivate` guards on the routes you're leaving get a chance to say "wait".
+3. **Leave.** The `canDeactivate` guards on the routes you are leaving can say "wait".
 4. **Enter.** `canActivateChild` and `canActivate` run from the parent route down to the child.
-5. **Fetch.** Resolvers run only after every guard has passed.
-6. **Render.** Components are created and route data is bound to their inputs. With view transitions on, this happens inside the transition.
-7. **Settle.** `NavigationEnd` fires; the title updates and the scroll position is restored.
+5. **Get data.** Resolvers run only after every guard has passed.
+6. **Draw.** Components are created, and route data is passed to their inputs. With view transitions on, this happens inside the transition (the animation).
+7. **Finish.** `NavigationEnd` fires. The page title updates and the scroll position is restored.
 
 **A worked example: Radhika opens a product to edit** (timings illustrative, on office Wi-Fi):
 
@@ -187,50 +218,50 @@ sequenceDiagram
 | Render | Editor created, `productId` bound, skeleton shown | 15 ms |
 | Settle | Title becomes "Edit product · QuickCart"; scroll to top | 1 ms |
 
-About a tenth of a second from click to skeleton. The product data arrives afterwards, inside the page.
+It takes about a tenth of a second from click to skeleton. The product data arrives later, inside the page.
 
-> **Boundary check:** one navigation at a time. If a new navigation starts while one is in flight, the router cancels the first (it emits `NavigationCancel`) and its later steps never run. Nothing undoes side effects a guard or resolver had already started.
+> **Limits:** there is one navigation at a time. If a new one starts while one is still running, the router cancels the first (it emits `NavigationCancel`), and its later steps never run. But nothing undoes changes that a guard or resolver had already started.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Double clicks.** A second click on a slow link cancels the first navigation and starts again, re-running every guard and resolver. That's the "resolver that froze the click" war story below.
-- **Clicking a link to the page you're on.** By default (`onSameUrlNavigation: 'ignore'`) nothing happens: no guards, no resolvers, no reload. Set it to `'reload'` only if you really need a refresh.
-- **A guard that redirects** doesn't continue the current navigation. It cancels it and starts a new one to the redirect target, which runs its own guards. That's how redirect loops are born (see "Guards" below).
+- **Double clicks.** A second click on a slow link cancels the first navigation and starts again. Every guard and resolver runs again. See the war story "the resolver that froze the click" below.
+- **Clicking a link to the page you are already on.** By default (`onSameUrlNavigation: 'ignore'`), nothing happens: no guards, no resolvers, no reload. Set it to `'reload'` only if you really need a refresh.
+- **A guard that redirects** does not continue the current navigation. It cancels it and starts a new one to the new page, which runs its own guards. This is how redirect loops happen (see "Guards" below).
 
-> **Mini-challenge:** a route has `canActivate: [authGuard, maintenanceGuard]`. For a signed-out user during maintenance, `authGuard` redirects to `/login` after 300 ms, and `maintenanceGuard` redirects to `/maintenance` after 10 ms. Where does the user end up?
+> **Small test:** a route has `canActivate: [authGuard, maintenanceGuard]`. A signed-out user visits during maintenance. `authGuard` redirects to `/login` after 300 ms. `maintenanceGuard` redirects to `/maintenance` after 10 ms. Where does the user end up?
 
 <details><summary>Answer</summary>
 
-`/login`. Both guards start together, but the router decides by **array order**: it waits for `authGuard`, the first in the array, before accepting a later guard's answer. `maintenanceGuard` answered first and still loses. If maintenance should win, put it first.
+`/login`. Both guards start together, but the router decides by the **order in the array**. It waits for `authGuard`, the first in the array, before it accepts the answer of a later guard. `maintenanceGuard` answered first and still loses. If maintenance should win, put it first.
 
 </details>
 
-> **Aha!** Guards in the same array *start together*. The angular.dev guards guide says the router "does not wait for one guard to finish before starting the next", and that array order decides which result wins. So never write a guard that assumes an earlier guard in the array has already run.
+> **Key idea:** Guards in the same array *start together*. The angular.dev guards guide says the router "does not wait for one guard to finish before starting the next", and that array order decides which result wins. So never write a guard that assumes an earlier guard in the array has already run.
 
 ### `provideRouter` and its features
 
-In a standalone app, the whole router is configured with one function call in `app.config.ts`. The extra behaviours are **features**: small functions you pass in, so the code you don't use can be tree-shaken away.
+In a standalone app, one function call in `app.config.ts` sets up the whole router. Extra behaviour comes from **features**: small functions that you pass in. Code that you do not use can then be left out of the build.
 
 | Feature | What it does | QuickCart uses it for |
 |---|---|---|
 | `withComponentInputBinding()` | Binds path params, query params, route data and resolved data to component `input()`s | Product IDs and filters as plain inputs |
 | `withPreloading(strategy)` | Downloads lazy chunks in the background after the first navigation | A network-aware custom strategy |
-| `withViewTransitions(options?)` | Wraps route changes in the browser's View Transitions API | Smooth page-to-page animation |
+| `withViewTransitions(options?)` | Wraps route changes in the browser's View Transitions API | Smooth animation between pages |
 | `withInMemoryScrolling(options)` | Restores scroll on Back, scrolls to top on new pages, follows `#anchors` | Category pages with long lists |
 | `withRouterConfig(options)` | Low-level settings such as `canceledNavigationResolution` and `onSameUrlNavigation` | Keeping browser history correct when a guard says no |
 | `withNavigationErrorHandler(fn)` | Called when a navigation throws, for example a chunk fails to download | Recovering from stale tabs after a deploy |
 | `withHashLocation()` | `/#/path` URLs for hosts that can't rewrite to `index.html` | Not used; [Chapter 16](#ng-azure-deploy) configures the host properly |
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **A forgotten feature fails quietly or loudly, never helpfully.** Without `withComponentInputBinding()`, routed inputs are never set: an `input()` stays at its default, and reading an `input.required()` throws `NG0950`. Without `withInMemoryScrolling()`, nothing errors; pages just open half-way down.
-- **Features are root-level.** They're passed to `provideRouter` once. A lazy section can't switch on its own scrolling or preloading rules; it can only add routes and providers.
+- **A missing feature gives little help.** Without `withComponentInputBinding()`, route inputs are never set: an `input()` keeps its default, and reading an `input.required()` throws `NG0950`. Without `withInMemoryScrolling()`, there is no error; pages just open half-way down.
+- **Features are for the whole app.** You pass them to `provideRouter` once. A lazy section cannot turn on its own scrolling or preloading rules. It can only add routes and providers.
 
 ### Route config: order, matching and the wildcard
 
-**The everyday analogy:** a post-room clerk sorting letters into pigeonholes, left to right. The clerk drops each letter into the **first** pigeonhole whose label fits, even if a better one sits three to the right. The wildcard is the "everything else" sack at the end. Where the analogy breaks: the clerk reads the whole label, but the router matches one URL segment at a time, depth first, so a parent route can "claim" a URL before its children are even considered.
+**The everyday example:** a mail clerk who sorts letters into boxes, from left to right. The clerk puts each letter into the **first** box whose label fits, even if a better box is further to the right. The wildcard is the "everything else" bag at the end. The example is not perfect: the clerk reads the whole label, but the router matches one part of the URL at a time, going deep first. So a parent route can "claim" a URL before its children are even checked.
 
-A route is a plain object. The ones you'll write most often:
+A route is a normal object. These are the ones you will write most often:
 
 ```ts
 { path: 'p/:productId', loadComponent: () => import('./product-page').then((m) => m.ProductPage) }
@@ -240,11 +271,11 @@ A route is a plain object. The ones you'll write most often:
 
 Three rules prevent most surprises:
 
-- **First match wins.** The router doesn't look for the *best* match; it takes the first one that fits, depth first. Put specific routes before general ones.
-- **`pathMatch: 'full'` on empty-path redirects.** Without it, `''` is a prefix of every URL and your redirect fires everywhere.
-- **The wildcard `**` goes last.** Anything after it is unreachable. Each lazy section can have its own `**` for a section-specific not-found page.
+- **The first match wins.** The router does not look for the *best* match. It takes the first one that fits, going deep first. Put specific routes before general ones.
+- **`pathMatch: 'full'` on redirects with an empty path.** Without it, `''` matches the start of every URL, and your redirect runs everywhere.
+- **The wildcard `**` goes last.** Nothing after it can ever be reached. Each lazy section can have its own `**` for its own "page not found" screen.
 
-**A worked example: the "new product" page that never appeared.** Yash adds a create screen to Admin's product routes:
+**A worked example: the "new product" page that never appeared.** Yash adds a create screen to the product routes of Admin:
 
 ```ts
 { path: 'products/:productId/edit', loadComponent: /* ProductEditor */ },
@@ -252,26 +283,26 @@ Three rules prevent most surprises:
 { path: 'products/new', loadComponent: /* ProductCreate */ },   // never reached
 ```
 
-`/admin/products/new` matches `products/:productId` first, with `productId = 'new'`. The detail page asks the API for a product called "new" and gets a 404. Moving `products/new` above the parameter route fixes it: specific before general.
+`/admin/products/new` matches `products/:productId` first, with `productId = 'new'`. The detail page asks the API for a product called "new" and gets a 404 (not found). Moving `products/new` above the parameter route fixes it: specific before general.
 
-> **Boundary check:** matching only looks at the URL path, segment by segment, plus whatever `canMatch` guards decide. It never looks at query parameters or the fragment, and it won't pick the "most specific" route for you. Order is your job.
+> **Limits:** matching only looks at the URL path, part by part, plus what the `canMatch` guards decide. It never looks at query parameters or the `#` part, and it does not choose the "most specific" route for you. You must set the order.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Case matters.** Route paths match case-sensitively, so `/Admin/refunds` doesn't match `admin` and falls to the wildcard. If links in emails use other casing, add a custom `UrlMatcher` or a lower-casing redirect.
-- **A wildcard inside an empty-path parent swallows everything.** When the Storefront shell's children can't match `/admin/refunds`, the router backtracks and tries the next root route, which is how `admin` gets its chance. Give the shell its own `**` child and that child matches first: staff land on the Storefront's not-found page and Admin is unreachable. Keep section wildcards inside sections that have a path.
+- **Capital letters matter.** Route paths are case-sensitive, so `/Admin/refunds` does not match `admin` and goes to the wildcard. If links in emails use different capitals, add a custom `UrlMatcher` or a redirect to lower case.
+- **A wildcard inside a parent with an empty path catches everything.** When the children of the Storefront shell cannot match `/admin/refunds`, the router goes back and tries the next root route. This is how `admin` gets its chance. If you give the shell its own `**` child, that child matches first. Then staff see the Storefront's "not found" page, and nobody can reach Admin. Put section wildcards only inside sections that have a path.
 
 ### Lazy loading: from `import()` to a chunk
 
-This is the fix for the 4.8 MB bundle, and it's worth knowing exactly how it works.
+This is the fix for the 4.8 MB bundle, so it is worth knowing exactly how it works.
 
-**The everyday analogy:** a restaurant kitchen. The eager kitchen cooks every dish on the menu at opening time, just in case; the lazy kitchen cooks each dish when someone orders it. Where the analogy breaks: the first diner to order a dish waits for it to be cooked. Preloading, later in this chapter, is the chef starting the popular dishes once the opening rush is over.
+**The everyday example:** a restaurant kitchen. An eager kitchen cooks every dish on the menu at opening time, just in case. A lazy kitchen cooks each dish when someone orders it. The example is not perfect: the first guest who orders a dish must wait for it. Preloading, later in this chapter, is like the chef starting the popular dishes after the busy opening time.
 
-A **static import** (`import { RefundsPage } from './admin/refunds/refunds-page'` at the top of a file) tells the bundler: "I need this before I can run." So the bundler puts it in the same file as you.
+A **static import** (`import { RefundsPage } from './admin/refunds/refunds-page'` at the top of a file) tells the bundler (the build tool that joins files): "I need this before I can run." So the bundler puts it in the same file as yours.
 
-A **dynamic import** (`import('./admin/refunds/refunds-page')` as an expression) tells the bundler: "I might need this later; give me a Promise." The Angular CLI's build uses esbuild, and esbuild treats every dynamic `import()` as a **split point**. It puts the imported file, plus everything only that file uses, into a separate **chunk** with a content-hashed name such as `chunk-7QK2LZ3D.js`. Code used by several chunks is pulled into a shared chunk so it's downloaded once.
+A **dynamic import** (`import('./admin/refunds/refunds-page')` used inside the code) tells the bundler: "I may need this later; give me a Promise." The Angular CLI build uses esbuild (a bundler), and esbuild treats every dynamic `import()` as a **split point**. It puts the imported file, plus everything that only that file uses, into a separate **chunk**. The chunk has a name with a code made from its content, such as `chunk-7QK2LZ3D.js`. Code used by several chunks goes into a shared chunk, so it is downloaded once.
 
-`loadComponent` and `loadChildren` are just dynamic imports the router calls at the right moment:
+`loadComponent` and `loadChildren` are just dynamic imports that the router calls at the right moment:
 
 ```ts
 // One component, lazily
@@ -309,7 +340,7 @@ flowchart TB
   A --> D
 ```
 
-After the change, `ng build` prints two tables. The second one is the one you care about:
+After the change, `ng build` prints two tables. The second one is the important one:
 
 ```console
 Initial chunk files  | Names             |  Raw size | Estimated transfer size
@@ -326,33 +357,33 @@ chunk-8VQ5TF2N.js    | product-page      | 139.60 kB |                36.20 kB
 ...
 ```
 
-> **Boundary check:** lazy loading doesn't shrink your total code; it moves it off the first page. The first visit to a lazy route pays a round trip, and nested lazy routes chain: `admin-routes`, then `orders-routes`, then whatever those import, one after another. Keep nesting shallow on routes people hit cold.
+> **Limits:** lazy loading does not make your total code smaller. It moves code off the first page. The first visit to a lazy route costs one trip to the server. Nested lazy routes load one after another: `admin-routes`, then `orders-routes`, then whatever those import. Keep nesting small on routes that people open directly.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Barrel files.** `import { Money } from '../shared'` through an `index.ts` that also re-exports a chart component can drag the chart into the initial chunk. Import from the file itself, or keep barrels small.
-- **Computed import paths.** ``import(`./pages/${name}`)`` can't be analysed reliably, so the bundler can't split it cleanly. Keep `import()` arguments as string literals.
-- **Side effects at module level.** A lazy file that registers something when it loads (a global listener, a polyfill) now runs that code only when the route loads, not at startup. Move app-wide set-up into `app.config.ts`.
+- **Barrel files** (an `index.ts` that exports many files). `import { Money } from '../shared'` through an `index.ts` that also exports a chart component can pull the chart into the first chunk. Import from the file itself, or keep barrels small.
+- **Import paths built from variables.** ``import(`./pages/${name}`)`` cannot be analysed well, so the bundler cannot split it cleanly. Write `import()` paths as fixed strings.
+- **Code that runs when a file loads.** A lazy file that registers something when it loads (a global listener, a polyfill) now runs that code only when the route loads, not at startup. Move setup for the whole app into `app.config.ts`.
 
-> **Watch out!** One stray static import undoes the split. If a Storefront component does `import { REFUND_STATUSES } from '../admin/refunds/refund-status'`, that file, and everything *it* imports, lands in the Storefront's chunk again. Shared things belong in a shared folder that imports nothing from features. ([Chapter 15](#ng-micro-frontends) turns this rule into a lint error with Nx module boundaries.)
+> **Watch out!** One static import in the wrong place undoes the split. If a Storefront component does `import { REFUND_STATUSES } from '../admin/refunds/refund-status'`, that file, and everything *it* imports, is in the Storefront chunk again. Put shared things in a shared folder that imports nothing from features. ([Chapter 15](#ng-micro-frontends) makes this rule a lint error with Nx module boundaries.)
 
-> **Mini-challenge:** after the split, `main.js` is still 1.4 MB. The analyser shows the charting library inside it. No Storefront file imports the chart. What's the likeliest cause?
+> **Small test:** after the split, `main.js` is still 1.4 MB. The analyser shows the chart library inside it. No Storefront file imports the chart. What is the most likely cause?
 
 <details><summary>Answer</summary>
 
-A static import path that ends at the chart without naming it. Usually a barrel: the app shell imports something small from `admin/index.ts` (a role constant, say) and the barrel re-exports the dashboard, which imports the chart. Follow the import chain in the analyser from `main` to the chart, then import the constant from its own file or move it to a shared folder.
+A chain of static imports that leads to the chart without naming it. Usually it is a barrel. The app shell imports something small from `admin/index.ts` (for example a role constant). The barrel also exports the dashboard, which imports the chart. Follow the import chain in the analyser from `main` to the chart. Then import the constant from its own file, or move it to a shared folder.
 
 </details>
 
-> **Try this yourself:** Run `ng build --stats-json` and drop the generated stats file into esbuild's bundle analyser (esbuild.github.io/analyze). Find the biggest thing in your initial bundle and ask, "Does every visitor need this on the first page?" [Chapter 12](#ng-ssr) adds budgets so CI fails when the answer changes.
+> **Try this yourself:** Run `ng build --stats-json` and load the stats file into esbuild's bundle analyser (esbuild.github.io/analyze). Find the biggest thing in your first bundle and ask, "Does every visitor need this on the first page?" [Chapter 12](#ng-ssr) adds budgets (size limits) so CI fails when the answer changes.
 
-If you're migrating an older app full of `component:` routes, the CLI has a schematic that converts them to lazy routes: `ng generate @angular/core:route-lazy-loading` (check `ng generate @angular/core:` for the current list of migrations).
+If you are moving an older app full of `component:` routes, the CLI has a schematic (code conversion tool) that changes them to lazy routes: `ng generate @angular/core:route-lazy-loading` (check `ng generate @angular/core:` for the current list of migrations).
 
 ### Route-level providers: a floor with its own facilities
 
-**In plain English:** a route can bring its own services. They exist only for that part of the app, and their code ships with that part's chunk.
+**In plain English:** a route can bring its own services. They exist only for that part of the app, and their code is in the chunk of that part.
 
-A route can declare `providers`. When it does, the router creates an **environment injector** for that route, and the route and all its children use it. (Injectors are covered in depth in [Chapter 4](#ng-di).)
+A route can declare `providers`. Then the router creates an **environment injector** (the object that holds services) for that route, and the route and all its children use it. (Injectors are explained fully in [Chapter 4](#ng-di).)
 
 ```ts
 {
@@ -367,20 +398,20 @@ export const ADMIN_ROUTES: Routes = [
 ];
 ```
 
-Two good things happen. `AdminApi` only exists inside Admin, so a Storefront component that tries to inject it gets a clear error. And because it's referenced only from the admin route file, its code lives in the admin chunk, not in `main.js`.
+This gives two good results. `AdminApi` only exists inside Admin, so a Storefront component that tries to inject it gets a clear error. Also, only the admin route file refers to it, so its code is in the admin chunk, not in `main.js`.
 
-**A worked example: the Storefront component that reached for Admin.** Yash's "recently viewed" widget on the Storefront tries `inject(AdminApi)` to reuse a product lookup. In development the page fails at once with an `NG0201` no-provider error. That's the design working: without the route-level provider, the widget would have pulled `AdminApi`, and the Admin code it imports, back into every shopper's download. The fix is a small `CatalogApi` method on the Storefront side.
+**A worked example: the Storefront component that used an Admin service.** Yash's "recently viewed" widget on the Storefront tries `inject(AdminApi)` to reuse a product search. In development, the page fails at once with an `NG0201` "no provider" error. That is the design working. Without the route-level provider, the widget would have pulled `AdminApi`, and the Admin code it imports, back into every shopper's download. The fix is a small `CatalogApi` method on the Storefront side.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Provided twice, two instances.** If a service is `providedIn: 'root'` and also listed in a route's `providers`, components under that route get a second, separate instance. State written in one is invisible in the other: [Chapter 4's second-cart bug](#ng-di/h-component-providers-vs-viewproviders-where-the-second-cart-came-from) in a new costume.
-- **A dialog opened from Admin** through a root-level dialog service is created from the root injector, so it can't see `AdminApi` unless you pass the route's injector in when you open it.
+- **Provided twice, two instances.** A service may be `providedIn: 'root'` and also listed in a route's `providers`. Then components under that route get a second, separate instance. Data written in one cannot be seen in the other. This is [Chapter 4's second-cart bug](#ng-di/h-component-providers-vs-viewproviders-where-the-second-cart-came-from) again in a different form.
+- **A dialog opened from Admin** by a root-level dialog service is created from the root injector. So it cannot see `AdminApi` unless you pass the route's injector in when you open it.
 
-> **Watch out!** A route's environment injector is not a "per visit" scope. Once created, it is normally kept when you navigate away and back, so a service provided there keeps its state for the rest of the session. (Check the router docs for your version if you need injector cleanup.) For state that should reset on every visit, provide the service in the *component's* `providers`.
+> **Watch out!** A route's environment injector does not start fresh on each visit. Once created, it is normally kept when you leave and come back. So a service provided there keeps its data for the rest of the session. (Check the router docs for your version if you need the injector to be cleaned up.) For data that should reset on every visit, provide the service in the *component's* `providers`.
 
 ### Guards: one doorman per question
 
-A **guard** is a function the router calls to ask permission. In modern Angular, guards are plain functions that can call `inject()`. Each guard type answers one question:
+A **guard** is a function that the router calls to ask for permission. In modern Angular, guards are normal functions that can call `inject()`. Each type of guard answers one question:
 
 | Guard | The question | Runs | Typical use |
 |---|---|---|---|
@@ -396,22 +427,22 @@ Every guard can return:
 - A `UrlTree` or a `RedirectCommand`: go somewhere else instead.
 - A `Promise` or `Observable` of any of those. The router uses the first value and unsubscribes.
 
-**`canMatch` is the one that fixes the curious shopper.** It runs while the router is still deciding which route the URL belongs to. If it returns `false`, the router acts as if the admin route isn't in the table, moves on, and lands on the not-found page. The admin chunk is never requested. The shopper sees a generic 404, not a half-rendered refunds screen.
+**`canMatch` is the one that fixes the curious shopper problem.** It runs while the router is still deciding which route the URL belongs to. If it returns `false`, the router acts as if the admin route is not in the table. It moves on and reaches the "not found" page. The admin chunk is never requested. The shopper sees a normal 404 page, not a half-drawn refunds screen.
 
-**`RedirectCommand`** (added in v18) is a redirect with options. A plain `UrlTree` can only say *where*. A `RedirectCommand` can also say *how*, using the same options as `router.navigate`:
+**`RedirectCommand`** (added in v18) is a redirect with options. A plain `UrlTree` can only say *where* to go. A `RedirectCommand` can also say *how*, with the same options as `router.navigate`:
 
 ```ts
 // Show the "no access" page but keep the URL the user typed in the address bar
 return new RedirectCommand(router.parseUrl('/admin/no-access'), { skipLocationChange: true });
 ```
 
-**`canDeactivate` is the one that saves Radhika.** It receives the component instance being left, so the component can answer "do you have unsaved changes?". The cleanest way is a small interface plus a `dirty` signal in the component. You'll see the full version in the production code.
+**`canDeactivate` is the one that saves Radhika.** It receives the component that is being left, so the component can answer "do you have changes that are not saved?". The cleanest way is a small interface plus a `dirty` signal (true when something changed) in the component. The full version is in the production code.
 
-> **Watch out!** `canDeactivate` only covers navigations **the router sees**: link clicks, `router.navigate` and the browser's Back and Forward buttons. It does **not** fire when the user refreshes, closes the tab or types a new URL. For those, the page also needs a `beforeunload` listener. Use both.
+> **Watch out!** `canDeactivate` only covers page changes that **the router sees**: link clicks, `router.navigate` and the browser's Back and Forward buttons. It does **not** run when the user refreshes, closes the tab or types a new URL. For those, the page also needs a `beforeunload` listener. Use both.
 
-There's one more subtle thing about Back. When the user presses Back, the browser changes the URL *first*, and only then does Angular run guards. If `canDeactivate` says no, the router has to repair the browser history. By default (`'replace'`) it puts the old URL back with `replaceState`, which can leave history slightly out of step, so the *next* Back press goes somewhere surprising. Setting `withRouterConfig({ canceledNavigationResolution: 'computed' })` makes the router track the history position and restore it properly.
+There is one more detail about Back. When the user presses Back, the browser changes the URL *first*, and only then does Angular run the guards. If `canDeactivate` says no, the router must repair the browser history. By default (`'replace'`), it puts the old URL back with `replaceState`. This can leave the history slightly wrong, so the *next* Back press goes to an unexpected page. With `withRouterConfig({ canceledNavigationResolution: 'computed' })`, the router keeps track of the position in history and restores it correctly.
 
-Here's Thursday's Back press again, with the guard in place:
+This is Thursday's Back press again, with the guard in place:
 
 ```mermaid
 sequenceDiagram
@@ -432,15 +463,15 @@ sequenceDiagram
   Note over Rad,E: the editor and its 40 minutes of edits stay on screen
 ```
 
-> **Boundary check:** guards run when a navigation happens, and only then. If Pallavi's refunds role is removed while the refunds page is open, nothing changes on her screen until she navigates. `canActivateChild` re-checks on every move inside Admin, but only the API can stop the next request.
+> **Limits:** guards run only when a navigation happens. Suppose Pallavi's refunds role is removed while the refunds page is open. Nothing changes on her screen until she navigates. `canActivateChild` checks again on every move inside Admin, but only the API can stop the next request.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Redirect loops.** Put `authGuard` on `/login` by mistake and a signed-out user is redirected to `/login`, whose guard redirects to `/login`, and so on: navigations loop and the tab looks frozen. Never guard the page a guard redirects to with the same condition.
-- **A guard that never answers.** An `Observable` that never emits, such as a `BehaviorSubject` still waiting for the session, holds the navigation forever with no error. Give async guards a `timeout` and a fallback.
-- **Slow guards slow every click.** `staffSessionGuard` runs before every Admin page, so it reads the cached session and only calls the server when the session has expired. A network call on every move would add its latency to every navigation.
+- **Redirect loops.** Suppose you put `authGuard` on `/login` by mistake. A signed-out user is sent to `/login`, and its guard sends them to `/login` again, and so on. The navigations loop, and the tab looks frozen. Never protect the target page of a redirect with the same condition.
+- **A guard that never answers.** An `Observable` that never sends a value, such as a `BehaviorSubject` still waiting for the session, holds the navigation for ever with no error. Give async guards a `timeout` and a fallback.
+- **Slow guards slow every click.** `staffSessionGuard` runs before every Admin page. So it reads the saved session and only calls the server when the session has expired. A network call on every move would add its delay to every navigation.
 
-> **Watch out!** `inject()` only works in an **injection context**, which for a guard means *synchronously, before the first `await`*. This crashes with `NG0203`:
+> **Watch out!** `inject()` only works in an **injection context**. For a guard, that means *before the first `await`*. This code crashes with `NG0203`:
 >
 > ```ts
 > export const badGuard: CanActivateFn = async () => {
@@ -450,13 +481,13 @@ sequenceDiagram
 > };
 > ```
 >
-> Call every `inject()` on the first lines of the guard, then `await`.
+> Call every `inject()` in the first lines of the guard, then `await`.
 
-> **Mini-challenge:** A signed-in shopper without the staff role visits `/admin/refunds`. Your admin route has `canMatch: [requireRole('staff')]`, and the app has `{ path: '**', ... }` at the end. What does the shopper see, and does the browser download any admin JavaScript?
+> **Small test:** A signed-in shopper without the staff role visits `/admin/refunds`. Your admin route has `canMatch: [requireRole('staff')]`, and the app has `{ path: '**', ... }` at the end. What does the shopper see, and does the browser download any admin JavaScript?
 
 <details><summary>Answer</summary>
 
-The guard returns `false`, so the router skips the admin route as if it didn't exist and keeps matching. The next route that fits is the wildcard, so the shopper sees the ordinary not-found page. Because `canMatch` runs *before* `loadChildren`, the admin chunk is never requested. (But see "Preloading" below: a careless preloading strategy can still download it in the background.)
+The guard returns `false`. So the router skips the admin route as if it did not exist and keeps matching. The next route that fits is the wildcard, so the shopper sees the normal "not found" page. `canMatch` runs *before* `loadChildren`, so the admin chunk is never requested. (But see "Preloading" below: a careless preloading rule can still download it in the background.)
 
 </details>
 
@@ -475,15 +506,15 @@ This is the most important sentence in the chapter, so here it is on its own lin
 
 > **A route guard decides what the user *sees*. Only the server decides what the user can *do*.**
 
-**The everyday analogy:** a theatre usher and the safe in the box office. The usher points you to the right door and politely turns you away from the staff corridor, but anyone determined can walk past them. The takings are safe because they're in a locked safe, not because of the usher. Guards are ushers; API authorization is the safe.
+**The everyday example:** an usher in a theatre and the safe in the ticket office. The usher shows you the right door and politely stops you at the staff corridor. But a determined person can walk past the usher. The money is safe because it is in a locked safe, not because of the usher. Guards are ushers. API authorization (the server checking permission) is the safe.
 
-Why a guard can never be security:
+Why a guard can never give security:
 
-- **The code is public.** Every chunk, including the admin ones, sits on a CDN at a guessable URL. Anyone can download and read it. `canMatch` stops the *browser* from asking for it; it doesn't make the file secret.
-- **The browser belongs to the user.** They can pause in DevTools, flip any signal, patch any function and call your API directly with `curl`.
-- **So:** never put secrets in frontend code (API keys, hidden admin URLs that are "secret because nobody knows them", fraud-rule thresholds). Every API endpoint enforces its own authorization, every time.
+- **The code is public.** Every chunk, including the admin ones, is on a CDN (file delivery network) at a URL that can be guessed. Anyone can download and read it. `canMatch` stops the *browser* from asking for it. It does not make the file secret.
+- **The browser belongs to the user.** They can pause in DevTools, change any signal, change any function and call your API directly with `curl`.
+- **So:** never put secrets in frontend code (API keys, hidden admin URLs that are "secret because nobody knows them", limits used by fraud rules). Every API endpoint checks permission itself, every time.
 
-The angular.dev guide says it plainly: "Never rely on client-side guards as the sole source of access control." At QuickCart, the guard keeps shoppers from wandering into Admin and keeps the bundle small. Vivek's API, with an authorization policy on every admin endpoint, is what actually kept the refunds safe. [Chapter 9](#ng-http) covers the API side (cookies, CSRF and the BFF), and [Managed identity and Key Vault](#services-security) covers where real secrets live.
+The angular.dev guide says it clearly: "Never rely on client-side guards as the sole source of access control." At QuickCart, the guard stops shoppers from walking into Admin and keeps the bundle small. What really kept the refunds safe was Vivek's API, with a permission rule on every admin endpoint. [Chapter 9](#ng-http) covers the API side (cookies, CSRF and the BFF). [Managed identity and Key Vault](#services-security) covers where real secrets are kept.
 
 **A worked example: what the curious shopper could and couldn't do.**
 
@@ -491,23 +522,23 @@ The angular.dev guide says it plainly: "Never rely on client-side guards as the 
 |---|---|---|---|
 | Typing `/admin/refunds` (before the fix) | None: no guard | Not involved yet | The empty Admin shell rendered |
 | The 41 calls to `/api/admin/*` | Irrelevant: the browser made them | Authorization policy on every endpoint | 41 × 403, no data |
-| Reading route names and flag names in `main.js` | None | None | They leaked; there was nothing to stop it |
+| Reading route names and flag names in `main.js` | None | None | They leaked; nothing could stop it |
 | Typing `/admin/refunds` (after the fix) | `canMatch` says no | Not involved | The not-found page, and no Admin code downloaded |
 
-> **Boundary check:** `canMatch` keeps Admin chunks off shoppers' devices, but the files are still on the CDN. Anyone who knows or guesses a chunk name can fetch it. So treat everything that ships to a browser as public: route names, flag names, error messages and comments included.
+> **Limits:** `canMatch` keeps Admin chunks off shoppers' devices, but the files are still on the CDN. Anyone who knows or guesses a chunk name can download it. So treat everything sent to a browser as public: route names, flag names, error messages and comments too.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Source maps in production.** If `.map` files are deployed, the original source, comments and all, is one request away. Either don't deploy them, or upload them only to your error-monitoring tool.
-- **Feature-flag names.** Flags evaluated in the browser expose their names, and names like `fraud-rules-v2-bypass` tell a story. Evaluate sensitive flags on the server and send only the result.
+- **Source maps in production.** A source map (`.map` file) shows the original source code. If you deploy these files, anyone can get the source and comments with one request. Do not deploy them, or upload them only to your error monitoring tool.
+- **Feature flag names.** Flags checked in the browser show their names, and names like `fraud-rules-v2-bypass` tell people things. Check sensitive flags on the server and send only the result.
 
 ### Getting data in: resolvers vs loading in the component
 
-A page needs data. There are two places to fetch it, and the difference is mostly about **how the wait feels**.
+A page needs data. You can load it in two places. The main difference is **how the wait feels**.
 
-A **resolver** (`ResolveFn<T>`) runs *during* navigation. The router waits for it, so the old page stays on screen until the data arrives, and then the new page appears complete.
+A **resolver** (`ResolveFn<T>`) runs *during* the navigation. The router waits for it. So the old page stays on screen until the data arrives, and then the new page appears complete.
 
-**Loading in the component** with `httpResource` or `resource` ([Chapter 6](#ng-rxjs)) means the router finishes immediately. The new page appears at once with a skeleton, and the data fills in.
+**Loading in the component** with `httpResource` or `resource` ([Chapter 6](#ng-rxjs)) means the router finishes immediately. The new page appears at once with a skeleton, and the data fills it in.
 
 ```text
 Resolver:  click
@@ -519,9 +550,9 @@ Resource:  click -> new page with skeleton
            600 ms -> data fills in
 ```
 
-Both take 600 ms. They don't *feel* the same. With a resolver and no feedback, users think the click didn't work and click again. With a resource, they get instant feedback but risk a layout shift if the skeleton is the wrong size.
+Both take 600 ms. They do not *feel* the same. With a resolver and no sign of progress, users think the click did not work and click again. With a resource, they see a reaction at once, but the page may jump if the skeleton has the wrong size.
 
-**The everyday analogy:** a restaurant. The resolver waiter brings nothing until the whole meal is ready, then serves it all at once. The resource waiter brings bread straight away and the dishes as they come. Where the analogy breaks: the resolver waiter can also come back and say "the kitchen's out of that" before you sit down, which is exactly the 404 case.
+**The everyday example:** a restaurant. The resolver waiter brings nothing until the whole meal is ready, then brings it all at once. The resource waiter brings bread immediately and then each dish as it is ready. The example is not perfect: the resolver waiter can also come back and say "the kitchen has none of that" before you sit down. That is exactly the 404 case.
 
 | | Resolver | Resource in the component |
 |---|---|---|
@@ -533,32 +564,32 @@ Both take 600 ms. They don't *feel* the same. With a resolver and no feedback, u
 | Re-runs when params change on the same component | Yes, by default | Yes, automatically, because params are signals |
 | Testing | A plain function | Tested with the component |
 
-The rule of thumb at QuickCart:
+The simple rule at QuickCart:
 
-- **Use a resolver** when the data decides *whether* the page should render (a missing product should become a 404 before anything flashes), when SEO needs the title before render, or when the data is small and fast.
-- **Load in the component** for everything else: lists, dashboards, anything slow, and anything you can show piece by piece.
-- **Never** put slow, non-critical data in a resolver. Reviews don't need to block the product page.
+- **Use a resolver** when the data decides *whether* the page should be shown (a missing product should become a 404 before anything appears), when search engines need the title before the page is drawn, or when the data is small and fast.
+- **Load in the component** for everything else: lists, dashboards, anything slow, and anything you can show part by part.
+- **Never** put slow data that is not essential in a resolver. The product page does not need to wait for reviews.
 
-> **Boundary check:** a resolver blocks the whole navigation, so its slowest call sets the pace of the click. By default it re-runs only when path or matrix parameters change (`runGuardsAndResolvers: 'paramsChange'`); a query-string change such as `?sort=price-desc` won't re-run it unless you set that option.
+> **Limits:** a resolver blocks the whole navigation, so its slowest call decides how long the click takes. By default, it runs again only when path or matrix parameters change (`runGuardsAndResolvers: 'paramsChange'`). A change in the query string such as `?sort=price-desc` does not run it again unless you set that option.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **A resolver that completes without a value** (an `Observable` that emits nothing, such as `EMPTY`) cancels the navigation. The user clicks and nothing happens, with no error. Return `null`, or a `RedirectCommand`, instead.
-- **A resolver that throws** becomes a `NavigationError`, handled by `withNavigationErrorHandler`. Catch the cases you understand, such as 404, and let the rest through, as `productResolver` does.
+- **A resolver that finishes without a value** (an `Observable` that sends nothing, such as `EMPTY`) cancels the navigation. The user clicks and nothing happens, with no error. Return `null` or a `RedirectCommand` instead.
+- **A resolver that throws an error** becomes a `NavigationError`, which `withNavigationErrorHandler` handles. Catch the cases you understand, such as 404, and pass the others on, as `productResolver` does.
 
-> **Mini-challenge:** the product page shows reviews from a resolver that takes 1.8 s at peak. The product itself takes 200 ms. What do you change, and what do shoppers notice?
+> **Small test:** the product page shows reviews from a resolver that takes 1.8 s at busy times. The product itself takes 200 ms. What do you change, and what do shoppers notice?
 
 <details><summary>Answer</summary>
 
-Keep the product in the resolver (it decides between the page and a 404, and supplies the title) and move reviews into the page with `httpResource` inside a `@defer (on viewport)` block. Clicks now land in about 200 ms instead of 1.8 s, and reviews fill in below the fold while the shopper is still looking at the photos.
+Keep the product in the resolver (it decides between the page and a 404, and gives the title). Move the reviews into the page with `httpResource` inside a `@defer (on viewport)` block. Clicks now finish in about 200 ms instead of 1.8 s. The reviews load lower down on the page while the shopper is still looking at the photos.
 
 </details>
 
-> **Legacy vs modern:** Class resolvers implementing `Resolve<T>` still work, but functional `ResolveFn<T>` is shorter and uses `inject()`. Since v18 a resolver can also return a `RedirectCommand` instead of data, so the "product not found" redirect lives next to the fetch.
+> **Old vs new:** Class resolvers that implement `Resolve<T>` still work, but the functional `ResolveFn<T>` is shorter and uses `inject()`. Since v18, a resolver can also return a `RedirectCommand` instead of data. So the "product not found" redirect can be next to the data request.
 
 ### Route state as inputs: `withComponentInputBinding()`
 
-The old way to read a route parameter was a small ceremony:
+The old way to read a route parameter took several steps:
 
 ```ts
 // Legacy: subscribe to ActivatedRoute
@@ -573,18 +604,18 @@ With `withComponentInputBinding()`, the router sets your component's inputs dire
 readonly productId = input.required<string>();
 ```
 
-According to the API docs, the router binds four sources, from lowest to highest precedence:
+The API docs say the router passes in four sources, listed here from weakest to strongest:
 
 1. **Query parameters** (`?sort=price-asc`),
 2. **Path and matrix parameters** (`:productId`),
 3. **Static route `data`**,
-4. **Resolved data**, which wins over everything else.
+4. **Resolved data**, which is stronger than everything else.
 
-Three things to know:
+You need to know three things:
 
-- **Missing means `undefined`.** If there's no matching key, the router sets the input to `undefined`, even if you gave it a default. That stops stale values hanging around after a query param is removed. Use an input `transform` if you need a fallback.
+- **Missing means `undefined`.** If there is no matching key, the router sets the input to `undefined`, even if you gave it a default. This stops old values staying after a query parameter is removed. Use an input `transform` if you need a fallback value.
 - **Everything from the URL is a string.** `?page=2` arrives as `'2'`. Use a transform to turn it into a number.
-- **The same component instance is often reused.** Going from `/p/101` to `/p/102` keeps the `ProductPage` and just updates `productId`. Because it's a signal, anything derived from it with `computed` or `httpResource` updates too. Code that read the param once in the constructor did *not*, which was a classic bug.
+- **The same component instance is often reused.** Going from `/p/101` to `/p/102` keeps the same `ProductPage` and only updates `productId`. It is a signal, so everything calculated from it with `computed` or `httpResource` updates too. Code that read the parameter once in the constructor did *not* update, which was a common bug.
 
 **A worked example: what `CategoryPage` receives** for `/c/headphones?sort=cheapest&page=abc`:
 
@@ -594,17 +625,17 @@ Three things to know:
 | `sort` | `'cheapest'` (not a valid order) | `'popular'` |
 | `page` | `'abc'` | `1` |
 
-A shopper who edits the URL by hand, or a broken link in an old email, gets a sensible page instead of an API error.
+A shopper who edits the URL by hand, or follows a broken link in an old email, gets a sensible page instead of an API error.
 
-> **Mini-challenge:** a shopper opens `/p/101?productId=999`. `ProductPage` binds `productId` as an input. Which value does it get?
+> **Small test:** a shopper opens `/p/101?productId=999`. `ProductPage` takes `productId` as an input. Which value does it get?
 
 <details><summary>Answer</summary>
 
-`'101'`. Path parameters have higher precedence than query parameters, so `:productId` from the path wins. If resolved data or static `data` used the same key, that would win over both. Keep input names distinct from query-parameter names to avoid the puzzle entirely.
+`'101'`. Path parameters are stronger than query parameters, so `:productId` from the path wins. If resolved data or static `data` used the same key, that would win over both. Give inputs different names from query parameters to avoid this problem completely.
 
 </details>
 
-> **Aha!** In v22, `paramsInheritanceStrategy` defaults to `'always'`. A child route now sees its parents' params too, so a component under `sellers/:sellerId/products/:productId` can bind both `sellerId` and `productId` as inputs. If a parent and child both declare a param with the same name, rename one; don't rely on which one wins.
+> **Key idea:** In v22, `paramsInheritanceStrategy` is `'always'` by default. A child route now sees the parameters of its parents too. So a component under `sellers/:sellerId/products/:productId` can receive both `sellerId` and `productId` as inputs. If a parent and a child both have a parameter with the same name, rename one. Do not depend on which one wins.
 
 ### Preloading: guessing the next room
 
@@ -616,9 +647,9 @@ Lazy loading has a cost: the first click into a lazy section waits for a downloa
 | `PreloadAllModules` | Downloads every lazy route shortly after the first navigation | Small apps with fast users |
 | A custom `PreloadingStrategy` | You decide, route by route | Almost every real app |
 
-**The everyday analogy:** a waiter who puts the bread basket on the table before you order, because almost everyone wants bread. Clever, unless the diner is gluten-free. Preloading guesses what you'll need next, and a wrong guess costs someone else's data plan.
+**The everyday example:** a waiter who puts bread on the table before you order, because almost everyone wants bread. That is clever, unless the guest cannot eat bread. Preloading guesses what you will need next, and a wrong guess uses up someone's mobile data.
 
-A custom strategy is one method: `preload(route, load)`. Call `load()` to download the route's code, or return `EMPTY` to skip it.
+A custom strategy (your own rule) is one method: `preload(route, load)`. Call `load()` to download the code of the route, or return `EMPTY` to skip it.
 
 ```mermaid
 flowchart TB
@@ -632,7 +663,7 @@ flowchart TB
   W --> LOAD["Download the chunk"]
 ```
 
-The connection checks use the **Network Information API** (`navigator.connection`). `saveData` is `true` when the user has asked their browser to use less data, and `effectiveType` reports roughly how fast the connection is (`'slow-2g'`, `'2g'`, `'3g'` or `'4g'`). Not every browser supports it, so treat a missing value as "unknown", not "fast".
+The connection checks use the **Network Information API** (`navigator.connection`). `saveData` is `true` when the user has asked the browser to use less data. `effectiveType` says roughly how fast the connection is (`'slow-2g'`, `'2g'`, `'3g'` or `'4g'`). Not every browser supports it. So treat a missing value as "unknown", not "fast".
 
 **A worked example: what QuickCart's strategy preloads**, two seconds after the first page:
 
@@ -643,13 +674,13 @@ The connection checks use the **Network Information API** (`navigator.connection
 | Gopal, staff, office network | Yes | Yes |
 | A browser without `navigator.connection` | Yes, after the same 2-second delay: the strategy skips only when it knows the connection is slow | Only for staff |
 
-> **Boundary check:** preloading downloads **and evaluates** code (a dynamic import runs the module), so it costs CPU and battery as well as bytes. And it's a guess: every preloaded byte that's never used is waste on someone's metered connection, which is why routes opt in one by one.
+> **Limits:** preloading downloads **and runs** code (a dynamic import runs the file). So it costs CPU and battery as well as data. It is also a guess: every preloaded byte that is never used is wasted on someone's limited data plan. That is why each route must be chosen one by one.
 
-> **Watch out!** The `RouterPreloader` API docs say routes protected by the old `canLoad` guard are not preloaded. They say nothing of the kind about `canMatch`, and in practice `PreloadAllModules` happily downloads chunks that sit behind a `canMatch` guard. So the moment Yash switched on `PreloadAllModules`, every shopper started downloading the admin chunk again, in the background. Don't rely on the guard to block preloading: use a custom strategy that **opts routes in** and checks roles itself, then confirm it in the Network tab.
+> **Watch out!** The `RouterPreloader` API docs say that routes protected by the old `canLoad` guard are not preloaded. They say nothing like this about `canMatch`. In practice, `PreloadAllModules` does download chunks behind a `canMatch` guard. So as soon as Yash turned on `PreloadAllModules`, every shopper started to download the admin chunk again, in the background. Do not depend on the guard to stop preloading. Use your own rule that **chooses routes one by one** and checks roles itself. Then check it in the Network tab.
 
 ### `@defer`: lazy loading inside a page
 
-Lazy routes split code **between** pages. `@defer` splits code **within** a page. The product page needs the gallery and the Buy button immediately; the reviews, recommendations and size guide can wait.
+Lazy routes split code **between** pages. `@defer` splits code **inside** one page. The product page needs the photos and the Buy button at once. The reviews, recommendations and size guide can wait.
 
 ```html
 @defer (on viewport) {
@@ -659,7 +690,7 @@ Lazy routes split code **between** pages. `@defer` splits code **within** a page
 }
 ```
 
-The compiler moves `ProductReviews` (and everything only it uses) into its own chunk. The page renders the **placeholder**; when the placeholder scrolls into view, Angular downloads the chunk and swaps in the real component.
+The compiler moves `ProductReviews` (and everything that only it uses) into its own chunk. The page shows the **placeholder** (a temporary box). When the placeholder scrolls into view, Angular downloads the chunk and shows the real component instead.
 
 ```mermaid
 flowchart LR
@@ -669,9 +700,9 @@ flowchart LR
   PF["prefetch trigger"] -.->|"downloads early,<br/>does not render"| LD
 ```
 
-**The everyday analogy:** a hotel room where the minibar is stocked only when you open its door. Most guests never open it, so most rooms never pay for stocking it. Where the analogy breaks: the guest who does open it waits a moment, which is why `prefetch` exists: stock it quietly when the guest walks towards it.
+**The everyday example:** a hotel room where the small fridge is filled only when you open its door. Most guests never open it, so most rooms never pay to fill it. The example is not perfect: the guest who does open it must wait a moment. That is why `prefetch` exists: the fridge is filled quietly when the guest walks towards it.
 
-**Triggers** decide *when*:
+**Triggers** decide *when* it loads:
 
 | Trigger | Fires when | QuickCart example |
 |---|---|---|
@@ -679,29 +710,29 @@ flowchart LR
 | `on viewport` | The placeholder, or a referenced element, enters the viewport | Reviews further down the page |
 | `on interaction` | The user clicks or presses a key on it | "Size guide" panel |
 | `on hover` | The pointer hovers it or it gets focus | Mini-cart preview |
-| `on immediate` | Right after the page renders, without waiting for idle | Non-critical widget you want ASAP but not in the main chunk |
+| `on immediate` | Right after the page is drawn, without waiting for idle time | A less important widget that you want very soon but not in the main chunk |
 | `on timer(2s)` | After a delay | A chat widget |
 | `when condition` | A condition becomes true; a **one-time** switch | `when cartOpen()` |
 
-You can combine them. Several `on` triggers are OR-ed, and a separate **prefetch** trigger downloads the code early without rendering it:
+You can combine them. With several `on` triggers, any one of them starts the load. A separate **prefetch** trigger downloads the code early without showing it:
 
 ```html
 @defer (on interaction(sizeGuideButton); prefetch on hover(sizeGuideButton)) { ... }
 ```
 
-**Sub-blocks** shape the waiting experience:
+**Sub-blocks** control what the user sees while waiting:
 
-- `@placeholder (minimum 500ms)`: what shows before the trigger. `minimum` keeps it on screen at least that long, so a fast load doesn't flicker.
-- `@loading (after 100ms; minimum 1s)`: what shows while the chunk downloads. `after` waits before showing it (so fast loads never show a spinner), and `minimum` keeps it up long enough not to flash.
+- `@placeholder (minimum 500ms)`: what shows before the trigger. `minimum` keeps it on screen at least that long, so a fast load does not flash.
+- `@loading (after 100ms; minimum 1s)`: what shows while the chunk downloads. `after` waits before showing it (so fast loads never show a spinner). `minimum` keeps it long enough so it does not flash.
 - `@error`: what shows if the download fails.
 
-The rules the compiler enforces, and the ones it doesn't:
+Some rules are enforced by the compiler, and some are not:
 
-- **Deferred dependencies must be standalone, and must not be referenced outside `@defer` blocks in the same file.** If the component is also used elsewhere in the template, or in a `viewChild()` query, it's loaded eagerly and the `@defer` saves nothing.
-- **A placeholder used as a trigger element needs a single root element.** `on viewport`, `on interaction` and `on hover` watch the placeholder's root.
-- **`when` is one-way.** Once the block has rendered, it never goes back to the placeholder, even if the condition becomes false again.
-- **Don't defer what's on screen at first load.** The defer guide warns that deferring components visible in the initial viewport hurts Cumulative Layout Shift. Defer below the fold, and give placeholders the real size.
-- **Nested blocks need different triggers.** Two nested `@defer` blocks with the same trigger fire together and cause a waterfall of requests.
+- **Deferred components must be standalone, and must not be used outside `@defer` blocks in the same file.** If the component is also used elsewhere in the template, or in a `viewChild()` query, it loads at the start, and `@defer` saves nothing.
+- **A placeholder used as the trigger needs one single root element.** `on viewport`, `on interaction` and `on hover` watch the root of the placeholder.
+- **`when` works only one way.** After the block has been drawn, it never goes back to the placeholder, even if the condition becomes false again.
+- **Do not defer what is on screen at the first load.** The defer guide warns that deferring components visible on the first screen makes the page jump more (a worse Cumulative Layout Shift). Defer content lower down, and give placeholders the real size.
+- **Nested blocks need different triggers.** Two `@defer` blocks, one inside the other, with the same trigger start together and cause requests one after another.
 
 **A worked example: Manoj's visit to the headphones page.**
 
@@ -713,52 +744,52 @@ The rules the compiler enforces, and the ones it doesn't:
 | He clicks "Size guide" | No change | No change | Rendered at once, code already there |
 | He scrolls to reviews | Rendered; its `httpResource` now fetches the reviews | No change | No change |
 
-Only what he actually reached cost anything.
+Only the parts that he actually reached cost anything.
 
-> **Boundary check:** `@defer` defers **code** and rendering, not data that the parent already fetched. And its `@error` block covers only a failed chunk download. If the deferred component's own HTTP call fails, that's the component's job to show, as `ProductReviews` does.
+> **Limits:** `@defer` delays **code** and drawing, not data that the parent has already loaded. Its `@error` block covers only a failed chunk download. If the deferred component's own HTTP call fails, the component must show that itself, as `ProductReviews` does.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Zero-height placeholders.** An `on viewport` placeholder with no height may already count as "in view" on first render, so everything loads at once. Size placeholders like the real thing, which also prevents layout shift.
-- **Keyboard users and `on hover`.** The hover trigger also fires on focus, so keyboard users get the prefetch too. `on interaction` fires on click and key presses. Don't hand-roll a mouse-only trigger with `when`.
+- **Placeholders with no height.** An `on viewport` placeholder with no height may count as "in view" at the first draw, so everything loads at once. Give placeholders the size of the real content. This also stops the page from jumping.
+- **Keyboard users and `on hover`.** The hover trigger also starts on focus, so keyboard users get the early download too. `on interaction` starts on click and key presses. Do not write your own mouse-only trigger with `when`.
 
-> **Mini-challenge:** to "speed up" the product page, Yash wraps the product image gallery at the top of the page in `@defer (on viewport)`. Lighthouse gets worse. Why?
+> **Small test:** to make the product page "faster", Yash puts the product photos at the top of the page inside `@defer (on viewport)`. The Lighthouse score gets worse. Why?
 
 <details><summary>Answer</summary>
 
-The gallery is the Largest Contentful Paint element, and it's on screen at first load. Deferring it adds a chunk download before the biggest image can even start, so LCP rises, and if the placeholder isn't the gallery's exact size, the swap shifts the layout too. Defer below the fold; never the hero.
+The photo area is the Largest Contentful Paint element (the biggest thing drawn first), and it is on screen at the first load. Deferring it adds a chunk download before the biggest image can even start, so LCP gets slower. If the placeholder is not exactly the same size, the page also jumps. Defer content lower down, never the main image at the top.
 
 </details>
 
-**How `@defer` behaves with server-side rendering.** On the server, a defer block renders its `@placeholder` (or nothing), and triggers are ignored. They start working in the browser after hydration. That's fine for recommendations, but bad for reviews if you want search engines to see them. **Incremental hydration** (on by default in v22) fixes that with `hydrate` triggers: `@defer (hydrate on viewport)` renders the real content on the server and only *hydrates* it (attaches its JavaScript) when it scrolls into view. [Chapter 12](#ng-ssr) goes deep on this.
+**How `@defer` works with server-side rendering.** On the server, a defer block draws its `@placeholder` (or nothing), and triggers are ignored. They start working in the browser after hydration (when JavaScript connects to the server's HTML). That is fine for recommendations, but bad for reviews if you want search engines to see them. **Incremental hydration** (on by default in v22) fixes this with `hydrate` triggers. `@defer (hydrate on viewport)` draws the real content on the server. It only *hydrates* it (connects its JavaScript) when it scrolls into view. [Chapter 12](#ng-ssr) explains this in detail.
 
-> **Aha!** The viewport trigger accepts an options object with `IntersectionObserver` settings such as `rootMargin`, and v22.3 added a `scrollMargin` option, so you can start loading a little before the block actually appears: `@defer (on viewport({rootMargin: '200px'})) { ... }`. Check the defer guide for the options your version supports.
+> **Key idea:** The viewport trigger accepts an options object with `IntersectionObserver` settings such as `rootMargin`. v22.3 added a `scrollMargin` option. So you can start loading a little before the block appears: `@defer (on viewport({rootMargin: '200px'})) { ... }`. Check the defer guide for the options your version supports.
 
 ### View transitions, scrolling, titles and errors
 
-These four small features are what make an SPA feel finished.
+These four small features make a single-page app feel finished.
 
-**View transitions.** The browser's View Transitions API takes a snapshot of the old page, lets Angular swap the DOM, then animates between the two. `withViewTransitions()` wires the router into it, and it's **stable as of v22.3**. When a browser doesn't support the API, the router just updates the DOM without animation, so it's safe to turn on. You style it with CSS pseudo-elements such as `::view-transition-old(root)` and `::view-transition-new(root)`. Put those styles in your global stylesheet, not in component styles, and respect `prefers-reduced-motion`.
+**View transitions.** The browser's View Transitions API takes a picture of the old page, lets Angular change the page, then animates between the two. `withViewTransitions()` connects the router to it, and it is **stable from v22.3**. In a browser without this API, the router just updates the page without animation, so it is safe to turn on. You style it with CSS selectors such as `::view-transition-old(root)` and `::view-transition-new(root)`. Put these styles in your global style file, not in component styles, and respect `prefers-reduced-motion` (the user's setting for less animation).
 
-**Scrolling.** By default, a SPA keeps the scroll position when you navigate, which feels broken: you click a product at the bottom of a category page and land at the bottom of the product page. `withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' })` scrolls new pages to the top, restores the old position on Back, and follows `#fragment` links.
+**Scrolling.** By default, a single-page app keeps the scroll position when you move to another page, which feels broken. You click a product at the bottom of a category page and arrive at the bottom of the product page. `withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' })` scrolls new pages to the top, restores the old position on Back, and follows `#fragment` links.
 
-**Titles.** Each route can declare a `title` (a string, or a `ResolveFn<string>`). A custom `TitleStrategy` lets you build the final title in one place: "Noise-cancelling headphones · QuickCart". Screen-reader users hear the title on navigation, so this is accessibility, not decoration ([Chapter 13](#ng-a11y-i18n)).
+**Titles.** Each route can have a `title` (a string, or a `ResolveFn<string>`). A custom `TitleStrategy` builds the final title in one place: "Noise-cancelling headphones · QuickCart". Screen reader users hear the title after a page change. So this is about accessibility, not decoration ([Chapter 13](#ng-a11y-i18n)).
 
-**Errors.** If a navigation throws (a resolver fails, or a chunk can't be downloaded), the router emits `NavigationError`. `withNavigationErrorHandler(fn)` lets you react in one place. The handler runs in an injection context, so it can call `inject()`, and if it returns a `RedirectCommand`, the error becomes a redirect. The most common chunk error in production comes from **old tabs after a deploy**: the tab's `main.js` asks for `chunk-H2W8MD5C.js`, and the new deploy deleted it. The usual fix is one full reload to the target URL; [Chapter 16](#ng-azure-deploy) covers the hosting side, which keeps old chunks around for a while.
+**Errors.** If a navigation fails (a resolver fails, or a chunk cannot be downloaded), the router sends `NavigationError`. `withNavigationErrorHandler(fn)` handles all of them in one place. The handler runs in an injection context, so it can call `inject()`. If it returns a `RedirectCommand`, the error becomes a redirect. The most common chunk error in production comes from **old tabs after a deployment**. The tab's `main.js` asks for `chunk-H2W8MD5C.js`, but the new deployment deleted it. The usual fix is one full reload to the target URL. [Chapter 16](#ng-azure-deploy) covers the hosting side, which keeps old chunks for some time.
 
-> **Boundary check:** the one-reload rule fixes stale tabs; it can't fix a deploy that is genuinely broken. If the new chunk is missing for everyone, the second failure lands on `/error`, and that's correct: a reload loop would hide the outage. Keeping old chunks available for a while after each deploy is the real fix ([Chapter 16](#ng-azure-deploy)).
+> **Limits:** the one-reload rule fixes old tabs. It cannot fix a deployment that is really broken. If the new chunk is missing for everyone, the second failure goes to `/error`, and that is correct: a reload loop would hide the outage. The real fix is to keep old chunks available for some time after each deployment ([Chapter 16](#ng-azure-deploy)).
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **The marker outlives the incident.** `handleNavigationError` remembers the URL it reloaded for in `sessionStorage`. If the same tab hits a stale chunk for the same URL after a later deploy, it skips the reload and shows the error page. Clearing the marker on the next successful `NavigationEnd` closes that gap.
-- **Unsaved work and reloads.** A chunk error while leaving the product editor triggers a full reload, which `canDeactivate` can't intercept. The `beforeunload` prompt and the local draft are what save Radhika here.
+- **The saved marker stays after the problem.** `handleNavigationError` remembers in `sessionStorage` the URL it reloaded for. If the same tab meets a missing chunk for the same URL after a later deployment, it skips the reload and shows the error page. Clearing the marker on the next successful `NavigationEnd` fixes this.
+- **Unsaved work and reloads.** A chunk error while leaving the product editor causes a full reload, which `canDeactivate` cannot stop. Here, the `beforeunload` question and the local draft save Radhika.
 
 ### What changed in the v22 router
 
-- **`paramsInheritanceStrategy` now defaults to `'always'`.** Previously (`'emptyOnly'`), a child route only inherited parent params in a few special cases. Check any code that reads `route.params` and assumed it would only contain the child's own params.
-- **`provideRoutes` was removed.** It was a leftover from the NgModule era. Use `provideRouter` at the root and `loadChildren` for sections; check the v22 update guide if `ng update` flags it.
+- **`paramsInheritanceStrategy` is now `'always'` by default.** Before (`'emptyOnly'`), a child route received the parent's parameters only in a few special cases. Check any code that reads `route.params` and expects only the child's own parameters.
+- **`provideRoutes` was removed.** It was left over from the NgModule time. Use `provideRouter` at the root and `loadChildren` for sections. Check the v22 update guide if `ng update` reports it.
 - **View transitions are stable** (since v22.3).
-- Functional guards and resolvers, `RedirectCommand` and input binding are all mature, recommended patterns. Class-based guards still work, and `mapToCanActivate` and friends can wrap old ones while you migrate.
+- Functional guards and resolvers, `RedirectCommand` and input binding are all mature and recommended. Class-based guards still work, and `mapToCanActivate` and similar functions can wrap old ones while you migrate.
 
 ## Modern vs legacy, and the trade-offs
 
@@ -771,11 +802,11 @@ These four small features are what make an SPA feel finished.
 | Scoped services | `providers` in the lazy NgModule | `providers` on the route |
 | Bundler | webpack | esbuild via the application builder |
 
-- **Why:** shoppers stop paying for code they'll never run. QuickCart's initial download went from 4.8 MB to about 290 kB raw.
+- **Why:** shoppers no longer pay for code they will never run. QuickCart's first download went from 4.8 MB to about 290 kB raw.
 - **When to use:** every route that isn't the landing page, and every section used by a subset of users.
-- **When NOT to use:** the first screen most users see. Making the home page lazy just adds a second round trip before anything renders.
-- **Pros:** smaller initial download, faster startup, natural boundaries between features.
-- **Cons:** the first visit to a lazy route waits for a download (fix with preloading), and old tabs can hit missing chunks after a deploy.
+- **When NOT to use:** the first screen that most users see. A lazy home page only adds one more trip to the server before anything appears.
+- **Pros:** smaller first download, faster start, natural borders between features.
+- **Cons:** the first visit to a lazy route waits for a download (preloading fixes this), and old tabs can meet missing chunks after a deployment.
 
 ### Guards
 
@@ -785,18 +816,18 @@ These four small features are what make an SPA feel finished.
 | Dependencies | Constructor injection | `inject()` at the top of the function |
 | Blocking lazy code | `canLoad` (deprecated) | `canMatch` |
 | Redirect | Return a `UrlTree` | `UrlTree` or `RedirectCommand` with navigation options |
-| Parameterised guard | A class plus `data` on the route | A factory function: `requireRole('refunds')` |
+| Guard with a setting | A class plus `data` on the route | A function that builds the guard: `requireRole('refunds')` |
 
-- **Why:** functional guards are shorter, composable and easy to test.
+- **Why:** functional guards are shorter, easy to combine and easy to test.
 - **When to use:** `canMatch` for "this section doesn't exist for you", `canActivate` for "sign in first", `canActivateChild` for checks on every page in a section, `canDeactivate` for unsaved work.
-- **When NOT to use:** as security; or for logic that belongs in the page itself (showing a "read-only" banner is a component concern, not a guard).
-- **Pros:** clear UX, no half-rendered pages, no wasted downloads.
-- **Cons:** slow async guards delay every navigation; guards are easy to bypass, which is fine only if the API holds.
+- **When NOT to use:** as security, or for logic that belongs in the page itself (showing a "read-only" banner is the job of a component, not a guard).
+- **Pros:** clear behaviour for the user, no half-drawn pages, no wasted downloads.
+- **Cons:** slow async guards delay every navigation. Guards are easy to get around, which is only fine if the API is protected.
 
 ### Data loading
 
-- **Why resolvers:** the page renders complete, and redirects happen before anything flashes.
-- **Why resources:** instant navigation and partial rendering.
+- **Why resolvers:** the page appears complete, and redirects happen before anything is shown.
+- **Why resources:** instant navigation, and the page can appear part by part.
 - **When NOT to use resolvers:** slow or non-critical data.
 - **When NOT to use resources:** data that decides whether the page exists at all.
 
@@ -804,35 +835,43 @@ These four small features are what make an SPA feel finished.
 
 - **Legacy:** `ActivatedRoute.paramMap.subscribe(...)`, plus `ngOnDestroy` cleanup.
 - **Modern:** `input()` with `withComponentInputBinding()`.
-- **Why:** no subscriptions to manage, and params become signals that `computed` and `httpResource` can track.
-- **When NOT to use:** components that must not be coupled to the URL. A reusable `ProductCard` should take inputs from its parent, not from the router. Keep input binding for *routed* components.
-- **Cons:** an input can now be set by the router *or* a parent, which can be confusing. Name inputs clearly, and remember missing params become `undefined`.
+- **Why:** there are no subscriptions to manage, and parameters become signals that `computed` and `httpResource` can follow.
+- **When NOT to use:** components that must not depend on the URL. A reusable `ProductCard` should get inputs from its parent, not from the router. Use input binding only for *routed* components.
+- **Cons:** an input can now be set by the router *or* by a parent, which can be confusing. Name inputs clearly, and remember that missing parameters become `undefined`.
 
 ### `@defer` vs the old ways
 
 | | How it was done | Trade-off |
 |---|---|---|
-| Angular before v17 | `ViewContainerRef.createComponent` plus a manual `import()`, or a lazy NgModule just for one widget | Lots of code; easy to get wrong |
+| Angular before v17 | `ViewContainerRef.createComponent` plus a manual `import()`, or a lazy NgModule just for one widget | A lot of code; easy to get wrong |
 | React | `React.lazy()` plus `<Suspense fallback>` | Similar idea; the trigger is "when rendered", so viewport and idle triggers are hand-written |
 | Vue | `defineAsyncComponent()` | Similar; Vue 3.5 added lazy hydration strategies |
-| Angular now | `@defer` with declarative triggers, prefetch and timed sub-blocks | The compiler does the splitting; the trigger vocabulary is built in |
+| Angular now | `@defer` with triggers you declare, prefetch and timed sub-blocks | The compiler splits the code; the triggers are built in |
 
-- **Why:** cut the cost of a page down to what the user sees first.
-- **When to use:** heavy, below-the-fold or interaction-only UI: reviews, charts, editors, maps, chat widgets.
-- **When NOT to use:** anything in the first viewport, or tiny components where the extra request costs more than it saves.
-- **Pros:** zero-config code splitting, built-in loading states.
-- **Cons:** extra requests, possible layout shift, and content invisible to crawlers unless you use `hydrate` triggers with SSR.
+- **Why:** reduce the cost of a page to what the user sees first.
+- **When to use:** heavy UI that is lower on the page or used only after a click: reviews, charts, editors, maps, chat widgets.
+- **When NOT to use:** anything on the first screen, or tiny components where the extra request costs more than it saves.
+- **Pros:** code is split with no configuration, and loading states are built in.
+- **Cons:** extra requests, the page may jump, and search engines cannot see the content unless you use `hydrate` triggers with server-side rendering.
 
 ### Preloading and view transitions
 
-- **Preloading:** use a custom, opt-in strategy. Avoid `PreloadAllModules` in apps with role-gated sections or users on slow networks.
-- **View transitions:** turn them on; they degrade gracefully. Keep animations short (150 to 250 ms) and honour reduced motion. Avoid them on pages that change many times a second, such as live dashboards.
+- **Preloading:** use your own rule that chooses routes. Avoid `PreloadAllModules` in apps with sections limited by role, or with users on slow networks.
+- **View transitions:** turn them on. Browsers without them still work. Keep animations short (150 to 250 ms) and respect the reduced motion setting. Avoid them on pages that change many times a second, such as live dashboards.
 
-> **How to choose:** Make every route lazy except the landing page. Use `canMatch` to hide sections, `canActivate` to require sign-in and `canDeactivate` wherever users type. Load data in the component by default and reach for a resolver only when the data decides whether the page should exist. Bind route params as inputs. Preload by opting routes in, never by default. Defer anything below the fold that costs more than a few kilobytes. And never, ever treat a guard as security.
+> **How to choose:**
+>
+> - Make every route lazy except the landing page (the first page).
+> - Use `canMatch` to hide sections, `canActivate` to require sign-in, and `canDeactivate` wherever users type.
+> - Load data in the component by default. Use a resolver only when the data decides whether the page should exist.
+> - Receive route parameters as inputs.
+> - Preload by choosing routes, never by default.
+> - Defer anything lower on the page that costs more than a few kilobytes.
+> - And never, ever treat a guard as security.
 
 ## The production code
 
-Here is QuickCart's routing after the post-mortem: the Storefront and Admin in one app (until [Chapter 15](#ng-micro-frontends) splits them), with every guard, a resolver, a preloading strategy and three `@defer` blocks. It's Angular 22: standalone components, signals, `inject()`, the `host` property and built-in control flow. Files use the v20+ CLI naming (`product-page.ts`); older projects use `.component.ts`. New v22 apps are zoneless and default to OnPush, so there's no `provideZonelessChangeDetection()` call and no `changeDetection` setting below.
+This is QuickCart's routing after the post-mortem. The Storefront and Admin are in one app (until [Chapter 15](#ng-micro-frontends) splits them), with every guard, a resolver, a preloading rule and three `@defer` blocks. It is Angular 22: standalone components, signals, `inject()`, the `host` property and built-in control flow. Files use the CLI's names from v20 (`product-page.ts`); older projects use `.component.ts`. New v22 apps are zoneless and use OnPush by default. So there is no `provideZonelessChangeDetection()` call and no `changeDetection` setting below.
 
 **src/app/app.config.ts**
 
@@ -1005,7 +1044,7 @@ export const ADMIN_ROUTES: Routes = [
 ];
 ```
 
-Together, the two route files form this tree, with each guard on the branch it protects:
+Together, the two route files form this tree. Each guard is on the branch it protects:
 
 ```mermaid
 flowchart LR
@@ -1576,11 +1615,11 @@ export class ProductReviews {
 }
 ```
 
-`Recommendations` and `SizeGuide` follow the same shape: a standalone component with a signal input and its own `httpResource`.
+`Recommendations` and `SizeGuide` follow the same pattern: a standalone component with a signal input and its own `httpResource`.
 
 **src/app/storefront/category/category-page.ts**
 
-This page loads in the component instead of using a resolver, and reads its filters straight from the query string.
+This page loads its data in the component and does not use a resolver. It reads its filters straight from the query string.
 
 ```ts
 import { Component, input } from '@angular/core';
@@ -1787,7 +1826,7 @@ export function handleNavigationError(error: NavigationError): RedirectCommand |
 }
 ```
 
-Here's the 3 a.m. case from the post-mortem, run through that handler:
+This is the 3 a.m. case from the post-mortem, handled by that code:
 
 ```mermaid
 sequenceDiagram
@@ -1812,7 +1851,7 @@ sequenceDiagram
 
 **src/app/core/navigation/navigation-progress.ts**
 
-A resolver without feedback feels like a dead click. This bar appears only if a navigation takes longer than 150 ms.
+A resolver with no sign of progress feels like a click that did nothing. This bar appears only if a navigation takes longer than 150 ms.
 
 ```ts
 import { Component, inject } from '@angular/core';
@@ -1871,7 +1910,7 @@ export class NavigationProgress {
 
 **src/app/admin/dashboard/sales-dashboard.html**
 
-The chart library is 600 kB. Gopal looks at the order table first, so the chart can wait until it's near the screen.
+The chart library is 600 kB. Gopal looks at the order table first, so the chart can wait until it is near the screen.
 
 ```html
 <h1>Today</h1>
@@ -1936,44 +1975,52 @@ The chart library is 600 kB. Gopal looks at the order table first, so the chart 
 ### Production guardrails
 
 - [ ] Every route except the landing page uses `loadComponent` or `loadChildren`.
-- [ ] An `initial` budget in `angular.json` fails the build if the initial bundle grows past your limit.
-- [ ] No file in the Storefront imports anything from `admin/` (enforce with lint rules; see [Chapter 15](#ng-micro-frontends)).
-- [ ] Role-gated sections use `canMatch`, and the preloading strategy is opt-in and role-aware. Check the Network tab as a shopper: zero admin chunks.
-- [ ] **Every API endpoint enforces authorization on the server.** Guards are UX only. No secrets in the bundle.
+- [ ] An `initial` budget in `angular.json` fails the build if the first bundle grows past your limit.
+- [ ] No file in the Storefront imports anything from `admin/` (enforce this with lint rules; see [Chapter 15](#ng-micro-frontends)).
+- [ ] Sections limited by role use `canMatch`. The preloading rule only loads chosen routes and checks roles. Check the Network tab as a shopper: zero admin chunks.
+- [ ] **Every API endpoint checks permission on the server.** Guards are only for user experience. No secrets in the bundle.
 - [ ] Guards call `inject()` before any `await`.
-- [ ] Every form-heavy route has `canDeactivate` **and** a `beforeunload` listener, and long forms keep a local draft.
-- [ ] `canceledNavigationResolution: 'computed'` is set so a blocked Back press leaves history correct.
-- [ ] Resolvers only fetch small, critical data; anything slow loads in the component. A navigation progress indicator exists.
-- [ ] Routed components read params with `input()` and handle `undefined`; query params are parsed with transforms.
-- [ ] `@defer` is used only below the fold, placeholders have real dimensions, and nested blocks use different triggers.
-- [ ] `withNavigationErrorHandler` handles chunk-load errors with a single reload, and the host keeps old chunks for a while after deploys ([Chapter 16](#ng-azure-deploy)).
+- [ ] Every route with a big form has `canDeactivate` **and** a `beforeunload` listener, and long forms keep a local draft.
+- [ ] `canceledNavigationResolution: 'computed'` is set, so a blocked Back press leaves the history correct.
+- [ ] Resolvers only load small, essential data. Anything slow loads in the component. There is a navigation progress bar.
+- [ ] Routed components read parameters with `input()` and handle `undefined`. Query parameters are converted with transforms.
+- [ ] `@defer` is used only for content lower down, placeholders have real sizes, and nested blocks use different triggers.
+- [ ] `withNavigationErrorHandler` handles chunk load errors with one reload, and the host keeps old chunks for some time after a deployment ([Chapter 16](#ng-azure-deploy)).
 - [ ] Wildcard routes are last, both at the root and in each lazy section.
-- [ ] Route titles are set for every page, and view transitions respect `prefers-reduced-motion`.
+- [ ] Every page has a route title, and view transitions respect `prefers-reduced-motion`.
 
 ## War stories
 
-> **Production war story:** *The preloader that undid the guard.* A month after the fix, Yash noticed the product page felt slow on the first visit to the cart, and switched on `PreloadAllModules` to help. It worked. It also made every shopper download all of Admin in the background, about 3 MB, because `canMatch` doesn't stop the preloader. Nobody noticed for two weeks, until a shopper on a capped data plan wrote in to ask why QuickCart's home page "downloads 3 MB after it has finished loading". **Lesson:** preloading is a policy decision. Opt routes in, check roles in the strategy, and add a CI check (a Playwright test that loads the home page as a shopper and asserts no request matches the admin chunk names).
+> **Production war story:** *The preloader that undid the guard.* A month after the fix, Yash saw that the first visit to the cart from the product page felt slow, and he turned on `PreloadAllModules` to help. It worked. It also made every shopper download all of Admin in the background, about 3 MB, because `canMatch` does not stop the preloader. Nobody noticed for two weeks. Then a shopper with a limited data plan wrote to ask why QuickCart's home page "downloads 3 MB after it has finished loading". **Lesson:** preloading is a decision you must make on purpose. Choose routes one by one, check roles in the rule, and add a CI check. For example, a Playwright test loads the home page as a shopper and checks that no request matches the names of admin chunks.
 
-> **Production war story:** *The resolver that froze the click.* The order detail page in Admin used a resolver that fetched the order, its payments, its shipments and its audit history: four API calls, about 2.4 seconds at peak. The old page stayed on screen, nothing moved, and operators clicked again. Each extra click started a new navigation, which cancelled the first and started all four calls again. **Lesson:** a resolver should fetch only what decides whether the page exists. Here, that was the order itself (to 404 a bad ID). Everything else moved into `httpResource` calls in the component, and a navigation progress bar went into the shell.
+> **Production war story:** *The resolver that froze the click.* The order detail page in Admin used a resolver that loaded the order, its payments, its shipments and its audit history. That was four API calls, about 2.4 seconds at busy times. The old page stayed on screen, nothing moved, and staff clicked again. Each extra click started a new navigation, which cancelled the first and started all four calls again. **Lesson:** a resolver should load only what decides whether the page exists. Here, that was the order itself (to show 404 for a bad ID). Everything else moved into `httpResource` calls in the component, and a navigation progress bar was added to the app shell.
 
-> **Production war story:** *`NG0203` at 3 a.m.* A well-meant refactor made the role guard check a feature flag first: `await flags.ready()`, *then* `inject(AuthStore)`. In development, the flags were cached, so the promise resolved instantly and everything seemed fine. In production, the first navigation after a cold start threw `NG0203: inject() must be called from an injection context`, and the Admin showed a blank page to the night shift. Chetan's alert fired at 03:12. **Lesson:** in any guard, resolver or `effect`-adjacent async function, do all the `inject()` calls first, then await.
+> **Production war story:** *`NG0203` at 3 a.m.* A developer changed the role guard to check a feature flag first: `await flags.ready()`, *then* `inject(AuthStore)`. In development, the flags were already saved, so the promise finished instantly and all seemed fine. In production, the first navigation after a fresh start threw `NG0203: inject() must be called from an injection context`. The night team saw an empty Admin page. Chetan's alert fired at 03:12. **Lesson:** in any guard, resolver or async function near an `effect`, make all the `inject()` calls first, then `await`.
 
 ## Interview corner
 
 **Q: What's the difference between `canMatch` and `canActivate`?**
-`canMatch` runs during route matching. If it returns `false`, the router treats the route as if it didn't exist and keeps looking, so the lazy chunk is never downloaded and the user typically lands on a not-found page. `canActivate` runs after a route has matched (and its code has loaded) and decides whether the user may enter. Use `canMatch` for "this section doesn't exist for you" and `canActivate` for "sign in first". Neither is security. More in the [Tier 1 bank](#ng-interview-tier1).
+`canMatch` runs while the router is matching routes. If it returns `false`, the router treats the route as if it did not exist and keeps looking. So the lazy chunk is never downloaded, and the user usually sees a "not found" page. `canActivate` runs after a route has matched (and its code has loaded) and decides whether the user may enter. Use `canMatch` for "this section does not exist for you" and `canActivate` for "sign in first". Neither one is security. More in the [Tier 1 bank](#ng-interview-tier1).
 
-**Q: How do you stop a user losing unsaved form changes?**
-Three layers. A `canDeactivate` guard that asks the component (via a `hasUnsavedChanges()` method backed by a dirty signal) and shows a confirm dialog. A `beforeunload` listener for refresh, tab close and typed URLs, which the router never sees. And for long forms, a local draft. Mention `canceledNavigationResolution: 'computed'` to keep browser history correct when a Back press is blocked. Follow-ups in the [Tier 2 bank](#ng-interview-tier2).
+**Q: How do you stop a user from losing form changes that are not saved?**
+Use three layers. First, a `canDeactivate` guard that asks the component (with a `hasUnsavedChanges()` method that uses a dirty signal) and shows a confirm dialog. Second, a `beforeunload` listener for refresh, tab close and typed URLs, which the router never sees. Third, for long forms, a local draft. Also mention `canceledNavigationResolution: 'computed'`, which keeps the browser history correct when a Back press is blocked. More questions in the [Tier 2 bank](#ng-interview-tier2).
 
 **Q: Resolver or loading in the component?**
-A resolver blocks navigation until data arrives, so the page renders complete and can redirect (for example to a 404) before anything flashes, but the click can feel dead without a progress indicator. Loading in the component with `httpResource` navigates instantly and shows a skeleton. Use resolvers for small, critical, page-deciding data; use resources for everything else.
+A resolver blocks navigation until the data arrives. So the page appears complete and can redirect (for example to a 404) before anything is shown. But the click can feel dead without a progress bar. Loading in the component with `httpResource` changes page instantly and shows a skeleton. Use resolvers for small, essential data that decides the page. Use resources for everything else.
 
 **Q: You turned on lazy loading, but the initial bundle is still huge. How do you investigate?**
-Build with `--stats-json` and inspect it in esbuild's analyser. Look for static imports that cross feature boundaries, barrel files (`index.ts`) that re-export a whole feature, heavy libraries imported in the app shell, and components referenced outside their `@defer` block. Then add a budget so it can't regress. This is a classic [live debugging scenario](#ng-interview-practical).
+Build with `--stats-json` and look at the result in esbuild's analyser. Look for static imports that cross from one feature to another, barrel files (`index.ts`) that export a whole feature, heavy libraries imported in the app shell, and components used outside their `@defer` block. Then add a budget so the problem cannot come back. This is a common [live debugging scenario](#ng-interview-practical).
 
-**Q: Design the routing for an app with a public storefront and an internal admin in the same codebase.**
-Lazy everything except the landing page; Admin behind `canMatch` with role checks; route-level providers for Admin-only services; a role-aware, network-aware preloading strategy; `canDeactivate` on editors; server-side authorization on every endpoint; and, as the teams grow, separate deployables or a separate host for Admin. The architecture discussion is in the [Tier 3 bank](#ng-interview-tier3).
+**Q: Design the routing for an app with a public shop and an internal admin area in the same codebase.**
+- Make everything lazy except the landing page.
+- Put Admin behind `canMatch` with role checks.
+- Use route-level providers for services that only Admin needs.
+- Use a preloading rule that checks the role and the network.
+- Use `canDeactivate` on editors.
+- Check permission on the server at every endpoint.
+- As the teams grow, deploy Admin separately or on a separate host.
+
+The architecture discussion is in the [Tier 3 bank](#ng-interview-tier3).
 
 ## Check your understanding
 
@@ -1981,7 +2028,7 @@ Lazy everything except the landing page; Admin behind `canMatch` with role check
 
 <details><summary>Answer</summary>
 
-`inject()` only works in an injection context, which for a guard lasts only for its synchronous start. After an `await`, the call throws `NG0203`, often only in production, where timing differs.
+`inject()` only works in an injection context. For a guard, that lasts only for its first synchronous part (before any waiting). After an `await`, the call throws `NG0203`, often only in production, where the timing is different.
 
 </details>
 
@@ -1989,19 +2036,19 @@ Lazy everything except the landing page; Admin behind `canMatch` with role check
 
 <details><summary>Answer</summary>
 
-`beforeunload`. A refresh never reaches the router, so `canDeactivate` doesn't run. That's why editors need both, plus a local draft.
+`beforeunload`. A refresh never reaches the router, so `canDeactivate` does not run. That is why editors need both, plus a local draft.
 
 </details>
 
-3. A route's resolver returns an `Observable` that completes without emitting. What does the user see?
+3. A route's resolver returns an `Observable` that finishes without sending a value. What does the user see?
 
 <details><summary>Answer</summary>
 
-Nothing. The navigation is cancelled and the old page stays, with no error. Return `null` or a `RedirectCommand` instead of completing empty.
+Nothing. The navigation is cancelled and the old page stays, with no error. Return `null` or a `RedirectCommand` instead of finishing with nothing.
 
 </details>
 
-4. You need a "product not found" page without flashing an empty product layout. Resolver or `httpResource` in the component?
+4. You need a "product not found" page without first showing an empty product page. Resolver or `httpResource` in the component?
 
 <details><summary>Answer</summary>
 
@@ -2013,33 +2060,33 @@ A resolver, returning a `RedirectCommand` to the not-found page on a 404. Use re
 
 <details><summary>Answer</summary>
 
-It downloads every lazy route, including those behind `canMatch`, so every shopper silently downloads Admin. Use an opt-in strategy that checks roles itself.
+It downloads every lazy route, including those behind `canMatch`. So every shopper silently downloads Admin. Use a rule that chooses routes and checks roles itself.
 
 </details>
 
-6. Where should the authorization that protects refunds actually live?
+6. Where should the permission check that protects refunds actually be?
 
 <details><summary>Answer</summary>
 
-On the server, on every refunds endpoint. Guards only decide what the browser shows; anyone can call the API directly.
+On the server, on every refunds endpoint. Guards only decide what the browser shows. Anyone can call the API directly.
 
 </details>
 
 ## Key takeaways
 
-1. **The router decides what's downloaded, who enters and what's kept.** QuickCart got all three wrong at once.
-2. **Dynamic `import()` is a split point.** `loadComponent` and `loadChildren` turn routes into chunks; one stray static import undoes it.
-3. **`canMatch` hides a section and its code.** A `false` makes the route vanish and the chunk is never fetched.
-4. **Guards are UX. The API is security.** Chunks are public, browsers are hackable; authorize every request on the server.
+1. **The router decides what is downloaded, who enters and what is kept.** QuickCart got all three wrong at once.
+2. **A dynamic `import()` is a split point.** `loadComponent` and `loadChildren` turn routes into chunks. One static import in the wrong place undoes it.
+3. **`canMatch` hides a section and its code.** A `false` makes the route disappear, and the chunk is never downloaded.
+4. **Guards are for user experience. The API is security.** Chunks are public and browsers can be changed. Check permission on the server for every request.
 5. **`canDeactivate` plus `beforeunload` plus a draft** is how you never lose a user's work.
 6. **Call `inject()` before `await`** in every async guard and resolver.
-7. **Resolvers block; resources stream.** Resolve only what decides whether the page exists.
-8. **`withComponentInputBinding()` turns URLs into signal inputs.** Missing keys become `undefined`; everything from the URL is a string.
-9. **Preload by opting in.** `PreloadAllModules` ignores `canMatch` and ignores your users' data plans.
-10. **`@defer` splits a page.** Below the fold only, real-sized placeholders, `prefetch` for snappy interactions, `hydrate` triggers for SSR content.
-11. **Finish the experience:** view transitions (stable in v22.3), scroll restoration, titles, and a navigation error handler for stale chunks.
+7. **Resolvers block; resources fill in the page.** Resolve only what decides whether the page exists.
+8. **`withComponentInputBinding()` turns URLs into signal inputs.** Missing keys become `undefined`, and everything from the URL is a string.
+9. **Preload by choosing routes.** `PreloadAllModules` ignores `canMatch` and ignores your users' data plans.
+10. **`@defer` splits a page.** Use it only lower down, with placeholders of real size, `prefetch` for fast reaction to clicks, and `hydrate` triggers for server-rendered content.
+11. **Finish the experience:** view transitions (stable in v22.3), scroll restoration, titles, and an error handler for missing old chunks.
 
-Next: Radhika's next requirement is a 60-field onboarding form for EU sellers, and a price that arrives at the API as the string "1,299.00". On to [Chapter 8: Enterprise forms](#ng-forms).
+Next: Radhika's next request is a form with 60 fields for new EU sellers, and a price that reaches the API as the string "1,299.00". Go to [Chapter 8: Enterprise forms](#ng-forms).
 
 ## Sources
 

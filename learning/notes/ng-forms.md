@@ -7,15 +7,44 @@ summary: How QuickCart rebuilt a 60-field EU seller onboarding form with strongl
 
 ## In short
 
-Big forms fail in boring ways: a value of the wrong type, a validator that fires on every keystroke, a disabled field that silently disappears from the payload. QuickCart's EU seller onboarding form hit all of them on launch day, and a €1,299 espresso machine went on sale for €1.30. This chapter rebuilds that form with **strongly typed reactive forms**, proper **sync, cross-field and async validators**, a **`ControlValueAccessor` money input** that understands "1.299,00", **dynamic sections from JSON**, and then the same core form in **Signal Forms**, stable in Angular 22. It ends with a decision table so you know which form system to reach for.
+Big forms fail in simple ways: a value of the wrong type, a validator (check) that runs on every key press, a disabled field that silently disappears from the data sent to the server. QuickCart's sign-up form for EU sellers hit all of them on launch day, and a €1,299 espresso machine went on sale for €1.30.
+
+This chapter rebuilds that form with:
+
+- **strongly typed reactive forms**;
+- proper **sync, cross-field and async validators**;
+- a **`ControlValueAccessor` money input** that understands "1.299,00";
+- **dynamic sections from JSON**;
+- the same core form again in **Signal Forms**, stable in Angular 22.
+
+It ends with a decision table, so you know which form system to use.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Control | One object that holds a field's value and state |
+| Validator | A function that checks a value |
+| Sync / async | Runs at once / finishes later |
+| Cross-field | A check that needs more than one field |
+| Payload | The data sent to the server |
+| Locale | Language and country formats, such as `de-DE` |
+| Minor units | The smallest money unit, such as cents |
+| Touched | The user entered the field and left it |
+| Dirty | The user changed the value |
+| Pending | A check is still running |
+| Debounce | Wait for a pause before acting |
+| Model | Your own object that holds the form data |
+| Schema | The list of rules for that model |
+| Onboarding | The sign-up steps for a new user or seller |
 
 ## The crisis
 
 ### Year 3: QuickCart opens its marketplace in the EU
 
-The espresso machine costs €1,299. For half an hour on launch day, QuickCart sells it for €1.30, and twenty-three shoppers notice before anyone at QuickCart does. Nobody wrote a line of malicious code. A German seller typed a price the way Germans write prices, and a form believed her in the wrong language.
+The espresso machine costs €1,299. For half an hour on launch day, QuickCart sells it for €1.30. Twenty-three shoppers notice before anyone at QuickCart does. Nobody wrote any harmful code. A German seller typed a price the way Germans write prices, and the form read it as if it were English.
 
-QuickCart's EU launch isn't just about shoppers. For the first time, **third-party sellers** can list products: electronics shops in Munich, kitchen-goods makers in Lyon, refurbishers in Rotterdam. Before a seller can sell, they fill in the onboarding form.
+QuickCart's EU launch is not only about shoppers. For the first time, **third-party sellers** (other companies) can list products: electronics shops in Munich, kitchen goods makers in Lyon, companies in Rotterdam that repair and resell. Before a seller can sell, they fill in the sign-up (onboarding) form.
 
 Radhika Pandey's requirements document lists seven sections and **60 fields**:
 
@@ -27,7 +56,7 @@ Radhika Pandey's requirements document lists seven sections and **60 fields**:
 - **First product**: title, price, stock.
 - **Policies**: return window, terms acceptance.
 
-Yash Saxena builds it in two sprints. It works on his machine, with his test data, in his locale. The component is 1,900 lines long. The form is built from an untyped `FormBuilder`, so every value is `any`, and the code reads like this:
+Yash Saxena builds it in two sprints (two-week work periods). It works on his machine, with his test data, in his locale (country settings). The component is 1,900 lines long. The form is built with a `FormBuilder` without types, so every value has the type `any`. The code looks like this:
 
 ```ts
 // seller-onboarding.component.ts, launch version (abridged)
@@ -52,48 +81,48 @@ submit() {
 
 **09:00.** The EU marketplace opens. Sellers arrive by the hundred.
 
-**09:14.** Vivek Chauhan's API logs fill with 400s:
+**09:14.** Vivek Chauhan's API logs fill with 400 errors (bad request):
 
 ```text
 The JSON value could not be converted to System.Decimal.
 Path: $.firstProduct.price
 ```
 
-The price box displays "1,299.00", and the hand-written formatter stores **exactly what it displays**: the string `"1,299.00"`. The API wants a number.
+The price box shows "1,299.00", and Yash's own formatting code stores **exactly what it shows**: the string `"1,299.00"`. The API wants a number.
 
-**09:40.** Yash ships a hotfix: `price: parseFloat(this.form.value.price)`. The 400s stop. Everyone breathes out.
+**09:40.** Yash releases a quick fix: `price: parseFloat(this.form.value.price)`. The 400 errors stop. Everyone relaxes.
 
-**11:20.** A seller in Munich lists an espresso machine. She types the price the way everyone in Germany writes it: **"1.299,00"**. `parseFloat` reads up to the first character it doesn't understand, the comma, and returns `1.299`. The listing goes live at **€1.30**.
+**11:20.** A seller in Munich lists an espresso machine. She types the price the way everyone in Germany writes it: **"1.299,00"**. `parseFloat` reads up to the first character it does not understand, the comma, and returns `1.299`. The product goes live at **€1.30**.
 
 A seller in Lyon types **"1 299,00"**. `parseFloat` stops at the space: **€1.00**.
 
-**11:52.** Twenty-three shoppers have bought a €1,299 espresso machine for €1.30. Pallavi Shah, the payments lead, spends her afternoon cancelling and refunding each order by hand, with an idempotency key on every refund, because she will not refund anybody twice on top of everything else.
+**11:52.** Twenty-three shoppers have bought a €1,299 espresso machine for €1.30. Pallavi Shah, the payments lead, spends the afternoon cancelling and refunding each order by hand. She uses an idempotency key (an ID that stops a double action) on every refund, so that nobody is also refunded twice.
 
-**12:30.** Vivek pings the channel. The store-name availability endpoint is taking **41,000 requests an hour**: one per keystroke, per seller. Worse, the answers arrive out of order. A seller types "Elektro Haus Berlin"; the request for "Elektro Haus" (taken) comes back *last*, so the form tells her that her perfectly available name is taken. She gives up.
+**12:30.** Vivek writes in the channel. The endpoint that checks if a store name is free is receiving **41,000 requests an hour**: one for every key press, for every seller. Worse, the answers arrive in the wrong order. A seller types "Elektro Haus Berlin". The answer for "Elektro Haus" (taken) arrives *last*. So the form tells her that her free name is taken. She gives up.
 
-**14:05.** French sellers can't submit at all. The VAT pattern only accepts German numbers.
+**14:05.** French sellers cannot submit at all. The VAT (EU sales tax) number pattern only accepts German numbers.
 
-**15:30.** Hema Wadhwa, the CFO, finds **112** payout records with no country. The country field locks (becomes disabled) once the VAT number is verified, and `form.value` **leaves out disabled controls**. Nobody knew.
+**15:30.** Hema Wadhwa, the CFO, finds **112** payout records with no country. The country field locks (becomes disabled) after the VAT number is checked, and `form.value` **leaves out disabled controls**. Nobody knew.
 
-**18:00.** Radhika pulls the funnel: **1,840** sellers started onboarding; **312** finished. Seventeen percent.
+**18:00.** Radhika reads the funnel (how many people finish each step): **1,840** sellers started the sign-up, and **312** finished. Seventeen percent.
 
-"Our funnel," she says, "is a cliff."
+"Our funnel," she says, "is a cliff." She means that most sellers fall away.
 
 ### The post-mortem
 
-Riya Malhotra doesn't blame Yash. "Every one of these bugs is the default behaviour of the tools we used. Untyped forms let a string pretend to be a price. A plain async validator runs on every keystroke. `form.value` drops disabled controls. That's the framework's documented behaviour; we just never read the docs."
+Riya Malhotra does not blame Yash. "Every one of these bugs is the default behaviour of the tools we used. Forms without types let a string act as a price. A normal async validator runs on every key press. `form.value` drops disabled controls. The documents describe all this. We just never read them."
 
 She writes the plan on the whiteboard:
 
-1. **Types first.** Strongly typed reactive forms, so a price can't be a string.
-2. **A real money input** that understands every EU locale and emits integer cents.
-3. **Async validation done right**: debounced, cancellable, and never blocking on a network error.
+1. **Types first.** Strongly typed reactive forms, so a price cannot be a string.
+2. **A real money input** that understands every EU locale and gives whole cents.
+3. **Async validation done right**: it waits for a pause, can be cancelled, and never blocks because of a network error.
 4. **Country sections from configuration**, not `if (country === 'DE')`.
-5. **Then** take a serious look at Signal Forms, which went stable in Angular 22.
+5. **Then** look seriously at Signal Forms, which became stable in Angular 22.
 
-Naina Oberoi asks the usual. "What does it cost?"
+Naina Oberoi asks her usual question. "What does it cost?"
 
-"A week for the fixes. The Signal Forms move we do section by section, without a big-bang rewrite."
+"A week for the fixes. We move to Signal Forms section by section, without rewriting everything at once."
 
 "And what happens at 3 a.m.?"
 
@@ -105,15 +134,15 @@ That's this chapter.
 
 ### Three ways to build a form
 
-**In plain English:** a form has to keep what the user typed somewhere. The three systems differ in where that "somewhere" is: hidden in the template, in a separate object you build, or in your own data.
+**In plain English:** a form must keep what the user typed somewhere. The three systems differ in where that place is: hidden in the template, in a separate object that you build, or in your own data.
 
-Angular has three form systems. They differ in one thing: **where the truth lives**.
+Angular has three form systems. They differ in one thing: **where the real data lives**.
 
-Imagine a paper application form at a bank.
+Think of a paper application form at a bank.
 
-- **Template-driven forms** are writing directly on the paper. The form *is* the template. Angular creates the controls for you from `ngModel` directives, behind the scenes. It's quick for a short form and hard to reason about for a long one.
-- **Reactive forms** are a clerk who keeps a structured record of the form on their desk (the **control tree**) and copies values between the record and the paper. You build the record in TypeScript, so you can test and reason about it, but the record and your own data model are two separate things you keep in sync.
-- **Signal Forms** turn it around: *your data is the record*. You hand Angular a signal holding your model, and it gives you back a tree of fields that **read and write that signal directly**. Validation and state are rules you attach to parts of the model.
+- **Template-driven forms** are like writing straight on the paper. The template *is* the form. Angular creates the controls for you from `ngModel` directives, out of sight. It is quick for a short form and hard to follow for a long one.
+- **Reactive forms** are like a clerk who keeps an organised record of the form on the desk (the **control tree**) and copies values between the record and the paper. You build the record in TypeScript, so you can test it and understand it. But the record and your own data model are two separate things that you must keep the same.
+- **Signal Forms** work the other way round: *your data is the record*. You give Angular a signal that holds your model. It gives you back a tree of fields that **read and write that signal directly**. Validation and state are rules that you attach to parts of the model.
 
 ```mermaid
 flowchart LR
@@ -130,17 +159,17 @@ flowchart LR
   end
 ```
 
-Where the analogy breaks: a bank clerk copies the form once, at the end. A reactive form copies on **every keystroke**, both ways, which is why a formatter that writes "1,299.00" back into the record changes what the record holds.
+The example is not perfect in one way. A bank clerk copies the form once, at the end. A reactive form copies on **every key press**, in both directions. So a formatter that writes "1,299.00" back into the record changes what the record holds.
 
-> **Boundary check:** all three systems can live in one app, even on one page, but **not on one control**. Mixing `ngModel` and `formControlName` on the same input is deprecated and confusing; pick one per form.
+> **Limits:** all three systems can be used in one app, even on one page, but **not on one control**. Using `ngModel` and `formControlName` on the same input is deprecated (no longer recommended) and confusing. Choose one for each form.
 
 ### The control tree
 
-**In plain English:** a reactive form is a tree of small boxes. Each box holds one answer, boxes sit inside group boxes, and every box reports its health upwards.
+**In plain English:** a reactive form is a tree of small boxes. Each box holds one answer, boxes sit inside group boxes, and every box reports its condition upwards.
 
-**The everyday analogy:** a company's status report. If one team is late, its department is late, and the company report says "at risk". Nobody reads all 60 team reports; they read the top line.
+**The everyday example:** a company's status report. If one team is late, its department is late, and the company report says "at risk". Nobody reads all 60 team reports. They read the top line.
 
-Reactive forms are built from four classes. All of them extend `AbstractControl`, so they share `value`, `status`, `errors`, `touched`, `dirty` and friends.
+Reactive forms are built from four classes. All of them extend `AbstractControl`, so they all have `value`, `status`, `errors`, `touched`, `dirty` and so on.
 
 | Class | Holds | QuickCart example |
 |---|---|---|
@@ -149,7 +178,7 @@ Reactive forms are built from four classes. All of them extend `AbstractControl`
 | `FormArray` | An ordered list of controls | Up to five warehouse addresses |
 | `FormRecord` | A group whose keys you only know at runtime | Categories loaded from the API; country-specific fields |
 
-The onboarding form is a tree:
+The sign-up form is a tree:
 
 ```text
 form (FormGroup)
@@ -175,28 +204,28 @@ form (FormGroup)
 +-- policies (FormGroup)
 ```
 
-State flows **up**. If `iban` is invalid, `bank` is invalid, and so is `form`. If any control is pending (an async check is running), every ancestor is pending. If any control is dirty, the form is dirty. That's why "is the whole form valid?" is one property read.
+State moves **up**. If `iban` is invalid, `bank` is invalid, and so is `form`. If any control is pending (an async check is running), every parent above it is pending. If any control is dirty, the form is dirty. That is why "is the whole form valid?" is one property to read.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **A group whose children are all disabled** is itself `DISABLED`, and its `value` then includes the disabled children, the opposite of the usual rule. Code that reads `value` sees fields appear and vanish as checkboxes change; another reason to use `getRawValue()`.
-- **`FormArray` children are named by index.** Remove warehouse 1 and warehouse 2 becomes warehouse 1: its control name, error ids and server error paths all shift. Track rows by the control object, as the template below does, and map server errors after the removal, not before.
-- **Pending is neither valid nor invalid.** A form whose only open question is a running async check reports `PENDING`, so `!form.invalid` is `true` while `form.valid` is `false`. Gate actions on `valid` (or wait for the check, as `submit()` does), never on `!invalid`.
+- **A group whose children are all disabled** is itself `DISABLED`. Then its `value` includes the disabled children, which is the opposite of the usual rule. Code that reads `value` sees fields appear and disappear as checkboxes change. This is another reason to use `getRawValue()`.
+- **`FormArray` children are named by their position number.** Remove warehouse 1, and warehouse 2 becomes warehouse 1. Its control name, error IDs and server error paths all move. Track rows by the control object, as the template below does. Apply server errors after the removal, not before.
+- **Pending is neither valid nor invalid.** A form that is only waiting for an async check reports `PENDING`. So `!form.invalid` is `true` while `form.valid` is `false`. Allow actions based on `valid` (or wait for the check, as `submit()` does), never on `!invalid`.
 
 ### Strongly typed reactive forms
 
-Since Angular 14, reactive forms are **typed**. `new FormControl('')` is a `FormControl<string | null>`, and `form.value.store.name` is a `string`, not `any`. That alone would have caught the price bug: you cannot put the string `"1,299.00"` into a `FormControl<number | null>` without the compiler complaining.
+Since Angular 14, reactive forms have **types**. `new FormControl('')` is a `FormControl<string | null>`, and `form.value.store.name` is a `string`, not `any`. That alone would have caught the price bug. You cannot put the string `"1,299.00"` into a `FormControl<number | null>` without a compiler error.
 
-Two surprises are worth understanding, because both bit QuickCart.
+Two surprises are worth understanding, because both hurt QuickCart.
 
-**Why `| null`?** Because `control.reset()` sets a control back to `null` by default. To make `reset()` go back to the initial value instead, mark the control non-nullable:
+**Why `| null`?** Because by default, `control.reset()` sets a control back to `null`. To make `reset()` go back to the starting value instead, mark the control as non-nullable (it can never be `null`):
 
 ```ts
 const name = new FormControl('', { nonNullable: true }); // FormControl<string>
 name.reset(); // back to '', not null
 ```
 
-**A real-life example:** the same price field, two eras.
+**A real example:** the same price field, before and after.
 
 | | Launch version | Typed version |
 |---|---|---|
@@ -205,47 +234,47 @@ name.reset(); // back to '', not null
 | `post(url, form.value)` with "1,299.00" in it | Compiles, ships, 400s | The string can't get in: the money input hands over 129900 |
 | After `reset()` | `null`, silently | `null`, because the type says so |
 
-Writing `{ nonNullable: true }` 60 times is tedious, so use the **`NonNullableFormBuilder`** (or `inject(FormBuilder).nonNullable`), which applies it to every control it creates. When a control genuinely can be empty, say so with an explicit type: `fb.control<number | null>(null)`.
+Writing `{ nonNullable: true }` 60 times is boring. So use the **`NonNullableFormBuilder`** (or `inject(FormBuilder).nonNullable`), which applies it to every control it creates. When a control really can be empty, say so with a clear type: `fb.control<number | null>(null)`.
 
-**Why is `form.value` a `Partial`?** Because **disabled controls are excluded from `value`**. The type system is telling you, honestly, that any field might be missing. This is exactly the 112-missing-countries bug. When you need everything, including disabled controls, use **`getRawValue()`**, which returns the full, non-partial type.
+**Why is `form.value` a `Partial` (every field optional)?** Because **disabled controls are left out of `value`**. The type system is honestly telling you that any field may be missing. This is exactly the bug with 112 missing countries. When you need everything, including disabled controls, use **`getRawValue()`**, which returns the full type with no optional fields.
 
-> **Aha!** `form.value` means "the values the user can currently edit". `form.getRawValue()` means "every value in the form". For building an API payload, you almost always want `getRawValue()`, followed by an explicit mapping function.
+> **Key idea:** `form.value` means "the values that the user can edit now". `form.getRawValue()` means "every value in the form". To build data for an API, you almost always want `getRawValue()`, followed by a clear mapping function (a function that converts it).
 
-**`FormRecord`** is for groups whose keys arrive at runtime. QuickCart's product categories come from the catalogue API (there are 40 and they change), so `categories` is a `FormRecord<FormControl<boolean>>` you add controls to with `addControl`.
+**`FormRecord`** is for groups whose keys are only known while the app runs. QuickCart's product categories come from the catalogue API (there are 40, and they change). So `categories` is a `FormRecord<FormControl<boolean>>`, and you add controls with `addControl`.
 
-> **Boundary check:** types are a **compile-time** promise. `form.patchValue(response as SellerDraft)` with a draft from an old API version that stored prices as strings puts a string into a `number` control at runtime, and no compiler sees it. Validate data at the edge (a parse function or a schema) before it enters the form.
+> **Limits:** types are only checked **when the code is compiled**. Suppose `form.patchValue(response as SellerDraft)` loads a draft from an old API version that stored prices as strings. A string goes into a `number` control while the app runs, and no compiler sees it. Check data where it enters (with a parse function or a schema) before it goes into the form.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **`patchValue` vs `setValue`.** `patchValue` silently ignores keys it doesn't know and skips missing ones; `setValue` throws if anything is missing or extra. Use `setValue` when loading a full saved draft, so drift between the API and the form fails loudly.
-- **`FormRecord` keys aren't checked.** `categories.controls['tvs']` compiles whatever the key is. Treat record keys as data from the API, not as names in code.
+- **`patchValue` and `setValue`.** `patchValue` silently ignores keys it does not know and skips missing ones. `setValue` throws an error if anything is missing or extra. Use `setValue` when you load a full saved draft. Then a difference between the API and the form shows up as a clear error.
+- **`FormRecord` keys are not checked.** `categories.controls['tvs']` compiles with any key. Treat record keys as data from the API, not as names in code.
 
-> **Watch out!** Template bindings like `formControlName="iban"` are **strings**, and the template type checker can't verify them. A typo fails at runtime. Binding the control object, `[formControl]="form.controls.bank.controls.iban"`, is checked, but verbose. Most teams use names for simple fields and object bindings for reusable child components.
+> **Watch out!** Template bindings like `formControlName="iban"` are **strings**, and the template type checker cannot check them. A spelling mistake fails only when the app runs. Binding the control object, `[formControl]="form.controls.bank.controls.iban"`, is checked, but it is long. Most teams use names for simple fields and object bindings for reusable child components.
 
 ### Validators: sync, cross-field and async
 
-A **validator** is a function that looks at a control and returns either `null` (valid) or an **errors object** such as `{ iban: true }` or `{ minlength: { requiredLength: 3, actualLength: 1 } }`.
+A **validator** is a function that looks at a control. It returns either `null` (valid) or an **errors object**, such as `{ iban: true }` or `{ minlength: { requiredLength: 3, actualLength: 1 } }`.
 
-**Sync validators** (`ValidatorFn`) run immediately on every value change. Angular ships `required`, `requiredTrue`, `email`, `min`, `max`, `minLength`, `maxLength` and `pattern`; you write the rest, like an IBAN checksum.
+**Sync validators** (`ValidatorFn`) run at once on every value change. Angular includes `required`, `requiredTrue`, `email`, `min`, `max`, `minLength`, `maxLength` and `pattern`. You write the others, such as an IBAN checksum (a number test that finds typing mistakes).
 
-**Cross-field validators** depend on more than one control: "the VAT number must start with the company's country code". They belong on the **group** that contains both controls, because a validator on `vatNumber` alone can't see `country` cleanly and won't re-run when `country` changes. The error lands on the group, so you display it next to the field it's about.
+**Cross-field validators** depend on more than one control: "the VAT number must start with the company's country code". They belong on the **group** that contains both controls. A validator on `vatNumber` alone cannot see `country` cleanly, and it does not run again when `country` changes. The error is stored on the group, so you show it next to the field that it is about.
 
-**Conditional validation** ("VAT number is required *if* the seller is VAT registered") is cleanest in reactive forms as **enable and disable**. A disabled control skips validation entirely. So you watch `vatRegistered` and call `vatNumber.disable()` or `vatNumber.enable()`. (And now you know why `getRawValue()` matters.)
+**Conditional validation** ("VAT number is required *if* the seller is VAT registered") is cleanest in reactive forms with **enable and disable**. A disabled control skips validation completely. So you watch `vatRegistered` and call `vatNumber.disable()` or `vatNumber.enable()`. (Now you know why `getRawValue()` matters.)
 
-**Async validators** (`AsyncValidatorFn`) return a `Promise` or `Observable` of errors. They're for checks only the server can answer, like "is this store name taken?". Four facts make them behave:
+**Async validators** (`AsyncValidatorFn`) return a `Promise` or `Observable` of errors. Use them for checks that only the server can answer, like "is this store name taken?". You need to know four facts:
 
-1. **They only run when all sync validators pass.** No point asking the server about a one-letter name.
-2. **While one is running, the control's status is `'PENDING'`**, and so is every ancestor's.
-3. **When the value changes, Angular unsubscribes from the previous run.** That's the key to debouncing.
-4. **The Observable must complete.** If it never completes, the control stays pending forever.
+1. **They only run when all sync validators pass.** There is no point asking the server about a name with one letter.
+2. **While one is running, the control's status is `'PENDING'`**, and so is the status of every parent above it.
+3. **When the value changes, Angular unsubscribes from the previous run.** This makes debouncing (waiting for a pause) possible.
+4. **The Observable must complete (end).** If it never ends, the control stays pending for ever.
 
-Fact 3 gives you a neat pattern. Start the async validator with a short `timer`, then `switchMap` to the HTTP call:
+Fact 3 gives a simple pattern. Start the async validator with a short `timer`, then use `switchMap` to make the HTTP call:
 
 ```ts
 return timer(400).pipe(switchMap(() => api.checkStoreName(name)), map(toErrors));
 ```
 
-If the seller types another letter within 400 ms, Angular unsubscribes, the timer never fires, and no request is sent. If a request is already in flight, unsubscribing cancels it, so a stale answer can never overwrite a fresh one. That single pattern fixes both the 41,000 requests and the "Elektro Haus" race.
+If the seller types another letter within 400 ms, Angular unsubscribes, the timer never finishes, and no request is sent. If a request is already on its way, unsubscribing cancels it. So an old answer can never replace a new one. This one pattern fixes both the 41,000 requests and the "Elektro Haus" order problem.
 
 ```mermaid
 sequenceDiagram
@@ -263,57 +292,57 @@ sequenceDiagram
   V-->>C: null, status VALID
 ```
 
-Sometimes "while typing" is the wrong moment altogether. **`updateOn: 'blur'`** tells a control to update its value and run validators only when the field loses focus (`'submit'` waits for form submission). QuickCart uses it on the VAT number: nobody wants "invalid VAT number" shouted at them after the second character.
+Sometimes "while typing" is simply the wrong moment. **`updateOn: 'blur'`** tells a control to update its value and run validators only when the user leaves the field (`'submit'` waits until the form is sent). QuickCart uses it for the VAT number. Nobody wants to see "invalid VAT number" after the second character.
 
-**A real-life example:** a seller types the 19 characters of "Elektro Haus Berlin" at a steady pace, pausing once after "Elektro Haus".
+**A real example:** a seller types the 19 characters of "Elektro Haus Berlin" at a steady speed, with one pause after "Elektro Haus".
 
 | Version | Requests sent for one name |
 |---|---|
 | Launch: async validator, no debounce | 19, one per keystroke |
 | `timer(400)` plus `switchMap` | 2: "Elektro Haus" during the pause, then the full name |
 
-Multiply 19 by every name attempt from hundreds of sellers, plus every backspace, and 41,000 requests an hour stops being surprising.
+Multiply 19 by every name that hundreds of sellers try, plus every backspace, and 41,000 requests an hour is no longer surprising.
 
-> **Boundary check:** client-side validation is **UX**, never the last word. A script can post straight to the API, and a name that was free at 12:00:00 can be taken at 12:00:01. The server re-checks everything on submit.
+> **Limits:** validation in the browser is only for **user experience**, never the final decision. A script can send data straight to the API, and a name that was free at 12:00:00 can be taken at 12:00:01. The server checks everything again when the form is sent.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Errors disappear when sync validators fail.** Delete the name down to two characters and `storeNameTaken` vanishes, replaced by `minlength`: async validators don't run at all then.
-- **Fail-open hides outages.** `catchError(() => of(null))` keeps sellers moving when the name API is down, but nothing on the page says so. Count those failures in telemetry, or you'll learn about the outage from duplicate store names.
-- **`setErrors` doesn't stick.** Errors you set by hand (like server errors) are replaced the next time validators run. That's what you want after the user edits the field, and a surprise if something else triggers validation first.
+- **Errors disappear when sync validators fail.** Delete the name down to two characters, and `storeNameTaken` disappears and `minlength` appears. Async validators do not run at all then.
+- **"Fail open" (allow on error) hides outages.** `catchError(() => of(null))` lets sellers continue when the name API is down, but nothing on the page says so. Count these failures in your monitoring. If not, you will learn about the outage from duplicate store names.
+- **`setErrors` does not last.** Errors that you set by hand (like server errors) are replaced the next time validators run. That is what you want after the user edits the field. It is a surprise if something else starts validation first.
 
-> **Mini-challenge:** with the 400 ms timer, a seller types "Elektro Haus", pauses for 600 ms, then types " Berlin" without pausing. The request for "Elektro Haus" is still in flight when she presses the space bar. How many requests reach the API, and can the "taken" answer for "Elektro Haus" ever appear?
+> **Small test:** with the 400 ms timer, a seller types "Elektro Haus", pauses for 600 ms, then types " Berlin" without a pause. The request for "Elektro Haus" is still on its way when she presses the space bar. How many requests reach the API, and can the "taken" answer for "Elektro Haus" ever appear?
 
 <details><summary>Answer</summary>
 
-Two requests are **sent**: one fired during the pause, one for the full name. The first is cancelled when the space bar changes the value, because Angular unsubscribes from the previous validator run and `switchMap` tears down the HTTP request. Its answer can't be applied, so "taken" never appears. (The server may still process the cancelled request; cancelling stops the browser waiting, not the server working.)
+Two requests are **sent**: one during the pause and one for the full name. The first is cancelled when the space bar changes the value, because Angular unsubscribes from the previous validator run and `switchMap` stops the HTTP request. Its answer cannot be used, so "taken" never appears. (The server may still process the cancelled request. Cancelling stops the browser from waiting, not the server from working.)
 
 </details>
 
 ### Showing errors without shouting
 
-Validation is half the job; *showing* it is the other half. Shreya Bhat, QuickCart's UX designer and accessibility champion, set three rules after launch day:
+Checking is half of the job, and *showing* the result is the other half. Shreya Bhat, QuickCart's UX designer and accessibility expert, set three rules after launch day:
 
-- **Don't show an error before the user has had a chance.** Show a field's error once it's **touched** (focused and left) or after a **submit attempt**, never on page load.
-- **One message per field, in plain words, next to the field**, linked with `aria-describedby` and marked with `aria-invalid`, so screen readers announce it.
-- **On submit, show an error summary at the top** listing every problem, each one moving focus to its field. Long forms are unusable without it.
+- **Do not show an error before the user has had a chance.** Show the error of a field after it is **touched** (the user entered it and left it) or after a **submit attempt**, never when the page loads.
+- **One message for each field, in simple words, next to the field.** Link it with `aria-describedby` and mark the field with `aria-invalid`, so screen readers say it.
+- **On submit, show a list of errors at the top** with every problem. Each one moves the cursor to its field. Long forms cannot be used without this.
 
-**The everyday analogy:** a good driving instructor doesn't shout "wrong!" while you're still reaching for the gear stick. They let you finish the manoeuvre, then tell you one thing, clearly, and point at it. An error on page load is shouting before the engine's started.
+**The everyday example:** a good driving teacher does not shout "wrong!" while you are still reaching for the gear stick. They let you finish the action, then tell you one thing clearly and point at it. An error at page load is like shouting before the engine starts.
 
-**A real-life example:** the onboarding page, opened fresh. The first redesign showed 31 red messages before a single keystroke. With touch-or-submit timing, the seller sees none; she tabs out of an empty store name and sees one ("This field is required."); she presses Submit with four fields wrong and sees a summary of four, focused, each a button that jumps to its field.
+**A real example:** the sign-up page, just opened. The first new design showed 31 red messages before the seller pressed a key. With the touch-or-submit rule, the seller sees none. She tabs out of an empty store name and sees one ("This field is required."). She presses Submit with four wrong fields and sees a list of four at the top, with the cursor on it. Each item is a button that jumps to its field.
 
-> **Boundary check:** "touched" means **focused and then left**. A required field the seller never visits never becomes touched, so it shows nothing until submit. That's why `markAllAsTouched()` on submit and the error summary aren't optional extras; without them a seller can press Submit and see no reason why nothing happened.
+> **Limits:** "touched" means **entered and then left**. A required field that the seller never visits is never touched, so it shows nothing until submit. That is why you need `markAllAsTouched()` on submit and the list of errors. Without them, a seller can press Submit and see no reason why nothing happened.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Async results while the field has focus.** "Checking…" and then "That name is taken" should be announced, so the status line uses `role="status"`; a silent change helps nobody using a screen reader.
-- **Errors on hidden or disabled fields** should never appear in the summary. `collectErrors` skips disabled controls for exactly this reason.
+- **Async results while the user is in the field.** "Checking…" and then "That name is taken" should be read aloud, so the status line uses `role="status"`. A silent change does not help anyone who uses a screen reader.
+- **Errors on hidden or disabled fields** should never appear in the list. `collectErrors` skips disabled controls for exactly this reason.
 
-[Chapter 13](#ng-a11y-i18n) covers the accessibility side in depth. The production code below has a reusable `FieldErrors` component that follows these rules.
+[Chapter 13](#ng-a11y-i18n) covers accessibility in detail. The production code below has a reusable `FieldErrors` component that follows these rules.
 
 ### The unified events stream
 
-Every control has an **`events`** Observable that reports *everything* that happens to it in one stream. The angular.dev reactive forms guide lists six event classes:
+Every control has an **`events`** Observable that reports *everything* that happens to it in one stream. The angular.dev reactive forms guide lists six types of event:
 
 | Event | Fires when | Property |
 |---|---|---|
@@ -324,7 +353,7 @@ Every control has an **`events`** Observable that reports *everything* that happ
 | `FormSubmittedEvent` | The form is submitted | |
 | `FormResetEvent` | The form is reset | |
 
-Each event also has a `source`: the control that caused it. Events from children reach their parents, so one subscription on the root sees everything. That's how you build a **dirty signal** for the unsaved-changes guard from [Chapter 7](#ng-routing):
+Each event also has a `source`: the control that caused it. Events from children reach their parents, so one subscription on the top form sees everything. This is how you build a **dirty signal** for the unsaved changes guard from [Chapter 7](#ng-routing):
 
 ```ts
 protected readonly dirty = toSignal(
@@ -336,39 +365,39 @@ protected readonly dirty = toSignal(
 );
 ```
 
-**The everyday analogy:** one CCTV feed for the whole building instead of a separate camera per door, each on its own screen. One subscription at the root sees every door; the `source` tells you which one.
+**The everyday example:** one security camera screen for the whole building, not a separate screen for each door. One subscription at the top sees every door, and the `source` tells you which door.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **`emitEvent: false` is silence.** `patchValue(draft, { emitEvent: false })` fires no events, so every signal derived from `events` keeps its old value. If a template depends on those signals, don't suppress events, or update the signals yourself.
-- **Bubbling means volume.** A 60-field form emits a value event at the root for every keystroke anywhere. Filter by event type (and by `source` when it matters) before doing anything expensive.
+- **`emitEvent: false` means silence.** `patchValue(draft, { emitEvent: false })` sends no events, so every signal built from `events` keeps its old value. If a template depends on those signals, do not switch events off, or update the signals yourself.
+- **Events going up means many events.** A form with 60 fields sends a value event at the top for every key press anywhere. Filter by event type (and by `source` when needed) before you do anything expensive.
 
-> **Legacy vs modern:** Before `events`, you subscribed to `valueChanges` and `statusChanges` separately, and there was simply no stream for touched or pristine changes. People patched `markAsTouched` or polled in `ngDoCheck`. Don't.
+> **Old vs new:** Before `events`, you subscribed to `valueChanges` and `statusChanges` separately, and there was no stream at all for touched or pristine (unchanged) changes. People changed `markAsTouched` or checked in `ngDoCheck`. Do not do this.
 
 ### Reactive forms in a zoneless app
 
-New Angular apps are zoneless (the default since v21), and components are OnPush by default in v22. Change detection runs when a signal read by a template changes, when a template or host listener fires, or when something calls `markForCheck`. Reactive forms predate all of that, and that has one consequence:
+New Angular apps are zoneless (they do not use Zone.js; the default since v21), and components use OnPush by default in v22. Change detection runs when a signal read by a template changes, when a template or host listener runs, or when something calls `markForCheck`. Reactive forms are older than all of this, and that has one effect:
 
-> **Watch out!** `setValue()`, `patchValue()` and other programmatic changes **don't schedule change detection by themselves**. The input element still updates (the value accessor writes to the DOM directly), but anything *else* in the template that reads form state, like `@if (form.invalid)` or an error message, may not refresh. The angular.dev guide calls this out for `FormArray.push()` too.
+> **Watch out!** `setValue()`, `patchValue()` and other changes made by code **do not start change detection by themselves**. The input box still updates (the value accessor writes to the page directly). But anything *else* in the template that reads form state, like `@if (form.invalid)` or an error message, may not update. The angular.dev guide says this about `FormArray.push()` too.
 
-It usually works by accident, because most changes come from typing (a template listener) or clicking (another listener). It breaks for changes that arrive from outside: an async validator's response, a `patchValue` after an HTTP load, a value set from a timer. Two fixes:
+It usually works by luck, because most changes come from typing (a template listener) or clicking (another listener). It fails for changes that come from outside: the answer of an async validator, a `patchValue` after an HTTP load, or a value set by a timer. There are two fixes:
 
-- **Derive signals from `events`** (like the dirty signal above) and read those in the template. This is what QuickCart does everywhere.
-- Or call `ChangeDetectorRef.markForCheck()` after programmatic changes.
+- **Build signals from `events`** (like the dirty signal above) and read those in the template. QuickCart does this everywhere.
+- Or call `ChangeDetectorRef.markForCheck()` after changes made by code.
 
-**A real-life example:** a seller opens a saved draft. The component calls `form.patchValue(draft)` after an HTTP load, and `@if (form.invalid)` above the Submit button keeps showing "Complete the required fields" even though the draft is complete. Nothing in the template fired, so nothing re-ran. Switching that check to a signal derived from `events` fixes it without a single `markForCheck`.
+**A real example:** a seller opens a saved draft. The component calls `form.patchValue(draft)` after an HTTP load. But `@if (form.invalid)` above the Submit button keeps showing "Complete the required fields", although the draft is complete. Nothing in the template fired, so nothing ran again. Changing that check to a signal built from `events` fixes it, with no `markForCheck`.
 
-> **Boundary check:** this bites only what the **template** reads. The form's own state is always correct; `form.valid` read in `submit()` is up to date. It's the picture on screen that can lag.
+> **Limits:** this problem only affects what the **template** reads. The form's own state is always correct, so `form.valid` read in `submit()` is up to date. Only the picture on screen can be late.
 
 Signal Forms don't have this problem: their state *is* signals.
 
 ### `ControlValueAccessor`: teaching Angular to talk to your widget
 
-Angular knows how to connect a form control to `<input>`, `<select>` and `<textarea>`. It doesn't know how to connect one to your custom money input. A **`ControlValueAccessor`** (CVA) is the adapter: a small interface your component implements so that `formControlName="priceMinor"` works on it exactly as on a native input.
+Angular knows how to connect a form control to `<input>`, `<select>` and `<textarea>`. It does not know how to connect one to your own money input. A **`ControlValueAccessor`** (CVA) is the adapter. It is a small interface that your component implements, so that `formControlName="priceMinor"` works on it exactly as on a normal input.
 
-Think of it as a **translator** between two people who speak different languages. The form control speaks "number of cents". The text box speaks "what the human typed". The CVA translates both ways.
+Think of it as a **translator** between two people who speak different languages. The form control speaks "number of cents". The text box speaks "what the person typed". The CVA translates in both directions.
 
-Where the analogy breaks: a translator just passes words along, but a CVA also has to **remember** things: what the user is half-way through typing, whether the last attempt was unreadable. That private state is where most CVA bugs live.
+The example is not perfect in one way. A translator only passes words on. A CVA must also **remember** things: what the user is half-way through typing, and whether the last try could not be read. Most CVA bugs are in this private state.
 
 ```mermaid
 sequenceDiagram
@@ -389,83 +418,83 @@ The four methods:
 
 | Method | Direction | What you do |
 |---|---|---|
-| `writeValue(value)` | Form to view | Display the value. Called on init, `setValue`, `patchValue` and `reset`. Don't call `onChange` here. |
+| `writeValue(value)` | Form to view | Show the value. Called at the start, and by `setValue`, `patchValue` and `reset`. Do not call `onChange` here. |
 | `registerOnChange(fn)` | View to form | Store `fn`; call it whenever the user changes the value. |
 | `registerOnTouched(fn)` | View to form | Store `fn`; call it on blur. |
 | `setDisabledState(isDisabled)` | Form to view | Disable or enable your inner element. |
 
-You register the component as a value accessor with a provider:
+You register the component as a value accessor with a provider (a recipe for dependency injection):
 
 ```ts
 providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => MoneyInput), multi: true }],
 ```
 
-- `NG_VALUE_ACCESSOR` is the token form directives look for on the element.
-- `useExisting` says "the accessor is this component instance itself".
-- `multi: true` because several accessors can be registered on one element and Angular picks the right one.
-- `forwardRef` because the class is referenced inside its own decorator, before the class is fully defined. It delays the lookup until it's needed.
+- `NG_VALUE_ACCESSOR` is the token that form directives look for on the element.
+- `useExisting` says "the accessor is this component object itself".
+- `multi: true` is used because several accessors can be registered on one element, and Angular picks the right one.
+- `forwardRef` is used because the class is named inside its own decorator, before the class is fully defined. It delays the lookup until it is needed.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **`writeValue(null)`** arrives on `reset()`. Handle `null` explicitly, or the box shows "null" or "NaN".
-- **`setDisabledState` is always called** when the control is set up, even when it's enabled (the default since v15). Don't treat the first call as a user action.
-- **Forgetting `multi: true`** makes `NG_VALUE_ACCESSOR` a single value instead of the list the form directives expect, and the control fails to connect. Copy the provider shape exactly.
+- **`writeValue(null)`** arrives on `reset()`. Handle `null` on purpose, or the box shows "null" or "NaN".
+- **`setDisabledState` is always called** when the control is set up, even when it is enabled (the default since v15). Do not treat the first call as a user action.
+- **If you forget `multi: true`**, `NG_VALUE_ACCESSOR` becomes a single value, not the list that the form directives expect, and the control does not connect. Copy the provider shape exactly.
 
-A CVA can also implement the **`Validator`** interface (registered with `NG_VALIDATORS` in the same way) to report errors only it can detect. MoneyInput uses this for "I couldn't read that amount": the model receives `null`, never garbage, and the control gets a `moneyFormat` error.
+A CVA can also implement the **`Validator`** interface (registered with `NG_VALIDATORS` in the same way). Then it reports errors that only it can find. MoneyInput uses this for "I could not read that amount". The model receives `null`, never wrong data, and the control gets a `moneyFormat` error.
 
-> **Boundary check:** a CVA translates **values**; it doesn't own **validity** of the whole form or the field's label. Required, min and max stay on the control, and the `<label>` and error message stay with the page, so the same input works on any form.
+> **Limits:** a CVA translates **values**. It does not decide whether the whole form is **valid**, and it does not own the field's label. Required, min and max stay on the control. The `<label>` and error message stay with the page. So the same input works on any form.
 
-> **Mini-challenge:** an early `MoneyInput` "normalised" values by calling `onChange` inside `writeValue`. Sellers start complaining that a saved draft warns "You have unsaved changes" the moment it opens. Why?
+> **Small test:** an early `MoneyInput` "cleaned up" values by calling `onChange` inside `writeValue`. Sellers start to complain that a saved draft warns "You have unsaved changes" as soon as it opens. Why?
 
 <details><summary>Answer</summary>
 
-Calling `onChange` tells the form the **user** changed the value. During `writeValue` that happens on load, so the control is marked dirty before anyone has typed. The dirty signal turns true, and the unsaved-changes guard fires on a pristine draft. `writeValue` must only update the display; normalise in the mapping function or on the server.
+Calling `onChange` tells the form that the **user** changed the value. In `writeValue`, that happens during loading. So the control is marked dirty before anyone has typed. The dirty signal becomes true, and the unsaved changes guard runs on an unchanged draft. `writeValue` must only update the display. Clean up values in the mapping function or on the server.
 
 </details>
 
 ### Parsing money with `Intl.NumberFormat`
 
-The browser's `Intl.NumberFormat` can **format** a number for any locale, but it can't **parse** one. The trick is to ask it how it formats a known number, and learn the locale's separators from the answer:
+The browser's `Intl.NumberFormat` can **format** a number for any locale, but it cannot **parse** (read) one. The trick is to ask it how it formats a known number, and learn the locale's separators from the answer:
 
 ```ts
 new Intl.NumberFormat('de-DE').formatToParts(1234567.89);
 // [ {type:'integer', value:'1'}, {type:'group', value:'.'}, ... {type:'decimal', value:','}, ... ]
 ```
 
-Now you know that in `de-DE` the **group** separator is `.` and the **decimal** separator is `,`. In `fr-FR` the group separator is a narrow no-break space and the decimal is `,`. In `en-IE` they're `,` and `.`. Parsing becomes: remove spaces, remove group separators, turn the decimal separator into a dot, and check what's left is a number.
+Now you know that in `de-DE`, the **group** separator (between thousands) is `.` and the **decimal** separator is `,`. In `fr-FR`, the group separator is a narrow space that does not break across lines, and the decimal is `,`. In `en-IE`, they are `,` and `.`. So parsing means: remove spaces, remove group separators, change the decimal separator to a dot, and check that what is left is a number.
 
-Three more rules turn "parsing" into "money":
+Three more rules turn "parsing" into "handling money":
 
-1. **Store integer minor units** (cents). `0.1 + 0.2` is `0.30000000000000004` in JavaScript. `10 + 20` is `30`. QuickCart's API takes `{ amountMinor: 129900, currency: 'EUR' }`.
-2. **Ask the currency how many decimals it has.** `resolvedOptions().maximumFractionDigits` is 2 for EUR and 0 for JPY. APAC is coming.
-3. **Handle the obvious ambiguity.** A German seller who types "1299.00" almost certainly means 1.299,00, not 129.900. If there's no locale decimal separator and the *last* separator is followed by one or two digits, treat it as a decimal point.
+1. **Store whole minor units** (cents). `0.1 + 0.2` is `0.30000000000000004` in JavaScript. `10 + 20` is `30`. QuickCart's API takes `{ amountMinor: 129900, currency: 'EUR' }`.
+2. **Ask the currency how many decimals it has.** `resolvedOptions().maximumFractionDigits` is 2 for EUR and 0 for JPY. Asian and Pacific (APAC) countries are coming.
+3. **Handle the clear unclear case.** A German seller who types "1299.00" almost certainly means 1.299,00, not 129.900. If there is no decimal separator of this locale, and the *last* separator has one or two digits after it, treat it as a decimal point.
 
-**A real-life example:** what `parseMoneyOrNull` (in the production code) returns for EUR.
+**A real example:** what `parseMoneyOrNull` (in the production code) returns for EUR.
 
 | Locale | Typed | Minor units | Why |
 |---|---|---|---|
 | `de-DE` | 1.299,00 | 129900 | `,` is the decimal separator |
-| `de-DE` | 1299.00 | 129900 | Lone `.` with two digits after: a decimal point |
+| `de-DE` | 1299.00 | 129900 | A single `.` with two digits after it: a decimal point |
 | `de-DE` | 1.299 | 129900 | Three digits after the `.`: a group separator |
 | `fr-FR` | 1 299,00 | 129900 | Spaces of every kind are removed first |
 | `en-IE` | 1,29 | 129 | Two digits after: read as €1.29 |
 | `de-DE` | 1,299 | not a number | Three digits after the decimal `,`: `moneyFormat` error |
 
-That last row is the design working: a German seller with an English habit is asked to check, rather than silently listing at €1.30. The second-last row is the price of the ambiguity rule: an Irish seller who means €129 and types "1,29" gets €1.29. The `min` validator won't catch that, which is why the field shows the parsed amount back on blur.
+That last row is correct by design. A German seller with an English habit is asked to check, and the product is not silently listed at €1.30. The row before it shows the price of the rule: an Irish seller who means €129 and types "1,29" gets €1.29. The `min` validator does not catch that. That is why the field shows the parsed amount back when the user leaves it.
 
-> **Boundary check:** no parser can read a human's mind. The ambiguity rule, the sanity ceiling and the reformat-on-blur work together; none is enough alone. And parsing is the **browser's** job only for display: the API still receives integer minor units and rejects anything else ([Fintech · Money in code: integer minor units and decimal](#fin-ledger/h-money-in-code-integer-minor-units-and-decimal)).
+> **Limits:** no parser can read a person's mind. The unclear-case rule, the maximum limit and reformatting when the user leaves the field work together. None is enough alone. Also, the **browser** parses only for display. The API still receives whole minor units and rejects anything else ([Fintech · Money in code: integer minor units and decimal](#fin-ledger/h-money-in-code-integer-minor-units-and-decimal)).
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Zero-decimal currencies.** For JPY, `fractionDigits` is 0, so every separator is read as grouping: "1,299" is 1,299 yen, and "12.5" becomes 125 yen rather than an error. If decimals in yen prices are a real risk, reject a separator followed by fewer than three digits.
-- **Paste with a symbol.** "EUR 1.299,00" or "1.299,00 €" parse fine, because symbols and letters are dropped before splitting.
-- **Swiss apostrophes.** `de-CH` groups with `'` or `’`; both are in the separator set, so "1’299.00" works.
+- **Currencies with no decimals.** For JPY, `fractionDigits` is 0, so every separator is read as grouping. "1,299" is 1,299 yen, and "12.5" becomes 125 yen, not an error. If decimals in yen prices are a real risk, reject a separator followed by fewer than three digits.
+- **Pasting with a symbol.** "EUR 1.299,00" or "1.299,00 €" are read correctly, because symbols and letters are removed before splitting.
+- **Swiss apostrophes.** `de-CH` groups with `'` or `’`. Both are in the list of separators, so "1’299.00" works.
 
-> **Try this yourself:** In your browser console, run `new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).formatToParts(1299)` and look at the `group` part. Copy it into a string and check its character code. It isn't an ordinary space, which is why naive `replace(' ', '')` parsing fails for French sellers.
+> **Try this yourself:** In your browser console, run `new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).formatToParts(1299)` and look at the `group` part. Copy it into a string and check its character code. It is not a normal space. That is why simple parsing with `replace(' ', '')` fails for French sellers.
 
 ### Dynamic forms from JSON
 
-A German seller of electronics needs fields that a French seller doesn't, and vice versa. Hard-coding `@if (country === 'DE')` for every country and field doesn't scale past three countries. QuickCart's answer: the API serves a **field configuration** per country, and a small renderer turns it into controls.
+A German seller of electronics needs fields that a French seller does not, and the other way round. Writing `@if (country === 'DE')` for every country and field stops working after three countries. QuickCart's answer: the API sends a **field configuration** for each country, and a small renderer turns it into controls.
 
 ```mermaid
 flowchart LR
@@ -476,31 +505,36 @@ flowchart LR
   UI --> SUB["Values go to<br/>company.extra"]
 ```
 
-The config is a **closed vocabulary**: field types (`text`, `number`, `select`, `checkbox`) and validators (`required`, `pattern`, `maxLength`, `min`, `max`) that the renderer understands. The config never contains code. Two honest trade-offs:
+The config uses a **closed vocabulary** (a fixed list): field types (`text`, `number`, `select`, `checkbox`) and validators (`required`, `pattern`, `maxLength`, `min`, `max`) that the renderer understands. The config never contains code. There are two costs, to be honest:
 
-- **You lose compile-time types** for those fields. The values are `string | number | boolean | null`, and the server must validate them (it must anyway).
-- **Don't make the whole form dynamic.** The 50 fields every seller has stay typed and hand-written. Only the parts that genuinely vary by country come from config.
+- **You lose compile-time types** for those fields. The values are `string | number | boolean | null`, and the server must check them (it must do that anyway).
+- **Do not make the whole form dynamic.** The 50 fields that every seller has stay typed and written by hand. Only the parts that really differ by country come from config.
 
-**The everyday analogy:** a restaurant's printed menu with a seasonal insert. The menu (the 50 fixed fields) is designed, proofread and printed once. The insert (country fields) changes often, but only uses dishes the kitchen already knows how to cook: the closed vocabulary.
+**The everyday example:** a restaurant's printed menu with a seasonal extra page. The menu (the 50 fixed fields) is designed, checked and printed once. The extra page (country fields) changes often, but only uses dishes that the kitchen already knows how to cook: the closed list.
 
-**A real-life example:** a seller picks **DE** and gets three extra fields: register number, register court and WEEE number. She fills them, then realises her company is registered in France and switches to **FR**. The renderer removes the three German controls and adds one SIRET field. Her German answers are gone, which is correct (they don't apply) but surprising, so tell her ("Country-specific answers were cleared") rather than dropping them silently.
+**A real example:** a seller chooses **DE** and gets three extra fields: register number, register court and WEEE number (an electronic waste registration). She fills them in, then sees that her company is registered in France and switches to **FR**. The renderer removes the three German controls and adds one SIRET (French company number) field. Her German answers are gone. That is correct (they do not apply) but surprising. So tell her ("Country-specific answers were cleared"), and do not remove them silently.
 
-> **Boundary check:** "config never contains code" covers regular expressions too: a `pattern` is code for a regex engine, and a badly written one can hang the tab on long input. Patterns come only from your own API, reviewed like code, and the server enforces the same rules.
+> **Limits:** "config never contains code" includes regular expressions too. A `pattern` is code for a regular expression engine, and a badly written one can freeze the tab on long input. Patterns come only from your own API and are reviewed like code. The server applies the same rules.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Config and form out of step.** If the config adds a field mid-session, the seller's form doesn't have it. Version the config and have the server reject a submission made against an old version with a clear message.
-- **A field key that collides** with a fixed field name ends up in `company.extra`, so it can't overwrite `company.country`. Keeping dynamic values in their own `FormRecord` is what makes that safe.
+- **Config and form no longer match.** If the config gets a new field during a session, the seller's form does not have it. Give the config a version number. Then the server can reject a form made with an old version, with a clear message.
+- **A field key that is the same** as a fixed field name goes into `company.extra`, so it cannot replace `company.country`. Keeping dynamic values in their own `FormRecord` makes this safe.
 
 ### Dirty tracking and leaving the page
 
-The onboarding form takes 15 to 25 minutes. Losing it to a Back press is the Radhika incident from [Chapter 7](#ng-routing) all over again. The pattern is the same: the component implements `hasUnsavedChanges()` from a dirty signal, the route has `canDeactivate: [unsavedChangesGuard]`, a `beforeunload` listener covers refresh and tab close, and after a successful submit you call `markAsPristine()` (or `reset(value)`) so the guard lets the user leave.
+The sign-up form takes 15 to 25 minutes to fill in. Losing it because of a Back press would be Radhika's problem from [Chapter 7](#ng-routing) again. The pattern is the same:
 
-> **Boundary check:** `beforeunload` is a request, not a guarantee. Browsers show their own generic wording, not yours, and mobile browsers may skip the prompt entirely when a tab is closed or discarded. The only protection that survives a crashed phone is a saved draft, which [Chapter 7](#ng-routing/h-thursday-16-05-radhika-s-back-button) learned the hard way.
+- the component provides `hasUnsavedChanges()` from a dirty signal;
+- the route has `canDeactivate: [unsavedChangesGuard]`;
+- a `beforeunload` listener covers refresh and closing the tab;
+- after a successful submit, you call `markAsPristine()` (or `reset(value)`), so the guard lets the user leave.
+
+> **Limits:** `beforeunload` is a request, not a promise. Browsers show their own general text, not yours. Mobile browsers may skip the question completely when a tab is closed or thrown away. Only a saved draft survives a crashed phone. [Chapter 7](#ng-routing/h-thursday-16-05-radhika-s-back-button) learned this the hard way.
 
 ### Signal Forms: model first
 
-**Signal Forms** are stable in Angular 22 (they need v21 or later) and live in `@angular/forms/signals`. The core idea fits in three lines:
+**Signal Forms** are stable in Angular 22 (they need v21 or later) and are in `@angular/forms/signals`. The main idea fits in three points:
 
 ```ts
 readonly model = signal<SellerOnboardingModel>(emptyOnboarding());
@@ -508,32 +542,39 @@ readonly f = form(this.model, (s) => { required(s.store.name, { message: 'Choose
 // template: <input [formField]="f.store.name" />
 ```
 
-1. **Your model is a signal you own.** No separate control tree, no copying values in and out.
-2. **`form(model, schema)` returns a field tree** that mirrors the model's shape: `f.store.name`, `f.warehouses[0].city`. Writing to a field writes to the model signal; changing the model updates the fields.
-3. **Each field is callable for its state.** `f.store.name()` gives you `.value()`, `.valid()`, `.invalid()`, `.errors()`, `.pending()`, `.touched()`, `.dirty()`, `.disabled()`, `.hidden()` and `.readonly()`, all signals, plus `.markAsTouched()` and `.reset()`. The root adds `.submitting()` and `.errorSummary()`.
+1. **Your model is a signal that you own.** There is no separate control tree and no copying of values in and out.
+2. **`form(model, schema)` returns a field tree** with the same shape as the model: `f.store.name`, `f.warehouses[0].city`. Writing to a field writes to the model signal. Changing the model updates the fields.
+3. **You can call each field to get its state.** `f.store.name()` gives you `.value()`, `.valid()`, `.invalid()`, `.errors()`, `.pending()`, `.touched()`, `.dirty()`, `.disabled()`, `.hidden()` and `.readonly()`, all signals, plus `.markAsTouched()` and `.reset()`. The root adds `.submitting()` and `.errorSummary()`.
 
-**The everyday analogy:** a shared online document instead of emailing copies. With reactive forms you keep an "official copy" (the control tree) and your own copy (the model), and someone has to keep them in sync. With Signal Forms everyone edits the same document, and the rules are comments pinned to paragraphs.
+**The everyday example:** one shared online document, not copies sent by email. With reactive forms, you keep an "official copy" (the control tree) and your own copy (the model), and someone must keep them the same. With Signal Forms, everyone edits the same document, and the rules are notes attached to paragraphs.
 
-The **schema function** is where rules live. It receives a "path" to every part of the model, and you attach rules to paths:
+The **schema function** is where the rules are. It receives a "path" to every part of the model, and you attach rules to paths:
 
-- **Validators**: `required`, `email`, `min`, `max`, `minLength`, `maxLength`, `pattern`. Each takes `{ message, when? }`; `when` makes the rule conditional, and its callback gets helpers such as `valueOf(path)` to read other fields.
-- **Custom validation**: `validate(path, ctx => ...)` returns `{ kind, message }` or `null`. Inside, `value()` is the field's value (a signal), and `valueOf(otherPath)` reads any other field, so **cross-field validation is just a normal validator**. `validateTree` is for errors you want to attach to a child field.
-- **Async validation**: `validateHttp(path, { request, onSuccess, onError })` builds an HTTP request from the value (return `undefined` to skip), and maps the response to an error or `null`. It has a `debounce` option, and the field is `pending()` while it runs. `validateAsync` is the general form for non-HTTP resources.
-- **Schema libraries**: `validateStandardSchema(path, zodSchema)` plugs in Zod, Valibot or any Standard Schema library.
-- **Availability**: `disabled`, `hidden` and `readonly`, optionally with `when`. Disabled, hidden and readonly fields skip validation and don't count toward the form's validity, touched or dirty state, **but their values stay in your model**. No more `getRawValue()` surprises.
-- **Reuse**: `schema<Address>(...)` defines a reusable schema; `apply(path, schema)` applies it to one part of the model; `applyEach(path, schema)` applies it to every item in an array; `applyWhen` and `applyWhenValue` apply rules conditionally.
-- **Timing**: `debounce(path, 300)` or `debounce(path, 'blur')` delays writing UI changes into the model.
+- **Validators**: `required`, `email`, `min`, `max`, `minLength`, `maxLength`, `pattern`. Each takes `{ message, when? }`. `when` makes the rule apply only sometimes, and its function gets helpers such as `valueOf(path)` to read other fields.
+- **Your own validation**: `validate(path, ctx => ...)` returns `{ kind, message }` or `null`. Inside it, `value()` is the value of the field (a signal), and `valueOf(otherPath)` reads any other field. So **cross-field validation is just a normal validator**. `validateTree` is for errors that you want to put on a child field.
+- **Async validation**: `validateHttp(path, { request, onSuccess, onError })` builds an HTTP request from the value (return `undefined` to skip), and turns the response into an error or `null`. It has a `debounce` option, and the field is `pending()` while it runs. `validateAsync` is the general form for resources that do not use HTTP.
+- **Schema libraries**: `validateStandardSchema(path, zodSchema)` connects Zod, Valibot or any Standard Schema library.
+- **Availability**: `disabled`, `hidden` and `readonly`, with an optional `when`. Disabled, hidden and readonly fields skip validation and do not count for the form's valid, touched or dirty state, **but their values stay in your model**. No more surprises that need `getRawValue()`.
+- **Reuse**: `schema<Address>(...)` defines a reusable schema. `apply(path, schema)` applies it to one part of the model. `applyEach(path, schema)` applies it to every item in an array. `applyWhen` and `applyWhenValue` apply rules only under a condition.
+- **Timing**: `debounce(path, 300)` or `debounce(path, 'blur')` delays writing changes from the screen into the model.
 
-**Submitting** is built in. Call `submit(form, ...)` with your action (check the submission guide for the exact signature in your version), or pass a `submission: { action }` option to `form()` and put `[formRoot]` on the `<form>` element. Either way, Angular does the boring parts for you: it marks fields as touched so errors appear, skips the action if the form is invalid, tracks `submitting()`, and lets the action **return server errors mapped to fields** with a `fieldTree` property. `[formRoot]` (the `FormRoot` directive) also adds `novalidate` and prevents the browser's default submit.
+**Submitting** is built in. Call `submit(form, ...)` with your action (check the submission guide for the exact signature in your version), or pass a `submission: { action }` option to `form()` and put `[formRoot]` on the `<form>` element. In both ways, Angular does the routine work for you:
 
-> **Watch out!** By default, pending async validators **don't block** submission in Signal Forms. The submission guide describes an `ignoreValidators` option (`'pending'` by default, `'none'` to make pending validators block). Decide deliberately, and make the server re-check anything async anyway.
+- it marks fields as touched, so errors appear;
+- it skips the action if the form is invalid;
+- it tracks `submitting()`;
+- it lets the action **return server errors linked to fields** with a `fieldTree` property.
 
-**Custom controls** implement **`FormValueControl<T>`**: a component with a `value = model<T>()` and, optionally, inputs such as `disabled`, `readonly`, `hidden`, `invalid`, `errors` and `touched`, plus a `touch` output you emit on blur. Angular binds them through the same `[formField]` directive. The custom-controls guide says these controls also work with reactive and template-driven forms without extra compatibility code. Don't implement both `ControlValueAccessor` and `FormValueControl` on one component.
+`[formRoot]` (the `FormRoot` directive) also adds `novalidate` and stops the browser's default submit.
 
-**Migration** doesn't have to be a big bang. `@angular/forms/signals/compat` has two bridges:
+> **Watch out!** By default, async validators that are still running **do not block** submitting in Signal Forms. The submission guide describes an `ignoreValidators` option (`'pending'` by default, `'none'` to make running validators block). Decide this on purpose, and make the server check again anything async anyway.
 
-- **`compatForm`**: a new signal form whose model contains existing `FormControl` or `FormGroup` instances, so you can keep a battle-tested reactive control inside a new signal form.
-- **`SignalFormControl`**: a signal-forms field you place *inside* an existing reactive `FormGroup`, bound in the template with `[formField]="control.fieldTree"`. Updates sync both ways.
+**Custom controls** (your own input components) implement **`FormValueControl<T>`**. This is a component with a `value = model<T>()` and, if you want, inputs such as `disabled`, `readonly`, `hidden`, `invalid`, `errors` and `touched`, plus a `touch` output that you send when the user leaves. Angular binds them with the same `[formField]` directive. The guide for custom controls says these also work with reactive and template-driven forms with no extra code. Do not implement both `ControlValueAccessor` and `FormValueControl` on one component.
+
+**Migration** (moving over) does not need to happen all at once. `@angular/forms/signals/compat` has two bridges:
+
+- **`compatForm`**: a new signal form whose model contains existing `FormControl` or `FormGroup` objects. So you can keep a well-tested reactive control inside a new signal form.
+- **`SignalFormControl`**: a signal forms field that you put *inside* an existing reactive `FormGroup`, bound in the template with `[formField]="control.fieldTree"`. Updates go in both directions.
 
 ```mermaid
 flowchart TB
@@ -548,22 +589,22 @@ flowchart TB
   OLD -.->|"section by section"| NEW
 ```
 
-> **Boundary check:** "the model is always complete" cuts both ways. Hidden and disabled fields keep their values, so the payload mapping still decides what to send. Two warehouses a seller entered and then hid by ticking "ships from our registered address" are still in the model; the mapping must send an empty list.
+> **Limits:** "the model is always complete" has a second side. Hidden and disabled fields keep their values, so the mapping function must still decide what to send. Suppose a seller entered two warehouses and then hid them by ticking "ships from our registered address". They are still in the model, and the mapping must send an empty list.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Debounced fields lag the model.** With `debounce(path, 'blur')`, the model doesn't see typing until the field loses focus. Code that reads the model mid-typing sees the old value; that's intended.
-- **Version drift.** Option names in this area have moved between releases. Pin examples in your codebase to the version you run, and re-read the guide when you upgrade.
+- **Debounced fields are behind.** With `debounce(path, 'blur')`, the model does not see typing until the user leaves the field. Code that reads the model during typing sees the old value, and that is intended.
+- **Differences between versions.** Option names in this area have changed between releases. Write examples in your codebase for the version you run, and read the guide again when you upgrade.
 
-> **Mini-challenge:** a seller adds two warehouses in the Signal Forms version, then ticks "We ship from our registered address". The warehouse fields disappear. What's in `model().warehouses`, does the form count them towards validity, and what should the API receive?
+> **Small test:** in the Signal Forms version, a seller adds two warehouses, then ticks "We ship from our registered address". The warehouse fields disappear. What is in `model().warehouses`, do they count for form validity, and what should the API receive?
 
 <details><summary>Answer</summary>
 
-The model still holds both warehouses: hidden fields keep their values. Because `hidden` applies, their rules are skipped and they don't affect the form's validity. The API should receive `warehouses: []`, so the mapping function checks `shipsFromRegisteredAddress` before copying them, exactly as `toOnboardingRequest` does in the reactive version.
+The model still holds both warehouses, because hidden fields keep their values. Because `hidden` applies, their rules are skipped and they do not affect form validity. The API should receive `warehouses: []`. So the mapping function checks `shipsFromRegisteredAddress` before it copies them, exactly as `toOnboardingRequest` does in the reactive version.
 
 </details>
 
-> **Aha!** In Signal Forms the question "what's the form's value?" disappears. The value is your model signal, always complete, always typed, including disabled and hidden fields. The form is just rules and state *about* your data.
+> **Key idea:** In Signal Forms, the question "what is the form's value?" goes away. The value is your model signal, always complete and always typed, including disabled and hidden fields. The form is only rules and state *about* your data.
 
 ## Modern vs legacy, and the trade-offs
 
@@ -576,61 +617,67 @@ The model still holds both warehouses: hidden fields keep their values. Because 
 | Reset behaviour | `null` | `null`, or the initial value with `nonNullable` |
 | Migration | | `ng update` turned old forms into `Untyped*` classes; remove the prefix one form at a time |
 
-- **Why:** the compiler catches "price is a string" before a seller does.
+- **Why:** the compiler finds "price is a string" before a seller does.
 - **When to use:** always, for new reactive forms.
-- **When NOT to use:** never; at most, keep `Untyped*` while you migrate.
-- **Pros:** safer payload mapping, better autocomplete, refactors that don't silently break.
-- **Cons:** some types get verbose (`FormGroup<{ ... }>`), and template string names still aren't checked.
+- **When NOT to use:** never. At most, keep `Untyped*` while you move over.
+- **Pros:** safer mapping of data, better code suggestions, and code changes that do not silently break things.
+- **Cons:** some types become long (`FormGroup<{ ... }>`), and string names in templates are still not checked.
 
 ### Template-driven vs reactive vs Signal Forms
 
 | | Template-driven | Reactive | Signal Forms |
 |---|---|---|---|
-| Source of truth | Directives in the template | A control tree in TypeScript | Your model signal |
+| Where the real data is | Directives in the template | A control tree in TypeScript | Your model signal |
 | Typing | Weak | Strong (since v14) | Strong, from the model type |
 | Value includes disabled fields | No | No (`getRawValue()` does) | Yes, the model is always complete |
 | Validation | Directives (`required`, `minlength`) | Validator functions | Schema rules with `{ message, when }` |
 | Async validation | Custom directive | `AsyncValidatorFn`, debounce by hand | `validateHttp` with a `debounce` option |
-| Cross-field | Awkward | Group validators | Normal `validate` with `valueOf` |
-| Dynamic arrays | Awkward | `FormArray` | Arrays in the model plus `applyEach` |
-| Zoneless | Works | Programmatic changes need care | Native, it's all signals |
+| Cross-field | Difficult | Group validators | Normal `validate` with `valueOf` |
+| Dynamic arrays | Difficult | `FormArray` | Arrays in the model plus `applyEach` |
+| Zoneless | Works | Changes made by code need care | Built in, it is all signals |
 | Custom controls | `ControlValueAccessor` | `ControlValueAccessor` | `FormValueControl` (also works in the other two) |
 | Submission | Manual | Manual | `submit()` with server errors mapped to fields |
-| Ecosystem maturity | Very mature | Very mature, huge ecosystem | New (stable in v22); fewer third-party examples |
+| How mature the tools are | Very mature | Very mature, very many libraries | New (stable in v22); fewer examples from other people |
 
-- **Template-driven. Why:** the least code for tiny forms. **When:** a newsletter box, a search field, a two-field dialog. **When NOT:** anything with dynamic sections, cross-field rules or more than about ten fields. **Cons:** the form model is created asynchronously by directives, so it isn't ready when your class first runs, and it's hard to unit test.
-- **Reactive. Why:** explicit, testable, mature, and your existing code already uses it. **When:** existing apps, teams that know it, forms that lean on RxJS (value streams feeding other streams). **When NOT:** new, signal-first features where you'd be bridging every value into signals. **Cons:** the value and your model drift apart, disabled controls vanish from `value`, and zoneless needs care.
-- **Signal Forms. Why:** model-first, signal-native, built-in async validation, submission and server-error mapping. **When:** new forms in Angular 22 apps, especially signal-heavy zoneless ones. **When NOT:** when your team or a library you depend on is deep in reactive-forms APIs and the form works; migrate when you next touch it, with the compat bridges. **Cons:** newer, so check the guide for your exact version; the patterns and libraries around it are still settling.
+- **Template-driven. Why:** the least code for tiny forms. **When:** a newsletter box, a search field, a dialog with two fields. **When NOT:** anything with dynamic sections, cross-field rules or more than about ten fields. **Cons:** directives create the form model later (asynchronously), so it is not ready when your class first runs, and it is hard to unit test.
+- **Reactive. Why:** clear, testable, mature, and your existing code already uses it. **When:** existing apps, teams that know it, forms that use a lot of RxJS (value streams feeding other streams). **When NOT:** new features built around signals, where you would convert every value into a signal. **Cons:** the value and your model become different, disabled controls disappear from `value`, and zoneless needs care.
+- **Signal Forms. Why:** the model comes first, they use signals, and async validation, submitting and server errors are built in. **When:** new forms in Angular 22 apps, especially zoneless apps that use many signals. **When NOT:** when your team, or a library you depend on, uses many reactive forms APIs and the form works. Move it when you next change it, with the compat bridges. **Cons:** they are newer, so check the guide for your exact version. The patterns and libraries around them are still changing.
 
 ### `ControlValueAccessor` vs `FormValueControl`
 
-- **CVA. Why:** it's how every Angular component library integrates with forms today. **Pros:** works with template-driven and reactive forms; universally understood. **Cons:** four imperative callbacks, a `forwardRef` provider, and you manage internal state and change detection yourself.
-- **`FormValueControl`. Why:** a `model()` plus a few inputs, nothing else. **Pros:** much less code, signal-native, and per the guide it also works with reactive and template-driven forms. **Cons:** it needs a recent Angular, and library authors supporting older versions will keep shipping CVAs for a while.
+- **CVA. Why:** every Angular component library uses it to work with forms today. **Pros:** works with template-driven and reactive forms, and everyone understands it. **Cons:** four callback methods, a `forwardRef` provider, and you manage internal state and change detection yourself.
+- **`FormValueControl`. Why:** a `model()` plus a few inputs, nothing else. **Pros:** much less code, built on signals, and the guide says it also works with reactive and template-driven forms. **Cons:** it needs a recent Angular, and authors of libraries that support older versions will keep shipping CVAs for some time.
 
 ### Static vs dynamic forms
 
-- **Why dynamic:** fields that vary by country, product type or tenant, and change faster than you deploy.
-- **When NOT:** for the stable core of the form. Dynamic forms trade compile-time safety and readability for flexibility.
-- **Pros:** product and compliance can change fields without a frontend release.
-- **Cons:** runtime-only typing, a renderer to maintain, and config validation on the server.
+- **Why dynamic:** fields that differ by country, product type or customer, and that change faster than you release.
+- **When NOT:** for the stable core of the form. Dynamic forms give flexibility, but you lose compile-time safety and the code is harder to read.
+- **Pros:** the product and legal teams can change fields without a frontend release.
+- **Cons:** types are only checked while running, you must maintain a renderer, and the server must check the config.
 
-> **Mini-challenge:** choose the form system for each: (a) the newsletter box in the Storefront footer, (b) Admin's refund form, reactive, typed, two years old and working, (c) a new returns-request wizard built this quarter, (d) a product-attributes form whose fields depend on the category and change monthly.
+> **Small test:** choose the form system for each: (a) the newsletter box at the bottom of the Storefront, (b) Admin's refund form, which is reactive, typed, two years old and working, (c) a new returns request form in several steps, built this quarter, (d) a form for product attributes, whose fields depend on the category and change monthly.
 
 <details><summary>Answer</summary>
 
-(a) Template-driven, or a single control: two fields don't need a tree. (b) Keep it reactive and typed; migrate to Signal Forms only when you next change it, with the compat bridges. (c) Signal Forms: new, signal-first, with built-in submission and server-error mapping. (d) A typed core plus a dynamic section from a closed vocabulary of field types; in Signal Forms, the dynamic part is an array or record in the model with `applyEach` rules.
+(a) Template-driven, or a single control: two fields do not need a tree. (b) Keep it reactive and typed. Move to Signal Forms only when you next change it, with the compat bridges. (c) Signal Forms: it is new, built around signals, with built-in submitting and server errors. (d) A typed core plus a dynamic section from a fixed list of field types. In Signal Forms, the dynamic part is an array or record in the model with `applyEach` rules.
 
 </details>
 
 ### Compared with other frameworks
 
-React's popular choices (React Hook Form, TanStack Form) keep form state outside React's render cycle and validate with schema libraries such as Zod, which is close to the Signal Forms spirit: model plus schema. Vue's VeeValidate and Svelte's superforms take similar schema-first routes. Angular's difference is that forms are **in the framework**, with first-class custom-control contracts and, now, signals throughout.
+The popular React choices (React Hook Form, TanStack Form) keep form state outside React's drawing cycle and check it with schema libraries such as Zod. This is close to the idea of Signal Forms: a model plus a schema. Vue's VeeValidate and Svelte's superforms also start from a schema. Angular is different because forms are **part of the framework**, with official rules for custom controls and now signals everywhere.
 
-> **How to choose:** New form in an Angular 22 app? **Signal Forms.** Existing reactive form that works? **Keep it typed, fix it, and migrate section by section with the compat bridges when you next change it.** A two-field box? **Template-driven is fine.** Whatever you pick: integer money, a real money input, debounced and cancellable async checks, `getRawValue()` or model-first values, errors shown after touch, and the server validating everything again.
+> **How to choose:**
+>
+> - New form in an Angular 22 app? Use **Signal Forms.**
+> - Existing reactive form that works? **Keep it typed, fix it, and move it section by section with the compat bridges when you next change it.**
+> - A box with two fields? **Template-driven is fine.**
+>
+> Whatever you choose: whole-number money, a real money input, async checks that wait for a pause and can be cancelled, `getRawValue()` or values from the model, errors shown after touch, and a server that checks everything again.
 
 ## The production code
 
-Here is the rebuilt onboarding form. First the reactive version that shipped the week after launch, complete; then the money input; then the dynamic country sections; and finally the same core form in Signal Forms, which is where QuickCart's new forms are built now. All code is Angular 22: standalone, `inject()`, signal inputs, the `host` property and built-in control flow, with the v20+ file naming (`money-input.ts`; older projects use `.component.ts`).
+This is the rebuilt sign-up form. First, the complete reactive version that was released the week after launch. Then the money input, then the dynamic country sections. Finally, the same core form in Signal Forms, which QuickCart now uses for new forms. All code is Angular 22: standalone, `inject()`, signal inputs, the `host` property and built-in control flow, with the file names from v20 (`money-input.ts`; older projects use `.component.ts`).
 
 ### Shared domain types and pure validation
 
@@ -682,7 +729,7 @@ export interface NameAvailability {
 
 **src/app/sellers/onboarding/eu-rules.ts**
 
-Pure functions with no Angular in them, so reactive forms, Signal Forms and unit tests all share one implementation.
+These are pure functions with no Angular code. So reactive forms, Signal Forms and unit tests all use the same code.
 
 ```ts
 import { CountryCode } from './seller-onboarding.model';
@@ -742,9 +789,9 @@ export function isValidIban(raw: string): boolean {
 }
 ```
 
-> **Try this yourself:** `isValidIban('DE89 3704 0044 0532 0130 00')` is `true`; it's the standard example IBAN used in documentation. Change any one digit and it becomes `false`. That's the point of a checksum: it catches typos before money goes to the wrong account.
+> **Try this yourself:** `isValidIban('DE89 3704 0044 0532 0130 00')` is `true`. It is the standard example IBAN used in documents. Change any one digit and it becomes `false`. This is the purpose of a checksum: it finds typing mistakes before money goes to the wrong account.
 
-> **Boundary check:** a checksum catches **typos**, not **fraud**. A perfectly valid IBAN can belong to the wrong person, so payouts to a new account still go through the bank's name-check or a small verification payment on the server side.
+> **Limits:** a checksum finds **typing mistakes**, not **fraud**. A perfectly valid IBAN can belong to the wrong person. So payments to a new account still go through the bank's name check, or a small test payment on the server side.
 
 ### Reactive validators
 
@@ -1134,7 +1181,7 @@ export function currencySymbol(locale: string, currency: string): string {
 }
 ```
 
-Here's the path a typed amount takes through `parseMoneyOrNull`:
+This is the path that a typed amount takes through `parseMoneyOrNull`:
 
 ```mermaid
 flowchart TB
@@ -1493,7 +1540,7 @@ function applyServerErrors(form: FormGroup, error: unknown): boolean {
 }
 ```
 
-Here's what `submit()` does, as a set of states the form moves through:
+These are the states that the form goes through when `submit()` runs:
 
 ```mermaid
 stateDiagram-v2
@@ -1648,11 +1695,11 @@ stateDiagram-v2
 </form>
 ```
 
-> **Mini-challenge:** In the template above, the error summary's buttons focus fields by `id`, built from the control's dotted path (`company.vatNumber` becomes `company-vatNumber`). The cross-field VAT error lives on the `company` group, not on `vatNumber`. What will `collectErrors` produce for it, and how would you make that summary item focus the VAT box?
+> **Small test:** In the template above, the buttons in the error list move the cursor to fields by `id`, built from the control's dotted path (`company.vatNumber` becomes `company-vatNumber`). The cross-field VAT error is on the `company` group, not on `vatNumber`. What will `collectErrors` produce for it, and how would you make that list item move to the VAT box?
 
 <details><summary>Answer</summary>
 
-`collectErrors` visits the `company` group with path `company`, sees `errors = { vat: ... }`, and produces an item with `fieldId: 'company'` and the generic "Check this field." message, because `describeErrors` doesn't know the `vat` key. Clicking it focuses nothing, since no element has `id="company"`. Two small fixes: teach `describeErrors` the `vat` key, and add a map from group-level error keys to the field they're about (`{ vat: 'company-vatNumber' }`) that `collectErrors` consults before falling back to the group's own path. (Signal Forms sidestep this: `validateTree` can attach a cross-field error directly to the child field.)
+`collectErrors` visits the `company` group with the path `company`, sees `errors = { vat: ... }`, and produces an item with `fieldId: 'company'` and the general "Check this field." message, because `describeErrors` does not know the `vat` key. Clicking it moves nowhere, because no element has `id="company"`. There are two small fixes. Teach `describeErrors` the `vat` key. Add a map from group error keys to the field they are about (`{ vat: 'company-vatNumber' }`), which `collectErrors` checks before it uses the group's own path. (Signal Forms avoid this problem: `validateTree` can put a cross-field error directly on the child field.)
 
 </details>
 
@@ -1677,7 +1724,7 @@ export interface FieldConfig {
 }
 ```
 
-What the API serves for a German seller of electronics (illustrative):
+This is what the API sends for a German seller of electronics (illustrative):
 
 ```json
 [
@@ -1804,9 +1851,9 @@ export class DynamicFields {
 
 ### The same core form in Signal Forms
 
-Six weeks after launch, QuickCart builds every *new* form with Signal Forms and moves onboarding over section by section. Here is the core of the onboarding form, model-first.
+Six weeks after launch, QuickCart builds every *new* form with Signal Forms and moves the sign-up form over section by section. This is the core of the sign-up form, with the model first.
 
-> **Watch out!** Signal Forms code below is **shape only — check the Signal Forms guide for your exact version**. The concepts are stable in v22; small details (option names, the exact shape of server errors) are the kind of thing to confirm against the guide for the version you run.
+> **Watch out!** The Signal Forms code below is **shape only — check the Signal Forms guide for your exact version**. The ideas are stable in v22. Small details (option names, the exact shape of server errors) are things to check in the guide for the version you run.
 
 **src/app/sellers/onboarding-signals/seller-onboarding-model.ts**
 
@@ -1957,7 +2004,7 @@ export const sellerOnboardingSchema = schema<SellerOnboardingModel>((s) => {
 });
 ```
 
-`addressSchema` is also applied to `registeredAddress`, using `apply(s.registeredAddress, addressSchema)` inside the schema; it's the same idea as `applyEach` for a single object.
+The schema also applies `addressSchema` to `registeredAddress`, with `apply(s.registeredAddress, addressSchema)`. It is the same idea as `applyEach`, for one object.
 
 **src/app/shared/forms/money-field.ts** (a `FormValueControl`)
 
@@ -2172,7 +2219,7 @@ function toRequest(m: SellerOnboardingModel): SellerOnboardingRequest {
 }
 ```
 
-(The core form above leaves out categories, the registration number and the dynamic country fields to stay readable; they map exactly as in the reactive version.)
+(To keep it readable, the core form above leaves out categories, the registration number and the dynamic country fields. They are mapped exactly as in the reactive version.)
 
 **src/app/sellers/onboarding-signals/seller-onboarding-signals.html**
 
@@ -2261,7 +2308,7 @@ function toRequest(m: SellerOnboardingModel): SellerOnboardingRequest {
 </form>
 ```
 
-> **Aha!** Compare the two "add a warehouse" methods. Reactive: `this.warehouses.push(createAddressGroup(this.fb, this.country()))`, building controls. Signal Forms: `this.model.update(...)`, changing *data*. The field tree, the validation from `applyEach` and the template all follow the model. That's what model-first means in practice.
+> **Key idea:** Compare the two "add a warehouse" methods. Reactive: `this.warehouses.push(createAddressGroup(this.fb, this.country()))`, which builds controls. Signal Forms: `this.model.update(...)`, which changes *data*. The field tree, the validation from `applyEach` and the template all follow the model. That is what "model first" means in practice.
 
 ### Migrating without a big bang
 
@@ -2332,48 +2379,53 @@ export class LegacyStoreSection {
 }
 ```
 
-QuickCart's migration order: new forms in Signal Forms from day one; then leaf fields of old forms via `SignalFormControl`; then whole sections via `compatForm`; and finally drop the compat layer when a form has no reactive pieces left.
+The order in which QuickCart moves over:
+
+1. New forms use Signal Forms from the first day.
+2. Then single fields of old forms, with `SignalFormControl`.
+3. Then whole sections, with `compatForm`.
+4. Finally, remove the compat layer when a form has no reactive parts left.
 
 ### Production guardrails
 
-- [ ] Every reactive form is **typed**, built with `NonNullableFormBuilder`, with no `any` and no `Untyped*` left in new code.
-- [ ] Payloads are built by **one explicit mapping function** from `getRawValue()` (reactive) or the model (Signal Forms). Never `this.http.post(url, form.value)`.
-- [ ] **Money is integer minor units plus a currency**, entered through a locale-aware money control, with a sanity `max` that catches decimal-separator mistakes.
-- [ ] Async validators are **debounced and cancellable** (timer plus `switchMap`, or `validateHttp` with `debounce`), **complete**, and **fail open** on network errors; the server re-checks on submit.
+- [ ] Every reactive form is **typed** and built with `NonNullableFormBuilder`, with no `any` and no `Untyped*` left in new code.
+- [ ] Data for the API is built by **one clear mapping function** from `getRawValue()` (reactive) or from the model (Signal Forms). Never `this.http.post(url, form.value)`.
+- [ ] **Money is whole minor units plus a currency**, entered through a money control that knows the locale, with a sensible `max` that catches decimal separator mistakes.
+- [ ] Async validators **wait for a pause and can be cancelled** (timer plus `switchMap`, or `validateHttp` with `debounce`). They **complete**, and they **allow on network errors**. The server checks again on submit.
 - [ ] Expensive or noisy validation uses `updateOn: 'blur'` (reactive) or `debounce(path, 'blur')` (Signal Forms).
-- [ ] Cross-field rules live on the group (reactive) or use `valueOf` (Signal Forms), and their errors are shown next to the right field.
-- [ ] Errors appear after touch or submit, one plain message per field, linked with `aria-describedby`, plus an **error summary** that moves focus.
-- [ ] Server validation errors (`ValidationProblemDetails`) are mapped back onto fields, with an agreed path format.
-- [ ] In zoneless apps, the template reads **signals derived from `events`** (or Signal Forms state), not raw form properties that change outside template events.
-- [ ] Custom inputs implement **either** `ControlValueAccessor` (plus `Validator` when needed) **or** `FormValueControl`, never both, and emit touch on blur.
-- [ ] Dynamic sections use a closed vocabulary of field types and validators, config comes only from your own API, and the server validates the same rules.
-- [ ] Long forms have `canDeactivate`, `beforeunload` and a local draft ([Chapter 7](#ng-routing)); the form is marked pristine after a successful submit.
-- [ ] Validation rules (VAT, IBAN, money parsing) are **pure functions with unit tests** for every supported locale ([Chapter 14](#ng-testing)).
+- [ ] Cross-field rules are on the group (reactive) or use `valueOf` (Signal Forms), and their errors are shown next to the right field.
+- [ ] Errors appear after touch or submit, one simple message for each field, linked with `aria-describedby`, plus a **list of errors** that moves the cursor.
+- [ ] Validation errors from the server (`ValidationProblemDetails`) are placed back on fields, with an agreed format for paths.
+- [ ] In zoneless apps, the template reads **signals built from `events`** (or Signal Forms state), not form properties that change outside template events.
+- [ ] Custom inputs implement **either** `ControlValueAccessor` (plus `Validator` when needed) **or** `FormValueControl`, never both, and report "touched" when the user leaves.
+- [ ] Dynamic sections use a fixed list of field types and validators, config comes only from your own API, and the server checks the same rules.
+- [ ] Long forms have `canDeactivate`, `beforeunload` and a local draft ([Chapter 7](#ng-routing)). The form is marked pristine after a successful submit.
+- [ ] Validation rules (VAT, IBAN, reading money) are **pure functions with unit tests** for every supported locale ([Chapter 14](#ng-testing)).
 
 ## War stories
 
-> **Production war story:** *The German decimal point that cost a factor of a hundred.* The first MoneyInput only knew the locale's own separators. A seller in Hamburg, using the German locale, typed "1299.00" in the English style. The parser dutifully removed the "group separator" and stored 129,900 euros. The `max` validator, added "just in case" with a ceiling of €100,000 at the time (today's code allows up to €5,000,000), rejected it with "That's higher than we allow. Check the decimal separator", and the seller fixed it in two seconds. **Lesson:** money parsing needs an ambiguity rule (a lone separator followed by one or two digits is a decimal point) *and* a sanity ceiling. Belt and braces.
+> **Production war story:** *The German decimal point that made a price 100 times bigger.* The first MoneyInput only knew the separators of its own locale. A seller in Hamburg, with the German locale, typed "1299.00" in the English style. The parser removed the "group separator" and stored 129,900 euros. A `max` validator had been added "just in case", with a limit of €100,000 at the time (today's code allows up to €5,000,000). It rejected the price with "That's higher than we allow. Check the decimal separator", and the seller fixed it in two seconds. **Lesson:** reading money needs a rule for unclear cases (a single separator followed by one or two digits is a decimal point) *and* a maximum limit. Use both protections.
 
-> **Production war story:** *The form that was pending forever.* A team wrote an async validator that returned `control.valueChanges.pipe(debounceTime(300), switchMap(...))`. It looked clever. But `valueChanges` never completes, so the validator's Observable never completed, the control stayed `PENDING` forever, and the Submit button (disabled while pending) never came back. This is a well-known reactive-forms trap. **Lesson:** an async validator must return an Observable that **completes**. Use `timer(...)` plus `switchMap` to an HTTP call, which completes on its own, or add `take(1)` / `first()`.
+> **Production war story:** *The form that waited for ever.* A team wrote an async validator that returned `control.valueChanges.pipe(debounceTime(300), switchMap(...))`. It looked clever. But `valueChanges` never ends, so the validator's Observable never completed. The control stayed `PENDING` for ever, and the Submit button (disabled while pending) never came back. This is a well-known trap in reactive forms. **Lesson:** an async validator must return an Observable that **completes**. Use `timer(...)` plus `switchMap` to an HTTP call, which completes by itself, or add `take(1)` / `first()`.
 
-> **Production war story:** *Red from the first second.* The first redesign showed every validation error the moment the page loaded: 31 red messages before the seller had typed a letter. Shreya's session recordings showed sellers scrolling to the bottom, seeing a wall of red, and leaving. Showing errors only after a field is touched, plus an error summary on submit, raised completion from 17% to 64% within a month (alongside the money and VAT fixes). **Lesson:** validation timing is UX, not plumbing. Test it with real people.
+> **Production war story:** *Red from the first second.* The first new design showed every validation error as soon as the page loaded: 31 red messages before the seller had typed a letter. Shreya's recordings of sessions showed sellers scrolling to the bottom, seeing a wall of red, and leaving. Showing errors only after a field is touched, plus a list of errors on submit, raised completion from 17% to 64% within a month (together with the money and VAT fixes). **Lesson:** the timing of validation is part of user experience, not just a technical detail. Test it with real people.
 
 ## Interview corner
 
 **Q: Why is `form.value` typed as `Partial` in typed reactive forms, and what do you use instead?**
-Because disabled controls are excluded from `value`, so any field might be missing. Use `getRawValue()` when you need every value, including disabled ones, and map it explicitly to your API type. Mention `nonNullable` and `NonNullableFormBuilder` for controls that should reset to their initial value instead of `null`. More in the [Tier 1 bank](#ng-interview-tier1).
+Disabled controls are left out of `value`, so any field may be missing. Use `getRawValue()` when you need every value, including disabled ones, and convert it to your API type with a clear function. Mention `nonNullable` and `NonNullableFormBuilder` for controls that should reset to their starting value and not to `null`. More in the [Tier 1 bank](#ng-interview-tier1).
 
-**Q: Write an async validator for "username taken" that doesn't hammer the API.**
-Return `timer(400).pipe(switchMap(() => api.check(value)), map(...), catchError(() => of(null)))`. Angular unsubscribes from the previous run when the value changes, so the timer acts as a debounce and in-flight requests are cancelled, which also removes out-of-order races. The Observable must complete. Async validators only run when sync validators pass; consider `updateOn: 'blur'`. In Signal Forms, `validateHttp` with a `debounce` option. This is a favourite [live coding drill](#ng-interview-practical).
+**Q: Write an async validator for "username taken" that does not flood the API with requests.**
+Return `timer(400).pipe(switchMap(() => api.check(value)), map(...), catchError(() => of(null)))`. When the value changes, Angular unsubscribes from the previous run. So the timer works as a debounce, and requests on their way are cancelled, which also removes wrong-order answers. The Observable must complete. Async validators only run when sync validators pass. Think about `updateOn: 'blur'`. In Signal Forms, use `validateHttp` with a `debounce` option. This is a popular [live coding task](#ng-interview-practical).
 
-**Q: Walk me through `ControlValueAccessor`.**
-Four methods: `writeValue` (form to view), `registerOnChange` and `registerOnTouched` (store callbacks the view calls), and `setDisabledState`. Register with `NG_VALUE_ACCESSOR`, `useExisting` plus `forwardRef`, `multi: true`. Add `Validator` with `NG_VALIDATORS` for errors only the control can see. In zoneless apps, keep the control's internal display state in signals so `writeValue` updates the view. The Signal Forms alternative is `FormValueControl` with a `value` model. Follow-ups in the [Tier 2 bank](#ng-interview-tier2).
+**Q: Explain `ControlValueAccessor` step by step.**
+It has four methods: `writeValue` (form to view), `registerOnChange` and `registerOnTouched` (save the callbacks that the view calls), and `setDisabledState`. Register it with `NG_VALUE_ACCESSOR`, `useExisting` plus `forwardRef`, and `multi: true`. Add `Validator` with `NG_VALIDATORS` for errors that only the control can see. In zoneless apps, keep the control's internal display state in signals, so `writeValue` updates the view. The Signal Forms option is `FormValueControl` with a `value` model. More questions in the [Tier 2 bank](#ng-interview-tier2).
 
 **Q: Reactive forms or Signal Forms for a new enterprise app on Angular 22?**
-Signal Forms for new forms: model-first, signal-native, built-in async validation, submission and server-error mapping, no zoneless gotchas. Keep existing reactive forms, typed, and migrate incrementally with `compatForm` and `SignalFormControl` when you next touch them. Template-driven only for tiny forms. Be ready to discuss team familiarity, library support and the cost of a big-bang rewrite; the architecture angle is in the [Tier 3 bank](#ng-interview-tier3).
+Use Signal Forms for new forms: the model comes first, they use signals, async validation, submitting and server errors are built in, and there are no zoneless traps. Keep existing reactive forms, typed, and move them step by step with `compatForm` and `SignalFormControl` when you next change them. Use template-driven only for tiny forms. Be ready to discuss how well the team knows each one, library support and the cost of rewriting everything at once. The architecture side is in the [Tier 3 bank](#ng-interview-tier3).
 
 **Q: An error message doesn't appear after an async validator finishes, but only in the zoneless build. Why?**
-Programmatic form changes don't schedule change detection in a zoneless app, and an async validator's result arrives outside any template event. The input itself updates, but template expressions that read `control.errors` aren't refreshed. Fix by deriving signals from `control.events` (or calling `markForCheck`), or use Signal Forms, whose state is signals.
+In a zoneless app, changes made by code do not start change detection, and the result of an async validator arrives outside any template event. The input itself updates, but template expressions that read `control.errors` do not. Fix it by building signals from `control.events` (or calling `markForCheck`), or use Signal Forms, whose state is signals.
 
 ## Check your understanding
 
@@ -2381,7 +2433,7 @@ Programmatic form changes don't schedule change detection in a zoneless app, and
 
 <details><summary>Answer</summary>
 
-The country control was disabled once the VAT number was verified, and `form.value` leaves out disabled controls. `getRawValue()` plus one explicit mapping function fixes it.
+The country control was disabled after the VAT number was checked, and `form.value` leaves out disabled controls. `getRawValue()` plus one clear mapping function fixes it.
 
 </details>
 
@@ -2389,7 +2441,7 @@ The country control was disabled once the VAT number was verified, and `form.val
 
 <details><summary>Answer</summary>
 
-It stays `PENDING` forever, because `valueChanges` never completes, so the validator's Observable never completes. Use `timer(300)` plus `switchMap` to an HTTP call that completes.
+It stays `PENDING` for ever. `valueChanges` never completes, so the validator's Observable never completes. Use `timer(300)` plus `switchMap` to an HTTP call that completes.
 
 </details>
 
@@ -2397,7 +2449,7 @@ It stays `PENDING` forever, because `valueChanges` never completes, so the valid
 
 <details><summary>Answer</summary>
 
-€1,299.00 (129900 minor units). With no locale decimal separator present, the last separator is followed by three digits, more than EUR's two, so it's treated as a group separator.
+€1,299.00 (129900 minor units). There is no decimal separator of this locale. The last separator is followed by three digits, more than the two of EUR, so it is treated as a group separator.
 
 </details>
 
@@ -2405,7 +2457,7 @@ It stays `PENDING` forever, because `valueChanges` never completes, so the valid
 
 <details><summary>Answer</summary>
 
-The form thinks the user changed the value on load, so it's marked dirty, and guards and "unsaved changes" hints fire on an untouched form.
+The form thinks that the user changed the value during loading. So it is marked dirty, and guards and "unsaved changes" warnings appear on a form that nobody touched.
 
 </details>
 
@@ -2413,32 +2465,32 @@ The form thinks the user changed the value on load, so it's marked dirty, and gu
 
 <details><summary>Answer</summary>
 
-At what the template reads. Raw form properties like `control.errors` don't schedule change detection when they change outside a template event. Read signals derived from `control.events`, as `FieldErrors` does, or use Signal Forms.
+At what the template reads. Form properties like `control.errors` do not start change detection when they change outside a template event. Read signals built from `control.events`, as `FieldErrors` does, or use Signal Forms.
 
 </details>
 
-6. A brand-new 12-field form in an Angular 22 app, and a 2-year-old reactive form that works. Which system for each?
+6. A new form with 12 fields in an Angular 22 app, and a 2-year-old reactive form that works. Which system for each?
 
 <details><summary>Answer</summary>
 
-Signal Forms for the new one. Keep the old one reactive and typed, and migrate it section by section with `compatForm` and `SignalFormControl` when you next need to change it.
+Signal Forms for the new one. Keep the old one reactive and typed, and move it section by section with `compatForm` and `SignalFormControl` when you next need to change it.
 
 </details>
 
 ## Key takeaways
 
-1. **Typed forms make wrong types impossible.** A `FormControl<number | null>` can't hold "1,299.00".
-2. **`value` drops disabled controls; `getRawValue()` doesn't.** Build payloads with one explicit mapping function.
-3. **Money is integer minor units plus a currency**, parsed with `Intl.NumberFormat`'s separators, with an ambiguity rule and a sanity ceiling.
-4. **Async validators: `timer` plus `switchMap`, complete, fail open.** Angular's unsubscribe-on-change does the debouncing and cancelling for you.
+1. **Typed forms make wrong types impossible.** A `FormControl<number | null>` cannot hold "1,299.00".
+2. **`value` drops disabled controls; `getRawValue()` does not.** Build data for the API with one clear mapping function.
+3. **Money is whole minor units plus a currency.** Read it with the separators from `Intl.NumberFormat`, with a rule for unclear cases and a maximum limit.
+4. **Async validators: `timer` plus `switchMap`, they complete, and they allow on error.** Because Angular unsubscribes when the value changes, debouncing and cancelling happen for you.
 5. **Cross-field rules belong on the group** (reactive) or use `valueOf` (Signal Forms). Conditional rules in reactive forms are enable and disable.
-6. **Show errors after touch, one message per field, with a summary on submit.** Timing is UX.
+6. **Show errors after touch, one message for each field, with a list on submit.** Timing is part of user experience.
 7. **`control.events` is the one stream for value, status, touched, pristine, submit and reset.** Turn it into signals for zoneless templates.
-8. **`ControlValueAccessor` is a translator**; `FormValueControl` is the shorter, signal-native version. Never both on one component.
-9. **Make only the varying parts dynamic**, with a closed vocabulary and server-side validation.
-10. **Signal Forms are model-first and stable in v22.** Your model is the truth; rules attach to paths; `submit()` handles touched, validity and server errors. Migrate with `compatForm` and `SignalFormControl`, not a big bang.
+8. **`ControlValueAccessor` is a translator.** `FormValueControl` is the shorter version built on signals. Never use both on one component.
+9. **Make only the parts that differ dynamic**, with a fixed list of options and checks on the server.
+10. **Signal Forms start from the model and are stable in v22.** Your model is the truth, rules attach to paths, and `submit()` handles touched state, validity and server errors. Migrate with `compatForm` and `SignalFormControl`, not all at once.
 
-Next: the onboarding form finally submits, and Vivek's API starts returning 401s in bursts of fourteen. On to [Chapter 9: HTTP, interceptors and security](#ng-http).
+Next: the sign-up form can finally be sent, and Vivek's API starts to return 401 errors (not logged in) in groups of fourteen. Go to [Chapter 9: HTTP, interceptors and security](#ng-http).
 
 ## Sources
 

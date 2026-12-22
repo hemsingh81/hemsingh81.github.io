@@ -7,24 +7,51 @@ summary: How a search race, a six-hour memory leak and a double refund taught Qu
 
 ## In short
 
-Signals answer "what is the value **now**?". RxJS answers "what happens **over time**?": what to do when a new keystroke arrives while the last search is still running, when a WebSocket drops, or when a nervous support agent double-clicks **Refund**. This chapter fixes three real QuickCart incidents with the four flattening operators (`switchMap`, `mergeMap`, `concatMap`, `exhaustMap`), shows where errors and retries belong, hunts down a memory leak in Chrome DevTools, and draws a clean border between RxJS and signals with `toSignal`, `toObservable` and the stable resource APIs.
+Signals answer "what is the value **now**?". RxJS answers "what happens **over time**?". For example: what should happen when a new key press arrives while the last search is still running? When a WebSocket (a live connection) drops? When a nervous support agent double-clicks **Refund**?
+
+This chapter:
+
+- fixes three real QuickCart problems with the four flattening operators (`switchMap`, `mergeMap`, `concatMap`, `exhaustMap`);
+- shows where errors and retries belong;
+- finds a memory leak with Chrome DevTools;
+- draws a clear line between RxJS and signals, with `toSignal`, `toObservable` and the stable resource APIs.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Observable | A source of values that arrive over time |
+| Subscribe | Start receiving those values |
+| Unsubscribe | Stop receiving them |
+| Operator | A step that changes a stream |
+| Stream | Values arriving one after another |
+| Flattening operator | Decides how to run a new job while an old one still runs |
+| Subject | An observable that you can also send values into |
+| Race | The result depends on which answer arrives first |
+| In flight | Sent, but no answer yet |
+| Memory leak | Memory that is never freed |
+| Retry | Try the same request again |
+| Backoff | Wait longer before each new try |
+| Jitter | A random part added to the waiting time |
+| Idempotency key | An ID that lets the server spot a repeated request |
+| Teardown | The cleanup that runs when you unsubscribe |
 
 ## The crisis
 
-Monday, 09:12, the week after. Hema's reconciliation spreadsheet arrives in the engineering channel with one row in red: **QC-20417**, refunded twice, €498 out for a €249 pair of headphones. By 09:30 it has company in the incident channel: a search ticket about headboards, and a photo of Gopal's warehouse PC showing "Aw, Snap!" for the third time this month. Naina reads all three and asks for one post-mortem, not three.
+It is Monday, 09:12, one week later. Hema's reconciliation spreadsheet (the sheet that checks money records match) arrives in the engineering channel with one red row. **QC-20417** was refunded twice: €498 paid out for a €249 pair of headphones. By 09:30, the incident channel has more: a search ticket about headboards, and a photo of Gopal's warehouse PC showing "Aw, Snap!" (Chrome's crash page) for the third time this month. Naina reads all three and asks for one post-mortem, not three.
 
-One week in year 2. Three incidents, three teams, one root cause.
+One week in year 2. Three problems, three teams, one root cause.
 
 ### Monday, 10:14: "head" after "headphones"
 
-A shopper types **headphones** into the Storefront search box. Yash built the box, and it fires a request on every keystroke.
+A shopper types **headphones** into the search box of the Storefront (the customer shop). Yash built the box, and it sends a request on every key press.
 
-- **10:14:02.000** The shopper has typed "head". A request for "head" goes out. It matches **4,812 products** (head torches, headboards, head massagers) and will take **1.9 seconds**.
+- **10:14:02.000** The shopper has typed "head". A request for "head" is sent. It matches **4,812 products** (head torches, headboards, head massagers) and will take **1.9 seconds**.
 - **10:14:02.600** They finish typing "headphones". That request matches **212 products** and takes **0.4 seconds**.
-- **10:14:03.000** Headphones appear. The shopper reaches for one.
-- **10:14:03.900** The slow "head" response lands and **replaces** the list. The shopper is now hovering over a headboard.
+- **10:14:03.000** Headphones appear. The shopper moves to click one.
+- **10:14:03.900** The slow "head" answer arrives and **replaces** the list. The shopper is now pointing at a headboard.
 
-A support ticket arrives: *"Your search thinks I want a headboard."* Analytics say about **7% of searches** show results for a *shorter* prefix of what was typed. And Vivek Chauhan, who owns the APIs, sees **ten requests per search**.
+A support ticket arrives: *"Your search thinks I want a headboard."* Analytics show that about **7% of searches** show results for a *shorter* start of what was typed. And Vivek Chauhan, who owns the APIs, sees **ten requests for each search**.
 
 ```ts
 // product-search.component.ts — as it was
@@ -36,9 +63,9 @@ onInput(term: string): void {
 
 ### Wednesday, 12:52: Gopal's tab dies
 
-Gopal opened QuickCart Admin at 06:40. At **12:52** the warehouse PC shows Chrome's "Aw, Snap!" page with *Out of Memory*. It's the third time this month.
+Gopal opened QuickCart Admin at 06:40. At **12:52**, the warehouse PC shows Chrome's "Aw, Snap!" page with *Out of Memory*. It is the third time this month.
 
-Yash reproduces it with Chrome's Performance monitor, switching between the Picking, Packing and Carriers views the way Gopal does all morning:
+Yash repeats the problem with Chrome's Performance monitor. He switches between the Picking, Packing and Carriers screens, the way Gopal does all morning:
 
 | After | JS heap | DOM nodes |
 |---|---|---|
@@ -46,7 +73,7 @@ Yash reproduces it with Chrome's Performance monitor, switching between the Pick
 | 1 hour | 520 MB | 85,000 |
 | 6 hours | **1.9 GB** | **410,000** |
 
-A heap snapshot shows **91 instances** of `CarrierPanel`. There is one on screen.
+A heap snapshot (a picture of everything in memory) shows **91 instances** of `CarrierPanel`. There is one on screen.
 
 ```ts
 // carrier-panel.component.ts — as it was (not yet moved to the Chapter 5 store)
@@ -55,16 +82,16 @@ ngOnInit(): void {
 }
 ```
 
-Every time Gopal switches views, about 100 widgets are destroyed and recreated. The destroyed ones are gone from the screen, but their subscriptions to the live order feed are not. By noon there are roughly **9,000 zombie subscriptions**, each handling four feed messages a second, and each holding on to a destroyed component and its detached DOM.
+Every time Gopal switches screens, about 100 widgets are destroyed and created again. The old ones leave the screen, but their subscriptions to the live order feed stay. By noon there are about **9,000 zombie subscriptions** (subscriptions nobody needs, still running). Each one handles four feed messages a second. Each one also keeps a destroyed component and its removed DOM in memory.
 
 ### Friday, 14:02: the double refund
 
-A support agent is refunding Ishita's order **QC-20417**: a pair of headphones, €249. The warehouse Wi-Fi is slow, and the **Refund** button shows no spinner.
+A support agent is refunding Ishita's order **QC-20417**: a pair of headphones, €249. The warehouse Wi-Fi is slow, and the **Refund** button shows no loading spinner.
 
 - **14:02:11.204** Click. `POST /api/refunds`.
-- **14:02:11.391** Nothing seems to happen, so: click. A second `POST /api/refunds`.
+- **14:02:11.391** Nothing seems to happen, so the agent clicks again. A second `POST /api/refunds`.
 
-Both reach PayGate. Ishita is refunded **€498**. Hema Wadhwa's finance team finds it on Monday during reconciliation.
+Both reach PayGate. Ishita is refunded **€498**. Hema Wadhwa's finance team finds it on Monday while checking the accounts.
 
 ```ts
 // refund-button.component.ts — as it was
@@ -73,35 +100,35 @@ refund(): void {
 }
 ```
 
-Pallavi Shah, the payments lead, is not amused. "A double refund means emailing a loyal customer to ask for money back. That's the worst email we ever send. It must be **impossible**, not unlikely."
+Pallavi Shah, the payments lead, is not happy. "After a double refund, we must email a loyal customer to ask for money back. That is the worst email we ever send. It must be **impossible**, not just unlikely."
 
 ### The post-mortem
 
-Naina Oberoi looks at the three write-ups. "Three teams, three bugs. Same cause?"
+Naina Oberoi reads the three reports. "Three teams, three bugs. Do they have the same cause?"
 
-"Same missing question," you say. "Every one of them is about **time** or **lifetime**:
+"They all miss the same question," you say. "Each one is about **time** or **lifetime** (how long something lives):
 
 1. What should happen when a **new search starts while the old one is still running**?
 2. What should happen to a subscription when **nobody is listening any more**?
 3. What should happen when a **second click arrives while the first refund is in flight**?
 
-The code never answered those questions, so JavaScript answered them by accident. RxJS lets us answer them on purpose, in one word each. And Angular's signal interop tells us where RxJS should stop."
+The code never answered these questions, so JavaScript answered them by accident. RxJS lets us answer them on purpose, with one word each. And Angular's signal interop (the link between signals and RxJS) shows where RxJS should stop."
 
 ## How it works in plain English
 
 ### Observables: a conveyor belt
 
-**In plain English:** an observable is a source of values that arrive over time, like keystrokes, server messages or ticks of a clock. You subscribe to start receiving them and unsubscribe to stop. Operators let you reshape the stream on the way.
+**In plain English:** an observable is a source of values that arrive over time, like key presses, server messages or ticks of a clock. You subscribe to start receiving them, and unsubscribe to stop. Operators let you change the stream on the way.
 
-Picture the conveyor belt in Gopal's fulfilment centre: parcels arrive **one at a time, over time**, and you take each as it comes. An **observable** is that belt:
+Think of the conveyor belt (moving belt) in Gopal's fulfilment centre. Parcels arrive **one at a time, over time**, and you take each one as it comes. An **observable** is that belt:
 
 - It delivers values over time through **`next`**.
-- It can finish normally with **`complete`** (the shift ends).
+- It can end normally with **`complete`** (the work shift ends).
 - It can break with **`error`** (the motor burns out).
 - After `complete` or `error`, **nothing else ever arrives**. This matters for error handling.
-- You start by **subscribing** and leave by **unsubscribing**, which runs the belt's **teardown** (closing a socket, aborting a request, clearing a timer).
+- You start by **subscribing** and leave by **unsubscribing**. Unsubscribing runs the belt's **teardown** (closing a socket, cancelling a request, clearing a timer).
 
-Here's one subscription's whole life:
+This is the whole life of one subscription:
 
 ```mermaid
 stateDiagram-v2
@@ -120,7 +147,7 @@ stateDiagram-v2
   Unsubscribed --> [*]: teardown runs
 ```
 
-**Operators** are stations along the belt. `filter` is a quality inspector that drops some parcels; `map` relabels each one; `debounceTime` is a gate that waits for a quiet gap before letting the last parcel through. You chain them with `pipe()`, and the result is a new belt.
+**Operators** are work stations along the belt. `filter` is a quality checker that removes some parcels. `map` puts a new label on each one. `debounceTime` is a gate that waits for a quiet pause before it lets the last parcel through. You join them with `pipe()`, and the result is a new belt.
 
 ```ts
 import { Observable } from 'rxjs';
@@ -135,16 +162,16 @@ const sub = ticks$.subscribe((n) => console.log(n));
 sub.unsubscribe();                       // the interval is cleared
 ```
 
-Where the analogy breaks: a real belt runs whether or not anyone is standing at the end. An observable's belt is built **per subscriber**, and only when someone subscribes (unless you share it, below).
+The example is not perfect in one way. A real belt runs even if nobody stands at the end. An observable's belt is built **for each subscriber**, and only when someone subscribes (unless you share it, see below).
 
-Observables are **lazy**: nothing runs until someone subscribes. That's why `this.http.get(...)` on its own sends no request.
+Observables are **lazy**: nothing runs until someone subscribes. That is why `this.http.get(...)` alone sends no request.
 
-> **Boundary check:** "observable" doesn't mean "asynchronous". `of(1, 2, 3)` delivers all three values synchronously, inside the `subscribe()` call, before the next line of your code runs. And an observable promises nothing about how many values arrive: zero, one or infinitely many. Code that assumes "exactly one, later" is where the bugs in this chapter start.
+> **Limits:** "observable" does not mean "asynchronous" (running later). `of(1, 2, 3)` gives all three values at once, inside the `subscribe()` call, before your next line of code runs. An observable also does not promise how many values arrive: zero, one or endless. Code that assumes "exactly one, later" is where this chapter's bugs start.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **An error thrown inside your `subscribe` callback** isn't sent to the observable's `error` handler; RxJS reports it asynchronously as an unhandled error. Handle failures in the pipe, not by throwing from the callback.
-- **Subscribing inside `subscribe`** creates a second, unmanaged subscription each time. That's the shape of all three crises; a flattening operator replaces it.
+- **An error thrown inside your `subscribe` callback** is not sent to the observable's `error` handler. RxJS reports it later as an unhandled error. Handle failures in the pipe, and do not throw from the callback.
+- **Subscribing inside `subscribe`** creates another subscription each time, and nobody manages it. All three problems have this shape. A flattening operator replaces it.
 
 ### Cold vs hot
 
@@ -153,19 +180,19 @@ Observables are **lazy**: nothing runs until someone subscribes. That's why `thi
 | Who runs the producer? | Each subscriber gets **its own** run | One producer is **shared** by everyone |
 | Late subscribers... | Start from the beginning | Only see what happens from now on |
 | QuickCart examples | `HttpClient` calls, `timer`, `of`, `from` | DOM events, a shared WebSocket, a `Subject` |
-| Classic surprise | Two `async` pipes on one HTTP observable send **two requests** | You subscribe late and miss the value you wanted |
+| Common surprise | Two `async` pipes on one HTTP observable send **two requests** | You subscribe late and miss the value you wanted |
 
-> **Mini-challenge:** Gopal's order-detail page has `@if (order$ | async; as o)` in the header and `{{ (order$ | async)?.total }}` in the footer, where `order$` is a plain `HttpClient` call. How many `GET`s does each page view send, and what's the cleanest fix?
+> **Small test:** Gopal's order detail page has `@if (order$ | async; as o)` at the top and `{{ (order$ | async)?.total }}` at the bottom. `order$` is a normal `HttpClient` call. How many `GET`s does each page view send, and what is the cleanest fix?
 
 <details><summary>Answer</summary>
 
-Two: `HttpClient` observables are cold, and each `async` pipe is its own subscriber. The cleanest fix in modern Angular is to read it once, with `toSignal(order$)` or an `httpResource`, and use the signal in both places. Adding `share()` also works, but it's easier to break later.
+Two. `HttpClient` observables are cold, and each `async` pipe is a separate subscriber. The cleanest fix in modern Angular is to read it once, with `toSignal(order$)` or an `httpResource`, and use the signal in both places. Adding `share()` also works, but it is easier to break later.
 
 </details>
 
 ### Subjects: belts you can put things on
 
-A **`Subject`** is both an observable and something you can push values into with `next()`. It's how you turn imperative events (a button click, a method call) into a stream.
+A **`Subject`** is an observable, and you can also push values into it with `next()`. It turns actions (a button click, a method call) into a stream.
 
 | Type | A late subscriber gets... | Use it for |
 |---|---|---|
@@ -173,38 +200,38 @@ A **`Subject`** is both an observable and something you can push values into wit
 | `BehaviorSubject` | The **current** value (it needs an initial one) | Legacy state holders; in modern Angular, a `signal` is usually better ([Chapter 10](#ng-state)) |
 | `ReplaySubject(n)` | The **last n** values | A short history, such as the last 20 feed events |
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **A public `Subject` is a public write API.** Anyone who can see it can call `next()`. Keep the `Subject` private and expose `subject.asObservable()`.
-- **After `complete()` or `error()`, a subject is closed.** Later `next()` calls are silently ignored, and new subscribers get only the completion or error. A "reset" means a new subject.
+- **A public `Subject` lets anyone write to it.** Anyone who can see it can call `next()`. Keep the `Subject` private and share `subject.asObservable()`.
+- **After `complete()` or `error()`, a subject is closed.** Later `next()` calls are ignored silently, and new subscribers get only the completion or error. To "reset", you need a new subject.
 
 ### Sharing: `share` and `shareReplay`
 
-To turn a cold observable into a hot, shared one, use a **multicasting** operator.
+To turn a cold observable into a hot, shared one, use a **multicasting** operator (one that sends to many).
 
-- **`share()`** shares one source subscription among all current subscribers. When the last one leaves, it unsubscribes; the next subscriber starts it again.
-- **`shareReplay({ bufferSize: 1, refCount: true })`** also **replays the latest value** to late subscribers, and `refCount: true` unsubscribes from the source when the count drops to zero.
+- **`share()`** lets all current subscribers share one subscription to the source. When the last one leaves, it unsubscribes. The next subscriber starts it again.
+- **`shareReplay({ bufferSize: 1, refCount: true })`** also **repeats the latest value** to late subscribers. `refCount: true` unsubscribes from the source when the number of subscribers reaches zero.
 
-> **Watch out!** `shareReplay(1)` (the short form) keeps `refCount` **off**. The source subscription then stays alive **forever**, even after every subscriber has gone. On an HTTP call that completes, that's harmless. On a WebSocket or a `timer`, it's a leak that keeps running for the life of the tab. Write the object form, every time.
+> **Watch out!** `shareReplay(1)` (the short form) keeps `refCount` **off**. Then the source subscription stays alive **for ever**, even after every subscriber has gone. On an HTTP call that finishes, that does no harm. On a WebSocket or a `timer`, it is a leak that runs as long as the browser tab is open. Always write the object form.
 
-**A worked example: three ways to share Gopal's live feed**, with two widgets subscribing at 09:00 and both leaving at 09:05:
+**A worked example: three ways to share Gopal's live feed.** Two widgets subscribe at 09:00 and both leave at 09:05:
 
 | Operator | A widget joining at 09:01 gets | After 09:05 |
 |---|---|---|
 | `share()` | Only messages from 09:01 on | Socket closed |
 | `shareReplay({ bufferSize: 1, refCount: true })` | The latest message at once, then new ones | Socket closed |
-| `shareReplay(1)` | The latest message at once, then new ones | **Socket still open**, forever |
+| `shareReplay(1)` | The latest message at once, then new ones | **Socket still open**, for ever |
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **`shareReplay` on an HTTP call is a cache with no expiry.** The call completes, so the replayed response is served to every later subscriber for the life of the observable, even with `refCount: true`. Fine for reference data; wrong for stock levels.
-- **Errors aren't cached.** If the shared source errors, the next subscriber starts it again. That's usually what you want, but it can turn a failing endpoint into a request per subscriber.
+- **`shareReplay` on an HTTP call is a cache that never expires.** The call finishes, so every later subscriber gets the saved answer for as long as the observable exists, even with `refCount: true`. That is fine for data that rarely changes, and wrong for stock levels.
+- **Errors are not saved.** If the shared source fails, the next subscriber starts it again. Usually you want this. But with a failing endpoint, it can send one request for each subscriber.
 
 ### The four flattening operators
 
-Most real streams are **streams of jobs**: each keystroke starts a search, each file starts an upload, each click starts a refund. Mapping a value to an observable gives you an observable *of observables*, and a **flattening operator** decides how to run those inner jobs.
+Most real streams are **streams of jobs**: each key press starts a search, each file starts an upload, each click starts a refund. When each value becomes an observable, you have an observable *of observables*. A **flattening operator** decides how to run those inner jobs.
 
-They all answer one question:
+All four answer one question:
 
 > **A new value arrives while the previous inner job is still running. What should happen?**
 
@@ -219,11 +246,16 @@ flowchart TB
   Q3 -->|"no"| ME["mergeMap<br/>run in parallel, with a limit<br/>uploads, independent jobs"]
 ```
 
-Everyday versions: `switchMap` is changing the TV channel (you stop caring about the old one). `concatMap` is a single checkout lane. `mergeMap` is opening more lanes. `exhaustMap` is a lift door: while it's moving, pressing the button again does nothing.
+Everyday examples:
+
+- `switchMap` is changing the TV channel. You stop caring about the old one.
+- `concatMap` is a shop with one checkout line.
+- `mergeMap` is opening more checkout lines.
+- `exhaustMap` is a lift door: while the lift moves, pressing the button again does nothing.
 
 #### `switchMap`: search
 
-When a new term arrives, `switchMap` **unsubscribes from the previous inner observable** and subscribes to the new one. With `HttpClient`, unsubscribing **aborts the request** (the v22 default fetch backend uses an `AbortController` under the hood). A stale response can never land after a fresh one.
+When a new search term arrives, `switchMap` **unsubscribes from the previous inner observable** and subscribes to the new one. With `HttpClient`, unsubscribing **cancels the request** (the default fetch backend in v22 uses an `AbortController` inside). So an old answer can never arrive after a new one.
 
 ```text
               0.0s      0.5s      1.0s      1.5s      2.0s
@@ -245,7 +277,7 @@ terms$.pipe(switchMap((q) => this.#api.search(q)));
 
 #### `mergeMap`: parallel uploads with a limit
 
-A seller drops 30 product photos onto the Admin uploader. Uploading one at a time is slow; uploading all 30 at once saturates the seller's connection and trips the API's rate limit. `mergeMap` runs inner jobs **in parallel**, and its second argument caps how many run at once.
+A seller drops 30 product photos onto the Admin upload box. Uploading one at a time is slow. Uploading all 30 at once fills the seller's internet connection and hits the API's rate limit (maximum requests allowed). `mergeMap` runs inner jobs **in parallel** (at the same time), and its second argument sets the maximum number at once.
 
 ```text
 slot 1            111111111555555555555
@@ -260,11 +292,11 @@ results arrive in completion order
 from(files).pipe(mergeMap((file) => this.#upload(file), 3));   // at most 3 in flight
 ```
 
-Results arrive in **completion order**, not start order. That's fine for uploads, and wrong for anything where order matters.
+Results arrive in the order the jobs **finish**, not the order they started. That is fine for uploads, and wrong for anything where order matters.
 
 #### `concatMap`: ordered saves
 
-Radhika is editing a product: price, then description, then stock. Each edit is saved with a `PATCH`. They must reach the server **in order**, and none may be dropped. `concatMap` **queues** inner jobs and runs them one at a time.
+Radhika is editing a product: price, then description, then stock. Each edit is saved with a `PATCH`. The saves must reach the server **in order**, and none may be lost. `concatMap` puts the inner jobs in a **queue** and runs them one at a time.
 
 ```text
 edits             --1--2-3--------------
@@ -277,19 +309,19 @@ concatMap saves     111111222222333333
 edits$.pipe(concatMap((patch) => this.#http.patch(url(patch), patch.changes)));
 ```
 
-The cost: if saves are slow and edits are fast, the queue grows. Save on blur rather than on every keystroke, or merge pending patches before queueing them.
+The cost: if saves are slow and edits are fast, the queue grows. Save when the user leaves the field, not on every key press. Or combine waiting changes before you add them to the queue.
 
-> **Mini-challenge:** The cart's quantity stepper sends a `PATCH` on every tap of **+**. A shopper taps five times fast. Which flattening operator, and what should each `PATCH` contain?
+> **Small test:** The cart's quantity buttons send a `PATCH` on every tap of **+**. A shopper taps five times quickly. Which flattening operator should you use, and what should each `PATCH` contain?
 
 <details><summary>Answer</summary>
 
-`concatMap`, so the writes arrive in order and none is cancelled. Each `PATCH` should carry the **absolute** quantity (`{ quantity: 4 }`), never a delta (`+1`), so a retried or duplicated request can't double-count. Better still, wait for a pause in tapping and send one absolute `PATCH`.
+`concatMap`, so the writes arrive in order and none is cancelled. Each `PATCH` should send the **full** quantity (`{ quantity: 4 }`), never a change (`+1`). Then a retried or repeated request cannot count twice. It is even better to wait for a pause in tapping and send one `PATCH` with the full quantity.
 
 </details>
 
 #### `exhaustMap`: Refund, login and submit
 
-While an inner job is running, `exhaustMap` **ignores** new values entirely. It's the operator for "do this once, and ignore the panicked extra clicks".
+While an inner job is running, `exhaustMap` **ignores** new values completely. Use it for "do this once, and ignore the extra worried clicks".
 
 ```text
 clicks            --c-c-c---------------c---------
@@ -301,28 +333,28 @@ exhaustMap          RRRRRRRRRR          RRRRRRRRRR
 clicks$.pipe(exhaustMap(() => this.#api.refund(request, idempotencyKey)));
 ```
 
-Look at the last click: it arrives *after* the first refund finished, so it starts a second one. `exhaustMap` protects against double-clicks, not against a second click a minute later. That's why the production version also disables the button once the refund is done, and sends an **idempotency key** so the server can recognise a repeat. The frontend makes double refunds *unlikely*; only the server can make them *impossible*. (The backend side of this story is in [Messaging Chapter 2](#messaging-delivery).)
+Look at the last click. It arrives *after* the first refund finished, so it starts a second one. `exhaustMap` protects against double-clicks, not against a second click a minute later. So the production version also disables the button after the refund is done. It also sends an **idempotency key**, so the server can recognise a repeat. The frontend makes double refunds *unlikely*. Only the server can make them *impossible*. (The backend side of this story is in [Messaging Chapter 2](#messaging-delivery).)
 
-> **Boundary check:** a flattening operator coordinates jobs inside **one subscription**. Two tabs, two components, or two subscribers to the same unshared pipeline each get their own `exhaustMap`, and each will happily send its own refund. That's why the production code `share()`s the refund pipeline.
+> **Limits:** a flattening operator manages jobs inside **one subscription**. Two browser tabs, two components, or two subscribers to the same unshared pipeline each get their own `exhaustMap`. Each one will send its own refund. That is why the production code uses `share()` on the refund pipeline.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **`concatMap` with an inner job that never completes** blocks the queue forever: every later job waits behind it. Give inner jobs a `timeout`, or use `take(1)` when only one value matters.
-- **`mergeMap` without a limit** on a burst of 500 items opens 500 requests at once. Always pass the concurrency argument for anything user-sized.
-- **`exhaustMap` drops values for good.** If the ignored click carried different data (a different amount), it's lost, not deferred. Use it only for genuine repeats.
+- **A `concatMap` inner job that never finishes** blocks the queue for ever. Every later job waits behind it. Give inner jobs a `timeout`, or use `take(1)` when only one value matters.
+- **`mergeMap` with no limit** and 500 items at once opens 500 requests at once. Always pass the limit argument when a user controls the number of items.
+- **`exhaustMap` drops values permanently.** If the ignored click had different data (a different amount), that data is lost, not saved for later. Use it only for real repeats.
 
 ### When `switchMap` loses data
 
-`switchMap` is so pleasant for search that people use it everywhere. On **writes** it's dangerous, because **cancelling is a client-side idea**; HTTP has no "undo". When it cancels an in-flight `POST`, `PUT` or `PATCH`, one of two things has happened:
+`switchMap` is so nice for search that people use it everywhere. For **writes** it is dangerous, because **cancelling only happens in the browser**. HTTP has no "undo". When `switchMap` cancels a `POST`, `PUT` or `PATCH` that is in flight, one of two things has happened:
 
 | When the cancel lands | On the server | In the UI |
 |---|---|---|
 | Before the request left the browser | Nothing happened | The edit is silently **lost** |
 | After the server received it | The write **happened** | No response, so the UI may think it failed |
 
-You can't tell which. Here's autosave with `switchMap`:
+You cannot know which. This is autosave with `switchMap`:
 
-**The everyday analogy:** posting a letter and then phoning the sorting office to cancel it. Maybe they catch it, maybe it's already on the van. Either way, you no longer know whether it arrives, and neither does anyone waiting for a reply.
+**The everyday example:** you post a letter, then phone the post office to cancel it. Maybe they catch it, or maybe it is already in the delivery van. Either way, you no longer know if it will arrive, and neither does the person waiting for a reply.
 
 ```text
 edits             --1--2-3--------------
@@ -334,15 +366,15 @@ switchMap save 3         333333           (c)
 (c) the only save you know finished
 ```
 
-If each `PATCH` carries different fields, the price change may simply vanish. With `POST`, you may get a duplicate *or* a missing record. Even a full-document `PUT` isn't safe: a "cancelled" request can still be processed **after** the newer one.
+If each `PATCH` changes different fields, the price change may simply disappear. With `POST`, you may get a duplicate *or* a missing record. Even a `PUT` with the full document is not safe: a "cancelled" request can still be processed **after** the newer one.
 
-> **Aha!** The rule is short: **`switchMap` for reads, never for writes.** Writes get `concatMap` (order matters), `exhaustMap` (ignore repeats) or `mergeMap` (independent and parallel).
+> **Key idea:** The rule is short: **use `switchMap` for reads, never for writes.** For writes, use `concatMap` (order matters), `exhaustMap` (ignore repeats) or `mergeMap` (separate jobs in parallel).
 
-> **Boundary check:** "never for writes" includes writes that hide inside reads. A `GET` that marks a notification as read, or reserves stock for ten minutes, has side effects, and cancelling it has the same problem. Judge by what the server does, not by the HTTP verb.
+> **Limits:** "never for writes" includes writes hidden inside reads. A `GET` that marks a notification as read, or reserves stock for ten minutes, changes something on the server. Cancelling it causes the same problem. Decide by what the server does, not by the HTTP method name.
 
 ### Where to catch errors
 
-Remember the belt rule: after `error`, nothing else ever arrives. If the error reaches the **outer** stream, the stream is **dead**. That's the classic "search works until the first 500, then never again" bug.
+Remember the belt rule: after `error`, nothing else ever arrives. If the error reaches the **outer** stream, that stream is **dead**. This is the common bug "search works until the first 500 error, then never again".
 
 ```text
 outer catchError  --a--b--X|
@@ -367,26 +399,26 @@ terms$.pipe(
 );
 ```
 
-**The everyday analogy:** a fuse box. With one main fuse, a faulty kettle plunges the whole house into darkness. With a fuse per circuit, only the kitchen sockets go off and the lights stay on. `catchError` inside the inner observable is a fuse per search.
+**The everyday example:** electrical fuses in a house. With one main fuse, a broken kettle leaves the whole house dark. With one fuse for each circuit, only the kitchen power goes off and the lights stay on. `catchError` inside the inner observable is like a fuse for each search.
 
-Put recovery **as close to the failing job as possible**, and turn the failure into a **value** (an error state) that the UI can render.
+Put error handling **as close to the failing job as possible**. Turn the failure into a **value** (an error state) that the screen can show.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **`catchError(() => EMPTY)` after a `startWith('loading')`** leaves the UI on "loading" forever: the loading state went out, and nothing ever replaces it. Map the failure to a "failed" value instead.
-- **Errors thrown in `map`** are errors too. A response that fails validation in `parseSearchResponse` lands in the same `catchError`, which is what you want, as long as the catch is inside.
+- **`catchError(() => EMPTY)` after a `startWith('loading')`** leaves the screen on "loading" for ever. The loading state was sent, and nothing replaces it. Turn the failure into a "failed" value instead.
+- **Errors thrown in `map`** are errors too. A response that fails the check in `parseSearchResponse` reaches the same `catchError`. That is what you want, as long as the catch is inside.
 
-> **Mini-challenge:** after a refactor, the search box sometimes shows "Searching…" forever after a server hiccup. The inner pipe is `search(q).pipe(map(toDone), catchError(() => EMPTY), startWith(loading(q)))`. What's wrong?
+> **Small test:** after a code change, the search box sometimes shows "Searching…" for ever after a short server problem. The inner pipe is `search(q).pipe(map(toDone), catchError(() => EMPTY), startWith(loading(q)))`. What is wrong?
 
 <details><summary>Answer</summary>
 
-`startWith` emits "loading" first. When the request fails, `catchError(() => EMPTY)` completes the inner observable without emitting anything else, so "loading" is the last state the UI ever sees for that term. Return `of({ kind: 'failed', q })` instead of `EMPTY`.
+`startWith` sends "loading" first. When the request fails, `catchError(() => EMPTY)` ends the inner observable without sending anything else. So "loading" is the last state the screen ever gets for that term. Return `of({ kind: 'failed', q })` instead of `EMPTY`.
 
 </details>
 
 ### Retry with exponential backoff and jitter
 
-Some failures are worth a second try: a dropped connection (status 0), "too many requests" (429), or a gateway hiccup (502, 503, 504). RxJS's `retry` takes a config object:
+Some failures are worth a second try: a lost connection (status 0), "too many requests" (429), or a short gateway problem (502, 503, 504). RxJS's `retry` accepts a settings object:
 
 ```ts
 retry({
@@ -399,24 +431,29 @@ retry({
 
 Two ideas make retries safe:
 
-- **Exponential backoff.** Wait longer after each failure (0.5 s, 1 s, 2 s, 4 s...) so a struggling server can recover.
-- **Jitter.** Pick a *random* delay up to that ceiling. Otherwise 5,000 browsers that failed together retry together, in waves that knock the server over again.
+- **Exponential backoff.** Wait longer after each failure (0.5 s, 1 s, 2 s, 4 s...), so a server under pressure can recover.
+- **Jitter.** Choose a *random* delay up to that limit. If not, 5,000 browsers that failed together try again together. These waves of requests bring the server down again.
 
 And two rules make them correct:
 
-- **Retry only idempotent requests** (GETs, or writes with an idempotency key). Retrying a plain `POST /api/refunds` is how you build a double refund on purpose.
-- **Retry in one layer only.** If the interceptor, the service and the component each retry three times, one click becomes 64 requests. [Chapter 9](#ng-http) puts the shared retry policy in an interceptor; [System Design: Resilience](#sd-resilience) covers the maths.
+- **Retry only idempotent requests** (safe to repeat: GETs, or writes with an idempotency key). Retrying a plain `POST /api/refunds` creates a double refund.
+- **Retry in only one layer.** If the interceptor, the service and the component each retry three times, one click becomes 64 requests. [Chapter 9](#ng-http) puts the shared retry rule in an interceptor. [System Design: Resilience](#sd-resilience) explains the maths.
 
-`retry` goes **inside** the inner observable, **before** `catchError`, so it retries one request, not the whole outer stream.
+`retry` goes **inside** the inner observable, **before** `catchError`. Then it retries one request, not the whole outer stream.
 
-**A worked example: why jitter matters.** At 14:00 the search API blips, and 5,000 open Storefront tabs see a 503 in the same second. Without jitter, all 5,000 retry exactly 0.5 s later, then all again at 1 s: three synchronised waves that hit the recovering API like the original spike. With full jitter, the first retry is spread randomly over 0 to 500 ms, about 10 requests per millisecond instead of 5,000 at once, and the waves blur into a trickle. (Illustrative numbers; [System Design](#sd-resilience/h-how-bad-is-a-retry-storm) does the full maths.)
+**A worked example: why jitter matters.** At 14:00 the search API has a short failure. 5,000 open Storefront tabs get a 503 in the same second.
 
-> **Boundary check:** retries rescue blips, not outages. During a real outage they multiply load by the retry count, which is why the count is small, the delays grow, and the policy lives in one layer ([Chapter 9](#ng-http)).
+- Without jitter, all 5,000 retry exactly 0.5 s later, then all again at 1 s. These are three waves at the same moment, which hit the recovering API like the first failure.
+- With full jitter, the first retry is spread randomly over 0 to 500 ms. That is about 10 requests each millisecond instead of 5,000 at once. The waves become a small, steady flow.
 
-**Edge cases and exceptions:**
+(Illustrative numbers; [System Design](#sd-resilience/h-how-bad-is-a-retry-storm) does the full maths.)
 
-- **429 with `Retry-After`.** The server is telling you exactly when to come back. `backoff` ignores the header; a production policy should wait at least that long.
-- **Retrying a failed request also replays its body.** That's fine for JSON. For a `FormData` upload built from a stream, check that the body can be sent twice.
+> **Limits:** retries help with short failures, not long outages. During a real outage, they multiply the load by the number of retries. That is why the number is small, the waits grow, and the rule lives in one layer ([Chapter 9](#ng-http)).
+
+**Special cases:**
+
+- **429 with `Retry-After`.** The server is telling you exactly when to come back. `backoff` ignores this header. A production rule should wait at least that long.
+- **Retrying a failed request also sends its body again.** That is fine for JSON. For a `FormData` upload built from a stream, check that the body can be sent twice.
 
 ### The everyday operators
 
@@ -442,25 +479,25 @@ forkJoin({ order: getOrder(id), customer: getCustomer(id), refunds: getRefunds(i
 feed$.pipe(scan((last, e) => [e, ...last].slice(0, 50), [] as readonly FeedEvent[]));
 ```
 
-> **Watch out!** `combineLatest` over two streams derived from the same source emits **twice** for one change, and the first emission mixes a new value with an old one. That's the "glitch" from [Chapter 5](#ng-signals). For derived *state*, `computed` is glitch-free; keep `combineLatest` for genuinely independent streams.
+> **Watch out!** `combineLatest` over two streams made from the same source sends **twice** for one change. The first one mixes a new value with an old one. That is the "glitch" from [Chapter 5](#ng-signals). For calculated *state*, `computed` has no glitches. Use `combineLatest` only for streams that are really separate.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **`forkJoin` with a source that completes empty** completes without emitting anything: no result, no error, just silence.
-- **`combineLatest` waits for every source to emit once.** One source that hasn't emitted yet holds back every combination.
-- **`withLatestFrom` drops source values** that arrive before the other stream has emitted at least once.
+- **`forkJoin` with a source that ends with no value** ends without sending anything: no result, no error, nothing.
+- **`combineLatest` waits for every source to send once.** One source that has not sent yet stops every combination.
+- **`withLatestFrom` drops source values** that arrive before the other stream has sent at least one value.
 
-> **Mini-challenge:** the Admin order page loads with `forkJoin({ order, customer, refunds })`. Someone "optimises" `getRefunds` with `filter((list) => list.length > 0)`. Now some order pages never finish loading. Which ones, and why?
+> **Small test:** the Admin order page loads with `forkJoin({ order, customer, refunds })`. Someone "improves" `getRefunds` with `filter((list) => list.length > 0)`. Now some order pages never finish loading. Which ones, and why?
 
 <details><summary>Answer</summary>
 
-Orders with no refunds. `filter` drops the empty list, so `getRefunds` completes without emitting, and `forkJoin` completes without ever emitting a result. The page waits forever. Keep the empty list; "no refunds" is a valid answer.
+Orders with no refunds. `filter` removes the empty list, so `getRefunds` ends without sending a value. Then `forkJoin` ends without ever sending a result, and the page waits for ever. Keep the empty list. "No refunds" is a valid answer.
 
 </details>
 
 ### Memory leaks: how a subscription keeps a dead component alive
 
-Why did 91 `CarrierPanel`s survive? Because a subscription is a **reference chain**:
+Why did 91 `CarrierPanel`s stay in memory? Because a subscription is a **chain of references** (one object holding another):
 
 ```mermaid
 flowchart LR
@@ -472,31 +509,31 @@ flowchart LR
   TUD["takeUntilDestroyed"] -.->|"unsubscribes on destroy<br/>and breaks the chain"| SUBS
 ```
 
-**The everyday analogy:** a library card that never expires. Every time a former employee's card is still on file, the library keeps their shelf of reserved books too. The employee left months ago; the books stay reserved. Unsubscribing is handing the card back.
+**The everyday example:** a library card that never expires. While a former employee's card is still on file, the library keeps their reserved books on a shelf. The employee left months ago, and the books are still reserved. Unsubscribing is giving the card back.
 
-The feed service lives as long as the tab and holds its subscribers. Each subscriber holds your callback; the callback uses `this`, so it holds the component, which holds its DOM and data. Angular removed the component from the page, but the garbage collector can't free anything still reachable. A **detached DOM node** is exactly that: off the page, but still referenced from JavaScript.
+The feed service lives as long as the browser tab, and it holds its subscribers. Each subscriber holds your callback. The callback uses `this`, so it holds the component, and the component holds its DOM and data. Angular removed the component from the page. But the garbage collector (the automatic memory cleaner) cannot free anything that something still points to. A **detached DOM node** is exactly that: not on the page, but JavaScript still points to it.
 
-`HttpClient` calls complete after one response, so they release themselves. **Infinite** sources (WebSockets, `interval`, router events, `Subject`s in long-lived services, DOM events via `fromEvent`) never complete, so they leak unless you unsubscribe.
+`HttpClient` calls finish after one answer, so they free themselves. **Endless** sources never finish, so they leak unless you unsubscribe: WebSockets, `interval`, router events, `Subject`s in long-living services, and DOM events through `fromEvent`.
 
-**A worked example: what 9,000 zombies cost.** Each zombie handled four feed messages a second, so by noon Gopal's tab was running about 36,000 callbacks a second for components nobody could see, while holding on to 91 copies of `CarrierPanel` and their detached DOM: 410,000 DOM nodes by the end. The fix was one line per subscription.
+**A worked example: what 9,000 zombies cost.** Each zombie handled four feed messages a second. So by noon, Gopal's tab ran about 36,000 callbacks a second for components that nobody could see. It also held 91 copies of `CarrierPanel` and their detached DOM: 410,000 DOM nodes at the end. The fix was one line for each subscription.
 
-> **Boundary check:** an un-cleaned subscription is only a leak if the source outlives the subscriber. An HTTP call that completes, or a stream from a component's own `Subject` that dies with the component, releases itself. Focus your hunt on long-lived sources: services in root, WebSockets, timers and global DOM events.
+> **Limits:** a subscription without cleanup is only a leak if the source lives longer than the subscriber. An HTTP call that finishes frees itself. So does a stream from a component's own `Subject` that is destroyed with the component. Search for leaks among sources that live long: root services, WebSockets, timers and global DOM events.
 
 #### Finding leaks in Chrome DevTools
 
-Panel names move a little between Chrome versions, but the method doesn't:
+The names of the panels change a little between Chrome versions, but the method stays the same:
 
-1. **Watch the trend.** In the **Performance monitor**, watch *JS heap size*, *DOM nodes* and *JS event listeners* while repeating one action 20 times. A staircase that never comes down means a leak.
-2. **Take two heap snapshots.** In the **Memory** panel, take a snapshot, repeat the action 10 times, force garbage collection (the bin icon), and take a second one.
-3. **Compare.** Pick the **Comparison** view, sort by the count delta, and look for your component classes (use a development build; production builds shorten class names).
-4. **Look for detached nodes.** Type `Detached` into the class filter to list DOM nodes that are off the page but still alive.
-5. **Read the retainers.** Select a leaked instance; the **Retainers** pane shows what keeps it alive. For Gopal's bug it read, roughly: `CarrierPanel`, a subscriber's callback, the subject's observer list, `LiveOrderFeed`. That chain is your proof, and your fix.
+1. **Watch the trend.** In the **Performance monitor**, watch *JS heap size*, *DOM nodes* and *JS event listeners* while you repeat one action 20 times. If the numbers go up like stairs and never come down, you have a leak.
+2. **Take two heap snapshots.** In the **Memory** panel, take a snapshot. Repeat the action 10 times, force garbage collection (the bin icon), and take a second one.
+3. **Compare.** Choose the **Comparison** view and sort by the change in count. Look for your component classes (use a development build, because production builds shorten class names).
+4. **Look for detached nodes.** Type `Detached` in the class filter to list DOM nodes that are off the page but still alive.
+5. **Read the retainers.** Select a leaked instance. The **Retainers** panel shows what keeps it alive. For Gopal's bug it showed, roughly: `CarrierPanel`, a subscriber's callback, the subject's list of observers, `LiveOrderFeed`. That chain is your proof, and your fix.
 
-> **Try this yourself:** Add `fromEvent(window, 'resize').subscribe(...)` without cleanup to a component you can open and close. Toggle it 20 times, compare two snapshots, and find the leaked instances. Then add `takeUntilDestroyed()` and watch them vanish.
+> **Try this yourself:** Add `fromEvent(window, 'resize').subscribe(...)` with no cleanup to a component that you can open and close. Open and close it 20 times, compare two snapshots, and find the leaked instances. Then add `takeUntilDestroyed()` and watch them disappear.
 
 ### Cleaning up: `takeUntilDestroyed`, `DestroyRef` and the `async` pipe
 
-**`takeUntilDestroyed()`** (from `@angular/core/rxjs-interop`) completes the stream when the surrounding component, directive, service or injector is destroyed.
+**`takeUntilDestroyed()`** (from `@angular/core/rxjs-interop`) ends the stream when the component, directive, service or injector around it is destroyed.
 
 ```ts
 export class CarrierPanel {
@@ -516,32 +553,32 @@ export class CarrierPanel {
 }
 ```
 
-- In a constructor or field initializer, call it with no argument.
-- Anywhere else (a click handler, `ngOnInit`), **pass a `DestroyRef`**. Without one, it throws an injection-context error.
-- **Put it last** in the `pipe`. If a `switchMap` comes *after* it, the inner subscription that `switchMap` creates isn't covered, and can keep running after destroy.
+- In a constructor or field starting value, call it with no argument.
+- Anywhere else (a click handler, `ngOnInit`), **pass a `DestroyRef`**. Without one, it throws an injection context error.
+- **Put it last** in the `pipe`. If a `switchMap` comes *after* it, the inner subscription that `switchMap` creates is not covered. It can keep running after destroy.
 
-**`DestroyRef`** is the general "tell me when this is destroyed" hook: inject it and call `onDestroy(callback)` for timers, third-party widgets or any other teardown.
+**`DestroyRef`** is the general "tell me when this is destroyed" tool. Inject it and call `onDestroy(callback)` to clean up timers, third-party widgets or anything else.
 
-**The `async` pipe** subscribes with the view, unsubscribes on destroy, and calls `markForCheck` on each value (which also schedules change detection in zoneless apps). It's still fine, but `toSignal` usually reads better in new code, because the value becomes a signal you can use in `computed`.
+**The `async` pipe** subscribes with the view and unsubscribes when the view is destroyed. It also calls `markForCheck` on each value (which also starts change detection in zoneless apps). It is still fine to use. But `toSignal` is usually easier to read in new code, because the value becomes a signal that you can use in `computed`.
 
-> **Legacy vs modern:** The old pattern was a `destroy$ = new Subject<void>()`, `takeUntil(this.destroy$)` on every stream, and an `ngOnDestroy` calling `next()` and `complete()`. Forget a step and you leaked. `takeUntilDestroyed()` is one line.
+> **Old vs new:** The old pattern was a `destroy$ = new Subject<void>()`, `takeUntil(this.destroy$)` on every stream, and an `ngOnDestroy` that calls `next()` and `complete()`. If you forgot one step, you had a leak. `takeUntilDestroyed()` is one line.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **In a root service, `takeUntilDestroyed()` fires only when the whole app is destroyed**, which in a browser is never. Scope long-lived streams to a route provider, as `LiveOrderFeed` does, or unsubscribe explicitly.
-- **Streams that complete anyway** don't need it, but it's harmless, and a uniform rule is easier to lint than a judgement call.
+- **In a root service, `takeUntilDestroyed()` only runs when the whole app is destroyed.** In a browser, that never happens. Limit long-running streams to a route provider, as `LiveOrderFeed` does, or unsubscribe yourself.
+- **Streams that finish by themselves** do not need it, but it does no harm. One rule for all streams is easier to check automatically than a decision each time.
 
-> **Mini-challenge:** Yash moves the feed subscription from the constructor into `ngOnInit` and keeps `.pipe(takeUntilDestroyed())` with no argument. What happens?
+> **Small test:** Yash moves the feed subscription from the constructor into `ngOnInit` and keeps `.pipe(takeUntilDestroyed())` with no argument. What happens?
 
 <details><summary>Answer</summary>
 
-It throws `NG0203` the moment the component initialises: `ngOnInit` isn't an injection context, so `takeUntilDestroyed()` can't find a `DestroyRef` on its own. Either move the subscription back to the constructor or a field initialiser, or inject `DestroyRef` in a field and pass it in.
+It throws `NG0203` as soon as the component starts. `ngOnInit` is not an injection context, so `takeUntilDestroyed()` cannot find a `DestroyRef` by itself. Move the subscription back to the constructor or a field starting value. Or inject `DestroyRef` in a field and pass it in.
 
 </details>
 
 ### Interop, part 1: `toSignal`
 
-`toSignal(obs$)` subscribes to an observable and exposes its latest value as a signal. It's how RxJS results reach templates and `computed`s.
+`toSignal(obs$)` subscribes to an observable and gives its latest value as a signal. This is how RxJS results reach templates and `computed`s.
 
 ```ts
 protected readonly lastMessage = toSignal(this.#feed.messages$, { initialValue: null });
@@ -549,18 +586,18 @@ protected readonly lastMessage = toSignal(this.#feed.messages$, { initialValue: 
 
 What you need to know:
 
-- **It subscribes immediately**, when `toSignal` is called, not when the signal is first read. A signal must always be able to answer "what's your value?" synchronously, so it can't wait. Consequence: `toSignal(this.http.get(...))` sends the request as soon as the component is created, even if the template never reads it.
-- **It needs an injection context** (or an `injector` option) because it unsubscribes automatically when that context is destroyed. Pass `manualCleanup: true` only if the observable completes on its own.
-- **Without `initialValue`, the type includes `undefined`**, because there's no value until the first emission: `Signal<Order | undefined>`.
-- **`requireSync: true`** tells Angular the observable emits synchronously on subscribe (a `BehaviorSubject`, say). The type drops `undefined`, and Angular throws if it doesn't emit synchronously.
-- **One call, one subscription.** Two `toSignal` calls on a cold HTTP observable send two requests. Never call `toSignal` inside a method, getter or `computed`; it creates a new subscription every time.
-- **Errors are rethrown when the signal is read.** Catch them inside the pipe and turn them into values first.
+- **It subscribes immediately**, when `toSignal` is called, not when the signal is first read. A signal must always be able to answer "what is your value?" at once, so it cannot wait. So `toSignal(this.http.get(...))` sends the request as soon as the component is created, even if the template never reads it.
+- **It needs an injection context** (or an `injector` option), because it unsubscribes automatically when that context is destroyed. Pass `manualCleanup: true` only if the observable finishes by itself.
+- **Without `initialValue`, the type includes `undefined`**, because there is no value until the first one arrives: `Signal<Order | undefined>`.
+- **`requireSync: true`** tells Angular that the observable sends a value at once on subscribe (a `BehaviorSubject`, for example). The type no longer includes `undefined`, and Angular throws an error if no value comes at once.
+- **One call, one subscription.** Two `toSignal` calls on a cold HTTP observable send two requests. Never call `toSignal` inside a method, getter or `computed`, because it creates a new subscription every time.
+- **Errors are thrown again when the signal is read.** Catch them inside the pipe first and turn them into values.
 
-> **Boundary check:** `toSignal` keeps only the **latest** value. It's the right bridge for state ("the last message", "the current results"), and the wrong one for events where every value matters: two feed messages in one tick may reach the template as one. Handle those in the stream, then expose the result.
+> **Limits:** `toSignal` keeps only the **latest** value. It is right for state ("the last message", "the current results"). It is wrong for events where every value matters: two feed messages in the same moment may reach the template as one. Handle those in the stream, then share the result.
 
 ### Interop, part 2: `toObservable` and `outputFromObservable`
 
-`toObservable(signal)` goes the other way: it gives you an observable of a signal's values, so you can use time-based operators on it. It's built on an `effect`, which has two consequences:
+`toObservable(signal)` goes the other way. It gives you an observable of a signal's values, so you can use time-based operators on it. It is built on an `effect`, which has two results:
 
 ```text
 // three writes in one task
@@ -570,16 +607,16 @@ query.set('h'); query.set('he'); query.set('hea');
 'hea'
 ```
 
-- Values are emitted **asynchronously**, when the effect runs, not at the moment of `set()`.
-- Several synchronous writes collapse into **one emission** of the latest value. That's exactly what you want for search input. It's exactly what you *don't* want if every intermediate value matters; use a `Subject` for those.
+- Values are sent **later**, when the effect runs, not at the moment of `set()`.
+- Several writes at the same moment become **one value**, the latest one. That is exactly what you want for search input. It is *not* what you want if every value in between matters. Use a `Subject` for those.
 
-`outputFromObservable(obs$)` declares a component **output** backed by an observable, so a stream becomes an event the parent handles with `(refunded)="..."`; Angular manages the subscription. `outputToObservable()` does the reverse. Both live in `@angular/core/rxjs-interop`.
+`outputFromObservable(obs$)` declares a component **output** that comes from an observable. So a stream becomes an event that the parent handles with `(refunded)="..."`, and Angular manages the subscription. `outputToObservable()` does the reverse. Both are in `@angular/core/rxjs-interop`.
 
 ### Async signals: `resource`, `httpResource` and `rxResource`
 
-Search is a **read that depends on state**. Signal, then observable, then `switchMap`, then signal again works, but it's plumbing. Angular's **asynchronous signals**, stable in v22, say it directly: a signal whose value is loaded, and reloaded when its parameters change.
+Search is a **read that depends on state**. You could go signal, then observable, then `switchMap`, then signal again. It works, but it is a lot of connecting code. Angular's **asynchronous signals** (stable in v22) say it directly: a signal whose value is loaded, and loaded again when its parameters change.
 
-**The everyday analogy:** a parcel-tracking page. You enter the parcel number (the parameters), and the page shows "in transit", "delivered" or "problem with delivery". Type a different number and it forgets the old parcel and starts tracking the new one. Where the analogy breaks: a tracking page can't change the parcel. A resource only reads; changing data goes through a method on a service.
+**The everyday example:** a parcel tracking page. You type the parcel number (the parameters), and the page shows "in transit", "delivered" or "problem with delivery". Type a different number, and it forgets the old parcel and tracks the new one. The example is not perfect: a tracking page cannot change the parcel. A resource only reads. You change data through a method on a service.
 
 **`resource`** is the general form:
 
@@ -594,12 +631,12 @@ readonly order = resource({
 });
 ```
 
-- `params` is like a `computed`. When it changes, the previous load is **aborted** through `abortSignal` and a new one starts. That's `switchMap` behaviour, built in.
-- If `params` returns `undefined`, the resource stays **idle** and doesn't load.
-- `previous` tells the loader the previous status, handy for "keep showing old data while reloading".
-- There's also a **`stream`** option for loaders that produce several values over time. Treat it as shape only and check the resource guide for your version.
+- `params` works like a `computed`. When it changes, the previous load is **cancelled** through `abortSignal` and a new one starts. This is the `switchMap` behaviour, built in.
+- If `params` returns `undefined`, the resource stays **idle** (waiting) and does not load.
+- `previous` tells the loader the previous status. This is useful to "keep showing old data while loading new data".
+- There is also a **`stream`** option for loaders that give several values over time. Treat it as shape only, and check the resource guide for your version.
 
-You read it with signals: `value()`, `hasValue()`, `error()`, `isLoading()` and `status()`, plus `reload()`. You can also `set()` or `update()` the value locally.
+You read it with signals: `value()`, `hasValue()`, `error()`, `isLoading()` and `status()`, plus `reload()`. You can also `set()` or `update()` the value in the browser.
 
 ```mermaid
 flowchart LR
@@ -612,9 +649,9 @@ flowchart LR
   RESOLVED -->|"set or update"| LOCAL["local"]
 ```
 
-> **Watch out!** In the **error** state, reading `value()` **throws**. Guard templates with `@if (order.hasValue())` before touching `order.value()`.
+> **Watch out!** In the **error** state, reading `value()` **throws an error**. In templates, check `@if (order.hasValue())` before you use `order.value()`.
 
-**`httpResource`** is the one you'll use most. Its loader is `HttpClient`, so requests go through your **interceptors** (auth, correlation IDs, retries from [Chapter 9](#ng-http)). The hand-written `fetch` above skips them all, so prefer `httpResource` for your own API.
+You will use **`httpResource`** most often. It loads with `HttpClient`, so requests go through your **interceptors** (login, correlation IDs, retries from [Chapter 9](#ng-http)). The hand-written `fetch` above skips all of them, so use `httpResource` for your own API.
 
 ```ts
 readonly product = httpResource(() => `/api/products/${this.slug()}`);
@@ -624,16 +661,16 @@ readonly hits = httpResource(
 );
 ```
 
-`httpResource.text()`, `.blob()` and `.arrayBuffer()` handle non-JSON responses. Use it for **reads (GET)**, never mutations: a resource re-runs whenever its parameters change, and you don't want a refund to fire because a signal moved.
+`httpResource.text()`, `.blob()` and `.arrayBuffer()` handle answers that are not JSON. Use it for **reads (GET)**, never for changes. A resource runs again when its parameters change, and you do not want a refund to be sent because a signal changed.
 
-**`rxResource`** (from `@angular/core/rxjs-interop`) is the same idea with an observable-returning `stream`. Shape only; check the docs for your version:
+**`rxResource`** (from `@angular/core/rxjs-interop`) is the same idea, with a `stream` that returns an observable. Shape only; check the docs for your version:
 
-> **Boundary check:** a resource aborts the **request**, not the server's work, and it always reloads when its parameters change. That's ideal for "show the data for this slug" and dangerous for anything with side effects. It also holds one value at a time: it isn't a cache shared across components ([Chapter 10](#ng-state) covers server-state caching).
+> **Limits:** a resource cancels the **request**, not the server's work. It always loads again when its parameters change. That is ideal for "show the data for this product name in the URL", and dangerous for anything that changes data. It also holds only one value at a time. It is not a cache shared between components ([Chapter 10](#ng-state) covers caching of server data).
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Parameters that change on every keystroke** start and abort a load per keystroke. Debounce the signal first, as `ProductSearchResource` does.
-- **A local `set()`** puts the resource in the `local` state; the next parameter change or `reload()` replaces it with server data. Don't use it as a long-lived edit buffer.
+- **Parameters that change on every key press** start and cancel a load for every key press. Debounce the signal first, as `ProductSearchResource` does.
+- **A local `set()`** puts the resource in the `local` state. The next parameter change or `reload()` replaces it with server data. Do not use it to hold edits for a long time.
 
 ```ts
 readonly refunds = rxResource({
@@ -651,13 +688,16 @@ readonly refunds = rxResource({
 | Events where **timing** matters | RxJS | Debounced keystrokes, WebSocket messages, retries, drags |
 | A command that **writes** | A method returning an observable, plus `exhaustMap` or `concatMap` | Refund, autosave, bulk upload |
 
-Cross the border **deliberately**: `toObservable` when a signal needs a time-based operator, `toSignal` when a stream's result becomes state. Code that zigzags signal, observable, signal, observable is fighting itself.
+Cross between the two **on purpose**: use `toObservable` when a signal needs a time-based operator, and `toSignal` when the result of a stream becomes state. Code that goes signal, observable, signal, observable works against itself.
 
-> **Mini-challenge:** sort these four into signal, resource, RxJS or command: the cart count in the header; the live order feed; the **Refund** button; the product details for the slug in the URL.
+> **Small test:** put each of these four in one group (signal, resource, RxJS or command): the cart count in the header; the live order feed; the **Refund** button; the product details for the name in the URL.
 
 <details><summary>Answer</summary>
 
-Cart count: a `signal` (state). Live order feed: RxJS (events over time, with reconnects), with `toSignal` for whatever the template shows. Refund: a command, a method returning an observable behind `exhaustMap`, plus an idempotency key. Product details: `httpResource` keyed on the slug.
+- Cart count: a `signal` (state).
+- Live order feed: RxJS (events over time, with reconnects), with `toSignal` for what the template shows.
+- Refund: a command, which is a method that returns an observable behind `exhaustMap`, plus an idempotency key.
+- Product details: `httpResource` that uses the name from the URL.
 
 </details>
 
@@ -667,20 +707,20 @@ Cart count: a `signal` (state). Live order feed: RxJS (events over time, with re
 
 | Operator | Why | When to use | When NOT to use | Pros | Cons |
 |---|---|---|---|---|---|
-| `switchMap` | Only the latest matters | Search, typeahead, route-driven reads | **Any write** | Cancels stale work; no races | Silently drops in-flight work |
-| `mergeMap` | Independent jobs in parallel | Uploads, fan-out reads | Order-sensitive work | Fast; concurrency limit | Completion order; unbounded without a limit |
-| `concatMap` | Order matters | Autosave, ordered writes | Long jobs with fast input | Ordered, nothing lost | Queue can grow; one slow job blocks the rest |
-| `exhaustMap` | Ignore repeats while busy | Refund, login, submit | When the latest input matters | Kills double-submits | Ignored inputs are gone for good |
+| `switchMap` | Only the latest matters | Search, suggestions while typing, reads based on the URL | **Any write** | Cancels old work; no races | Silently drops work in progress |
+| `mergeMap` | Separate jobs in parallel | Uploads, many reads at once | Work where order matters | Fast; can set a maximum | Results in finish order; no limit unless you set one |
+| `concatMap` | Order matters | Autosave, ordered writes | Long jobs with fast input | Ordered, nothing lost | The queue can grow; one slow job blocks the rest |
+| `exhaustMap` | Ignore repeats while busy | Refund, login, submit | When the latest input matters | Stops double submits | Ignored inputs are lost for good |
 
 ### Cleanup, interop and async data
 
 | Tool | Why | When NOT to use | Pros | Cons |
 |---|---|---|---|---|
-| `takeUntilDestroyed` | Ties a subscription to a lifetime | Streams that complete anyway (still harmless) | One line, no bookkeeping | Must be last; needs a `DestroyRef` outside injection contexts |
+| `takeUntilDestroyed` | Ends a subscription with a lifetime | Streams that finish anyway (it still does no harm) | One line, nothing to track | Must be last; needs a `DestroyRef` outside injection contexts |
 | `async` pipe | Template-only subscription | When you need the value in TypeScript | Automatic cleanup and `markForCheck` | Values live only in the template |
 | `toSignal` | Stream result becomes state | Inside methods or `computed` | Works with `computed`, templates and OnPush | Subscribes eagerly; errors rethrown on read |
-| `toObservable` | Time operators on a signal | When every intermediate value matters | Bridges cleanly to RxJS | Asynchronous; coalesces values |
-| `httpResource` | Declarative reads | POST, PUT, PATCH, DELETE | Cancels stale loads; status signals; interceptors | Reads only; less control than raw RxJS |
+| `toObservable` | Time operators on a signal | When every value in between matters | Connects cleanly to RxJS | Asynchronous; combines values |
+| `httpResource` | Reads that you describe once | POST, PUT, PATCH, DELETE | Cancels old loads; status signals; interceptors | Reads only; less control than plain RxJS |
 
 ### Legacy Angular vs modern Angular
 
@@ -694,18 +734,18 @@ Cart count: a `signal` (state). Live order feed: RxJS (events over time, with re
 
 ### Other frameworks
 
-React has no built-in streams: races are handled with an `AbortController` in `useEffect`, or by a server-state library such as TanStack Query, which plays a role like `httpResource`. Vue's `watch` offers an `onCleanup` callback for stale work. Solid's `createResource` is a cousin of `resource`, and Svelte's store contract deliberately accepts RxJS-style observables.
+React has no built-in streams. It handles races with an `AbortController` in `useEffect`, or with a library for server data such as TanStack Query, which does a similar job to `httpResource`. Vue's `watch` gives an `onCleanup` callback to stop old work. Solid's `createResource` is similar to `resource`. Svelte's store rules accept RxJS-style observables on purpose.
 
 ### How to choose
 
 1. **Is it state?** Signals. **Is it server data for the current state?** `httpResource`.
-2. **Does timing matter?** RxJS, and pick the flattening operator with the flowchart above.
+2. **Does timing matter?** Use RxJS, and choose the flattening operator with the flowchart above.
 3. **Is it a write?** Never `switchMap`. Add an idempotency key if a repeat would hurt.
-4. **Does it never complete?** It needs `takeUntilDestroyed`, or a `toSignal` that cleans up for you.
+4. **Does it never finish?** It needs `takeUntilDestroyed`, or a `toSignal` that cleans up for you.
 
 ## The production code
 
-Strictly typed Angular 22. File names follow the v20+ CLI style (`product-search.ts`); older projects use `product-search.component.ts`. HTTP uses the default fetch backend, so there's no `withFetch()` in `app.config.ts`.
+The code is Angular 22 with strict types. File names follow the CLI's style from v20 (`product-search.ts`); older projects use `product-search.component.ts`. HTTP uses the default fetch backend, so `app.config.ts` has no `withFetch()`.
 
 **src/app/core/backoff.ts**
 
@@ -851,7 +891,7 @@ export class ProductSearch {
 
 **src/app/storefront/search/product-search-resource.ts** (the same box with `httpResource`)
 
-Debouncing is about *time*, so it stays in RxJS. Loading is about *state*, so it moves to `httpResource`, which aborts the stale request for us.
+Debouncing (waiting for a pause) is about *time*, so it stays in RxJS. Loading is about *state*, so it moves to `httpResource`, which cancels the old request for us.
 
 ```ts
 import { Component, signal } from '@angular/core';
@@ -1013,9 +1053,9 @@ export class RefundButton {
 }
 ```
 
-> **Watch out!** Look at that `share()`. `toSignal` subscribes to `#results$`, and so does the parent's `(refunded)` listener. Without `share()`, each subscriber gets its **own** `exhaustMap` pipeline, and one click sends **two** refunds: the original bug, reintroduced by a tidy refactor.
+> **Watch out!** Look at that `share()`. `toSignal` subscribes to `#results$`, and so does the parent's `(refunded)` listener. Without `share()`, each subscriber gets its **own** `exhaustMap` pipeline, and one click sends **two** refunds. A tidy code change would bring back the first bug.
 
-Here's Friday's refund replayed against the new button, slow Wi-Fi and all:
+This is Friday's refund again, with the new button and the slow Wi-Fi:
 
 ```mermaid
 sequenceDiagram
@@ -1079,7 +1119,7 @@ export class LiveOrderFeed {
 }
 ```
 
-On reconnect, the server sends a fresh `snapshot` first, so nothing missed during the outage stays missing. `retry` has no `count`: a live feed should keep trying, with the delay capped at 30 seconds.
+After a reconnect, the server first sends a fresh `snapshot` (the full current data), so nothing from the gap is lost. `retry` has no `count`: a live feed should keep trying, with the wait limited to 30 seconds.
 
 **src/app/admin/dashboard/order-dashboard.ts** (the Chapter 5 dashboard, now connected)
 
@@ -1184,7 +1224,7 @@ export class BulkImageUpload {
 }
 ```
 
-Retrying an image `POST` is acceptable here because the API stores images by content hash, so a repeat is a no-op. Check that's true of *your* API before copying the line. Byte-level upload progress needs the XHR backend, which v22 lets you opt into with `withXhr()` (shape only; check the HTTP guide).
+Retrying an image `POST` is acceptable here, because the API stores images by a hash of their content (a fingerprint), so a repeat changes nothing. Check that this is true for *your* API before you copy the line. To show upload progress in bytes, you need the XHR backend, which v22 lets you choose with `withXhr()` (shape only; check the HTTP guide).
 
 **src/app/admin/products/product-autosave.ts**
 
@@ -1239,41 +1279,41 @@ export class ProductAutosave {
 
 ### Production guardrails
 
-- [ ] **Reads** use `switchMap` or `httpResource`; **writes** never use `switchMap`.
-- [ ] Every write that would hurt if repeated (refunds, payments, orders) sends an **idempotency key**, and its button is disabled while pending and after success.
-- [ ] Multi-subscriber pipelines with side effects are **`share()`d**; `shareReplay` always uses `{ bufferSize: 1, refCount: true }`.
-- [ ] `catchError` and `retry` live **inside** the inner observable; failures become **values** the UI renders.
-- [ ] Retries are for **idempotent** requests and **transient** statuses only, with backoff and jitter, in **one layer**.
-- [ ] Every never-completing subscription has **`takeUntilDestroyed`** (last in the pipe, with a `DestroyRef` outside injection contexts), or is a `toSignal` or `async` pipe.
+- [ ] **Reads** use `switchMap` or `httpResource`. **Writes** never use `switchMap`.
+- [ ] Every write that would cause harm if repeated (refunds, payments, orders) sends an **idempotency key**. Its button is disabled while waiting and after success.
+- [ ] Pipelines with several subscribers and side effects use **`share()`**. `shareReplay` always uses `{ bufferSize: 1, refCount: true }`.
+- [ ] `catchError` and `retry` are **inside** the inner observable. Failures become **values** that the screen shows.
+- [ ] Retry only **idempotent** requests and only **temporary** error statuses, with backoff and jitter, in **one layer**.
+- [ ] Every subscription that never finishes has **`takeUntilDestroyed`** (last in the pipe, with a `DestroyRef` outside injection contexts), or is a `toSignal` or `async` pipe.
 - [ ] `toSignal` is called once, in a field or constructor, never in methods, getters or `computed`s.
-- [ ] `httpResource` is used for GETs only; values are read behind **`hasValue()`**; responses are validated with `parse`.
-- [ ] Query parameters go through `params`, never string concatenation.
-- [ ] Parallel work has a **concurrency limit** (`mergeMap(fn, 3)`).
-- [ ] WebSockets use cookie auth via the BFF (no token in the URL), heartbeats, and a snapshot resync on reconnect.
-- [ ] A soak test (switch views 200 times, compare heap snapshots) runs before each Admin release.
+- [ ] `httpResource` is used for GETs only. Values are read after checking **`hasValue()`**, and answers are checked with `parse`.
+- [ ] Query parameters are passed in `params`, never joined as strings.
+- [ ] Parallel work has a **maximum number** (`mergeMap(fn, 3)`).
+- [ ] WebSockets use cookie login through the BFF (no token in the URL), heartbeats (regular "still alive" messages), and a new snapshot after reconnecting.
+- [ ] A long-run test (switch screens 200 times, compare heap snapshots) runs before each Admin release.
 
 ## War stories
 
-> **Production war story:** *The socket that outlived Admin.* After the leak fix, Chetan noticed the live-feed servers holding about twice as many connections as there were Admin users. Someone had added `shareReplay(1)` to the feed "so new widgets get the last message". The short form keeps `refCount` off, so the socket stayed open after every widget unsubscribed, even after the user had left Admin for the Storefront preview. Switching to `share()` (the feed sends a fresh snapshot anyway) halved the connection count overnight.
+> **Production war story:** *The socket that lived longer than Admin.* After the leak fix, Chetan saw that the live feed servers held about twice as many connections as there were Admin users. Someone had added `shareReplay(1)` to the feed "so new widgets get the last message". The short form keeps `refCount` off. So the socket stayed open after every widget unsubscribed, even after the user had left Admin for the Storefront preview. Changing to `share()` (the feed sends a fresh snapshot anyway) halved the number of connections in one night.
 
-> **Production war story:** *`takeUntil` in the wrong place.* An older Admin screen had `takeUntil(this.destroy$)` *before* a `switchMap` to a polling `interval`. Destroying the component completed the outer stream, but the inner interval, created after the `takeUntil`, kept polling the stock API every 5 seconds for the rest of the session. A lint rule now enforces "`takeUntil` and `takeUntilDestroyed` go last".
+> **Production war story:** *`takeUntil` in the wrong place.* An older Admin screen had `takeUntil(this.destroy$)` *before* a `switchMap` to a polling `interval` (asking again every few seconds). Destroying the component ended the outer stream. But the inner interval, created after the `takeUntil`, kept asking the stock API every 5 seconds for the rest of the session. A lint rule (automatic code check) now enforces "`takeUntil` and `takeUntilDestroyed` go last".
 
 ## Interview corner
 
 **Q: Explain the difference between `switchMap`, `mergeMap`, `concatMap` and `exhaustMap`.**
-They differ in what happens when a new value arrives while the previous inner observable is running. `switchMap` cancels it (search), `mergeMap` runs both, with an optional limit (uploads), `concatMap` queues (autosave), and `exhaustMap` ignores the newcomer (refund, login). Full drill in [Interview bank · Tier 2](#ng-interview-tier2).
+The difference is what happens when a new value arrives while the previous inner observable is running. `switchMap` cancels it (search). `mergeMap` runs both, with an optional limit (uploads). `concatMap` puts the new one in a queue (autosave). `exhaustMap` ignores the new one (refund, login). Practise more in [Interview bank · Tier 2](#ng-interview-tier2).
 
 **Q: Why is `switchMap` dangerous for a `PUT` request?**
-Cancelling only stops the *browser* listening. The server may never have received the request, or may already have processed it, and you can't tell which. Use `concatMap` for ordered writes and `exhaustMap` for submits, with idempotency keys on the server.
+Cancelling only stops the *browser* from listening. The server may never have received the request, or may have already processed it, and you cannot know which. Use `concatMap` for ordered writes and `exhaustMap` for submit buttons, with idempotency keys on the server.
 
 **Q: Your search box stops working after the first server error. Why, and how do you fix it?**
-The `catchError` is on the outer stream, so the error completes the whole stream. Move `catchError` (and `retry`) inside the inner observable, and map the failure to an error *state* the template can show. See [Tier 1](#ng-interview-tier1).
+The `catchError` is on the outer stream, so one error ends the whole stream. Move `catchError` (and `retry`) inside the inner observable. Turn the failure into an error *state* that the template can show. See [Tier 1](#ng-interview-tier1).
 
 **Q: How do you find and fix a memory leak in an Angular app?**
-Watch heap size and DOM nodes in the Performance monitor while repeating an action; compare two heap snapshots; filter for detached nodes and leaked component classes; read the retainer chain. The usual culprit is a never-completing subscription. Fix with `takeUntilDestroyed` (last in the pipe), `toSignal` or the `async` pipe. Practise it in [Live coding, debugging and frontend system design](#ng-interview-practical).
+Watch heap size and DOM nodes in the Performance monitor while you repeat an action. Compare two heap snapshots. Filter for detached nodes and leaked component classes, and read the retainer chain. The usual cause is a subscription that never finishes. Fix it with `takeUntilDestroyed` (last in the pipe), `toSignal` or the `async` pipe. Practise it in [Live coding, debugging and frontend system design](#ng-interview-practical).
 
 **Q: When would you use `httpResource` instead of `HttpClient` with RxJS?**
-For reads that depend on signal state (a product by slug, results for a query): stale loads are cancelled and you get status signals and interceptors with no plumbing. Keep `HttpClient` with RxJS for writes, orchestration (polling, `forkJoin`, custom retries) and event-driven work. The architecture angle is in [Tier 3](#ng-interview-tier3).
+Use it for reads that depend on signal state (a product by its URL name, results for a search). Old loads are cancelled, and you get status signals and interceptors with no extra code. Keep `HttpClient` with RxJS for writes, for combining steps (polling, `forkJoin`, your own retries) and for work driven by events. The architecture side is in [Tier 3](#ng-interview-tier3).
 
 ## Check your understanding
 
@@ -1281,7 +1321,7 @@ For reads that depend on signal state (a product by slug, results for a query): 
 
 <details><summary>Answer</summary>
 
-`switchMap`. It unsubscribes from the old inner observable, and `HttpClient` aborts that request, so a stale response can never replace a fresh one.
+`switchMap`. It unsubscribes from the old inner observable, and `HttpClient` cancels that request. So an old answer can never replace a new one.
 
 </details>
 
@@ -1289,7 +1329,7 @@ For reads that depend on signal state (a product by slug, results for a query): 
 
 <details><summary>Answer</summary>
 
-Cancelling a write doesn't undo it. A cancelled `PATCH` may or may not have reached the server, so edits can vanish or land out of order. Use `concatMap`.
+Cancelling a write does not undo it. A cancelled `PATCH` may or may not have reached the server, so edits can disappear or arrive in the wrong order. Use `concatMap`.
 
 </details>
 
@@ -1297,7 +1337,7 @@ Cancelling a write doesn't undo it. A cancelled `PATCH` may or may not have reac
 
 <details><summary>Answer</summary>
 
-On the outer stream, where one error completes everything. Move it (and `retry`) inside the inner observable and map the failure to a "failed" state.
+It is on the outer stream, where one error ends everything. Move it (and `retry`) inside the inner observable, and turn the failure into a "failed" state.
 
 </details>
 
@@ -1305,7 +1345,7 @@ On the outer stream, where one error completes everything. Move it (and `retry`)
 
 <details><summary>Answer</summary>
 
-The short form keeps `refCount` off, so the source subscription stays alive after every subscriber leaves. On a WebSocket or timer, that's a leak for the life of the tab.
+The short form keeps `refCount` off, so the source subscription stays alive after every subscriber leaves. On a WebSocket or timer, that is a leak for as long as the tab is open.
 
 </details>
 
@@ -1313,30 +1353,30 @@ The short form keeps `refCount` off, so the source subscription stays alive afte
 
 <details><summary>Answer</summary>
 
-`exhaustMap` only ignores clicks while a refund is in flight in this one component. A click after a lost response, a second tab or a retry at the network layer can still send the request again. Only the server, recognising the key, can make a second refund impossible.
+`exhaustMap` only ignores clicks while a refund is in flight in this one component. The request can still be sent again: by a click after a lost answer, from a second tab, or by a retry in the network layer. Only the server, which recognises the key, can make a second refund impossible.
 
 </details>
 
-6. Gopal's tab grows by hundreds of megabytes an hour. Which sources do you suspect first, and what's the one-line fix?
+6. Gopal's tab grows by hundreds of megabytes an hour. Which sources do you suspect first, and what is the one-line fix?
 
 <details><summary>Answer</summary>
 
-Never-completing, long-lived sources: the WebSocket feed, timers, router events and global DOM events, subscribed from components that come and go. Add `takeUntilDestroyed()` as the last operator, or read the stream through `toSignal` or the `async` pipe.
+Long-living sources that never finish: the WebSocket feed, timers, router events and global DOM events, subscribed from components that come and go. Add `takeUntilDestroyed()` as the last operator, or read the stream through `toSignal` or the `async` pipe.
 
 </details>
 
 ## Key takeaways
 
-1. **Observables are about time; signals are about now.** Signals for state, observables for events over time, resources for server data that depends on state.
-2. **The four flattening operators answer one question**: a new value arrives while the old job runs. Cancel (`switchMap`), parallel (`mergeMap`), queue (`concatMap`) or ignore (`exhaustMap`)?
-3. **`switchMap` is for reads only.** Cancelling a write doesn't undo it.
-4. **Catch and retry inside the inner observable**, turn failures into values, and retry only idempotent requests, with backoff and jitter, in one layer.
-5. **Never-completing streams leak** unless you unsubscribe. `takeUntilDestroyed` goes last; outside an injection context, pass a `DestroyRef`.
-6. **`toSignal` subscribes immediately**, once per call; `toObservable` is asynchronous and coalesces values.
-7. **`resource`, `httpResource` and `rxResource` are stable in v22.** Guard `value()` with `hasValue()`, and keep `httpResource` for GETs.
-8. **The frontend makes double submits unlikely; only an idempotency key makes them impossible.**
+1. **Observables are about time; signals are about now.** Use signals for state, observables for events over time, and resources for server data that depends on state.
+2. **The four flattening operators answer one question**: a new value arrives while the old job is running. Cancel (`switchMap`), run in parallel (`mergeMap`), queue (`concatMap`) or ignore (`exhaustMap`)?
+3. **`switchMap` is for reads only.** Cancelling a write does not undo it.
+4. **Catch and retry inside the inner observable.** Turn failures into values. Retry only idempotent requests, with backoff and jitter, in one layer.
+5. **Streams that never finish leak** unless you unsubscribe. `takeUntilDestroyed` goes last. Outside an injection context, pass a `DestroyRef`.
+6. **`toSignal` subscribes immediately**, once for each call. `toObservable` is asynchronous and combines values.
+7. **`resource`, `httpResource` and `rxResource` are stable in v22.** Check `hasValue()` before `value()`, and use `httpResource` only for GETs.
+8. **The frontend makes double submits unlikely. Only an idempotency key makes them impossible.**
 
-Next: the Admin and Storefront still ship as one 4.8 MB bundle, a curious shopper can open `/admin/refunds` by typing the URL, and Radhika is about to lose 40 minutes of edits to the Back button. On to [Chapter 7: Routing, guards and lazy loading](#ng-routing).
+Next: the Admin and Storefront are still shipped as one bundle of 4.8 MB. A curious shopper can open `/admin/refunds` by typing the URL. And Radhika is about to lose 40 minutes of edits to the Back button. Go to [Chapter 7: Routing, guards and lazy loading](#ng-routing).
 
 ## Sources
 
