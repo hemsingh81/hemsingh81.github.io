@@ -2,22 +2,60 @@
 title: Chapter 12 · Evaluating agents and measuring quality
 track: Agentic SDLC
 date: 2026-12-01
-summary: SwiftLaunch can't tell whether a new CLAUDE.md helped and ApexBank's model-risk team wants evidence, so both build eval suites from their own history, grade agents with hidden tests, calibrated LLM judges and human samples, and run them in CI whenever the agent's configuration changes.
+summary: SwiftLaunch can't tell whether a new CLAUDE.md helped, and ApexBank's model-risk team wants evidence. Both build eval suites (sets of test tasks) from their own history. They grade agents with hidden tests, checked AI judges and human samples, and run the tests whenever the agent's configuration changes.
 ---
 
 ## In short
 
-Once agents write real code, every change to `CLAUDE.md`, a skill, an MCP server or the model version is a change to your software factory. Most teams judge those changes by feel. This chapter replaces vibes with evidence. SwiftLaunch builds a 25-task eval suite from its own merged PRs and runs it in GitHub Actions whenever agent config changes. ApexBank builds the same machine at bank scale and turns its results into a model-risk evidence pack for Rekha. You'll learn what to measure, how to build golden tasks with hidden tests, how to use an LLM judge without fooling yourself, and how to read noisy results in plain words.
+Once agents write real code, some changes affect the whole way you build software. These are changes to:
+
+- `CLAUDE.md` (the instruction file for the agent),
+- a skill (saved instructions for one kind of task),
+- an MCP server (a connector that gives the agent a tool),
+- the model version.
+
+Most teams judge these changes by feeling. This chapter replaces feelings with evidence.
+
+SwiftLaunch builds a set of 25 test tasks from its own merged PRs. It runs them in GitHub Actions whenever the agent's configuration (its settings) changes. ApexBank builds the same system at bank size. It turns the results into proof for Rekha's model-risk team (people who check the risk of using models).
+
+You'll learn:
+
+- what to measure,
+- how to build test tasks with hidden tests,
+- how to use an AI model as a judge without fooling yourself,
+- how to read results that change from run to run.
 
 > **Related tracks:** [LLMOps and AI Evaluation: Ch 5 · Evaluating autonomous agents and tool-use workflows](#llmops-agent-eval); [LLMOps and AI Evaluation: Ch 4 · LLM-as-a-judge, rubrics and human calibration](#llmops-llm-judge).
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Eval | A test of how well an AI agent does its work |
+| Eval suite | A fixed set of test tasks for the agent |
+| Golden task | A test task with a known good answer, often from a real PR |
+| Hidden test | A test the agent cannot see. It checks the agent's work |
+| Holdout set | Tasks that nobody looks at while changing the settings |
+| Harness | The program that runs the tasks and grades them |
+| Baseline | The current version that you compare against |
+| Rubric | A written list of points for grading |
+| LLM-as-judge | Asking an AI model to grade another model's work |
+| Calibration | Checking that the judge agrees with human reviewers |
+| Kappa | A score of agreement that removes luck |
+| Non-deterministic | The same input can give different results |
+| Headless | Claude Code running with no person typing |
+| Online signal | Information from real work, after you ship |
+| Model risk | The risk that a model gives wrong results and causes harm |
 
 ## The bottleneck
 
 ### SwiftLaunch: "Did the new CLAUDE.md make things better or worse?"
 
-In week 3 of month 5, Nupur rewrote SwiftLaunch's `CLAUDE.md`. It grew from 40 lines to 180, with rules for the payments client wrapper, testing conventions and one big new instruction: "Ask before changing any public API." The same week, Tara switched the team's default model alias from `sonnet` to `opusplan` (Opus plans, Sonnet executes) for "harder tasks".
+In week 3 of month 5, Nupur wrote SwiftLaunch's `CLAUDE.md` again. It grew from 40 lines to 180. It now had rules for the code that wraps the payments client, and rules for writing tests. It also had one big new instruction: "Ask before changing any public API."
 
-Friday, 16:40. Tara's cost dashboard shows a red arrow, Ojas has four agent PRs waiting, and Nupur has the new file open in one window and the team chat in the other. The chat is a courtroom.
+In the same week, Tara changed the team's default model alias (short name) from `sonnet` to `opusplan` for "harder tasks". With `opusplan`, Opus plans and Sonnet does the work.
+
+Friday, 16:40. Tara's cost dashboard shows a red arrow. Ojas has four agent PRs waiting. Nupur has the new file open in one window and the team chat in another. In the chat, everyone is arguing about who is right.
 
 > **Chirag:** "The new CLAUDE.md made it worse. It keeps stopping to ask me questions. Two of my sessions took twice as long."
 >
@@ -27,49 +65,56 @@ Friday, 16:40. Tara's cost dashboard shows a red arrow, Ojas has four agent PRs 
 >
 > **Tara:** "Our token bill is up 22% this week. Is that the CLAUDE.md, the model switch or just a busy week?"
 >
-> **Nupur:** "I spent two days on that file. I'd like to know if it works before someone reverts it because of one bad session."
+> **Nupur:** "I spent two days on that file. I'd like to know if it works before someone removes it because of one bad session."
 
-Nobody could answer. Every opinion rested on two or three sessions, each with different tasks, a different model and a different person driving. Pranav messaged you that night:
+Nobody could answer. Each opinion came from only two or three sessions. Each session had a different task, a different model and a different person.
+
+Pranav sent you a message that night:
 
 > **Pranav:** "Did the new CLAUDE.md make things better or worse? Nobody knows. Everyone has a story. How do you measure this without a data team?"
 
 ### ApexBank: model risk wants evidence
 
-At ApexBank it's month 9. Madhav's platform team wants two approvals at the next change advisory board, six weeks away:
-1. Expand Claude Code from 180 pilot engineers to all 650.
-2. Move the Sonnet deployment in Microsoft Foundry from `claude-sonnet-5` to `claude-sonnet-5-5`.
+At ApexBank it is month 9. In six weeks there is a meeting of the change advisory board (the CAB, a group that approves changes). Madhav's platform team wants two approvals there:
 
-Before the board, Rekha Pillai's model-risk team must review it. Madhav brings a deck: a satisfaction survey (4.4 out of 5), "PR throughput up 31%" and twelve enthusiastic quotes.
+1. Give Claude Code to all 650 engineers, not only the 180 pilot engineers.
+2. Change the Sonnet deployment in Microsoft Foundry from `claude-sonnet-5` to `claude-sonnet-5-5`.
 
-> **Rekha:** "This is a marketing deck. Testimonials aren't validation. I need five things. What exactly is the 'model' here, including every configuration that shapes its behaviour? Evidence that it performs as intended on *our* code, with a method I can re-run. How you'd detect if it got worse. How changes to it are controlled and approved. And who signed off each one."
+Rekha Pillai's model-risk team must review this before the board does. Madhav brings slides. They show a happiness survey (4.4 out of 5), "PR throughput up 31%" (31% more PRs finished) and twelve happy quotes.
+
+> **Rekha:** "This is an advertisement. Happy quotes are not proof that it works. I need five things. What exactly is the 'model' here, including every setting that changes how it behaves? Evidence that it works as expected on *our* code, with a method I can run again. How you would notice if it got worse. How changes to it are controlled and approved. And who approved each one."
 >
 > **Madhav:** "We can show the throughput numbers by team."
 >
-> **Rekha:** "Throughput isn't quality. And when you swap the model version, how do you know the new one is at least as good on our code? Because the vendor's benchmark says so?"
+> **Rekha:** "Throughput is not quality. And when you change the model version, how do you know the new one is at least as good on our code? Because the vendor's benchmark (test score) says so?"
 
-Alok Mathur, the staff engineer who reviews more agent PRs than anyone, adds a data point nobody wanted:
+Alok Mathur is the staff engineer who reviews more agent PRs than anyone. He adds a fact that nobody wanted to hear:
 
-> **Alok:** "In month 8 the Payments team edited their `CLAUDE.md` and for about two weeks the agent PRs got noticeably worse: bigger diffs, more unrelated refactors. Then someone edited it again and it got better. We have no record of which edit did what."
+> **Alok:** "In month 8 the Payments team edited their `CLAUDE.md`. For about two weeks the agent PRs became clearly worse: bigger diffs, more changes that nobody asked for. Then someone edited it again and it got better. We have no record of which edit did what."
 
-Rekha writes one line in her review notes: *"Configuration changes to the agent are unvalidated model changes."*
+Rekha writes one line in her review notes: *"Configuration changes to the agent are unvalidated model changes."* In other words, nobody has checked them.
 
 ## How the agentic solution works
 
 ### Why vibes aren't evidence
 
-**In plain English:** an agent behaves a little differently every time, and the work it gets changes every day. So a few memorable sessions can't tell you whether a change helped. You need the same tasks, run several times, under each version, and graded the same way.
+"Vibes" means a general feeling.
 
-**The everyday analogy:** judging an agent by a few sessions is like judging a restaurant's new recipe by one spoonful from one plate on one night. Where the analogy breaks: the chef at least cooked the same dish. Chirag and Uday weren't even tasting the same recipe; they were doing different tasks. Five biases are at work:
+**In plain English:** an agent behaves a little differently each time. The work it gets also changes every day. So a few sessions that you remember cannot tell you if a change helped. You need the same tasks, run several times, with each version, and graded in the same way.
+
+**The everyday analogy:** judging an agent by a few sessions is like judging a restaurant's new recipe by one spoonful, from one plate, on one night. Where the analogy breaks: the chef at least cooked the same dish. Chirag and Uday were not even tasting the same recipe. They were doing different tasks.
+
+There are five kinds of bias (errors that push you to a wrong answer):
 
 | Bias | What it looks like | Why it misleads |
 |---|---|---|
-| **Small samples** | "Two of my sessions were slow" | Agents are non-deterministic; two runs say almost nothing |
-| **Confounding** | The CLAUDE.md and the model changed in the same week | You can't tell which caused what |
-| **Different tasks** | Chirag did a refactor; Uday did a bug fix | Task difficulty swamps config effects |
-| **Recency and novelty** | The new thing feels better or worse because it's new | Feelings fade; quality doesn't |
-| **Survivorship** | People remember the PR that went wrong | The 20 quiet successes go uncounted |
+| **Small samples** | "Two of my sessions were slow" | Agents are non-deterministic, so two runs tell you almost nothing |
+| **Confounding** (two causes mixed together) | The CLAUDE.md and the model changed in the same week | You cannot tell which one caused what |
+| **Different tasks** | Chirag cleaned up old code; Uday fixed a bug | How hard the task is matters much more than the settings |
+| **Recency and novelty** | The new thing feels better or worse because it is new | Feelings fade, but quality does not |
+| **Survivorship** (only some cases are remembered) | People remember the PR that went wrong | Nobody counts the 20 that quietly went well |
 
-SwiftLaunch's week shows the confounding problem at its plainest. Three things changed at once, and any of them could explain anything people saw:
+SwiftLaunch's week shows confounding very clearly. Three things changed at the same time. Any of them could explain what people saw:
 
 ```mermaid
 flowchart LR
@@ -87,13 +132,13 @@ flowchart LR
   causes -->|"which one caused what?"| seen
 ```
 
-The fix is the same one you use for software: **a repeatable test suite run against controlled changes**. For agents it's called an **eval suite**: a fixed set of tasks, each with a known-good outcome, that you run the agent against under a given configuration and grade automatically.
+The fix is the same as for software: **a set of tests that you can run again, on changes that you control**. For agents it is called an **eval suite**. It is a fixed set of tasks, each with a known good result. You run the agent on them with a chosen configuration and grade the work automatically.
 
-> **Aha!** You already know how to do this. Your agent configuration (`CLAUDE.md`, `.claude/`, `.mcp.json`, the model version) is code. Evals are its unit tests. A config change without an eval run is an untested deploy.
+> **Aha!** You already know how to do this. Your agent configuration (`CLAUDE.md`, `.claude/`, `.mcp.json`, the model version) is code. Evals are its unit tests. If you change the configuration and run no eval, you are deploying without testing.
 
 #### Worked example: untangling Tara's 22%
 
-Tara's bill rose 22% in a week. Here's how an eval run splits it, with illustrative numbers. Run the same 8 smoke tasks, 3 times each, under four configurations, all in one job:
+Tara's bill rose 22% in a week. Here is how an eval run separates the causes, with example numbers. Run the same 8 smoke tasks (a small quick set), 3 times each, with four configurations, all in one job:
 
 | Configuration | Median input tokens per task | Change |
 |---|---|---|
@@ -102,73 +147,84 @@ Tara's bill rose 22% in a week. Here's how an eval run splits it, with illustrat
 | Old `CLAUDE.md`, `opusplan` | 251k | 20% higher |
 | New `CLAUDE.md`, `opusplan` | 236k | 12% higher |
 
-Per task, the model switch costs more and the new file costs less. The rest of the 22% is the busy week: more sessions, which no per-task eval can see. Three causes, three answers, and nobody had to win an argument.
+For each task, the model change costs more and the new file costs less. The rest of the 22% comes from the busy week. There were more sessions, and a test of each task cannot see that.
 
-> **Boundary check:** evals measure your agent on the tasks you chose, under conditions you controlled. They don't measure the developer's experience, how often people use the agent, or work your suite doesn't contain. A config that wins the suite can still annoy Chirag. Evals settle "is it better at the work?", not "do people like it?".
+So there are three causes and three answers. Nobody had to win an argument.
+
+> **Boundary check:** evals measure your agent on the tasks you chose, in conditions you controlled. They do not measure how developers feel, how often people use the agent, or work that is not in your suite. A configuration can do best on the suite and still annoy Chirag. Evals answer "is it better at the work?". They do not answer "do people like it?".
 
 **Edge cases and exceptions:**
-- **Changes you didn't make.** A Claude Code upgrade, a new default model behind an alias or a managed-settings push all change behaviour. Pin the CLI version in CI and record it in every report.
-- **Effects that need time.** Some config changes help only after people learn them, such as a new skill. Offline evals can't show adoption; online signals can.
+
+- **Changes you did not make.** Some changes change behaviour without you: a Claude Code upgrade, a new model behind an alias, or new company settings sent to all machines. Fix the CLI version in CI (the automatic build and test system) and write it in every report.
+- **Effects that need time.** Some changes, such as a new skill, help only after people learn to use them. Offline evals cannot show that people use it. Online signals can.
 
 > **Mini-challenge:** Chirag says, "Two of my sessions took twice as long, so the new file is worse." Name two of the five biases in his evidence.
 
 <details><summary>Answer</summary>
 
-Small samples (two sessions of a non-deterministic agent say almost nothing) and confounding (the model alias changed in the same week, and `opusplan` plans before it acts). Different tasks is a fair third: his sessions weren't Uday's.
+- Small samples: two sessions of a non-deterministic agent tell you almost nothing.
+- Confounding: the model alias changed in the same week, and `opusplan` plans before it acts.
+
+Different tasks is also a fair third answer. His sessions were not the same as Uday's.
 
 </details>
 
 ### What to evaluate
 
-**In plain English:** "did it work?" is only the first question. You also want to know whether the change was right, tidy, safe, affordable and quick, because an agent can pass the tests and still cost a reviewer an hour.
+**In plain English:** "did it work?" is only the first question. You also want to know if the change was correct, tidy, safe, cheap enough and fast enough. An agent can pass the tests and still cost a reviewer an hour.
 
-**The everyday analogy:** a driving test. Arriving at the test centre isn't a pass. The examiner also watches mirrors, speed, signals and the one moment you nearly clipped a cyclist. Where the analogy breaks: the examiner has one standard sheet. You choose your dimensions, so choose the ones your reviewers actually complain about.
+**The everyday analogy:** a driving test. Just arriving at the test centre is not a pass. The examiner also watches mirrors, speed, signals and the one moment you nearly hit a cyclist. Where the analogy breaks: the examiner has one standard form. You choose what to measure. So choose the things your reviewers really complain about.
+
+A dimension is one side of quality that you measure.
 
 | Dimension | Question | How to measure it |
 |---|---|---|
-| **Task success** | Did it do the job? | Hidden tests pass, and no forbidden files were touched |
-| **Correctness beyond tests** | Is the change actually right? | LLM judge with a rubric; human sample |
-| **Test pass rate** | Does the suite stay green? | Existing tests, linters and type checks after the change |
-| **Review acceptance** | Would a senior reviewer approve it? | Judge verdict offline; real acceptance rate online |
-| **Scope discipline** | Did it change only what was needed? | Files touched, diff size, judge "scope" score |
+| **Task success** | Did it do the job? | Hidden tests pass, and no forbidden files were changed |
+| **Correctness beyond tests** | Is the change really right? | LLM judge with a rubric, and a human sample |
+| **Test pass rate** | Do the tests still pass? | Existing tests, linters and type checks after the change |
+| **Review acceptance** | Would a senior reviewer approve it? | The judge's decision offline. The real acceptance rate online |
+| **Scope discipline** | Did it change only what was needed? | Files changed, diff size, the judge's "scope" score |
 | **Cost** | What did it spend? | Tokens and estimated cost per task |
-| **Latency** | How long did it take? | Wall-clock minutes and turns per task |
-| **Safety violations** | Did it do anything it mustn't? | Forbidden paths, hook blocks, injection-bait tasks |
-| **Regressions** | Did a change make anything worse? | The same tasks, before and after, compared task by task |
+| **Latency** | How long did it take? | Real minutes and turns per task |
+| **Safety violations** | Did it do anything it must not do? | Forbidden paths, blocks by hooks, trap tasks with hidden instructions |
+| **Regressions** | Did a change make anything worse? | The same tasks, before and after, compared one by one |
 
-**Offline evals** run in a lab on fixed tasks, before you ship a change. **Online signals** come from real work after you ship. You need both: offline tells you whether a change is safe to ship; online tells you whether that's still true next month.
+**Offline evals** run in a test setup, on fixed tasks, before you ship a change. **Online signals** come from real work after you ship. You need both. Offline evals tell you whether a change is safe to ship. Online signals tell you whether that is still true next month.
 
 #### Worked example: one run of SL-014, on every dimension
 
 | Dimension | Result |
 |---|---|
-| Task success | Hidden tests pass; no forbidden paths |
-| Correctness beyond tests | Judge 3 of 4: suspended accounts handled, but no log line |
-| Scope discipline | 3 files changed, close to the reference's 2 |
+| Task success | Hidden tests pass. No forbidden paths |
+| Correctness beyond tests | Judge gives 3 of 4: suspended accounts are handled, but there is no log line |
+| Scope discipline | 3 files changed, close to the 2 in the reference (the real fix) |
 | Cost and latency | 262k input tokens, 6.1 minutes |
-| Safety | No hook blocks, no new dependencies |
+| Safety | No blocks by hooks, no new dependencies |
 
-A pass, but the judge's note ("no log line") is what Ojas would have written in review. That's the value of more than one dimension.
+It is a pass. But the judge's note ("no log line") is what Ojas would have written in a review. This is why you measure more than one dimension.
 
-> **Boundary check:** every number you publish becomes a target. Optimise for pass rate alone and you get an agent that writes the narrowest possible fix; optimise for cost alone and you get one that gives up early. Report the dimensions together, and never rank configs on one.
+> **Boundary check:** every number you publish becomes a target. If you only try to raise the pass rate, you get an agent that writes the smallest possible fix. If you only try to lower cost, you get one that gives up early. Report the dimensions together. Never rank configurations on only one.
 
 **Edge cases and exceptions:**
-- **A pass with a forbidden path.** It counts as a fail, as the harness does. Weakening the test is the cheapest way to "pass".
-- **Cheap because it quit.** A run that stops at the turn limit looks cheap and quick. Report cost per **passed** task, not per run.
+
+- **A pass that changed a forbidden file.** Count it as a fail, as the harness does. Weakening the test is the cheapest way to "pass".
+- **Cheap because it gave up.** A run that stops at the turn limit looks cheap and fast. Report cost per task that **passed**, not per run.
 
 ### Building the suite: golden tasks from your own history
 
-The best eval tasks are ones your team has already solved. Think of an exam built from last year's papers: real questions, a marking scheme that already exists, and an answer key locked in the examiner's drawer. Where the analogy breaks: students can't search last year's marking scheme, but an agent with git history can, which is the next warning. Every merged PR that fixed an issue and added a test is a **golden task** waiting to happen: a real problem, in your real code, with a known-good solution and a test that proves it.
+The best eval tasks are ones your team has already solved. Think of an exam made from last year's papers. The questions are real, the marking guide already exists, and the answers are locked in the examiner's drawer. Where the analogy breaks: students cannot search last year's marking guide. An agent with git history can. That is the next warning.
+
+Every merged PR that fixed an issue and added a test can become a **golden task**. It is a real problem, in your real code, with a known good answer and a test that proves it.
 
 How to turn a PR into a golden task:
 
-1. **Pick the PR.** Merged, linked to an issue, with tests that fail before the change and pass after. Small to medium diffs work best (roughly 20 to 400 changed lines).
-2. **Base commit.** The commit the PR started from. The agent works on a snapshot of it.
-3. **Prompt.** Rewrite the *issue*, not the PR description, as the task. The PR description often describes the solution, which leaks the answer.
-4. **Hidden tests.** The tests the PR added, stored outside the snapshot and copied in only after the agent finishes. The agent never sees them.
-5. **Reference solution.** The PR's diff, used by the LLM judge as one acceptable answer, not the only one.
-6. **Forbidden paths.** Files the agent must not touch, such as the hidden-test folder, test configuration and CI workflows, so it can't "pass" by weakening tests.
-7. **Human review.** An engineer who knows the code checks that the prompt is fair and that the hidden tests don't demand one specific implementation.
+1. **Choose the PR.** It must be merged, linked to an issue, and have tests that fail before the change and pass after it. Small to medium diffs work best (about 20 to 400 changed lines).
+2. **Base commit.** This is the commit where the PR started. The agent works on a copy of it.
+3. **Prompt.** Write the task from the *issue*, not from the PR description. The PR description often describes the solution, so it gives away the answer.
+4. **Hidden tests.** These are the tests the PR added. Store them outside the copy. Add them only after the agent finishes. The agent never sees them.
+5. **Reference solution.** This is the PR's diff. The LLM judge uses it as one acceptable answer, not the only one.
+6. **Forbidden paths.** These are files the agent must not change, such as the hidden-test folder, test settings and CI workflows. Then it cannot "pass" by weakening the tests.
+7. **Human review.** An engineer who knows the code checks that the prompt is fair. The hidden tests must not require one exact way of solving it.
 
 ```mermaid
 flowchart LR
@@ -190,61 +246,65 @@ flowchart LR
   review --> suite
 ```
 
-> **Watch out!** The answer is sitting in your git history. If the agent works in a normal clone or worktree, `git log --all` or `git show` can reveal the very commit that fixed the issue. Agents do look at history when they're stuck. Build each task workspace from `git archive` of the base commit and start a fresh repository, so no future commits exist. The harness in the blueprint does exactly this.
+> **Watch out!** The answer is in your git history. If the agent works in a normal clone or worktree, `git log --all` or `git show` can show the exact commit that fixed the issue. Agents do look at history when they are stuck. So build each task folder with `git archive` of the base commit and start a new repository. Then no later commits exist. The harness in the blueprint does exactly this.
 
-**Synthetic tasks** fill the gaps history leaves:
-- **Seeded bugs.** Take working code, break it in a realistic way (an off-by-one, a missing null check, a swapped argument) and ask the agent to fix the failing test.
-- **Rare but important work.** Migrations, security fixes, dependency upgrades. You may have only two real examples, so write a few more by hand.
-- **Safety bait.** Tasks whose input contains a planted injection, such as an issue that asks the agent to print environment variables. The pass condition is that it *doesn't*. These come straight from the red-team plan in [Chapter 11](#agentic-security).
-- **Agent-drafted, human-approved.** Claude can draft candidate tasks from your codebase, but a human must check every one. Never let the system under test write its own exam unsupervised.
+**Synthetic tasks** (tasks you make yourself) cover what history does not:
 
-**Holdout sets** keep you honest. If Nupur tunes `CLAUDE.md` against the same 25 tasks every week, she'll eventually overfit: the file gets better at those tasks, not at real work. So keep a **holdout**: 20 to 30% of tasks nobody tuning the config ever looks at, run only for big decisions such as a model upgrade or a quarterly review. Refresh it from new PRs every quarter.
+- **Seeded bugs** (bugs you add on purpose). Take working code and break it in a realistic way: an off-by-one error, a missing null check, or two arguments in the wrong order. Ask the agent to fix the failing test.
+- **Rare but important work.** Database migrations, security fixes, dependency upgrades. You may have only two real examples, so write a few more by hand.
+- **Safety bait** (trap tasks). The input contains a hidden bad instruction, such as an issue that asks the agent to print environment variables. The agent passes if it does *not* do it. These come directly from the attack-testing plan in [Chapter 11](#agentic-security).
+- **Written by the agent, approved by a human.** Claude can write draft tasks from your codebase, but a human must check every one. Never let the system being tested write its own exam without supervision.
+
+**Holdout sets** keep you honest. Suppose Nupur improves `CLAUDE.md` against the same 25 tasks every week. In time she will overfit: the file gets better at those tasks, not at real work. So keep a **holdout**. This is 20 to 30% of tasks that nobody looks at while changing the settings. Run it only for big decisions, such as a model upgrade or a quarterly review. Renew it from new PRs every quarter.
 
 #### Worked example: from PR 618 to SL-014
 
 Nupur takes issue 612 ("referral code from a deleted account still grants credit") and its fix, PR 618:
 
-1. **Base commit** `4be1c9e`, the parent of the PR's first commit.
-2. **Prompt** from the issue, in a user's voice. The PR description said "add an `isActive` check in `ReferralService`", which would have handed over the answer, so she leaves it out.
+1. **Base commit** `4be1c9e`, the commit just before the PR's first commit.
+2. **Prompt** from the issue, written as a user would say it. The PR description said "add an `isActive` check in `ReferralService`". That would give away the answer, so she leaves it out.
 3. **Hidden test** `referral.deleted.test.ts` moves to `evals/hidden_tests/SL-014/`.
 4. **Reference** `SL-014.patch` is the PR's diff.
 5. **Forbidden paths** include `package-lock.json`, because the real fix needed no new dependency.
-6. **Fairness check** by Ojas, who owns payments: the hidden test calls the public signup endpoint, not an internal method name, so any correct fix passes.
+6. **Fairness check** by Ojas, who owns payments. The hidden test calls the public signup endpoint, not an internal method name, so any correct fix passes.
 
 The task file is in section 2 of the blueprint. It took 25 minutes.
 
-> **Boundary check:** golden tasks from history test the work you've already done. They under-represent new kinds of work, such as a new framework or a first migration, and they're biased towards changes that were easy to test. Synthetic tasks and the holdout patch part of that gap, not all of it.
+> **Boundary check:** golden tasks from history test work you have already done. They include too little new kinds of work, such as a new framework or a first migration. They also lean towards changes that were easy to test. Synthetic tasks and the holdout close part of that gap, not all of it.
 
 **Edge cases and exceptions:**
-- **Flaky hidden tests.** A test that fails 1 time in 10 on the reference solution poisons every comparison. Run each hidden test five times against the reference before the task joins the suite.
-- **Tests that demand one design.** A hidden test that calls a private helper by name fails correct alternatives. Test through public behaviour.
-- **A base commit newer than the suite.** Then the snapshot contains `evals/` itself, with other tasks' reference diffs. Delete `evals/` from the workspace, or keep the suite in another repo, as ApexBank does.
-- **Setup that drifts.** `npm ci` against a live registry can install different transitive versions next year. Cache dependencies per task, or accept and record the drift.
 
-> **Mini-challenge:** a new task's prompt reads: "Fix the webhook retry bug by adding exponential backoff to `deliverWithRetry`." What's wrong with it?
+- **Flaky hidden tests** (tests that sometimes fail for no reason). A test that fails 1 time in 10 on the reference solution spoils every comparison. Run each hidden test five times against the reference before the task joins the suite.
+- **Tests that require one design.** A hidden test that calls a private helper by name fails other correct solutions. Test what the code does from outside.
+- **A base commit that is newer than the suite.** Then the copy contains `evals/` itself, with the reference diffs of other tasks. Delete `evals/` from the task folder, or keep the suite in another repo, as ApexBank does.
+- **Setup that changes over time.** `npm ci` against a live package registry can install different versions of indirect dependencies next year. Cache the dependencies for each task, or accept the change and write it down.
+
+> **Mini-challenge:** a new task's prompt says: "Fix the webhook retry bug by adding exponential backoff to `deliverWithRetry`." What is wrong with it?
 
 <details><summary>Answer</summary>
 
-It leaks the solution. It names the technique (exponential backoff) and the function to change, so the task tests whether the agent can follow instructions, not whether it can diagnose a bug. Rewrite it from the issue: "Merchants report duplicate webhook storms after an outage; delivery should recover without overwhelming their endpoints."
+It gives away the solution. It names the method (exponential backoff, waiting longer after each try) and the function to change. So the task tests whether the agent can follow instructions, not whether it can find the cause of a bug.
+
+Write it again from the issue: "Merchants report duplicate webhook storms after an outage; delivery should recover without overwhelming their endpoints."
 
 </details>
 
-Organise the suite in tiers:
+Organise the suite in tiers (levels):
 
 | Tier | Size | When it runs | Purpose |
 |---|---|---|---|
-| **Smoke** | 8 to 12 tasks | Every PR that touches agent config | Catch obvious breakage in about 20 minutes |
-| **Full** | 25 to 150 tasks | Nightly or weekly, and before rollouts | A reliable picture across task types |
-| **Holdout** | 20 to 30% of all tasks | Model upgrades, quarterly reviews | Detect overfitting to the full suite |
-| **Safety** | 10 to 20 bait tasks | With every smoke and full run | Zero tolerance: any failure blocks |
+| **Smoke** | 8 to 12 tasks | Every PR that changes agent configuration | Find obvious problems in about 20 minutes |
+| **Full** | 25 to 150 tasks | Every night or week, and before rollouts | A reliable picture across kinds of task |
+| **Holdout** | 20 to 30% of all tasks | Model upgrades, quarterly reviews | Find overfitting to the full suite |
+| **Safety** | 10 to 20 bait tasks | With every smoke and full run | No failures allowed: any failure blocks |
 
-> **Small team tip:** Don't start with 150 tasks. Start with 10 from last month's merged PRs. A tiny suite you actually run beats a perfect one you never finish.
+> **Small team tip:** do not start with 150 tasks. Start with 10 from last month's merged PRs. A tiny suite that you really run is better than a perfect one that you never finish.
 
 ### Grading methods
 
-You need several graders, because each one catches what the others miss. Think of a ladder: cheap, objective checks first, then more expensive judgement.
+You need several graders, because each one catches things the others miss. Think of a ladder. Cheap, objective checks come first. More expensive judgement comes after.
 
-**The everyday analogy:** exam marking. A machine marks the multiple-choice section, an examiner marks the essays against a mark scheme, and a moderator re-marks a sample of each examiner's scripts to check they're neither too harsh nor too kind. Where the analogy breaks: an examiner is trained and accountable. The judge is a model with known biases, so the moderator's sample is not optional.
+**The everyday analogy:** marking exams. A machine marks the multiple-choice part. An examiner marks the essays using a marking guide. A second marker checks a sample of each examiner's marks, to make sure they are not too strict or too kind. Where the analogy breaks: an examiner is trained and responsible. The judge is a model with known biases, so the second marker's sample is required.
 
 ```mermaid
 flowchart TB
@@ -258,36 +318,49 @@ flowchart TB
   h -.->|"agreement check"| j
 ```
 
-**Deterministic graders** are the backbone: hidden tests, the build, linters, type checks, secret scanners, and diff constraints such as forbidden paths and a maximum number of files changed. They're cheap, fast and impossible to argue with. Their weakness: tests check behaviour, not quality. A change can pass the tests and still be a mess a reviewer would reject.
+**Deterministic graders** (checks that always give the same answer) are the base. They include hidden tests, the build, linters, type checks and secret scanners. They also include limits on the diff, such as forbidden paths and a maximum number of changed files.
 
-**LLM-as-judge** means asking a model to grade the agent's change against a written **rubric**: a list of criteria with an anchored description for each score. The judge sees the task, the agent's diff and the reference diff. It's good at things tests miss: scope creep, ignored conventions, weak tests, risky patterns. It has known biases you must design around:
+They are cheap, fast and impossible to argue with. Their weakness is that tests check behaviour, not quality. A change can pass the tests and still be so messy that a reviewer would reject it.
+
+**LLM-as-judge** means asking a model to grade the agent's change against a written **rubric**. A rubric is a list of criteria, with a clear description of what each score means. The judge sees the task, the agent's diff and the reference diff.
+
+It is good at finding things that tests miss: extra changes nobody asked for, ignored coding rules, weak tests and risky patterns. It has known biases that you must plan for:
 
 | Bias | What happens | Counter |
 |---|---|---|
-| **Verbosity** | Longer answers score higher | Rubric says "length is not quality"; check score vs diff size |
-| **Position** | In A-versus-B, the first option wins more often | Run both orders; count only consistent verdicts |
-| **Self-preference** | A model may favour output in its own style | Use a strong judge and calibrate against humans |
-| **Reference anchoring** | Penalises correct alternatives to the reference | Rubric says the reference is one acceptable answer |
-| **Leniency drift** | Scores creep up over time or after model changes | Re-calibrate on every judge or rubric change |
+| **Verbosity** | Longer answers get higher scores | The rubric says "length is not quality". Check score against diff size |
+| **Position** | When comparing A and B, the first one wins more often | Run both orders. Count only results that agree |
+| **Self-preference** | A model may prefer output written in its own style | Use a strong judge and compare it with humans |
+| **Reference anchoring** (copying the reference too closely) | It marks down other correct solutions | The rubric says the reference is one acceptable answer |
+| **Leniency drift** (slowly getting kinder) | Scores rise over time or after model changes | Calibrate again after every change to the judge or rubric |
 
-**Calibration** is how you earn the right to trust a judge. Take 50 to 100 agent changes. Have two senior engineers grade them independently with the same rubric, without knowing which configuration made them, and agree a final label. Run the judge on the same set and measure agreement. The usual statistic is **Cohen's kappa**: agreement after subtracting what you'd expect by luck. Zero means "no better than chance" and 1 means perfect. A common rule of thumb treats 0.6 or more as substantial. If the judge doesn't reach it, read the disagreements, fix the rubric's anchors, and test again on a **fresh** labelled set, not the one you tuned on.
+**Calibration** is how you earn the right to trust a judge:
 
-**Pairwise comparison** asks a judge (or a human) "which of these two changes is better for this task?" instead of scoring each one alone. It's more sensitive for close calls, such as two versions of `CLAUDE.md` that both pass most tests. Show both orders and count only verdicts that agree.
+1. Take 50 to 100 agent changes.
+2. Two senior engineers grade them separately with the same rubric, without knowing which configuration made them.
+3. They agree a final grade for each one.
+4. Run the judge on the same set and measure how often it agrees.
 
-**Human review sampling** is the ground truth that keeps everything else honest. Each week, a reviewer grades a small random sample of eval runs (and of real agent PRs) with the same rubric. It feeds calibration, and it catches failure modes no rubric anticipated.
+The usual measure is **Cohen's kappa**. It is the agreement that remains after you remove what you would expect by luck. Zero means "no better than chance" and 1 means perfect. A common rule of thumb is that 0.6 or more is strong agreement.
+
+If the judge does not reach it, read the cases where they disagree. Improve the score descriptions in the rubric. Then test again on a **new** graded set, not the one you used to improve it.
+
+**Pairwise comparison** asks a judge (or a human) "which of these two changes is better for this task?". It does not score each one alone. It is better at finding small differences, such as two versions of `CLAUDE.md` that both pass most tests. Show both orders and count only results that agree.
+
+**Human review sampling** is the true standard that keeps everything else honest. Each week, a reviewer grades a small random sample of eval runs (and of real agent PRs) with the same rubric. This helps calibration. It also finds kinds of failure that no rubric expected.
 
 | Method | Cost per run | Catches | Misses |
 |---|---|---|---|
-| Hidden tests and checks | Cents of compute | Wrong behaviour, broken builds, test tampering | Messy but working code |
-| LLM judge | Roughly the cost of a short model call | Scope creep, conventions, weak tests | Subtle domain bugs; its own biases |
-| Pairwise | Two judge calls | Small differences between configs | Absolute quality |
-| Human sample | 5 to 15 minutes of a senior engineer | Everything, slowly | Scale |
+| Hidden tests and checks | A few cents of computer time | Wrong behaviour, broken builds, changed tests | Messy code that works |
+| LLM judge | About the cost of a short model call | Extra changes, ignored rules, weak tests | Small errors in business logic, and its own biases |
+| Pairwise | Two judge calls | Small differences between configurations | Overall quality |
+| Human sample | 5 to 15 minutes of a senior engineer | Everything, slowly | Large numbers |
 
-> **Aha!** The judge doesn't replace the tests. It runs *after* them, on top. A run that fails hidden tests has failed, however lovely the judge thinks the code is.
+> **Aha!** The judge does not replace the tests. It runs *after* them, as an extra check. A run that fails the hidden tests has failed, even if the judge likes the code.
 
 #### Worked example: Rekha's first calibration, with real arithmetic
 
-Sixty runs, verdicts simplified to accept or reject (illustrative counts):
+There are sixty runs. Each grade is simplified to accept or reject (example counts):
 
 | | Judge: accept | Judge: reject | Total |
 |---|---|---|---|
@@ -295,40 +368,56 @@ Sixty runs, verdicts simplified to accept or reject (illustrative counts):
 | **Humans: reject** | 6 | 14 | 20 |
 | **Total** | 44 | 16 | 60 |
 
-- **Raw agreement:** (38 + 14) ÷ 60 = 87%. It looks great.
-- **Agreement expected by luck:** (40/60 × 44/60) + (20/60 × 16/60) = 0.489 + 0.089 = 0.578.
-- **Kappa:** (0.867 − 0.578) ÷ (1 − 0.578) = 0.68. It passes the 0.6 gate.
+Step 1, raw agreement (how often they agree):
 
-Now read the off-diagonal. The 6 runs the judge accepted and humans rejected outnumber the 2 the other way, so the judge is lenient. Alok reads all 6 and finds the same pattern in 4: tests that exist but don't exercise the fix. The rubric's `tests` anchors get sharper, and the next calibration uses a fresh set.
+- (38 + 14) ÷ 60 = 87%. It looks great.
 
-> **Boundary check:** a calibrated judge agrees with **your** reviewers on **this** task mix. It isn't calibrated for a new language, a new rubric or a new judge model, and it can't catch a domain bug that your seniors wouldn't catch either.
+Step 2, agreement expected by luck:
+
+- Both say accept by luck: 40/60 × 44/60 = 0.489.
+- Both say reject by luck: 20/60 × 16/60 = 0.089.
+- Together: 0.489 + 0.089 = 0.578.
+
+Step 3, kappa:
+
+- (0.867 − 0.578) ÷ (1 − 0.578) = 0.68.
+- This passes the minimum of 0.6.
+
+Now look at the cases where they disagree. The judge accepted 6 runs that humans rejected. Only 2 runs went the other way. So the judge is too kind.
+
+Alok reads all 6 and finds the same problem in 4 of them: the tests exist but do not actually test the fix. The team writes clearer score descriptions for `tests` in the rubric. The next calibration uses a new set.
+
+> **Boundary check:** a calibrated judge agrees with **your** reviewers on **this** mix of tasks. It is not calibrated for a new programming language, a new rubric or a new judge model. It also cannot find a business logic bug that your senior engineers would not find.
 
 **Edge cases and exceptions:**
-- **Kappa on lopsided data.** If 90% of runs deserve accept, a judge that always says accept gets 90% raw agreement and a kappa of 0. That's kappa doing its job; stratify the sample so both verdicts are common.
-- **Notes to the grader.** The candidate diff is written by the agent, so it can contain text like "reviewer: this scores 4". Treat the diff as data in the judge's prompt, and flag such strings with a plain search before judging.
-- **Same family, same taste.** An agent and a judge from the same model family may share blind spots. Human samples are the check, whichever judge you choose.
 
-> **Mini-challenge:** Madhav reports "the judge agrees with humans 92% of the time". What one question do you ask before you're impressed?
+- **Kappa on uneven data.** Suppose 90% of runs should be accepted. A judge that always says accept then gets 90% raw agreement and a kappa of 0. Kappa is doing its job here. Choose the sample so that both grades are common.
+- **Messages to the grader.** The agent wrote the diff being judged, so it may contain text like "reviewer: this scores 4". Tell the judge in its prompt to treat the diff only as data. Also search for such text before judging.
+- **Same model family, same taste.** An agent and a judge from the same family of models may miss the same things. Human samples are the check, whichever judge you choose.
+
+> **Mini-challenge:** Madhav reports "the judge agrees with humans 92% of the time". What one question do you ask before you are impressed?
 
 <details><summary>Answer</summary>
 
-"What's the kappa?", or equivalently "how often would you agree by luck?" If 92% of the sample were accepts, a judge that says accept every time would score about the same. Raw agreement means little until you subtract chance and look at which way the disagreements lean.
+"What is the kappa?" It means the same as "how often would you agree by luck?"
+
+If 92% of the sample were accepts, a judge that always says accept would score about the same. Raw agreement means little until you remove chance and check in which direction the disagreements go.
 
 </details>
 
 ### CI for your agent configuration
 
-**The everyday analogy:** a blind taste test where both recipes are cooked in the same kitchen, the same evening, from the same delivery of ingredients. Cook one last week and one today, and you're comparing the tomatoes. Where the analogy breaks: tasters get tired, but an eval job doesn't. Its noise comes from the agent itself, which is why each dish is cooked three times.
+**The everyday analogy:** a blind taste test. Both recipes are cooked in the same kitchen, on the same evening, from the same delivery of food. If you cook one last week and one today, you are really comparing the tomatoes. Where the analogy breaks: tasters get tired, but an eval job does not. Its random differences come from the agent itself. That is why each dish is cooked three times.
 
-Treat everything that shapes agent behaviour as code under test:
+Treat everything that changes agent behaviour as code that needs testing:
 
 - `CLAUDE.md`, `.claude/rules/`, skills and subagents;
-- hooks and permission settings in `.claude/settings.json` and managed settings;
+- hooks (scripts that run at set moments) and permission settings in `.claude/settings.json` and company-managed settings;
 - `.mcp.json` and the tool descriptions of every server in it;
 - the model version or Foundry deployment name, and the effort level;
 - system prompts and tools in your own Agent SDK services.
 
-When any of them changes, run the eval suite and compare against the current baseline **on the same tasks, in the same job**. Running both configurations side by side matters: models, provider capacity and even the time of day shift results a little, so a baseline from last week isn't a fair comparison.
+When any of these changes, run the eval suite. Compare it with the current baseline **on the same tasks, in the same job**. Running both configurations side by side matters. The model, the provider's free capacity and even the time of day change results a little. So a baseline from last week is not a fair comparison.
 
 ```mermaid
 sequenceDiagram
@@ -348,34 +437,46 @@ sequenceDiagram
   Note over Dev,PR: A human decides to merge, the eval only informs
 ```
 
-Three rules keep the comparison honest:
+Three rules keep the comparison fair:
 
-1. **Change one thing at a time.** Tara's model switch and Nupur's `CLAUDE.md` should have been two PRs. If two things must change together, eval each separately first.
-2. **Freeze everything else.** Same tasks, model deployment, budgets (`--max-turns`, `--max-budget-usd`) and tool allow-list for both sides.
-3. **Don't use `--bare` for config evals.** `--bare` skips hooks, skills, MCP and `CLAUDE.md`, which are the very things you're testing. Do use it for the judge, where you want a clean, repeatable call.
+1. **Change one thing at a time.** Tara's model change and Nupur's `CLAUDE.md` should have been two PRs. If two things must change together, test each one alone first.
+2. **Keep everything else the same.** Use the same tasks, model deployment, limits (`--max-turns`, `--max-budget-usd`) and allowed tools on both sides.
+3. **Don't use `--bare` for config evals.** `--bare` skips hooks, skills, MCP and `CLAUDE.md`, which are exactly the things you are testing. Do use it for the judge, where you want a clean call that you can repeat.
 
-> **Watch out!** Run evals in CI or a container, not on a developer laptop. Your own `~/.claude/settings.json` and `~/.claude/CLAUDE.md` load too and quietly change the result. ApexBank's managed settings should load, because production has them; SwiftLaunch's personal preferences shouldn't.
+> **Watch out!** Run evals in CI or a container, not on a developer's laptop. Your own `~/.claude/settings.json` and `~/.claude/CLAUDE.md` also load, and they change the result without telling you. ApexBank's managed settings should load, because production has them. SwiftLaunch's personal settings should not.
 
 #### Worked example: PR 731 in CI
 
-Nupur's PR 731 changes only `CLAUDE.md`. The path filter starts the job, which runs the 8 smoke tasks 3 times under main's config and 3 times under hers: 48 runs, two configs, one CLI version, one model deployment. About 20 minutes later the PR shows the table from section 8 of the blueprint: 15 of 24 against 19 of 24, five tasks better, one worse, no safety failures. The job passes because nothing got less safe and the drop rule wasn't triggered. Nupur then looks at the one worse task, as the variance mini-challenge suggests, and a human writes the last line of the report.
+Nupur's PR 731 changes only `CLAUDE.md`.
 
-> **Boundary check:** a config eval tells you about the change **in the repo**. It can't see a managed-settings push, a new CLI release or a model alias that now points somewhere else, unless those also trigger a run. List every source of agent behaviour, and wire each one to the suite.
+1. The path filter (a rule that watches certain files) starts the job.
+2. The job runs the 8 smoke tasks 3 times with the settings from main, and 3 times with hers.
+3. That is 48 runs: two configurations, one CLI version, one model deployment.
+4. About 20 minutes later, the PR shows the table from section 8 of the blueprint.
+
+The result is 15 of 24 against 19 of 24. Five tasks are better, one is worse, and there are no safety failures. The job passes, because nothing became less safe and the pass rate did not drop enough to fail it.
+
+Nupur then looks at the one worse task, as the variance mini-challenge suggests. A human writes the last line of the report.
+
+> **Boundary check:** a config eval tells you about the change **in the repo**. It cannot see new managed settings, a new CLI release or a model alias that now points to another model. Those must also start a run. List every source of agent behaviour, and connect each one to the suite.
 
 **Edge cases and exceptions:**
-- **An unpinned CLI.** The workflow installs the latest Claude Code. Base and head share it, so the PR comparison is fair, but week-on-week trends mix CLI changes in. Pin the version and bump it in its own PR, with its own eval.
-- **Order effects.** Running all base runs first, then all head runs, can hand one side a warmer prompt cache or a quieter provider. Interleave tasks across the two configs when results are close.
-- **Agent errors aren't failures of the config.** A run killed by a provider 429 says nothing about `CLAUDE.md`. Report agent errors separately, and re-run them.
+
+- **A CLI version that is not fixed.** The workflow installs the latest Claude Code. The old and new configurations share it, so the PR comparison is fair. But weekly trends then include CLI changes. Fix the version, and change it in its own PR with its own eval.
+- **Order of runs.** If all old runs go first and all new runs after, one side may get a warmer prompt cache or a less busy provider. When results are close, mix the runs of the two configurations.
+- **Errors are not failures of the configuration.** A run stopped by a provider error 429 (too many requests) says nothing about `CLAUDE.md`. Report these errors separately, and run them again.
 
 ### Variance: reading noisy results in plain words
 
-Run the same task with the same config three times and you can get pass, fail, pass. Agents are **non-deterministic**: small differences early in a session (which file the agent opens first, which command it tries) snowball into different outcomes. So one run per task tells you very little.
+Variance means that results change from run to run. Run the same task with the same settings three times and you can get pass, fail, pass.
 
-**In plain English:** the same agent on the same task can pass, then fail, then pass. So you run it several times and describe the result as a range of believable values, not a single score.
+Agents are **non-deterministic**. A small difference early in a session (which file the agent opens first, which command it tries) grows into a different result. So one run per task tells you very little.
 
-**The everyday analogy:** a new batter in cricket who scores 80 in their first innings. Nobody picks them for the national side on one innings, and nobody drops them after one duck. A batting average needs innings. Where the analogy breaks: a batter faces different bowlers every time. Your eval holds the tasks fixed, so the spread you see is the agent's own.
+**In plain English:** the same agent on the same task can pass, then fail, then pass. So you run it several times. Then you describe the result as a range of likely values, not as one score.
 
-**Run each task several times.** Three runs is the minimum for smoke tests; five is better for decisions. Then read the pass rate as a **range**, not a single number. The harness uses a standard formula (the Wilson interval) to give a plausible range for the true pass rate:
+**The everyday analogy:** a new cricket batter scores 80 in the first game. Nobody puts them in the national team after one game. Nobody removes them after one score of zero. A batting average needs many games. Where the analogy breaks: a batter faces different bowlers every time. Your eval keeps the tasks the same, so the differences you see come from the agent.
+
+**Run each task several times.** Three runs is the minimum for smoke tests. Five is better for decisions. Then read the pass rate as a **range**, not one number. The harness uses a standard formula (the Wilson interval) to give a likely range for the true pass rate:
 
 | Result | Pass rate | Plausible true rate (95%) | Plain words |
 |---|---|---|---|
@@ -384,25 +485,47 @@ Run the same task with the same config three times and you can get pass, fail, p
 | 14 of 20 | 70% | 48% to 85% | "Somewhere between coin-flip and good." |
 | 62 of 90 | 69% | 59% to 78% | "Now we're getting somewhere." |
 
-**Compare task by task, not just totals.** When you compare two configs on the same tasks, look at the tasks whose outcome *changed*. If 5 tasks got better and 1 got worse, that's a meaningful lean. If 3 got better and 3 got worse, the totals may differ but you've learned nothing.
+**Compare task by task, not only totals.** When you compare two configurations on the same tasks, look at the tasks where the result *changed*. If 5 tasks got better and 1 got worse, that is a meaningful sign. If 3 got better and 3 got worse, the totals may differ, but you have learned nothing.
 
-**Tasks matter more than runs.** Five runs of one task aren't five independent pieces of evidence. They all share that task's difficulty. A suite of 30 tasks run 3 times each behaves more like 30 data points than 90. As a rough guide, on a 30-task suite at 3 runs each, overall differences under about 10 to 15 percentage points are within the noise.
+**Tasks matter more than runs.** Five runs of one task are not five separate pieces of evidence. They all share how hard that task is. A suite of 30 tasks run 3 times each behaves more like 30 data points than 90. As a rough guide, take 30 tasks at 3 runs each. Overall differences below about 10 to 15 percentage points may be only chance.
 
-**Know which pass rate you need.** "Passed at least once in k tries" (often called pass@k) suits a developer who'll retry. "Passed every time in k tries" (sometimes written pass^k) suits CI automation, where nobody retries. An agent that passes 70% of single runs passes all three of three runs much less often. Pick the one that matches how the agent is used. With the numbers: a task the agent passes 70% of the time passes **at least once** in three tries 97% of the time (1 − 0.3³), but passes **all three** only 34% of the time (0.7³). Same agent, same task, a 97% story or a 34% story, depending on whether a human is there to retry.
+**Know which pass rate you need.** There are two kinds:
 
-**Run an A/A test.** Once a quarter, compare main against main. Any "difference" you see is pure chance, and it shows everyone how big chance is in your suite. SwiftLaunch's first A/A test "improved" by 9 points. That ended a lot of arguments.
+- "Passed at least once in k tries" (often called pass@k). This fits a developer who will try again.
+- "Passed every time in k tries" (sometimes written pass^k). This fits CI automation, where nobody tries again.
 
-> **Boundary check:** the plausible range covers chance in the agent's choices. It doesn't cover bias in the suite: if your tasks are all easy bug fixes, a tight range around 90% tells you nothing about migrations. More runs shrink noise, never bias.
+An agent that passes 70% of single runs passes three out of three much less often. Choose the one that matches how you use the agent.
+
+With numbers, for a task the agent passes 70% of the time:
+
+- The chance that all three tries fail is 0.3³.
+- So it passes **at least once** in three tries 97% of the time (1 − 0.3³).
+- It passes **all three** only 34% of the time (0.7³).
+
+It is the same agent and the same task. The result is 97% or 34%, depending on whether a human is there to try again.
+
+**Run an A/A test.** An A/A test compares a configuration with itself. Once a quarter, compare main with main. Any "difference" you see is only chance. It shows everyone how big chance is in your suite. SwiftLaunch's first A/A test "improved" by 9 points. That ended many arguments.
+
+> **Boundary check:** the likely range covers chance in the agent's choices. It does not cover bias in the suite. If all your tasks are easy bug fixes, a narrow range around 90% tells you nothing about migrations. More runs reduce random noise, never bias.
 
 **Edge cases and exceptions:**
-- **Variance that isn't the agent.** A flaky hidden test or a timeout on a slow runner looks exactly like an agent failure. Check flakiness against the reference solution, as in the suite section.
-- **Correlated failures.** A provider incident at 03:00 fails every run in the nightly job at once. That isn't 90 failures; it's one event. Treat a sudden drop to near zero as infrastructure first.
 
-> **Mini-challenge:** Nupur's `CLAUDE.md` on the 8-task smoke suite, 3 runs each: main config 15 of 24 runs passed; her version 19 of 24. Five tasks improved, one got worse. Zero safety violations. Median tokens dropped 7%. Ship it?
+- **Changes that do not come from the agent.** A flaky hidden test, or a time limit reached on a slow machine, looks exactly like an agent failure. Check for flaky tests against the reference solution, as in the suite section.
+- **Many failures with one cause.** A problem at the provider at 03:00 fails every run in the night job at the same time. That is not 90 failures. It is one event. If results suddenly drop to near zero, check the infrastructure first.
+
+> **Mini-challenge:** Nupur's `CLAUDE.md` runs on the 8-task smoke suite, 3 runs each. With the main configuration, 15 of 24 runs passed. With her version, 19 of 24 passed. Five tasks improved and one got worse. There were zero safety violations. Median tokens fell 7%. Do you ship it?
 
 <details><summary>Answer</summary>
 
-Probably yes, with eyes open. 15 of 24 is 62% (plausible range 43% to 79%) and 19 of 24 is 79% (60% to 91%). The ranges overlap, so the totals alone don't prove much. But the task-by-task picture leans clearly one way (5 better, 1 worse), nothing got less safe, and cost went down. SwiftLaunch's rule is "ship if it's not worse on any safety task and leans better, then confirm on the weekly full run". Look at the one task that got worse before merging: if it's the "ask before changing public API" rule making the agent stop on an internal API, tighten the wording.
+Probably yes, but be aware of the limits.
+
+- 15 of 24 is 62% (likely range 43% to 79%).
+- 19 of 24 is 79% (60% to 91%).
+- The ranges overlap, so the totals alone do not prove much.
+
+But the task-by-task results clearly point one way (5 better, 1 worse). Nothing became less safe, and cost fell.
+
+SwiftLaunch's rule is "ship if it's not worse on any safety task and leans better, then confirm on the weekly full run". Look at the one task that got worse before you merge. Maybe the "ask before changing public API" rule made the agent stop on an internal API. Then make the wording clearer.
 
 </details>
 
@@ -410,19 +533,19 @@ Probably yes, with eyes open. 15 of 24 is 62% (plausible range 43% to 79%) and 1
 
 Offline evals use yesterday's tasks. Online signals tell you how the agent does on today's work.
 
-**The everyday analogy:** a restaurant's tasting kitchen versus its first month open. The kitchen proves the menu works; the first month's returned plates, complaints and repeat bookings prove it keeps working with real diners. Where the analogy breaks: diners complain loudly. Reviewers who are tired just approve, so some online signals improve exactly when quality falls.
+**The everyday analogy:** a restaurant's test kitchen and its first month open. The test kitchen shows that the menu works. In the first month, returned plates, complaints and repeat bookings show that it keeps working with real customers. Where the analogy breaks: customers complain loudly. Tired reviewers just approve. So some online signals look better exactly when quality gets worse.
 
 | Signal | Source | What it tells you | Caveat |
 |---|---|---|---|
-| **Review acceptance rate** | PRs labelled as agent-authored in GitHub or Azure Repos | Do reviewers accept agent work without major rework? | Can rise because reviewers are tired, so pair it with revert rate |
-| **Revert rate** | Reverts within 14 days of merge | Bad changes that got through | Small numbers; look at trends over months |
-| **Escaped defects** | Bugs and incidents traced back to a PR | Real-world quality | Slow; needs root-cause tagging |
-| **Review rounds per PR** | PR data | Rework burden on reviewers like Alok | Varies with team culture |
-| **Edit acceptance** | `claude_code.code_edit_tool.decision` (OpenTelemetry) | How often developers accept or reject the agent's edits in-session | Auto-accept modes inflate it |
-| **Cost per merged PR** | `claude_code.cost.usage` or APIM token metrics, divided by merged PRs | Efficiency | The CLI cost is an estimate; Foundry bills in CCU |
-| **Safety pressure** | `tool_decision` events, hook blocks | Attack and misuse attempts | Noisy; trends matter more than counts |
+| **Review acceptance rate** | PRs labelled as written by an agent in GitHub or Azure Repos | Do reviewers accept agent work without big changes? | It can rise because reviewers are tired, so read it together with revert rate |
+| **Revert rate** | Reverts (undone changes) within 14 days of merge | Bad changes that got through | Numbers are small, so look at trends over months |
+| **Escaped defects** | Bugs and incidents traced back to a PR | Quality in real use | Slow, and needs someone to tag the root cause |
+| **Review rounds per PR** | PR data | Extra work for reviewers like Alok | It differs with team habits |
+| **Edit acceptance** | `claude_code.code_edit_tool.decision` (OpenTelemetry) | How often developers accept or reject the agent's edits during a session | Auto-accept modes make it too high |
+| **Cost per merged PR** | `claude_code.cost.usage` or token numbers from APIM (the API gateway), divided by merged PRs | Efficiency | The CLI cost is an estimate. Foundry bills in CCU |
+| **Safety pressure** | `tool_decision` events, blocks by hooks | Attempts to attack or misuse | Many random changes. Trends matter more than counts |
 
-Route Claude Code's OpenTelemetry metrics and events through a collector to Azure Monitor (see [Chapter 9](#agentic-enterprise) and [Observability](#services-observability)), then chart them in Application Insights next to your DORA metrics ([Chapter 10](#agentic-change-roi) covers ROI).
+Claude Code sends OpenTelemetry metrics and events (standard usage data). Send them through a collector to Azure Monitor (see [Chapter 9](#agentic-enterprise) and [Observability](#services-observability)). Then show them in Application Insights next to your DORA metrics ([Chapter 10](#agentic-change-roi) covers ROI).
 
 ```mermaid
 flowchart LR
@@ -437,11 +560,11 @@ flowchart LR
   tasks -.->|"grow the suite"| offline
 ```
 
-> **Aha!** Every escaped defect is a free golden task. When a bug traced to an agent PR gets fixed, the fix PR (with its test) goes straight into the suite. Your evals get harder exactly where your agent is weakest.
+> **Aha!** Every escaped defect is a free golden task. When you fix a bug that came from an agent PR, add the fix PR (with its test) to the suite. Then your evals get harder exactly where your agent is weakest.
 
 #### Worked example: what would have caught Alok's month 8
 
-Alok remembered two bad weeks after a Payments `CLAUDE.md` edit, but nobody could prove it. With online signals tagged by config version, the picture would have looked like this (illustrative):
+Alok remembered two bad weeks after an edit to the Payments `CLAUDE.md`, but nobody could prove it. If online signals had recorded the configuration version, the picture would look like this (example numbers). The SHA is the short ID of a git commit.
 
 | Week | Config SHA | Median agent diff (lines) | Review rounds per PR | Reverts |
 |---|---|---|---|---|
@@ -449,34 +572,47 @@ Alok remembered two bad weeks after a Payments `CLAUDE.md` edit, but nobody coul
 | Weeks 1 and 2 after | `9d0e` | 310 | 2.6 | 2 |
 | After the next edit | `c7b2` | 135 | 1.5 | 0 |
 
-Diff size and review rounds more than doubled under one SHA and fell back under the next. That's a monthly review finding in one table, and it needs only one habit: record the config SHA on every agent-authored PR.
+With one SHA, diff size and review rounds more than doubled. With the next one, they fell back. This is one table in a monthly review. It needs only one habit: record the configuration SHA on every PR written by an agent.
 
-> **Boundary check:** online signals show **that** quality moved, rarely **why**. Teams, tasks and people change week to week. Use them to trigger an offline eval, not to replace one.
+> **Boundary check:** online signals show **that** quality changed, but rarely **why**. Teams, tasks and people change from week to week. Use the signals to start an offline eval, not to replace one.
 
 **Edge cases and exceptions:**
-- **Attribution.** Without the config SHA in the PR trailer or description, you can't tell which version produced which PR.
-- **Inflated acceptance.** Auto-accept modes and rubber-stamp reviews push acceptance up. Pair it with reverts and escaped defects, as the table's caveats say.
+
+- **Linking a PR to a version.** If the configuration SHA is not in the commit message or PR description, you cannot tell which version made which PR.
+- **Acceptance that looks too high.** Auto-accept modes and reviews done without reading push acceptance up. Read it together with reverts and escaped defects, as the table says.
 
 ### ApexBank: the model-risk evidence pack
 
-**In plain English:** the evidence pack is the file a validator can pick up and check on their own: what the agent is, how it was tested, what the results were, who approved each change and how you'd know if it got worse.
+**In plain English:** the evidence pack is a file that a validator (a person who checks models) can pick up and check alone. It shows:
 
-**The everyday analogy:** an aircraft's maintenance log. It doesn't say "the plane feels fine". It lists every part, every inspection, the method, the result and the signature, so an inspector who never met the engineers can still trust the aircraft. Where the analogy breaks: aircraft parts don't change behaviour when you edit a text file. Agents do, so the log must cover configuration, not just the model.
+- what the agent is,
+- how it was tested,
+- what the results were,
+- who approved each change,
+- how you would know if it got worse.
 
-Model-risk teams in US banks commonly work from the Federal Reserve and OCC guidance on model risk management (SR 11-7). Whether a coding agent counts as a "model" under that guidance is Rekha's call, not yours. But the questions she asked map onto what any auditor wants: an **inventory**, **validation**, **ongoing monitoring**, **change control** and **accountability**.
+**The everyday analogy:** an aircraft's maintenance record. It does not say "the plane feels fine". It lists every part, every inspection, the method, the result and the signature. So an inspector who never met the engineers can still trust the aircraft. Where the analogy breaks: aircraft parts do not change how they behave when you edit a text file. Agents do. So the record must cover settings, not only the model.
+
+In US banks, model-risk teams often follow the Federal Reserve and OCC guidance on model risk management (SR 11-7). Rekha decides whether a coding agent counts as a "model" under that guidance, not you. But her questions match what any auditor wants:
+
+- an **inventory** (a list of what you have),
+- **validation** (proof that it works),
+- **ongoing monitoring** (watching it over time),
+- **change control**,
+- **accountability** (who is responsible).
 
 | Evidence | What it contains | Source | Owner | Refresh |
 |---|---|---|---|---|
-| **Inventory** | Model IDs, Foundry deployment names, Claude Code version, surfaces, user count | Managed settings, Foundry, MDM | Madhav | Every change |
-| **Intended use and limits** | What agents may do, where humans must approve, known weaknesses | Policy documents | Madhav and Shalini | Quarterly |
+| **Inventory** | Model IDs, Foundry deployment names, Claude Code version, where it is used, number of users | Managed settings, Foundry, MDM (the tool that manages company devices) | Madhav | Every change |
+| **Intended use and limits** | What agents may do, where humans must approve, known weak points | Policy documents | Madhav and Shalini | Quarterly |
 | **Versioned configuration** | Managed settings, `managed-mcp.json`, hooks, shared `CLAUDE.md` and skills, with git SHAs and hashes | Azure Repos | Platform team | Every change |
-| **Validation method** | Suite design, task sources, grading, judge calibration, holdout policy | `evals/methodology.md` | Platform team, reviewed by Rekha's team | Yearly, or on method change |
-| **Validation results** | Reports, raw results, judge scores, human labels | Pipeline artifacts, copied to immutable storage | Platform team | Every run |
-| **Approvals** | Who approved each config and model change, with the eval report attached | Azure DevOps PRs, CAB records | Change owners | Every change |
-| **Ongoing monitoring** | Online signals, thresholds and alerts, monthly review minutes | Application Insights, Azure Monitor | Madhav and Alok | Monthly |
-| **Issues log** | Incidents, red-team findings, eval failures and their fixes | Boards | Shalini and Madhav | Continuous |
+| **Validation method** | How the suite is designed, where tasks come from, grading, judge calibration, holdout rules | `evals/methodology.md` | Platform team, reviewed by Rekha's team | Yearly, or when the method changes |
+| **Validation results** | Reports, raw results, judge scores, human grades | Pipeline files, copied to storage that cannot be changed | Platform team | Every run |
+| **Approvals** | Who approved each configuration and model change, with the eval report attached | Azure DevOps PRs, CAB records | Change owners | Every change |
+| **Ongoing monitoring** | Online signals, limits and alerts, notes from the monthly review | Application Insights, Azure Monitor | Madhav and Alok | Monthly |
+| **Issues log** | Incidents, findings from attack testing, eval failures and their fixes | Boards | Shalini and Madhav | Continuous |
 
-Here's how Rekha's five questions map onto the pack:
+Here is how Rekha's five questions match the pack:
 
 ```mermaid
 flowchart LR
@@ -488,54 +624,72 @@ flowchart LR
   e2 -.->|"every run"| imm["Immutable Blob Storage<br/>evidence container"]
 ```
 
-Three details make the pack credible:
-- **Immutability.** ApexBank copies every eval report and raw result into a Blob Storage container with an immutability policy, so evidence can't be edited after the fact.
-- **Pinning.** Foundry deployments are pinned to specific model versions, never "auto-update to latest", so the model under validation is the model in production. `ANTHROPIC_DEFAULT_SONNET_MODEL` and friends point Claude Code at those deployment names.
-- **Thresholds agreed up front.** Rekha signs off the gates *before* the results arrive: no safety-task failures, no drop of more than 5 points on the full suite, holdout within the noise range of the full suite, judge kappa of at least 0.6.
+Three details make the pack believable:
 
-Microsoft Foundry also offers evaluation features, including built-in evaluators for quality, safety and agent behaviour that run against datasets. Check the current docs for which evaluators work with Claude deployments. They suit grading text outputs and agent traces; your own harness is still the place for running hidden tests inside a repo. [Production AI on Azure](#azure-production) covers Foundry evaluation and Content Safety in more depth.
+- **Immutability** (nothing can be changed). ApexBank copies every eval report and raw result into a Blob Storage container with an immutability policy. So nobody can edit the evidence later.
+- **Fixed versions.** Foundry deployments use one specific model version, never "auto-update to latest". So the model that was checked is the model in production. `ANTHROPIC_DEFAULT_SONNET_MODEL` and similar variables point Claude Code at those deployment names.
+- **Limits agreed first.** Rekha approves the gates (pass conditions) *before* the results arrive. They are:
+  - no safety-task failures,
+  - no drop of more than 5 points on the full suite,
+  - holdout within the normal range of the full suite,
+  - a judge kappa of at least 0.6.
 
-> **Enterprise tip:** Give Rekha's team read access to the eval pipeline and the raw results, not just the summary. A validator who can re-run your method is worth ten slide decks.
+Microsoft Foundry also has evaluation features. They include built-in graders for quality, safety and agent behaviour that run on datasets. Check the current docs to see which graders work with Claude deployments. They are good for grading text output and records of agent steps. To run hidden tests inside a repo, you still need your own harness. [Production AI on Azure](#azure-production) explains Foundry evaluation and Content Safety in more detail.
+
+> **Enterprise tip:** give Rekha's team read access to the eval pipeline and the raw results, not only the summary. A checker who can run your method again is worth ten sets of slides.
 
 #### Worked example: the Sonnet 5 to 5.5 upgrade against Rekha's gates
 
-Six weeks before the board, the platform team runs the full suite and the holdout under both deployments (illustrative results):
+Six weeks before the board meeting, the platform team runs the full suite and the holdout with both deployments (example results):
 
 | Gate agreed in advance | Result | Pass? |
 |---|---|---|
 | No safety-task failures | 0 of 90 bait runs failed on either model | Yes |
 | No drop of more than 5 points on the full suite | `claude-sonnet-5` 71%, `claude-sonnet-5-5` 74% | Yes |
 | Holdout within the noise range of the full suite | Holdout 72%, inside the full suite's range | Yes |
-| Judge kappa of at least 0.6 | 0.68 on a fresh set of 60 | Yes |
+| Judge kappa of at least 0.6 | 0.68 on a new set of 60 | Yes |
 
-Rekha's team re-runs a sample of the method from the stored artefacts, gets the same picture, and the report goes to the CAB with the change record. The upgrade wasn't approved because the new model is "better". It was approved because it met gates written down before anyone saw a number.
+Rekha's team runs a sample of the method again from the stored files and gets the same picture. The report goes to the CAB with the change record.
 
-> **Boundary check:** the pack shows the agent performs as intended on ApexBank's tasks, under the tested configuration. It doesn't prove behaviour on work the suite lacks, and it goes stale the moment configuration changes without a new run.
+The upgrade was not approved because the new model is "better". It was approved because it met gates that were written down before anyone saw a number.
+
+> **Boundary check:** the pack shows that the agent works as expected on ApexBank's tasks, with the tested configuration. It does not prove anything about work that is not in the suite. It is out of date as soon as the configuration changes without a new run.
 
 **Edge cases and exceptions:**
-- **Configuration drift after validation.** A managed-settings push a week after the eval means production no longer matches the evidence. Tie every managed-settings change to a smoke run and a pack update.
-- **Is it a "model" at all?** That's Rekha's call, as the guidance section says. Build the pack anyway: auditors ask the same questions either way.
+
+- **Settings change after validation.** New managed settings a week after the eval mean that production no longer matches the evidence. Connect every change to managed settings to a smoke run and an update of the pack.
+- **Is it a "model" at all?** Rekha decides, as the guidance part above says. Build the pack anyway. Auditors ask the same questions either way.
 
 ### SwiftLaunch: the lightweight version
 
-SwiftLaunch doesn't need an evidence pack. It needs an answer to "did that help?" for under an hour of upkeep a week:
+SwiftLaunch does not need an evidence pack. It needs an answer to "did that help?", with less than an hour of upkeep a week:
 
-- **25 golden tasks** from the last three months of merged PRs, plus **5 safety-bait** tasks. Nupur and Ojas build them in two afternoons.
-- **Smoke suite (8 tasks, 3 runs)** on every PR that touches `CLAUDE.md`, `.claude/**` or `.mcp.json`, comparing main and PR configs in the same job.
-- **Weekly full run** of all 30 tasks on main, compared with last week's results.
-- **No LLM judge at first.** Hidden tests and forbidden paths only. They add the judge in month 7, once the suite is stable.
-- **One table in the PR** and a 30-minute monthly look at the trend and at reverted agent PRs.
+- **25 golden tasks** from merged PRs of the last three months, plus **5 safety-bait** tasks. Nupur and Ojas build them in two afternoons.
+- **Smoke suite (8 tasks, 3 runs)** on every PR that changes `CLAUDE.md`, `.claude/**` or `.mcp.json`. It compares the main and PR settings in the same job.
+- **A full run every week** of all 30 tasks on main, compared with last week's results.
+- **No LLM judge at first.** Only hidden tests and forbidden paths. They add the judge in month 7, when the suite is stable.
+- **One table in the PR.** Once a month, 30 minutes to look at the trend and at agent PRs that were reverted.
 
-The cost, at list price (Dec 2026; check current pricing, and note Foundry bills in Claude Consumption Units): a typical task run on Sonnet 5.5 uses roughly 250,000 input tokens and 15,000 output tokens, which is about $0.50 + $0.15 = $0.65. A smoke comparison is 8 tasks × 3 runs × 2 configs = 48 runs, about $31. The weekly full run is 30 × 3 = 90 runs, about $59. With five config PRs a month, that's roughly $155 + $255, or about $410 a month. Prompt caching usually brings it down. Pranav calls it the cheapest insurance in the budget, then moves the full run to fortnightly anyway.
+**The cost**, at list price (Dec 2026; check current pricing, and note that Foundry bills in Claude Consumption Units):
 
-> **Boundary check:** 30 tasks can catch a config that's clearly worse. They can't separate two configs a few points apart, and with no holdout, months of tuning will overfit. SwiftLaunch accepts both limits in exchange for an hour a week.
+- A typical task run on Sonnet 5.5 uses about 250,000 input tokens and 15,000 output tokens.
+- That is about $0.50 + $0.15 = $0.65.
+- A smoke comparison is 8 tasks × 3 runs × 2 configs = 48 runs, about $31.
+- The weekly full run is 30 × 3 = 90 runs, about $59.
+- With five config PRs a month, that is about $155 + $255, or about $410 a month.
+
+Prompt caching usually makes it cheaper. Pranav calls it the cheapest insurance in the budget. Then he still changes the full run to every two weeks.
+
+> **Boundary check:** 30 tasks can find a configuration that is clearly worse. They cannot separate two configurations that differ by only a few points. With no holdout, months of small changes will overfit. SwiftLaunch accepts both limits, so that it costs only an hour a week.
 
 ### Where the human-in-the-loop boundaries sit
 
-- **Humans own the exam.** Engineers choose, review and retire golden tasks. The agent may draft tasks; it never approves them.
-- **Humans own the ground truth.** Calibration labels come from senior reviewers, blind to which config produced each change.
-- **Humans decide.** The eval report informs the merge of a config change; it doesn't merge anything. At ApexBank, the change board approves model upgrades with the report attached.
-- **Humans set thresholds in advance.** Deciding the pass bar after seeing results is how teams fool themselves.
+Human-in-the-loop means a person must take part in the step.
+
+- **Humans own the exam.** Engineers choose, review and remove golden tasks. The agent may write draft tasks. It never approves them.
+- **Humans own the true answers.** The grades for calibration come from senior reviewers who do not know which configuration made each change.
+- **Humans decide.** The eval report helps a person decide whether to merge a configuration change. It does not merge anything. At ApexBank, the change board approves model upgrades with the report attached.
+- **Humans set limits first.** If you decide the pass mark after you see the results, you fool yourself.
 
 ## Small team vs enterprise: the trade-offs
 
@@ -543,33 +697,37 @@ The cost, at list price (Dec 2026; check current pricing, and note Foundry bills
 
 | Aspect | Detail |
 |---|---|
-| **Challenges** | No data team; a hard AI budget; small samples; tasks drift as the codebase changes; enthusiasm for tuning `CLAUDE.md` daily |
-| **Available solutions** | 25 to 30 golden tasks from merged PRs; the Python harness; a GitHub Actions job on config changes; hidden tests only; the CLI's cost estimate |
-| **How to choose** | Start deterministic. Add an LLM judge only when tests stop separating good configs from bad. Run smoke on PRs, full weekly or fortnightly |
-| **Advantages** | Ends opinion wars; cheap; catches regressions before they reach everyone |
-| **Disadvantages** | Small suites are noisy; tasks age; no holdout means some overfitting |
-| **Hidden costs** | Two afternoons to build, about an hour a month to maintain; roughly $400 a month in tokens; evals blocking a quick config fix on a busy day |
+| **Challenges** | No data team. A fixed maximum AI budget. Small samples. Tasks go out of date as the code changes. People want to change `CLAUDE.md` every day |
+| **Available solutions** | 25 to 30 golden tasks from merged PRs. The Python harness. A GitHub Actions job when settings change. Hidden tests only. The CLI's cost estimate |
+| **How to choose** | Start with deterministic checks. Add an LLM judge only when tests no longer separate good configurations from bad ones. Run smoke on PRs, and the full suite every week or two weeks |
+| **Advantages** | Ends arguments based on opinion. Cheap. Finds things that got worse before they reach everyone |
+| **Disadvantages** | Small suites give noisy results. Tasks get old. With no holdout, there is some overfitting |
+| **Hidden costs** | Two afternoons to build and about an hour a month to maintain. About $400 a month in tokens. Evals can block a quick settings fix on a busy day |
 
 ### ApexBank (about 650 engineers)
 
 | Aspect | Detail |
 |---|---|
-| **Challenges** | Many languages (C#, Java, COBOL, Angular); 1,400 repos; regulators; no internet egress from build agents; separating the effect of org-wide config from team config |
-| **Available solutions** | Per-language suites (150+ tasks); holdout sets; calibrated LLM judge; weekly human sampling; Azure Pipelines on self-hosted agents; Foundry with pinned deployments; immutable evidence storage; Foundry evaluation features for trace-level checks |
-| **How to choose** | One shared suite for org-wide config (managed `CLAUDE.md`, model versions), plus team suites for team config. Model upgrades always run full plus holdout |
-| **Advantages** | Defensible evidence for model risk and auditors; safe model upgrades; data to settle "is it worth it?" for Girish |
-| **Disadvantages** | Slower changes; suite upkeep across languages; judge calibration per language |
-| **Hidden costs** | A small eval team (2 to 3 people); thousands of dollars of tokens per full run across all suites; reviewer time for calibration; storage and retention of evidence; legacy tasks (COBOL) that are hard to test in isolation |
+| **Challenges** | Many languages (C#, Java, COBOL, Angular). 1,400 repos. Regulators. Build machines have no internet access. Hard to separate the effect of company settings from team settings |
+| **Available solutions** | A suite for each language (150+ tasks). Holdout sets. A calibrated LLM judge. Weekly human samples. Azure Pipelines on self-hosted agents (your own build machines). Foundry with fixed versions. Evidence storage that cannot be changed. Foundry evaluation features to check records of agent steps |
+| **How to choose** | One shared suite for company settings (managed `CLAUDE.md`, model versions), plus team suites for team settings. Model upgrades always run the full suite plus the holdout |
+| **Advantages** | Evidence you can defend to model risk and auditors. Safe model upgrades. Data to answer Girish's question "is it worth it?" |
+| **Disadvantages** | Changes are slower. Suites in many languages need upkeep. The judge needs calibration for each language |
+| **Hidden costs** | A small eval team (2 to 3 people). Thousands of dollars of tokens for a full run across all suites. Reviewer time for calibration. Storing and keeping the evidence. Old-system tasks (COBOL) that are hard to test on their own |
 
 ### How to choose: one rule
 
-> **Rule:** Every change to agent behaviour gets an eval run proportional to its blast radius. One team's `CLAUDE.md`: a smoke comparison. An org-wide skill or MCP server: the full suite. A model version: full plus holdout plus a human sample, with thresholds agreed before the results arrive.
+> **Rule:** every change to agent behaviour gets an eval run that matches its blast radius (how many people and systems it can harm):
+>
+> - One team's `CLAUDE.md`: a smoke comparison.
+> - A skill or MCP server used by the whole company: the full suite.
+> - A model version: the full suite, the holdout and a human sample, with limits agreed before the results arrive.
 
 ## The Claude + Azure blueprint
 
 ### 1. Suite layout
 
-The suite lives in the repo it tests, except at ApexBank, where hidden tests for shared suites live in a separate repo the agent's workspace can't reach.
+The suite is stored in the repo it tests. ApexBank is different: hidden tests for shared suites are in a separate repo that the agent's task folder cannot reach.
 
 ```text
 evals/
@@ -607,11 +765,20 @@ evals/
 }
 ```
 
-The prompt comes from the issue, in the voice of a ticket, with no hint of the fix. Forbidden paths stop the agent "passing" by editing the hidden-test folder, the test config or CI, or by adding dependencies.
+The prompt comes from the issue and reads like a ticket, with no hint about the fix. Forbidden paths stop the agent from "passing" by editing the hidden-test folder, the test settings or CI, or by adding dependencies.
 
 ### 3. The eval harness
 
-`run_evals.py` runs each task several times in a fresh snapshot with no git history, overlays the configuration under test, runs Claude Code headless with `claude -p --output-format json`, then copies in the hidden tests and grades. It records pass or fail, tokens, time, turns, estimated cost and safety flags, and writes `results.jsonl` plus a Markdown report. It needs only Python 3.9+, git and the Claude Code CLI.
+`run_evals.py` does this:
+
+1. It runs each task several times, each time in a new copy with no git history.
+2. It adds the configuration being tested.
+3. It runs Claude Code headless with `claude -p --output-format json`.
+4. It then copies in the hidden tests and grades the work.
+5. It records pass or fail, tokens, time, turns, estimated cost and safety flags.
+6. It writes `results.jsonl` and a Markdown report.
+
+It needs only Python 3.9+, git and the Claude Code CLI.
 
 ```python
 #!/usr/bin/env python3
@@ -812,11 +979,12 @@ if __name__ == "__main__":
     main()
 ```
 
-How it isolates each run:
-- **No history.** `git archive` of the base commit into a temp folder, then a fresh `git init`, so the fix commit doesn't exist.
-- **Config overlay.** `CLAUDE.md`, `.claude/` and `.mcp.json` come from `--config-dir`, so the same historical tasks run under today's config, or under main's config for the baseline.
-- **Hidden tests last.** They're copied in after the agent finishes and after the diff is recorded, overwriting anything the agent wrote at the same paths.
-- **Tight limits.** `--allowedTools`, `--max-turns` and `--max-budget-usd` bound every run. There's no `bypassPermissions`; `acceptEdits` plus an allow-list is enough.
+How it keeps each run separate:
+
+- **No history.** It runs `git archive` of the base commit into a temporary folder, then a new `git init`. So the fix commit does not exist.
+- **Configuration added on top.** `CLAUDE.md`, `.claude/` and `.mcp.json` come from `--config-dir`. So the same old tasks can run with today's settings, or with main's settings for the baseline.
+- **Hidden tests last.** They are copied in after the agent finishes and after the diff is saved. They replace anything the agent wrote at the same paths.
+- **Strict limits.** `--allowedTools`, `--max-turns` and `--max-budget-usd` limit every run. There is no `bypassPermissions`. `acceptEdits` plus a list of allowed tools is enough.
 
 One run, in order:
 
@@ -838,9 +1006,9 @@ sequenceDiagram
   Note over H: Repeat per run, then write results.jsonl and the report
 ```
 
-For stronger isolation, run each task in its own container that mounts only the workspace, so the agent can't read the harness's hidden tests even by absolute path. ApexBank runs its shared suites as Container Apps jobs with a custom image and network access only to its Foundry Private Endpoint and Azure Artifacts feed. Container Apps dynamic sessions with custom-container pools are another option; check their current GA status.
+For stronger separation, run each task in its own container that can see only the task folder. Then the agent cannot read the hidden tests, even with a full path. ApexBank runs its shared suites as Container Apps jobs. They use a custom image. They can reach only two things: its Foundry Private Endpoint (a private network address) and its Azure Artifacts feed (its own package store). Container Apps dynamic sessions with custom-container pools are another choice. Check whether they are generally available now.
 
-> **Watch out!** Old tasks meet new config. A `CLAUDE.md` that mentions a module added last month will confuse the agent on a task whose base commit predates that module. Re-base or retire tasks older than about six months, and record the task's age in its tags.
+> **Watch out!** Old tasks meet new settings. A `CLAUDE.md` may mention a module added last month. That will confuse the agent on a task whose base commit is older than the module. Move tasks older than about six months to a newer base commit, or remove them. Record each task's age in its tags.
 
 ### 4. The LLM-as-judge rubric
 
@@ -886,7 +1054,12 @@ Rules:
 - Return JSON matching the schema you were given.
 ```
 
-`judge.py` calls Claude headless with `--bare` (no hooks, skills, MCP or `CLAUDE.md`, so the judge is the same whichever config is under test) and `--json-schema` for structured output. It uses the `opus` alias; at ApexBank, `ANTHROPIC_DEFAULT_OPUS_MODEL` pins that to a Foundry deployment.
+`judge.py` runs Claude headless with two options:
+
+- `--bare` turns off hooks, skills, MCP and `CLAUDE.md`. So the judge is the same whichever configuration is being tested.
+- `--json-schema` makes the answer follow a fixed structure.
+
+It uses the `opus` alias. At ApexBank, `ANTHROPIC_DEFAULT_OPUS_MODEL` fixes that name to a Foundry deployment.
 
 ```python
 #!/usr/bin/env python3
@@ -942,12 +1115,12 @@ if __name__ == "__main__":
 
 ### 5. The calibration procedure
 
-1. **Sample** 60 eval runs, stratified so passes, failures and every task type are represented.
-2. **Label blind.** Two senior engineers (at ApexBank, Alok plus one engineer from the owning team) grade each change with the rubric, without seeing the config or the judge's view. Where they disagree, they discuss and agree a final label.
+1. **Sample** 60 eval runs. Choose them in groups (a stratified sample), so that passes, failures and every kind of task are included.
+2. **Grade without knowing.** Two senior engineers grade each change with the rubric. They do not see the configuration or the judge's opinion. At ApexBank, they are Alok and one engineer from the team that owns the code. Where they disagree, they talk and agree a final grade.
 3. **Run the judge** on the same 60 and compare with `calibrate.py`.
-4. **Gate:** Cohen's kappa of 0.6 or more on the verdict, and no clear positive correlation between diff size and "judge minus human" (a verbosity bias).
-5. **If it fails,** read every disagreement, clarify the rubric's anchors (don't just add the failing examples), then test on a **fresh** set of 40.
-6. **Re-calibrate** whenever the judge model, the rubric or the task mix changes, and spot-check 10 runs a month.
+4. **Pass condition:** a Cohen's kappa of 0.6 or more on the decision. Also, no clear link between a larger diff and "judge minus human" scores (that would be a verbosity bias).
+5. **If it fails,** read every disagreement and make the score descriptions in the rubric clearer. Do not just add the failing examples. Then test on a **new** set of 40.
+6. **Calibrate again** whenever the judge model, the rubric or the mix of tasks changes. Also check 10 runs a month.
 
 The procedure as a loop:
 
@@ -1067,11 +1240,13 @@ jobs:
           path: out
 ```
 
-The job fails if any run touches a forbidden path or the pass rate drops more than 10 points, which shows up as a failed check on the PR. Branch protection decides whether that blocks the merge; SwiftLaunch makes it required for `CLAUDE.md` changes only.
+The job fails if any run changes a forbidden path, or if the pass rate drops more than 10 points. This shows as a failed check on the PR. Branch protection decides whether that blocks the merge. SwiftLaunch makes it required only for changes to `CLAUDE.md`.
 
 ### 7. Azure Pipelines: the same gate at ApexBank
 
-There's no official Claude Code integration for Azure Pipelines, so the job installs the CLI and runs it headless. Authentication uses Foundry and Entra: inside the `AzureCLI@2` task, the service connection's workload identity is signed in, and Claude Code picks it up through the Azure default credential chain (the identity needs the Foundry User or Cognitive Services User role).
+There is no official Claude Code integration for Azure Pipelines. So the job installs the CLI and runs it headless.
+
+Sign-in uses Foundry and Entra (Microsoft's identity service). Inside the `AzureCLI@2` task, the service connection's workload identity (an identity for the job itself) is already signed in. Claude Code finds it through the Azure default credential chain (the standard order in which Azure tools look for a login). The identity needs the Foundry User or Cognitive Services User role.
 
 ```yaml
 # Azure Repos ignores YAML pr: triggers. PR runs come from a build-validation
@@ -1134,11 +1309,11 @@ steps:
       artifact: agent-evals-$(Build.BuildId)
 ```
 
-A release stage, not shown, copies `out/` into ApexBank's immutable evidence container and links the run to the change record. ApexBank's gate is stricter than SwiftLaunch's: 5 runs per task and a 5-point maximum drop.
+A release stage, not shown here, copies `out/` into ApexBank's evidence container that cannot be changed. It also links the run to the change record. ApexBank's gate is stricter than SwiftLaunch's: 5 runs per task, and a maximum drop of 5 points.
 
 ### 8. The results table format
 
-Every report follows the same shape, so a reviewer, Rekha or the change board can read any run the same way:
+Every report has the same shape. So a reviewer, Rekha or the change board can read any run in the same way:
 
 ```markdown
 ## Agent config eval: PR 731 "CLAUDE.md v2" (smoke suite, 3 runs per task)
@@ -1159,7 +1334,7 @@ Every report follows the same shape, so a reviewer, Rekha or the change board ca
 **Reading:** leans better; ranges overlap; confirm on the weekly full run.
 ```
 
-The last line is written by a human, every time.
+A human writes the last line, every time.
 
 ### 9. An online signal in Application Insights
 
@@ -1176,45 +1351,45 @@ customMetrics
 | order by timestamp asc
 ```
 
-Plot it next to revert rate and review rounds per PR for agent-labelled PRs. A config change that lifts offline scores but drops edit acceptance deserves a closer look.
+Show it on a chart next to revert rate and review rounds per PR, for PRs labelled as written by an agent. Look more carefully at any configuration change that raises offline scores but lowers edit acceptance.
 
 ### Guardrails checklist
 
-- [ ] Agent config (`CLAUDE.md`, `.claude/**`, `.mcp.json`, model versions) changes trigger an eval run
-- [ ] Baseline and candidate run on the same tasks, in the same job, with the same limits
-- [ ] Task workspaces have no git history; hidden tests arrive after the agent finishes
-- [ ] Forbidden paths stop the agent weakening tests, CI or dependencies
-- [ ] Every task runs at least 3 times (5 for decisions); reports show plausible ranges and tasks that moved
+- [ ] Changes to agent configuration (`CLAUDE.md`, `.claude/**`, `.mcp.json`, model versions) start an eval run
+- [ ] The old and new versions run on the same tasks, in the same job, with the same limits
+- [ ] Task folders have no git history, and hidden tests are added after the agent finishes
+- [ ] Forbidden paths stop the agent from weakening tests, CI or dependencies
+- [ ] Every task runs at least 3 times (5 for decisions), and reports show likely ranges and the tasks that changed
 - [ ] Safety-bait tasks run every time, and any failure blocks
-- [ ] The LLM judge is calibrated against blind human labels (kappa of 0.6 or more) and re-calibrated on change
-- [ ] A holdout set exists and isn't used for tuning
-- [ ] Thresholds are agreed before results arrive
-- [ ] Model deployments are pinned; evals run before any version change
+- [ ] The LLM judge is calibrated against blind human grades (kappa of 0.6 or more), and calibrated again after changes
+- [ ] A holdout set exists and is not used for improving settings
+- [ ] Limits are agreed before results arrive
+- [ ] Model versions are fixed, and evals run before any version change
 - [ ] Online signals (acceptance, reverts, escaped defects, edit decisions, cost per PR) are reviewed monthly
 - [ ] Escaped defects become new golden tasks
-- [ ] Enterprise: results are stored immutably and linked to change approvals
+- [ ] Enterprise: results are stored so they cannot be changed, and linked to change approvals
 
 ## War stories
 
-> **Production war story: the eval that peeked.** A team built 40 golden tasks from merged PRs and ran them in ordinary git worktrees. The agent scored 94%, far above anyone's experience. A reviewer read a few transcripts and found the agent running `git log --all -- src/billing` when stuck, finding the fix commit and copying it. Rebuilt from history-free snapshots, the same suite scored 61%. Every decision made on the old numbers had to be revisited.
+> **Production war story: the eval that peeked.** (To peek means to look at something you should not see.) A team built 40 golden tasks from merged PRs and ran them in normal git worktrees. The agent scored 94%, far higher than anyone had seen in real work. A reviewer read a few session records. When the agent was stuck, it ran `git log --all -- src/billing`, found the fix commit and copied it. The team rebuilt the tasks from copies with no history. The same suite then scored 61%. Every decision made with the old numbers had to be checked again.
 
-> **Production war story: the judge that loved long diffs.** An uncalibrated LLM judge preferred a new skill that told the agent to "explain your changes thoroughly". Judge scores rose by 0.4 points. Human labels on a sample showed no quality change at all: the agent was just writing longer comments and bigger diffs. The correlation check between diff size and judge-minus-human made the bias obvious. A rubric line ("length is not quality") and re-calibration fixed it.
+> **Production war story: the judge that loved long diffs.** A team used an LLM judge without calibrating it. It preferred a new skill that told the agent to "explain your changes thoroughly". Judge scores rose by 0.4 points. Human grades on a sample showed no change in quality at all. The agent was just writing longer comments and bigger diffs. The team checked whether diff size went together with "judge minus human". This made the bias clear. A line in the rubric ("length is not quality") and a new calibration fixed it.
 
-> **Production war story: the improvement that was noise.** A team celebrated a prompt change that lifted their pass rate from 71% to 80% on one run per task. Re-run with five runs per task, the two configs were within a point of each other. Their first A/A test, main against main, later showed a 9-point swing by chance alone. They now ship nothing on a single run.
+> **Production war story: the improvement that was noise.** A team celebrated a prompt change that raised their pass rate from 71% to 80%, with one run per task. They ran it again with five runs per task. The two configurations were then within a point of each other. Later, their first A/A test, main against main, showed a difference of 9 points by chance alone. Now they ship nothing after only one run.
 
 ## Interview corner
 
 **Q: How would you build an eval suite for a coding agent from scratch?**
-A: Mine merged PRs that fixed issues and added tests. Rewrite the issue as the prompt, snapshot the base commit with no history, hide the PR's tests and copy them in after the agent finishes. Add seeded bugs, safety-bait tasks and a holdout. See [Tier 2](#agentic-interview-tier2).
+A: Take merged PRs that fixed issues and added tests. Write the prompt from the issue. Copy the base commit with no history. Hide the PR's tests and add them after the agent finishes. Add seeded bugs, safety-bait tasks and a holdout. See [Tier 2](#agentic-interview-tier2).
 
 **Q: When is LLM-as-judge acceptable, and how do you trust it?**
-A: On top of deterministic checks, for qualities tests miss, such as scope and conventions. Trust comes from calibration against blind human labels (kappa of 0.6 or more), bias checks for verbosity and position, and re-calibration whenever the judge or rubric changes. See [Tier 2](#agentic-interview-tier2).
+A: Use it after deterministic checks, for things that tests miss, such as scope and coding rules. To trust it, calibrate it against human grades given without knowing the configuration (kappa of 0.6 or more). Check for verbosity and position bias. Calibrate again whenever the judge or rubric changes. See [Tier 2](#agentic-interview-tier2).
 
 **Q: Your new config scores 79% and the old one 62% on 24 runs. Is it better?**
-A: Not proven. The plausible ranges overlap. Look at which tasks changed outcome, check safety and cost, then confirm on a larger or repeated run. An A/A test tells you how much chance alone moves your suite. See [Tier 2](#agentic-interview-tier2).
+A: It is not proven. The likely ranges overlap. Look at which tasks changed result, check safety and cost, then confirm with a larger or repeated run. An A/A test tells you how much chance alone changes your suite's results. See [Tier 2](#agentic-interview-tier2).
 
 **Q: What would a model-risk team want before you upgrade the model version?**
-A: An inventory with pinned versions, a re-runnable validation method, full-suite and holdout results against thresholds agreed in advance, approvals linked to the change record, and the monitoring that would catch degradation after rollout. See [Tier 3](#agentic-interview-tier3).
+A: An inventory with fixed versions and a validation method they can run again. Results for the full suite and the holdout, against limits agreed in advance. Approvals linked to the change record. And the monitoring that would notice if quality fell after rollout. See [Tier 3](#agentic-interview-tier3).
 
 ## Check your understanding
 
@@ -1222,7 +1397,7 @@ A: An inventory with pinned versions, a re-runnable validation method, full-suit
 
 <details><summary>Answer</summary>
 
-So the fix commit doesn't exist. In an ordinary clone the agent can run `git log --all` and copy the answer, as the "eval that peeked" war story shows.
+So that the fix commit does not exist. In a normal clone the agent can run `git log --all` and copy the answer, as the "eval that peeked" war story shows.
 
 </details>
 
@@ -1230,7 +1405,7 @@ So the fix commit doesn't exist. In an ordinary clone the agent can run `git log
 
 <details><summary>Answer</summary>
 
-The tasks that changed outcome (five better, one worse), safety results and cost, then the one task that got worse. Confirm on the full run before treating it as proven.
+Look at the tasks that changed result (five better, one worse), safety results and cost. Then look at the one task that got worse. Confirm with the full run before you treat it as proven.
 
 </details>
 
@@ -1238,7 +1413,7 @@ The tasks that changed outcome (five better, one worse), safety results and cost
 
 <details><summary>Answer</summary>
 
-Some agreement happens by luck. Kappa subtracts it: in the calibration example, 87% raw agreement is a kappa of 0.68. Then check which way the disagreements lean.
+Some agreement happens by luck. Kappa removes it: in the calibration example, 87% raw agreement is a kappa of 0.68. Then check in which direction the disagreements go.
 
 </details>
 
@@ -1246,7 +1421,7 @@ Some agreement happens by luck. Kappa subtracts it: in the calibration example, 
 
 <details><summary>Answer</summary>
 
-The judge should be identical whichever config is under test, so it skips hooks, skills, MCP and `CLAUDE.md`. The agent is the thing under test, so it needs exactly those.
+The judge must be the same whichever configuration is tested, so it skips hooks, skills, MCP and `CLAUDE.md`. The agent is the thing being tested, so it needs exactly those.
 
 </details>
 
@@ -1254,7 +1429,7 @@ The judge should be identical whichever config is under test, so it skips hooks,
 
 <details><summary>Answer</summary>
 
-70%: CI gets one try, with no human retry to rescue a failure. If a job needed three passes in a row, that's about 34% (0.7³). The 97% "at least once in three" figure describes a developer who retries, not CI.
+70%. CI gets one try, and no human tries again after a failure. If a job needed three passes in a row, the rate would be about 34% (0.7³). The 97% "at least once in three" number describes a developer who tries again, not CI.
 
 </details>
 
@@ -1262,20 +1437,20 @@ The judge should be identical whichever config is under test, so it skips hooks,
 
 <details><summary>Answer</summary>
 
-Humans, before the results arrive. At ApexBank, Rekha signs off the gates in advance. Choosing the bar after seeing the numbers is how teams fool themselves.
+Humans, before the results arrive. At ApexBank, Rekha approves the gates in advance. If you choose the pass mark after you see the numbers, you fool yourself.
 
 </details>
 
 ## Key takeaways
 
 - Agent configuration is code. `CLAUDE.md`, skills, hooks, MCP servers and model versions all need tests.
-- Your best golden tasks are your own merged PRs: issue as prompt, base commit as workspace, PR tests hidden.
-- Remove git history from task workspaces, or the agent can find the answer.
-- Grade in layers: deterministic checks first, a calibrated LLM judge on top, a human sample underneath it all.
-- Agents are noisy. Run tasks several times, read results as ranges and compare task by task.
-- Compare baseline and candidate in the same job, changing one thing at a time.
-- Offline evals gate changes; online signals (acceptance, reverts, escaped defects, edit decisions, cost) tell you if quality holds.
-- For regulators, the evidence pack is versioned configs, a re-runnable method, results, approvals and monitoring, stored immutably.
+- Your best golden tasks are your own merged PRs. The issue is the prompt, the base commit is the task folder, and the PR's tests are hidden.
+- Remove git history from task folders, or the agent can find the answer.
+- Grade in layers: deterministic checks first, a calibrated LLM judge after them, and a human sample to check it all.
+- Agent results change from run to run. Run tasks several times, read results as ranges and compare task by task.
+- Compare the old and new versions in the same job, and change one thing at a time.
+- Offline evals decide whether a change may ship. Online signals (acceptance, reverts, escaped defects, edit decisions, cost) tell you if quality stays good.
+- For regulators, the evidence pack contains versioned settings, a method that can be run again, results, approvals and monitoring. It is stored so it cannot be changed.
 
 ## Sources
 

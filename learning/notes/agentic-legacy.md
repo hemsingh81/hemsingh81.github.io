@@ -2,46 +2,101 @@
 title: Chapter 13 · Agents on legacy codebases
 track: Agentic SDLC
 date: 2026-12-01
-summary: How ApexBank's Hemant Arora uses Claude to understand, pin down and modernise a 20-year-old .NET Framework core and its COBOL batch one seam at a time, why comprehension and characterisation tests come before any change, and how SwiftLaunch rescues a service nobody remembers.
+summary: ApexBank's Hemant Arora uses Claude to understand and modernise a 20-year-old .NET Framework core and its COBOL batch, one small part at a time. You see why understanding and tests come before any change, and how SwiftLaunch saves a service that nobody remembers.
 ---
 
 ## In short
 
-Legacy code is where agents help most **and** fail most. They read faster than any human, never get bored tracing a call path, and happily write the tests nobody ever had time for. But they don't know *why* the code is the way it is, and a legacy repo with no tests gives them nothing to check their own work against.
+Legacy code (old code that the business still depends on) is where agents help most **and** fail most.
 
-The order that works never changes: **understand first, pin today's behaviour with characterisation tests, change one seam at a time, and verify every step against the old system.** Keep the people who hold the history in the loop, because the most important facts about a 20-year-old system are not in the code.
+Why they help:
+
+- they read faster than any human;
+- they never get bored while following a chain of function calls;
+- they happily write the tests that nobody had time to write.
+
+Why they fail:
+
+- they do not know *why* the code is the way it is;
+- an old repo with no tests gives them nothing to check their own work against.
+
+The order that works never changes:
+
+1. **Understand first.**
+2. **Record today's behaviour** with characterisation tests (tests that record what the code does now).
+3. **Change one seam at a time** (a seam is a place where you can separate one part from the rest).
+4. **Check every step against the old system.**
+
+Keep the people who know the history involved. The most important facts about a 20-year-old system are not in the code.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Legacy code | Old code with few tests, that few people understand, and that the business still needs |
+| Characterisation test | A test that records what the code does today |
+| Golden master | A saved file of approved outputs. New outputs must match it. |
+| Test coverage | The share of code lines that the tests run |
+| Seam | A place where you can change or replace one part without changing the rest |
+| Strangler fig | Replacing an old system piece by piece while it keeps running |
+| Parallel run | Running old and new side by side and comparing the results |
+| Reconciliation | Comparing two sets of numbers to check that they agree |
+| Batch | A job that processes many records together, often at night |
+| COBOL | An old programming language that banks still use on mainframes (large central computers) |
+| Context window | The most text a model can read at one time |
+| Subagent | A helper agent with its own separate context |
+| Codemod | A program that changes code automatically by fixed rules |
+| Knowledge holder | The person who knows why the code works as it does |
 
 ## The bottleneck
 
 ### SwiftLaunch
 
-Tuesday, 4:10 p.m., month 9. Leela posts in the team channel: *"Can waitlists send an SMS when a spot opens? Three customers asked this week."*
+Tuesday, 4:10 p.m., month 9. Leela writes in the team channel: *"Can waitlists send an SMS when a spot opens? Three customers asked this week."*
 
-Easy, except that waitlist notifications live in `waitlist-notifier`, a two-year-old Node service written in SwiftLaunch's first month by a freelance developer who has long since moved on. Nobody on the current team has opened it in a year. It runs on Node 14, which reached end of life back in April 2023. It has no tests, a hand-rolled scheduler, raw SQL against the `waitlist_entries` table, and a `utils.js` that is 1,100 lines long.
+It sounds easy. But waitlist messages are sent by `waitlist-notifier`, a two-year-old Node service. A freelance developer wrote it in SwiftLaunch's first month, and left long ago. Nobody on the team today has opened it for a year. It has these problems:
 
-Chirag opens Claude Code and types: *"Upgrade this to the current Node LTS, convert it to TypeScript and add SMS through the new provider."* Twenty minutes later the agent has touched 37 files, the container builds, and the service starts.
+- it runs on Node 14, which stopped getting support (end of life) back in April 2023;
+- it has no tests;
+- it has its own home-made scheduler;
+- it runs raw SQL against the `waitlist_entries` table;
+- it has a `utils.js` file that is 1,100 lines long.
 
-Nupur asks one question in review: *"How do we know it still sends the same emails, to the same people, at the same times?"*
+Chirag opens Claude Code and types: *"Upgrade this to the current Node LTS, convert it to TypeScript and add SMS through the new provider."* (LTS means long-term support version.)
 
-Silence. Nobody knows what "the same" was.
+Twenty minutes later the agent has changed 37 files. The container builds and the service starts.
 
-That evening Pranav messages you:
+Nupur asks one question in the review: *"How do we know it still sends the same emails, to the same people, at the same times?"*
 
-> **Pranav:** We've got a two-year-old service nobody remembers. Chirag's agent rewrote half of it in 20 minutes and I have no idea if it still works. How do you do this at the bank, where everything is twenty years old?
+Nobody answers. Nobody knows what "the same" was.
+
+That evening Pranav sends you a message:
+
+> **Pranav:** We have a two-year-old service that nobody remembers. Chirag's agent rewrote half of it in 20 minutes, and I have no idea if it still works. How do you do this at the bank, where everything is twenty years old?
 
 ### ApexBank
 
-Quarter 2, week 6, 7:55 a.m. Hemant Arora, principal engineer for the core banking estate, opens the overnight reconciliation report from the user-acceptance test (UAT) environment.
+Quarter 2, week 6, 7:55 a.m. Hemant Arora is principal engineer (a very senior engineer) for the core banking systems. He opens last night's reconciliation report from the user-acceptance test (UAT) environment, where changes are tested before real use.
 
-ApexBank calculates monthly maintenance fees twice. The COBOL end-of-day (EOD) batch on the mainframe calculates them for the ledger. The .NET Framework 4.8 `ApexCore` service calculates the same fees for online banking, so customers can see what's coming. A reconciliation job compares the two every night. Normally the difference is zero.
+ApexBank calculates monthly account fees twice:
 
-Normally the report is one line long, and Hemant reads it before his first coffee has cooled. This morning it runs to 39 pages, and the first line is red.
+- The COBOL end-of-day (EOD) batch on the mainframe calculates them for the ledger (the official accounts).
+- The `ApexCore` service, on .NET Framework 4.8, calculates the same fees for online banking. So customers can see what they will be charged.
 
-This morning it's **1,912 accounts, each off by exactly one cent.**
+Every night a reconciliation job compares the two. Normally the difference is zero. The report is then one line long, and Hemant reads it before his first coffee is cold.
 
-It takes Hemant 40 minutes to find the cause. Two weeks earlier, Sachin Goyal, the Payments team's earliest agent adopter, had asked an agent to "tidy up and modernise `ApexCore.Fees`" as a first step towards moving it to modern .NET. The PR changed 63 files. It built. The 140 existing unit tests passed, but they covered 11% of the project. Two reviewers approved it; one wrote "LGTM, nice clean-up".
+This morning the report is 39 pages long, and the first line is red. It shows **1,912 accounts, each wrong by exactly one cent.**
 
-Buried in the clean-up, the agent had "simplified" this:
+Hemant needs 40 minutes to find the cause:
+
+- Two weeks earlier, Sachin Goyal had asked an agent to "tidy up and modernise `ApexCore.Fees`". Sachin was the first person in the Payments team to use agents.
+- This was meant as a first step towards moving the code to modern .NET.
+- The PR (pull request) changed 63 files.
+- The code built.
+- The 140 existing unit tests passed, but they covered only 11% of the project.
+- Two reviewers approved it. One wrote "LGTM, nice clean-up" (LGTM means "looks good to me").
+
+Inside the clean-up, the agent had "simplified" this:
 
 ```csharp
 return Math.Round(fee * proration, 2, MidpointRounding.AwayFromZero);
@@ -53,9 +108,15 @@ into this:
 return Math.Round(fee * proration, 2);
 ```
 
-In .NET, `Math.Round` on a `decimal` defaults to `MidpointRounding.ToEven`, also called banker's rounding. A fee of 6.125 now rounded to 6.12 instead of 6.13. The COBOL batch, which uses the `ROUNDED` phrase, still rounded halves away from zero. Every account whose fee landed exactly on a half-cent drifted by a cent.
+In .NET, `Math.Round` on a `decimal` uses `MidpointRounding.ToEven` by default. This is also called banker's rounding: a number exactly in the middle goes to the even digit.
 
-Here's the setup that caught it, and where the two calculations parted ways:
+- Before the change, a fee of 6.125 rounded to 6.13.
+- After the change, it rounded to 6.12.
+- The COBOL batch uses the `ROUNDED` phrase, and it still rounded the middle away from zero, to 6.13.
+
+So every account whose fee was exactly on a half-cent was now wrong by one cent.
+
+This diagram shows the check that caught it, and where the two calculations became different:
 
 ```mermaid
 flowchart LR
@@ -67,72 +128,91 @@ flowchart LR
   rec -->|"no"| alert["1,912 accounts<br/>each off by one cent"]
 ```
 
-No customer was affected, because UAT reconciliation caught it. But at the weekly steering meeting Girish asks the obvious question: *"If an agent can't be trusted with a rounding call, why are we paying for it?"* Rekha adds a sharper one: *"And how would we have known if that reconciliation job didn't exist?"*
+No customer was affected, because the reconciliation in UAT caught it. But at the weekly steering meeting (where managers review the programme), Girish asks the obvious question: *"If we can't trust an agent with rounding, why are we paying for it?"*
+
+Rekha adds a harder one: *"And how would we have known if that reconciliation job didn't exist?"*
 
 Hemant's answer becomes the plan for this chapter:
 
-> *"The agent didn't fail at rounding. We failed at legacy. We let it change code nobody had pinned down, in a module nobody had mapped, without the people who know why the code is weird."*
+> *"The agent didn't fail at rounding. We failed at legacy. We let it change code that had no tests to hold it. Nobody had mapped the module. The people who know why the code is strange were not there."*
 
-Here's the estate he's responsible for:
+Here are the systems that he is responsible for:
 
 | Part | Size | Age | Tests | Who understands it |
 |---|---|---|---|---|
-| `ApexCore` .NET Framework 4.8 solution | 146 projects, about 2.1 million lines of C# | Oldest code about 20 years | About 11% line coverage, mostly happy paths | Hemant, two senior engineers and some fading memories |
-| WCF and ASMX services around it | 38 services | 12–18 years | Almost none | The integration team, partly |
+| `ApexCore` .NET Framework 4.8 solution | 146 projects, about 2.1 million lines of C# | Oldest code about 20 years | About 11% line coverage, mostly the normal cases | Hemant, two senior engineers and some memories that are getting weak |
+| WCF and ASMX services around it (older kinds of .NET web services) | 38 services | 12–18 years | Almost none | The integration team, partly |
 | COBOL EOD batch | About 900 programs, 2,400 copybooks, 310 JCL jobs | Up to 30 years | "Run last night's data and compare the totals" | Two mainframe specialists, both a few years from retirement |
-| SQL Server stored procedures | About 1,700 | 5–20 years | None | The DBAs, partly |
+| SQL Server stored procedures (programs stored in the database) | About 1,700 | 5–20 years | None | The DBAs (database administrators), partly |
 
-And there's a deadline. The infrastructure team will retire the Windows Server VMs that host the oldest `ApexCore` services within 18 months. The fee engine has to move to modern .NET on Azure Container Apps before then, without a single cent going astray.
+There is also a deadline. Within 18 months, the infrastructure team will shut down the Windows Server VMs (virtual machines) that run the oldest `ApexCore` services. Before then, the fee engine must move to modern .NET on Azure Container Apps. Not one cent may be wrong.
 
 ## How the agentic solution works
 
 ### Why legacy is where agents help most and fail most
 
-Think of an agent on a legacy codebase as a brilliant temporary accountant on their first day. They have a photographic memory and can read every ledger in the building by lunchtime. But nobody has told them that account 7710 is where a former finance director parked suspense items, or that the March figures are always restated in April. They will produce a beautifully formatted report that is confidently wrong in exactly the places that matter.
+Think of an agent on an old codebase as a brilliant temporary accountant on their first day.
+
+- They remember everything they see.
+- They can read every account book in the building by lunchtime.
+- But nobody told them that account 7710 is where a former finance director put items that were not yet sorted out.
+- Nobody told them that the March numbers are always corrected in April.
+
+They will produce a beautiful report. It will be wrong, with great confidence, exactly where it matters.
 
 | Where agents help most | Where agents fail most |
 |---|---|
-| **Reading at speed.** An explorer subagent can read 200 files and summarise the call paths in minutes. | **Sheer volume.** 2.1 million lines of C# is roughly 20 million tokens. A 1M-token window holds about a twentieth of it. |
-| **Tireless tracing.** "Find every caller of `PostFee`, including through interfaces" is boring for humans and easy for agents. | **No feedback loop.** With 11% coverage, "the build passed" proves almost nothing. The agent can't tell it broke something. |
-| **Writing the missing tests.** Characterisation tests are repetitive, which is exactly what agents are good at. | **Tribal knowledge.** "X9 products are student accounts from an acquired bank" is not written in any file. |
-| **Documentation nobody had time for.** Maps, glossaries and data-flow notes. | **Old frameworks.** WCF, ASMX, Web Forms, .NET Remoting and COBOL are thinner in training data than modern stacks, and agents drift towards modern idioms. |
-| **Mechanical migrations.** The same change across 146 projects. | **Invisible wiring.** Reflection, XML-configured dependency injection, stored procedures and config-driven dispatch don't show up in a text search. |
-| **Patience with ugly code.** No sighing at a 4,000-line class. | **Every quirk might be load-bearing.** In legacy code, today's behaviour *is* the spec. Someone downstream depends on that odd rounding. |
+| **Fast reading.** An explorer subagent can read 200 files and summarise the chains of calls in minutes. | **Too much code.** 2.1 million lines of C# is about 20 million tokens (small pieces of text). A window of 1M tokens holds about a twentieth of it. |
+| **Following every trail.** "Find every caller of `PostFee`, including through interfaces" is boring for humans and easy for agents. | **No feedback.** With 11% coverage, "the build passed" proves almost nothing. The agent cannot tell that it broke something. |
+| **Writing the missing tests.** Characterisation tests are repetitive, and agents are good at exactly that. | **Knowledge only in people's heads.** "X9 products are student accounts from a bank we bought" is not written in any file. |
+| **Documents nobody had time for.** Maps, word lists and notes on data flow. | **Old technologies.** WCF, ASMX, Web Forms, .NET Remoting and COBOL appear less in training data than modern tools. Agents tend to write in the modern style. |
+| **Repeated changes.** The same change across 146 projects. | **Hidden connections.** A text search misses reflection (code found by name while running) and dependency injection set up in XML. It also misses stored procedures and settings that choose what runs. |
+| **Patience with ugly code.** No complaints about a class of 4,000 lines. | **Any odd behaviour may be needed.** In legacy code, today's behaviour *is* the specification. Some system later in the chain depends on that odd rounding. |
 
-> **Aha!** On greenfield code, an agent's mistakes are usually loud: the build breaks or a test fails. On legacy code without tests, its mistakes are **silent**. Your first job on any legacy system is to make mistakes loud again.
+> **Aha!** In new code (greenfield), an agent's mistakes are usually easy to notice: the build breaks or a test fails. In old code without tests, its mistakes are **silent**. Your first job on any legacy system is to make mistakes easy to notice again.
 
-**In plain English:** an agent is a very fast reader with no memory of your company. Legacy code rewards fast reading and punishes missing memory, so you get both extremes in the same afternoon.
+**In plain English:** an agent reads very fast, but it has no memory of your company. Old code rewards fast reading and punishes missing memory. So you can see the best and the worst in the same afternoon.
 
-**A real-life worked example.** Replay Sachin's `ApexCore.Fees` PR against the table above:
+**A real-life worked example.** Look at Sachin's `ApexCore.Fees` PR again, using the table above:
 
 | Row of the table | What it meant in the PR |
 |---|---|
-| **Reading at speed** | The agent read the whole fees project and produced a tidy 63-file diff before lunch. |
-| **No feedback loop** | 140 tests, 11% coverage, and not one of them fed in a fee that lands on a half-cent. All green. |
-| **Tribal knowledge** | Nobody had written down that the rounding call exists to agree with the COBOL `ROUNDED` phrase. |
-| **Old frameworks, modern idioms** | `Math.Round(x, 2)` is what most modern samples show, so the explicit `MidpointRounding.AwayFromZero` looked like noise. |
-| **Load-bearing quirk** | 1,912 accounts, each a cent out, caught only because a reconciliation job happened to exist. |
+| **Fast reading** | The agent read the whole fees project and made a tidy change to 63 files before lunch. |
+| **No feedback** | 140 tests, 11% coverage, and not one test used a fee that lands on a half-cent. All passed. |
+| **Knowledge only in heads** | Nobody had written down that the rounding call is there to agree with the COBOL `ROUNDED` phrase. |
+| **Old technology, modern style** | Most modern examples show `Math.Round(x, 2)`. So the extra `MidpointRounding.AwayFromZero` looked unnecessary. |
+| **Odd behaviour that is needed** | 1,912 accounts, each wrong by one cent. They were caught only because a reconciliation job happened to exist. |
 
-Every strength made the change faster. Every weakness let it through silently.
+Every strength made the change faster. Every weakness let it pass without anyone noticing.
 
-> **Boundary check:** this table describes your repo and your organisation, not the model. A stronger model shrinks the "old frameworks" row. It does nothing for "no feedback loop" or "tribal knowledge": only tests and written-down knowledge fix those, and no model upgrade will write them for you unasked.
+> **Boundary check:** this table is about your repo and your organisation, not about the model. A stronger model makes the "old technologies" row smaller. It does nothing for "no feedback" or "knowledge only in people's heads". Only tests and written knowledge fix those. No model upgrade will write them for you unless you ask.
 
 **Edge cases and exceptions:**
 
-- **Old code with good tests.** Some money engines were written by careful teams and have excellent coverage. There the agent behaves almost as it does on greenfield code. Prove the tests can fail, then go straight to Step 3.
-- **Young code that is already legacy.** `waitlist-notifier` is two years old. "Legacy" means no tests and no one who remembers, not a birth date. Use the same loop.
+- **Old code with good tests.** Some money engines were written by careful teams and have excellent coverage. There the agent works almost as it does on new code. Prove that the tests can fail, then go straight to Step 3.
+- **Young code that is already legacy.** `waitlist-notifier` is two years old. "Legacy" means no tests and nobody who remembers. It is not about the date it was written. Use the same loop.
 
-> **Mini-challenge:** three proposals land on Hemant's desk: (a) switch to a model with better COBOL knowledge; (b) write characterisation tests for `ApexCore.Fees` with half-cent rows; (c) add a glossary entry for X9 products. Which rows of the table does each one fix, and which would have *caught* Sachin's rounding change?
+> **Mini-challenge:** Hemant receives three suggestions:
+>
+> - (a) switch to a model that knows COBOL better;
+> - (b) write characterisation tests for `ApexCore.Fees`, including half-cent cases;
+> - (c) add a word-list entry for X9 products.
+>
+> Which row of the table does each one fix? Which would have *caught* Sachin's rounding change?
 
 <details><summary>Answer</summary>
 
-(a) only touches "old frameworks". (b) fixes "no feedback loop" and turns "every quirk might be load-bearing" from a fear into a red test. (c) fixes "tribal knowledge" for one term. Only (b) would have caught the change: the glossary helps the agent avoid the mistake, but only a test catches it when the agent makes it anyway.
+- (a) helps only with "old technologies".
+- (b) fixes "no feedback". It also turns "any odd behaviour may be needed" from a worry into a failing test.
+- (c) fixes "knowledge only in people's heads" for one word.
+
+Only (b) would have caught the change. The word list helps the agent to avoid the mistake. But only a test catches it when the agent makes it anyway.
 
 </details>
 
 ### The legacy loop: comprehend, pin, change, verify
 
-Every piece of legacy work at ApexBank now follows the same loop. It's slower to start than "just ask the agent", and much faster to finish.
+Every piece of legacy work at ApexBank now follows the same loop. ("Comprehend" means understand. "Pin" means record the behaviour in tests so it cannot change unnoticed.) It starts more slowly than "just ask the agent". It finishes much faster.
 
 ```mermaid
 flowchart LR
@@ -144,64 +224,74 @@ flowchart LR
   E -.->|"mismatch"| C
 ```
 
-The human-in-the-loop (HITL) boundaries sit at the points where a wrong answer would spread:
+Humans take part (human-in-the-loop, or HITL) at the points where a wrong answer would spread:
 
-| Step | The agent does | A human decides | Why the boundary sits here |
+| Step | The agent does | A human decides | Why a human is needed here |
 |---|---|---|---|
-| **Comprehend** | Reads, traces, drafts maps, call graphs and the glossary | The module's knowledge holder reviews every business-rule claim | The map becomes context for every later session. A wrong map poisons everything downstream. |
-| **Pin** | Proposes the test matrix, builds seams, writes the tests | A human approves the matrix and the first golden master, and classifies each quirk as "keep" or "bug" | Only someone with business context can say whether a quirk is a bug or a promise to customers. |
-| **Change** | Edits one seam inside a scoped set of paths | A human reviews the PR; the change-advisory board (CAB) approves production releases | Regulated changes need an accountable person, and auditors test for one. |
-| **Verify** | Runs the tests on both runtimes, compares outputs, summarises differences | A human signs off parallel-run results before cut-over | Sign-off is a control. It can't be delegated to the thing being controlled. |
+| **Comprehend** | Reads, follows calls, and drafts maps, call graphs (who calls what) and the word list (glossary) | The knowledge holder of the module checks every claim about business rules | The map is used by every later session. A wrong map spoils everything after it. |
+| **Pin** | Suggests the list of test cases, builds seams, writes the tests | A human approves the list and the first golden master. They mark each odd behaviour as "keep" or "bug". | Only someone who knows the business can say if odd behaviour is a bug or a promise to customers. |
+| **Change** | Edits one seam, only in allowed folders | A human reviews the PR. The change-advisory board (CAB) approves releases to production. | Regulated changes need a person who is responsible, and auditors check for one. |
+| **Verify** | Runs the tests on both versions of .NET, compares outputs, summarises differences | A human approves the parallel-run results before the switch to the new system | Approval is a control. You cannot give it to the thing that is being controlled. |
 
-**In plain English:** before you change old code, find out what it does, write that down as tests, change a small piece, and check that nothing else moved. Then do it again for the next piece.
+**In plain English:** before you change old code, find out what it does. Write that down as tests. Change a small piece. Check that nothing else moved. Then do it again for the next piece.
 
-**The everyday analogy:** restoring a listed Victorian house. A surveyor maps it first. You photograph every room before the builders arrive. You renovate one room at a time, and the inspector signs off each room before the next one starts. Where the analogy breaks: a surveyor can find a load-bearing wall by tapping it. In code, a load-bearing rounding call looks exactly like a cosmetic one, and only a test tells them apart.
+**The everyday analogy:** repairing a protected old house. An expert examines it and makes a plan first. You photograph every room before the builders arrive. You repair one room at a time, and an inspector approves each room before the next one starts.
 
-**A real-life worked example.** Here is Sachin's fees "tidy-up" re-run through the loop a month later (durations illustrative):
+Where the comparison stops working: a builder can tap a wall to find out if it holds up the roof. In code, a rounding call that something depends on looks exactly like one that is only style. Only a test shows the difference.
+
+**A real-life worked example.** Sachin's fee "tidy-up" was done again a month later, through the loop (times are illustrative):
 
 | Step | What happened | Time |
 |---|---|---|
-| **Comprehend** | `/map-module ApexCore.Fees` produces a map that cites the rounding call by file and line and links it to the COBOL `ROUNDED` phrase | Half a day |
-| **Verify the map** | Hemant confirms the rounding claim; a mainframe specialist confirms the batch rounds halves away from zero | 45 minutes |
-| **Pin** | A 432-row golden master, including fees that land on a half-cent, is approved | Two days |
-| **Change** | The same tidy-up, now one small PR. The agent drops `MidpointRounding.AwayFromZero` again, and the suite goes red within seconds | An hour |
-| **Verify** | With the rounding restored, `net48` and `net10.0` outputs match and the nightly reconciliation stays at zero | Overnight |
+| **Comprehend** | `/map-module ApexCore.Fees` makes a map. It gives the file and line of the rounding call and links it to the COBOL `ROUNDED` phrase. | Half a day |
+| **Verify the map** | Hemant confirms the rounding claim. A mainframe specialist confirms that the batch rounds halves away from zero. | 45 minutes |
+| **Pin** | A golden master with 432 rows, including fees that land on a half-cent, is approved | Two days |
+| **Change** | The same tidy-up, now one small PR. The agent removes `MidpointRounding.AwayFromZero` again, and the tests fail within seconds. | An hour |
+| **Verify** | With the rounding put back, the `net48` and `net10.0` outputs match, and the nightly reconciliation stays at zero | Overnight |
 
-Same agent, same mistake. The difference is where it was caught: a red test at a desk, instead of 1,912 accounts in UAT.
+It was the same agent and the same mistake. The difference is where it was caught: by a failing test on a developer's desk, not by 1,912 accounts in UAT.
 
-> **Boundary check:** the loop makes mistakes loud; it doesn't make them impossible, and it only protects behaviour your matrix covers. It is also deliberately slow to start. For a one-line fix in a module that already has strong tests, run those tests and move on: the full loop is for code nobody has pinned down.
+> **Boundary check:** the loop makes mistakes easy to notice. It does not make them impossible. It protects only the behaviour that your test cases cover. It is also slow to start, on purpose. For a one-line fix in a module that already has strong tests, run those tests and continue. The full loop is for code whose behaviour nobody has recorded.
 
 **Edge cases and exceptions:**
 
-- **The map goes stale mid-loop.** Another team merges into the module between Comprehend and Change. Record the commit each map was built from, and re-check the map whenever the module has moved on.
-- **Verify fails against an approved golden master.** That's the dotted arrow back to Pin. Either the change altered behaviour (fix the change) or you found a quirk nobody pinned (add a named test). Never re-approve the file just to get green without a quirks-register entry.
-- **A production incident in unmapped code.** It can't wait a week. Make the smallest fix with a human pair, add one characterisation test for exactly the failing path, and schedule the full map for afterwards.
+- **The map becomes old during the loop.** Another team merges into the module between Comprehend and Change. Record the commit that each map was built from. Check the map again whenever the module has changed.
+- **Verify fails against an approved golden master.** That is the dotted arrow back to Pin. Either your change altered behaviour (fix the change), or you found odd behaviour that nobody recorded (add a named test). Never approve the file again just to make tests pass, unless you also add an entry in the quirks register (the list of odd behaviours).
+- **A production incident in code with no map.** It cannot wait a week. Make the smallest fix, with a human working beside the agent. Add one characterisation test for exactly the failing path. Plan the full map for later.
 
-> **Mini-challenge:** Sachin argues: "Verifying the map is a waste of Hemant's time. The characterisation tests will catch any wrong claim anyway." Is he right?
+> **Mini-challenge:** Sachin says: "Checking the map wastes Hemant's time. The characterisation tests will catch any wrong claim anyway." Is he right?
 
 <details><summary>Answer</summary>
 
-No. Characterisation tests only pin behaviour someone thought to put in the input matrix, and the matrix is built from the map. If the map misses X9 products, the matrix has no X9 rows, and the half-fee promise is never pinned. Verifying the map is how you find the branches the tests must cover.
+No.
+
+- Characterisation tests only record behaviour that someone thought to include in the test cases.
+- The test cases are built from the map.
+- If the map misses X9 products, the tests have no X9 cases. Then the half-fee promise is never recorded.
+
+Checking the map is how you find the branches that the tests must cover.
 
 </details>
 
 ### Step 1: comprehension comes before any change
 
-**In plain English:** before you change something, find out what it is. A comprehension pack is a written, checked explanation of one module, so the agent and the next human both start from facts instead of guesses.
+**In plain English:** before you change something, find out what it is. A comprehension pack is a written and checked explanation of one module. Then the agent and the next human both start from facts, not guesses.
 
-**The everyday analogy:** a surgeon reads the scans before the first incision. Nobody operates on the strength of "the appendix is usually on the right". Where the analogy breaks: a scan is a measurement, but an agent's map is an interpretation. It's closer to a colleague's handwritten notes than an X-ray, which is why the next section is all about checking it.
+**The everyday analogy:** a surgeon studies the scans before the first cut. Nobody operates only because "the appendix is usually on the right".
 
-The cheapest legacy bug is the one you never write because you understood the code first. At ApexBank, no agent changes a module until a **comprehension pack** for that module exists and has been reviewed. It has five parts:
+Where the comparison stops working: a scan is a measurement, but an agent's map is an interpretation. It is more like a colleague's handwritten notes than an X-ray. That is why the next section is all about checking it.
 
-1. **A code map.** Projects, entry points (WCF endpoints, ASMX methods, scheduled tasks), the key classes, and how they're wired: `web.config`, the dependency-injection container's XML file, reflection-based factories.
-2. **A call graph.** From each entry point down to the data, at the level of methods that matter. Not every getter.
+The cheapest legacy bug is the one you never write, because you understood the code first. At ApexBank, no agent changes a module until a reviewed **comprehension pack** exists for that module. It has five parts:
+
+1. **A code map.** Projects, entry points (WCF endpoints, ASMX methods, scheduled tasks), the main classes, and how they are connected: `web.config`, the XML file of the dependency-injection container, and factories that use reflection.
+2. **A call graph.** From each entry point down to the data, showing the methods that matter. Not every small getter method.
 3. **Data-flow notes.** Which tables, stored procedures, files and queues the module reads and writes, and in what order.
-4. **A glossary of business terms.** "EOD", "ADB" (average daily balance), "waiver threshold", "day-count convention", "X9 product". This is the single most valuable artefact, because it's what every later prompt needs and what no file contains.
-5. **Quirks and open questions.** Everything that looks odd, with a citation, and the name of the role who might know.
+4. **A glossary of business terms.** "EOD", "ADB" (average daily balance), "waiver threshold", "day-count convention", "X9 product". This is the most valuable document of all. Every later prompt needs it, and no code file contains it.
+5. **Quirks and open questions.** Everything that looks odd, with its file and line, and the role of the person who may know.
 
-The work happens in **plan mode**, Claude Code's read-only mode. In plan mode Claude can read, search and propose, but it can't edit files or run commands that change anything. You enter it with Shift+Tab in an interactive session or `--permission-mode plan` on the command line. For legacy comprehension it's exactly the right posture: all looking, no touching.
+The work happens in **plan mode**. This is Claude Code's read-only mode. In plan mode, Claude can read, search and suggest. It cannot edit files or run commands that change anything. You turn it on with Shift+Tab in an interactive session, or with `--permission-mode plan` on the command line. For understanding old code, it is exactly right: only looking, no touching.
 
-Here's how Hemant ran the first "explain this module" session on `ApexCore.Fees`:
+This is how Hemant ran the first "explain this module" session on `ApexCore.Fees`:
 
 ```mermaid
 sequenceDiagram
@@ -219,73 +309,97 @@ sequenceDiagram
   H->>R: Reviews and merges the map PR
 ```
 
-The `/map-module` skill and the explorer subagent are in the blueprint below. The explorers matter because each one reads hundreds of files in **its own** context window and returns a one-page summary. The main session stays small and focused.
+The `/map-module` skill and the explorer subagent are in the blueprint below. The explorers matter because each one reads hundreds of files in **its own** context window and returns a summary of one page. The main session stays small and focused.
 
-**A real-life worked example.** What came back from that first session on `ApexCore.Fees` (counts illustrative, apart from the 14 questions):
+**A real-life worked example.** This came back from that first session on `ApexCore.Fees` (the numbers are illustrative, except the 14 questions):
 
 | Part of the map | What it found |
 |---|---|
 | **Entry points** | 6: three WCF operations, two public classes used by other projects, one scheduled task |
-| **Callers** | 23, of which 4 were registered by type name in `config/container.xml`, where a text search for the class name finds nothing |
-| **Business rules** | 11 claims: 1 Confirmed, 7 Read, 3 Inferred |
-| **Open questions** | 14. Hemant answered 9; 5 went to the mainframe team |
+| **Callers** | 23. Of these, 4 were registered by type name in `config/container.xml`, where a text search for the class name finds nothing. |
+| **Business rules** | 11 claims: 1 Confirmed, 7 Read, 3 Inferred (these labels are explained below) |
+| **Open questions** | 14. Hemant answered 9, and 5 went to the mainframe team |
 
-Two of the three Inferred claims were wrong. One said dormant accounts paid a reduced fee; the code returns zero for status `D` before the fee is even looked at. That is exactly why Inferred claims are listed last, for the reviewer to check first.
+Two of the three Inferred claims were wrong. One said that dormant (inactive) accounts paid a smaller fee. In fact, the code returns zero for status `D` before it even looks at the fee. That is exactly why Inferred claims are listed at the end, so the reviewer checks them first.
 
-> **Boundary check:** a comprehension pack describes the code at one commit. It can't see data that changes behaviour (a handler name in a table), configuration that differs per environment, or callers in other repos. Budget roughly a day of agent time and an hour of expert time per module, and skip modules you'll delete within a quarter.
+> **Boundary check:** a comprehension pack describes the code at one commit. It cannot see:
+>
+> - data that changes behaviour (such as a handler name stored in a table);
+> - settings that are different in each environment;
+> - callers in other repos.
+>
+> Plan about a day of agent time and an hour of expert time for each module. Skip modules that you will delete within three months.
 
 **Edge cases and exceptions:**
 
-- **A module too big for one session.** Split the work by entry point, give each explorer one entry point, and stitch the summaries together. Don't ask one session to "map everything".
-- **Branches switched by data.** A feature flag in a database table makes a branch live in one region and dead in another. Mark it "depends on data", name the table, and ask for a query against UAT.
+- **A module too big for one session.** Split the work by entry point. Give each explorer one entry point, and join the summaries. Do not ask one session to "map everything".
+- **Branches turned on by data.** A feature flag (an on/off setting) in a database table can make a branch active in one region and inactive in another. Mark it "depends on data", name the table, and ask for a query against UAT.
 
 #### How to verify an agent-generated map
 
-The most dangerous thing an agent produces on legacy code is a fluent, well-formatted map that is 90% right. People trust it *because* it's well formatted. So every map at ApexBank goes through five checks:
+The most dangerous thing an agent produces on old code is a map that reads well, looks good and is 90% right. People trust it *because* it looks good. So every map at ApexBank goes through five checks:
 
-| Check | What it means | Catches |
+| Check | What it means | What it catches |
 |---|---|---|
-| **Citations** | Every claim carries a `file:line` reference. A claim with no citation is a guess and gets deleted. | Invented methods, misremembered names |
-| **Confidence labels** | Each claim is marked **Confirmed** (proven by a test or runtime evidence), **Read** (seen in code) or **Inferred** (reasoned, not seen). | Inferences dressed up as facts |
-| **Knowledge-holder review** | Hemant reads 100% of business-rule claims and samples the structural ones. | Missing tribal knowledge |
-| **Runtime evidence** | Application Insights dependency data, IIS logs or SQL Server traces show what actually runs. The static map must agree with the runtime map. | "Dead" code that is called by reflection; "live" code nobody calls |
-| **Prove it** | For any important claim, ask the agent to write a tiny test that demonstrates it. If the test fails, the map was wrong. | Plausible but false behaviour claims |
+| **Citations** | Every claim has a `file:line` reference. A claim without one is a guess and is deleted. | Methods that were made up, names remembered wrongly |
+| **Confidence labels** | Each claim is marked **Confirmed** (proved by a test or by evidence from the running system), **Read** (seen in code) or **Inferred** (reasoned, not seen). | Guesses that look like facts |
+| **Knowledge-holder review** | Hemant reads 100% of the business-rule claims and checks a sample of the claims about structure. | Missing knowledge that only people have |
+| **Runtime evidence** | Application Insights data, IIS logs (web server logs) or SQL Server traces show what really runs. The map from the code must agree with this. | "Dead" code that is called by reflection, and "live" code that nobody calls |
+| **Prove it** | For any important claim, ask the agent to write a tiny test that shows it. If the test fails, the map was wrong. | Claims about behaviour that sound true but are false |
 
-One more trick works surprisingly well: an **adversarial second pass**. Start a fresh session with no shared context, give it the map and the code, and ask: *"Find the three claims in this map most likely to be wrong, and show evidence."* A second reader without the first reader's assumptions catches what the first one anchored on.
+One more method works surprisingly well: a **hostile second reading** (an adversarial pass). Start a new session with no shared context. Give it the map and the code, and ask: *"Find the three claims in this map most likely to be wrong, and show evidence."* The second reader does not share the first reader's assumptions, so it finds what the first one missed.
 
-> **Watch out!** "This class has no callers, it's dead code" is the single most dangerous sentence an agent says about legacy .NET. A text search won't see `Type.GetType(configValue)` in a factory, a type name in an XML file, or a stored procedure that's called from a report server. Never delete on a static claim alone. Require runtime evidence covering at least one full business cycle (month-end, quarter-end), and longer for year-end code.
+> **Watch out!** "This class has no callers, it is dead code" is the most dangerous sentence an agent says about old .NET. A text search will not find:
+>
+> - `Type.GetType(configValue)` in a factory;
+> - a type name in an XML file;
+> - a stored procedure that a report server calls.
+>
+> Never delete code because of a reading of the code alone. Require runtime evidence that covers at least one full business cycle (month-end, quarter-end). For year-end code, require longer.
 
-> **Try this yourself:** pick a module you think you know well. In plan mode, ask Claude: *"Explain this module to a new joiner. Give a file and line citation for every claim, and label each claim Confirmed, Read or Inferred."* Then check the Inferred claims yourself. Count how many are wrong. That number is why the labels exist.
+> **Try this yourself:** choose a module that you think you know well. In plan mode, ask Claude: *"Explain this module to a new joiner. Give a file and line citation for every claim, and label each claim Confirmed, Read or Inferred."* Then check the Inferred claims yourself. Count how many are wrong. That number is why the labels exist.
 
-> **Mini-challenge:** a map contains this claim: *"`LegacyStatementExporter` has no callers. Label: Read. Evidence: a search for the class name returned zero results."* Which of the five checks fails first, and what label should the claim carry?
+> **Mini-challenge:** a map contains this claim: *"`LegacyStatementExporter` has no callers. Label: Read. Evidence: a search for the class name returned zero results."* Which of the five checks fails first, and what label should the claim have?
 
 <details><summary>Answer</summary>
 
-The citation check fails first. "Zero search results" is not a `file:line`; it's the absence of evidence, and a text search can't see `Type.GetType` or a type name in `config/container.xml`. The honest label is **Inferred**. Before anyone deletes it, it needs runtime evidence across a full business cycle.
+The citation check fails first. "Zero search results" is not a `file:line`. It only means that no evidence was found. A text search cannot see `Type.GetType`, or a type name in `config/container.xml`.
+
+The honest label is **Inferred**. Before anyone deletes the class, it needs runtime evidence across a full business cycle.
 
 </details>
 
 #### The glossary is the most valuable artefact
 
-Comprehension sessions kept surfacing the same thing: the code was readable, but the **words** weren't. Here's a slice of the glossary that came out of the first three weeks:
+The comprehension sessions kept finding the same thing: people could read the code, but they did not know the **words**. Here is part of the glossary from the first three weeks:
 
-| Term | Meaning | Where it shows up | Source |
+| Term | Meaning | Where it appears | Source |
 |---|---|---|---|
-| **EOD** | End of day: the nightly batch window when interest and fees post | COBOL job names, `ApexCore.Batch` | Read, confirmed by the mainframe team |
-| **ADB** | Average daily balance over the statement cycle | `Account.AverageDailyBalance` | Read |
-| **Waiver threshold** | ADB at or above which the monthly fee is waived | Fee schedule table | Read, confirmed by a test |
-| **X9 product** | Student accounts migrated from a bank ApexBank acquired; the acquisition contract promised half fees for the life of the account | `FeeCalculator`, product codes starting `X9` | **Only known by a mainframe specialist.** Now written down. |
-| **Day-count convention** | Whether daily interest divides by 360 or 365; differs by product | COBOL working storage, `InterestCalculator` | Read in both, confirmed by the mainframe team |
+| **EOD** | End of day: the nightly period when interest and fees are recorded | COBOL job names, `ApexCore.Batch` | Read, confirmed by the mainframe team |
+| **ADB** | Average daily balance over the statement period | `Account.AverageDailyBalance` | Read |
+| **Waiver threshold** | If ADB is at or above this amount, there is no monthly fee | Fee schedule table | Read, confirmed by a test |
+| **X9 product** | Student accounts moved from a bank that ApexBank bought. The purchase contract promised half fees for as long as the account exists. | `FeeCalculator`, product codes starting `X9` | **Only one mainframe specialist knew this.** Now it is written down. |
+| **Day-count convention** | Whether daily interest divides by 360 or 365. It depends on the product. | COBOL working storage, `InterestCalculator` | Read in both, confirmed by the mainframe team |
 
-The glossary lives in `docs/glossary.md` and is imported into `CLAUDE.md` with `@docs/glossary.md`, so every session starts knowing the words. When Sachin's agent cleaned up `FeeCalculator`, it had no idea that the odd-looking rounding was a promise to keep two systems in step. With the glossary and a path-scoped rule in place, it would have.
+The glossary is in `docs/glossary.md`. `CLAUDE.md` imports it with `@docs/glossary.md`, so every session starts with these words.
+
+When Sachin's agent cleaned up `FeeCalculator`, it did not know that the strange rounding keeps two systems in agreement. With the glossary and a path-scoped rule (a rule for certain folders), it would have known.
 
 ### Step 2: characterisation tests before any change
 
-A **characterisation test** is a test that records what the code does *today*, not what it *should* do. Michael Feathers named the idea in *Working Effectively with Legacy Code*. A close cousin is the **golden master** (also called approval testing): run the code over a large, fixed set of inputs, save all the outputs to an "approved" file, and fail any future run whose outputs differ.
+A **characterisation test** records what the code does *today*, not what it *should* do. Michael Feathers gave the idea its name in his book *Working Effectively with Legacy Code*.
 
-That might sound backwards. You're deliberately pinning bugs in place! But during a migration, that's exactly what you want. A characterisation test turns "did anything change?" from a matter of opinion into a red or green light. And it gives the agent the one thing legacy code lacked: **a feedback loop that can say no.**
+A very similar idea is the **golden master** (also called approval testing):
 
-**The everyday analogy:** before a removal firm packs your house, they photograph every room and note every scratch on the furniture. The scratches aren't good. The point is that nobody can argue afterwards about what changed in transit. Where the analogy breaks: a photograph captures everything in the frame, but a characterisation test captures only the inputs you chose. A room you didn't photograph isn't protected at all.
+1. Run the code on a large, fixed set of inputs.
+2. Save all the outputs to an "approved" file.
+3. Fail any later run whose outputs are different.
+
+That may sound wrong. You are recording bugs on purpose! But during a migration, that is exactly what you want. A characterisation test turns "did anything change?" from an opinion into a clear pass or fail. And it gives the agent the one thing that old code did not have: **a check that can say no.**
+
+**The everyday analogy:** before a moving company packs your house, they photograph every room and note every scratch on the furniture. The scratches are not good. The point is that nobody can argue later about what changed during the move.
+
+Where the comparison stops working: a photo records everything in the picture. A characterisation test records only the inputs that you chose. A room that you did not photograph is not protected at all.
 
 ```mermaid
 flowchart TB
@@ -299,98 +413,111 @@ flowchart TB
 ```
 
 **What the agent does well here:**
-- Lists every branch in a method and the inputs that reach each one.
-- Builds an input matrix that hits boundaries: zero, negative, exactly on a threshold, one cent either side, values that land on a half-cent, month-end dates, 29 February.
-- Writes the repetitive harness code and the serialisation of outputs.
-- Suggests **seams**: places where you can swap a dependency in a test without changing behaviour.
+- Lists every branch in a method, and the inputs that reach each one.
+- Builds a set of test inputs (an input matrix) that tries the edge values: zero, negative, exactly on a limit, one cent above and below, values that land on a half-cent, month-end dates, 29 February.
+- Writes the repetitive test code and the code that writes the outputs as text.
+- Suggests **seams**: places where you can replace a part in a test without changing behaviour.
 
 **What humans decide:**
-- Whether the matrix covers the cases that matter to the business. The agent doesn't know that X9 accounts exist unless the glossary told it.
-- Whether to approve the first golden master. Approving it is a statement: "this is what the system does today, and we accept it as the baseline."
-- How to classify each quirk the tests reveal.
+- Whether the inputs cover the cases that matter to the business. The agent does not know that X9 accounts exist unless the glossary told it.
+- Whether to approve the first golden master. Approval means: "this is what the system does today, and we accept it as the starting point."
+- What to do with each odd behaviour that the tests show.
 
 #### Seams in .NET Framework code
 
-Old .NET code often reaches straight for its dependencies: `DateTime.Now`, `HttpContext.Current`, `ConfigurationManager.AppSettings`, static singletons, and `new SqlConnection(...)` in the middle of business logic. You can't test that without a seam. The classic, low-risk techniques are:
+Old .NET code often uses the things it depends on directly, in the middle of business logic. Examples are `DateTime.Now`, `HttpContext.Current`, `ConfigurationManager.AppSettings`, static singletons (one shared object) and `new SqlConnection(...)`. You cannot test that without a seam. The usual safe methods are:
 
-- **Parameterise the constructor.** Add a constructor overload that accepts the dependency (an `IClock`, an `IFeeScheduleRepository`), and have the old constructor call it with the real implementation. Existing callers don't change.
-- **Extract and override.** Move the awkward call into a `protected virtual` method, and override it in a test subclass.
-- **Wrap the static.** Put a thin interface around `ConfigurationManager` or `HttpContext` and inject it.
+- **Add a constructor parameter.** Add a second constructor that accepts the dependency (an `IClock`, an `IFeeScheduleRepository`). The old constructor calls it with the real version. Existing callers do not change.
+- **Extract and override.** Move the difficult call into a `protected virtual` method. A test subclass then replaces that method.
+- **Wrap the static.** Put a thin interface around `ConfigurationManager` or `HttpContext`, and pass it in.
 
-ApexBank's rule: **seam changes are separate, minimal commits, reviewed by a human before any test depends on them.** A seam that accidentally changes behaviour would be pinned by the very tests meant to catch it.
+ApexBank's rule: **seam changes are separate, very small commits. A human reviews them before any test depends on them.** If a seam changed behaviour by accident, the new tests would record the wrong behaviour as correct.
 
 #### Where the inputs come from
 
 | Source | Good for | Rule at ApexBank |
 |---|---|---|
-| **A hand-built boundary matrix** | Thresholds, rounding midpoints, dates, nulls | The agent proposes it, a human approves it |
-| **Synthetic, production-shaped data** | Realistic combinations of products and statuses | Generated from the glossary and schema, never copied from production |
-| **Masked extracts** | Coverage of real-world oddities | Only through the bank's existing test-data masking process, never pasted into a prompt |
-| **Recorded traffic in a test environment** | Request and response pairs for services | Captured in UAT, reviewed for personal data before it becomes a fixture |
+| **A hand-built list of edge cases** | Limits, middle values in rounding, dates, empty values (nulls) | The agent suggests it, a human approves it |
+| **Made-up (synthetic) data that looks like production** | Realistic mixes of products and statuses | Built from the glossary and database structure, never copied from production |
+| **Masked extracts** (real data with personal details hidden) | Strange cases that happen in real life | Only through the bank's existing masking process, never pasted into a prompt |
+| **Recorded traffic in a test environment** | Request and response pairs for services | Recorded in UAT, and checked for personal data before it becomes test data |
 
-> **Watch out!** Characterisation tests that can't fail are worse than none, because they give false confidence. Before you trust a new suite, prove it can catch a change. Run a mutation-testing tool such as Stryker.NET if it supports your project type (check its .NET Framework support), or on a throwaway branch change one constant by hand and confirm the suite goes red.
+> **Watch out!** Characterisation tests that cannot fail are worse than no tests, because they make you feel safe when you are not. Before you trust new tests, prove that they can catch a change. You can use a mutation-testing tool (it makes small changes to code to see if tests notice), such as Stryker.NET. First check that it supports your project type, including .NET Framework. Or, on a temporary branch, change one constant by hand and check that the tests fail.
 
 #### The quirks register
 
-Every quirk the tests reveal goes into a register with one of three labels:
+Every odd behaviour (quirk) that the tests show goes into a register, with one of three labels:
 
-- **Keep.** It's intended or relied on. Pin it with a named test, such as `X9_products_pay_half_fee`, and add it to the glossary.
-- **Bug, fix later.** It's wrong, but fixing it is a business change. Pin it now, and raise a separate, labelled change with business sign-off. **Never fix bugs during a refactoring or migration.**
-- **Unknown.** Ask the knowledge holder. Pin it in the meantime.
+- **Keep.** It is intended, or something depends on it. Record it with a named test, such as `X9_products_pay_half_fee`, and add it to the glossary.
+- **Bug, fix later.** It is wrong, but fixing it is a business change. Record it now, and create a separate, labelled change with business approval. **Never fix bugs during a refactoring (tidying code) or a migration.**
+- **Unknown.** Ask the knowledge holder. Record it in a test in the meantime.
 
-> **Aha!** In legacy work, "the test passes" means "the behaviour didn't change", not "the behaviour is right". That's exactly what you want while you're moving code. Fixing behaviour is a separate, deliberate decision with its own owner.
+> **Aha!** In legacy work, "the test passes" means "the behaviour did not change". It does not mean "the behaviour is right". That is exactly what you want while you are moving code. Fixing behaviour is a separate, careful decision with its own owner.
 
 #### A worked example: six rows of the fees golden master
 
-The suite in the blueprint runs 432 combinations through `MonthlyMaintenanceFee` with an as-of date of 29 February 2024 and a waiver threshold of 1,500.00. Six of its rows, worked by hand from the code:
+The tests in the blueprint run 432 combinations through `MonthlyMaintenanceFee`. They use the date 29 February 2024 and a waiver threshold of 1,500.00. Here are six of the rows, worked out by hand from the code:
 
 | Product | Status | Average daily balance | Base fee | Opened | Today's output | Why |
 |---|---|---|---|---|---|---|
-| CHK1 | A | 1,499.99 | 12.25 | Years ago | 12.25 | One cent under the threshold: full fee |
-| CHK1 | A | 1,500.00 | 12.25 | Years ago | 0.00 | The check is `>=`, so exactly at the threshold is waived |
+| CHK1 | A | 1,499.99 | 12.25 | Years ago | 12.25 | One cent under the limit: full fee |
+| CHK1 | A | 1,500.00 | 12.25 | Years ago | 0.00 | The check is `>=`, so exactly at the limit there is no fee |
 | X9ST | A | 1,499.99 | 12.25 | Years ago | 6.13 | Half of 12.25 is 6.125, rounded away from zero |
-| X9ST | D | 0 | 12.25 | Years ago | 0.00 | Dormant returns zero before anything else runs |
+| X9ST | D | 0 | 12.25 | Years ago | 0.00 | A dormant account returns zero before anything else runs |
 | SAV2 | A | 0 | 12.00 | 15 February | 6.21 | 15 of 29 days: 12.00 × 15 ÷ 29 = 6.2069 |
-| CHK1 | A | 0 | 0.05 | 29 February | 0.00 | 0.05 × 1 ÷ 29 is about 0.0017: a fee that rounds to nothing |
+| CHK1 | A | 0 | 0.05 | 29 February | 0.00 | 0.05 × 1 ÷ 29 is about 0.0017: the fee rounds to nothing |
 
-The last row is a quirk worth a decision. Is a fee that rounds to zero on the account's first day intended, or a bug? It goes in the register as **Unknown** until the fees product owner says.
+The last row is odd behaviour that needs a decision. On the first day of an account, a fee can round to zero. Is that intended, or a bug? It goes in the register as **Unknown** until the product owner for fees answers.
 
-> **Boundary check:** a golden master proves "same as before", never "correct". It's only as good as its input matrix: random inputs almost never land on a half-cent, which is why the matrix names those values on purpose. And it pins bugs, so every approval is a business statement, not a formality.
+> **Boundary check:** a golden master proves "the same as before". It never proves "correct". It is only as good as its inputs. Random inputs almost never land on a half-cent, so the list includes those values on purpose. It also records bugs. So every approval is a business statement, not just a routine step.
 
 **Edge cases and exceptions:**
 
-- **Non-deterministic output.** Timestamps, GUIDs, `Dictionary` ordering and `DateTime.Now` make a golden master fail on every run. Inject a clock, sort collections and scrub generated IDs before comparing.
-- **Culture and line endings.** "6,13" on a machine set to a European culture, or `\r\n` on Windows against `\n` on Linux. Format with `CultureInfo.InvariantCulture` and normalise line endings, as the example test does.
+- **Output that changes on every run.** Timestamps, GUIDs (random IDs), the order of items in a `Dictionary` and `DateTime.Now` make a golden master fail every time. Pass in a fixed clock, sort collections and remove generated IDs before you compare.
+- **Language settings and line endings.** A machine set to a European culture (language and region format) writes "6,13". Windows uses `\r\n` for a new line and Linux uses `\n`. Format with `CultureInfo.InvariantCulture` and make line endings the same, as the example test does.
 
-> **Mini-challenge:** Sachin's "simplified" rounding call meets this 432-row golden master. How many rows go red, and why so few?
+> **Mini-challenge:** Sachin's "simplified" rounding call is tested against this golden master of 432 rows. How many rows fail, and why so few?
 
 <details><summary>Answer</summary>
 
-Four. Only X9 rows for active customers below the threshold, opened before the month started, hit an exact half-cent: 12.25 halves to 6.125 and 0.05 halves to 0.025, each with two qualifying balances. Banker's rounding gives 6.12 and 0.02 where the batch gives 6.13 and 0.03. Every other row either isn't a midpoint or is zeroed first. That's why the matrix names half-cent values on purpose: random data would almost never find them.
+Four rows fail. Only one kind of row lands exactly on a half-cent: X9, active, customer (not staff), below the limit, opened before the month started.
+
+- 12.25 halved is 6.125. Two balances qualify, so that is two rows.
+- 0.05 halved is 0.025. Two balances qualify, so that is two more rows.
+
+Banker's rounding gives 6.12 and 0.02, where the batch gives 6.13 and 0.03. Every other row is either not a middle value, or is set to zero first.
+
+That is why the inputs include half-cent values on purpose. Random data would almost never find them.
 
 </details>
 
 ### Step 3: strangler-fig modernisation, from .NET Framework 4.8 to modern .NET
 
-The **strangler fig** is a vine that grows around a host tree until it can stand on its own. The pattern borrows the idea: build the new system around the edges of the old one, move traffic across one piece at a time, and let the old system shrink until you can switch it off. You never do a "big bang" rewrite. If you haven't met the pattern yet, the [Services chapter on breaking the monolith](#services-breaking-monolith) walks through it step by step.
+The **strangler fig** is a climbing plant. It grows around a tree until it can stand on its own. The software pattern uses the same idea:
 
-Agents make the strangler fig *faster*, but they don't change its golden rule: **one seam at a time, and every step reversible.**
+- build the new system around the edges of the old one;
+- move traffic to it one piece at a time;
+- let the old system get smaller until you can turn it off.
 
-**In plain English:** you don't replace the old system in one go. You put a switch in front of it, build the new version of one small piece, send a little traffic to the new piece, and keep increasing it while checking the answers match. If anything looks wrong, you flip the switch back.
+You never rewrite everything and switch all at once. If you do not know this pattern yet, the [Services chapter on breaking the monolith](#services-breaking-monolith) explains it step by step. (A monolith is one big application.)
 
-> 🔗 **Deep dive:** the pattern itself, with its boundaries and the alternatives for code you can't intercept, is in [Design Patterns · Strangler fig](#dp-strangler-acl/h-pattern-strangler-fig) and the comparison table [strangler fig vs branch by abstraction vs anti-corruption layer](#dp-cheatsheet/h-strangler-fig-vs-branch-by-abstraction-vs-anti-corruption-layer). Here we only cover what agents change about it.
+Agents make the strangler fig *faster*, but they do not change its most important rule: **one seam at a time, and you can undo every step.**
 
-**Which runtime to target?** Pick the current long-term support (LTS) release. At the time of writing that's .NET 10. .NET 8, the LTS many teams moved to first, reached end of support in November 2026. Always check Microsoft's .NET support policy page before you commit a programme to a version.
+**In plain English:** you do not replace the old system in one go. You put a switch in front of it. You build a new version of one small piece. You send a little traffic to the new piece. You send more and more while you check that the answers match. If anything looks wrong, you switch back.
 
-For each seam, Hemant's team runs the same seven steps:
+> 🔗 **Deep dive:** the pattern itself, its limits and other choices for code that you cannot intercept are in [Design Patterns · Strangler fig](#dp-strangler-acl/h-pattern-strangler-fig). There is also the comparison table [strangler fig vs branch by abstraction vs anti-corruption layer](#dp-cheatsheet/h-strangler-fig-vs-branch-by-abstraction-vs-anti-corruption-layer). Here we only cover what agents change about it.
 
-1. **Convert the project file to SDK-style, still targeting `net48`.** Old `.csproj` files list every source file by hand; SDK-style files are short and modern. Nothing about runtime behaviour changes, and the diff is easy to review. Agents are very good at this step.
-2. **Pin behaviour on `net48`** with the characterisation tests from Step 2.
-3. **Multi-target the library** with `<TargetFrameworks>net48;net10.0</TargetFrameworks>` (or `netstandard2.0` for libraries shared with older consumers). Wherever an API is missing on modern .NET, wrap it behind an adapter or an `#if NET48` block, and list it in a migration-notes file.
-4. **Run the same golden master on both runtimes.** This is **differential testing**: the old runtime is the oracle for the new one. If the `net10.0` output differs from the `net48` output by a single character, you've found a behaviour change before it reached production.
-5. **Host the new path** as an ASP.NET Core service on Azure Container Apps, behind a facade that can route one operation at a time. At ApexBank the facade is Azure API Management, which already fronts the core services. A YARP reverse proxy in front of IIS is another common choice.
-6. **Shadow, then parallel run.** For read-only operations, APIM's `send-one-way-request` policy can fire a copy of each request to a comparator without waiting for it. The comparator calls the new service and logs any difference. Never shadow operations that write money.
-7. **Cut over by percentage, keep the old path warm, then retire it.** Rollback is a routing change, not a redeploy.
+**Which version of .NET should you move to?** Choose the current long-term support (LTS) release. At the time of writing, that is .NET 10. .NET 8 was the LTS that many teams moved to first. Its support ended in November 2026. Always check Microsoft's .NET support policy page before you choose a version for a large programme.
+
+For each seam, Hemant's team does the same seven steps:
+
+1. **Change the project file to the SDK style, still targeting `net48`.** Old `.csproj` files list every source file by hand. SDK-style files are short and modern. Behaviour does not change at all, and the change is easy to review. Agents are very good at this step.
+2. **Record behaviour on `net48`** with the characterisation tests from Step 2.
+3. **Build the library for both versions** (multi-target) with `<TargetFrameworks>net48;net10.0</TargetFrameworks>`. For libraries that older users share, use `netstandard2.0`. Where modern .NET lacks an API, put it behind an adapter (a small wrapper) or an `#if NET48` block. List each one in a migration-notes file.
+4. **Run the same golden master on both versions.** This is **differential testing**: the old version gives the right answer, and the new one is compared with it. If the `net10.0` output differs from the `net48` output by even one character, you have found a change in behaviour before it reached production.
+5. **Run the new path** as an ASP.NET Core service on Azure Container Apps. Put it behind a facade (a single front door) that can send one operation at a time to it. At ApexBank the facade is Azure API Management, which is already in front of the core services. A YARP reverse proxy in front of IIS is another common choice.
+6. **Shadow run, then parallel run.** A shadow run sends a copy of real traffic to the new system and ignores its answer for customers. For read-only operations, APIM's `send-one-way-request` policy can send a copy of each request to a comparator without waiting. The comparator calls the new service and records any difference. Never shadow operations that write money.
+7. **Move traffic by percentage, keep the old path running for a while, then remove it.** To go back (rollback), you change the routing. You do not deploy again.
 
 ```mermaid
 flowchart LR
@@ -409,55 +536,64 @@ flowchart LR
   CMP --> AI["Application Insights"]
 ```
 
-**Choosing the first seam.** Hemant scored candidate seams on four things and picked the one that was high-value, low-risk and easy to compare:
+**Choosing the first seam.** Hemant compared possible seams on four points. He chose the one with high value, low risk and easy comparison:
 
-| Candidate | Writes money? | Coupling | Easy to compare? | Verdict |
+| Candidate | Writes money? | Coupling (links to other parts) | Easy to compare? | Verdict |
 |---|---|---|---|---|
-| Fee **quote** (what will I be charged?) | No | Low: reads schedules and account data | Yes: same inputs, same number | **First** |
-| Fee **posting** (charge the account) | Yes | High: ledger, EOD batch | Only via reconciliation | Later, after quotes are proven |
-| Statement rendering | No | Medium: templates, fonts, PDFs | Hard: visual diffs | Later |
-| Interest accrual | Yes | Very high: COBOL batch owns it | Only via parallel runs | Not in this programme |
+| Fee **quote** (what will I be charged?) | No | Low: reads fee tables and account data | Yes: same inputs, same number | **First** |
+| Fee **posting** (charge the account) | Yes | High: ledger, EOD batch | Only through reconciliation | Later, after quotes are proven |
+| Statement rendering (making statement documents) | No | Medium: templates, fonts, PDFs | Hard: you must compare how pages look | Later |
+| Interest accrual (adding up interest) | Yes | Very high: the COBOL batch owns it | Only through parallel runs | Not in this programme |
 
-**Microsoft's own tooling helps too.** For ASP.NET apps there are the System.Web adapters for incremental migration, CoreWCF is a community-supported project for hosting WCF-style services on modern .NET, and Microsoft's upgrade tooling has been changing quickly (the .NET Upgrade Assistant and its successors). Check the current Microsoft Learn porting guidance before you choose. Agents work well alongside these tools: the tool does the mechanical conversion, and the agent handles the build errors and odd cases that are left.
+**Microsoft's own tools help too.** For ASP.NET apps there are the System.Web adapters, for moving step by step. CoreWCF is a community-supported project for running WCF-style services on modern .NET. Microsoft's upgrade tools have been changing quickly (the .NET Upgrade Assistant and the tools that replace it). Check the current Microsoft Learn porting guidance before you choose. Agents work well with these tools: the tool does the automatic conversion, and the agent handles the remaining build errors and unusual cases.
 
-> **Enterprise tip:** Treat a difference between the `net48` and `net10.0` outputs as a gift, not a failure. Each one is a behaviour change you found in a test run instead of a customer complaint. Common culprits are culture-sensitive string formatting and parsing, floating-point formatting, default encodings, and APIs whose defaults changed between frameworks.
+> **Enterprise tip:** a difference between the `net48` and `net10.0` outputs is useful, not a failure. Each one is a change in behaviour that a test found before a customer did. Common causes are:
+>
+> - text formatting and reading that depends on language settings;
+> - formatting of floating-point numbers;
+> - default text encodings;
+> - APIs whose default values changed between versions.
 
-**A real-life worked example.** How the fee-quote seam actually moved (durations and percentages illustrative):
+**A real-life worked example.** This is how the fee-quote seam moved (times and percentages are illustrative):
 
 | Phase | Routing in APIM | What happened |
 |---|---|---|
-| **Shadow, two weeks** | 100% to IIS; a copy of every quote to the comparator | 37 differences on day one, all one cause: the IIS app pool ran with a US culture and the container with the invariant culture, so a date in the response text was formatted differently. Fixed with explicit invariant formatting on both sides. Zero differences for the next 12 days. |
-| **1%, one week** | 1% of accounts to Container Apps | Latency and error rate within the old path's range |
+| **Shadow, two weeks** | 100% to IIS, and a copy of every quote to the comparator | 37 differences on the first day, all with one cause. The IIS app pool used a US culture and the container used the invariant (neutral) culture, so a date in the response text looked different. The team fixed it by setting the invariant format on both sides. Then there were zero differences for the next 12 days. |
+| **1%, one week** | 1% of accounts to Container Apps | Delay and error rate stayed in the same range as the old path |
 | **10%, two weeks** | 10% of accounts | Still no differences in the shadow log |
-| **50%, then 100%** | Half, then all | IIS kept warm for a month, then switched off |
+| **50%, then 100%** | Half, then all | IIS stayed running for a month, then was turned off |
 
-Rollback at any point was one APIM policy change, applied in minutes. Nobody had to redeploy anything.
+At any point, going back needed one change to an APIM policy, done in minutes. Nobody had to deploy anything again.
 
-> **Boundary check:** a strangler fig needs a place to intercept calls. Fee quotes have one, the APIM facade. Logic called in-process from 40 other classes doesn't; there you need branch by abstraction inside the code first. And running two systems costs money and attention for months: if you can't fund both, you can't strangle safely.
+> **Boundary check:** a strangler fig needs a place where you can intercept calls. Fee quotes have one: the APIM facade. Logic that 40 other classes call directly inside the same program has none. There you first need "branch by abstraction" (put an interface in the code, then swap what is behind it). Also, running two systems costs money and attention for months. If you cannot pay for both, you cannot do this safely.
 
 **Edge cases and exceptions:**
 
-- **Writes can't be shadowed.** Firing a copy of a fee posting would charge the customer twice. For writes, use a parallel run that computes but doesn't commit, then reconcile, or switch over per account with the old path as fallback.
-- **One customer, two implementations.** If APIM picks the path at random per request, a refreshing customer can flip between old and new answers. Route by a stable key, such as a hash of the account number, so each account sees one implementation.
-- **Platform differences in the container.** Linux base images differ from Windows in time-zone IDs, fonts and globalisation settings, and some images run .NET in globalisation-invariant mode. Pin the base image and include time-zone and culture cases in the golden master.
+- **You cannot shadow writes.** A copy of a fee posting would charge the customer twice. For writes, use a parallel run that calculates but does not save, then compare. Or switch one account at a time, with the old path as a backup.
+- **One customer, two versions.** If APIM chooses the path at random for each request, a customer who refreshes can see old and new answers in turn. Route by a key that does not change, such as a hash of the account number. Then each account always sees one version.
+- **Differences inside the container.** Linux base images differ from Windows in time-zone IDs, fonts and language settings. Some images run .NET in globalisation-invariant mode (no language-specific rules). Fix the base image version, and include time-zone and culture cases in the golden master.
 
-> **Mini-challenge:** during the 10% phase, a customer phones in: "I refreshed the fee preview and it said 6.13, then 6.12, then 6.13." Apart from the rounding bug itself, what's wrong with the routing?
+> **Mini-challenge:** during the 10% phase, a customer phones: "I refreshed the fee preview and it said 6.13, then 6.12, then 6.13." The rounding bug is one problem. What else is wrong with the routing?
 
 <details><summary>Answer</summary>
 
-It's routing per request, not per account, so one customer bounces between the two implementations. Route by a stable account key so any difference is consistent, contained and traceable to one path.
+It routes each request separately, not each account. So one customer moves back and forth between the two versions.
+
+Route by a fixed account key. Then any difference stays the same for that customer, is limited, and can be traced to one path.
 
 </details>
 
 ### Step 4: COBOL batch, where agents explain and humans change
 
-ApexBank's mainframe never talks to an agent. The mainframe team already exports COBOL source, copybooks and JCL into a read-only mirror repo in Azure Repos, so that's what Claude reads. Compiles, test jobs and production changes stay on the mainframe, with the team's existing tools and change process. This chapter makes no claims about mainframe tooling, and neither should your agents.
+ApexBank's mainframe never talks to an agent. The mainframe team already exports the COBOL source, copybooks and JCL into a read-only copy (a mirror repo) in Azure Repos. Claude reads that copy. Compiling, test jobs and production changes stay on the mainframe, with the team's existing tools and change process. This chapter makes no claims about mainframe tools, and your agents should not either.
 
-**In plain English:** the agent reads a copy of the mainframe code and explains it to people. It never changes the real thing, because the mainframe has its own experts, tools and change process, and COBOL's maths is easy to get subtly wrong.
+**In plain English:** the agent reads a copy of the mainframe code and explains it to people. It never changes the real system. The mainframe has its own experts, tools and change process. Also, it is easy to get COBOL's maths slightly wrong.
 
-**The everyday analogy:** a court interpreter. They translate every word of the testimony faithfully, and they're invaluable. But they never answer for the witness, and they never rewrite the statement into what they think the witness meant. Where the analogy breaks: an interpreter can ask the witness to repeat a word. An agent can't ask the compiler which options it was built with; it can only say "I can't see this", which is why the rule file makes it list what it can't see.
+**The everyday analogy:** an interpreter in a court. They translate every word of a witness faithfully, and they are very useful. But they never answer for the witness. They never change the statement into what they think the witness meant.
 
-Here's where the line between explaining and changing sits:
+Where the comparison stops working: an interpreter can ask the witness to repeat a word. An agent cannot ask the compiler which options were used to build the program. It can only say "I can't see this". That is why the rule file makes it list what it cannot see.
+
+This is the line between explaining and changing:
 
 ```mermaid
 flowchart LR
@@ -476,24 +612,24 @@ flowchart LR
   team -->|"their own tools and change process"| jobs
 ```
 
-A quick vocabulary check, because these words will appear in every session:
+Some words that you will see in every session:
 
 - **COBOL program:** the business logic, organised into named paragraphs that call each other with `PERFORM`.
-- **Copybook:** a shared record layout, like a C# class definition for a fixed-width file record, included into many programs.
-- **JCL (Job Control Language):** the script that runs programs as job steps and wires their input and output files (datasets) together.
-- **`PIC` clause:** a field's picture: its type, length and implied decimal places. `PIC S9(11)V99` is a signed number with 11 digits before an implied decimal point and 2 after.
-- **`COMP-3`:** packed decimal, two digits per byte with the sign in the last half-byte. Compact and exact, and unreadable if you open the file as text.
+- **Copybook:** a shared layout of a record with fixed widths, used by many programs. It is like a C# class definition for one record in a file.
+- **JCL (Job Control Language):** the script that runs programs as job steps and connects their input and output files (called datasets).
+- **`PIC` clause:** the "picture" of a field: its type, its length and where the decimal point is. `PIC S9(11)V99` is a number with a sign, 11 digits before the decimal point and 2 after. The point is implied (not stored).
+- **`COMP-3`:** packed decimal. It stores two digits in each byte, with the sign in the last half-byte. It is small and exact, but you cannot read it if you open the file as text.
 
 #### What agents do well with COBOL
 
-- **Explain a program paragraph by paragraph**, following `PERFORM` chains and naming what each paragraph is for.
-- **Decode copybooks** into readable tables: field, type, length, decimals, meaning, and every `REDEFINES` and 88-level condition name.
-- **Read JCL** and draw the job stream: which programs run in which steps, which datasets flow between them, and where a non-zero condition code stops the job.
-- **Build a data dictionary and glossary**, and keep it in step with the .NET side.
-- **Run impact analysis:** "Which programs read `AAR-RATE-BPS`, and which write it?"
-- **Draft synthetic test records** that match a copybook layout, as a readable spec, for the mainframe team to turn into real test datasets with their own utilities.
+- **Explain a program paragraph by paragraph.** They follow the `PERFORM` chains and say what each paragraph is for.
+- **Turn copybooks into readable tables:** field, type, length, decimals and meaning. They include every `REDEFINES` and every 88-level condition name (a named value for a field).
+- **Read JCL** and draw the flow of the job: which programs run in which steps, which datasets move between them, and where an error code stops the job.
+- **Build a data dictionary and glossary**, and keep it in agreement with the .NET side.
+- **Find what a change would affect** (impact analysis): "Which programs read `AAR-RATE-BPS`, and which write it?"
+- **Draft made-up test records** that match a copybook layout, as a readable description. The mainframe team then turns them into real test datasets with their own tools.
 
-Here's a fictional copybook and paragraph from the accrual job:
+Here is an invented copybook and paragraph from the interest job:
 
 ```plaintext
        01  ACCT-ACCRUAL-REC.
@@ -515,104 +651,142 @@ Here's a fictional copybook and paragraph from the accrual job:
            END-IF.
 ```
 
-A good agent explanation of that paragraph doesn't just translate it. It flags what it **can't** see: *"`WS-DAYS-IN-YEAR` is set elsewhere. It may be 360 or 365 depending on the product (a day-count convention). The precision of the intermediate result depends on the compiler's rules and options, which are not in this repo. `ROUNDED` applies only to the final store. Ask the mainframe team to confirm both."* That's the behaviour you want, and the COBOL rule file in the blueprint asks for it explicitly.
+A good explanation of this paragraph does not only translate it. It also says what it **cannot** see. For example:
 
-**A real-life worked example.** Take one record through `2100-CALC-ACCRUAL`: a balance of 10,000.00, a rate of 250 basis points, an active account. The program computes 10,000.00 × 250 ÷ 10,000 ÷ days in year, and stores it in a field with six decimal places. Here is what each translation choice produces for that one day:
+*"`WS-DAYS-IN-YEAR` is set somewhere else. It may be 360 or 365, depending on the product (a day-count convention). The precision of the middle steps of the calculation depends on the compiler's rules and options, which are not in this repo. `ROUNDED` applies only to the final stored value. Ask the mainframe team to confirm both."*
+
+That is the behaviour you want. The COBOL rule file in the blueprint asks for it directly.
+
+**A real-life worked example.** Take one record through `2100-CALC-ACCRUAL`:
+
+- a balance of 10,000.00;
+- a rate of 250 basis points (one basis point is one hundredth of 1%);
+- an active account.
+
+The program calculates 10,000.00 × 250 ÷ 10,000 ÷ days in the year. It stores the result in a field with six decimal places. Here is the result for one day, with three different translations:
 
 | Translation choice | Daily accrual |
 |---|---|
 | The batch: 365 days, `ROUNDED` at the final store | 0.684932 |
-| A translation that forgot `ROUNDED` (COBOL truncates) | 0.684931 |
-| A translation that assumed a 360-day year | 0.694444 |
+| A translation that forgot `ROUNDED` (COBOL then cuts off the extra digits) | 0.684931 |
+| A translation that assumed a year of 360 days | 0.694444 |
 
-The missing `ROUNDED` costs a millionth a day. The wrong day-count costs nearly a hundredth a day: about 0.29 a month on this one account, or about 28,500 a month across 100,000 such accounts (an illustrative book). The biggest error came from a value set in **another program**, which is exactly what a good explanation flags.
+- The missing `ROUNDED` costs one millionth a day.
+- The wrong number of days costs nearly one hundredth a day.
+- That is about 0.29 a month on this one account.
+- Across 100,000 such accounts (an illustrative set), it is about 28,500 a month.
+
+The biggest error came from a value set in **another program**. A good explanation points out exactly that.
 
 #### Why rewriting COBOL with an agent is risky
 
-It's tempting: "the agent explained it perfectly, so let it translate it to C#." Here's why ApexBank doesn't.
+It is tempting to say: "the agent explained it perfectly, so let it translate it to C#." Here is why ApexBank does not do that.
 
-1. **Decimal arithmetic semantics.** COBOL does exact fixed-point decimal arithmetic. Each field's precision comes from its `PIC` clause, intermediate precision follows the compiler's rules, and results are truncated unless `ROUNDED` is used. `ROUNDED` by default rounds a half away from zero on common compilers (check your compiler's documentation and options). A C# translation has to reproduce every truncation and rounding point exactly. `double` would be a disaster, and even `decimal` needs explicit scale and rounding at the same steps.
-2. **Character encoding and sort order.** Mainframe data is usually EBCDIC, not ASCII, and the two collate differently. In EBCDIC, letters sort before digits and lower case sorts before upper case. In ASCII, it's the other way round on both counts. A sort step on mixed account keys produces a different order, and every control-break subtotal in the report after it changes.
-3. **Behaviour that lives outside the program.** Compiler options, JCL parameters, dataset definitions, restart and checkpoint logic, and condition codes that skip later steps. The source file is not the whole program.
-4. **Downstream contracts.** Dozens of consumers expect exact fixed-width files at exact times in the batch window.
-5. **No oracle without parallel runs.** Proving equivalence means running old and new side by side over many business cycles: month-end, quarter-end, year-end, leap years and holidays, with record-by-record reconciliation.
-6. **The experts are the bottleneck.** Every translated line needs review by one of two people, and their time is the scarcest resource in the building.
+1. **Decimal maths works differently.** COBOL does exact decimal arithmetic with a fixed number of places. Each field's precision comes from its `PIC` clause. The precision of the middle steps follows the compiler's rules. Extra digits are cut off unless `ROUNDED` is used. On common compilers, `ROUNDED` by default rounds a half away from zero (check your compiler's documentation and options). A C# translation must copy every cut and every rounding point exactly. `double` would be a disaster. Even `decimal` needs the number of places and the rounding set at the same steps.
+2. **Character codes and sort order.** Mainframe data usually uses EBCDIC, not ASCII (two different ways to store characters). They sort differently. In EBCDIC, letters come before digits, and lower case comes before upper case. In ASCII, both are the other way round. A sort step on mixed account keys gives a different order. Then every subtotal for each group in the report changes.
+3. **Behaviour outside the program.** Compiler options, JCL settings, dataset definitions, restart and checkpoint logic, and condition codes that skip later steps. The source file is not the whole program.
+4. **Other systems depend on the output.** Dozens of systems expect files with exact fixed widths at exact times in the batch window.
+5. **No way to prove it without parallel runs.** To prove that old and new are equal, you must run both side by side over many business cycles. That means month-end, quarter-end, year-end, leap years and holidays, comparing record by record.
+6. **The experts limit the speed.** One of two people must review every translated line. Their time is the rarest thing in the building.
 
-Hemant's rule is short: ***"Agents explain COBOL. Humans change COBOL. A rewrite is a programme, not a prompt."*** If ApexBank ever re-platforms the batch, it will be a separately funded programme with months of parallel runs. Agent-drafted translations would be drafts for experts to review, and only parallel runs would prove them.
+Hemant's rule is short: ***"Agents explain COBOL. Humans change COBOL. A rewrite is a programme, not a prompt."*** (A programme here means a large, funded project.)
 
-> **Production war story:** this is a general pattern reported across the industry, not one bank's incident. A team translated a batch sort-and-report step to a modern language. Every unit test passed. On the first parallel run, the subtotals didn't match, because the new code sorted keys in ASCII order while the original sorted in EBCDIC order. Nobody had thought to test the *order* of records, only their values.
+Suppose ApexBank one day moves the batch to another platform. That will be a separate, funded programme with months of parallel runs. Translations written by an agent would be drafts for experts to review, and only parallel runs would prove them.
 
-> **Boundary check:** "agents explain" doesn't mean "agents are right". Explanations are drafts with the same Read and Inferred labels as maps, and the mainframe team confirms them. The rule also only works while the experts are still here; it's a reason to start knowledge capture now, not a reason to wait.
+> **Production war story:** this is a general pattern reported across the industry, not one bank's incident. A team translated a batch step that sorts and reports into a modern language. Every unit test passed. On the first parallel run, the subtotals did not match. The new code sorted keys in ASCII order, but the old code sorted in EBCDIC order. Nobody had thought to test the *order* of records, only their values.
+
+> **Boundary check:** "agents explain" does not mean "agents are right". Explanations are drafts, with the same Read and Inferred labels as maps, and the mainframe team confirms them. The rule also works only while the experts are still here. So it is a reason to start saving their knowledge now, not a reason to wait.
 
 **Edge cases and exceptions:**
 
-- **`REDEFINES`.** The same bytes can mean two layouts, chosen by a type field elsewhere in the record. Ask the agent to name the field that decides, and treat any explanation without one as Inferred.
-- **`OCCURS DEPENDING ON`.** Variable-length records. Synthetic test records must keep the count field and the actual number of entries consistent, or the job abends before it tests anything.
-- **Packed-decimal signs.** `COMP-3` stores the sign in the last half-byte, and positive, negative and unsigned values use different sign codes. Agree with the mainframe team how signs appear once their process converts output to text, before you write a comparison script.
+- **`REDEFINES`.** The same bytes can have two layouts. A type field elsewhere in the record decides which one. Ask the agent to name that field. If an explanation does not name it, treat it as Inferred.
+- **`OCCURS DEPENDING ON`.** Records with a variable length. In made-up test records, the count field and the real number of entries must agree. If not, the job crashes (abends) before it tests anything.
+- **Signs in packed decimals.** `COMP-3` stores the sign in the last half-byte. Positive, negative and unsigned values use different sign codes. Before you write a comparison script, agree with the mainframe team how signs will look after their process converts the output to text.
 
-> **Mini-challenge:** an agent's "draft for expert review" translates `2100-CALC-ACCRUAL` as `Math.Round(balance * rateBps / 10000m / 365m, 6)`. Name two things a mainframe specialist should challenge.
+> **Mini-challenge:** an agent's "draft for expert review" translates `2100-CALC-ACCRUAL` as `Math.Round(balance * rateBps / 10000m / 365m, 6)`. Name two things that a mainframe specialist should question.
 
 <details><summary>Answer</summary>
 
-The hard-coded `365m`: `WS-DAYS-IN-YEAR` is set elsewhere and may be 360 for some products. The rounding: `Math.Round` on a `decimal` defaults to banker's rounding, while `ROUNDED` rounds halves away from zero on common compilers, and at six decimal places exact midpoints do happen.
+- **The fixed `365m`.** `WS-DAYS-IN-YEAR` is set elsewhere and may be 360 for some products.
+- **The rounding.** `Math.Round` on a `decimal` uses banker's rounding by default. On common compilers, `ROUNDED` rounds halves away from zero. And at six decimal places, exact middle values do happen.
 
 </details>
 
 #### Test data for the batch
 
-Batch characterisation works at the **job** level. The mainframe team runs a job on a fixed input dataset and keeps the output dataset and its control totals as the approved result. Agents help in three places: drafting boundary-value records as a readable spec (which the team converts with their own utilities), writing comparison scripts for the output once the team's process has converted it to text, and documenting what each test dataset covers. Real customer data never goes into a prompt.
+For batch programs, characterisation tests work on whole **jobs**. The mainframe team runs a job on a fixed input dataset. They keep the output dataset and its control totals (check sums) as the approved result. Agents help in three places:
+
+- drafting records with edge values as a readable description, which the team converts with their own tools;
+- writing scripts that compare the output, after the team's process has turned it into text;
+- writing down what each test dataset covers.
+
+Real customer data never goes into a prompt.
 
 ### Step 5: context limits in huge repos
 
-**In plain English:** a model can only pay attention to what's in front of it, and you pay for everything in front of it on every turn. On a huge repo, the skill is choosing the small set of files and notes that matter for this task.
+**In plain English:** a model can only pay attention to what is in front of it. And you pay for everything in front of it at every turn (every request and reply). In a huge repo, the skill is to choose the small set of files and notes that matter for this task.
 
-All the Claude 5 family models have a 1M-token context window. That sounds like it should swallow a legacy repo whole. It doesn't, for three reasons:
+All the Claude 5 family models have a context window of 1M tokens. That sounds big enough to take in a whole old repo. It is not, for three reasons:
 
-- **It doesn't fit.** `ApexCore` is about 2.1 million lines. At roughly 10 tokens a line, that's around 20 million tokens. The window holds about 5% of it.
-- **It costs money on every turn.** Context is re-sent with each request. A session that carries 600K tokens of context for 30 turns sends 18 million input tokens. At Sonnet 5.5's list price of $2 per million input tokens, that's about **$36 of input** for one session, or about $72 on Opus 5.5 at $4. A curated 60K-token context over the same 30 turns costs about **$3.60**. (List price, Dec 2026 — check current pricing; Foundry bills in Claude Consumption Units. Prompt caching cuts the cost of repeated context a lot, so check current caching prices and support on your platform.)
-- **More isn't better.** Burying the 40 files that matter under 4,000 that don't makes the model's job harder, not easier.
+- **It does not fit.** `ApexCore` is about 2.1 million lines. At about 10 tokens a line, that is about 20 million tokens. The window holds about 5% of it.
+- **It costs money at every turn.** The context is sent again with each request.
+  - A session with 600K tokens of context and 30 turns sends 18 million input tokens.
+  - Sonnet 5.5's list price is $2 per million input tokens, so that is about **$36 of input** for one session.
+  - On Opus 5.5 at $4, it is about $72.
+  - A carefully chosen context of 60K tokens over the same 30 turns costs about **$3.60**.
+  - (List price, Dec 2026 — check current pricing. Foundry bills in Claude Consumption Units. Prompt caching, which reuses repeated context, lowers the cost a lot. Check current caching prices and support on your platform.)
+- **More is not better.** If the 40 files that matter are hidden under 4,000 files that do not, the model's job gets harder, not easier.
 
 > **Aha!** A bigger context window is a bigger desk, not a better filing system. You still have to decide what goes on the desk.
 
-Here's the curation toolkit Hemant's team uses:
+These are the tools that Hemant's team uses to choose what goes in:
 
-| Technique | What it does | ApexCore example |
+| Method | What it does | ApexCore example |
 |---|---|---|
-| **Explorer subagents** | Each reads widely in its own context and returns a short, cited summary. The main session sees only the summary. | `legacy-explorer` traces callers of `FeeCalculator` across 146 projects and returns one page. |
-| **Path-scoped rules** | Files in `.claude/rules/` with `paths:` frontmatter load only when Claude works on matching files. | `fees.md` loads only for `src/ApexCore.Fees/**`. |
-| **Nested `CLAUDE.md` files** | A `CLAUDE.md` in a subfolder loads when Claude reads files in that folder, not at start-up. | `src/ApexCore.Batch/CLAUDE.md` explains EOD scheduling. |
-| **`claudeMdExcludes`** | A setting that skips `CLAUDE.md` files matching glob patterns, useful when other teams' memory files would otherwise load. Check the settings docs for the exact syntax. | Skips the vendored third-party folders' instruction files. |
-| **An index** | A one-line-per-project file that says what each project does, its entry points, its owner and a link to its map. | `docs/agent-index.md`, about 150 lines for 146 projects. |
-| **Deny rules on noise** | `permissions.deny` with `Read(...)` rules stops Claude reading generated or vendored files. | `*.Designer.cs`, `Service References`, `packages/`, `bin/`, `obj/`. |
-| **Sparse checkout and start in a subfolder** | `git sparse-checkout` gives a session only the folders it needs. | A migration session sees one project and its tests. |
-| **Fresh sessions** | One task per session; `/compact` when a session grows; `/clear` between tasks. | Each batch-migration run starts a new session per project. |
-| **Search over docs** | Wikis, ADRs and runbooks are served through an MCP server over Azure AI Search, so they're fetched only when needed. | See [Chapter 4](#agentic-context) and [RAG with Azure AI Search](#azure-rag-search). |
+| **Explorer subagents** | Each one reads a lot in its own context and returns a short summary with file references. The main session sees only the summary. | `legacy-explorer` finds the callers of `FeeCalculator` across 146 projects and returns one page. |
+| **Path-scoped rules** | Files in `.claude/rules/` with `paths:` frontmatter (settings at the top) load only when Claude works on matching files. | `fees.md` loads only for `src/ApexCore.Fees/**`. |
+| **Nested `CLAUDE.md` files** | A `CLAUDE.md` in a subfolder loads when Claude reads files in that folder, not at the start. | `src/ApexCore.Batch/CLAUDE.md` explains EOD scheduling. |
+| **`claudeMdExcludes`** | A setting that skips `CLAUDE.md` files that match patterns. It is useful when other teams' memory files would load. Check the settings docs for the exact format. | Skips the instruction files in copied third-party folders. |
+| **An index** | A file with one line per project: what it does, its entry points, its owner and a link to its map. | `docs/agent-index.md`, about 150 lines for 146 projects. |
+| **Deny rules on noise** | `permissions.deny` with `Read(...)` rules stops Claude from reading generated or copied-in files. | `*.Designer.cs`, `Service References`, `packages/`, `bin/`, `obj/`. |
+| **Sparse checkout, and start in a subfolder** | `git sparse-checkout` gives a session only the folders that it needs. | A migration session sees one project and its tests. |
+| **New sessions** | One task per session. `/compact` (summarise) when a session grows. `/clear` between tasks. | Each batch-migration run starts a new session per project. |
+| **Search over documents** | Wikis, ADRs (notes on design decisions) and runbooks come through an MCP server over Azure AI Search. They are loaded only when needed. | See [Chapter 4](#agentic-context) and [RAG with Azure AI Search](#azure-rag-search). |
 
-> **Watch out!** Deny rules on the `Read` tool don't stop a shell command such as `type` or `cat` from reading the same file. If a file must not be read at all (secrets, customer extracts), use the sandbox's `sandbox.filesystem.denyRead` setting as well, and keep such files out of the repo in the first place.
+> **Watch out!** Deny rules on the `Read` tool do not stop a shell command such as `type` or `cat` from reading the same file. If a file must never be read (secrets, customer data), also use the sandbox's `sandbox.filesystem.denyRead` setting. And keep such files out of the repo in the first place.
 
-> **Boundary check:** curation is work, and it decays. An index nobody updates sends sessions to the wrong project with total confidence. Prompt caching changes the cost of a big context, not its quality: a cached pile of 4,000 irrelevant files is cheaper, and still a pile.
+> **Boundary check:** choosing context is work, and it goes out of date. If nobody updates the index, it sends sessions to the wrong project with full confidence. Prompt caching changes the cost of a big context, not its quality. A cached pile of 4,000 useless files is cheaper, but it is still a pile.
 
 **Edge cases and exceptions:**
 
-- **The answer is in another repo.** Stored procedures, report definitions and the COBOL mirror live elsewhere. Give explorers read access to those repos explicitly, or the map will say "no callers" when the callers are next door.
-- **`/compact` drops a detail you needed.** Compaction summarises. Before compacting a long session, have the agent write its findings to a file in `docs/maps/`, so nothing important lives only in the conversation.
+- **The answer is in another repo.** Stored procedures, report definitions and the COBOL mirror are stored elsewhere. Give explorers read access to those repos. If not, the map will say "no callers" when the callers are in the next repo.
+- **`/compact` removes a detail that you needed.** Compaction summarises. Before you compact a long session, ask the agent to write its findings to a file in `docs/maps/`. Then nothing important exists only in the conversation.
 
 ### Step 6: migration programmes with agents
 
-Some legacy work is the same change made hundreds of times: converting 146 project files to SDK-style, replacing `ConfigurationManager.AppSettings` lookups with an options abstraction, swapping a logging library, upgrading a serialiser. In the Java and JavaScript worlds this kind of tool is called a **codemod**: a program that rewrites code mechanically.
+Some legacy work is one change made hundreds of times. Examples:
 
-**In plain English:** when the same change has to be made hundreds of times, write a program to make it, let the agent handle only the awkward leftovers, and let a script (not the agent) decide whether each batch passed.
+- changing 146 project files to SDK style;
+- replacing `ConfigurationManager.AppSettings` lookups with an options interface;
+- replacing a logging library;
+- upgrading a serialiser (the code that turns objects into text or bytes).
 
-**The everyday analogy:** the cord above a car assembly line. Any worker who spots a defect pulls it, and the whole line stops. The fix goes into the process, so the next thousand cars don't have the same fault. Where the analogy breaks: a car line stops for a few minutes. A batch run stays stopped until a human looks, which is the point: an unattended run that "keeps going on failure" is how one bad prompt becomes 100 bad PRs.
+In the Java and JavaScript worlds, the tool for this is called a **codemod**: a program that rewrites code by fixed rules.
 
-The trick is knowing which parts should be mechanical and which need judgement:
+**In plain English:** when the same change must be made hundreds of times, write a program to make it. Let the agent handle only the difficult cases that are left. Let a script (not the agent) decide whether each batch passed.
 
-1. **Deterministic first.** If a change can be written as a rule, use a deterministic tool: a Roslyn analyzer with a code fix, `dotnet format`, or OpenRewrite recipes for the Java estate. Better still, **have the agent write the codemod.** You review the codemod once, and it then runs identically 146 times. That's far easier to trust than 146 separate agent sessions.
-2. **The agent handles the judgement remainder.** The 10–20% of call sites that don't fit the rule go to an agent, one project at a time.
-3. **Small batches, leaf projects first.** One project per PR. Start with projects nothing else depends on, so a mistake can't ripple.
-4. **Verification gates outside the agent.** A script, not the agent, decides whether a batch passed: did it stay in scope, is the diff small enough, are the golden files untouched, do both runtimes build, do the characterisation tests pass on both, does the whole solution still build?
-5. **Stop on the first failure.** A failing batch halts the whole run. A human looks at it, and the fix goes into the prompt, the rules or the codemod, so the next 100 projects benefit, not just this one.
-6. **A ledger for every batch.** Project, branch, session ID, cost, and each gate's result, in an append-only file. Auditors and Rekha's model-risk team both ask for it.
+**The everyday analogy:** the stop cord above a car assembly line. Any worker who sees a fault pulls it, and the whole line stops. The fix goes into the process, so the next thousand cars do not have the same fault.
+
+Where the comparison stops working: a car line stops for a few minutes. A batch run stays stopped until a human looks, and that is the point. A run with nobody watching that "continues after a failure" is how one bad prompt becomes 100 bad PRs.
+
+The skill is knowing which parts can be automatic and which need judgement:
+
+1. **Fixed rules first.** If a change can be written as a rule, use a deterministic tool (one that always does the same thing). Examples are a Roslyn analyzer with a code fix, `dotnet format`, or OpenRewrite recipes for the Java systems. Even better, **ask the agent to write the codemod.** You review the codemod once, and then it runs the same way 146 times. That is much easier to trust than 146 separate agent sessions.
+2. **The agent handles the cases that need judgement.** The 10–20% of places that do not fit the rule go to an agent, one project at a time.
+3. **Small batches, leaf projects first.** A leaf project is one that nothing else depends on. Use one project per PR. Then a mistake cannot spread.
+4. **Checks outside the agent (gates).** A script, not the agent, decides whether a batch passed. Did it change only what it should? Is the change small enough? Are the golden files unchanged? Do both versions build? Do the characterisation tests pass on both? Does the whole solution still build?
+5. **Stop at the first failure.** A failing batch stops the whole run. A human looks at it. The fix goes into the prompt, the rules or the codemod. So the next 100 projects benefit, not just this one.
+6. **A record for every batch (a ledger).** Project, branch, session ID, cost and the result of each check, in a file that is only added to. Auditors and Rekha's model-risk team both ask for it.
 
 ```mermaid
 flowchart TB
@@ -627,55 +801,78 @@ flowchart TB
   R --> N
 ```
 
-**How it went.** Over six weeks the batch converted 118 of the 146 project files to SDK-style. The run stopped nine times. Two stops were real bugs in the agent's approach (it kept dropping a `<Content>` item that copied a config file to the output folder), and the fix went into the path rules. Four were flaky legacy tests, which the team fixed or quarantined. Three were the scope gate catching the agent "helpfully" editing a neighbouring project. Hemant reviewed the first ten PRs personally. After that, review moved to the owning teams with a checklist, and Hemant sampled one PR in five.
+**How it went.** Over six weeks, the batch converted 118 of the 146 project files to SDK style. The run stopped nine times:
 
-**A real-life worked example: codemod plus remainder.** Replacing `ConfigurationManager.AppSettings` lookups across `ApexCore` (counts illustrative):
-
-| Kind of call site | Count | Who changes it |
+| Stops | Cause | What was done |
 |---|---|---|
-| A constant key, such as `AppSettings["FeeCutoffHour"]` | 1,950 | A Roslyn code fix the agent wrote and Hemant reviewed once |
-| A computed key, such as `AppSettings["Fee_" + region]` | 290 | The agent, one project at a time |
-| Read inside a static constructor, so the timing matters | 60 | The agent proposes; a human decides |
+| Two | Real bugs in the agent's method. It kept removing a `<Content>` item that copied a config file to the output folder. | The fix went into the path rules. |
+| Four | Flaky legacy tests (they pass or fail at random) | The team fixed them or set them aside. |
+| Three | The scope check caught the agent "helpfully" editing a project next to the one it was given | The check stopped the run. |
 
-That's 2,300 sites with 15% left for the agent, inside the 10–20% range above.
+Hemant reviewed the first ten PRs himself. After that, the teams that own the code reviewed with a checklist, and Hemant checked one PR in five.
 
-> **Boundary check:** batching assumes each unit is independent. Shared files such as `Directory.Build.props` or a common assembly-info file can't be changed one project at a time; change them first in a human-reviewed PR.
+**A real-life worked example: codemod plus the rest.** Replacing `ConfigurationManager.AppSettings` lookups across `ApexCore` (the numbers are illustrative):
+
+| Kind of place in the code | Count | Who changes it |
+|---|---|---|
+| A fixed key, such as `AppSettings["FeeCutoffHour"]` | 1,950 | A Roslyn code fix that the agent wrote and Hemant reviewed once |
+| A calculated key, such as `AppSettings["Fee_" + region]` | 290 | The agent, one project at a time |
+| Read inside a static constructor, so the timing matters | 60 | The agent suggests, a human decides |
+
+That is 2,300 places, with 15% left for the agent. This is inside the 10–20% range above.
+
+> **Boundary check:** batching assumes that each unit does not depend on the others. Some files are shared, such as `Directory.Build.props` or a common assembly-info file. You cannot change them one project at a time. Change them first, in a PR that a human reviews.
 
 **Edge cases and exceptions:**
 
-- **A project with many dependants.** Migrating a library used by 40 others forces them all to rebuild. Multi-target it, so consumers still on `net48` keep working.
-- **Flaky legacy tests stopping the run.** Quarantine them with an owner and a date. Never let the agent "fix" a flaky test by weakening its assertions; count assertions before and after as a gate.
-- **Runaway cost.** One stubborn project can burn a day's budget. The per-project cost limit and `max_turns` in the script turn that into a stop, not a bill.
+- **A project that many others depend on.** Migrating a library used by 40 other projects forces all of them to build again. Build it for both versions, so users on `net48` keep working.
+- **Flaky legacy tests stop the run.** Set them aside, with an owner and a date. Never let the agent "fix" a flaky test by making its checks weaker. As a gate, count the assertions before and after.
+- **Costs that grow without limit.** One difficult project can use a whole day's budget. The cost limit per project and `max_turns` in the script turn that into a stop, not a large bill.
 
-> **Mini-challenge:** project 37 passes every gate on `net48` but its golden master differs on `net10.0`. The agent's suggested fix is to "regenerate the approved file on net10.0". What do you do?
+> **Mini-challenge:** project 37 passes every check on `net48`, but its golden master is different on `net10.0`. The agent suggests: "regenerate the approved file on net10.0". What do you do?
 
 <details><summary>Answer</summary>
 
-Refuse, and let the run stop. This is differential testing doing its job: `net48` is the oracle, and the difference is a behaviour change. Find the cause (culture, encoding or a changed API default are the usual suspects), fix the code so both runtimes agree, and add the cause to the path rules so later projects don't repeat it.
+Say no, and let the run stop. This is differential testing doing its job. `net48` gives the correct answer, so the difference is a change in behaviour.
+
+1. Find the cause. The usual causes are culture settings, text encoding or a changed API default.
+2. Fix the code so that both versions agree.
+3. Add the cause to the path rules, so that later projects do not repeat it.
 
 </details>
 
-> **Small team tip:** You don't need a batch framework for a five-service startup. A shell loop that runs `claude -p` on one service, then runs your tests, then stops if they fail, is 90% of the value. The principle is the same: one unit at a time, a gate that can say no, and a stop on the first failure.
+> **Small team tip:** a startup with five services does not need a batch framework. Use a simple shell loop that:
+>
+> - runs `claude -p` on one service;
+> - then runs your tests;
+> - stops if they fail.
+>
+> That gives 90% of the value. The idea is the same: one unit at a time, a check that can say no, and a stop at the first failure.
 
 ### Step 7: people, pairing agents with the engineers who hold the knowledge
 
-The hardest part of legacy work was never the code. It's that the reasons behind the code live in a few people's heads. Agents can't interview a retired developer, but they can make the time of the people who *are* still here go much further.
+The hardest part of legacy work was never the code. The reasons behind the code are in the heads of a few people. Agents cannot interview a developer who has retired. But they can get much more value from the time of the people who *are* still here.
 
-**In plain English:** the agent does the reading and the writing; the expert does only the remembering. That way an hour of a scarce person's time produces documents, rules and tests that last after they've gone.
+**In plain English:** the agent does the reading and the writing. The expert only has to remember. Then one hour of a busy expert's time produces documents, rules and tests that stay after the expert has left.
 
-**The everyday analogy:** an oral-history project. The interviewer researches for weeks, so the hour with a 90-year-old witness is spent on memories, not on the basics.
+**The everyday analogy:** recording memories for a history project. The interviewer prepares for weeks. So the hour with a 90-year-old witness is spent on memories, not on basic facts.
 
-**The knowledge-capture loop.** The agent reads a module and drafts the questions. The expert answers them in a short, focused session. The agent writes the answers down as "decision archaeology" notes in `docs/knowledge/`, updates the glossary and path rules, and proposes a named characterisation test for each answer.
+**The knowledge-capture loop:**
 
-Here's how one question went:
+1. The agent reads a module and writes the questions.
+2. The expert answers them in a short, focused session.
+3. The agent writes the answers as "decision archaeology" notes (notes that explain why old decisions were made) in `docs/knowledge/`.
+4. It updates the glossary and path rules, and suggests a named characterisation test for each answer.
 
-> **Agent's question:** `FeeCalculator.cs:88` halves the base fee for product codes starting with `X9`. No comment, no ticket reference. Is this intended, and does the COBOL batch do the same?
+This is how one question went:
+
+> **Agent's question:** `FeeCalculator.cs:88` halves the base fee for product codes starting with `X9`. There is no comment and no ticket reference. Is this intended, and does the COBOL batch do the same?
 >
-> **Mainframe specialist's answer:** Yes. X9 accounts came from the bank we acquired. The acquisition contract promised account holders half fees for the life of the account. The batch does it in a different paragraph.
+> **Mainframe specialist's answer:** Yes. X9 accounts came from the bank that we bought. The purchase contract promised these account holders half fees for as long as the account exists. The batch does it in a different paragraph.
 
-That answer became a glossary entry, a line in the fees rule file, and a test called `X9_products_pay_half_fee`. It will now outlive everyone in the room.
+That answer became a glossary entry, a line in the fees rule file, and a test called `X9_products_pay_half_fee`. It will now stay after everyone in the room has gone.
 
-The same loop, step by step, using the X9 question:
+Here is the same loop, step by step, using the X9 question:
 
 ```mermaid
 sequenceDiagram
@@ -696,45 +893,59 @@ sequenceDiagram
 
 **What made it work:**
 
-- **Protect the experts' time.** The agent prepares everything. Sessions last 45 minutes, questions are batched and cited, and answers are recorded.
-- **The triad.** Each seam has a knowledge holder, an engineer doing the work, and the agent. The engineer drives; the knowledge holder verifies; the agent does the reading and writing.
-- **Give credit where it's due.** Every map and knowledge note has a "Reviewed by" field naming the expert who verified it. The two mainframe specialists had worried the programme was about "replacing us with a chatbot". Seeing their names on the artefacts everyone now relies on changed that conversation.
-- **Juniors learn faster, with supervision.** At SwiftLaunch, Uday used the `waitlist-notifier` map to learn the service in an afternoon. Nupur then checked his understanding by asking him to explain it back *without* the map.
+- **Protect the experts' time.** The agent prepares everything. Sessions last 45 minutes. Questions are grouped, with file references, and the answers are recorded.
+- **A group of three.** Each seam has a knowledge holder, an engineer who does the work, and the agent. The engineer leads. The knowledge holder checks. The agent does the reading and writing.
+- **Give people credit.** Every map and knowledge note has a "Reviewed by" field with the name of the expert who checked it. The two mainframe specialists had worried that the programme was about "replacing us with a chatbot". They then saw their names on documents that everyone now relies on. That changed the conversation.
+- **Juniors learn faster, with supervision.** At SwiftLaunch, Uday used the `waitlist-notifier` map to learn the service in one afternoon. Then Nupur checked his understanding: she asked him to explain it *without* the map.
 
-> **Enterprise tip:** Put "knowledge capture" on the knowledge holders' objectives and give it real hours. If it's unpaid extra work, it won't happen, and the knowledge will retire with them.
+> **Enterprise tip:** put "knowledge capture" in the goals of the knowledge holders, and give it real hours. If it is extra work with no time or reward, it will not happen. The knowledge will then leave when they retire.
 
-**A real-life worked example.** One 45-minute session on the fees module (counts illustrative): the agent prepared 12 cited questions. The mainframe specialist answered 10 and parked 2 for a colleague. Out came 10 knowledge notes, 4 new glossary entries, 3 lines in `fees.md` and 6 proposed named tests. Two answers turned out to be partly wrong when the tests ran, and both were corrected in a 10-minute follow-up.
+**A real-life worked example.** One 45-minute session on the fees module (the numbers are illustrative):
 
-> **Boundary check:** knowledge capture records what people remember, and memory is fallible. Every answer becomes a test before anyone relies on it. It also doesn't replace succession planning: written notes help a new engineer, but someone still has to own the system.
+- The agent prepared 12 questions with file references.
+- The mainframe specialist answered 10 and left 2 for a colleague.
+- The result was 10 knowledge notes, 4 new glossary entries, 3 lines in `fees.md` and 6 suggested named tests.
+- When the tests ran, two answers turned out to be partly wrong. Both were corrected in a follow-up of 10 minutes.
+
+> **Boundary check:** knowledge capture records what people remember, and memory can be wrong. Turn every answer into a test before anyone depends on it. It also does not replace planning who will take over. Written notes help a new engineer, but someone must still own the system.
 
 **Edge cases and exceptions:**
 
-- **Two experts disagree.** Record both answers. The test shows what the code does today; the business owner decides what it should do.
-- **"It's always been like that."** Don't invent a reason. Record it as **Unknown** in the quirks register, pin it with a test, and name an owner.
-- **Answers that include customer details.** Experts tell stories about real accounts. Redact names and numbers before a note is committed.
+- **Two experts disagree.** Record both answers. The test shows what the code does today. The business owner decides what it should do.
+- **"It's always been like that."** Do not invent a reason. Record it as **Unknown** in the quirks register, record the behaviour in a test, and name an owner.
+- **Answers with customer details.** Experts tell stories about real accounts. Remove names and numbers before a note is committed.
 
 ### SwiftLaunch: the same loop, in miniature
 
-Pranav took the bank's approach and shrank it to fit a six-person startup. It took two days instead of twenty minutes, and it worked:
+Pranav took the bank's method and made it small enough for a startup of six people. It took two days instead of twenty minutes, and it worked:
 
-1. **Comprehend.** Nupur ran a map session on `waitlist-notifier` in plan mode. Thirty minutes later she had a one-page map, a list of 11 quirks, and a surprise: the scheduler relied on a `TZ` environment variable set only in the old container definition, so "send at 9 a.m." meant 9 a.m. US Eastern, not UTC.
-2. **Pin.** Chirag had Claude write snapshot tests that render the exact email for 40 waitlist scenarios (spot opens, waitlist closes, duplicate sign-up, unsubscribed user) and record which users get one and when.
-3. **Change, in three PRs, not one.** PR 1: the Node upgrade only, snapshots unchanged. PR 2: the TypeScript conversion, snapshots unchanged. PR 3: SMS, with new snapshots for the new behaviour.
-4. **Verify.** Tara ran the old and new containers side by side against a copy of the waitlist table for a day and compared the outbound message logs.
+1. **Comprehend.** Nupur ran a mapping session on `waitlist-notifier` in plan mode. Thirty minutes later she had a one-page map, a list of 11 quirks, and a surprise. The scheduler depended on a `TZ` (time zone) environment variable that was set only in the old container definition. So "send at 9 a.m." meant 9 a.m. US Eastern time, not UTC (world standard time).
+2. **Pin.** Chirag asked Claude to write snapshot tests (tests that save the exact output). They create the exact email for 40 waitlist cases, such as a spot opens, a waitlist closes, a second sign-up, or a user who unsubscribed. They record which users get an email and when.
+3. **Change, in three PRs, not one.**
+   - PR 1: only the Node upgrade, snapshots unchanged.
+   - PR 2: the TypeScript conversion, snapshots unchanged.
+   - PR 3: SMS, with new snapshots for the new behaviour.
+4. **Verify.** Tara ran the old and new containers side by side for a day, using a copy of the waitlist table. Then she compared the logs of outgoing messages.
 
-Pranav's summary to you: *"Same work, three reviewable PRs instead of one nobody could review, and we found the timezone thing before customers did."*
+Pranav's summary to you: *"Same work, but three PRs that someone could review, instead of one that nobody could. And we found the time zone problem before customers did."*
 
-> **Boundary check:** the side-by-side run worked because both containers wrote to logs, not to real customers. A notifier run twice against live data sends every email twice. Point the old and new copies at a message sink, or at a test provider, before you compare them.
+> **Boundary check:** the side-by-side run worked because both containers wrote to logs, not to real customers. If you run a notifier twice on live data, every email is sent twice. Before you compare, point both copies to a test provider or a message sink. A sink receives messages and sends nothing.
 
-> **Mini-challenge:** the old container ran with `TZ` set to US Eastern, and the new one runs in UTC. In January, when does the new container send the "9 a.m." waitlist email, in US Eastern time?
+> **Mini-challenge:** the old container had `TZ` set to US Eastern, and the new one runs in UTC. In January, when does the new container send the "9 a.m." waitlist email, in US Eastern time?
 
 <details><summary>Answer</summary>
 
-At 4 a.m. In January, US Eastern is five hours behind UTC, so 9 a.m. UTC is 4 a.m. Eastern: every email arrives five hours early (four in summer). The fix is to make the time zone an explicit setting with a test, not an accident of the container definition.
+At 4 a.m.
+
+- In January, US Eastern time is five hours behind UTC.
+- So 9 a.m. UTC is 4 a.m. Eastern.
+- Every email arrives five hours early (four hours early in summer).
+
+The fix is to make the time zone a clear setting with a test. It should not depend by accident on the container definition.
 
 </details>
 
-The two attempts side by side:
+Here are the two attempts side by side:
 
 ```mermaid
 flowchart TB
@@ -754,37 +965,37 @@ flowchart TB
 
 ### SwiftLaunch
 
-| | SwiftLaunch (6 engineers, a handful of services) |
+| | SwiftLaunch (6 engineers, a few services) |
 |---|---|
-| **Challenges** | A few services nobody remembers; no tests; the original author is gone; pressure to ship features, not archaeology. |
-| **Available solutions** | A map session in plan mode; snapshot or golden-master tests with the existing test runner; small PRs; a side-by-side run in a second Container Apps revision. |
-| **How to choose** | Map and pin only the service you're about to change. Skip anything you'll delete within a quarter. |
-| **Advantages** | Fast. A whole service can be mapped and pinned in a day or two. Everyone can read the map. |
-| **Disadvantages** | No one has deep history to verify the map against, so runtime evidence (logs, a side-by-side run) carries more weight. |
-| **Hidden costs** | Snapshot tests that are approved without being read; the temptation to skip pinning "just this once"; tokens spent re-mapping the same service because the map wasn't committed. |
+| **Challenges** | A few services that nobody remembers. No tests. The first author has left. Pressure to build features, not to study old code. |
+| **Available solutions** | A mapping session in plan mode. Snapshot or golden-master tests with the existing test runner. Small PRs. A side-by-side run in a second Container Apps revision (another running version). |
+| **How to choose** | Map and record only the service that you are about to change. Skip anything that you will delete within three months. |
+| **Advantages** | Fast. A whole service can be mapped and tested in a day or two. Everyone can read the map. |
+| **Disadvantages** | Nobody knows the old history, so nobody can check the map well. So runtime evidence (logs, a side-by-side run) matters more. |
+| **Hidden costs** | Snapshot tests that are approved without being read. The wish to skip the tests "just this once". Tokens spent mapping the same service again because the map was not committed. |
 
 ### ApexBank
 
 | | ApexBank (650 engineers, 1,400 repos, mainframe) |
 |---|---|
-| **Challenges** | Huge repos beyond any context window; 11% coverage; knowledge concentrated in a few people near retirement; COBOL semantics; CAB and auditors; a hard infrastructure deadline. |
-| **Available solutions** | Comprehension packs with verification; characterisation and differential tests on both runtimes; strangler fig behind APIM; batch migration with the Agent SDK and deterministic gates; path-scoped rules, indexes and explorer subagents; knowledge-capture sessions. |
-| **How to choose** | Pick seams by value, risk and how easily you can compare old and new. Start read-only. Use deterministic codemods wherever a rule exists, agents for the remainder. Never let an agent rewrite COBOL. |
-| **Advantages** | Comprehension that took months now takes weeks; knowledge gets written down; migrations are evidence-backed and auditable; experts spend their time verifying, not reading. |
-| **Disadvantages** | Slower to start; needs a platform setup (Foundry, pinned models, managed settings); depends on scarce experts for verification. |
-| **Hidden costs** | Expert hours for reviews; keeping maps current as code changes; Windows build agents for `net48` tests; parallel-run infrastructure; the ledger and evidence for model-risk reviews. |
+| **Challenges** | Repos much bigger than any context window. 11% coverage. Knowledge held by a few people who will soon retire. COBOL's own rules. CAB and auditors. A fixed infrastructure deadline. |
+| **Available solutions** | Checked comprehension packs. Characterisation and differential tests on both versions of .NET. Strangler fig behind APIM. Batch migration with the Agent SDK and fixed checks. Path-scoped rules, indexes and explorer subagents. Knowledge-capture sessions. |
+| **How to choose** | Choose seams by value, risk and how easily you can compare old and new. Start read-only. Use codemods wherever a rule exists, and agents for the rest. Never let an agent rewrite COBOL. |
+| **Advantages** | Understanding that took months now takes weeks. Knowledge gets written down. Migrations have evidence and can be audited. Experts spend their time checking, not reading. |
+| **Disadvantages** | Slower to start. Needs a platform setup (Foundry, fixed model versions, managed settings). Depends on rare experts to check the work. |
+| **Hidden costs** | Expert hours for reviews. Keeping maps up to date as code changes. Windows build agents for `net48` tests. Systems for parallel runs. The ledger and evidence for model-risk reviews. |
 
-> **How to choose:** if the code has no tests, the agent's first PR **adds tests and changes nothing else**. If the knowledge isn't written down, the agent's first session **writes it down**. Only then let an agent change behaviour, one seam at a time, behind a gate that can say no.
+> **How to choose:** if the code has no tests, the agent's first PR **adds tests and changes nothing else**. If the knowledge is not written down, the agent's first session **writes it down**. Only then let an agent change behaviour, one seam at a time, behind a check that can say no.
 
 ## The Claude + Azure blueprint
 
-Everything below lives in the `ApexCore` repo, except the COBOL rule file, which lives in the mainframe mirror repo. The connection to Claude (Foundry behind the APIM gateway, Entra tokens, pinned model deployments, OpenTelemetry, the sandbox) comes from the managed settings in [Chapter 9](#agentic-enterprise), so this chapter adds only what legacy work needs.
+Everything below is in the `ApexCore` repo, except the COBOL rule file, which is in the mainframe mirror repo. The connection to Claude comes from the managed settings in [Chapter 9](#agentic-enterprise): Foundry behind the APIM gateway, Entra tokens, fixed model deployments, OpenTelemetry and the sandbox. So this chapter adds only what legacy work needs.
 
-> **Watch out!** Two platform facts shape this setup. Claude Code's sandbox isn't available on native Windows, and `net48` tests need Windows. So Hemant's engineers run Claude Code in WSL2 on their Dev Boxes for comprehension and test-writing, and the `net48` build-and-test gates run on Windows build agents in the pipeline. Check the current support matrix for both before you copy this.
+> **Watch out!** Two facts about the platforms affect this setup. Claude Code's sandbox is not available on native Windows. And `net48` tests need Windows. So Hemant's engineers run Claude Code in WSL2 (Linux inside Windows) on their Dev Boxes (cloud developer machines) for understanding code and writing tests. The `net48` build and test checks run on Windows build agents in the pipeline. Check what each one currently supports before you copy this.
 
 ### 1. The legacy `CLAUDE.md`
 
-Short, specific, and focused on what an agent would otherwise get wrong. The glossary and index are imported, not pasted.
+It is short and exact. It focuses on what an agent would otherwise get wrong. The glossary and index are imported, not pasted in.
 
 ```markdown
 # ApexCore: instructions for Claude
@@ -827,11 +1038,11 @@ ApexCore is ApexBank's core banking service layer: .NET Framework 4.8, about 2.1
 - Required reviewers by path are set in Azure Repos branch policies. Fees changes need the core team.
 ```
 
-> **Boundary check:** `CLAUDE.md` is guidance, not enforcement. The model reads it at the start of every session and usually follows it, but "never edit golden masters" is only guaranteed by the deny rule, the hook and the pipeline gate in sections 3 and 8.
+> **Boundary check:** `CLAUDE.md` is advice. It does not force anything. The model reads it at the start of every session and usually follows it. But only the deny rule, the hook and the pipeline check in sections 3 and 8 really guarantee "never edit golden masters".
 
 ### 2. Path-scoped rules
 
-This rule loads only when Claude works on the fees project or its tests. Every line came out of a comprehension session or a knowledge-capture answer.
+This rule loads only when Claude works on the fees project or its tests. Every line came from a comprehension session or a knowledge-capture answer.
 
 ```markdown
 ---
@@ -851,7 +1062,7 @@ paths:
   Keep it when converting to SDK-style.
 ```
 
-And this one lives in the mainframe mirror repo as `.claude/rules/cobol.md`:
+This second rule is in the mainframe mirror repo, as `.claude/rules/cobol.md`:
 
 ```markdown
 ---
@@ -913,15 +1124,23 @@ paths:
 }
 ```
 
-Under ApexBank's managed settings (`allowManagedPermissionRulesOnly` and `allowManagedHooksOnly`), the platform team ships these repo rules and the hook through the private plugin marketplace rather than letting the repo add them on its own. The shape is the same either way. Check the settings docs for the exact `claudeMdExcludes` pattern syntax.
+ApexBank's managed settings include `allowManagedPermissionRulesOnly` and `allowManagedHooksOnly`. So the platform team sends these repo rules and the hook through the private plugin marketplace. The repo cannot add them on its own. The content is the same in both cases. Check the settings docs for the exact pattern format of `claudeMdExcludes`.
 
-The deny rule and the hook overlap on purpose. The hook gives the agent a clear reason, which stops it retrying in a loop:
+The deny rule and the hook cover the same thing on purpose. The hook gives the agent a clear reason, so it does not keep trying again:
 
-> **Mini-challenge:** the deny rule and the hook both cover `Edit` and `Write`. Could the agent copy a `.received.txt` file over the `.approved.txt` file with a shell command instead?
+> **Mini-challenge:** the deny rule and the hook both cover `Edit` and `Write`. Could the agent use a shell command to copy a `.received.txt` file over the `.approved.txt` file?
 
 <details><summary>Answer</summary>
 
-Neither control sees it: the hook's matcher is `Edit|Write`, and the deny rule is on `Edit`. What stops it is that `cp` isn't on the allow list, so an interactive session asks a human, and an unattended run has nobody to approve it. The last line of defence is the batch script's gate that checks the golden files are untouched.
+Neither control sees it. The hook only matches `Edit|Write`, and the deny rule is on `Edit`.
+
+What stops it:
+
+- `cp` is not on the allow list.
+- So an interactive session asks a human.
+- A run with nobody watching has no one to approve it.
+
+The last protection is the check in the batch script that the golden files are unchanged.
 
 </details>
 
@@ -947,7 +1166,7 @@ sys.exit(0)
 
 ### 4. The explorer subagent
 
-`.claude/agents/legacy-explorer.md`. Read-only tools, its own context window, and a strict return format so the main session gets a page, not a dump.
+This is `.claude/agents/legacy-explorer.md`. It has read-only tools, its own context window and a strict format for its answer. So the main session gets one page, not a huge pile of text.
 
 ```markdown
 ---
@@ -977,7 +1196,7 @@ What to return (one page, no more)
 
 ### 5. The "map this module" skill
 
-`.claude/skills/map-module/SKILL.md`. It runs in a forked context and writes exactly one file.
+This is `.claude/skills/map-module/SKILL.md`. It runs in a forked (separate) context and writes exactly one file.
 
 ```markdown
 ---
@@ -1012,7 +1231,7 @@ Input: a project or folder name, for example ApexCore.Fees.
 
 ### 6. The characterisation-test generation prompt
 
-Saved as a reusable prompt in `docs/prompts/characterise.md`. Note the two hard stops: one for the human to approve the matrix, one for any seam.
+It is saved as a prompt to use again, in `docs/prompts/characterise.md`. Notice the two hard stops: one so a human can approve the input list, and one for any seam.
 
 ```plaintext
 Goal: pin today's behaviour of ApexCore.Fees.FeeCalculator.MonthlyMaintenanceFee with
@@ -1040,7 +1259,7 @@ characterisation tests. Do not change production code in this task.
 
 ### 7. An example characterisation test in C# (xUnit) for a .NET Framework class
 
-First, the legacy class, simplified for the chapter. It's plain C# 7.3, which is what `net48` projects compile by default.
+First, the old class, made simpler for this chapter. It is plain C# 7.3, which `net48` projects use by default.
 
 ```csharp
 // src/ApexCore.Fees/FeeCalculator.cs  (.NET Framework 4.8, simplified)
@@ -1091,7 +1310,10 @@ namespace ApexCore.Fees
 }
 ```
 
-Now the characterisation tests. One golden master covers the whole matrix (3 × 2 × 4 × 3 × 3 × 2 = 432 rows). Two named tests pin the rules that matter most, so a failure tells you *which* promise broke.
+Now the characterisation tests.
+
+- One golden master covers the whole set of inputs: 3 × 2 × 4 × 3 × 3 × 2 = 432 rows.
+- Two named tests record the most important rules. So a failure tells you *which* promise broke.
 
 ```csharp
 // tests/ApexCore.Fees.CharacterisationTests/FeeCalculatorCharacterisationTests.cs
@@ -1241,9 +1463,9 @@ namespace ApexCore.Fees.CharacterisationTests
 }
 ```
 
-If Sachin's "simplified rounding call" had met this suite, `Half_cent_fees_round_away_from_zero_to_match_the_EOD_batch` would have failed in seconds, with a message naming the exact business promise it broke.
+Suppose Sachin's "simplified rounding call" had met these tests. `Half_cent_fees_round_away_from_zero_to_match_the_EOD_batch` would have failed within seconds. Its name says exactly which business promise was broken.
 
-The test project starts on `net48` only. Once `ApexCore.Fees` multi-targets, the batch script below switches it to both runtimes, and the **same approved file** must pass on each:
+The test project starts on `net48` only. Later `ApexCore.Fees` is built for both versions. Then the batch script below switches the test project to both, and the **same approved file** must pass on each:
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -1266,7 +1488,7 @@ The test project starts on `net48` only. Once `ApexCore.Fees` multi-targets, the
 
 ### 8. The batch-migration script with the Agent SDK
 
-One project at a time. The agent does the edit; **the script** runs every gate; the first failure stops the whole run. It runs on a Windows build agent, because the `net48` tests need Windows.
+It works on one project at a time. The agent makes the edit. **The script** runs every check. The first failure stops the whole run. It runs on a Windows build agent, because the `net48` tests need Windows.
 
 ```python
 #!/usr/bin/env python3
@@ -1466,18 +1688,21 @@ if __name__ == "__main__":
     asyncio.run(main(parser.parse_args().batch_size))
 ```
 
-A few design choices worth naming:
+Some design choices to notice:
 
-- **The agent can't mark its own homework.** Every gate is plain code. The agent's opinion of its own work isn't one of the gates.
-- **Tools outside the allow-list need approval, and nobody is there to give it** in an unattended run. Check the SDK's permission docs for exactly how unapproved tool requests behave in your version, and add a `can_use_tool` callback if you want explicit, logged denials.
-- **The second runtime is switched on by the script, not the agent.** It's a mechanical edit, so a deterministic tool does it.
-- **Stopping leaves evidence.** The ledger line and the failed diff go to the pipeline's artefacts.
-
-- **The Windows build agent has no Claude Code sandbox**, so the compensating controls are a narrow tool list, an ephemeral agent, no secrets beyond a workload identity that can only reach the gateway, and the spoke's firewall.
+- **The agent cannot grade its own work.** Every check is normal code. The agent's opinion of its own work is not one of the checks.
+- **Tools outside the allow-list need approval, and nobody is there to give it** in a run that nobody watches. Check the SDK's permission docs for exactly what your version does with tool requests that are not approved. If you want clear, recorded refusals, add a `can_use_tool` callback.
+- **The script turns on the second .NET version, not the agent.** It is a simple, fixed edit, so a fixed tool does it.
+- **Stopping leaves evidence.** The ledger line and the failed diff are saved with the pipeline's output files (artefacts).
+- **The Windows build agent has no Claude Code sandbox.** So other controls make up for it:
+  - a short list of tools;
+  - a build agent that is thrown away after use (ephemeral);
+  - no secrets, only a workload identity (an account for the job) that can reach just the gateway;
+  - the spoke network's firewall.
 
 ### 9. Running the batch in Azure Pipelines
 
-There's no official Claude integration for Azure Pipelines, so you run the SDK yourself in a job. This one runs by hand, one small batch at a time.
+There is no official Claude integration for Azure Pipelines, so you run the SDK yourself in a job. A person starts this one by hand, one small batch at a time.
 
 ```yaml
 # azure-pipelines/migrate-batch.yml
@@ -1517,62 +1742,78 @@ steps:
     condition: always()
 ```
 
-The Agent SDK drives the Claude Code CLI. Recent Python SDK releases bundle it, but check the SDK docs, and mirror npm through Azure Artifacts if your agents need to install it separately.
+The Agent SDK runs the Claude Code CLI (command-line tool). Recent Python SDK releases include the CLI, but check the SDK docs. If your agents need to install it separately, mirror npm through Azure Artifacts.
 
 ### Legacy risk checklist
 
-Run this before any agent changes a legacy module:
+Do this check before any agent changes a legacy module:
 
 - [ ] A comprehension pack exists, was reviewed by a named knowledge holder, and matches the current code.
-- [ ] Characterisation tests are in place, and you've **proved they can fail**.
-- [ ] Every quirk is labelled Keep, Bug or Unknown, with an owner.
-- [ ] The change touches money, dates, rounding, encoding, sorting or time zones? Then targeted tests for those exist first.
-- [ ] Any "dead code" claim is backed by runtime evidence across a full business cycle.
-- [ ] Hidden wiring has been searched: the container XML, `web.config`, reflection factories, stored procedures, reports.
-- [ ] The change is one seam, one project, and reversible by a routing change or a revert.
-- [ ] Both runtimes produce identical golden-master output.
-- [ ] For COBOL, the agent only explains and documents. Changes go through the mainframe team's own process.
+- [ ] Characterisation tests are in place, and you have **proved that they can fail**.
+- [ ] Every quirk is labelled Keep, Bug or Unknown, and has an owner.
+- [ ] Does the change touch money, dates, rounding, text encoding, sorting or time zones? Then specific tests for those exist first.
+- [ ] Runtime evidence across a full business cycle supports any "dead code" claim.
+- [ ] You searched for hidden connections: the container XML, `web.config`, reflection factories, stored procedures, reports.
+- [ ] The change is one seam and one project, and you can undo it with a routing change or a revert.
+- [ ] Both versions of .NET give exactly the same golden-master output.
+- [ ] For COBOL, the agent only explains and writes documents. Changes go through the mainframe team's own process.
 - [ ] The knowledge holder is named as a reviewer and is available this week.
-- [ ] The CAB record carries the evidence: gate results, the ledger entry and the parallel-run report.
-- [ ] The rollback has been rehearsed in UAT.
+- [ ] The CAB record contains the evidence: check results, the ledger entry and the parallel-run report.
+- [ ] The team has practised the rollback in UAT.
 
 ### Guardrails checklist
 
 - [ ] Comprehension sessions start in plan mode.
 - [ ] Explorer subagents are read-only (`Read`, `Grep`, `Glob`).
-- [ ] Golden masters are protected by a deny rule **and** a hook.
-- [ ] Generated and vendored code is denied to `Read`, and secrets are kept out of the repo and covered by `sandbox.filesystem.denyRead`.
-- [ ] Path-scoped rules carry every business rule an agent could break.
-- [ ] Batch runs: one project per PR, deterministic gates, stop on the first failure, a ledger line per project.
-- [ ] Per-project cost limit and `max_turns` on every headless run.
-- [ ] Models are pinned to deployment names; no auto-upgrading deployments.
+- [ ] A deny rule **and** a hook protect the golden masters.
+- [ ] `Read` is denied on generated and copied-in code. Secrets are kept out of the repo and covered by `sandbox.filesystem.denyRead`.
+- [ ] Path-scoped rules contain every business rule that an agent could break.
+- [ ] Batch runs: one project per PR, fixed checks, stop at the first failure, one ledger line per project.
+- [ ] A cost limit per project and `max_turns` on every headless run.
+- [ ] Models are fixed to named deployments. No deployments that upgrade automatically.
 - [ ] Agents never connect to the mainframe or touch production data.
-- [ ] Every map and knowledge note names the human who verified it.
+- [ ] Every map and knowledge note names the human who checked it.
 
 ## War stories
 
-**The dead code that wasn't.** An explorer reported that `QuarterEndAdjustmentHandler` had "no callers" and was "safe to delete". The claim was labelled **Inferred**, so it went to Hemant before anyone acted. Application Insights for the last 60 days showed zero calls too, which looked conclusive. But the handler was created by `TypeFactory` from a name in the `FeatureHandlers` table, and it only ran on the first business day after quarter-end. The 60-day window had missed it by a week. The rule changed that day: dead-code claims need runtime evidence across a full business cycle, and anything near quarter- or year-end needs the knowledge holder's sign-off as well.
+**The "dead" code that was not dead.** An explorer reported that `QuarterEndAdjustmentHandler` had "no callers" and was "safe to delete". The claim was labelled **Inferred**, so it went to Hemant before anyone acted. Application Insights also showed zero calls in the last 60 days, which looked like clear proof. But `TypeFactory` created the handler from a name in the `FeatureHandlers` table. And it ran only on the first business day after quarter-end. The 60-day window had missed it by a week. The rule changed that day. A dead-code claim now needs runtime evidence across a full business cycle. Anything near quarter-end or year-end also needs the knowledge holder's approval.
 
-**The golden master nobody read.** At SwiftLaunch, Chirag approved the 40 email snapshots for `waitlist-notifier` in one click. One of them showed that users who had unsubscribed still got "a spot has opened" emails. That was a real bug, and the snapshot now pinned it as approved behaviour. The Node upgrade preserved it faithfully, and a customer complained a week later. Nupur's fix was procedural, not technical: approving a golden master is a review, not a click. Every approval PR now needs a second reader, and every surprise goes into a short quirks list with a "keep or fix" decision.
+**The golden master nobody read.** At SwiftLaunch, Chirag approved the 40 email snapshots for `waitlist-notifier` with one click. One of them showed that users who had unsubscribed still got "a spot has opened" emails. That was a real bug, and the snapshot now recorded it as approved behaviour. The Node upgrade kept it exactly, and a customer complained a week later. Nupur's fix was a change in process, not in code. Approving a golden master is a review, not a click. Every approval PR now needs a second reader. Every surprise goes into a short quirks list with a "keep or fix" decision.
 
-**The million-token session.** An engineer new to the batch scheduler loaded the whole `ApexCore.Batch` folder into one session "so it knows everything", then asked questions for an afternoon. The gateway's per-user limit throttled him twice, and Bhavna's showback report flagged the day as the most expensive session of the month. The answers were also *worse* than those from the explorer-based map, which cited its sources. The fix was a 20-minute pairing session on context curation, and a line in the onboarding lab: "the index first, explorers second, whole folders never."
+**The million-token session.** An engineer who was new to the batch scheduler loaded the whole `ApexCore.Batch` folder into one session "so it knows everything". Then they asked questions for an afternoon.
+
+- The gateway's limit per user slowed them down twice.
+- Bhavna's cost report (showback) marked the day as the most expensive session of the month.
+- The answers were also *worse* than the answers from the explorer-based map, which gave its sources.
+
+The fix was a 20-minute session with a colleague on how to choose context. The onboarding lesson also got a new line: "the index first, explorers second, whole folders never."
 
 ## Interview corner
 
 **Q: The context window is a million tokens. Why not just give the agent the whole repo?**
-Because it doesn't fit (a 2-million-line repo is around 20 million tokens), because you pay for the context on every turn, and because burying the relevant files under irrelevant ones makes the answers worse. Curate instead: an index, explorer subagents, path-scoped rules and deny rules on generated code. More in [Tier 1](#agentic-interview-tier1).
+It does not fit: a repo of 2 million lines is about 20 million tokens. You also pay for the context at every turn. And hiding the important files among unimportant ones makes the answers worse. Choose instead: an index, explorer subagents, path-scoped rules and deny rules on generated code. More in [Tier 1](#agentic-interview-tier1).
 
 **Q: What's a characterisation test, and why write one before an agent changes legacy code?**
-It records what the code does today, not what it should do. It gives the agent a feedback loop that can say no, and it turns "did anything change?" into a red or green light. Bugs get pinned too, on purpose, and fixed later as separate, approved changes. See [Tier 2](#agentic-interview-tier2) for test strategy questions.
+It records what the code does today, not what it should do. It gives the agent a check that can say no. It turns "did anything change?" into a clear pass or fail. Bugs are recorded too, on purpose, and fixed later as separate, approved changes. See [Tier 2](#agentic-interview-tier2) for questions on test strategy.
 
 **Q: How would you move a .NET Framework 4.8 service to modern .NET with agents?**
-Strangler fig, one seam at a time: SDK-style project first, characterisation tests on `net48`, multi-target, the same golden master on both runtimes, the new service behind a routing facade, shadow then parallel run, cut over by percentage. Deterministic gates on every batch, and a stop on the first failure. The full architecture-review version is [Tier 3, Q58](#agentic-interview-tier3).
+Use the strangler fig, one seam at a time:
+
+1. SDK-style project first.
+2. Characterisation tests on `net48`.
+3. Build for both versions.
+4. Run the same golden master on both.
+5. Put the new service behind a routing facade.
+6. Shadow run, then parallel run.
+7. Move traffic by percentage.
+
+Use fixed checks on every batch, and stop at the first failure. The full architecture-review version is in [Tier 3, Q58](#agentic-interview-tier3).
 
 **Q: Would you let an agent rewrite COBOL?**
-Not as a prompt. Agents are excellent at explaining COBOL, decoding copybooks, mapping JCL job streams and drafting test data. A rewrite has to reproduce decimal truncation and rounding, EBCDIC collation and behaviour that lives in compiler options and JCL, and only months of parallel runs can prove it. Explain with agents, change with experts, and fund a rewrite as a programme.
+Not as a prompt. Agents are excellent at explaining COBOL, reading copybooks, mapping JCL job flows and drafting test data. A rewrite must copy the decimal cutting and rounding, the EBCDIC sort order, and behaviour set by compiler options and JCL. Only months of parallel runs can prove it. Use agents to explain, let experts make changes, and pay for a rewrite as a full programme.
 
 **Q: The two people who understand the batch retire in three years. What do you do this quarter?**
-Start knowledge-capture sessions now. The agent reads and drafts the questions, the experts answer, and the agent writes decision-archaeology notes, glossary entries and a named test per answer. Give the experts real hours and visible credit. [Chapter 10](#agentic-change-roi) covers the people side of agent adoption.
+Start knowledge-capture sessions now. The agent reads and writes the questions, and the experts answer. The agent then writes decision-archaeology notes, glossary entries and a named test for each answer. Give the experts real hours and visible credit. [Chapter 10](#agentic-change-roi) covers the people side of adopting agents.
 
 ## Check your understanding
 
@@ -1580,7 +1821,7 @@ Start knowledge-capture sessions now. The agent reads and drafts the questions, 
 
 <details><summary>Answer</summary>
 
-On greenfield code, mistakes are usually loud: the build breaks or a test fails. On legacy code with little test coverage, they're silent. Sachin's PR passed 140 tests at 11% coverage while changing 1,912 fees.
+On new code, mistakes are usually easy to notice: the build breaks or a test fails. On old code with few tests, they are silent. Sachin's PR passed 140 tests at 11% coverage, while it changed 1,912 fees.
 
 </details>
 
@@ -1588,7 +1829,7 @@ On greenfield code, mistakes are usually loud: the build breaks or a test fails.
 
 <details><summary>Answer</summary>
 
-That the outputs for the inputs in the matrix didn't change. Not that they're correct, and nothing about inputs outside the matrix.
+It proves that the outputs for the tested inputs did not change. It does not prove that they are correct. It says nothing about other inputs.
 
 </details>
 
@@ -1596,7 +1837,7 @@ That the outputs for the inputs in the matrix didn't change. Not that they're co
 
 <details><summary>Answer</summary>
 
-The differential test goes red, and even if someone re-approves it, a business change has slipped in without business sign-off, mixed into a migration nobody will review as a behaviour change. Bugs go in the quirks register and are fixed separately.
+The differential test fails. Even if someone approves the file again, a business change has entered without business approval. It is mixed into a migration that nobody will review as a change in behaviour. Bugs go in the quirks register and are fixed separately.
 
 </details>
 
@@ -1604,7 +1845,7 @@ The differential test goes red, and even if someone re-approves it, a business c
 
 <details><summary>Answer</summary>
 
-The codemod plus leftovers. You review the codemod once and it behaves identically every time; the agent handles only the 10–20% that needs judgement.
+The codemod plus the leftovers. You review the codemod once, and it behaves the same way every time. The agent handles only the 10–20% that needs judgement.
 
 </details>
 
@@ -1612,20 +1853,20 @@ The codemod plus leftovers. You review the codemod once and it behaves identical
 
 <details><summary>Answer</summary>
 
-Not yet. Reflection-based factories and quarter-end or year-end jobs can hide callers from both a text search and a 60-day window. You need runtime evidence across a full business cycle, and the knowledge holder's sign-off near period-ends.
+Not yet. Factories that use reflection, and quarter-end or year-end jobs, can hide callers from a text search and from a 60-day window. You need runtime evidence across a full business cycle. Near period-ends, you also need the knowledge holder's approval.
 
 </details>
 
 ## Key takeaways
 
-- **Legacy is where agents help most and fail most.** They read and trace brilliantly, but without tests their mistakes are silent and without history their confidence is unearned.
-- **Comprehension comes first:** maps, call graphs, data-flow notes and, above all, a business glossary. Verify every map with citations, confidence labels, runtime evidence and a knowledge holder.
-- **Pin behaviour before you change it.** Characterisation tests and golden masters give the agent a feedback loop. Prove they can fail. Never fix bugs during a migration.
-- **Strangle, don't rewrite.** One seam at a time, multi-target, run the same golden master on both runtimes, and route traffic gradually behind a facade. See [breaking the monolith](#services-breaking-monolith).
-- **Agents explain COBOL; humans change COBOL.** Decimal semantics, EBCDIC collation and behaviour outside the source make agent rewrites risky.
-- **A 1M-token window still needs curation:** explorer subagents, path-scoped rules, nested `CLAUDE.md` files, `claudeMdExcludes`, an index and deny rules on noise.
-- **Migration programmes are batches with gates:** deterministic codemods where a rule exists, the agent for the remainder, one project per PR, stop on the first failure, a ledger for every batch.
-- **Pair agents with the people who hold the knowledge.** Their time is the real bottleneck, and their names belong on the artefacts.
+- **Legacy is where agents help most and fail most.** They read and follow code very well. But without tests their mistakes are silent, and without history their confidence is not justified.
+- **Understanding comes first:** maps, call graphs, data-flow notes and, most of all, a business glossary. Check every map with file references, confidence labels, runtime evidence and a knowledge holder.
+- **Record behaviour before you change it.** Characterisation tests and golden masters give the agent feedback. Prove that they can fail. Never fix bugs during a migration.
+- **Replace step by step, do not rewrite.** One seam at a time. Build for both versions, run the same golden master on both, and move traffic slowly behind a facade. See [breaking the monolith](#services-breaking-monolith).
+- **Agents explain COBOL; humans change COBOL.** COBOL's decimal rules, the EBCDIC sort order and behaviour outside the source make agent rewrites risky.
+- **A 1M-token window still needs careful choice:** explorer subagents, path-scoped rules, nested `CLAUDE.md` files, `claudeMdExcludes`, an index and deny rules on noise.
+- **Migration programmes are batches with checks:** codemods where a rule exists, the agent for the rest, one project per PR, stop at the first failure, and a ledger for every batch.
+- **Pair agents with the people who have the knowledge.** Their time is what really limits you, and their names belong on the documents.
 
 ## Sources
 

@@ -2,18 +2,55 @@
 title: Chapter 10 · Change management, ROI and anti-patterns
 track: Agentic SDLC
 date: 2026-12-01
-summary: SwiftLaunch asks whether "faster" is really faster while ApexBank's PR volume jumps 300% and its lead reviewer burns out, so this chapter covers developer resistance, a review-system redesign, honest ROI with worked models, a board update and 28 anti-patterns with fixes.
+summary: SwiftLaunch asks whether "faster" is really faster. ApexBank's PR volume jumps 300% and its lead reviewer burns out. This chapter covers developer resistance, a new review system, honest ROI with worked examples, a board update and 28 anti-patterns with fixes.
 ---
 
 ## In short
 
-Agents make writing code cheap. They don't make **reviewing, trusting or shipping** code cheap, and they don't make people want to change how they work. This chapter is about the human side of the agentic SDLC: why good engineers resist, how to redesign code review before your best reviewer burns out, how to measure return honestly (and why "% of code written by AI" is a trap), and the anti-patterns that sink rollouts. You'll leave with a review policy, a PR template, review-load queries, a survey, an ROI model and a 90-day plan.
+Agents make writing code cheap. They **don't** make these things cheap:
+
+- reviewing code,
+- trusting code,
+- shipping code (putting it in front of users).
+
+They also don't make people want to change how they work.
+
+This chapter is about the human side of the agentic SDLC (software delivery where AI agents do part of the work). You'll learn:
+
+- why good engineers resist,
+- how to change code review before your best reviewer burns out (becomes too tired to continue),
+- how to measure return honestly, and why "% of code written by AI" is a misleading number,
+- the anti-patterns (common mistakes) that make rollouts fail.
+
+You'll leave with a review policy, a PR template, review-load queries, a survey, an ROI model and a 90-day plan.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| PR (pull request) | A request to add your code changes to the main code, after review |
+| Lead time | Time from the first commit until the change runs in production |
+| Bottleneck | The slowest step. It limits how fast everything else can go |
+| Rollout | Giving a new tool or process to more and more people |
+| Adoption | People actually using the new tool in their daily work |
+| Rubber stamp | Approving something without really reading it |
+| ROI (return on investment) | What you gained minus what you spent, divided by what you spent |
+| Rework | Fixing work that was already merged |
+| Change failure rate | The share of deploys that cause a problem that needs a fix |
+| DORA | A research programme. It defines standard measures of software delivery |
+| Telemetry | Data a tool sends about how it is used |
+| Champion | A team member who helps others use the new tool |
+| Auto-merge | The system merges a PR by itself when all checks pass |
+| Risk tier | A level (T0 to T3) that shows how risky a change is |
+| Anti-pattern | A mistake that looks like a good idea at first |
 
 ## The bottleneck
 
 ### SwiftLaunch
 
-Month 6, Sunday, 21:05. Pranav sends you a screenshot of Leela's new dashboard. You're on the sofa with the bank's quarterly planning pack on your knees. The screenshot is all green arrows, and Leela's caption underneath reads "Agents are WORKING!!!" You've learned to worry about three exclamation marks.
+Month 6, Sunday, 21:05. Pranav sends you a screenshot of Leela's new dashboard. You're on the sofa with the bank's quarterly planning papers on your knees.
+
+Every arrow in the screenshot is green. Leela wrote below it: "Agents are WORKING!!!" You have learned to worry when you see three exclamation marks.
 
 | Metric (last 4 weeks vs the 4 weeks before agents) | Before | Now |
 |---|---|---|
@@ -21,24 +58,33 @@ Month 6, Sunday, 21:05. Pranav sends you a screenshot of Leela's new dashboard. 
 | PRs merged per week | 14 | 41 |
 | "AI-written code" | n/a | 71% |
 
-> **Pranav:** "Leela loves this. She wants to cancel the next hire. 'Why hire when agents tripled our output?' It feels faster. But the waitlist v2 feature took three weeks, which is exactly what we estimated before agents. Is it actually faster? I don't know how to answer her."
+> **Pranav:** "Leela loves this. She wants to cancel the next hire. 'Why hire when agents tripled our output?' It feels faster. But the waitlist v2 feature took three weeks. That is exactly what we estimated before agents. Is it actually faster? I don't know how to answer her."
 
-You ask for four numbers instead of three: lead time from first commit to production, how much of that time is spent waiting, how often merged work comes back as a fix, and how often a deploy causes a problem. Tara pulls them from GitHub and Azure on Monday night.
+You ask for four numbers instead of three:
+
+- lead time from first commit to production,
+- how much of that time is spent waiting,
+- how often merged work comes back as a fix,
+- how often a deploy causes a problem.
+
+Tara collects them from GitHub and Azure on Monday night.
 
 | Metric | Before agents | Now |
 |---|---|---|
 | Median lead time for changes | 2.9 days | 3.1 days |
 | Share of lead time spent waiting for review | 38% | 61% |
 | Merged PRs followed by a fix PR to the same files within 21 days | 12% | 34% |
-| Deploys that needed a hotfix or rollback | 8% | 14% |
+| Deploys that needed a hotfix (urgent fix) or rollback (going back to the old version) | 8% | 14% |
 
-> **Tara:** "So we produce three times the PRs, and they wait twice as long for Pranav, and a third of them come back."
+> **Tara:** "So we make three times as many PRs. They wait twice as long for Pranav. And a third of them come back."
 >
-> **Nupur:** "Half of my 'PRs merged' are fixing Chirag's agent's PRs."
+> **Nupur:** "Half of my 'PRs merged' are fixes for PRs from Chirag's agent."
 >
 > **Chirag:** "That's... fair, actually."
 
-Then there's Uday, the junior who joined in month 2. He merged 19 PRs in his first month, more than anyone. On Tuesday a customer's waitlist webhooks start arriving twice. Ojas asks Uday to walk him through the retry logic in the handler Uday shipped.
+Then there's Uday, the junior who joined in month 2. He merged 19 PRs in his first month, more than anyone.
+
+On Tuesday, a customer's waitlist webhooks (messages that one system sends to another) start arriving twice. Uday had shipped the code that handles them. Ojas asks him to explain its retry logic (the code that tries again after a failure).
 
 > **Uday:** "I... the agent wrote that part. I tested it. It passed."
 >
@@ -48,13 +94,15 @@ Then there's Uday, the junior who joined in month 2. He merged 19 PRs in his fir
 
 Ojas spends Wednesday fixing it. Nobody blames Uday. Everybody notices.
 
-Velocity **feels** faster. Every activity number went up. The outcome numbers didn't move, or got worse.
+The team **feels** faster. Every activity number went up. The result numbers did not improve, or they got worse.
 
 ### ApexBank
 
-Quarter 4, week 3, Monday, 07:10. Alok Mathur, staff engineer and the most trusted reviewer at ApexBank, opens Azure DevOps. He's a required reviewer on shared money-handling libraries and settlement code in 140 repos. He has **63 review requests** waiting.
+Quarter 4, week 3, Monday, 07:10. Alok Mathur opens Azure DevOps. He is a staff engineer (a very senior engineer) and the most trusted reviewer at ApexBank.
 
-The platform from [Chapter 9](#agentic-enterprise) worked. Three hundred engineers now use Claude Code every day. [Chapter 6](#agentic-testing-review)'s agent review job had cut the pilot teams' 9-day review queue to 2 days. Then the rollout happened:
+He is a required reviewer on shared money-handling libraries and settlement code (code that moves money between accounts) in 140 repos. He has **63 review requests** waiting.
+
+The platform from [Chapter 9](#agentic-enterprise) worked. Three hundred engineers now use Claude Code every day. The agent review job from [Chapter 6](#agentic-testing-review) had cut the pilot teams' review queue from 9 days to 2 days. Then came the rollout to more teams:
 
 | Wave 1 and 2 teams, per month | Before rollout | Week 6 of rollout |
 |---|---|---|
@@ -63,28 +111,30 @@ The platform from [Chapter 9](#agentic-enterprise) worked. Three hundred enginee
 | Alok's review requests per week | 35 | 140 |
 | Median time to first review | 9 hours | 3.4 days |
 
-Alok tries to keep up. He reviews before stand-up, at lunch and after dinner. By week 4 he's approving at 23:40. In week 5 the numbers on his own reviews quietly change: the median time between opening a PR and approving it falls from 22 minutes to under 2.
+Alok tries to keep up. He reviews before stand-up, at lunch and after dinner. By week 4 he is approving at 23:40.
 
-Week 5, Thursday, 16:52. Alok approves a 1,140-line PR after 47 seconds. Most of it is a sensible refactor of interest-accrual code. One line in the middle changes `MidpointRounding.ToEven` to `MidpointRounding.AwayFromZero`.
+In week 5, the numbers on his own reviews change, and nobody notices. Before, the median time from opening a PR to approving it was 22 minutes. Now it is under 2 minutes.
 
-Friday, 06:15. The overnight reconciliation job flags 2,300 accounts with one-cent differences in accrued interest. The batch hasn't posted to customer accounts yet, so no customer is affected. It's still a Severity 2 incident at a bank, with a regulator-facing write-up.
+Week 5, Thursday, 16:52. Alok approves a PR of 1,140 lines after 47 seconds. Most of it is a sensible refactor (tidying code without changing what it does) of the code that calculates interest. One line in the middle changes `MidpointRounding.ToEven` to `MidpointRounding.AwayFromZero`. This changes how money is rounded.
+
+Friday, 06:15. A job that checks the accounts every night finds 2,300 accounts with one-cent differences in interest. The batch has not yet been written to customer accounts, so no customer is affected. It is still a Severity 2 incident (a serious problem) at a bank, and needs a written report that the regulator will see.
 
 Friday, 10:00. Alok messages Madhav.
 
-> **Alok:** "I approved it. I didn't read it. I haven't really read most of them for two weeks. I can't be the human rubber stamp for thirty people and their agents. I'm taking the two weeks of leave I've been postponing since the summer."
+> **Alok:** "I approved it. I didn't read it. I haven't really read most of them for two weeks. I can't be the person who approves everything for thirty people and their agents without reading it. I'm taking the two weeks of leave I've been delaying since the summer."
 
-Here's how three weeks wore a careful reviewer down to a rubber stamp:
+In three weeks, a careful reviewer became someone who approves without reading:
 
 ```mermaid
 timeline
-  title Three weeks from careful reviewer to rubber stamp
+  title Three weeks from careful reviewer to approving without reading
   Week 3 : 63 review requests waiting on Monday morning
   Week 4 : Approving PRs close to midnight
   Week 5 : Median time from PR open to approval falls from 22 minutes to under 2 : Thursday, a 1,140-line PR approved in 47 seconds
   Week 5 Friday : Reconciliation flags 2,300 accounts with one-cent differences : Alok tells Madhav he stopped reading and takes leave
 ```
 
-That same week, the quarterly developer survey comes back:
+That same week, the results of the quarterly developer survey arrive:
 
 - **34%** say agents make their work better. **41%** are neutral. **25%** say worse.
 - "I didn't become an engineer to proofread a robot." (a senior Java developer)
@@ -97,60 +147,72 @@ And Girish has a board meeting in six weeks.
 >
 > **You:** "That's the one number I'd never show the board."
 
-Girish frowns. Bhavna, at the end of the table, nods slowly. She can tell the board what it cost to the cent. Nobody can yet tell them what it was **worth**.
+Girish frowns. Bhavna, at the end of the table, slowly nods. She can tell the board exactly what it cost. Nobody can yet tell them what it was **worth**.
 
 ## How the agentic solution works
 
 ### Why good engineers resist
 
-**In plain English:** people rarely resist a tool. They resist what they think the tool means for them. Your job is to find out which worry you're facing, because each one has a different cure, and the wrong cure makes it worse.
+**In plain English:** people rarely resist a tool itself. They resist what they think the tool means for them. Your job is to find out which worry you are facing. Each worry needs a different answer. The wrong answer makes it worse.
 
-**The everyday analogy:** a hospital ward switching from paper charts to tablets. The senior nurse who has kept patients safe for twenty years isn't being stubborn when she hesitates. She knows exactly what the paper chart catches that the new screen might hide. Listen to her and she finds the dangerous gaps before a patient does. Where the analogy breaks: a tablet only does what it's told, while an agent acts on its own, so the "loss of control" worry is more justified with agents than with most tools.
+**The everyday analogy:** a hospital ward moves from paper charts to tablets. A senior nurse has kept patients safe for twenty years. When she hesitates, she is not being difficult. She knows exactly what the paper chart catches and what the new screen might hide. If you listen to her, she finds the dangerous gaps before they harm a patient.
 
-Rolling out a tool is a technical project. **Adoption** is a human one. Most resistance to agents comes from three places, and each needs a different response.
+Where the analogy breaks: a tablet only does what you tell it. An agent acts on its own. So the worry about "loss of control" is more reasonable with agents than with most tools.
+
+Rolling out a tool is a technical project. **Adoption** (people really using it) is a human one. Resistance to agents mostly comes from the sources below. Each needs a different response.
 
 | Source | What it sounds like | What doesn't help | What does help |
 |---|---|---|---|
-| **Fear** (jobs, surveillance) | "Is this how they'll decide who to cut?" | "Don't worry about it." | A written, public promise: agent telemetry is **never** used for individual performance reviews, and freed capacity goes into the backlog. Leaders say it out loud, more than once. |
-| **Craft identity** | "I didn't become an engineer to proofread a robot." | Calling sceptics dinosaurs. | Give craft work to the craft people. Seniors own the hard design, the review standards, the skills and `CLAUDE.md`. They become editors-in-chief, not proofreaders. |
-| **A bad first experience** | "It invented an API on day 1. Never again." | More marketing. | Fix the context first ([Chapter 4](#agentic-context)). Pick a first task designed to succeed. Run office hours. Show failure modes openly so nobody feels foolish. |
-| **Overload** | "I don't have time to learn this." | Weekend hackathons. | Protected learning time: four hours every two weeks for the first quarter, on the calendar. |
-| **Loss of control** | "It touches files I didn't ask it to touch." | "Just use bypass mode." | Plan mode first, permission prompts on, small tasks, and a rollback story people trust. |
+| **Fear** (jobs, being watched) | "Is this how they'll decide who to cut?" | "Don't worry about it." | A written, public promise. Agent usage data is **never** used to review one person's performance. Freed time goes into waiting work. Leaders say this aloud, more than once. |
+| **Craft identity** (pride in their skill) | "I didn't become an engineer to proofread a robot." | Saying that doubters are old-fashioned. | Give skilled work to skilled people. Seniors own the hard design, the review standards, the skills and `CLAUDE.md`. They become chief editors, not proofreaders. |
+| **A bad first experience** | "It invented an API on day 1. Never again." | More advertising of the tool. | Fix the context (what the agent knows) first ([Chapter 4](#agentic-context)). Choose a first task that will succeed. Run office hours (fixed help times). Show failures openly, so nobody feels stupid. |
+| **Overload** | "I don't have time to learn this." | Weekend hackathons. | Protected learning time: four hours every two weeks for the first quarter, booked on the calendar. |
+| **Loss of control** | "It touches files I didn't ask it to touch." | "Just use bypass mode." | Plan mode first, permission prompts on, small tasks, and a way to undo changes that people trust. |
 
-> **Aha!** Sceptics are your best quality control. At SwiftLaunch, Nupur was the loudest sceptic in month 1, and she became the team's best context engineer by month 4. Sceptics notice exactly what's wrong. Give them the job of fixing it.
+> **Aha!** Doubters are your best quality check. At SwiftLaunch, Nupur was the loudest doubter in month 1. By month 4 she was the team's best context engineer. Doubters notice exactly what is wrong. Give them the job of fixing it.
 
 #### A worked example: diagnosing one team's resistance
 
-ApexBank's card-disputes team (14 engineers) is in wave 2 and has opened almost no agent sessions in a month. Instead of sending a reminder email, Sachin runs a 30-minute listening session. What he hears, and what happens next:
+ApexBank's card-disputes team has 14 engineers and is in wave 2. In a month, they have hardly used the agent at all.
+
+Sachin does not send a reminder email. He runs a 30-minute meeting to listen. This is what he hears, and what happens next:
 
 | What he hears | Source | Response | Four weeks later |
 |---|---|---|---|
-| "Our lead was told the telemetry is 'for planning'. Planning what?" | Fear | Girish repeats the signed telemetry promise at the team's stand-up, in person | The question stops coming up |
-| "It suggested a method our disputes client doesn't have." | Bad first experience | The champion adds the client's real interface to a path-scoped rule ([Chapter 4](#agentic-context)) | "It invented a method" disappears from office hours |
-| "We're three people short and our deadline is in March." | Overload | Madhav moves the team's start to after the deadline, with learning time booked | Adoption starts later, and sticks |
+| "Our lead was told the telemetry is 'for planning'. Planning what?" | Fear | Girish comes to the team's stand-up and repeats the signed usage-data promise in person | People stop asking the question |
+| "It suggested a method our disputes client doesn't have." | Bad first experience | The champion adds the client's real interface to a path-scoped rule (a rule for one folder) ([Chapter 4](#agentic-context)) | Nobody says "It invented a method" at office hours any more |
+| "We're three people short and our deadline is in March." | Overload | Madhav moves the team's start to after the deadline, with learning time booked | The team starts later, and keeps using it |
 
-> **Boundary check:** diagnosing resistance only works if people feel safe telling you the truth. Anonymous channels help, but they can't repair a culture where honesty was punished before agents arrived. And some objections are simply correct: if a team's work is mostly tasks agents do badly (a niche language, a hardware lab), "not yet" is a valid answer, not resistance.
+> **Boundary check:** you can only find the real cause if people feel safe telling you the truth. Anonymous channels help. But they cannot repair a culture where honesty was punished before agents arrived. And some objections are simply correct. A team may mostly do tasks that agents do badly (a rare programming language, a hardware lab). Then "not yet" is a fair answer, not resistance.
 
 **Edge cases and exceptions:**
 
-- **The resister is the most senior person on the team.** Everyone copies them, in either direction. Give them the hardest design job in the rollout (owning the team's review checklist or eval set), not a seat in a training session.
-- **One loud bad experience.** A single story ("it deleted my branch") spreads faster than fifty quiet successes. Run a short blameless review of it in public, and show the fix.
+- **The person resisting is the most senior in the team.** Everyone copies them, for better or worse. Do not just send them to a training session. Give them the hardest design job in the rollout, such as owning the team's review checklist or eval set (test tasks for the agent).
+- **One loud bad experience.** One story ("it deleted my branch") spreads faster than fifty successes that nobody talks about. Do a short review of it in public, without blaming anyone, and show the fix.
 
 ### A change plan that respects people
 
-**In plain English:** a change plan makes sure every person, not just every team, gets five things: the reason, the wish, the know-how, the practice and the follow-up. Miss one and the change quietly reverts.
+**In plain English:** every person, not just every team, needs five things from a change plan: the reason, the wish, the knowledge, the practice and the follow-up. If you miss one, people slowly go back to the old way.
 
-**The everyday analogy:** teaching a parent to video-call the grandchildren. They need to know why (the family moved abroad), to want it (they miss them), to know which button to press, to actually do it a few times with you on the sofa beside them, and then to get a happy call every Sunday so the habit sticks. Skip the Sundays and within a month they're back on the landline.
+**The everyday analogy:** teaching a parent to video-call the grandchildren.
 
-The Daily track's page on [introducing change to a team](#daily-introduce-change-team) explains **ADKAR**, Prosci's model of the five things each person needs before a change sticks: Awareness, Desire, Knowledge, Ability and Reinforcement. Here's how it maps to an agent rollout:
+- They need to know why (the family moved abroad).
+- They need to want it (they miss the children).
+- They need to know which button to press.
+- They need to practise a few times, with you next to them.
+- Then they need a happy call every Sunday, so the habit stays.
+
+Without the Sunday calls, within a month they are using the old phone again.
+
+The Daily track has a page on [introducing change to a team](#daily-introduce-change-team). It explains **ADKAR**. This is a model from Prosci (a company that studies change). It lists five things each person needs before a change lasts: Awareness, Desire, Knowledge, Ability and Reinforcement. Here is how it fits an agent rollout:
 
 | Stage | The person needs | ApexBank does | SwiftLaunch does |
 |---|---|---|---|
-| **Awareness** | To understand why this is happening | Girish and Madhav explain the "why" (regulatory backlog, review queues), not "AI is the future" | Pranav explains the hard monthly budget and the "launch in a day" promise to customers |
-| **Desire** | To want it, personally | Opt-in pilots. The telemetry promise. Freed time goes to work people actually want to do. | Each engineer picks the chore they most hate and tries an agent on it first |
-| **Knowledge** | To know how | A 45-minute lab, a pattern library, office hours twice a week | Nupur's one-page "how we prompt here" guide |
-| **Ability** | To do it in real work | Pairing with a champion on a real ticket. Guided first tasks. | Mob sessions on Friday afternoons |
-| **Reinforcement** | To keep doing it | Demo days that show failures as well as wins. Champions recognised in performance reviews. Friction fixed fast. | Retro item every two weeks: "What did agents make worse?" |
+| **Awareness** | To understand why this is happening | Girish and Madhav explain the "why" (waiting regulatory work, long review queues), not "AI is the future" | Pranav explains the fixed monthly budget and the "launch in a day" promise to customers |
+| **Desire** | To want it, personally | Teams choose to join the pilots. The usage-data promise. Freed time goes to work people really want to do. | Each engineer picks the boring task they hate most and tries an agent on it first |
+| **Knowledge** | To know how | A 45-minute practice session, a library of good examples, office hours twice a week | Nupur's one-page guide, "how we prompt here" |
+| **Ability** | To do it in real work | Working together with a champion on a real ticket. First tasks with guidance. | Group coding sessions on Friday afternoons |
+| **Reinforcement** | To keep doing it | Demo days that show failures as well as successes. Champions get credit in performance reviews. Problems are fixed fast. | A retro (team review meeting) item every two weeks: "What did agents make worse?" |
 
 ```mermaid
 flowchart LR
@@ -164,16 +226,22 @@ flowchart LR
 
 Four practices do most of the work.
 
-1. **A champions network.** One champion for roughly every 15 to 20 engineers, chosen for credibility, not enthusiasm. Sachin leads ApexBank's 20 champions. Each gets 10% of their time, officially, and it counts in their performance review. Champions rotate every two quarters so nobody becomes the permanent help desk.
-2. **Office hours.** Two 45-minute slots a week where anyone can bring a stuck session. Problems found there feed the platform backlog.
-3. **Internal demos that include failures.** Every demo shows one thing that went wrong and how it was caught. A demo full of only successes makes sceptics more sceptical, and they're right to be.
-4. **Opt-in before default.** Teams volunteer for each wave. You onboard the willing first, fix what they find, and let their results persuade the next wave. Mandates come later, if at all, and they mandate **outcomes** ("review queues under a day"), not tools.
+1. **A champions network.**
+   - Have one champion for about every 15 to 20 engineers. Choose people others trust, not the most excited ones.
+   - Sachin leads ApexBank's 20 champions.
+   - Each champion officially gets 10% of their time for this. It counts in their performance review.
+   - Champions change every two quarters, so nobody becomes the help desk for ever.
+2. **Office hours.** Two 45-minute times a week. Anyone can bring a session where they are stuck. Problems found there go into the platform team's to-do list.
+3. **Internal demos that include failures.** Every demo shows one thing that went wrong and how it was caught. A demo with only successes makes doubters trust it even less, and they are right.
+4. **Volunteers first, default later.** Teams volunteer for each wave. You start with the willing teams, fix what they find, and let their results convince the next wave. Rules that force use come later, if ever. They require **results** ("review queues under a day"), not tools.
 
-> **Enterprise tip:** Write the telemetry promise down and get Shalini, Girish and HR to sign it: "Agent usage data is used for capacity, cost and platform improvement. It is never used to rate individuals." Then design the dashboards so they can't easily break that promise: team-level aggregates, with a minimum group size of five.
+> **Enterprise tip:** write the usage-data promise down. Ask Shalini, Girish and HR to sign it: "Agent usage data is used for capacity, cost and platform improvement. It is never used to rate individuals." Then design the dashboards so it is hard to break that promise. Show only team totals, for groups of at least five people.
 
 #### A worked example: finding the stuck stage
 
-ADKAR is most useful as a diagnostic. In week 8, ApexBank's mobile team has a 40% weekly-active rate while the other wave teams sit near 80% (illustrative numbers). You send a two-minute pulse survey with one question per stage:
+ADKAR is most useful for finding what is wrong. In week 8, only 40% of ApexBank's mobile team use the agent each week. Other teams in the wave are near 80% (example numbers).
+
+You send a two-minute survey with one question for each stage:
 
 | Stage | Question | Team average (1 to 5) |
 |---|---|---|
@@ -183,99 +251,170 @@ ADKAR is most useful as a diagnostic. In week 8, ApexBank's mobile team has a 40
 | Ability | I've done real work with them successfully | 2.0 |
 | Reinforcement | Using them is recognised and supported here | 3.6 |
 
-The first low stage is **Knowledge**, and Ability follows it. Stages build in order, so fix the earliest gap; a town hall about the "why" would waste everyone's time. Office hours find the cause: the mobile repos have no `CLAUDE.md`, because the lab used a back-end sample. The champion writes one with the team and reruns the lab on their code.
+The first low stage is **Knowledge**. Ability is low because of it.
 
-> **Boundary check:** ADKAR is a lens for individual change, not a project plan or a guarantee. It won't rescue a tool that genuinely doesn't fit the work, and pulse scores from small teams swing a lot, so read them alongside what people say in office hours. Kotter's eight steps (in the sources) work at organisation level and complement it.
+The stages build on each other, so fix the earliest gap first. A big company meeting about the "why" would waste everyone's time.
+
+At office hours you find the cause. The mobile repos have no `CLAUDE.md`, because the practice session used back-end example code. The champion writes one with the team and runs the session again on their own code.
+
+> **Boundary check:** ADKAR helps you look at how one person changes. It is not a project plan and it promises nothing. It cannot save a tool that really does not fit the work. Scores from small teams change a lot, so also listen to what people say at office hours. Kotter's eight steps (see Sources) work at the level of the whole organisation and add to ADKAR.
 
 **Edge cases and exceptions:**
 
-- **People who join mid-rollout.** New starters treat the tool as "just how we work" and skip Awareness. They still need the why, or they'll copy bad habits faster than anyone. Put the telemetry promise and the reasons into onboarding.
-- **Reinforcement that rewards the wrong thing.** Praising "most sessions" at a demo day is a leaderboard by another name. Praise the caught failure and the well-split PR instead.
+- **People who join in the middle of the rollout.** New people see the tool as "just how we work" and skip Awareness. They still need to know why. If not, they copy bad habits faster than anyone. Add the usage-data promise and the reasons to the induction for new staff.
+- **Rewarding the wrong thing.** Praising "the most sessions" at a demo day is just a ranking table with another name. Praise a failure someone caught, or a PR that was split well.
 
 ### Review fatigue: the physics
 
-**In plain English:** when one step in a process can only handle so much, making the steps before it faster just piles work up in front of it. For most teams that step is human review, and agents make the pile grow very fast.
+**In plain English:** one step in a process can only handle so much. If you make the earlier steps faster, work just collects in front of that step. In most teams, that step is human review. Agents make the waiting pile grow very fast.
 
-Alok didn't burn out because he was weak. He burned out because of arithmetic.
+Alok did not burn out because he was weak. He burned out because of simple maths.
 
-Think of a motorway with three lanes feeding a single toll booth. Widen the motorway to nine lanes and you don't get there faster. You get a longer queue at the booth. **Speeding up any step that isn't the bottleneck just makes the queue in front of the bottleneck longer.** That's the core idea of the Theory of Constraints. Where the analogy breaks: a toll booth takes the same time for every car, but a review takes longer for a bigger PR, and its quality falls faster than the size grows. So shrinking PRs is like making the booth itself faster, which is why size is the first lever in the redesign below.
+Think of a motorway with three lanes going into one toll booth. If you make the motorway nine lanes wide, you do not arrive sooner. The queue at the booth just gets longer. **If you speed up a step that is not the bottleneck, you only make the queue before the bottleneck longer.** This is the main idea of the Theory of Constraints (improve the slowest step first).
 
-For ApexBank, code generation was the motorway and human review was the toll booth.
+Where the analogy breaks: a toll booth takes the same time for every car. A review takes longer for a bigger PR, and its quality drops faster than the size grows. So making PRs smaller is like making the booth itself faster. That is why size is the first change in the new review design below.
 
-A simple rule called **Little's Law** makes this concrete: the average number of items in a queue equals the arrival rate multiplied by the average time each item spends there. Alok could do about 25 careful reviews a week. When 35 arrived, he managed with some overtime. When 140 arrived, there were only two possible outcomes:
+For ApexBank, writing code was the motorway and human review was the toll booth.
 
-- **The queue grows without limit.** Time to first review went from 9 hours to 3.4 days.
-- **Each review gets shallower.** Alok's approvals fell to under two minutes. That's not a review. It's a stamp.
+A simple rule called **Little's Law** shows this. The average number of items in a queue equals the arrival rate multiplied by the average time each item stays there.
 
-Both happened. The rounding bug was the predictable result.
+Alok could do about 25 careful reviews a week. When 35 arrived, he managed with some extra hours. When 140 arrived, only two things could happen:
+
+- **The queue grows with no limit.** Time to first review went from 9 hours to 3.4 days.
+- **Each review gets less careful.** Alok approved in under two minutes. That is not a review. It is only a stamp of approval.
+
+Both happened. The rounding bug was the result you would expect.
 
 #### The arithmetic, worked through
 
-Put the page's own numbers through it. They come from neighbouring weeks, so treat this as a rough snapshot:
+Use the numbers from this page. They come from weeks close to each other, so treat this as a rough picture:
 
 | Step | Calculation | Result |
 |---|---|---|
-| Time per careful review | Alok's median before the crisis | 22 minutes |
-| Hours needed for 140 reviews a week at that depth | 140 × 22 minutes | About 51 hours, on top of his own work |
-| Shortfall against careful capacity | 140 arriving, about 25 possible | 115 short every week |
-| What Little's Law says he was actually clearing | 63 waiting ÷ 3.4 days in the queue | About 18 a day, or 130 a week |
+| Time for one careful review | Alok's median before the problem | 22 minutes |
+| Hours needed for 140 careful reviews a week | 140 × 22 minutes | About 51 hours, on top of his own work |
+| Gap compared with what he can do carefully | 140 arriving, about 25 possible | 115 short every week |
+| What Little's Law says he really finished | 63 waiting ÷ 3.4 days in the queue | About 18 a day, or 130 a week |
 
-He was clearing roughly five times his careful capacity, on PRs that had grown from 180 to 520 lines. Per line, his attention fell more than thirtyfold. Nobody decided to stop reviewing properly. The queue decided for him.
+So he was finishing about five times more reviews than he could do carefully. The PRs had also grown from 180 to 520 lines. The attention he gave to each line fell by more than thirty times.
+
+Nobody decided to stop reviewing properly. The queue forced it.
 
 > 🔗 **Deep dive:** Little's Law itself, with worked numbers, is in [Numbers every engineer should know — Little's Law](#sd-numbers/h-little-s-law-the-one-formula-you-ll-use-every-week).
 
-> **Boundary check:** Little's Law holds for averages in a system that's roughly stable over the period you measure. When arrivals keep exceeding capacity there's no steady state: the queue just grows, and the law describes a snapshot rather than predicting next week. The Theory of Constraints also has a sting in its tail: fix the review bottleneck and the constraint moves, usually to deployment or product decisions, so keep measuring.
+> **Boundary check:** Little's Law is true for averages, in a system that stays roughly the same while you measure it. If more work keeps arriving than can be done, the system never settles. The queue just grows. Then the law describes one moment. It does not predict next week. The Theory of Constraints also has a catch. When you fix the review bottleneck, the slowest step moves somewhere else, often to deployment or product decisions. So keep measuring.
 
 **Edge cases and exceptions:**
 
-- **Bursty arrivals.** Headless agents that work overnight deliver 30 PRs at 09:00 rather than four an hour. The weekly average looks fine while every morning queue is awful. Spread agent PR creation out, or time it to land in the rota's review blocks.
-- **Utilisation near 100%.** Waits grow sharply long before a reviewer is "full": a reviewer who is busy 90% of the time keeps people waiting far longer than one at 70%. Plan review capacity with headroom, not to the last hour.
-- **Single points of failure.** When the only required reviewer for a path is on leave, capacity for that path drops to zero. That's why owners became groups of at least three.
+- **Work arrives all at once.** Agents that run alone overnight deliver 30 PRs at 09:00, not four each hour. The weekly average looks fine, but every morning queue is very bad. Spread out when agents open PRs, or time them to arrive during the review times on the rota.
+- **A reviewer who is almost full.** Waiting times grow fast long before a reviewer is "full". A reviewer who is busy 90% of the time makes people wait far longer than one at 70%. Leave spare review capacity. Do not plan up to the last hour.
+- **Only one person can approve.** If the only required reviewer for a folder is on leave, nothing in that folder can be approved. That is why owners became groups of at least three.
 
-> **Mini-challenge:** after the redesign, ApexBank's Settlement paths get about 110 T2 PRs a week. Five owners can each do about 25 careful reviews a week. Is the queue stable, and would you sign off this plan? (Illustrative numbers.)
+> **Mini-challenge:** after the new design, ApexBank's Settlement folders get about 110 T2 PRs a week. Five owners can each do about 25 careful reviews a week. Is the queue stable, and would you approve this plan? (Example numbers.)
 
 <details><summary>Answer</summary>
 
-It's stable on paper: 125 a week of capacity against 110 arriving. But that's 88% utilisation, and waits climb steeply above about 80%, so one owner on leave (capacity 100) tips it into a growing queue. Don't sign it off as it stands. Cut arrivals (smaller, fewer T2 PRs, for example by moving shared helpers out of money paths) or train a sixth owner, so the group runs nearer 75%.
+On paper it is stable. Capacity is 125 a week and 110 arrive.
+
+But the reviewers are then busy 88% of the time. Waiting times rise steeply above about 80%. If one owner is on leave, capacity is 100, and the queue starts to grow.
+
+So do not approve it as it is. Either reduce what arrives (smaller and fewer T2 PRs, for example by moving shared helper code out of money folders), or train a sixth owner. Then the group runs nearer 75%.
 
 </details>
 
-> **Aha!** Agents didn't create a review problem. They **revealed** one. ApexBank had always depended on a few heroic reviewers. At human writing speed, the heroes could keep up. At agent speed, they couldn't. The fix isn't a better hero. It's a review **system**.
+> **Aha!** Agents did not create a review problem. They **showed** one that was already there. ApexBank had always depended on a few reviewers who worked extremely hard. When humans wrote the code, those people could keep up. When agents wrote it, they could not. The fix is not a better reviewer. It is a review **system**.
 
 ### The review redesign
 
-You, Madhav and Sachin redesign review in week 7. Alok, back from leave, reviews the redesign itself. Nine changes, each with a reason.
+In week 7, you, Madhav and Sachin design review again. Alok is back from leave and reviews the new design himself. There are nine changes, and each has a reason.
 
-**In plain English:** instead of one tired person checking everything, you build review in layers. Machines catch the boring problems, risk decides who looks, small PRs make looking possible, and evidence means the reviewer confirms rather than investigates.
+**In plain English:** one tired person no longer checks everything. You build review in layers:
 
-**The everyday analogy:** a hospital emergency department. A triage nurse sees everyone first and sends a sprained ankle to the minor-injuries queue and chest pain straight to a senior doctor. Tests are run before the consultant arrives, so she reads results instead of ordering them. Nobody expects one consultant to see every patient in the building. Where the analogy breaks: patients arrive whatever size they are, but PRs can be split, so a review system can shape its own arrivals in a way no emergency department can.
+- Machines catch the simple problems.
+- Risk decides who looks.
+- Small PRs make careful reading possible.
+- Proof in the PR means the reviewer only confirms it. They do not have to investigate.
 
-**1. Smaller PRs, by policy.** Reviewers find far fewer problems once a review goes beyond a few hundred lines at a time; an often-cited industry study of code review found exactly that. The new rule: a soft limit of **400 reviewable lines** (a warning) and a hard limit of **800** (the build fails unless the PR has a `size-exception` label and a reason). Lockfiles, generated code and snapshots don't count. Agents are very good at splitting work. The managed `CLAUDE.md` now says: "If a change will exceed 400 reviewable lines, propose a split into stacked PRs before writing code."
+**The everyday analogy:** a hospital emergency department. A triage nurse (a nurse who sorts patients by urgency) sees everyone first. She sends a hurt ankle to the minor-injuries queue. She sends chest pain straight to a senior doctor. Tests are done before the doctor arrives, so the doctor reads results and does not have to order them. Nobody expects one doctor to see every patient.
 
-**2. Agent pre-review and self-checks.** Before a PR leaves draft, the agent runs the tests, the linters and a **review subagent** with the team's checklist, then posts a self-review comment listing what it found and fixed. The pipeline's review job from Chapter 6 runs again on the PR. By the time a human looks, the boring problems are gone.
+Where the analogy breaks: patients cannot be cut into smaller pieces, but PRs can be split. So a review system can control the size of what arrives. An emergency department cannot.
 
-**3. Risk-tiered review with code owners.** Not every change deserves the same scrutiny. ApexBank sorts every PR into a tier by the paths it touches:
+**1. Smaller PRs, as a rule.** Reviewers find far fewer problems when one review is more than a few hundred lines. A well-known industry study of code review found exactly that.
+
+The new rule:
+
+- A soft limit of **400 reviewable lines** gives a warning.
+- A hard limit of **800** makes the build fail, unless the PR has a `size-exception` label and a reason.
+- Lockfiles, generated code and snapshots are not counted.
+
+Agents are very good at splitting work. The managed `CLAUDE.md` (the company-wide instruction file) now says: "If a change will exceed 400 reviewable lines, propose a split into stacked PRs before writing code." Stacked PRs are small PRs that build on each other.
+
+**2. Agent pre-review and self-checks.** A draft PR is not yet ready for review. Before it leaves draft, the agent:
+
+1. runs the tests,
+2. runs the linters (tools that check code style and simple errors),
+3. runs a **review subagent** (a second agent) with the team's checklist,
+4. posts a comment that lists what it found and fixed.
+
+The review job from Chapter 6 runs again on the PR. By the time a human looks, the simple problems are gone.
+
+**3. Risk-tiered review with code owners.** Not every change needs the same care. ApexBank puts every PR into a tier, based on which folders it changes:
 
 | Tier | What it covers | Required review | Auto-merge? |
 |---|---|---|---|
-| **T0** | Docs, test-only changes that don't delete assertions, patch-level dependency updates from the approved feed | Automated checks only (on Azure Repos, a one-click rota confirmation; see the blueprint) | Yes, with a weekly sample audit |
+| **T0** | Docs. Changes to tests only, that remove no assertions (test checks). Small patch updates of dependencies from the approved source | Automated checks only (on Azure Repos, one click from the person on the rota; see the blueprint) | Yes, with a weekly check of a sample |
 | **T1** | Normal application changes | One reviewer from the team rota | No |
-| **T2** | Money calculations, auth, cryptography, customer data access | An owner from a named owner **group**, plus one rota reviewer | No |
-| **T3** | Regulatory logic, database schema migrations | Owners, plus the change advisory board | No |
+| **T2** | Money calculations, login and permissions, cryptography, access to customer data | An owner from a named owner **group**, plus one reviewer from the rota | No |
+| **T3** | Regulatory logic, database schema changes | Owners, plus the change advisory board (a group that approves risky changes) | No |
 
-On GitHub, a `CODEOWNERS` file maps paths to owners. Azure Repos has no `CODEOWNERS` file, so ApexBank uses **required-reviewer branch policies with path filters** to do the same job. Crucially, owners are now **groups of at least three trained people**, never one person. Alok used to be a single required reviewer on 140 repos. Now he's one of five Settlement owners, and he trains the other four.
+On GitHub, a `CODEOWNERS` file says who owns each folder. Azure Repos has no such file. So ApexBank uses **required-reviewer branch policies with path filters** (rules that need certain reviewers for certain folders) to do the same job.
 
-**4. Spec-first, so reviewers check intent.** Every T1 and above PR links to its spec and acceptance criteria ([Chapter 3](#agentic-requirements)). The reviewer's first question changes from "Is line 214 right?" to "Does this do what the spec says, and does each acceptance criterion have a test?" That's a question a human can answer well in 15 minutes, even for a large change.
+The most important point: owners are now **groups of at least three trained people**, never one person. Before, Alok was the only required reviewer on 140 repos. Now he is one of five Settlement owners, and he trains the other four.
 
-**5. Test-first evidence.** For bug fixes, the PR shows a test that failed before the change and passes after. For T2, it shows coverage of the changed lines and, where the team has set it up, a mutation-testing score on the changed code (tools like Stryker for .NET and JavaScript or PIT for Java change your code on purpose and check that a test notices). Evidence moves the burden of proof from the reviewer to the PR.
+**4. Spec first, so reviewers check the purpose.** Every PR at T1 and above links to two things ([Chapter 3](#agentic-requirements)):
 
-**6. Auto-merge only for T0, with strong tests.** T0 PRs merge automatically once every check passes and the canary is healthy. Definitions are narrow and path-based. Every week, a rota reviewer audits a 10% sample of auto-merged PRs after the fact, so trust is checked, not assumed.
+- its spec (the written description of what to build),
+- its acceptance criteria (the conditions it must meet).
 
-**7. Review budgets and WIP limits.** WIP means work in progress. Each author may have at most **three PRs waiting for review**. The PR-checks pipeline warns at four, and headless agents check the limit before they open a new PR. Reviewers get two protected 45-minute review blocks a day and stop at about 400 lines per sitting.
+The reviewer's first question changes:
 
-**8. Rotating reviewers.** Each team runs a review rota with a "reviewer of the day", added automatically to new PRs. Load spreads across the team instead of piling up on the person everyone trusts.
+- Before: "Is line 214 right?"
+- Now: "Does this do what the spec says, and does each acceptance criterion have a test?"
 
-**9. Measure review load.** A dashboard (the queries are in the blueprint) shows review requests per reviewer per week, time to first review by tier, the share of all reviews done by the top three reviewers, and a **rubber-stamp signal**: approvals of PRs over 200 lines in under two minutes. That signal is a measure of **system health**, reported per team, never a stick to beat individuals with.
+A human can answer the second question well in 15 minutes, even for a large change.
+
+**5. Test-first proof.**
+
+- For bug fixes, the PR shows a test that failed before the change and passes after it.
+- For T2, it shows that tests cover the changed lines.
+- Where the team has set it up, it also shows a mutation-testing score for the changed code. Mutation testing changes your code on purpose and checks that a test notices. Examples are Stryker for .NET and JavaScript, or PIT for Java.
+
+With proof, the PR has to show it is correct. The reviewer does not have to find out.
+
+**6. Auto-merge only for T0, with strong tests.**
+
+- T0 PRs merge by themselves once every check passes and the canary is healthy. (A canary is a small first release to a few users.)
+- The T0 definitions are narrow and based on folders.
+- Every week, a reviewer from the rota checks a 10% sample of auto-merged PRs afterwards. So the trust is checked, not just assumed.
+
+**7. Review budgets and WIP limits.** WIP means work in progress.
+
+- Each author may have at most **three PRs waiting for review**.
+- The PR-checks pipeline warns at four.
+- Agents that run alone check the limit before they open a new PR.
+- Reviewers get two protected 45-minute review times a day.
+- They stop at about 400 lines in one sitting.
+
+**8. Rotating reviewers.** Each team has a review rota with a "reviewer of the day". This person is added to new PRs automatically. The work is shared across the team. It does not all go to the person everyone trusts.
+
+**9. Measure review load.** A dashboard shows these (the queries are in the blueprint):
+
+- review requests per reviewer per week,
+- time to first review for each tier,
+- the share of all reviews done by the top three reviewers,
+- a **rubber-stamp signal**: PRs over 200 lines approved in under two minutes.
+
+That signal measures the **health of the system**. It is reported for each team. Never use it to punish one person.
 
 ```mermaid
 flowchart TB
@@ -294,22 +433,22 @@ flowchart TB
   T0 -.->|"10 percent sample"| AUD["Weekly audit<br/>of auto-merged PRs"]
 ```
 
-Here's what six weeks of the new system did to the numbers. These are illustrative, but they're the shape you should expect:
+Here is what six weeks of the new system did to the numbers. They are example numbers, but you should expect this pattern:
 
 | Wave 1 and 2 teams | Week 6 of rollout | Six weeks after the redesign |
 |---|---|---|
-| PRs opened per month | 8,400 | 6,900 (fewer "fix the fix" PRs) |
+| PRs opened per month | 8,400 | 6,900 (fewer PRs that fix an earlier fix) |
 | Median PR size | 520 lines | 210 lines |
 | Median time to first review | 3.4 days | 7 hours |
 | Alok's review requests per week | 140 | 22 |
 | Rubber-stamp signal (large PRs approved in under 2 minutes) | 31% | 6% |
 | Change failure rate | 12.5% | 10% |
 
-> **Production war story:** the rounding incident became ApexBank's favourite training example, but not as a story about Alok. The blameless review asked "Why could one tired person be the only safeguard on interest calculation?" The answers became changes 1, 3, 5 and 8. Alok now teaches the review guild, and he opens the session with that PR.
+> **Production war story:** the rounding problem became ApexBank's favourite training example, but not as a story about Alok. The review afterwards blamed nobody. It asked: "Why could one tired person be the only protection for the interest calculation?" The answers became changes 1, 3, 5 and 8. Alok now teaches the review guild (a group of reviewers who learn together), and he starts the session with that PR.
 
 #### Replaying the rounding PR through the new system
 
-Here's the week-5 interest-accrual PR again, 1,140 lines with one fatal line in the middle, replayed through the nine changes:
+Here is the week-5 interest PR again: 1,140 lines with one very harmful line in the middle. This time it goes through the nine changes:
 
 ```mermaid
 sequenceDiagram
@@ -327,79 +466,89 @@ sequenceDiagram
   Note over O: Caught in review, not by overnight reconciliation
 ```
 
-The two refactors (about 560 lines each: a size warning, but they pass) are read knowing no behaviour should change. The third PR is 20 lines, and the rounding change tops the pre-reviewer's report.
+The two refactor PRs are about 560 lines each. They get a size warning, but they pass. Reviewers read them knowing that no behaviour should change. The third PR is 20 lines. The rounding change is at the top of the pre-reviewer's report.
 
-> **Boundary check:** tiers drawn by path only see what's in the path. A rounding helper in `src/Common/` is T1 under these rules even if every money path calls it. Review the path lists whenever code moves, and let the pre-reviewer flag money-sensitive patterns (rounding modes, currency types) wherever they appear. The redesign also costs real time: owner training, rota admin and the occasional frustrating split.
+> **Boundary check:** tiers based on folders only see the folder. A rounding helper in `src/Common/` is T1 under these rules, even if every money calculation uses it. So review the folder lists whenever code moves. Also let the pre-reviewer report money-related patterns (rounding modes, currency types) wherever they appear. The new design also costs real time: training owners, managing rotas, and sometimes an annoying split.
 
 **Edge cases and exceptions:**
 
-- **Mechanical changes over 800 lines.** A namespace rename can touch 3,000 lines with nothing to review line by line. Use the `size-exception` label and review the codemod or script that made the change instead of its output.
-- **An owner group that shrinks.** If three of five Settlement owners move on in a quarter, the group quietly becomes a hero again. Alert when any owner group drops below three active reviewers.
+- **Mechanical changes over 800 lines.** Renaming a namespace can change 3,000 lines, with nothing to check line by line. Use the `size-exception` label. Review the codemod (a script that rewrites code) or script that made the change, not its output.
+- **An owner group that gets smaller.** If three of five Settlement owners leave the group in one quarter, you slowly depend on one hard-working person again. Send an alert when any owner group drops below three active reviewers.
 
-> **Mini-challenge:** an agent opens a PR titled "Tidy imports" that changes 60 lines across `src/Shared/Money/` and `src/Reporting/`. It's tiny and looks mechanical. Which tier is it, who reviews it, and can it auto-merge?
+> **Mini-challenge:** an agent opens a PR titled "Tidy imports". It changes 60 lines across `src/Shared/Money/` and `src/Reporting/`. It is tiny and looks mechanical. Which tier is it, who reviews it, and can it auto-merge?
 
 <details><summary>Answer</summary>
 
-T2, because it touches a money path and the highest tier wins. A Settlement owner plus one rota reviewer must approve, and auto-merge is off. "Tidy imports" can change behaviour: in C#, a changed `using` directive can make a call bind to a different extension method with the same name. That's exactly the kind of line the pre-reviewer is told to list.
+It is T2, because it changes a money folder and the highest tier wins. A Settlement owner and one reviewer from the rota must approve. Auto-merge is off.
+
+"Tidy imports" can change behaviour. In C#, a changed `using` line can make a call go to a different extension method with the same name. The pre-reviewer is told to list exactly this kind of line.
 
 </details>
 
 ### Measuring what actually matters
 
-**In plain English:** count the things customers and the business feel (how fast changes reach them, how often they break, how people cope), not the things that are easy to count (lines, commits, sessions).
+**In plain English:** count the things that customers and the business feel. How fast do changes reach them? How often do they break? How are your people coping? Do not count the things that are only easy to count (lines, commits, sessions).
 
-**The everyday analogy:** judging a restaurant kitchen by how many pans it dirties. A kitchen using twice the pans might be serving twice the meals, or cooking every dish twice because the first was sent back. You learn the truth from covers served, plates returned and how the chefs feel at the end of a Saturday. Where the analogy breaks: diners send a bad plate back in minutes, while a bad change can sit quietly in production for weeks, which is why rework is measured over a 21-day window.
+**The everyday analogy:** judging a restaurant kitchen by how many pans it dirties. A kitchen using twice as many pans might be serving twice as many meals. Or it might be cooking every dish twice, because the first one was sent back. You learn the truth from the meals served, the plates returned, and how the chefs feel after a busy Saturday.
 
-Leela's dashboard and the vendor's "58% AI-written" have the same flaw. They measure **activity**, not **outcomes**. Activity is easy to count and easy to inflate. As Goodhart's law puts it: when a measure becomes a target, it stops being a good measure.
+Where the analogy breaks: a diner sends a bad plate back within minutes. A bad code change can stay in production for weeks without anyone noticing. That is why rework is measured over 21 days.
+
+Leela's dashboard and the vendor's "58% AI-written" have the same problem. They measure **activity**, not **results**. Activity is easy to count and easy to make bigger. Goodhart's law says it: when a measure becomes a target, it stops being a good measure.
+
+A vanity metric is a number that looks good but tells you little.
 
 | Vanity metric | Why it misleads | Measure this instead |
 |---|---|---|
-| Lines of code | Agents can produce unlimited lines. More code is more to maintain. | Lead time for changes and rework rate |
-| "% of code AI-written" | Says nothing about whether the code was right, useful or kept. Easy to game. | Change failure rate and escaped defects |
-| Commits or PRs per engineer | Splitting work inflates it. Leaderboards make it worse. | Deployment frequency per team, with PR size |
-| Tokens used as "adoption" | Measures spend, not value. Rewards waste. | Cost per merged PR, and developer-reported usefulness |
-| Number of agent sessions | Activity again | Time saved, net of review and rework |
+| Lines of code | Agents can write lines without limit. More code means more to maintain. | Lead time for changes and rework rate |
+| "% of code AI-written" | It does not say if the code was right, useful or kept. It is easy to cheat. | Change failure rate and escaped defects (bugs that reach users) |
+| Commits or PRs per engineer | Splitting work makes it bigger. Ranking tables make this worse. | How often each team deploys, together with PR size |
+| Tokens used, as a sign of "adoption" | It measures spending, not value. It rewards waste. | Cost per merged PR, and how useful developers say it is |
+| Number of agent sessions | Activity again | Time saved, minus review and rework time |
 
-Claude Code's OpenTelemetry metrics (Chapter 9) include `claude_code.lines_of_code.count`, `claude_code.commit.count` and `claude_code.pull_request.count`. They're useful for **capacity planning and adoption tracking**. They are not return on investment.
+Claude Code sends OpenTelemetry data (a standard format for usage data) (Chapter 9). It includes `claude_code.lines_of_code.count`, `claude_code.commit.count` and `claude_code.pull_request.count`. These help with **capacity planning and tracking who uses the tool**. They are not return on investment.
 
-**What to measure instead.** Use three lenses together.
+**What to measure instead.** Use three views together.
 
 **1. DORA's delivery metrics.** The DORA research programme measures software delivery with four metrics:
 
 - **Deployment frequency:** how often you deploy to production.
 - **Lead time for changes:** from commit to running in production.
 - **Change failure rate:** the share of deployments that cause a failure needing a fix.
-- **Failed-deployment recovery time:** how long it takes to recover from a failed deployment (formerly called MTTR).
+- **Failed-deployment recovery time:** how long it takes to recover from a failed deployment (it was called MTTR before).
 
-The first two measure **throughput**. The last two measure **stability**. You need both, because agents can easily raise throughput while quietly lowering stability. DORA's research on AI-assisted development has reported individual productivity gains alongside drops in delivery stability where teams didn't adapt practices like batch size. Read the current report at dora.dev rather than relying on anyone's summary, including this one.
+The first two measure **throughput** (how much you deliver). The last two measure **stability** (how often it breaks). You need both. Agents can easily raise throughput while stability slowly falls.
 
-Recent DORA reports also discuss a fifth measure, **rework rate** (unplanned deployments made to fix user-facing problems), and group the metrics slightly differently; check dora.dev for the current set. The rework rate used in this chapter is a close cousin, measured from PRs rather than deployments.
+DORA's research on AI-assisted development has reported that individuals became more productive. It also reported that delivery became less stable where teams did not change practices such as batch size (how much goes in each change). Read the current report at dora.dev. Do not rely on anyone's summary, including this one.
 
-> 🔗 **Deep dive:** how to compute the four keys from a pipeline is in [Ch 9 · Zero-downtime deployments — Measuring delivery: the DORA metrics](#services-deployments/h-measuring-delivery-the-dora-metrics), and the interview version is [Q27 in Tier 2](#agentic-interview-tier2/h-q27-how-do-you-measure-the-impact-of-agents-with-dora-and-space).
+Recent DORA reports also discuss a fifth measure, **rework rate** (unplanned deployments to fix problems that users see). They also group the metrics a little differently. Check dora.dev for the current set. The rework rate in this chapter is similar, but it is measured from PRs, not from deployments.
 
-**2. The SPACE framework.** SPACE, from researchers at Microsoft, GitHub and the University of Victoria, says developer productivity has five dimensions: **S**atisfaction and well-being, **P**erformance, **A**ctivity, **C**ommunication and collaboration, and **E**fficiency and flow. The rule of thumb: always measure at least three dimensions, and never use Activity alone. Alok's burnout was a Satisfaction and well-being signal that no activity metric would ever have caught.
+> 🔗 **Deep dive:** how to calculate the four main measures from a pipeline is in [Ch 9 · Zero-downtime deployments — Measuring delivery: the DORA metrics](#services-deployments/h-measuring-delivery-the-dora-metrics), and the interview version is [Q27 in Tier 2](#agentic-interview-tier2/h-q27-how-do-you-measure-the-impact-of-agents-with-dora-and-space).
 
-**3. Flow and quality metrics.** Break **cycle time** into its parts, because agents change each part differently:
+**2. The SPACE framework.** SPACE comes from researchers at Microsoft, GitHub and the University of Victoria. It says developer productivity has five parts: **S**atisfaction and well-being, **P**erformance, **A**ctivity, **C**ommunication and collaboration, and **E**fficiency and flow.
+
+The simple rule: always measure at least three parts, and never use Activity alone. Alok's burnout was a sign in Satisfaction and well-being. No activity number would ever have shown it.
+
+**3. Flow and quality metrics.** Split **cycle time** (the time from starting work to delivering it) into parts, because agents change each part differently:
 
 | Part of cycle time | What agents usually do to it |
 |---|---|
-| Coding time | Shrinks a lot |
-| Pickup time (waiting for the first review) | Grows, unless you redesign review |
-| Review time | Grows with PR size |
-| Deploy time | Unchanged, unless you also automate deployment checks |
+| Coding time | Makes it much shorter |
+| Pickup time (waiting for the first review) | Makes it longer, unless you change how review works |
+| Review time | Gets longer as PRs get bigger |
+| Deploy time | No change, unless you also automate the deployment checks |
 
 Then add:
 
-- **Escaped defects:** bugs found after release, per hundred changes.
+- **Escaped defects:** bugs found after release, for every hundred changes.
 - **Rework rate:** the share of merged PRs whose files are changed again by a fix within 21 days.
-- **Developer experience surveys:** quarterly, anonymous, the same questions each time (a template is in the blueprint).
-- **Cost per merged PR:** model spend plus platform run cost, divided by merged PRs. Fully loaded, it includes people's time too.
+- **Developer experience surveys:** every quarter, anonymous, with the same questions each time (a template is in the blueprint).
+- **Cost per merged PR:** model spending plus the cost of running the platform, divided by merged PRs. The "fully loaded" version also includes the cost of people's time.
 
-> **Watch out!** Measure the **counterfactual**, not just the before and after. ApexBank onboarded teams in waves, which gave it a natural experiment. It compared teams that had agents with teams that didn't yet, over the same weeks. If lead time fell by 20% for both groups, the agents didn't cause it (maybe a new pipeline did). Statisticians call this "difference in differences". You can just call it "comparing with a control group".
+> **Watch out!** Also measure what would have happened **without** agents (the counterfactual), not just before and after. ApexBank added teams in waves, which made a natural test. It compared teams that had agents with teams that did not yet have them, over the same weeks. If lead time fell by 20% for both groups, the agents did not cause it (maybe a new pipeline did). Statisticians call this "difference in differences". You can just call it "comparing with a control group".
 
 #### A worked example: where SwiftLaunch's time went
 
-Split Tara's median lead time into waiting and everything else, using the page's own numbers (approximate, since shares of a median don't add exactly):
+Split Tara's median lead time into waiting and everything else. Use the numbers from this page. The results are approximate, because shares of a median do not add up exactly.
 
 | | Before agents | Now |
 |---|---|---|
@@ -407,50 +556,54 @@ Split Tara's median lead time into waiting and everything else, using the page's
 | Waiting for review (38%, then 61%) | About 1.1 days | About 1.9 days |
 | Everything else: coding, the review itself, deploy | About 1.8 days | About 1.2 days |
 
-The agents **did** work: the non-waiting part shrank by about a third. But waiting grew by 0.8 days and ate the whole gain. One table explains both Leela's dashboard (more output) and Pranav's gut feeling (no faster). That's why you break cycle time into parts: the total hides two movements in opposite directions.
+The agents **did** help. The time without waiting became about a third shorter. But waiting grew by 0.8 days and removed all of that gain.
 
-> **Boundary check:** DORA measures how well you deliver, not whether you built the right thing. Control groups also assume both groups would have moved alike without agents, and keen volunteer teams might have improved anyway. Treat results as evidence, not proof.
+This one table explains both Leela's dashboard (more output) and Pranav's feeling (not faster). That is why you split cycle time into parts. The total hides two changes that go in opposite directions.
+
+> **Boundary check:** DORA measures how well you deliver, not whether you built the right thing. A control group also assumes that both groups would have changed in the same way without agents. Keen volunteer teams might have improved anyway. Treat the results as evidence, not proof.
 
 **Edge cases and exceptions:**
 
-- **Volunteers aren't a random sample.** Wave 1 teams chose themselves. Compare each group's change over time, not its absolute numbers, and state the bias out loud.
-- **Heuristics miss.** The rework query counts PRs titled "fix..." or labelled `bug`. An agent that titles its PR "Correct refund rounding" slips through. Add a fix label to the PR template and sample the misses.
+- **Volunteers are not a random sample.** Wave 1 teams chose themselves. Compare how each group changed over time, not their raw numbers. Say clearly that this bias exists.
+- **Simple rules miss things.** The rework query counts PRs with titles starting "fix..." or with the label `bug`. An agent PR called "Correct refund rounding" is missed. Add a fix label to the PR template, and check a sample to find what was missed.
 
-> **Mini-challenge:** SwiftLaunch's PRs merged per week went from 14 to 41. Its lead time went from 2.9 to 3.1 days. Its rework rate went from 12% to 34%. In one sentence, what's really happening?
+> **Mini-challenge:** SwiftLaunch's merged PRs per week went from 14 to 41. Its lead time went from 2.9 to 3.1 days. Its rework rate went from 12% to 34%. In one sentence, what is really happening?
 
 <details><summary>Answer</summary>
 
-The agents made **producing** PRs much cheaper, but review capacity (mostly Pranav) didn't grow and quality checks didn't adapt, so work piles up waiting for review and a third of it comes back as rework. SwiftLaunch is busier, not faster. The fix is to widen the review bottleneck and shrink PRs, not to generate more code.
+Agents made **writing** PRs much cheaper, but review (mostly Pranav) did not keep up, so a third of the work returns.
+
+SwiftLaunch is busier, not faster. The fix is to increase review capacity and make PRs smaller, not to create more code.
 
 </details>
 
 ### A worked ROI model for ApexBank
 
-**In plain English:** return on investment is what you got minus what you spent, divided by what you spent. The division is easy. The hard part is honesty on both sides: every cost, and only the gains that really turned into something.
+**In plain English:** return on investment is what you got minus what you spent, divided by what you spent. The division is easy. The hard part is being honest on both sides. Count every cost. Count only the gains that really became something useful.
 
-**The everyday analogy:** a café buys a faster coffee machine. The price tag is the obvious cost, but there's also the plumber, the training and a slow week while staff learn it. And "30 seconds saved per coffee" is only worth money if the café serves more people in the morning rush or sends a barista home early. Seconds saved and spent chatting are worth nothing on the accounts. That last step is the realisation factor.
+**The everyday analogy:** a café buys a faster coffee machine. The price is the obvious cost. There is also the plumber, the training, and a slow week while staff learn it. And "30 seconds saved per coffee" is not always worth money. It only counts if the café serves more people in the busy morning, or sends a barista home early. Saved seconds spent chatting are worth nothing in the accounts. This last idea is the realisation factor (the share of saved time that becomes real value).
 
-Girish asked for an ROI number. You give him a **model** instead: a set of honest inputs, where each one came from, and a range, not a single number. Every figure below is **illustrative**, built to show the method. Your inputs will differ.
+Girish asked for an ROI number. You give him a **model** instead. It has honest inputs, the source of each one, and a range, not a single number. Every figure below is an **illustrative** (example) figure, to show the method. Your inputs will be different.
 
 The method has four steps:
 
 1. **Count every cost,** including people, not just tokens.
-2. **Measure gross time saved,** then subtract the time agents **add** (extra review, rework). That gives net hours.
-3. **Apply a realisation factor.** Freed hours are only worth something if they turn into shipped work or avoided spend. Hours that disappear into meetings are worth nothing.
-4. **Show a range** (conservative, expected, optimistic), and say which inputs drive it.
+2. **Measure the total time saved,** then subtract the time agents **add** (extra review, rework). This gives net hours.
+3. **Apply a realisation factor.** Freed hours are only worth something if they become delivered work or money not spent. Hours that disappear into meetings are worth nothing.
+4. **Show a range** (conservative, expected, optimistic). Say which inputs change the result most.
 
-**Year 1 costs (300 engineers).** Model usage is $110 per engineer per month on average, from Bhavna's showback after caching discounts, at list price, Dec 2026 — check current pricing; Foundry bills in Claude Consumption Units.
+**Year 1 costs (300 engineers).** Model usage is $110 per engineer per month on average. This comes from Bhavna's showback (a report of what each team used), after caching discounts, at list price, Dec 2026 — check current pricing. Foundry bills in Claude Consumption Units.
 
 | Cost | How it's calculated | Year 1 |
 |---|---|---|
 | Model usage | 300 engineers times $110 times 12 months | $396,000 |
-| Platform team | 6 people at $200,000 fully loaded | $1,200,000 |
+| Platform team | 6 people at $200,000 fully loaded (salary plus all other costs) | $1,200,000 |
 | Infrastructure | Gateway, Dev Box, logging (from Cost Management) | $180,000 |
-| Enablement | Training (300 people times 8 hours times $90) plus champions (20 people at 10% of $180,000) | $576,000 |
+| Enablement (helping people learn) | Training (300 people times 8 hours times $90) plus champions (20 people at 10% of $180,000) | $576,000 |
 | Legal and model-risk review | Estimate | $80,000 |
 | **Total** | | **$2,432,000** |
 
-Here's where the year-1 money goes. Model usage is about a sixth of it:
+This is where the year-1 money goes. Model usage is only about a sixth of it:
 
 ```mermaid
 pie title ApexBank year-1 cost, illustrative
@@ -461,24 +614,26 @@ pie title ApexBank year-1 cost, illustrative
   "Legal and model-risk review" : 80000
 ```
 
-**Year 1 benefits.** A fully loaded engineer costs about $180,000 a year, or $90 an hour over 2,000 hours. ApexBank counts 44 working weeks after leave, holidays and training.
+**Year 1 benefits.** A fully loaded engineer costs about $180,000 a year. That is $90 an hour over 2,000 hours. ApexBank counts 44 working weeks, after leave, holidays and training.
 
 | Input | Conservative | Expected | Optimistic | Source |
 |---|---|---|---|---|
-| Gross hours saved per engineer per week | 4.0 | 5.0 | 5.5 | Time-tracking sample, survey, telemetry |
+| Total hours saved per engineer per week | 4.0 | 5.0 | 5.5 | Time-tracking sample, survey, usage data |
 | Minus extra review hours | 1.4 | 1.2 | 1.0 | Review-load query |
 | Minus rework hours | 0.6 | 0.8 | 0.5 | Rework query times average fix time |
 | **Net hours per engineer per week** | **2.0** | **3.0** | **4.0** | |
-| Realisation factor | 50% | 60% | 75% | Share of freed capacity that shipped roadmap work |
+| Realisation factor | 50% | 60% | 75% | Share of freed time that delivered planned work |
 | Realised value (300 times net hours times 44 weeks times $90 times realisation) | $1,188,000 | $2,138,400 | $3,564,000 | |
 | Quality adjustment (change in failed changes times cost per failure) | minus $160,000 | $0 | plus $80,000 | Change failure rate trend |
 | **Total benefit** | **$1,028,000** | **$2,138,400** | **$3,644,000** | |
 | **Net benefit** | minus $1,404,000 | minus $293,600 | plus $1,212,000 | |
 | **ROI** (net benefit divided by cost) | **minus 58%** | **minus 12%** | **plus 50%** | |
 
-Of the expected $2.1M of realised value, about $750,000 is **cash**: contractors ApexBank had planned for its regulatory backlog and didn't hire. The rest is roadmap work delivered sooner. Never count both the hours and the contractors they replaced. That's double counting, and a CFO will spot it.
+In the expected case, the realised value is $2.1M. About $750,000 of it is **cash**. ApexBank had planned to hire contractors for its waiting regulatory work, and did not. The rest is planned work delivered sooner.
 
-Here's the expected column traced from hours to ROI:
+Never count both the saved hours and the contractors those hours replaced. That counts the same gain twice, and a CFO (chief financial officer) will notice.
+
+Here is the expected column, step by step from hours to ROI:
 
 ```mermaid
 flowchart TB
@@ -490,168 +645,201 @@ flowchart TB
   nb --> roi["Expected year-1 ROI<br/>minus 12 percent"]
 ```
 
-**Year 2 (650 engineers, expected case).** The platform team stays at six people. Champions drop to 5% of their time as the paved road matures. Model usage rises to $858,000, infrastructure to $250,000, enablement to $612,000, and legal to $30,000, for a total of **$2,950,000**. Realised value is 650 times 3 net hours times 44 weeks times $90 times 60%, or **$4,633,200**. That's an ROI of about **plus 57%**.
+**Year 2 (650 engineers, expected case).**
 
-> **Aha!** Look at what drives the result. Each **one hour per week** of net time across 300 engineers, at 60% realisation, is worth about **$712,800** a year. The **entire** year-1 token bill is $396,000. Alok's review tax was worth more than the model bill. That's why the review redesign is the most valuable ROI work in this chapter, and why arguing about model prices is mostly a distraction.
+- The platform team stays at six people.
+- Champions drop to 5% of their time, as the paved road (the easy, approved way of working) matures.
+- Model usage rises to $858,000.
+- Infrastructure rises to $250,000.
+- Enablement is $612,000.
+- Legal drops to $30,000.
+- The total is **$2,950,000**.
 
-> **Enterprise tip:** Year 1 of a platform almost always looks like break-even or worse, because the platform team, enablement and legal review are front-loaded. Say so **before** the board asks. Then judge year 1 on leading indicators (lead time, review health, survey trends) and the year-2 case.
+Realised value is 650 times 3 net hours times 44 weeks times $90 times 60%. That is **$4,633,200**. The ROI is about **plus 57%**.
 
-> **Boundary check:** the model is only as good as its weakest input: gross hours saved, which people overestimate when they self-report, hence the triangulated Source column. It also leaves out hard-to-price effects (faster onboarding, skills that fade); name them in words beside the numbers.
+> **Aha!** Look at what changes the result. Take **one hour per week** of net time, across 300 engineers, at 60% realisation. It is worth about **$712,800** a year. The **whole** year-1 token bill is $396,000. The extra time Alok spent reviewing was worth more than the model bill. That is why the new review design is the most valuable ROI work in this chapter. It is also why arguing about model prices mostly misses the point.
+
+> **Enterprise tip:** year 1 of a platform almost always looks like break-even (no gain, no loss) or worse. The costs of the platform team, training and legal review come first. Say this **before** the board asks. Then judge year 1 on early signs (lead time, review health, survey trends) and on the year-2 forecast.
+
+> **Boundary check:** the model is only as good as its weakest input. That is the total hours saved, because people guess too high when they report it themselves. So the Source column uses several sources to check each other. The model also leaves out effects that are hard to price (new people learn faster, some skills get weaker). Describe them in words next to the numbers.
 
 **Edge cases and exceptions:**
 
-- **Cash versus capacity.** Only the contractors not hired (about $750,000) are cash. If finance asks for "savings", show that line alone and the rest as capacity.
-- **Quality costs arrive late.** A defect added in quarter 3 may surface next year, so revisit the quality adjustment each quarter.
+- **Cash or capacity.** Only the contractors you did not hire (about $750,000) are cash. If finance asks for "savings", show that line alone, and show the rest as capacity (extra work the team can do).
+- **Quality costs come late.** A bug added in quarter 3 may only appear next year. So check the quality adjustment again each quarter.
 
-> **Mini-challenge:** after the review redesign, extra review hours in the expected case fall from 1.2 to 0.6 per engineer per week. Everything else stays the same. Using row R4 from the blueprint, what happens to expected year-1 ROI?
+> **Mini-challenge:** after the new review design, extra review hours in the expected case fall from 1.2 to 0.6 per engineer per week. Everything else stays the same. Using row R4 from the blueprint, what happens to the expected year-1 ROI?
 
 <details><summary>Answer</summary>
 
-Net hours rise from 3.0 to 3.6. Each net hour per week is worth $712,800 at 60% realisation, so 0.6 hours adds about $427,680. Net benefit moves from minus $293,600 to about plus $134,080, and ROI from minus 12% to about **plus 5.5%**. Halving the review tax turns year 1 from a loss into a small gain without touching the model bill.
+- Net hours rise from 3.0 to 3.6.
+- Each net hour per week is worth $712,800 at 60% realisation.
+- So 0.6 hours adds about $427,680.
+- Net benefit moves from minus $293,600 to about plus $134,080.
+- ROI moves from minus 12% to about **plus 5.5%**.
+
+Halving the extra review time turns year 1 from a loss into a small gain. The model bill does not change.
 
 </details>
 
 ### A worked ROI model for SwiftLaunch
 
-At six engineers plus Uday, the maths is simpler, and the real question isn't the ROI percentage. It's Leela's question: **should we still hire?**
+SwiftLaunch has six engineers plus Uday, so the maths is simpler. The real question is not the ROI percentage. It is Leela's question: **should we still hire?**
 
-**In plain English:** for a small team the useful output isn't a percentage. It's a decision about the next big spend, here a hire. **The everyday analogy:** a food-truck owner thinking about a second fryer. If the queue is at the till, a second fryer just makes more chips go cold. She needs to know where customers wait before she spends.
+**In plain English:** for a small team, the useful result is not a percentage. It is a decision about the next big cost, here a new person.
+
+**The everyday analogy:** a food-truck owner is thinking about a second fryer. If the queue is at the payment counter, a second fryer just makes more chips that get cold. She needs to know where customers wait before she spends.
 
 | Item | Value |
 |---|---|
-| Claude spend (hard cap) | $1,500 a month, so $18,000 a year |
-| Setup and upkeep of context (Nupur's `CLAUDE.md` work, Tara's settings) | About 100 hours a year at $75, so $7,500 |
+| Claude spend (fixed maximum) | $1,500 a month, so $18,000 a year |
+| Setting up and maintaining context (Nupur's `CLAUDE.md` work, Tara's settings) | About 100 hours a year at $75, so $7,500 |
 | **Total cost** | **$25,500** |
 | Net hours saved per engineer per week, after the fixes below | 4 |
 | Value (7 engineers times 4 hours times 46 weeks times $75) | $96,600 |
-| **ROI** | **Value about 3.8 times the cost**, so net benefit over cost (the ApexBank formula) is about plus 279% |
+| **ROI** | **Value about 3.8 times the cost**, so net benefit divided by cost (the ApexBank formula) is about plus 279% |
 
-That looks great. But look at the constraint: 61% of lead time was waiting for Pranav's review, and a third of the work came back. More generated code doesn't fix either. So you send Pranav three changes:
+That looks great. But look at the bottleneck. 61% of lead time was waiting for Pranav's review, and a third of the work came back. Writing more code fixes neither problem. So you send Pranav three changes:
 
-1. **Spread review.** Nupur and Ojas become required reviewers for front-end and payments respectively. Pranav reviews only architecture and T2 paths.
-2. **Shrink PRs and work spec-first.** Leela's one-liners become three-line specs with acceptance criteria before any agent starts ([Chapter 3](#agentic-requirements)).
-3. **Keep the hire, change the job description.** The constraint is review and product judgement, not typing. Hire a senior engineer who reviews well and can mentor Uday, not another pair of hands.
+1. **Share the review work.** Nupur becomes a required reviewer for front-end code, and Ojas for payments. Pranav reviews only architecture and T2 folders.
+2. **Make PRs smaller and write the spec first.** Leela's one-line requests become three-line specs with acceptance criteria before any agent starts ([Chapter 3](#agentic-requirements)).
+3. **Keep the hire, but change the job.** The bottleneck is review and product judgement, not typing. Hire a senior engineer who reviews well and can teach Uday, not just another person to write code.
 
-Six weeks later: median lead time 1.6 days, deploys per week up from 9 to 22, change failure rate down from 14% to 9%, rework down from 34% to 15%. Leela keeps the hire. She also deletes the "AI-written code" tile from her dashboard.
+Six weeks later:
 
-> **Small team tip:** In a team of seven, one person's review time **is** the system. Measure the share of lead time spent waiting for review. If it's over half, more agents will make things slower, not faster.
+- Median lead time is 1.6 days.
+- Deploys per week went up from 9 to 22.
+- Change failure rate went down from 14% to 9%.
+- Rework went down from 34% to 15%.
 
-And Uday? Ojas sets one rule for him and anyone else in their first six months: before you open a PR, explain the change to a teammate or to a recording without the agent open. If you can't, it isn't ready. Uday hates it for two weeks. By month 8 he's the one who spots a missing idempotency key in Chirag's agent's PR.
+Leela keeps the hire. She also removes the "AI-written code" box from her dashboard.
 
-Notice what the SwiftLaunch sum leaves out: a realisation factor. Apply ApexBank's 60% and value falls to about $57,960, still more than twice the cost (about plus 127% on the same formula). The conclusion survives a harsher assumption, which is the test a small-team estimate should pass.
+> **Small team tip:** in a team of seven, one person's review time **is** the whole system. Measure the share of lead time spent waiting for review. If it is more than half, more agents will make you slower, not faster.
 
-> **Boundary check:** at seven people, one holiday or one big customer escalation moves every number, so read these as directions over four-week windows. And founders' time isn't in the cost table: Pranav's review hours and Leela's spec-writing are often the scarcest hours at a startup. Count them in the decision even if they're not in the sum.
+And Uday? Ojas makes one rule for him, and for anyone in their first six months. Before you open a PR, explain the change to a teammate, or record yourself, with the agent closed. If you cannot, the PR is not ready. Uday hates this for two weeks. By month 8, he is the one who notices a problem in a PR from Chirag's agent. An idempotency key (a value that stops the same action running twice) is missing.
+
+Notice what the SwiftLaunch calculation leaves out: a realisation factor. If you use ApexBank's 60%, the value falls to about $57,960. That is still more than twice the cost (about plus 127% with the same formula). The result stays the same even with a stricter guess. A small-team estimate should pass this test.
+
+> **Boundary check:** with seven people, one holiday or one big customer problem changes every number. So read them only as directions, measured over four weeks. Also, the founders' time is not in the cost table. Pranav's review hours and Leela's spec writing are often the hardest hours to find at a startup. Think about them when you decide, even if they are not in the sum.
 
 ### Girish's board update
 
-**In plain English:** a board update is a decision document, not a celebration: what was spent, what changed, what it's worth, what could go wrong and what you're asking for, on one page a director can read in three minutes. **The everyday analogy:** a house surveyor's report. You trust it because it lists the problems; one that only says "lovely house" sends you to a second surveyor.
+**In plain English:** a board update helps people decide. It is not a celebration. It says what you spent, what changed, what it is worth, what could go wrong and what you are asking for. It fits on one page that a director can read in three minutes.
 
-Two weeks before the board, Girish sends you his draft. The headline is "58% of ApexBank code is now written by AI." You sit down with him and rewrite it together into one page:
+**The everyday analogy:** a report from a house inspector. You trust it because it lists the problems. If it only says "lovely house", you pay a second inspector.
+
+Two weeks before the board meeting, Girish sends you his first version. The headline is "58% of ApexBank code is now written by AI." You sit with him and write it again together, on one page:
 
 | Section | What it says |
 |---|---|
-| **Headline** | Agentic development is live for 300 engineers on a zero-trust platform. Year 1 is near break-even by design. Year 2 is projected strongly positive. Delivery is faster, and quality has recovered after a dip we caught and fixed. |
+| **Headline** | Agentic development is now running for 300 engineers on a zero-trust platform (one that trusts nothing by default). Year 1 is close to break-even, as planned. Year 2 is expected to be clearly positive. Delivery is faster. Quality dropped, we caught it and fixed it, and it has recovered. |
 | **What we invested** | $2.4M in year 1: 16% model usage, 49% platform team, 24% enablement, 11% infrastructure and review. |
-| **What changed** | Median lead time for changes down from 9.5 to 6.1 days. Deployment frequency up 40%. Change failure rate rose from 11% to 12.5%, then fell to 10% after the review redesign. Recovery time unchanged. Developers who say agents make their work better rose from 34% to 52%. |
-| **What it's worth** | Expected year-1 ROI of minus 12% (range minus 58% to plus 50%). About $750,000 of year-1 value is cash: contractors not hired. Year 2 expected plus 57% as costs stay flat and usage doubles. |
-| **Risks and controls** | Zero-trust platform signed off by the CISO and model risk. One Severity 2 near miss (no customer impact) led to a redesign of code review. |
-| **What we are not claiming** | Not "% of code written by AI", which measures activity, not value. Not headcount reduction: freed capacity is going into the regulatory and modernisation backlog. Not long-term quality: we have two quarters of data. |
-| **What's next** | Wave 3 (350 engineers) over the next two quarters. Ask: approve the wave 3 budget and keep the platform team funded. |
+| **What changed** | Median lead time for changes fell from 9.5 to 6.1 days. Deployment frequency rose 40%. Change failure rate rose from 11% to 12.5%, then fell to 10% after the new review design. Recovery time did not change. Developers who say agents make their work better rose from 34% to 52%. |
+| **What it's worth** | Expected year-1 ROI is minus 12% (range minus 58% to plus 50%). About $750,000 of year-1 value is cash: contractors we did not hire. Year 2 is expected at plus 57%, as costs stay flat and usage doubles. |
+| **Risks and controls** | The CISO (head of security) and the model-risk team approved the zero-trust platform. One Severity 2 near miss (no customer was affected) led to a new design of code review. |
+| **What we are not claiming** | Not "% of code written by AI", which measures activity, not value. Not fewer staff: freed time is going into the waiting regulatory and modernisation work. Not long-term quality: we have only two quarters of data. |
+| **What's next** | Wave 3 (350 engineers) over the next two quarters. We ask you to approve the wave 3 budget and keep paying for the platform team. |
 
-The board meeting runs eleven minutes on this item. One director asks, "So, is it working?" Girish answers: "Delivery is faster, quality dipped and recovered, and year 1 is an investment year. Here's the year-2 case and the indicators we'll report each quarter." The board approves wave 3.
+The board spends eleven minutes on this item. One director asks, "So, is it working?" Girish answers: "Delivery is faster, quality dropped and recovered, and year 1 is an investment year. Here is the year-2 forecast and the signs we will report each quarter." The board approves wave 3.
 
-> **Aha!** The "What we are not claiming" row did more for credibility than any other. Boards have seen a lot of AI hype. A sponsor who volunteers the limits of the evidence gets believed about the rest.
+> **Aha!** The "What we are not claiming" row built more trust than any other row. Boards have heard a lot of exaggerated claims about AI. If the person in charge says clearly where the evidence is weak, the board believes the rest.
 
-> **Boundary check:** the one-pager is a summary, not the evidence. Keep the model, the queries and the survey results ready behind it, because a director or an auditor may ask about any line. And label the year-2 number as a forecast with its assumptions (usage doubling, costs flat), so nobody remembers it as a promise.
+> **Boundary check:** the one page is a summary, not the evidence. Keep the model, the queries and the survey results ready, because a director or an auditor may ask about any line. And call the year-2 number a forecast, with what it assumes (usage doubles, costs stay flat). Then nobody remembers it as a promise.
 
-> **Mini-challenge:** Girish's first draft had a line: "Agents saved $4,752,000 of engineering time this year." Where does that number come from, and what's wrong with it?
+> **Mini-challenge:** Girish's first version had this line: "Agents saved $4,752,000 of engineering time this year." Where does that number come from, and what is wrong with it?
 
 <details><summary>Answer</summary>
 
-It's 300 engineers × 4.0 net hours × 44 weeks × $90: the **optimistic** net hours, with **no** realisation factor and **no** costs subtracted. It takes the best case, assumes every freed hour shipped something and ignores the $2.4M spent. The honest version is the range: realised value of $1.2M to $3.6M against $2.4M of cost.
+It is 300 engineers × 4.0 net hours × 44 weeks × $90. It uses the **optimistic** net hours, with **no** realisation factor and **no** costs taken away.
+
+It uses the best case, assumes every freed hour delivered something, and ignores the $2.4M spent. The honest version is the range: realised value of $1.2M to $3.6M, against $2.4M of cost.
 
 </details>
 
 ### The anti-pattern catalogue
 
-Here are 28 ways agent rollouts go wrong, grouped by where they bite. Each has a symptom you can spot, the usual cause and the fix.
+Here are 28 ways that agent rollouts go wrong, grouped by the area they harm. Each has a sign you can see, the usual cause and the fix.
 
-**In plain English:** an anti-pattern is a mistake that looks like a good idea at the time. Naming them lets a team say "that's mega-PRs again" in two words instead of rediscovering the problem in a post-incident review.
+**In plain English:** an anti-pattern is a mistake that looks like a good idea at the time. If it has a name, a team can say "that's mega-PRs again" in a few words. They do not have to discover the problem again in a review after an incident.
 
-**The everyday analogy:** a pilot's list of known traps. Pilots don't learn about icing by flying into it; they learn the warning signs on the ground, and a checklist reminds them at the moment it matters. Where the analogy breaks: aviation checklists have been tested for decades, while agent practice is a few years old, so expect this list to change.
+**The everyday analogy:** a pilot's list of known dangers. Pilots do not learn about ice on the wings by flying into it. They learn the warning signs on the ground, and a checklist reminds them at the right moment.
+
+Where the analogy breaks: aviation checklists have been tested for decades. Working with agents is only a few years old, so expect this list to change.
 
 #### Operating agents
 
 | Anti-pattern | Symptom | Cause | Fix |
 |---|---|---|---|
-| **YOLO mode on laptops** | Agents run any command unprompted on machines with production credentials | Bypass mode set as a personal default "because prompts are slow" | Managed settings that disable bypass and auto modes; bypass only in disposable sandboxes ([Chapter 9](#agentic-enterprise)) |
-| **One-shot mega-prompts** | "Build the referrals feature" produces 40 files of plausible slop | No spec, no plan, no checkpoints | Spec first, plan mode, small steps with a human checkpoint after the plan ([Chapter 3](#agentic-requirements)) |
-| **Parallel agents without isolation** | Two agents overwrite each other's changes; flaky "works on my branch" bugs | Several sessions in one working copy | Git worktrees or separate containers per agent ([Chapter 5](#agentic-coding)) |
-| **Self-healing CI without limits** | A pipeline agent loops for hours, or edits tests until they pass | No turn, budget or scope limits; tests writable by the fixer | `--max-turns`, `--max-budget-usd`, deny edits to test files in the fix job, a human after N attempts ([Chapter 6](#agentic-testing-review)) |
-| **Secrets in context** | `.env` values appear in transcripts, logs or PR descriptions | The agent can read secret files; secrets live in files at all | Deny rules for secret files, managed identity and Key Vault, secret scanning with push protection |
+| **YOLO mode on laptops** (the agent runs without asking) | Agents run any command without asking, on machines that hold production passwords | Someone turned on bypass mode as their own default "because prompts are slow" | Company settings that turn off bypass and auto modes. Bypass only in throwaway sandboxes (safe, isolated machines) ([Chapter 9](#agentic-enterprise)) |
+| **One-shot mega-prompts** (one huge request) | "Build the referrals feature" creates 40 files of code that looks right but is poor | No spec, no plan, no checkpoints | Spec first, plan mode, small steps, and a human check after the plan ([Chapter 3](#agentic-requirements)) |
+| **Parallel agents without isolation** | Two agents overwrite each other's changes. Random "works on my branch" bugs | Several sessions use the same working copy | A separate Git worktree or container for each agent ([Chapter 5](#agentic-coding)) |
+| **Self-healing CI without limits** (the pipeline fixes itself) | A pipeline agent loops for hours, or changes tests until they pass | No limits on turns, budget or scope. The fixing agent can edit the tests | `--max-turns`, `--max-budget-usd`, block edits to test files in the fix job, and bring in a human after N attempts ([Chapter 6](#agentic-testing-review)) |
+| **Secrets in context** | Values from `.env` appear in chat records, logs or PR descriptions | The agent can read secret files, and secrets are stored in files at all | Rules that block secret files, managed identity and Key Vault (Azure tools that keep secrets out of files), and secret scanning with push protection |
 
 #### Context and configuration
 
 | Anti-pattern | Symptom | Cause | Fix |
 |---|---|---|---|
-| **`CLAUDE.md` bloat** | A 2,000-line `CLAUDE.md`; agents follow half of it; rules contradict each other | Every incident adds a rule; nothing is ever removed | Keep the root file short, move detail into path-scoped rules and skills, prune every quarter ([Chapter 4](#agentic-context)) |
-| **Copy-pasted `CLAUDE.md`** | Rules about frameworks the repo doesn't use | Copied from a blog or another team | Generate a draft with `/init`, then edit it to fit the real repo |
-| **MCP sprawl** | 40 MCP servers, overlapping tools, slow sessions, unknown owners | Anyone can add a server | An allow-list in managed settings, an owner for every server, quarterly review ([Chapter 11](#agentic-security)) |
-| **Auto-updating models in regulated paths** | Behaviour changes overnight with no code change | Deployments set to "latest" | Pin deployment versions; upgrade deliberately behind evals |
-| **No evals** | "Did the new `CLAUDE.md` help?" Nobody knows | Prompts, skills and settings changed without tests | Golden tasks and regression evals for context changes ([Chapter 12](#agentic-evals)) |
+| **`CLAUDE.md` bloat** (the file grows too big) | A `CLAUDE.md` of 2,000 lines. Agents follow half of it. Rules disagree with each other | Every incident adds a rule, and nothing is ever removed | Keep the main file short. Move detail into path-scoped rules and skills. Remove old rules every quarter ([Chapter 4](#agentic-context)) |
+| **Copy-pasted `CLAUDE.md`** | Rules about frameworks the repo does not use | Copied from a blog or another team | Make a draft with `/init`, then edit it to match the real repo |
+| **MCP sprawl** (too many MCP servers, which connect the agent to other tools) | 40 MCP servers, tools that do the same thing, slow sessions, unknown owners | Anyone can add a server | An allow-list in company settings, an owner for every server, a review every quarter ([Chapter 11](#agentic-security)) |
+| **Auto-updating models in regulated paths** | Behaviour changes overnight with no code change | Deployments are set to "latest" | Fix the deployment version. Upgrade only on purpose, after evals (tests of the agent) pass |
+| **No evals** | "Did the new `CLAUDE.md` help?" Nobody knows | Prompts, skills and settings are changed without tests | Golden tasks (standard test tasks) and regression evals (checks that nothing got worse) for context changes ([Chapter 12](#agentic-evals)) |
 
 #### Review and quality
 
 | Anti-pattern | Symptom | Cause | Fix |
 |---|---|---|---|
-| **Mega-PRs** | 1,000-line PRs approved in minutes | No size policy; agents happily write everything at once | Soft 400, hard 800 reviewable lines; stacked PRs |
-| **AI reviewing AI with no human** | Agent-written code approved by an agent reviewer, merged, nobody read it | Review automation seen as a replacement, not a filter | Agent review filters and annotates; a human approves T1 and above |
-| **Rubber-stamp approvals** | Large PRs approved in under two minutes | Review overload; one hero reviewer | Review budgets, rotas, owner groups, rubber-stamp signal on the dashboard |
-| **"The agent tested it"** | Tests exist but assert nothing useful | Tests written after the code, by the same agent, to pass | Test-first evidence, acceptance criteria mapped to tests, mutation testing for T2 |
-| **Scaling generation, not verification** | PR volume triples; review time and change failure rate rise | Investment in writing code but not in checking it | Fund the review redesign before (or with) the rollout |
-| **Auto-merge on weak tests** | A "safe" category merges a breaking change | Categories defined loosely; thin test coverage | Narrow, path-based T0 definitions, canary deploys, weekly sample audits |
+| **Mega-PRs** | PRs of 1,000 lines approved in minutes | No size rule, and agents are happy to write everything at once | Soft limit 400 and hard limit 800 reviewable lines, and stacked PRs |
+| **AI reviewing AI with no human** | An agent reviewer approves agent-written code. It is merged and nobody read it | People see review automation as a replacement, not a filter | Agent review filters and adds notes. A human approves T1 and above |
+| **Rubber-stamp approvals** | Large PRs approved in under two minutes | Too much review work, and one person doing most of it | Review budgets, rotas, owner groups, and the rubber-stamp signal on the dashboard |
+| **"The agent tested it"** | Tests exist, but they check nothing useful | The same agent wrote the tests after the code, so that they would pass | Test-first proof, acceptance criteria linked to tests, mutation testing for T2 |
+| **Scaling generation, not verification** (more writing, no more checking) | PR count triples. Review time and change failure rate rise | Money goes into writing code but not into checking it | Pay for the new review design before (or with) the rollout |
+| **Auto-merge on weak tests** | A "safe" type of change merges and breaks something | The types are defined loosely, and there are few tests | Narrow T0 definitions based on folders, canary deploys, weekly checks of a sample |
 
 #### Cost and security
 
 | Anti-pattern | Symptom | Cause | Fix |
 |---|---|---|---|
-| **Budget-less API keys** | A surprise bill after a weekend loop | Keys with no limits; no per-team quotas | Gateway token quotas, `--max-budget-usd` on headless jobs, budget alerts |
-| **Shadow AI** | Code pasted into personal accounts | The approved path is slow or missing | A fast paved road; clear policy; block what you must, but make the approved path easier |
-| **Over-restriction** | So many prompts and denials that nobody uses the tool | Every risk treated as maximum risk | Tier controls by blast radius; allow the safe, common commands; review the deny list with users |
+| **Budget-less API keys** | A surprise bill after a loop runs all weekend | Keys have no limits, and teams have no quotas | Token quotas at the gateway, `--max-budget-usd` on jobs that run alone, budget alerts |
+| **Shadow AI** (unapproved AI use) | People paste code into personal accounts | The approved way is slow or does not exist | A fast paved road and a clear policy. Block what you must, but make the approved way easier |
+| **Over-restriction** | So many prompts and refusals that nobody uses the tool | Every risk is treated as the biggest risk | Set controls by blast radius (how much damage could happen). Allow safe, common commands. Review the block list with users |
 
 #### People and organisation
 
 | Anti-pattern | Symptom | Cause | Fix |
 |---|---|---|---|
-| **Mandate without enablement** | "Everyone must use AI by quarter 2"; usage spikes, then quality drops | Tool targets without training, time or context | Opt-in waves, protected learning time, mandate outcomes not tools |
-| **Juniors who can't debug** | Fast PRs, but nobody can explain them during an incident | Juniors skip the struggle that builds understanding | "Explain it without the agent" before PRs, pairing, debugging katas with agents off |
-| **The hero champion** | One enthusiast answers every question and burns out | Champion role unofficial and unrotated | A network with official time, recognition and rotation |
-| **Pilot purgatory** | The pilot never ends; no decision is ever made | No exit criteria | Define success, failure and the decision date before the pilot starts |
-| **"The AI wrote it"** | Nobody owns a bug in agent-written code | Accountability blurred by the tool | The committing engineer is the author of record, always |
-| **Tool-of-the-month churn** | A new tool every few weeks; nothing gets good | Chasing novelty instead of building context and skill | Standardise on one stack; evaluate new tools on a schedule with evals |
+| **Mandate without enablement** (an order with no help) | "Everyone must use AI by quarter 2". Usage jumps, then quality drops | Tool targets with no training, time or context | Volunteer waves, protected learning time, and require results, not tools |
+| **Juniors who can't debug** | PRs are fast, but nobody can explain them during an incident | Juniors skip the hard work that builds understanding | "Explain it without the agent" before PRs, working in pairs, debugging practice with agents off |
+| **The hero champion** | One keen person answers every question and burns out | The champion role is not official and nobody takes turns | A network with official time, recognition and rotation |
+| **Pilot purgatory** (a trial that never ends) | The pilot goes on for ever and nobody decides | No rules for when it ends | Before the pilot starts, define success, failure and the decision date |
+| **"The AI wrote it"** | Nobody takes responsibility for a bug in agent-written code | The tool makes it unclear who is responsible | The engineer who commits is always the official author |
+| **Tool-of-the-month churn** | A new tool every few weeks, and nothing works well | Chasing new things instead of building context and skill | Choose one set of tools. Test new tools on a fixed schedule with evals |
 
 #### Measurement
 
 | Anti-pattern | Symptom | Cause | Fix |
 |---|---|---|---|
-| **Metrics theatre** | "% AI-written" and lines of code on the executive dashboard | Activity is easy to count | DORA plus SPACE plus rework and escaped defects |
-| **Individual leaderboards** | Token or PR leaderboards; people split PRs to climb them | Measuring individuals, not systems | Team-level metrics only, with a written telemetry promise |
-| **Judging too early** | The programme is cancelled in month 2 because productivity dipped | Every new practice has a learning dip before it pays off | Expect the dip, measure leading indicators, decide at a pre-agreed date |
+| **Metrics theatre** (numbers for show) | "% AI-written" and lines of code on the leaders' dashboard | Activity is easy to count | DORA plus SPACE, plus rework and escaped defects |
+| **Individual leaderboards** (ranking tables of people) | Rankings by tokens or PRs. People split PRs to move up | Measuring people instead of the system | Only team-level numbers, with a written usage-data promise |
+| **Judging too early** | The programme is cancelled in month 2 because productivity fell | Every new practice is slower at first, while people learn | Expect the drop, measure early signs, and decide on a date agreed before |
 
-> **Try this yourself:** pick the five anti-patterns from this list that you've seen in real life. For each, write down which of the nine review changes or which chapter's blueprint would have prevented it. If none would, you've found a gap worth telling your platform team about.
+> **Try this yourself:** choose five anti-patterns from this list that you have seen in real life. For each one, write down which of the nine review changes, or which chapter's blueprint, would have prevented it. If none would, you have found a gap. Tell your platform team.
 
-> **Boundary check:** the catalogue lists symptoms, and one symptom can have several causes. A rising change failure rate could be mega-PRs, weak tests or a deploy pipeline problem that has nothing to do with agents. Confirm the cause before applying the fix, and add your own rows when a post-incident review names a new pattern.
+> **Boundary check:** the list gives signs, and one sign can have several causes. A rising change failure rate could be mega-PRs, weak tests, or a deploy pipeline problem that has nothing to do with agents. Confirm the cause before you apply a fix. Add your own rows when an incident review finds a new pattern.
 
 **Edge cases and exceptions:**
 
-- **Fixes that collide.** More controls (the YOLO fix) can tip into over-restriction. Tune by blast radius.
-- **A fix that becomes the next anti-pattern.** Adding a `CLAUDE.md` rule after every incident is how bloat starts. Each new rule should name the rule it replaces, or a date to review it.
+- **Fixes that work against each other.** More controls (the fix for YOLO mode) can become over-restriction. Set the controls by blast radius.
+- **A fix that becomes the next anti-pattern.** Adding a `CLAUDE.md` rule after every incident is how bloat starts. Each new rule should name the old rule it replaces, or a date to review it.
 
-> **Mini-challenge:** a team's PR count doubles in a month, its median PR shrinks to a dozen lines, and change failure rate rises. Which two anti-patterns are most likely, and what's your first question?
+> **Mini-challenge:** in one month, a team's PR count doubles, the median PR shrinks to a dozen lines, and change failure rate rises. Which two anti-patterns are most likely, and what is your first question?
 
 <details><summary>Answer</summary>
 
-**Individual leaderboards** (people splitting PRs to climb a chart) and the **metrics theatre** that put them there, as in the leaderboard war story below. Ask: "Is any number about individuals being shown or discussed?" If so, take it down first. The splitting stops once nobody is rewarded for it.
+**Individual leaderboards** (people split PRs to move up a chart) and the **metrics theatre** that put the chart there. See the leaderboard war story below.
+
+Ask: "Is any number about individual people being shown or discussed?" If yes, remove it first. People stop splitting PRs when nobody is rewarded for it.
 
 </details>
 
@@ -661,31 +849,35 @@ Here are 28 ways agent rollouts go wrong, grouped by where they bite. Each has a
 
 | | SwiftLaunch (7 engineers) |
 |---|---|
-| **Challenges** | One person's review time is the whole system. Activity numbers look amazing and fool the CEO. A junior is learning with agents. No time for heavy process. |
-| **Available solutions** | 1. Spread review across three owners with `CODEOWNERS`. 2. A PR size check and risk tiers in GitHub Actions. 3. Auto-merge for docs and tests only. 4. A four-number dashboard: lead time, waiting share, rework, change failure rate. 5. A short survey every quarter. |
-| **How to choose** | Fix the biggest wait first. If more than half of lead time is waiting for review, spread review before anything else. Add auto-merge only once tests are trusted. |
-| **Advantages** | Cheap and fast. Everyone sees the same four numbers. The hire decision rests on evidence. |
-| **Disadvantages** | Small samples make metrics noisy week to week; look at four-week trends. Owners on a team of seven overlap heavily. |
-| **Hidden costs** | Nupur's and Ojas's review time (it's real work, so plan for it). Uday's slower path to mastery while he learns to explain before he ships. |
+| **Challenges** | One person's review time is the whole system. Activity numbers look amazing and mislead the CEO. A junior is learning with agents. No time for a heavy process. |
+| **Available solutions** | 1. Share review across three owners with `CODEOWNERS`. 2. A PR size check and risk tiers in GitHub Actions. 3. Auto-merge for docs and tests only. 4. A dashboard with four numbers: lead time, waiting share, rework, change failure rate. 5. A short survey every quarter. |
+| **How to choose** | Fix the biggest wait first. If more than half of lead time is waiting for review, share the review work before anything else. Add auto-merge only when you trust the tests. |
+| **Advantages** | Cheap and fast. Everyone sees the same four numbers. The hiring decision is based on evidence. |
+| **Disadvantages** | With so little data, the numbers jump from week to week, so look at four-week trends. In a team of seven, the same people own many areas. |
+| **Hidden costs** | Nupur's and Ojas's review time (it is real work, so plan for it). Uday learns more slowly because he must explain before he ships. |
 
 ### ApexBank
 
 | | ApexBank (about 650 engineers) |
 |---|---|
-| **Challenges** | Review volume up 300%. Hero reviewers burning out. A quarter of developers resent the change. A board that wants ROI. Regulators who want named approvers. |
-| **Available solutions** | 1. The nine-part review redesign. 2. ADKAR-based change plan with a champions network. 3. DORA plus SPACE plus rework and escaped defects, compared against control teams. 4. An ROI model with ranges. 5. The anti-pattern catalogue as a quarterly health check. |
-| **How to choose** | Do the review redesign **before** each new wave, not after. Fund enablement as a line item, not as goodwill. Report ranges and leading indicators until year 2. |
-| **Advantages** | Sustainable review load. Evidence the board believes. Sceptics turned into owners of quality. |
-| **Disadvantages** | More process on paper (tiers, templates, rotas). Year-1 ROI looks weak. Survey fatigue if you over-ask. |
-| **Hidden costs** | Champions' time (10% of 20 people is two full-time engineers). Data engineering for the metrics pipeline. Retraining owners. Leadership time to repeat the telemetry promise until people believe it. |
+| **Challenges** | Review work is up 300%. The most relied-on reviewers are burning out. A quarter of developers are unhappy about the change. A board that wants ROI. Regulators who want named approvers. |
+| **Available solutions** | 1. The new review design with nine parts. 2. A change plan based on ADKAR, with a champions network. 3. DORA plus SPACE plus rework and escaped defects, compared with control teams. 4. An ROI model with ranges. 5. The anti-pattern list as a health check every quarter. |
+| **How to choose** | Do the new review design **before** each new wave, not after. Give training its own budget line. Do not rely on goodwill. Report ranges and early signs until year 2. |
+| **Advantages** | Review work people can keep doing. Evidence the board believes. Doubters now own quality. |
+| **Disadvantages** | More written process (tiers, templates, rotas). Year-1 ROI looks weak. People get tired of surveys if you ask too often. |
+| **Hidden costs** | Champions' time (10% of 20 people equals two full-time engineers). Data engineering work to build the metrics. Training owners. Leaders' time to repeat the usage-data promise until people believe it. |
 
-> **How to choose:** find the slowest step between "idea" and "running in production", and spend your effort there. Agents speed up writing code. If writing code wasn't your bottleneck, the agent's gains will pile up in front of whatever was.
+> **How to choose:** find the slowest step between "idea" and "running in production", and put your effort there. Agents make writing code faster. If writing code was not your bottleneck, the extra code will pile up in front of the step that was.
 
-> **Mini-challenge:** a 60-engineer scale-up asks which column to copy. It has one platform engineer, a SOC 2 audit next quarter and review queues averaging two days. What would you take from each?
+> **Mini-challenge:** a growing company with 60 engineers asks which column to copy. It has one platform engineer, a SOC 2 audit (a security audit) next quarter and review queues of two days on average. What would you take from each?
 
 <details><summary>Answer</summary>
 
-From SwiftLaunch: the four-number dashboard, owner groups in `CODEOWNERS` and a simple size check, because one platform engineer can't run ApexBank's full process. From ApexBank: risk tiers and written evidence in the PR template, because the auditor will ask who approved what and why. Skip the board-level ROI model and a big champions network; three champions and a quarterly survey are enough at 60 people.
+From SwiftLaunch: the dashboard with four numbers, owner groups in `CODEOWNERS` and a simple size check. One platform engineer cannot run ApexBank's full process.
+
+From ApexBank: risk tiers and written proof in the PR template, because the auditor will ask who approved what, and why.
+
+Leave out the board-level ROI model and a big champions network. Three champions and a survey each quarter are enough for 60 people.
 
 </details>
 
@@ -693,9 +885,15 @@ From SwiftLaunch: the four-number dashboard, owner groups in `CODEOWNERS` and a 
 
 ### 1. SwiftLaunch: `CODEOWNERS`, a ruleset and a PR size check (GitHub)
 
-**In plain English:** three files make GitHub enforce the review policy: who owns which folders, what `main` requires, and a check that measures size and risk on every PR. **The everyday analogy:** keycard zones in an office. Anyone can walk into the kitchen (docs and tests), but the server room needs IT's card. The door checks the card, so nobody has to remember the rule.
+**In plain English:** three files make GitHub apply the review rules:
 
-Three owners instead of one, and docs and tests with no owner, so they can auto-merge:
+- who owns which folders,
+- what `main` requires,
+- a check that measures the size and risk of every PR.
+
+**The everyday analogy:** key-card areas in an office. Anyone can walk into the kitchen (docs and tests). The server room needs IT's card. The door checks the card, so nobody has to remember the rule.
+
+There are three owners instead of one. Docs and tests have no owner, so they can auto-merge:
 
 ```text
 # .github/CODEOWNERS  (the last matching pattern wins)
@@ -713,7 +911,13 @@ Three owners instead of one, and docs and tests with no owner, so they can auto-
 /tests/
 ```
 
-A ruleset on the default branch that requires code-owner review, resets approvals on new pushes, and requires the size check. The shape follows GitHub's rulesets API; check the current schema, and check that your plan allows code-owner review with a zero approval count.
+A ruleset is a set of rules for a branch. This one is for the default branch. It:
+
+- requires a review from the code owner,
+- removes approvals when new commits are pushed,
+- requires the size check.
+
+It follows the shape of GitHub's rulesets API. Check the current format. Also check that your GitHub plan allows code-owner review when the required approval count is zero.
 
 ```bash
 gh api -X POST repos/swiftlaunch/platform/rulesets --input - <<'EOF'
@@ -745,7 +949,7 @@ gh api -X POST repos/swiftlaunch/platform/rulesets --input - <<'EOF'
 EOF
 ```
 
-`require_last_push_approval` matters more with agents than without them: whoever pushed last can't be the one who approves, so an engineer can't push an agent's final change and approve it in the same breath.
+`require_last_push_approval` matters more with agents than without them. The person who pushed last cannot be the one who approves. So an engineer cannot push an agent's last change and approve it immediately.
 
 The size and tier check, with auto-merge for T0:
 
@@ -829,20 +1033,26 @@ jobs:
         run: gh pr merge --auto --squash "$PR_URL"
 ```
 
-Turn on "Allow auto-merge" in the repo settings for the last step to work. GitHub only merges when every required check and rule is satisfied, so auto-merge never skips a gate; it just stops a human from having to click the button.
+Turn on "Allow auto-merge" in the repo settings, or the last step will not work. GitHub merges only when every required check and rule passes. So auto-merge never skips a check. It only saves a human from clicking the button.
 
-> **Boundary check:** `CODEOWNERS` uses the **last** matching pattern, so a broad line near the bottom silently overrides a careful one above it. Unowned paths need zero approvals under this ruleset. That's the point for T0, but any folder you forget to own becomes T0 by accident.
+> **Boundary check:** in `CODEOWNERS`, the **last** matching line wins. So a general line near the bottom replaces a careful line above it, without any warning. Under this ruleset, folders with no owner need zero approvals. That is correct for T0. But any folder you forget to give an owner becomes T0 by mistake.
 
 **Edge cases and exceptions:**
 
-- **Binary files and renames.** `git diff --numstat` prints `-` for binary files, which `awk` counts as zero, and a pure rename counts as no lines. A PR that swaps a large binary looks empty, so flag binary changes outside an allow-list.
-- **Auto-merge stays armed.** If the agent pushes an `apps/api/` change to a PR that already has auto-merge on, it usually stays on. The code-owner rule is what saves you: the new path needs an owner's approval before GitHub will merge.
+- **Binary files and renames.** `git diff --numstat` prints `-` for binary files (files that are not text), and `awk` counts that as zero. A rename with no other change counts as no lines. So a PR that replaces a large binary file looks empty. Report binary changes that are not on an allowed list.
+- **Auto-merge stays on.** Suppose a PR already has auto-merge on, and the agent then pushes an `apps/api/` change to it. Auto-merge usually stays on. The code-owner rule protects you. The new folder needs an owner's approval before GitHub will merge.
 
 > **Mini-challenge:** an agent opens a PR that deletes 30 assertions from `tests/refund.test.ts` and changes nothing else. Can it reach `main` without a human reading it?
 
 <details><summary>Answer</summary>
 
-Yes, with one careless click. The tier check counts 30 deleted test lines (the limit is under 20), so the PR stays T1 and auto-merge isn't switched on. But `/tests/` has no owner and the ruleset requires zero approvals, so once the checks pass anyone with write access can merge it unreviewed. Close the gap with a gate, not a habit: a required check that fails at 20 or more deleted test lines until a code owner adds a reviewed label, or an owner for `/tests/`, accepting that test-only PRs then need one approval.
+Yes, with one careless click.
+
+- The tier check counts 30 deleted test lines. The limit is under 20, so the PR stays T1 and auto-merge is not turned on.
+- But `/tests/` has no owner, and the ruleset requires zero approvals.
+- So once the checks pass, anyone with write access can merge it without reviewing it.
+
+Close this gap with an automatic check, not with a habit. Add a required check that fails when 20 or more test lines are deleted, until a code owner adds a reviewed label. Or give `/tests/` an owner, and accept that PRs that only change tests then need one approval.
 
 </details>
 
@@ -850,7 +1060,7 @@ Yes, with one careless click. The tier check counts 30 deleted test lines (the l
 
 Azure Repos has no `CODEOWNERS` file. Required-reviewer policies with path filters do the same job.
 
-**The everyday analogy:** the two-person rule on a bank vault. One person can't open it alone, and the second key belongs to a different team. The branch policy is the vault door: it doesn't care how trusted the first person is.
+**The everyday analogy:** a bank vault that needs two people. One person cannot open it alone, and the second key belongs to a different team. The branch policy is the vault door. It does not matter how trusted the first person is.
 
 ```bash
 ORG=https://dev.azure.com/apexbank
@@ -890,7 +1100,15 @@ az repos policy build create "${COMMON[@]}" \
 az repos policy comment-required create "${COMMON[@]}"
 ```
 
-Check how your organisation references Entra groups in `--required-reviewer-ids`. One more Azure Repos detail: the approver-count policy applies to the whole branch, so on Azure Repos "T0 auto-merge" means **auto-complete**. The pipeline sets the PR to complete itself, and the rota reviewer's approval is a one-click confirmation that it really is T0. Repos that hold nothing but docs can run fully unattended. Check whether newer policy options let you scope approval counts by path.
+Check how your organisation refers to Entra groups (groups in Microsoft's identity service) in `--required-reviewer-ids`.
+
+One more detail about Azure Repos. The rule for the number of approvers applies to the whole branch. So on Azure Repos, "T0 auto-merge" means **auto-complete**:
+
+- The pipeline sets the PR to complete by itself.
+- The reviewer on the rota gives one click to confirm that it really is T0.
+- Repos that contain only docs can run with no person at all.
+
+Check whether newer policy options let you set approval counts per folder.
 
 The PR-checks pipeline that the build policy runs:
 
@@ -973,18 +1191,20 @@ steps:
       RISK_TIER: $(measure.riskTier)
 ```
 
-The self-hosted agents need the Azure CLI with the `azure-devops` extension installed in their image, because they can't download it at run time. The build service identity needs permission to update PRs, and it still can't **approve** one.
+The self-hosted agents (your own build machines) need the Azure CLI with the `azure-devops` extension already installed in their image. They cannot download it while running. The build service identity needs permission to update PRs, and it still cannot **approve** one.
 
-> **Boundary check:** branch policies protect only the branches you set them on; a hotfix branch without them is a side door. And they can't tell a careful approval from a rubber stamp. That's what the review-load metrics are for.
+> **Boundary check:** branch policies protect only the branches where you set them. A hotfix branch without them is an unprotected way in. They also cannot tell a careful approval from a rubber stamp. That is what the review-load numbers are for.
 
 **Edge cases and exceptions:**
 
-- **Moved folders escape.** Path filters are literal patterns. Move `/src/Settlement` under `/src/Payments/` and the T2 policy silently stops applying. Re-run the policy script in the same PR that moves code.
-- **Automation that votes.** If the agent review job runs as an identity allowed to vote, its approval could count towards the minimum. Let automation comment, never approve, and exclude it from review-load queries.
+- **Moved folders are no longer covered.** Path filters are exact text patterns. If you move `/src/Settlement` under `/src/Payments/`, the T2 policy stops applying and nothing tells you. Run the policy script again in the same PR that moves the code.
+- **Automation that votes.** If the agent review job runs as an identity that is allowed to vote, its approval could count towards the minimum. Let automation write comments, never approve. Also leave it out of the review-load queries.
 
 ### 3. The pre-review subagent and the PR rules in `CLAUDE.md`
 
-**In plain English:** rules every agent reads before opening a PR, plus a read-only reviewer agent that checks the branch against its spec and writes a report for the human. **The everyday analogy:** a first officer's walk-around before a flight. She checks tyres and fuel caps so the captain can focus on decisions only a captain makes, and the captain still signs the log.
+**In plain English:** there are two parts. First, rules that every agent reads before it opens a PR. Second, a reviewer agent that can only read. It checks the branch against its spec and writes a report for the human.
+
+**The everyday analogy:** the second pilot walks around the plane before a flight. She checks tyres and fuel caps, so the captain can focus on decisions that only a captain makes. The captain still signs the log.
 
 The rules every agent follows, in the managed `CLAUDE.md`:
 
@@ -1000,7 +1220,7 @@ The rules every agent follows, in the managed `CLAUDE.md`:
 - Don't open a new PR while you have three waiting for review. Help land one instead.
 ```
 
-The pre-reviewer, delivered through the private plugin marketplace:
+The pre-reviewer, shared through the company's private plugin marketplace:
 
 ```markdown
 ---
@@ -1021,20 +1241,28 @@ You are ApexBank's pre-reviewer. You never edit code. You report.
 6. Write a Markdown report with three headings: Must fix, Should fix, Reviewer guide (where a human should look first, and why).
 ```
 
-Step 4 exists because of the rounding incident. It wouldn't replace Alok's judgement. It would have put the one line that mattered at the top of his screen.
+Step 4 exists because of the rounding incident. It would not replace Alok's judgement. It would have put the one important line at the top of his screen.
 
-> **Boundary check:** the pre-reviewer is a filter, not a verdict. It can share the blind spots of the agent that wrote the code, and a clean report proves nothing. It must never approve, and "no Must fix items" is never permission to skim a T2 change.
+> **Boundary check:** the pre-reviewer is a filter, not a final decision. It can miss the same things as the agent that wrote the code. A report with no problems proves nothing. It must never approve. "No Must fix items" never means you may read a T2 change quickly.
 
 **Edge cases and exceptions:**
 
-- **Read-only by prompt, not by tool.** `disallowedTools` removes Edit and Write, but `Bash` can still change files (`sed -i`, `git checkout`). Pair it with permission rules that allow only read commands such as `git diff` and `git log`, or run it where the working copy is read-only.
-- **Turn limits on huge diffs.** At 30 turns, a very large diff may not be read in full. Tell it to head the report "partial review" when it runs out, so silence never looks like approval.
+- **The prompt says read-only, but a tool can still write.** `disallowedTools` removes Edit and Write, but `Bash` can still change files (`sed -i`, `git checkout`). Add permission rules that allow only read commands such as `git diff` and `git log`, or run it where the files cannot be changed.
+- **Turn limits on very large changes.** With a limit of 30 turns, a very large diff may not be read completely. Tell the agent to write "partial review" at the top when it runs out. Then a missing comment never looks like approval.
 
 ### 4. A PR template with AI disclosure and evidence
 
-**In plain English:** the template asks the author to do the reviewer's first twenty minutes: what changed in their own words, the risk tier, how much an agent wrote, the evidence, and where to look first. It works like a nurse's shift handover: "bed 4, new insulin dose, check her sugar at 2 a.m." points attention at the risk.
+**In plain English:** the template asks the author to do the reviewer's first twenty minutes of work. The author writes:
 
-Put it at `.azuredevops/pull_request_template.md` in Azure Repos or `.github/pull_request_template.md` on GitHub.
+- what changed, in their own words,
+- the risk tier,
+- how much an agent wrote,
+- the proof,
+- where to look first.
+
+It is like a nurse passing on work to the next shift: "bed 4, new insulin dose, check her sugar at 2 a.m." This points attention to the risk.
+
+Put it at `.azuredevops/pull_request_template.md` in Azure Repos, or `.github/pull_request_template.md` on GitHub.
 
 ```markdown
 ## What and why
@@ -1068,24 +1296,31 @@ Safe to skim (generated code, renames, fixtures):
 The question I most want a human to answer:
 ```
 
-The "Reviewer guide" section is the cheapest review accelerator there is. The author (helped by the agent) knows where the risk is. Saying so up front saves the reviewer twenty minutes of searching.
+The "Reviewer guide" section is the cheapest way to make review faster. The author (with help from the agent) knows where the risk is. Saying this at the start saves the reviewer twenty minutes of searching.
 
-> **Enterprise tip:** treat disclosure as a **segment**, never a score. Use it to compare rework and change-failure rates between agent-authored, AI-assisted and unassisted PRs. Never put "share of agent-authored PRs" on a dashboard as a goal.
+> **Enterprise tip:** use the disclosure to **group** PRs, never to score people. Use it to compare rework and change failure rates for three groups: PRs written by an agent, PRs made with AI help, and PRs made without AI. Never put "share of agent-written PRs" on a dashboard as a target.
 
-> **Boundary check:** a template can't make anyone honest; an agent can fill in "in your own words" as easily as it writes code. Its value is that a false claim becomes a visible, deliberate act that reviewers can spot-check.
+> **Boundary check:** a template cannot make anyone honest. An agent can fill in "in your own words" as easily as it writes code. The value is that a false statement becomes something a person did on purpose, and reviewers can check some of them.
 
 ### 5. Review-load metrics
 
-**In plain English:** four queries turn PR events into system-health signals: how concentrated review is, how long PRs wait, how often big PRs are approved suspiciously fast, and how PR size is trending. Think of the waiting-time board in an emergency department: it judges no doctor, it shows the shift manager where patients are piling up.
+**In plain English:** four queries turn PR events into signs of system health:
 
-Here's where each team's review data comes from before any query runs:
+- whether a few people do most of the reviews,
+- how long PRs wait,
+- how often big PRs are approved suspiciously fast,
+- how PR size is changing.
+
+Think of the waiting-time screen in an emergency department. It judges no doctor. It shows the shift manager where patients are waiting.
+
+First, here is where each team's review data comes from:
 
 ```mermaid
 flowchart LR
   subgraph apex["ApexBank"]
     ado["Azure DevOps<br/>PR and vote events"] -->|"service hooks"| fn["Azure Functions<br/>a small ingestion function"]
     fn -->|"Logs Ingestion API"| la["Log Analytics<br/>two custom tables"]
-    la --> kql["KQL queries<br/>load, first review, rubber stamps"]
+    la --> kql["KQL queries<br/>load, first review, fast approvals"]
   end
   subgraph swift["SwiftLaunch"]
     gh["GitHub API<br/>PRs, reviews, changed files"] -->|"nightly job"| pg["PostgreSQL<br/>pr, pr_review, pr_file"]
@@ -1093,7 +1328,7 @@ flowchart LR
   end
 ```
 
-**ApexBank (KQL).** Azure DevOps service hooks send PR and vote events to a small Azure Function, which writes them to two custom tables in Log Analytics through the Logs Ingestion API. Table and column names are ApexBank's own.
+**ApexBank (KQL, the Azure log query language).** Azure DevOps service hooks (automatic notifications) send PR and vote events to a small Azure Function. The function writes them to two custom tables in Log Analytics through the Logs Ingestion API. ApexBank chose the table and column names.
 
 ```kusto
 // 1. Review load per team per week, and how concentrated it is.
@@ -1148,7 +1383,7 @@ AdoPullRequests_CL
 | order by Week asc
 ```
 
-**SwiftLaunch (SQL on its PostgreSQL).** A nightly job copies PRs, reviews and changed files from the GitHub API into three tables: `pr`, `pr_review` and `pr_file`.
+**SwiftLaunch (SQL on its PostgreSQL).** A job runs every night. It copies PRs, reviews and changed files from the GitHub API into three tables: `pr`, `pr_review` and `pr_file`.
 
 ```sql
 -- 1. Weekly review load and waiting time per reviewer.
@@ -1194,20 +1429,26 @@ SELECT round(100.0 * (SELECT count(*) FROM reworked)
              / nullif((SELECT count(DISTINCT id) FROM merged), 0), 1) AS rework_pct;
 ```
 
-**Reading query 1 for one team-week (illustrative).** Six Settlement reviewers did 22, 15, 9, 4, 3 and 2 reviews: 55 in total, 46 by the top three, so `Top3SharePct` is 83.6. That's a hero team in all but name. After rotas and owner groups, the same 55 reviews might split 14, 12, 10, 9, 6 and 4: the top three do 36, a share of 65.5, and nobody burns out.
+**Reading query 1 for one team-week (example numbers).**
 
-> **Boundary check:** these signals measure timing and volume, never review quality, and never individuals. The rubber-stamp query is a lower bound, and `dcount()` in KQL is an estimate (very close at these sizes; check the docs for its accuracy levels).
+- Six Settlement reviewers did 22, 15, 9, 4, 3 and 2 reviews.
+- That is 55 in total, and the top three did 46.
+- So `Top3SharePct` is 83.6. In practice, the team depends on a few people.
+
+After rotas and owner groups, the same 55 reviews might split 14, 12, 10, 9, 6 and 4. The top three then do 36, a share of 65.5, and nobody burns out.
+
+> **Boundary check:** these signals measure time and amount. They never measure review quality, and they must never judge individual people. The rubber-stamp query finds at least this many, and the real number may be higher. `dcount()` in KQL is an estimate (very close at these sizes; check the docs for its accuracy levels).
 
 **Edge cases and exceptions:**
 
-- **Unreviewed PRs vanish from query 2.** The left-outer join leaves PRs with no vote yet with an empty `FirstVote`, percentiles skip empty values, and the longest waits drop out, so the p90 looks better than reality. Use `coalesce(FirstVote, now())` to count them as still waiting.
-- **Votes reset on push.** One reviewer may approve the same PR three times. Query 1's `dcount(PrId)` handles it; a plain `count()` would triple it.
+- **PRs with no review disappear from query 2.** The query uses a left-outer join, so PRs with no vote yet have an empty `FirstVote`. Percentiles ignore empty values. So the longest waits are left out, and the p90 (90% wait less than this) looks better than the truth. Use `coalesce(FirstVote, now())` to count them as still waiting.
+- **Votes are reset when new code is pushed.** One reviewer may approve the same PR three times. Query 1 handles this with `dcount(PrId)`. A plain `count()` would count it three times.
 
 ### 6. A developer-experience survey template
 
-**In plain English:** a short, repeated survey is the only early warning for the Satisfaction and well-being side of SPACE, like a routine blood-pressure check: one reading says little, the trend says a lot.
+**In plain English:** a short survey, repeated often, is the only early warning for the Satisfaction and well-being part of SPACE. It is like a regular blood-pressure check. One reading says little. The trend says a lot.
 
-Run it quarterly, anonymously, with the same questions every time so trends mean something. Use a five-point scale from "strongly disagree" to "strongly agree" unless shown otherwise.
+Run it every quarter, anonymously, with the same questions every time, so that trends mean something. Use a five-point scale from "strongly disagree" to "strongly agree", unless the question says something else.
 
 | # | Statement | SPACE dimension |
 |---|---|---|
@@ -1220,25 +1461,25 @@ Run it quarterly, anonymously, with the same questions every time so trends mean
 | 7 | In a typical week, how many hours do you spend reviewing or fixing agent output? (same scale) | Activity, for context only |
 | 8 | I usually get a useful review within one working day. | Communication and collaboration |
 | 9 | I know who to ask when an agent goes wrong. | Communication and collaboration |
-| 10 | I can stay focused on one task for long stretches. | Efficiency and flow |
+| 10 | I can stay focused on one task for long periods. | Efficiency and flow |
 | 11 | Waiting for reviews or builds blocks me less than last quarter. | Efficiency and flow |
 | 12 | I could debug the code my agent wrote without the agent's help. | Skills (an addition to SPACE) |
 | 13 | I have enough time to learn these tools properly. | Skills |
 | 14 | The one thing that would make agents more useful here is... (free text) | All |
 | 15 | The one thing we should stop doing is... (free text) | All |
 
-The rules that make people answer honestly:
+The rules that help people answer honestly:
 
 - Report only groups of five or more people.
 - Publish the results within two weeks, including the bad ones.
-- Pick the top three problems and say what you'll do about each.
-- Never add a question you aren't prepared to act on.
+- Choose the top three problems and say what you will do about each.
+- Never add a question if you are not ready to act on the answer.
 
-> **Boundary check:** surveys measure perception, not time, so questions 6 and 7 are context beside telemetry, never the ROI input alone. For question 3 agreeing is bad news: flip its scale before averaging.
+> **Boundary check:** surveys measure what people feel, not real time. So use questions 6 and 7 only as background next to usage data. Never use them alone as the ROI input. For question 3, "agree" is bad news, so reverse its scale before you take the average.
 
 ### 7. The ROI spreadsheet layout
 
-One sheet, four blocks, three scenario columns. Every input has an owner and a source, so anyone can challenge it.
+One sheet, four blocks, three columns for the three cases. Every input has an owner and a source, so anyone can question it.
 
 | Row | Item | Formula or source | Conservative | Expected | Optimistic |
 |---|---|---|---|---|---|
@@ -1252,11 +1493,11 @@ One sheet, four blocks, three scenario columns. Every input has an owner and a s
 | C4 | Enablement | Training plus champions time | $576,000 | $576,000 | $576,000 |
 | C5 | Legal and model-risk review | Input (Rekha) | $80,000 | $80,000 | $80,000 |
 | C6 | **Total cost** | `=SUM(C1:C5)` | $2,432,000 | $2,432,000 | $2,432,000 |
-| B1 | Gross hours saved per engineer per week | Time sample, survey, telemetry | 4.0 | 5.0 | 5.5 |
+| B1 | Total hours saved per engineer per week | Time sample, survey, usage data | 4.0 | 5.0 | 5.5 |
 | B2 | Extra review hours per engineer per week | Review-load query | 1.4 | 1.2 | 1.0 |
 | B3 | Rework hours per engineer per week | Rework query times average fix time | 0.6 | 0.8 | 0.5 |
 | B4 | Net hours | `=B1-B2-B3` | 2.0 | 3.0 | 4.0 |
-| B5 | Realisation factor | Roadmap delivered versus plan | 50% | 60% | 75% |
+| B5 | Realisation factor | Planned work delivered compared with the plan | 50% | 60% | 75% |
 | B6 | Realised value | `=I1*B4*I3*I2*B5` | $1,188,000 | $2,138,400 | $3,564,000 |
 | B7 | Quality adjustment | Change in failed changes times cost per failure | minus $160,000 | $0 | $80,000 |
 | R1 | Net benefit | `=B6+B7-C6` | minus $1,404,000 | minus $293,600 | $1,212,000 |
@@ -1264,26 +1505,26 @@ One sheet, four blocks, three scenario columns. Every input has an owner and a s
 | R3 | Run cost per merged PR | `=(C1+C3)/merged PRs` (82,800 a year) | $6.96 | $6.96 | $6.96 |
 | R4 | Value of one net hour per week | `=I1*1*I3*I2*B5` | $594,000 | $712,800 | $891,000 |
 
-All figures are illustrative. Row R4 is the one to show leaders: it says how much each hour of review tax or rework costs, in money they recognise.
+All figures are examples. Row R4 is the one to show leaders. It says how much each hour of extra review or rework costs, in money they understand.
 
-> **Boundary check:** a spreadsheet makes guesses look precise, so keep the three scenario columns: the range is the honest answer. Watch R3 in particular. It divides run cost by merged PRs, so when the redesign makes PRs smaller and more numerous, cost per PR falls even though nothing got cheaper. Read it next to median PR size.
+> **Boundary check:** a spreadsheet makes guesses look exact. So keep the three case columns: the range is the honest answer. Be careful with R3 in particular. It divides running cost by merged PRs. When the new design makes PRs smaller and more frequent, cost per PR falls, even though nothing became cheaper. Read it next to the median PR size.
 
 ### 8. A 90-day change plan for ApexBank
 
-**In plain English:** the plan puts trust first, has the review system ready before more volume arrives, and grounds the board update in twelve weeks of evidence, the way a wedding planner books the caterer before the invitations go out.
+**In plain English:** the plan does three things. It builds trust first. It gets the review system ready before more work arrives. It bases the board update on twelve weeks of evidence. It is like a wedding planner who books the food before sending the invitations.
 
 | Weeks | Workstream | Actions | Owner | Done when |
 |---|---|---|---|---|
-| 1 to 2 | Baseline and trust | Baseline DORA, review load and rework. Run the survey. Publish the signed telemetry promise. Remove "% AI-written" from every dashboard. | You and Madhav | Baselines published; promise signed by Girish, Shalini and HR |
-| 1 to 2 | Champions | Name 20 champions (10% time, in their objectives). Start two office-hour slots a week. | Sachin | Every wave team has a named champion |
-| 3 to 4 | Review redesign v1 | Size check in warning mode. Risk tiers and path policies. Review rotas. PR template. Owner groups replace single owners. | Alok and Madhav | Every wave repo has tiers and a rota |
-| 3 to 4 | Agent self-checks | Ship the pre-reviewer subagent and the PR rules through the private marketplace and managed `CLAUDE.md`. | Madhav | Pre-review report on 80% of new PRs |
-| 5 to 6 | Enforcement | Size check blocks at 800 lines. T0 auto-complete in five pilot repos. First demo day, including one failure story. | Alok and Sachin | Median PR size under 300 lines |
-| 7 to 8 | Listen and fix | Pulse survey (five questions). Fix the top three friction items. Spec-first required for T2. | You | Top three fixes shipped and announced |
-| 9 to 10 | Next wave | Opt-in wave 3 teams onboard through the paved road, after their repos get tiers and rotas. Rotate the first champions. | Madhav and Sachin | Wave 3 teams have a first merged agent PR |
-| 11 to 12 | Readout | ROI model v1 with ranges. Board update. Decide wave 4 and the review-redesign backlog. | You, Bhavna and Girish | Board update delivered; wave 4 decision recorded |
+| 1 to 2 | Baseline and trust | Measure DORA, review load and rework now, as the starting point (baseline). Run the survey. Publish the signed usage-data promise. Remove "% AI-written" from every dashboard. | You and Madhav | Starting numbers published. Promise signed by Girish, Shalini and HR |
+| 1 to 2 | Champions | Name 20 champions (10% of their time, written in their goals). Start two office-hour times a week. | Sachin | Every wave team has a named champion |
+| 3 to 4 | Review redesign v1 | Size check that only warns. Risk tiers and folder policies. Review rotas. PR template. Owner groups replace single owners. | Alok and Madhav | Every wave repo has tiers and a rota |
+| 3 to 4 | Agent self-checks | Release the pre-reviewer subagent and the PR rules through the private marketplace and the managed `CLAUDE.md`. | Madhav | A pre-review report on 80% of new PRs |
+| 5 to 6 | Enforcement | The size check blocks at 800 lines. T0 auto-complete in five pilot repos. First demo day, with one failure story. | Alok and Sachin | Median PR size under 300 lines |
+| 7 to 8 | Listen and fix | Short survey (five questions). Fix the three biggest problems. Require the spec first for T2. | You | The three fixes are released and announced |
+| 9 to 10 | Next wave | Volunteer wave 3 teams start on the paved road, after their repos get tiers and rotas. Change the first champions. | Madhav and Sachin | Wave 3 teams have a first merged agent PR |
+| 11 to 12 | Readout | ROI model v1 with ranges. Board update. Decide on wave 4 and the list of remaining review work. | You, Bhavna and Girish | Board update given, and the wave 4 decision written down |
 
-The same plan on a calendar, so the parallel workstreams show:
+Here is the same plan on a calendar, so you can see the work that runs at the same time:
 
 ```mermaid
 gantt
@@ -1307,55 +1548,64 @@ And the 30-day version for SwiftLaunch:
 
 | Week | Action | Owner |
 |---|---|---|
-| 1 | `CODEOWNERS` with three owners; Leela's dashboard replaced with the four numbers | Pranav and Tara |
-| 2 | Size check and tiers in GitHub Actions; the PR template; "explain it without the agent" rule for Uday's first six months | Tara and Ojas |
-| 3 | Three-line specs with acceptance criteria before any agent work; auto-merge for docs and tests | Leela and Nupur |
-| 4 | First survey; re-measure the four numbers; decide the hire's job description | Pranav |
+| 1 | `CODEOWNERS` with three owners. Leela's dashboard is replaced with the four numbers | Pranav and Tara |
+| 2 | Size check and tiers in GitHub Actions. The PR template. The "explain it without the agent" rule for Uday's first six months | Tara and Ojas |
+| 3 | Three-line specs with acceptance criteria before any agent work. Auto-merge for docs and tests | Leela and Nupur |
+| 4 | First survey. Measure the four numbers again. Decide what the new hire's job is | Pranav |
 
-> **Boundary check:** the plan assumes no major incident or change freeze lands in the twelve weeks. If one does, slip the next wave, never the review redesign: adding teams to an unready review system is exactly how week 5 happened.
+> **Boundary check:** the plan assumes no major incident or change freeze (a period with no releases) happens in the twelve weeks. If one does, delay the next wave, never the new review design. Adding teams to a review system that is not ready is exactly how week 5 happened.
 
 ### Guardrails checklist
 
-- [ ] Review capacity is planned **before** each rollout wave, not after the queue explodes.
-- [ ] PR size limits: a warning at 400 reviewable lines and a block at 800, with a labelled exception path.
-- [ ] Risk tiers by path, with owner **groups** of at least three people, never a single owner.
-- [ ] Every T1-and-above PR links a spec and maps acceptance criteria to tests.
+- [ ] Review capacity is planned **before** each rollout wave, not after the queue has grown out of control.
+- [ ] PR size limits: a warning at 400 reviewable lines and a block at 800, with a labelled way to make exceptions.
+- [ ] Risk tiers by folder, with owner **groups** of at least three people, never a single owner.
+- [ ] Every PR at T1 and above links a spec and links acceptance criteria to tests.
 - [ ] Agents run self-checks and a pre-review before a PR leaves draft.
-- [ ] Auto-merge only for narrowly defined T0 changes, with weekly sample audits.
+- [ ] Auto-merge only for narrowly defined T0 changes, with weekly checks of a sample.
 - [ ] WIP limits and review rotas are in place, and review time is protected on calendars.
 - [ ] Review load, time to first review and the rubber-stamp signal are on a team dashboard.
-- [ ] The telemetry promise is written, signed and repeated. No individual leaderboards.
+- [ ] The usage-data promise is written, signed and repeated. No ranking tables of individuals.
 - [ ] DORA, SPACE, rework and escaped defects are measured, with control groups where possible.
-- [ ] No "% AI-written" or lines-of-code metric on any leadership dashboard.
-- [ ] The ROI model shows ranges, sources and the double-counting rule.
+- [ ] No "% AI-written" or lines-of-code number on any leadership dashboard.
+- [ ] The ROI model shows ranges, sources and the rule against counting twice.
 - [ ] Champions have official time, recognition and rotation.
-- [ ] Juniors explain their changes without the agent before opening a PR.
-- [ ] The anti-pattern catalogue is reviewed as a health check every quarter.
+- [ ] Juniors explain their changes without the agent before they open a PR.
+- [ ] The anti-pattern list is used as a health check every quarter.
 
 ## War stories
 
-> **Production war story: the leaderboard.** A mid-size software company (a pattern seen in many places) put "AI-assisted PRs per engineer" on a team-room screen to celebrate adoption. Within a month, PR count rose 2.5 times and the median PR shrank to a dozen lines. Related changes were split across PRs that deployed separately, so half-finished features reached production, and change failure rate rose. The leaderboard came down in week 6. **Lesson:** any number you display will be optimised. Display outcomes at team level, never activity at individual level.
+> **Production war story: the leaderboard.** A mid-size software company (this pattern is seen in many places) wanted to celebrate adoption. It put "AI-assisted PRs per engineer" on a screen in the team room. Within a month, PR count rose 2.5 times and the median PR shrank to a dozen lines. Related changes were split into PRs that were deployed separately. So half-finished features reached production, and change failure rate rose. The ranking table was removed in week 6. **Lesson:** people will push up any number you show. Show results for teams, never activity for individuals.
 
-> **Production war story: the "test cleanup" that wasn't T0.** In month 7, SwiftLaunch's agent opened a PR titled "Remove redundant assertions in refund tests". It touched only test files, so the first version of the tier check called it T0 and auto-merged it. Three weeks later, a change to partial-refund rounding shipped green, because the assertion that would have caught it was one of the 30 "redundant" ones. Ojas found it from a customer email. **Lesson:** deleting assertions is a change to your safety net, not a test-only chore. That's why the tier check above counts deleted test lines, and why the `CLAUDE.md` rules say to call out weakened tests.
+> **Production war story: the "test cleanup" that wasn't T0.** In month 7, SwiftLaunch's agent opened a PR titled "Remove redundant assertions in refund tests". (Redundant means not needed.) It changed only test files. So the first version of the tier check called it T0 and merged it automatically. Three weeks later, a change to the rounding of partial refunds was released with all tests passing. The assertion that would have caught it was one of the 30 "redundant" ones. Ojas found the problem from a customer email. **Lesson:** deleting assertions changes your safety net. It is not a small test-only job. That is why the tier check above counts deleted test lines, and why the `CLAUDE.md` rules say to report tests that were made weaker.
 
-> **Production war story: the hero champion.** During ApexBank's pilot, one payments developer became everyone's unofficial agent help desk. Questions arrived in chat at all hours, nobody counted the time, and their own delivery slipped. By the end of the pilot they had quietly stopped answering, and two teams' adoption stalled overnight. **Lesson:** champions are a **network** with official time, recognition in performance reviews and rotation, not a person.
+> **Production war story: the hero champion.** During ApexBank's pilot, one payments developer became everyone's unofficial help desk for the agent. Questions arrived in chat at all hours. Nobody counted the time, and their own work fell behind. By the end of the pilot, they had stopped answering without saying anything, and two teams stopped using the tool overnight. **Lesson:** champions are a **network** with official time, credit in performance reviews and rotation. They are not one person.
 
 ## Interview corner
 
 **1. PR volume tripled after an agent rollout and your best reviewers are burning out. What do you do?**
-Treat review as the bottleneck it is. Enforce smaller PRs, make agents run self-checks and a pre-review, tier review by risk with owner groups instead of single owners, require spec links so reviewers check intent, auto-merge only narrow low-risk categories with strong tests, add WIP limits and rotas, and measure review load. More rollout questions are in [Tier 2](#agentic-interview-tier2).
+Treat review as the bottleneck.
+
+- Require smaller PRs.
+- Make agents run self-checks and a pre-review.
+- Set review by risk tier, with owner groups instead of single owners.
+- Require links to the spec, so reviewers check the purpose.
+- Auto-merge only narrow, low-risk types of change that have strong tests.
+- Add WIP limits and rotas, and measure review load.
+
+More rollout questions are in [Tier 2](#agentic-interview-tier2).
 
 **2. How would you measure the ROI of agentic development?**
-Count all costs, including the platform team, enablement and review time, not just tokens. Measure gross time saved, subtract extra review and rework, and apply a realisation factor for capacity that actually ships. Track DORA and SPACE alongside rework and escaped defects, compare with control teams, and present a range. See [Tier 3](#agentic-interview-tier3) for the board-level version.
+Count all costs, not just tokens: include the platform team, training and review time. Measure total time saved, subtract extra review and rework, and apply a realisation factor for time that really becomes delivered work. Track DORA and SPACE, plus rework and escaped defects. Compare with control teams and give a range. See [Tier 3](#agentic-interview-tier3) for the board-level version.
 
 **3. Why is "% of code written by AI" a bad metric?**
-It measures activity, not value. It says nothing about whether the code was correct, kept or useful, it rewards verbosity, and it's trivial to game. Use it, if at all, as a segment to compare quality between agent-authored and other changes.
+It measures activity, not value. It says nothing about whether the code was correct, kept or useful. It rewards writing more code, and it is very easy to cheat. If you use it at all, use it only to group changes, so you can compare the quality of agent-written changes with other changes.
 
 **4. A team of senior engineers refuses to use agents. How do you handle it?**
-Find out which kind of resistance it is: fear, craft identity, a bad first experience or overload. Don't mandate. Give them ownership of the things they care about (review standards, `CLAUDE.md`, skills and evals), fix the context that caused the bad experience, and let opt-in peers show results. Sceptics often become the best quality owners.
+Find out which kind of resistance it is: fear, pride in their skill, a bad first experience or too much work. Do not force them. Give them ownership of the things they care about (review standards, `CLAUDE.md`, skills and evals). Fix the context that caused the bad experience. Let volunteer teams show their results. Doubters often become the best owners of quality.
 
 **5. When is auto-merging agent-authored PRs acceptable?**
-Only for narrowly defined, path-based low-risk categories (docs, test additions without deleted assertions, patch updates from an approved feed), with strong required checks, canary deployment and a regular after-the-fact sample audit. Never for money, auth, data access, regulatory logic or schema changes.
+Only for narrow, low-risk types defined by folder: docs, added tests that delete no assertions, and patch updates from an approved source. You also need strong required checks, a canary deployment and a regular check of a sample afterwards. Never for money, login and permissions, data access, regulatory logic or schema changes.
 
 ## Check your understanding
 
@@ -1363,7 +1613,7 @@ Only for narrowly defined, path-based low-risk categories (docs, test additions 
 
 <details><summary>Answer</summary>
 
-The queue grows without limit, or each review gets shallower. Both happened: time to first review reached 3.4 days, and approvals fell to under two minutes.
+The queue grows with no limit, or each review gets less careful. Both happened. Time to first review reached 3.4 days, and approvals fell to under two minutes.
 
 </details>
 
@@ -1371,7 +1621,7 @@ The queue grows without limit, or each review gets shallower. Both happened: tim
 
 <details><summary>Answer</summary>
 
-It measures activity, not value: it says nothing about whether the code was right or kept, and it's easy to game. Show the DORA metrics, rework and escaped defects.
+It measures activity, not value. It says nothing about whether the code was right or kept, and it is easy to cheat. Show the DORA metrics, rework and escaped defects.
 
 </details>
 
@@ -1379,7 +1629,7 @@ It measures activity, not value: it says nothing about whether the code was righ
 
 <details><summary>Answer</summary>
 
-It's T2: the highest tier wins. It needs a Settlement owner plus a rota reviewer, and it can't auto-merge.
+It is T2, because the highest tier wins. It needs a Settlement owner and a reviewer from the rota, and it cannot auto-merge.
 
 </details>
 
@@ -1387,7 +1637,7 @@ It's T2: the highest tier wins. It needs a Settlement owner plus a rota reviewer
 
 <details><summary>Answer</summary>
 
-The share of freed hours that turned into shipped work or avoided spend (60% in the expected case). Year 1 carries front-loaded costs (platform team, enablement, legal) against 3 net hours, giving minus 12%.
+It is the share of freed hours that became delivered work or money not spent (60% in the expected case). Year 1 has large early costs (platform team, enablement, legal) and only 3 net hours, which gives minus 12%.
 
 </details>
 
@@ -1395,7 +1645,7 @@ The share of freed hours that turned into shipped work or avoided spend (60% in 
 
 <details><summary>Answer</summary>
 
-Nothing you can measure. Something both groups shared, such as a new pipeline, caused the improvement.
+Nothing that you can measure. Something both groups had, such as a new pipeline, caused the improvement.
 
 </details>
 
@@ -1403,22 +1653,22 @@ Nothing you can measure. Something both groups shared, such as a new pipeline, c
 
 <details><summary>Answer</summary>
 
-Spreading review. More generated code just lengthens the queue in front of Pranav.
+Spreading the review work. More code from agents only makes the queue in front of Pranav longer.
 
 </details>
 
 ## Key takeaways
 
-- **Agents move the bottleneck.** Writing code gets cheap; review, trust and deployment become the constraint. Plan for that before each rollout wave.
-- **Resistance has causes.** Fear, craft identity, bad first experiences and overload each need a different response, and sceptics make excellent quality owners.
-- **Use ADKAR and a champions network:** opt-in waves, office hours, honest demos, protected learning time and official champion time.
-- **Redesign review as a system:** small PRs, agent self-checks, risk tiers with owner groups, spec-first intent checks, test evidence, narrow auto-merge, WIP limits, rotas and load metrics.
-- **Measure outcomes, not activity.** DORA for delivery, SPACE for people, plus rework, escaped defects and cost per merged PR. Never "% AI-written".
-- **ROI is a model with ranges.** Net hours after review and rework, a realisation factor, no double counting, and an honest year-1 versus year-2 story.
-- **Tell the board what you're not claiming.** It's what makes the rest believable.
+- **Agents move the bottleneck.** Writing code becomes cheap. Review, trust and deployment become the limit. Plan for this before each rollout wave.
+- **Resistance has causes.** Fear, pride in skill, bad first experiences and too much work each need a different response. Doubters make excellent owners of quality.
+- **Use ADKAR and a champions network:** volunteer waves, office hours, honest demos, protected learning time and official time for champions.
+- **Design review again as a system:** small PRs, agent self-checks, risk tiers with owner groups, checking purpose against the spec, test proof, narrow auto-merge, WIP limits, rotas and load numbers.
+- **Measure results, not activity.** DORA for delivery and SPACE for people, plus rework, escaped defects and cost per merged PR. Never "% AI-written".
+- **ROI is a model with ranges.** Net hours after review and rework, a realisation factor, nothing counted twice, and an honest story for year 1 and year 2.
+- **Tell the board what you are not claiming.** It makes the rest believable.
 - **Learn the anti-patterns** and check for them every quarter.
 
-Next: ApexBank's platform is governed and its review system is healthy. Now someone hides an instruction in a GitHub issue. On to [Chapter 11 · Agent security and the threat model](#agentic-security).
+Next: ApexBank's platform has rules and its review system is healthy. Now someone hides an instruction inside a GitHub issue. Go on to [Chapter 11 · Agent security and the threat model](#agentic-security).
 
 ## Sources
 
