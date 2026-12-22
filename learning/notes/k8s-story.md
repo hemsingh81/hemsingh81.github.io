@@ -7,43 +7,95 @@ summary: The premise, cast, crisis map and platform before and after behind a st
 
 ## In short
 
-This track teaches **Kubernetes and Azure Kubernetes Service (AKS)** from the Linux kernel up: what a container really is, how the control plane and the kubelet keep a cluster honest, how pods live and die, how packets move through Azure CNI, how traffic gets in through Gateway API, how secrets and disks are handled, how to lock a cluster down, how it scales in seconds rather than minutes, how GitOps keeps it in line, and when you shouldn't use AKS at all because Azure Container Apps (ACA) would do the job with less effort.
+This track teaches **Kubernetes and Azure Kubernetes Service (AKS)**. Kubernetes is a system that runs containers on many machines. AKS is Azure's managed version of it.
 
-It's taught through one story. You're the new principal platform architect at **CloudCart**, an online grocery and retail marketplace in the UK and the EU. CloudCart has started moving 30 services off overloaded virtual machines and a patchwork of App Service plans onto AKS. The first few services are already on the cluster, and they're already causing trouble.
+We start at the Linux kernel (the core of the operating system) and go up. You'll learn:
 
-Every chapter follows the same five-step loop: a cluster crisis, what Linux and Kubernetes actually do underneath, the boundaries and anti-patterns, the AKS versus ACA lens, and production YAML and commands you can paste on Monday. You'll finish able to read a `kubectl describe` like a doctor reads a chart, explain a `502` during a rollout down to the kernel, and defend your platform choices to a CTO or an interview panel.
+- what a container really is;
+- how the control plane (the cluster's brain) and the kubelet (the agent on each machine) keep a cluster correct;
+- how pods (the smallest unit Kubernetes runs) start and stop;
+- how network packets move through Azure CNI (the Azure network plug-in);
+- how traffic gets in through Gateway API;
+- how secrets and disks are handled;
+- how to lock a cluster down;
+- how it scales in seconds rather than minutes;
+- how GitOps (Git controls the cluster) keeps it in order;
+- when you shouldn't use AKS at all, because Azure Container Apps (ACA) can do the job with less effort.
 
-This page is the map. It sets out the premise, the people, the eleven crises and the platform they produce, then shows where every related topic already lives on this site so the chapters don't repeat it.
+We teach it through one story. You're the new principal platform architect at **CloudCart**. CloudCart is an online grocery and retail marketplace in the UK and the EU. It has started moving 30 services to AKS. Today they run on overloaded virtual machines (VMs) and a mix of App Service plans. The first few services are already on the cluster, and they're already causing trouble.
+
+Every chapter follows the same five steps:
+
+1. A cluster crisis.
+2. What Linux and Kubernetes really do underneath.
+3. The limits and the common mistakes.
+4. How AKS compares with ACA.
+5. Production YAML and commands you can use on Monday.
+
+At the end you'll be able to read a `kubectl describe` easily. You'll explain a `502` error during a rollout (release of a new version), down to the kernel. You'll defend your platform choices to a CTO or an interview panel.
+
+This page is the map. It shows the starting situation, the people, the eleven crises and the final platform. It also shows where each related topic already lives on this site. That way the chapters don't repeat it.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Container | A normal Linux program that is kept separate from other programs |
+| Image | The packaged files a container starts from |
+| Cluster | A group of machines that Kubernetes manages as one |
+| Node | One machine (VM) in the cluster |
+| Node pool | A group of nodes of the same kind |
+| Pod | One or more containers that run together |
+| Control plane | The part that decides what should run where |
+| Probe | A regular health check on a container |
+| Rollout | Replacing the old version of an app with a new one |
+| Autoscaler | A tool that adds or removes pods or nodes by itself |
+| Ingress | The way traffic from outside gets into the cluster |
+| CVE | A known security problem with an ID number |
+| Secret | A password or key stored in the cluster |
+| GitOps | Git holds the truth, and the cluster copies it |
+| ACA | Azure Container Apps, a simpler way to run containers |
 
 ## Week 1: the image, the CVEs and the root prompt
 
 ### Monday, 09:30: the pilot cluster
 
-You've been at CloudCart for half an hour when Sarita Paranjape, the platform team lead, turns her laptop round to show you the cluster.
+You've been at CloudCart for half an hour. Sarita Paranjape, the platform team lead, turns her laptop round to show you the cluster.
 
-"Meet `aks-cloudcart-prod-uks`," she says. "UK South. Three services on it so far: `catalog-api`, `basket-api` and `order-worker`. The other twenty-seven are still on VMs or App Service. Mahesh wants them all moved within the year."
+"Meet `aks-cloudcart-prod-uks`," she says. "UK South. Three services are on it so far: `catalog-api`, `basket-api` and `order-worker`. The other twenty-seven are still on VMs or App Service. Mahesh wants them all moved within the year."
 
-A contractor built the cluster in a hurry before you arrived. It has one node pool. It runs on the Free tier. Every developer has the same kubeconfig. Nobody has upgraded it yet, and Sarita admits nobody wants to be the first.
+A contractor built the cluster quickly before you joined. It has one node pool. It runs on the Free tier. Every developer uses the same kubeconfig (the file that gives access to the cluster). Nobody has upgraded it yet. Sarita admits that nobody wants to be the first.
 
 "It works," she says, "until it doesn't. And when it doesn't, nobody can tell me why."
 
 ### Monday afternoon: hundreds of CVEs
 
-Sarita's first slide is the list of images in the `crcloudcart` registry, and that afternoon Shekhar Phadke, the security engineer, reads the registry scanner's findings properly for the first time. Across all the images there are several hundred findings. The basket API image alone carries 37 rated critical or high. Almost none of them are in CloudCart's code. They're in the compiler, the shell, the package manager and libraries the service never loads, all shipped to production because the runtime image and the build image were the same image.
+Sarita's first slide lists the images in the `crcloudcart` registry (the store for images). That afternoon Shekhar Phadke, the security engineer, reads the scanner's results properly for the first time.
 
-"Can we patch them?" Mahesh Ranganathan, the CTO, asks.
+- Across all the images there are several hundred findings.
+- The basket API image alone has 37 rated critical or high.
+- Almost none of them are in CloudCart's code.
+- They're in the compiler, the shell, the package manager and libraries the service never loads.
 
-"We can delete them," you say. "A chiselled runtime image has no shell, no package manager and no compiler. Most of those CVEs simply stop existing." [Chapter 1](#k8s-containers) is where CloudCart's images go from about 1.2 GB to about 90 MB, and why.
+All of this went to production. The reason: the image used to build the app was also the image used to run it.
+
+"Can we patch them?" asks Mahesh Ranganathan, the CTO.
+
+"We can delete them," you say. "A chiselled runtime image is a very small image. It has no shell, no package manager and no compiler. Most of those CVEs just stop existing." [Chapter 1](#k8s-containers) shows how CloudCart's images go from about 1.2 GB to about 90 MB, and why.
 
 ### Tuesday, 14:00: the price-match spike
 
-At 14:00 on Tuesday a supermarket chain's price-match campaign sends a spike of traffic to the catalogue. Within two minutes, `catalog-api`'s p99 latency passes 2 seconds. The Horizontal Pod Autoscaler does its job and asks for 18 more pods. The cluster autoscaler does its job and adds four nodes. And then nothing happens for a long time.
+At 14:00 on Tuesday a supermarket chain runs a price-match campaign. It sends a sudden burst of traffic to the catalogue. Within two minutes, `catalog-api`'s p99 latency passes 2 seconds. (p99 means 99 out of 100 requests are faster than this.)
 
-Indira Bhagat, the SRE and on-call lead, pulls you into the incident call. "New pods are sitting in `ContainerCreating`," she says. "They're pulling the image."
+- The Horizontal Pod Autoscaler does its job and asks for 18 more pods.
+- The cluster autoscaler does its job and adds four nodes.
+- Then nothing happens for a long time.
 
-The catalog API's image is **1.21 GB**. It was built on the full .NET SDK image, with the compiler, the package manager and MSBuild, because the first Dockerfile anyone wrote at CloudCart was copied from a blog post. Every brand-new node has to download all of it before a single request is served.
+Indira Bhagat, the SRE and on-call lead, adds you to the incident call. (SRE means the person who keeps the site running.) "New pods are stuck in `ContainerCreating`," she says. "They're downloading the image."
 
-Here's what the afternoon looked like from the cluster's point of view:
+The catalog API's image is **1.21 GB**. It was built on the full .NET SDK image, with the compiler, the package manager and MSBuild. The reason: the first Dockerfile (build recipe) at CloudCart was copied from a blog post. Every new node must download the whole image before it can serve one request.
+
+Here's what happened that afternoon, as the cluster saw it:
 
 ```mermaid
 sequenceDiagram
@@ -65,39 +117,55 @@ sequenceDiagram
   Note over U,API: Latency stays high while new capacity waits on the download
 ```
 
-The autoscalers reacted in three minutes. The image pull took the other eight. By 14:17, when all 24 pods were Ready, the spike was nearly over. Indira's incident summary has one line you'll quote for months: *"We scaled perfectly. We just scaled too late."*
+The autoscalers reacted in three minutes. The image download took the other eight. All 24 pods were Ready by 14:17. By then the spike was almost over. You'll repeat one line from Indira's incident summary for months: *"We scaled perfectly. We just scaled too late."*
 
 ### Wednesday, 11:15: the breakout scare
 
-On Wednesday morning Shekhar posts in the platform channel: "Possible container breakout on the pilot cluster." A developer had run `kubectl exec` into an `order-worker` pod to check a library version, typed `whoami`, and the answer was `root`. Shekhar wants to pull the cluster from the network.
+On Wednesday morning Shekhar writes in the platform channel: "Possible container breakout on the pilot cluster." A breakout means code escapes the container and reaches the machine.
 
-You ask for ten minutes and three answers. Is the pod privileged? No. Does it mount anything from the host? No. Is it running with extra Linux capabilities? No.
+A developer had run `kubectl exec` (open a command line) into an `order-worker` pod to check a library version. They typed `whoami`, and the answer was `root` (the all-powerful user). Shekhar wants to disconnect the cluster from the network.
 
-"Then it's not a breakout," you say. "It's root *inside* the container's namespaces. It can't see the host's processes or files. But it's one bad setting away from being a real problem: add `privileged: true`, a `hostPath` mount or a kernel bug, and that root user is a very short walk from the node."
+You ask for ten minutes and three answers:
 
-Shekhar stands down and opens a backlog item instead: *every container runs as non-root, with a read-only root file system and no extra capabilities*. It becomes the seed of the month 7 pen test in [Chapter 8](#k8s-security).
+- Is the pod privileged (given full power over the machine)? No.
+- Does it use any files from the host machine? No.
+- Does it have extra Linux capabilities (special powers)? No.
+
+"Then it's not a breakout," you say. "It's root *inside* the container's namespaces (its private view of the system). It can't see the host's processes or files. But one bad setting could make it a real problem. Add `privileged: true`, a `hostPath` mount or a kernel bug. Then that root user can reach the node very easily."
+
+Shekhar drops the alarm. He adds a task to the work list instead: *every container runs as non-root, with a read-only root file system and no extra capabilities*. This task later grows into the month 7 pen test (a planned attack to find weak points) in [Chapter 8](#k8s-security).
 
 ### Thursday: "it's just a small VM, right?"
 
-On Thursday, a team asks for SSH access into the catalog API container, "like we had on the VM". Another team has packed a web server, a cron daemon and a log shipper into one container under a process supervisor, because that's what the VM did.
+On Thursday, one team asks for SSH access (remote login) into the catalog API container, "like we had on the VM". Another team has put a web server, a cron daemon (job timer) and a log shipper into one container. A process supervisor runs them all, because that is how the VM worked.
 
-It's the most common misunderstanding in container platforms, and it isn't anyone's fault. A container *feels* like a small VM. It has its own hostname, its own process list and its own file system. But it isn't a machine at all. It's an ordinary Linux process that the kernel has been asked to lie to: namespaces change what it can see, and cgroups limit what it can use. It shares the host's kernel with every other container on the node.
+This is the most common mistake on container platforms. It isn't anyone's fault. A container *feels* like a small VM. It has its own hostname, its own process list and its own file system. But it isn't a machine at all. It's an ordinary Linux process that sees a limited view:
 
-> **Aha!** Once you see a container as "a process with blinkers and a budget", most of Kubernetes makes sense. Why does it start in a second? It's a process. Why can one container starve another? They share a kernel. Why is "root in the container" scary? Because it's the same kind of root as on the host, with fewer walls around it than you'd think.
+- namespaces change what it can see;
+- cgroups limit how much it can use.
+
+It shares the host's kernel with every other container on the node.
+
+> **Aha!** Think of a container as "a process with a limited view and a fixed budget". Then most of Kubernetes makes sense. Why does it start in a second? It's a process. Why can one container take resources from another? They share a kernel. Why is "root in the container" risky? It's the same kind of root as on the host. There are fewer walls around it than you'd think.
 
 ### Friday: what you write on the whiteboard
 
-On Friday morning you spend an hour teaching the whole engineering team what a container really is. In the afternoon you get everyone who matters into one room: Mahesh, Sarita, Indira, Shekhar, Govind Thakkar who owns the network, Bhaskar Joglekar from the basket team, and Malini Gadgil, whose new loyalty squad starts next month.
+On Friday morning you teach the whole engineering team for an hour what a container really is. In the afternoon you bring the key people into one room:
 
-You draw the platform as you understand it after four days. Then you write three lines underneath.
+- Mahesh, Sarita, Indira and Shekhar;
+- Govind Thakkar, who owns the network;
+- Bhaskar Joglekar from the basket team;
+- Malini Gadgil, whose new loyalty squad starts next month.
 
-> 1. **Small, boring images.** Every image is built in stages, runs as non-root, contains only what the service needs, and is rebuilt every week.
-> 2. **Defaults are decisions.** Nothing runs without requests, limits, probes and a `securityContext`. If we didn't choose a value, Kubernetes chose it for us, and it chose badly.
+You draw the platform as you understand it after four days. Then you write three lines under it.
+
+> 1. **Small, simple images.** Every image is built in stages and runs as non-root. It contains only what the service needs. It is rebuilt every week.
+> 2. **Defaults are decisions.** Nothing runs without requests, limits, probes and a `securityContext`. If we don't choose a value, Kubernetes chooses it for us, and it chooses badly.
 > 3. **Git is the only door.** Nobody changes the cluster from a laptop. If it isn't in Git, it isn't real.
 
 Mahesh adds a fourth line in the corner. **"By month 10, tell me which teams should never touch Kubernetes."** Malini smiles. She already has an opinion.
 
-Here's the week as it'll be remembered:
+Here's the week in one picture:
 
 ```mermaid
 timeline
@@ -113,17 +181,17 @@ timeline
 
 ### What CloudCart is
 
-CloudCart runs an online marketplace for groceries and household goods in the UK and the EU. Customers order on the web and in the mobile apps. Independent shops and regional suppliers list their stock alongside CloudCart's own. Delivery slots, substitutions and the loyalty scheme make the basket the most complicated object in the business.
+CloudCart runs an online marketplace for groceries and household goods in the UK and the EU. Customers order on the web and in the mobile apps. Independent shops and local suppliers list their stock next to CloudCart's own. Delivery slots, replacement items and the loyalty scheme make the basket the most complex object in the business.
 
 | Part of the estate | What it is | Why it matters to the platform |
 |---|---|---|
-| **Storefront and mobile BFFs** | Node.js services behind the web and mobile apps | Bursty traffic that follows marketing emails and flash sales |
-| **Basket, catalog and checkout** | .NET services: `basket-api`, `catalog-api`, `checkout-api` | The money path; the first services moved to AKS, and the first to break |
-| **Order processing** | `order-worker`, a .NET worker reading the `orders` queue on Service Bus | Must scale on queue depth, not CPU |
-| **Search** | A self-hosted search index, moving onto the cluster as a StatefulSet | State on Kubernetes, and the month 6 disk loss |
-| **Messaging** | Service Bus for orders; a RabbitMQ that should have been Service Bus | The broker someone ran "just for now" on the cluster |
-| **Data** | Azure SQL Database for orders and customers; Azure Cosmos DB for the catalog | Private endpoints, identity and DNS from inside pods |
-| **Loyalty** | A new squad and a new product, starting in month 1 | The team that asks whether it needs Kubernetes at all |
+| **Storefront and mobile BFFs** | Node.js services behind the web and mobile apps | Traffic comes in bursts, after marketing emails and flash sales |
+| **Basket, catalog and checkout** | .NET services: `basket-api`, `catalog-api`, `checkout-api` | This is where money is made. First to move to AKS, and first to break |
+| **Order processing** | `order-worker`, a .NET worker reading the `orders` queue on Service Bus | Must scale on queue length, not CPU |
+| **Search** | A self-hosted search index, moving to the cluster as a StatefulSet | It stores data on Kubernetes. It loses a disk in month 6 |
+| **Messaging** | Service Bus for orders; a RabbitMQ that should have been Service Bus | A message broker someone ran on the cluster "just for now" |
+| **Data** | Azure SQL Database for orders and customers; Azure Cosmos DB for the catalog | Pods need private endpoints, identity and DNS to reach it |
+| **Loyalty** | A new squad and a new product, starting in month 1 | The team that asks if it needs Kubernetes at all |
 
 CloudCart's numbers, all illustrative:
 
@@ -133,47 +201,54 @@ CloudCart's numbers, all illustrative:
 | Services | 30 .NET and Node.js services, three on AKS at the start |
 | Active customers | About 1.5 million |
 | Orders on a normal day | About 60,000; around five times that during a flash sale |
-| Cloud spend | About £180,000 a month, mostly VMs and App Service plans running at low utilisation |
+| Cloud spend | About £180,000 a month, mostly VMs and App Service plans that are barely used |
 
 ### Why AKS, and why a story
 
-The decision to move to AKS was made before you arrived, and it's not a bad one. CloudCart has 30 services, a platform team, workloads that need state, a network team with strong opinions about egress, and a roadmap with flash sales that need fast, cheap scale-out. AKS gives them one platform with full control over networking, scheduling, storage and security.
+The decision to move to AKS was made before you joined, and it's not a bad one. CloudCart has:
 
-But "full control" is a sentence with two halves. You get to choose everything, and you have to choose everything. Each crisis in this track is a default that nobody chose, or a choice that nobody understood. The story follows those choices in the order a real platform team meets them.
+- 30 services and a platform team;
+- workloads that need to keep data;
+- a network team with strong views about egress (outgoing traffic);
+- planned flash sales that need fast, cheap scaling.
 
-> **Watch out!** None of CloudCart's crises are exotic. A big image, a single node pool, a probe that checks the database, a /24 subnet, a certificate nobody renewed, a Secret in Git, a disk pinned to a zone, a flat network, a slow autoscaler, a laptop with `kubectl apply`. If you've run Kubernetes for a year, you've probably met at least five of them.
+AKS gives them one platform with full control over networking, scheduling, storage and security.
+
+But "full control" means two things. You get to choose everything. You also have to choose everything. Each crisis in this track is a default that nobody chose, or a choice that nobody understood. The story follows these in the order a real platform team meets them.
+
+> **Watch out!** None of CloudCart's crises are unusual. A big image. A single node pool. A health check that tests the database. A /24 subnet (small network range). A certificate nobody renewed. A Secret in Git. A disk tied to one zone. A network with no walls inside it. A slow autoscaler. A laptop with `kubectl apply`. If you've run Kubernetes for a year, you've probably met at least five of them.
 
 ### What this track is not
 
-- **Not a certification crib.** The CKA and CKAD exams reward speed with `kubectl`. This track rewards understanding why the cluster did what it did. The [cheat sheet](#k8s-cheatsheet) will make you fast too.
-- **Not a repeat of the compute basics.** If you've never compared App Service, Functions, Container Apps and AKS, read the Services track's [compute chapter](#services-compute) first. This track picks up where that one stops.
-- **Not a network or identity course.** Hub-and-spoke design, private DNS, workload identity federation and Zero Trust are taught in the Azure Infrastructure and Security tracks. This track shows how they meet a pod, then links to the depth.
+- **Not an exam shortcut.** The CKA and CKAD exams reward speed with `kubectl`. This track rewards understanding why the cluster did something. The [cheat sheet](#k8s-cheatsheet) will make you fast too.
+- **Not a repeat of the compute basics.** Have you never compared App Service, Functions, Container Apps and AKS? Then read the Services track's [compute chapter](#services-compute) first. This track starts where that one stops.
+- **Not a network or identity course.** The Azure Infrastructure and Security tracks teach hub-and-spoke design, private DNS, workload identity federation and Zero Trust. This track shows how they connect to a pod, then links to the details.
 
 ## Meet the cast
 
 Each person has one fixed role on every page of this track.
 
-| Who | Role | Where they shine | What they care about |
+| Who | Role | Where they help most | What they care about |
 |---|---|---|---|
-| **Mahesh Ranganathan** | CTO | Funding the platform; running the AKS versus ACA debate in month 10 (Ch 11) | One platform story he can explain to the board, and fewer 2 a.m. calls |
+| **Mahesh Ranganathan** | CTO | Paying for the platform; running the AKS versus ACA debate in month 10 (Ch 11) | One platform story he can explain to the board, and fewer 2 a.m. calls |
 | **Sarita Paranjape** | Platform team lead; owns the clusters | Node pools and upgrades (Ch 2), GitOps (Ch 10), the platform rules of thumb | A cluster that upgrades on a Tuesday night without anyone noticing |
-| **Govind Thakkar** | Network engineer; owns the VNet, subnets, CNI and egress | The subnet that ran out of IPs (Ch 4), egress through the firewall, network policy (Ch 8) | Never planning an IP range twice, and knowing exactly which pod talks to what |
-| **Bhaskar Joglekar** | Backend developer on the basket service | The midnight `OOMKilled` in month 2 (Ch 3); later the team's best writer of probes | Services that survive a bad night without a human |
-| **Malini Gadgil** | Product team lead for the new loyalty squad | Arguing for ACA (Ch 11) | Shipping loyalty features without learning what a CNI is |
-| **Shekhar Phadke** | Security engineer | The CVE scan (Ch 1), the month 7 pen test (Ch 8), Key Vault and secrets (Ch 6) | No privileged pods, no cluster-admin for humans, no secrets in Git |
+| **Govind Thakkar** | Network engineer; owns the VNet, subnets, CNI and egress | The subnet that ran out of IPs (Ch 4), outgoing traffic through the firewall, network policy (Ch 8) | Never planning an IP range twice, and knowing exactly which pod talks to what |
+| **Bhaskar Joglekar** | Backend developer on the basket service | The midnight `OOMKilled` (out of memory) in month 2 (Ch 3); later the team's best writer of probes | Services that survive a bad night without a human |
+| **Malini Gadgil** | Product team lead for the new loyalty squad | Arguing for ACA (Ch 11) | Releasing loyalty features without learning what a CNI is |
+| **Shekhar Phadke** | Security engineer | The CVE scan (Ch 1), the month 7 pen test (Ch 8), Key Vault and secrets (Ch 6) | No privileged pods, no cluster-admin (full access) for humans, no secrets in Git |
 | **Indira Bhagat** | SRE and on-call lead | The catalogue spike (week 1), the flash sale (Ch 9), every rollout with a `502` (Ch 3, Ch 5) | Alerts that mean something, and rollouts nobody notices |
-| **You** | CloudCart's principal platform architect | Every chapter | Decisions that remove a whole class of incident, not one incident at a time |
+| **You** | CloudCart's principal platform architect | Every chapter | Decisions that remove a whole type of incident, not one incident at a time |
 
-And the people outside CloudCart, all described by role:
+These are the people outside CloudCart, all named by their role:
 
 | Who | Role in the story |
 |---|---|
 | **The marketing team** | Sends the emails and plans the flash sales that test every autoscaler |
-| **The pen-test firm** | Shekhar's external testers in month 7, who reach the metadata endpoint from a pod (Ch 8) |
+| **The pen-test firm** | Shekhar's outside testers in month 7. They reach the metadata endpoint from a pod (Ch 8) |
 | **The finance controller** | Asks in month 10 why the cluster costs the same at 3 a.m. as at 3 p.m. (Ch 9, Ch 11) |
-| **Microsoft support** | The engineer on the other end of the ticket when the cluster has no uptime SLA (Ch 2) |
+| **Microsoft support** | The engineer who answers the ticket when the cluster has no uptime SLA (promised availability) (Ch 2) |
 
-> **Watch out!** Bhaskar appears in Chapter 3 because his service was killed at midnight. He doesn't appear as the villain. His pod had no memory request or limit tuned for the workload because nobody had set a standard, and Kubernetes did exactly what it was told. If your post-incident review produces a name instead of a default, you'll get the same incident again with a different name.
+> **Watch out!** Bhaskar appears in Chapter 3 because his service was killed at midnight. He is not the bad person in the story. Nobody had set a standard, so his pod had no memory request or limit suited to its work. Kubernetes did exactly what it was told. A review after an incident should end with a better default, not a person's name. Otherwise the same incident happens again with a different name.
 
 ## The crisis map
 
@@ -181,20 +256,20 @@ Every chapter opens with a cluster crisis. Here's the whole map, in story order:
 
 | Ch | Stage | The cluster crisis | What it forces |
 |---|---|---|---|
-| [1](#k8s-containers) | Week 1 | 1.2 GB .NET images with hundreds of CVEs. Image pulls slow every scale-out. People treat containers as VMs. A breakout scare turns out to be "root in the container". | Namespaces, cgroups and the OCI image format; multi-stage builds, chiselled images, non-root users and layer caching |
-| [2](#k8s-control-plane) | Month 1 | One node pool for everything. A batch job starves system pods and CoreDNS is evicted. The cluster is on the Free tier with no SLA. A CI script hammers the API server. Everyone is afraid of upgrades. | kube-apiserver, etcd, the scheduler, controllers and the kubelet; system and user node pools; tiers, versions, LTS and a safe upgrade cadence |
-| [3](#k8s-pod-lifecycle) | Month 2 | A `CrashLoopBackOff` storm: liveness probes check the database, so a database blip restarts every pod. Bhaskar's basket service is `OOMKilled` at midnight. CPU limits throttle p99 latency. Every rollout drops connections for 15 seconds. | Pod phases, probes, requests and limits, QoS classes, rolling updates, PodDisruptionBudgets and graceful termination |
-| [4](#k8s-networking) | Month 3 | Flat Azure CNI exhausts a /24 subnet, so pods stay Pending at 2 a.m. CoreDNS `ndots:5` adds latency to every external call. The team must plan a move to CNI Overlay with Cilium. | Services, kube-proxy, iptables and eBPF; Azure CNI flat, Overlay and Cilium; kubenet's retirement; DNS inside the cluster |
-| [5](#k8s-ingress-gateway) | Month 4 | Managed NGINX patches ended on 2026-11-30, so CloudCart must migrate. A TLS certificate expires and takes mobile checkout down. The choice: Gateway API on app routing (Istio) or Application Gateway for Containers. | Ingress versus Gateway API, GatewayClass, Gateway and HTTPRoute, TLS automation, and the migration plan |
-| [6](#k8s-secrets-config) | Month 5 | A base64 Secret sits in Git. Configuration drifts between environments. | ConfigMaps, Secrets, encryption at rest, the Key Vault CSI driver with rotation, and Workload Identity |
-| [7](#k8s-stateful-storage) | Month 6 | The search index and a RabbitMQ that should have been Service Bus lose a disk on a node drain. An Azure Disk is pinned to one zone. Azure Files is too slow for a database. | StatefulSets, PersistentVolumes, CSI drivers, zone-redundant storage, and when state doesn't belong on the cluster |
-| [8](#k8s-security) | Month 7 | Shekhar's pen test: any pod can reach IMDS and every other pod, every developer has cluster-admin, there are no network policies, and privileged containers are running. | Entra ID and Kubernetes RBAC, Pod Security Admission, network policy with Cilium, Workload Identity, image signing and admission control |
-| [9](#k8s-autoscaling) | Month 8 | The flash sale: the HPA reacts too slowly and the cluster autoscaler takes minutes. | HPA, VPA, KEDA on Service Bus queue depth from 0 to 500 pods, the cluster autoscaler and Node Auto Provisioning |
-| [10](#k8s-gitops) | Month 9 | People run `kubectl apply` from laptops, so the cluster drifts from what anyone thinks it is. | GitOps with Flux v2 and Kustomize, Argo Rollouts canaries, and Fleet Manager for upgrades |
-| [11](#k8s-aks-vs-aca) | Month 10 | Mahesh's AKS versus ACA debate for new teams, across 12 dimensions. | What ACA abstracts away, what you lose, and the rules CloudCart writes for which platform each team uses |
-| [I–III](#k8s-interview-tier1) | Any time | The interview loop for CloudCart's next platform engineer, and for yours | Three tiers of questions with model answers and follow-ups |
+| [1](#k8s-containers) | Week 1 | 1.2 GB .NET images with hundreds of CVEs. Image downloads slow every scale-out. People treat containers as VMs. A breakout scare turns out to be "root in the container". | Namespaces, cgroups and the OCI image format; multi-stage builds, chiselled images, non-root users and layer caching |
+| [2](#k8s-control-plane) | Month 1 | One node pool for everything. A batch job takes all the resources and CoreDNS (cluster DNS) is evicted. The cluster is on the Free tier with no SLA. A CI script floods the API server with calls. Everyone is afraid of upgrades. | kube-apiserver, etcd, the scheduler, controllers and the kubelet; system and user node pools; tiers, versions, LTS and a safe upgrade schedule |
+| [3](#k8s-pod-lifecycle) | Month 2 | Many pods restart again and again (`CrashLoopBackOff`). Liveness probes check the database, so a short database problem restarts every pod. Bhaskar's basket service is `OOMKilled` at midnight. CPU limits slow down p99 latency. Every rollout drops connections for 15 seconds. | Pod phases, probes, requests and limits, QoS classes, rolling updates, PodDisruptionBudgets and clean shutdown |
+| [4](#k8s-networking) | Month 3 | Flat Azure CNI uses up a /24 subnet, so pods stay Pending at 2 a.m. CoreDNS `ndots:5` adds delay to every external call. The team must plan a move to CNI Overlay with Cilium. | Services, kube-proxy, iptables and eBPF; Azure CNI flat, Overlay and Cilium; the end of kubenet; DNS inside the cluster |
+| [5](#k8s-ingress-gateway) | Month 4 | Patches for managed NGINX ended on 2026-11-30, so CloudCart must move. A TLS certificate expires and breaks mobile checkout. The choice: Gateway API on app routing (Istio) or Application Gateway for Containers. | Ingress versus Gateway API, GatewayClass, Gateway and HTTPRoute, automatic TLS, and the migration plan |
+| [6](#k8s-secrets-config) | Month 5 | A base64 Secret sits in Git. Settings slowly become different in each environment. | ConfigMaps, Secrets, encryption at rest, the Key Vault CSI driver with rotation (regular key change), and Workload Identity |
+| [7](#k8s-stateful-storage) | Month 6 | The search index and a RabbitMQ that should have been Service Bus lose a disk when a node is emptied. An Azure Disk is tied to one zone. Azure Files is too slow for a database. | StatefulSets, PersistentVolumes, CSI drivers, zone-redundant storage, and when data doesn't belong on the cluster |
+| [8](#k8s-security) | Month 7 | Shekhar's pen test: any pod can reach IMDS and every other pod. Every developer has cluster-admin. There are no network policies. Privileged containers are running. | Entra ID and Kubernetes RBAC, Pod Security Admission, network policy with Cilium, Workload Identity, image signing and admission control |
+| [9](#k8s-autoscaling) | Month 8 | The flash sale: the HPA reacts too slowly and the cluster autoscaler takes minutes. | HPA, VPA, KEDA on Service Bus queue length from 0 to 500 pods, the cluster autoscaler and Node Auto Provisioning |
+| [10](#k8s-gitops) | Month 9 | People run `kubectl apply` from laptops. So the cluster no longer matches what people think it is. | GitOps with Flux v2 and Kustomize, Argo Rollouts canaries (small test releases), and Fleet Manager for upgrades |
+| [11](#k8s-aks-vs-aca) | Month 10 | Mahesh's AKS versus ACA debate for new teams, across 12 points of comparison. | What ACA hides from you, what you lose, and CloudCart's rules for which team uses which platform |
+| [I–III](#k8s-interview-tier1) | Any time | The interviews for CloudCart's next platform engineer, and for yours | Three levels of questions with model answers and follow-ups |
 
-The same crises, laid out in time:
+The same crises on a time line:
 
 ```mermaid
 timeline
@@ -212,7 +287,12 @@ timeline
   Month 10 : AKS or ACA for new teams
 ```
 
-In week 1, Indira and Shekhar plot every known risk on one chart. The axes are their estimates: how likely each problem is to bite in the next quarter, and how much of the business it takes down when it does. Everything in the top-right quadrant gets fixed first, which is roughly the order the chapters follow.
+In week 1, Indira and Shekhar put every known risk on one chart. The two sides of the chart are their own estimates:
+
+- how likely each problem is to happen in the next three months;
+- how much of the business it stops when it does.
+
+Everything in the top-right box gets fixed first. The chapters follow roughly this order.
 
 ```mermaid
 quadrantChart
@@ -236,11 +316,11 @@ quadrantChart
   Laptop kubectl apply: [0.65, 0.5]
 ```
 
-> **Aha!** Notice how many of the high-risk items aren't Kubernetes bugs at all. They're Kubernetes doing precisely what it was told: evicting a pod with no priority, restarting a container whose probe failed, refusing to schedule a pod that has no IP address to use. Most cluster incidents are configuration incidents.
+> **Aha!** Many of the high risks aren't Kubernetes bugs at all. Kubernetes is doing exactly what it was told. It evicts (removes) a pod with no priority. It restarts a container whose probe failed. It won't place a pod that has no IP address to use. Most cluster incidents are caused by settings.
 
 ## CloudCart's platform, before and after
 
-This is the whiteboard from Friday of week 1, cleaned up. Every weak spot on it becomes a chapter.
+This is the whiteboard from Friday of week 1, made tidy. Every weak point on it becomes a chapter.
 
 ### Before: VMs, App Service plans and a pilot cluster
 
@@ -271,24 +351,24 @@ flowchart LR
   aks --> rmq
 ```
 
-Read it as a list of findings:
+Read it as a list of problems:
 
 | Finding | Where you can see it | Chapter |
 |---|---|---|
 | Huge images full of CVEs, root users, containers treated as VMs | The registry arrow and every pod | [Ch 1](#k8s-containers) |
 | One node pool, Free tier, no upgrade plan | The pilot cluster box | [Ch 2](#k8s-control-plane) |
-| No probes standard, no resource standard, rollouts that drop connections | Inside every deployment | [Ch 3](#k8s-pod-lifecycle) |
+| No standard for probes or resources, rollouts that drop connections | Inside every deployment | [Ch 3](#k8s-pod-lifecycle) |
 | Flat Azure CNI on a /24 subnet | The cluster label | [Ch 4](#k8s-networking) |
-| Out-of-support NGINX, certificates renewed by hand | The edge and the ingress | [Ch 5](#k8s-ingress-gateway) |
-| Passwords and connection strings in Kubernetes Secrets, committed to Git | The arrows to Service Bus and SQL | [Ch 6](#k8s-secrets-config) |
-| A broker on a single-zone disk | The RabbitMQ pod | [Ch 7](#k8s-stateful-storage) |
-| No network policy, cluster-admin for all, IMDS reachable from pods | Not visible on the diagram at all, which is the point | [Ch 8](#k8s-security) |
-| CPU-only autoscaling, slow node scale-out | Not visible until a flash sale | [Ch 9](#k8s-autoscaling) |
-| Changes made from laptops | Nowhere, because nobody recorded them | [Ch 10](#k8s-gitops) |
+| NGINX no longer supported, certificates renewed by hand | The edge and the ingress | [Ch 5](#k8s-ingress-gateway) |
+| Passwords and connection strings in Kubernetes Secrets, saved in Git | The arrows to Service Bus and SQL | [Ch 6](#k8s-secrets-config) |
+| A message broker on a disk in one zone | The RabbitMQ pod | [Ch 7](#k8s-stateful-storage) |
+| No network policy, cluster-admin for all, IMDS reachable from pods | Not on the diagram at all, and that is the problem | [Ch 8](#k8s-security) |
+| Scaling on CPU only, slow adding of nodes | You can't see it until a flash sale | [Ch 9](#k8s-autoscaling) |
+| Changes made from laptops | Nowhere, because nobody wrote them down | [Ch 10](#k8s-gitops) |
 
 ### After: month 10
 
-By month 10, the same estate looks like this:
+By month 10, the same systems look like this:
 
 ```mermaid
 flowchart LR
@@ -319,26 +399,26 @@ flowchart LR
   fd --> aca
 ```
 
-The shape of the change, in one table:
+The change in one table:
 
 | Concern | Before | After | Taught in |
 |---|---|---|---|
 | Images | 1.2 GB, SDK base, runs as root | Multi-stage, chiselled, non-root, signed, rebuilt weekly | [Ch 1](#k8s-containers) |
-| Cluster shape | One pool, Free tier, never upgraded | `system`, `apps` and `batch` pools plus NAP pools; Standard tier; patch upgrades on a schedule | [Ch 2](#k8s-control-plane) |
-| Pod health | Liveness checks the database; no limits standard | Liveness checks the process only; readiness checks what the pod needs to serve; startup probes for slow starters; requests on everything | [Ch 3](#k8s-pod-lifecycle) |
-| Rollouts | 15 seconds of dropped connections | `preStop` pause, sensible grace period, PodDisruptionBudgets; no `502`s | [Ch 3](#k8s-pod-lifecycle), [Ch 5](#k8s-ingress-gateway) |
-| Pod networking | Flat Azure CNI on a /24 | Azure CNI Overlay powered by Cilium; pods no longer consume VNet IPs | [Ch 4](#k8s-networking) |
-| Ingress | Managed NGINX out of support, manual certs | Gateway API on app routing (Istio), automated certificates | [Ch 5](#k8s-ingress-gateway) |
+| Cluster shape | One pool, Free tier, never upgraded | `system`, `apps` and `batch` pools plus NAP pools. Standard tier. Patch upgrades on a schedule | [Ch 2](#k8s-control-plane) |
+| Pod health | Liveness checks the database; no standard for limits | Liveness checks only the process. Readiness checks what the pod needs to serve. Startup probes for slow starters. Requests on everything | [Ch 3](#k8s-pod-lifecycle) |
+| Rollouts | 15 seconds of dropped connections | A `preStop` pause, a sensible grace period (time to finish) and PodDisruptionBudgets. No `502`s | [Ch 3](#k8s-pod-lifecycle), [Ch 5](#k8s-ingress-gateway) |
+| Pod networking | Flat Azure CNI on a /24 | Azure CNI Overlay powered by Cilium. Pods no longer use up VNet IPs | [Ch 4](#k8s-networking) |
+| Ingress | Managed NGINX no longer supported, certificates by hand | Gateway API on app routing (Istio), automatic certificates | [Ch 5](#k8s-ingress-gateway) |
 | Secrets | base64 Secrets in Git | Key Vault through the CSI driver with rotation, reached by Workload Identity | [Ch 6](#k8s-secrets-config) |
-| State | RabbitMQ and search on single-zone disks | Messaging moved to Service Bus; search on zone-redundant storage with a tested drain | [Ch 7](#k8s-stateful-storage) |
-| Security | cluster-admin for everyone, flat pod network, privileged pods | Entra ID with Azure RBAC, `restricted` Pod Security, default-deny network policy, IMDS blocked | [Ch 8](#k8s-security) |
-| Scaling | CPU HPA and a slow node autoscaler | KEDA on queue depth, NAP for nodes, HPA `behavior` tuned for bursts | [Ch 9](#k8s-autoscaling) |
-| Delivery | `kubectl apply` from laptops | Flux v2 with Kustomize overlays; Argo Rollouts canaries for the money path | [Ch 10](#k8s-gitops) |
-| New teams | Everyone onto AKS by default | Five rules, starting with "default to ACA": AKS only on a written hard requirement, so core commerce stays on AKS and loyalty runs on ACA | [Ch 11](#k8s-aks-vs-aca) |
+| State | RabbitMQ and search on disks in one zone | Messaging moved to Service Bus. Search on zone-redundant storage, with a tested node drain | [Ch 7](#k8s-stateful-storage) |
+| Security | cluster-admin for everyone, no walls between pods, privileged pods | Entra ID with Azure RBAC, `restricted` Pod Security, network policy that blocks by default, IMDS blocked | [Ch 8](#k8s-security) |
+| Scaling | CPU HPA and a slow node autoscaler | KEDA on queue length, NAP for nodes, HPA `behavior` set for bursts | [Ch 9](#k8s-autoscaling) |
+| Delivery | `kubectl apply` from laptops | Flux v2 with Kustomize overlays. Argo Rollouts canaries for the services that take money | [Ch 10](#k8s-gitops) |
+| New teams | Everyone goes to AKS by default | Five rules, starting with "default to ACA". AKS only for a written hard requirement. So core commerce stays on AKS and loyalty runs on ACA | [Ch 11](#k8s-aks-vs-aca) |
 
 ### The cluster as data
 
-Sarita's favourite whiteboard isn't the architecture. It's the model of what owns what, because most CloudCart incidents were a misunderstanding of one of these relationships: which pool a pod landed on, which identity it used, which disk followed it and which didn't.
+Sarita's favourite drawing isn't the architecture. It shows what owns what. Most CloudCart incidents happened because someone misunderstood one of these links. For example: which pool a pod went to, which identity it used, which disk moved with it and which didn't.
 
 ```mermaid
 erDiagram
@@ -365,11 +445,11 @@ erDiagram
   }
 ```
 
-The month 6 disk loss is visible in this picture once you know where to look. A pod can move to any node. A persistent volume backed by a zonal Azure Disk can't leave its zone. When the drain pushed the pod to a node in another zone, the disk couldn't follow. [Chapter 7](#k8s-stateful-storage) is the fix.
+You can see the month 6 disk loss in this picture. A pod can move to any node. A volume on a zonal Azure Disk can't leave its zone. The node drain moved the pod to a node in another zone, and the disk couldn't follow. [Chapter 7](#k8s-stateful-storage) is the fix.
 
 ### One request, end to end
 
-Here's what happens when a customer adds an item to their basket on the month 10 platform. Every hop on this diagram is a chapter.
+Here's what happens when a customer adds an item to their basket on the month 10 platform. Every step in this diagram is taught in a chapter.
 
 ```mermaid
 sequenceDiagram
@@ -397,7 +477,7 @@ sequenceDiagram
 
 ### A developer's day, before and after
 
-The platform changes how a CloudCart developer's day feels, not only how the diagram looks. Here's Bhaskar shipping a small change to the basket API in month 1 and again in month 10:
+The platform changes how a CloudCart developer's day feels, not only how the diagram looks. Here's Bhaskar releasing a small change to the basket API in month 1, and again in month 10:
 
 ```mermaid
 journey
@@ -416,7 +496,7 @@ journey
 
 ## The 5-step loop
 
-Every chapter is taught with the same five steps, in the same order:
+Every chapter uses the same five steps, in the same order:
 
 ```mermaid
 flowchart LR
@@ -431,37 +511,44 @@ flowchart LR
 
 | Step | Section in each chapter | The question it answers | What you get |
 |---|---|---|---|
-| **1 · The cluster crisis** | The cluster crisis | Why would anyone need this? | A CloudCart incident with times, numbers and dialogue |
-| **2 · Under the hood** | Under the hood | What do Linux and Kubernetes actually do? | Namespaces, cgroups, kube-apiserver, etcd, kubelet, kube-proxy, iptables and eBPF, with analogies and sequence diagrams |
-| **3 · Boundaries** | Boundaries, trade-offs and anti-patterns | When should I use it, when not, and where are the hard limits? | When to use it, when not to, hard boundaries and costs |
-| **4 · AKS vs ACA lens** | AKS vs Azure Container Apps lens | Would Container Apps do this for me? | What ACA abstracts, and the control you gain or lose |
-| **5 · Production** | Production YAML and commands | What can I paste on Monday? | Complete, annotated YAML with requests, limits, probes and `securityContext`; `az aks` and `kubectl` commands; Bicep or Terraform where useful; a production checklist |
+| **1 · The cluster crisis** | The cluster crisis | Why would anyone need this? | A CloudCart incident with times, numbers and talk |
+| **2 · Under the hood** | Under the hood | What do Linux and Kubernetes really do? | Namespaces, cgroups, kube-apiserver, etcd, kubelet, kube-proxy, iptables and eBPF, with examples from daily life and sequence diagrams |
+| **3 · Boundaries** | Boundaries, trade-offs and anti-patterns | When should I use it, when not, and where are the hard limits? | When to use it, when not to, hard limits and costs |
+| **4 · AKS vs ACA lens** | AKS vs Azure Container Apps lens | Would Container Apps do this for me? | What ACA hides, and the control you gain or lose |
+| **5 · Production** | Production YAML and commands | What can I paste on Monday? | Complete YAML with notes, with requests, limits, probes and `securityContext`. `az aks` and `kubectl` commands. Bicep or Terraform where useful. A production checklist |
 
-Every chapter then closes with two or three war stories, an interview corner linked to the three interview banks, key takeaways and sources.
+Every chapter then ends with two or three war stories (real-life incident stories), an interview corner linked to the three interview banks, key takeaways and sources.
 
-Step 3 is where this track earns its keep. Most Kubernetes guides tell you what a feature does. Design reviews, outages and interviews are won or lost on when you *shouldn't* use it, and on the limit you didn't know existed. Step 4 keeps every chapter honest: if Container Apps would have handled the problem for you, the chapter says so.
+Step 3 is the most valuable part of this track. Most Kubernetes guides tell you what a feature does. But design reviews, outages and interviews depend on knowing when you *shouldn't* use it. They also depend on the limit you didn't know about. Step 4 keeps every chapter honest. If Container Apps would have solved the problem for you, the chapter says so.
 
-You'll meet these callouts throughout:
+You'll see these boxes in the pages:
 
-> 🔗 **Deep dive:** The topic is covered in depth on another track. This track explains how it meets a pod, then links to the exact section.
+> 🔗 **Deep dive:** Another track teaches this topic fully. This track explains how it connects to a pod, then links to the exact section.
 
-> **Aha!** The moment an idea clicks.
+> **Aha!** The moment an idea becomes clear.
 
-> **Watch out!** A trap that catches experienced teams.
+> **Watch out!** A trap that even experienced teams fall into.
 
-> **Interview tip:** How the topic is probed in interviews, and what a strong answer includes.
+> **Interview tip:** How interviewers ask about the topic, and what a strong answer includes.
 
 > **Try this yourself:** A small exercise for a test cluster.
 
-> **Mini-challenge:** A design question, with the answer folded underneath.
+> **Mini-challenge:** A design question, with the answer hidden under it.
 
 > **War story:** A short incident and what it taught.
 
-The CloudCart incidents are illustrative. They're the kinds of failure that happen on real clusters, told through one company. The Linux mechanisms, Kubernetes APIs and Azure services are real. Products move fast: at the time of writing Kubernetes 1.37 is the latest release, AKS supports 1.34 to 1.37, kubenet retires on 2028-03-31, and the AKS app routing add-on's managed NGINX stopped receiving patches on 2026-11-30. Check the current docs before you build.
+The CloudCart incidents are illustrative. They're the kinds of failure that happen on real clusters, told through one company. The Linux features, Kubernetes APIs and Azure services are real. Products change fast. At the time of writing:
+
+- Kubernetes 1.37 is the latest release;
+- AKS supports 1.34 to 1.37;
+- kubenet retires on 2028-03-31;
+- managed NGINX in the AKS app routing add-on stopped getting patches on 2026-11-30.
+
+Check the current docs before you build.
 
 ## Dates that shape the story
 
-Several of CloudCart's crises are driven by the calendar, not by load. A platform team that doesn't track retirement dates finds out about them from an outage. These are the ones this track leans on:
+Many of CloudCart's crises are caused by dates, not by traffic. A platform team that doesn't track retirement dates learns about them from an outage. These are the dates this track uses most:
 
 ```mermaid
 timeline
@@ -472,15 +559,15 @@ timeline
   2028 : kubenet retires on 31 March : Azure NPM on Linux retires on 30 September
 ```
 
-> **Interview tip:** When an interviewer asks "what would you change on an AKS cluster built two years ago?", the dates are half the answer. kubenet, managed NGINX, Azure NPM, Azure Linux 2.0 and pod-managed identity are all on the way out or already gone. Naming them, with the successor for each, shows you run platforms rather than tutorials.
+> **Interview tip:** An interviewer may ask, "what would you change on an AKS cluster built two years ago?" The dates are half the answer. kubenet, managed NGINX, Azure NPM, Azure Linux 2.0 and pod-managed identity are all being removed or already gone. Name each one and its replacement. This shows you run real platforms, not only tutorials.
 
 ## The cross-link map
 
-This track has one rule above all others: **explain what Kubernetes does once, here, and link to the depth where it already lives.** When a chapter touches something another track teaches, it does three things:
+This track has one main rule. **Explain what Kubernetes does once, here. Link to the full lesson where it already exists.** When a chapter touches a topic another track teaches, it does three things:
 
-1. It explains how that topic meets a pod, a node or the API server.
-2. It gives a one- or two-sentence recap, not a second lesson.
-3. It adds a callout linking to the exact section, like this:
+1. It explains how that topic connects to a pod, a node or the API server.
+2. It gives a summary of one or two sentences, not a second lesson.
+3. It adds a box that links to the exact section, like this:
 
 > 🔗 **Deep dive:** How a workload outside Azure swaps its own token for an Entra token is taught in [Security Ch 4 · Workload identity federation: trust a token from somewhere else](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else).
 
@@ -510,7 +597,7 @@ flowchart LR
   db -.->|"state off the cluster"| k68
 ```
 
-The tables below list every topic this track links out to, the exact sections, and what this track adds instead of repeating. If you've already read the linked section, skip straight to the Kubernetes part in the chapter.
+The tables below list every topic this track links to, with the exact sections. They also show what this track adds instead of repeating. If you've already read the linked section, go straight to the Kubernetes part in the chapter.
 
 ### Compute choice and delivery
 
@@ -518,56 +605,56 @@ The tables below list every topic this track links out to, the exact sections, a
 |---|---|---|
 | **App Service vs Functions vs ACA vs AKS** | [Services Ch 8 · 3. Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment); [Services Ch 8 · 4. Azure Kubernetes Service (AKS): owning the building](#services-compute/h-4-azure-kubernetes-service-aks-owning-the-building); [The giant comparison table](#services-compute/h-the-giant-comparison-table) | What ACA actually abstracts, control by control, and CloudCart's 12-dimension decision ([Ch 11](#k8s-aks-vs-aca)) |
 | **The ACA vs AKS interview question** | [Services interview · Q36 Azure Container Apps vs AKS](#services-interview-senior/h-q36-azure-container-apps-vs-aks-how-do-you-choose); [Services interview · Q51 standardise on ACA or AKS?](#services-interview-principal/h-q51-for-the-whole-organisation-would-you-standardise-on-azure-container-apps-or-aks) | The platform engineer's version, with node pools, CNI and upgrade cost in the answer ([Ch 11](#k8s-aks-vs-aca), [Tier 3](#k8s-interview-tier3)) |
-| **Rolling, blue-green and canary basics** | [Services Ch 9 · Strategy 2: Rolling update](#services-deployments/h-strategy-2-rolling-update); [Strategy 3: Blue-green](#services-deployments/h-strategy-3-blue-green); [Strategy 4: Canary releases and traffic splitting](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting); [Automated rollback](#services-deployments/h-automated-rollback-let-the-robots-pull-the-brake) | `maxSurge`, `maxUnavailable`, PodDisruptionBudgets and the termination race ([Ch 3](#k8s-pod-lifecycle)); Argo Rollouts canaries driven from Git ([Ch 10](#k8s-gitops)) |
-| **Secretless pipelines** | [Azure Infrastructure Ch 6 · Secretless CI/CD with workload identity federation](#az-iac/h-secretless-ci-cd-with-workload-identity-federation); [GitHub Actions: Terraform with OIDC](#az-iac/h-github-actions-terraform-with-oidc-plan-approval-apply) | Why GitOps pulls from inside the cluster instead of pipelines pushing in, and which identity Flux uses ([Ch 10](#k8s-gitops)) |
+| **Rolling, blue-green and canary basics** | [Services Ch 9 · Strategy 2: Rolling update](#services-deployments/h-strategy-2-rolling-update); [Strategy 3: Blue-green](#services-deployments/h-strategy-3-blue-green); [Strategy 4: Canary releases and traffic splitting](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting); [Automated rollback](#services-deployments/h-automated-rollback-let-the-robots-pull-the-brake) | `maxSurge`, `maxUnavailable`, PodDisruptionBudgets and the timing problem at shutdown ([Ch 3](#k8s-pod-lifecycle)); Argo Rollouts canaries controlled from Git ([Ch 10](#k8s-gitops)) |
+| **Pipelines without secrets** | [Azure Infrastructure Ch 6 · Secretless CI/CD with workload identity federation](#az-iac/h-secretless-ci-cd-with-workload-identity-federation); [GitHub Actions: Terraform with OIDC](#az-iac/h-github-actions-terraform-with-oidc-plan-approval-apply) | Why GitOps pulls from inside the cluster instead of pipelines pushing in, and which identity Flux uses ([Ch 10](#k8s-gitops)) |
 
 ### Messaging and events
 
 | Topic | Where it's taught | What this track adds |
 |---|---|---|
-| **KEDA in principle** | [Messaging Ch 9 · KEDA: a thermostat that reads the queue](#messaging-dapr-keda/h-keda-a-thermostat-that-reads-the-queue); [The real ceilings](#messaging-dapr-keda/h-the-real-ceilings-partitions-sessions-brokers-and-databases) | How KEDA drives the HPA, how it meets NAP, and the flash sale from 0 to 500 pods ([Ch 9](#k8s-autoscaling)) |
-| **KEDA and Dapr on each platform** | [6. Dapr on Azure Container Apps](#messaging-dapr-keda/h-6-dapr-on-azure-container-apps); [7. Dapr on AKS](#messaging-dapr-keda/h-7-dapr-on-aks); [8. KEDA on Azure Container Apps](#messaging-dapr-keda/h-8-keda-on-azure-container-apps); [9. KEDA on AKS, with workload identity](#messaging-dapr-keda/h-9-keda-on-aks-with-workload-identity) | The AKS add-on versions, node scale-out timing and why KEDA alone doesn't make a flash sale fast ([Ch 9](#k8s-autoscaling)) |
+| **KEDA basics** | [Messaging Ch 9 · KEDA: a thermostat that reads the queue](#messaging-dapr-keda/h-keda-a-thermostat-that-reads-the-queue); [The real ceilings](#messaging-dapr-keda/h-the-real-ceilings-partitions-sessions-brokers-and-databases) | How KEDA controls the HPA, how it works with NAP, and the flash sale from 0 to 500 pods ([Ch 9](#k8s-autoscaling)) |
+| **KEDA and Dapr on each platform** | [6. Dapr on Azure Container Apps](#messaging-dapr-keda/h-6-dapr-on-azure-container-apps); [7. Dapr on AKS](#messaging-dapr-keda/h-7-dapr-on-aks); [8. KEDA on Azure Container Apps](#messaging-dapr-keda/h-8-keda-on-azure-container-apps); [9. KEDA on AKS, with workload identity](#messaging-dapr-keda/h-9-keda-on-aks-with-workload-identity) | The AKS add-on versions, how long new nodes take, and why KEDA alone doesn't make a flash sale fast ([Ch 9](#k8s-autoscaling)) |
 | **Self-hosted Kafka on AKS** | [Messaging Ch 5 · 8. Self-hosted on AKS with Strimzi](#messaging-kafka/h-8-self-hosted-on-aks-with-strimzi-topics-and-brokers-as-code); [Where to run "real" Kafka on Azure](#messaging-kafka/h-where-to-run-real-kafka-on-azure) | StatefulSets, zonal disks and why CloudCart moved its broker off the cluster ([Ch 7](#k8s-stateful-storage)) |
 
 ### Azure network and governance
 
 | Topic | Where it's taught | What this track adds |
 |---|---|---|
-| **IP planning** | [Azure Infrastructure Ch 3 · CIDR planning and IPAM](#az-hub-spoke/h-cidr-planning-and-ipam-the-decision-you-can-t-undo); [The subnet with no addresses left](#az-hub-spoke/h-wednesday-11-30-the-subnet-with-no-addresses-left) | How flat Azure CNI, Overlay and Cilium each consume addresses, and the /24 that ran out ([Ch 4](#k8s-networking)) |
-| **Egress through the hub** | [Azure Firewall: the hub's traffic cop](#az-hub-spoke/h-azure-firewall-the-hub-s-traffic-cop); [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access) | AKS outbound types, the cluster's required FQDNs, and FQDN policy with Cilium and ACNS ([Ch 4](#k8s-networking), [Ch 8](#k8s-security)) |
-| **NSGs and segmentation** | [NSGs and ASGs: segmentation inside the spoke](#az-hub-spoke/h-nsgs-and-asgs-segmentation-inside-the-spoke) | Why NSGs can't see pod-to-pod traffic in Overlay, and why network policy must ([Ch 8](#k8s-security)) |
-| **Private endpoints and DNS** | [Azure Infrastructure Ch 4 · The privatelink CNAME chain](#az-private-endpoints-dns/h-the-privatelink-cname-chain); [Private DNS zones, VNet links and 168.63.129.16](#az-private-endpoints-dns/h-private-dns-zones-vnet-links-and-168-63-129-16); [Diagnostics: nslookup, dig and az CLI](#az-private-endpoints-dns/h-diagnostics-nslookup-dig-and-az-cli) | How CoreDNS forwards to Azure DNS, `ndots:5`, and debugging resolution from inside a pod ([Ch 4](#k8s-networking)) |
-| **Azure Policy** | [Azure Infrastructure Ch 2 · Anatomy of a policy definition](#az-governance-policy/h-anatomy-of-a-policy-definition); [All eleven effects](#az-governance-policy/h-all-eleven-effects); [RBAC in one page](#az-governance-policy/h-rbac-in-one-page) | Azure Policy for AKS as an admission controller, next to Pod Security Admission ([Ch 8](#k8s-security)) |
+| **IP planning** | [Azure Infrastructure Ch 3 · CIDR planning and IPAM](#az-hub-spoke/h-cidr-planning-and-ipam-the-decision-you-can-t-undo); [The subnet with no addresses left](#az-hub-spoke/h-wednesday-11-30-the-subnet-with-no-addresses-left) | How flat Azure CNI, Overlay and Cilium each use addresses, and the /24 that ran out ([Ch 4](#k8s-networking)) |
+| **Outgoing traffic through the hub** | [Azure Firewall: the hub's traffic cop](#az-hub-spoke/h-azure-firewall-the-hub-s-traffic-cop); [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access) | AKS outbound types, the domain names (FQDNs) the cluster must reach, and FQDN policy with Cilium and ACNS ([Ch 4](#k8s-networking), [Ch 8](#k8s-security)) |
+| **NSGs and segmentation** | [NSGs and ASGs: segmentation inside the spoke](#az-hub-spoke/h-nsgs-and-asgs-segmentation-inside-the-spoke) | Why NSGs can't see pod-to-pod traffic in Overlay, and why network policy must do it ([Ch 8](#k8s-security)) |
+| **Private endpoints and DNS** | [Azure Infrastructure Ch 4 · The privatelink CNAME chain](#az-private-endpoints-dns/h-the-privatelink-cname-chain); [Private DNS zones, VNet links and 168.63.129.16](#az-private-endpoints-dns/h-private-dns-zones-vnet-links-and-168-63-129-16); [Diagnostics: nslookup, dig and az CLI](#az-private-endpoints-dns/h-diagnostics-nslookup-dig-and-az-cli) | How CoreDNS passes questions to Azure DNS, `ndots:5`, and fixing name lookups from inside a pod ([Ch 4](#k8s-networking)) |
+| **Azure Policy** | [Azure Infrastructure Ch 2 · Anatomy of a policy definition](#az-governance-policy/h-anatomy-of-a-policy-definition); [All eleven effects](#az-governance-policy/h-all-eleven-effects); [RBAC in one page](#az-governance-policy/h-rbac-in-one-page) | Azure Policy for AKS as an admission controller (a gate that checks each new object), next to Pod Security Admission ([Ch 8](#k8s-security)) |
 
 ### Identity, Zero Trust and supply chain
 
 | Topic | Where it's taught | What this track adds |
 |---|---|---|
-| **Workload identity federation** | [Security Ch 4 · Workload identity federation](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else); [7. AKS: Workload ID for a pod](#sec-managed-identity/h-7-aks-workload-id-for-a-pod) | The projected token, the mutating webhook, the OIDC issuer and the IMDS block, from the cluster's side ([Ch 6](#k8s-secrets-config), [Ch 8](#k8s-security)) |
-| **Key Vault** | [Security Ch 4 · Key Vault: for the secrets that must exist](#sec-managed-identity/h-key-vault-for-the-secrets-that-must-exist); [Services Ch 10 · Step 2: no secrets in pipelines or Kubernetes either](#services-security/h-step-2-no-secrets-in-pipelines-or-kubernetes-either) | The CSI driver, rotation polling and the trade-off of syncing to Kubernetes Secrets ([Ch 6](#k8s-secrets-config)) |
-| **Zero Trust and mTLS** | [Security Ch 5 · mTLS: when it beats managed identity, and when it's overkill](#sec-zero-trust/h-mtls-when-it-beats-managed-identity-and-when-it-s-overkill); [The service mesh that wasn't needed](#sec-zero-trust/h-the-service-mesh-that-wasn-t-needed); [Azure Firewall and egress control](#sec-zero-trust/h-azure-firewall-and-egress-control) | Default-deny network policy, Istio's mTLS and when CloudCart turns it on ([Ch 8](#k8s-security)) |
-| **Image signing and SBOMs** | [Security Ch 9 · SBOM: the ingredients label](#sec-devsecops/h-sbom-the-ingredients-label); [Signing and verifying images](#sec-devsecops/h-signing-and-verifying-images); [5. Azure Container Registry, locked down](#sec-devsecops/h-5-azure-container-registry-locked-down-bicep) | Enforcing signatures at admission, and the image diet that makes scans readable ([Ch 1](#k8s-containers), [Ch 8](#k8s-security)) |
+| **Workload identity federation** | [Security Ch 4 · Workload identity federation](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else); [7. AKS: Workload ID for a pod](#sec-managed-identity/h-7-aks-workload-id-for-a-pod) | The cluster's side of it: the projected token, the mutating webhook, the OIDC issuer and the IMDS block ([Ch 6](#k8s-secrets-config), [Ch 8](#k8s-security)) |
+| **Key Vault** | [Security Ch 4 · Key Vault: for the secrets that must exist](#sec-managed-identity/h-key-vault-for-the-secrets-that-must-exist); [Services Ch 10 · Step 2: no secrets in pipelines or Kubernetes either](#services-security/h-step-2-no-secrets-in-pipelines-or-kubernetes-either) | The CSI driver, how often it checks for new keys, and the cost and benefit of copying into Kubernetes Secrets ([Ch 6](#k8s-secrets-config)) |
+| **Zero Trust and mTLS** | [Security Ch 5 · mTLS: when it beats managed identity, and when it's overkill](#sec-zero-trust/h-mtls-when-it-beats-managed-identity-and-when-it-s-overkill); [The service mesh that wasn't needed](#sec-zero-trust/h-the-service-mesh-that-wasn-t-needed); [Azure Firewall and egress control](#sec-zero-trust/h-azure-firewall-and-egress-control) | Network policy that blocks by default, Istio's mTLS (both sides prove who they are) and when CloudCart turns it on ([Ch 8](#k8s-security)) |
+| **Image signing and SBOMs** | [Security Ch 9 · SBOM: the ingredients label](#sec-devsecops/h-sbom-the-ingredients-label); [Signing and verifying images](#sec-devsecops/h-signing-and-verifying-images); [5. Azure Container Registry, locked down](#sec-devsecops/h-5-azure-container-registry-locked-down-bicep) | Checking signatures before a pod is accepted, and smaller images so scan results are readable ([Ch 1](#k8s-containers), [Ch 8](#k8s-security)) |
 
 ### Scaling, resilience and patterns
 
 | Topic | Where it's taught | What this track adds |
 |---|---|---|
 | **Autoscaling theory** | [System Design Ch 3 · Autoscaling: a thermostat for servers](#sd-scaling/h-autoscaling-a-thermostat-for-servers); [AKS: the HPA "behavior" block](#sd-scaling/h-aks-the-hpa-behavior-block-is-where-the-golden-rule-lives) | HPA, VPA, KEDA, the cluster autoscaler and NAP as one system, with timings ([Ch 9](#k8s-autoscaling)) |
-| **Graceful shutdown** | [System Design Ch 3 · Graceful shutdown: leaving without slamming the door](#sd-scaling/h-graceful-shutdown-leaving-without-slamming-the-door); [C#: graceful shutdown with a readiness switch](#sd-scaling/h-c-graceful-shutdown-with-a-readiness-switch) | The exact order of events between the API server, kubelet, EndpointSlices and the gateway ([Ch 3](#k8s-pod-lifecycle), [cheat sheet](#k8s-cheatsheet/h-the-termination-sequence)) |
-| **Health checks** | [Services Ch 4 · Step 9: health checks, liveness vs readiness](#services-observability/h-step-9-health-checks-liveness-vs-readiness); [System Design Ch 2 · Code: readiness that doesn't take everyone down](#sd-load-balancing/h-code-readiness-that-doesn-t-take-everyone-down) | Startup probes, probe timings and the `CrashLoopBackOff` storm ([Ch 3](#k8s-pod-lifecycle), [cheat sheet](#k8s-cheatsheet/h-probe-rules)) |
-| **Sidecars and ambassadors** | [Design Patterns Ch 8 · Pattern: Sidecar](#dp-sidecar-ambassador/h-pattern-sidecar); [Pattern boundaries cheat sheet · Sidecar vs ambassador vs library](#dp-cheatsheet/h-sidecar-vs-ambassador-vs-library) | Native sidecar containers (stable since 1.33) and start-up and shutdown ordering ([Ch 3](#k8s-pod-lifecycle)) |
-| **Agent workloads** | [Agentic SDLC Ch 11 · Sandboxing and network egress control](#agentic-security/h-sandboxing-and-network-egress-control); [Agentic SDLC Ch 9 · Sandboxes for code the agent runs](#agentic-enterprise/h-sandboxes-for-code-the-agent-runs) | Why untrusted code needs stronger isolation than a namespace, and where that fits on AKS ([Ch 1](#k8s-containers), [Ch 8](#k8s-security)) |
+| **Clean shutdown** | [System Design Ch 3 · Graceful shutdown: leaving without slamming the door](#sd-scaling/h-graceful-shutdown-leaving-without-slamming-the-door); [C#: graceful shutdown with a readiness switch](#sd-scaling/h-c-graceful-shutdown-with-a-readiness-switch) | The exact order of events between the API server, kubelet, EndpointSlices and the gateway ([Ch 3](#k8s-pod-lifecycle), [cheat sheet](#k8s-cheatsheet/h-the-termination-sequence)) |
+| **Health checks** | [Services Ch 4 · Step 9: health checks, liveness vs readiness](#services-observability/h-step-9-health-checks-liveness-vs-readiness); [System Design Ch 2 · Code: readiness that doesn't take everyone down](#sd-load-balancing/h-code-readiness-that-doesn-t-take-everyone-down) | Startup probes, probe timings and the storm of `CrashLoopBackOff` restarts ([Ch 3](#k8s-pod-lifecycle), [cheat sheet](#k8s-cheatsheet/h-probe-rules)) |
+| **Sidecars and ambassadors** | [Design Patterns Ch 8 · Pattern: Sidecar](#dp-sidecar-ambassador/h-pattern-sidecar); [Pattern boundaries cheat sheet · Sidecar vs ambassador vs library](#dp-cheatsheet/h-sidecar-vs-ambassador-vs-library) | Native sidecar (helper) containers, stable since 1.33, and the order of start-up and shutdown ([Ch 3](#k8s-pod-lifecycle)) |
+| **Agent workloads** | [Agentic SDLC Ch 11 · Sandboxing and network egress control](#agentic-security/h-sandboxing-and-network-egress-control); [Agentic SDLC Ch 9 · Sandboxes for code the agent runs](#agentic-enterprise/h-sandboxes-for-code-the-agent-runs) | Why untrusted code needs stronger separation than a namespace, and where that fits on AKS ([Ch 1](#k8s-containers), [Ch 8](#k8s-security)) |
 
 ### Databases
 
-The sibling Databases in Depth track is being written alongside this one. Two of its topics meet the cluster directly:
+The Databases in Depth track is being written at the same time as this one. Two of its topics connect directly to the cluster:
 
 | Topic | Where it's taught | What this track adds |
 |---|---|---|
-| **Connection pooling** | [Databases · PostgreSQL index types, partitioning and connection pooling](#db-postgres-scale) | Why 500 pods with a pool of 100 each can take a database down, and how to cap it ([Ch 9](#k8s-autoscaling)) |
+| **Connection pooling** | [Databases · PostgreSQL index types, partitioning and connection pooling](#db-postgres-scale) | Why 500 pods with a pool of 100 each can crash a database, and how to limit it ([Ch 9](#k8s-autoscaling)) |
 | **Schema changes during rollouts** | [Databases · Zero-downtime schema changes with expand and contract](#db-schema-migrations) | Why old and new pods run side by side during every rolling update ([Ch 3](#k8s-pod-lifecycle), [Ch 10](#k8s-gitops)) |
 
-Observability belongs in the [Observability and SRE track](#sre-story): the OpenTelemetry Collector on AKS, Container Insights, Managed Prometheus and SLO-based alerting. This track shows the signals each chapter needs and leaves the full practice to that track.
+The [Observability and SRE track](#sre-story) covers observability (seeing what the system is doing): the OpenTelemetry Collector on AKS, Container Insights, Managed Prometheus and SLO-based alerting. This track shows the signals each chapter needs. The full practice is taught in that track.
 
 ## Master table of contents
 
@@ -641,24 +728,24 @@ flowchart TB
 
 | You are | Read in this order | Why |
 |---|---|---|
-| **An application developer** | This page → [1](#k8s-containers) → [3](#k8s-pod-lifecycle) → [cheat sheet](#k8s-cheatsheet) → [6](#k8s-secrets-config) → [9](#k8s-autoscaling) | Your image, your probes, your resources and your secrets decide most of what happens to your service at 2 a.m. |
-| **A platform engineer** | [2](#k8s-control-plane) → [3](#k8s-pod-lifecycle) → [4](#k8s-networking) → [5](#k8s-ingress-gateway) → [8](#k8s-security) → [9](#k8s-autoscaling) → [10](#k8s-gitops) | You own the pools, the network, the edge and the upgrades. Each of those is expensive to change later. |
-| **An architect or CTO** | This page → [11](#k8s-aks-vs-aca) → [4](#k8s-networking) → [8](#k8s-security) → [2](#k8s-control-plane) → [10](#k8s-gitops) | Start with whether you need AKS at all, then the decisions you can't easily undo: IP plan, identity model, upgrade strategy. |
-| **A security engineer** | [1](#k8s-containers) → [8](#k8s-security) → [6](#k8s-secrets-config) → [4](#k8s-networking) → [10](#k8s-gitops) | Images, privileges and identity first; then the network paths and the delivery path an attacker would use. |
-| **Preparing for an interview** | [Cheat sheet](#k8s-cheatsheet) → [Tier 1](#k8s-interview-tier1) → [Tier 2](#k8s-interview-tier2) → [Tier 3](#k8s-interview-tier3), dipping into chapters when an answer feels thin | Interviewers probe the pairs people confuse: liveness vs readiness, requests vs limits, Ingress vs Gateway API, flat CNI vs Overlay, HPA vs KEDA, AKS vs ACA. |
+| **An application developer** | This page → [1](#k8s-containers) → [3](#k8s-pod-lifecycle) → [cheat sheet](#k8s-cheatsheet) → [6](#k8s-secrets-config) → [9](#k8s-autoscaling) | Your image, probes, resources and secrets decide most of what happens to your service at 2 a.m. |
+| **A platform engineer** | [2](#k8s-control-plane) → [3](#k8s-pod-lifecycle) → [4](#k8s-networking) → [5](#k8s-ingress-gateway) → [8](#k8s-security) → [9](#k8s-autoscaling) → [10](#k8s-gitops) | You own the pools, the network, the edge and the upgrades. Each one costs a lot to change later. |
+| **An architect or CTO** | This page → [11](#k8s-aks-vs-aca) → [4](#k8s-networking) → [8](#k8s-security) → [2](#k8s-control-plane) → [10](#k8s-gitops) | First decide if you need AKS at all. Then make the choices that are hard to undo: IP plan, identity model, upgrade plan. |
+| **A security engineer** | [1](#k8s-containers) → [8](#k8s-security) → [6](#k8s-secrets-config) → [4](#k8s-networking) → [10](#k8s-gitops) | Images, permissions and identity first. Then the network and delivery paths an attacker would use. |
+| **Preparing for an interview** | [Cheat sheet](#k8s-cheatsheet) → [Tier 1](#k8s-interview-tier1) → [Tier 2](#k8s-interview-tier2) → [Tier 3](#k8s-interview-tier3). Read a chapter when an answer feels weak | Interviewers test the pairs people mix up: liveness vs readiness, requests vs limits, Ingress vs Gateway API, flat CNI vs Overlay, HPA vs KEDA, AKS vs ACA. |
 
 **A ten-day interview plan** (about an hour a day):
 
 | Day | Read | Practise out loud |
 |---|---|---|
 | 1 | This page and the cheat sheet's pod status decoder | Explain `CrashLoopBackOff`, exit code 137 and `ImagePullBackOff` in one sentence each |
-| 2 | Chapter 1 | Explain namespaces and cgroups with an analogy; shrink a .NET image on a whiteboard |
+| 2 | Chapter 1 | Explain namespaces and cgroups with an example from daily life; make a .NET image smaller on a whiteboard |
 | 3 | Chapter 2 | Draw the path of `kubectl apply` from your laptop to a running container |
-| 4 | Chapter 3 | Liveness vs readiness vs startup; why CPU limits can hurt p99 latency |
+| 4 | Chapter 3 | Liveness vs readiness vs startup; why CPU limits can harm p99 latency |
 | 5 | Tier 1 bank | Every answer in under two minutes |
 | 6 | Chapters 4 and 5 | Choose a CNI for a new cluster; explain why Gateway API replaces Ingress |
-| 7 | Chapters 6, 7 and 8 | Walk a pod's token exchange with Workload Identity; fix the month 7 pen-test findings in order |
-| 8 | Tier 2 bank | Three minutes per answer, boundaries first |
+| 7 | Chapters 6, 7 and 8 | Explain step by step how a pod gets a token with Workload Identity; fix the month 7 pen-test findings in order |
+| 8 | Tier 2 bank | Three minutes per answer, limits first |
 | 9 | Chapters 9, 10 and 11 | Scale `order-worker` from 0 to 500 pods and explain where the minutes go; argue AKS vs ACA for the loyalty squad |
 | 10 | Tier 3 bank | The `502` during every rollout, from the kernel to the YAML fix, as if Indira were asking |
 
@@ -666,49 +753,60 @@ flowchart TB
 
 | Term | Plain meaning | Taught in |
 |---|---|---|
-| **Container** | An ordinary Linux process that the kernel isolates with namespaces and limits with cgroups | [Ch 1](#k8s-containers) |
+| **Container** | A normal Linux process. The kernel separates it with namespaces and limits it with cgroups | [Ch 1](#k8s-containers) |
 | **Namespace (Linux)** | A kernel feature that gives a process its own view of process IDs, network, mounts, hostnames or users | [Ch 1](#k8s-containers) |
-| **cgroup** | A kernel feature that limits and accounts for CPU, memory and I/O for a group of processes | [Ch 1](#k8s-containers) |
-| **Chiselled image** | A distroless Ubuntu-based image with no shell or package manager, such as `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled` | [Ch 1](#k8s-containers) |
-| **Control plane** | The components that store and act on the cluster's desired state; on AKS, Microsoft runs it | [Ch 2](#k8s-control-plane) |
+| **cgroup** | A kernel feature that limits and measures CPU, memory and I/O for a group of processes | [Ch 1](#k8s-containers) |
+| **Chiselled image** | A very small Ubuntu-based image with no shell or package manager, such as `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled` | [Ch 1](#k8s-containers) |
+| **Control plane** | The parts that store what the cluster should look like and act on it. On AKS, Microsoft runs it | [Ch 2](#k8s-control-plane) |
 | **kube-apiserver** | The front door to the cluster. Every change, from you or a controller, goes through it | [Ch 2](#k8s-control-plane) |
 | **kubelet** | The agent on each node that starts containers, runs probes and reports status | [Ch 2](#k8s-control-plane), [Ch 3](#k8s-pod-lifecycle) |
-| **Node pool** | A group of identical VMs in an AKS cluster; `system` pools run cluster add-ons, `user` pools run your apps | [Ch 2](#k8s-control-plane) |
+| **Node pool** | A group of identical VMs in an AKS cluster. `system` pools run cluster add-ons, `user` pools run your apps | [Ch 2](#k8s-control-plane) |
 | **AKS tiers** | Free (no SLA), Standard (uptime SLA) and Premium (Standard plus long-term support) | [Ch 2](#k8s-control-plane) |
-| **AKS Automatic** | An AKS mode with opinionated, managed defaults: Azure Linux, CNI Overlay with Cilium, NAP | [Ch 2](#k8s-control-plane), [Ch 11](#k8s-aks-vs-aca) |
+| **AKS Automatic** | An AKS mode with ready-made, managed defaults: Azure Linux, CNI Overlay with Cilium, NAP | [Ch 2](#k8s-control-plane), [Ch 11](#k8s-aks-vs-aca) |
 | **Pod** | The smallest thing Kubernetes runs: one or more containers sharing a network namespace and volumes | [Ch 3](#k8s-pod-lifecycle) |
-| **Liveness, readiness and startup probes** | Restart me if I'm stuck; send me traffic only when I'm ready; give me time to start | [Ch 3](#k8s-pod-lifecycle) |
+| **Liveness, readiness and startup probes** | Restart me if I'm stuck. Send me traffic only when I'm ready. Give me time to start | [Ch 3](#k8s-pod-lifecycle) |
 | **Requests and limits** | What the scheduler reserves for a container, and the most it may use | [Ch 3](#k8s-pod-lifecycle) |
-| **QoS class** | Guaranteed, Burstable or BestEffort, derived from requests and limits; decides eviction order | [Ch 3](#k8s-pod-lifecycle) |
-| **OOMKilled** | The container exceeded its memory limit and the kernel killed it; exit code 137 | [Ch 3](#k8s-pod-lifecycle) |
-| **PodDisruptionBudget** | A limit on how many pods of an app may be voluntarily disrupted at once, for example during a drain | [Ch 3](#k8s-pod-lifecycle), [Ch 7](#k8s-stateful-storage) |
-| **Native sidecar** | An init container with `restartPolicy: Always`, which starts before and stops after the main containers; stable since 1.33 | [Ch 3](#k8s-pod-lifecycle) |
-| **Service** | A stable virtual IP and DNS name in front of a changing set of pods | [Ch 4](#k8s-networking) |
-| **EndpointSlice** | The list of pod IPs currently behind a Service, updated as pods become ready or terminate | [Ch 4](#k8s-networking) |
+| **QoS class** | Guaranteed, Burstable or BestEffort. It comes from requests and limits, and decides which pods are removed first | [Ch 3](#k8s-pod-lifecycle) |
+| **OOMKilled** | The container used more than its memory limit, so the kernel killed it. Exit code 137 | [Ch 3](#k8s-pod-lifecycle) |
+| **PodDisruptionBudget** | A limit on how many pods of an app may be stopped on purpose at the same time, for example during a drain | [Ch 3](#k8s-pod-lifecycle), [Ch 7](#k8s-stateful-storage) |
+| **Native sidecar** | An init container with `restartPolicy: Always`. It starts before the main containers and stops after them. Stable since 1.33 | [Ch 3](#k8s-pod-lifecycle) |
+| **Service** | A fixed virtual IP and DNS name in front of a set of pods that keeps changing | [Ch 4](#k8s-networking) |
+| **EndpointSlice** | The list of pod IPs now behind a Service. It updates as pods become ready or stop | [Ch 4](#k8s-networking) |
 | **CNI** | Container Network Interface: the plug-in that gives each pod an IP and connects it to the network | [Ch 4](#k8s-networking) |
-| **Azure CNI Overlay** | Pods get IPs from a private overlay range, not from the VNet subnet; kubenet's replacement | [Ch 4](#k8s-networking) |
-| **Azure CNI powered by Cilium** | Azure CNI with an eBPF dataplane for routing, load balancing and network policy | [Ch 4](#k8s-networking) |
-| **Ingress** | The original Kubernetes API for HTTP routing into the cluster; CloudCart's legacy | [Ch 5](#k8s-ingress-gateway) |
-| **Gateway API** | The successor to Ingress: GatewayClass, Gateway and HTTPRoute, with roles split between platform and app teams; v1.5 at the time of writing | [Ch 5](#k8s-ingress-gateway) |
-| **Workload Identity** | Lets a pod's service account exchange its Kubernetes token for an Entra token, with no secret | [Ch 6](#k8s-secrets-config), [Ch 8](#k8s-security) |
-| **StatefulSet** | Runs pods with stable names and their own persistent volumes, in order | [Ch 7](#k8s-stateful-storage) |
-| **Pod Security Admission** | Built-in admission control with three levels: privileged, baseline and restricted | [Ch 8](#k8s-security) |
-| **NetworkPolicy** | Rules for which pods may talk to which, enforced by the CNI | [Ch 8](#k8s-security) |
-| **IMDS** | The Azure Instance Metadata Service at `169.254.169.254`; must not be reachable from ordinary pods | [Ch 8](#k8s-security) |
-| **HPA** | Horizontal Pod Autoscaler: changes the replica count based on metrics | [Ch 9](#k8s-autoscaling) |
-| **KEDA** | Event-driven autoscaling: scales on queue depth or other events, including to and from zero | [Ch 9](#k8s-autoscaling) |
-| **NAP** | Node Auto Provisioning: Karpenter-based; creates nodes of the right size for pending pods | [Ch 9](#k8s-autoscaling) |
-| **GitOps** | The cluster pulls its desired state from Git and corrects drift continuously | [Ch 10](#k8s-gitops) |
-| **Flux v2** | A GitOps toolkit, available on AKS as the `microsoft.flux` extension | [Ch 10](#k8s-gitops) |
-| **Azure Container Apps (ACA)** | A serverless container platform built on Kubernetes, KEDA and Envoy, without access to the Kubernetes API | [Ch 11](#k8s-aks-vs-aca) |
+| **Azure CNI Overlay** | Pods get IPs from a separate private range, not from the VNet subnet. It replaces kubenet | [Ch 4](#k8s-networking) |
+| **Azure CNI powered by Cilium** | Azure CNI that uses eBPF (small programs inside the kernel) for routing, load balancing and network policy | [Ch 4](#k8s-networking) |
+| **Ingress** | The first Kubernetes API for sending HTTP traffic into the cluster. CloudCart's old choice | [Ch 5](#k8s-ingress-gateway) |
+| **Gateway API** | The replacement for Ingress: GatewayClass, Gateway and HTTPRoute, with separate roles for platform and app teams. v1.5 at the time of writing | [Ch 5](#k8s-ingress-gateway) |
+| **Workload Identity** | Lets a pod's service account swap its Kubernetes token for an Entra token, with no secret | [Ch 6](#k8s-secrets-config), [Ch 8](#k8s-security) |
+| **StatefulSet** | Runs pods with fixed names and their own lasting disks, in order | [Ch 7](#k8s-stateful-storage) |
+| **Pod Security Admission** | A built-in check on new pods with three levels: privileged, baseline and restricted | [Ch 8](#k8s-security) |
+| **NetworkPolicy** | Rules for which pods may talk to which. The CNI applies them | [Ch 8](#k8s-security) |
+| **IMDS** | The Azure Instance Metadata Service at `169.254.169.254`. Ordinary pods must not be able to reach it | [Ch 8](#k8s-security) |
+| **HPA** | Horizontal Pod Autoscaler: changes the number of pod copies based on measurements | [Ch 9](#k8s-autoscaling) |
+| **KEDA** | Scaling driven by events: it uses queue length or other events, and can scale to and from zero | [Ch 9](#k8s-autoscaling) |
+| **NAP** | Node Auto Provisioning, based on Karpenter. It creates nodes of the right size for waiting pods | [Ch 9](#k8s-autoscaling) |
+| **GitOps** | The cluster reads what it should look like from Git, and keeps correcting any difference | [Ch 10](#k8s-gitops) |
+| **Flux v2** | A set of GitOps tools, offered on AKS as the `microsoft.flux` extension | [Ch 10](#k8s-gitops) |
+| **Azure Container Apps (ACA)** | A serverless (you manage no servers) container platform built on Kubernetes, KEDA and Envoy, with no access to the Kubernetes API | [Ch 11](#k8s-aks-vs-aca) |
 
 ## A promise before you begin
 
-This track won't tell you that Kubernetes is simple, or that it's too complex for anyone. It'll show you exactly what happens underneath each command, so that "Kubernetes did something weird" turns into "the kubelet did exactly what the probe told it to".
+This track won't say that Kubernetes is simple. It also won't say it's too hard for anyone. It will show you exactly what happens under each command. Then "Kubernetes did something strange" becomes "the kubelet did exactly what the probe told it to do".
 
-It also won't pretend CloudCart gets everything right. Govind's first IP plan is wrong in month 3. Sarita's first upgrade in month 1 is postponed twice. The loyalty squad's first ACA app needs a feature ACA didn't have, and the team works around it rather than moving to AKS. That's not failure. That's what running a real platform looks like.
+It also won't pretend that CloudCart gets everything right:
 
-The goal isn't to memorise `kubectl` flags. It's to look at any workload and ask: what does this process need, what will the kernel do when it misbehaves, what will Kubernetes do next, and would a simpler platform have done it for us?
+- Govind's first IP plan is wrong in month 3.
+- Sarita's first upgrade in month 1 is delayed twice.
+- The loyalty squad's first ACA app needs a feature ACA didn't have. The team finds another way instead of moving to AKS.
+
+That's not failure. That's what running a real platform looks like.
+
+The goal isn't to memorise `kubectl` options. The goal is to look at any workload and ask:
+
+- What does this process need?
+- What will the kernel do when it behaves badly?
+- What will Kubernetes do next?
+- Would a simpler platform have done it for us?
 
 Back to week 1. A 1.2 GB image, hundreds of CVEs and a root prompt. Let's start with what a container really is.
 

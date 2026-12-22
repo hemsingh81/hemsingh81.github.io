@@ -7,33 +7,78 @@ summary: Why a container is an ordinary Linux process wearing namespaces, cgroup
 
 ## In short
 
-A container is **not a small virtual machine**. It is an ordinary Linux process, started by an ordinary system call, that the kernel has been told to lie to. The lies come from three kernel features, and once you can name them you can debug almost anything a container does:
+A container is **not a small virtual machine**. It is an ordinary Linux process (a running program). An ordinary system call (a request to the kernel) starts it. The kernel (the core of Linux) then shows it a limited, private view of the machine. Three kernel features do this. Once you can name them, you can find the fault in almost anything a container does:
 
-1. **Namespaces** control what the process can **see**: its own process tree (PID), its own network stack (net), its own mount table (mount), its own host name (UTS), its own shared-memory objects (IPC) and, optionally, its own idea of who is root (user).
-2. **cgroups v2** control what the process can **use**: how much CPU time it gets (`cpu.weight`, `cpu.max`), how much memory it may hold before the kernel kills it (`memory.max`), and how many processes it may fork (`pids.max`).
-3. **A layered root filesystem**, usually **OverlayFS**, gives the process its own `/`, stacked from read-only image layers plus one thin writable layer.
+1. **Namespaces** control what the process can **see**:
+   - its own process list (PID);
+   - its own network setup (net);
+   - its own list of mounted disks and folders (mount);
+   - its own host name (UTS);
+   - its own shared-memory objects (IPC);
+   - if you choose, its own idea of who is root, the all-powerful user (user).
+2. **cgroups v2** control what the process can **use**:
+   - how much CPU time it gets (`cpu.weight`, `cpu.max`);
+   - how much memory it may hold before the kernel kills it (`memory.max`);
+   - how many processes it may create (`pids.max`).
+3. **A layered root filesystem**, usually **OverlayFS**, gives the process its own `/`. It is built from read-only image layers plus one thin writable layer on top.
 
-Everything else is packaging and plumbing. The **OCI image spec** says what an image is (a manifest, a config and a stack of tar layers, all addressed by SHA-256 digest). The **OCI runtime spec** says how to turn an unpacked image into a running process. On every AKS node, the **kubelet** asks **containerd** (2.x on AKS 1.36 and later) through the CRI, containerd starts a **shim**, and the shim runs **runc**, which makes the namespaces and cgroups and then `exec`s your program.
+Everything else is packaging and connecting parts:
 
-Key facts to anchor on:
+- The **OCI image spec** (open standard) says what an image is. It is a manifest (list of parts), a config and a stack of tar layers. Each part is named by its SHA-256 digest (a fingerprint of its content).
+- The **OCI runtime spec** says how to turn an unpacked image into a running process.
 
-- Containers share the **host kernel**. A virtual machine brings its own. That single difference explains the speed, the density and the weaker isolation.
-- **Root in a container is still UID 0 on the host kernel** unless user namespaces are in play, but it is root with most capabilities dropped, a seccomp filter and no route to host devices. "I'm root in the pod" is a finding, not a breakout. A breakout means escaping the namespaces, usually through a kernel or runtime bug or through a privileged pod.
-- **Image size is a scale-out problem, not a disk problem.** Every new node must pull every image before a pod can start. A 1.2 GB image turns a 40-second scale-out into minutes.
-- For .NET 10, build with the SDK image in one stage and ship on a **chiseled** runtime image such as `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled`: Ubuntu-based, distroless, non-root, with no shell and no package manager.
-- **Azure Container Registry** Premium gives you private endpoints and geo-replication. AKS pulls with the **kubelet's managed identity** holding **AcrPull**, so there's no registry password anywhere.
+On every AKS node, this chain starts a container:
 
-> 🔗 **Deep dive:** if you need the gentle version first, the Services track explains containers with the shipping-container analogy in [Containers 101: the shipping container of software](#services-compute/h-containers-101-the-shipping-container-of-software) and introduces the registry in [Where images live: Azure Container Registry](#services-compute/h-where-images-live-azure-container-registry). This chapter starts where those stop: at the kernel.
+1. The **kubelet** (the agent on the node) asks **containerd** (2.x on AKS 1.36 and later) through the CRI (the standard interface between them).
+2. containerd starts a **shim** (a small helper process).
+3. The shim runs **runc**, which creates the namespaces and cgroups.
+4. runc then `exec`s (starts) your program.
+
+Key facts to remember:
+
+- Containers share the **host kernel**. A virtual machine brings its own. This one difference explains why containers are fast, why many fit on one machine, and why they are separated less strongly.
+- **Root in a container is still UID 0 (the root user number) on the host kernel**, unless user namespaces are used. But most of its capabilities (special powers) are removed. It also has a seccomp filter (a block list for system calls) and no way to reach host devices. "I'm root in the pod" is a problem to fix, not a breakout. A breakout means escaping the namespaces. That usually happens through a bug in the kernel or runtime, or through a privileged (full power) pod.
+- **A big image is a problem for scaling out, not for disk space.** Every new node must download every image before a pod can start. A 1.2 GB image turns a 40-second scale-out into minutes.
+- For .NET 10, build with the SDK image in one stage. Run on a **chiseled** runtime image such as `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled`. It is based on Ubuntu, very small (distroless), runs as non-root, and has no shell and no package manager.
+- **Azure Container Registry** Premium gives you private endpoints and geo-replication (copies in other regions). AKS downloads images with the **kubelet's managed identity** (an Azure identity with no password) that holds the **AcrPull** role. So there's no registry password anywhere.
+
+> 🔗 **Deep dive:** If you need an easier first lesson, read the Services track. It explains containers with the shipping-container example in [Containers 101: the shipping container of software](#services-compute/h-containers-101-the-shipping-container-of-software). It introduces the registry in [Where images live: Azure Container Registry](#services-compute/h-where-images-live-azure-container-registry). This chapter starts where those stop: at the kernel.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Kernel | The core of the operating system, which controls the machine |
+| Process | A program that is running |
+| Host or node | The machine that runs the containers |
+| Namespace | A kernel feature that limits what a process can see |
+| cgroup | A kernel feature that limits what a process can use |
+| Image | The packaged files a container starts from |
+| Layer | One set of file changes inside an image |
+| Registry | A server that stores images |
+| Pod | One or more containers that run together |
+| Root | The all-powerful user in Linux |
+| Capability | One special power of root |
+| Sidecar | A helper container in the same pod as your app |
+| CVE | A known security problem with an ID number |
+| OOM | Out of memory |
+| Digest | A fingerprint that names exact content |
 
 ## The cluster crisis
 
 ### Week 1, Monday 09:30: the 1.2 GB image
 
-It's your first Monday as CloudCart's principal platform architect. CloudCart sells groceries and household goods across the UK and the EU. About 40 engineers run around 30 .NET and Node.js services on a patchwork of overloaded VMs and App Service plans. The plan, already approved by **Mahesh Ranganathan**, the CTO, is to move them onto **Azure Kubernetes Service**.
+It's your first Monday as CloudCart's principal platform architect. CloudCart sells groceries and household goods across the UK and the EU. About 40 engineers run around 30 .NET and Node.js services. These run on a mix of overloaded VMs and App Service plans. **Mahesh Ranganathan**, the CTO, has already approved the plan: move them to **Azure Kubernetes Service**.
 
-At 09:30 the small meeting room by the kitchen still smells of the toast someone burnt at nine. Sarita has the registry open on the big screen before you've found a chair. "Before you look at the cluster," she says, "look at what we ship to it." The first number on the screen is 1.21 GB. By Friday that one number will have cost CloudCart an eleven-minute scale-out, a security alarm that took a cluster off the network, and a week of arguments. All three will turn out to have the same cause.
+At 09:30 the small meeting room by the kitchen still smells of toast that someone burnt at nine. Sarita has the registry open on the big screen before you've found a chair. "Before you look at the cluster," she says, "look at what we send to it." The first number on the screen is 1.21 GB. By Friday that one number will have caused:
 
-A contractor stood up a pilot cluster, `aks-cloudcart-prod-uks` in UK South, before you arrived. Three services already run on it: `catalog-api`, `basket-api` and `order-worker`. **Sarita Paranjape**, the platform team lead, walks you through it. Her first slide is a list of images in the registry `crcloudcart`:
+- an eleven-minute scale-out;
+- a security alarm that took a cluster off the network;
+- a week of arguments.
+
+All three will turn out to have the same cause.
+
+A contractor set up a pilot cluster, `aks-cloudcart-prod-uks` in UK South, before you joined. Three services already run on it: `catalog-api`, `basket-api` and `order-worker`. **Sarita Paranjape**, the platform team lead, shows you around. Her first slide lists the images in the registry `crcloudcart`:
 
 | Image | Size | Base | Critical and high CVEs (illustrative) |
 |---|---|---|---|
@@ -42,9 +87,9 @@ A contractor stood up a pilot cluster, `aks-cloudcart-prod-uks` in UK South, bef
 | `order-worker` | 812 MB | `dotnet/aspnet:10.0` plus `apt-get install` of curl, vim, procps and a JDK "for a tool" | 21 |
 | `storefront-bff` | 1.04 GB | `node:22` full image | 29 |
 
-Across all images, the scanner lists several hundred findings of every severity. Nobody has looked at them in detail, because nobody knows which ones matter.
+Across all images, the scanner lists several hundred problems of every level. Nobody has studied them, because nobody knows which ones matter.
 
-The reason is simple and very human. The first Dockerfile anyone wrote at CloudCart was copied from a blog post. It used the SDK image because `dotnet publish` needs the SDK, and it never switched to a smaller image for the final stage. Every service since then copied the first Dockerfile. The system made the big image the easy path.
+The reason is simple and very human. The first Dockerfile (build recipe) at CloudCart was copied from a blog post. It used the SDK image (the build tools), because `dotnet publish` needs the SDK. It never switched to a smaller image for the final stage. Every later service copied that first Dockerfile. So making a big image was the easiest thing to do.
 
 ```mermaid
 pie title Where the 1.2 GB in catalog-api comes from, illustrative
@@ -55,11 +100,11 @@ pie title Where the 1.2 GB in catalog-api comes from, illustrative
   "The actual catalog-api code" : 35
 ```
 
-*About 3 per cent of the image is CloudCart's code. The rest is tools for building it, shipped to production for no reason.*
+*About 3 per cent of the image is CloudCart's code. The rest is tools for building it, sent to production for no reason.*
 
 ### Tuesday 14:00: the scale-out that took eleven minutes
 
-On Tuesday afternoon, a supermarket chain's price-match campaign sends a spike of traffic to the catalogue. The Horizontal Pod Autoscaler does its job: it asks for 18 more `catalog-api` pods. The cluster autoscaler does its job: it adds four nodes. **Indira Bhagat**, the SRE and on-call lead, watches the new pods sit in `ContainerCreating` for minutes.
+On Tuesday afternoon, a supermarket chain runs a price-match campaign. It sends a sudden burst of traffic to the catalogue. The Horizontal Pod Autoscaler does its job: it asks for 18 more `catalog-api` pods. The cluster autoscaler does its job: it adds four nodes. **Indira Bhagat**, the SRE and on-call lead, watches the new pods stay in `ContainerCreating` for minutes.
 
 ```mermaid
 timeline
@@ -77,15 +122,15 @@ timeline
     14.17 : All 24 pods Ready, the spike is nearly over
 ```
 
-*The autoscalers reacted in three minutes. The image pull took the other eight.*
+*The autoscalers reacted in three minutes. The image download took the other eight.*
 
-Indira's question at the review is sharp: "Kubernetes scaled fine. Why did the pods take eight minutes to start?" The answer is in the node's events: `Pulling image "crcloudcart.azurecr.io/catalog-api:1.4.2"` followed, minutes later, by `Successfully pulled image ... in 6m48s`. Each new node had an empty image cache. Each had to download and decompress over a gigabyte of layers, and most of those bytes were the SDK.
+At the review, Indira asks a direct question: "Kubernetes scaled fine. Why did the pods take eight minutes to start?" The answer is in the node's events. First comes `Pulling image "crcloudcart.azurecr.io/catalog-api:1.4.2"`. Minutes later comes `Successfully pulled image ... in 6m48s`. Each new node had no saved images. Each had to download and unpack more than a gigabyte of layers. Most of that was the SDK.
 
 ### Wednesday 11:15: "someone broke out of a container"
 
-On Wednesday, **Shekhar Phadke**, the security engineer, posts in the platform channel: "Possible container breakout on the pilot cluster. A developer has a root shell inside `order-worker` and can read files under `/proc`. Pulling the cluster from the network until we know more."
+On Wednesday, **Shekhar Phadke**, the security engineer, writes in the platform channel: "Possible container breakout on the pilot cluster. A developer has a root shell inside `order-worker` and can read files under `/proc`. Pulling the cluster from the network until we know more."
 
-You ask Shekhar for ten minutes first. In a shared session you run:
+You ask Shekhar for ten minutes first. Together, on a shared screen, you run:
 
 ```bash
 kubectl exec -n checkout deploy/order-worker -- id
@@ -100,20 +145,33 @@ kubectl exec -n checkout deploy/order-worker -- cat /proc/self/status | grep -E 
 # Seccomp: 2
 ```
 
-The process is root. But PID 1 is `dotnet OrderWorker.dll`, not the node's `systemd`, so the shell sees the container's PID namespace, not the host's. The effective capability set is the runtime's reduced default, not the full set. Seccomp mode 2 means a filter is active. There is no host filesystem mounted. What the developer has is **root inside the container's namespaces**: bad hygiene, a real finding, but not an escape.
+The process is root. But look at the details:
 
-Shekhar relaxes, then asks the right follow-up: "So what *would* a real breakout look like, and how close are we?" That question drives half of this chapter.
+- PID 1 (the first process) is `dotnet OrderWorker.dll`, not the node's `systemd`. So the shell sees the container's process list, not the host's.
+- The set of active capabilities is the runtime's smaller default, not the full set.
+- Seccomp mode 2 means a filter is active.
+- No files from the host are mounted.
+
+So the developer has **root inside the container's namespaces**. It is bad practice and a real finding, but not an escape.
+
+Shekhar relaxes. Then he asks the right next question: "So what *would* a real breakout look like, and how close are we?" That question drives half of this chapter.
 
 ### Friday: what you write on the whiteboard
 
-On Friday you run a one-hour session for the whole engineering team. The root cause behind all three incidents is one belief: a container is a lightweight VM. If it's a VM, shipping the SDK feels normal, being root feels like owning the box, and image size feels like a disk problem. None of that is true.
+On Friday you run a one-hour session for the whole engineering team. All three incidents have one root cause: people believe a container is a small VM. If it's a VM, then:
+
+- sending the SDK to production feels normal;
+- being root feels like owning the machine;
+- image size feels like a disk problem.
+
+None of that is true.
 
 You write four lines on the whiteboard:
 
 1. **A container is a process.** Find it with `ps` on the node.
-2. **Namespaces decide what it sees. cgroups decide what it gets.** Both are kernel features you can read in `/proc` and `/sys/fs/cgroup`.
-3. **An image is a stack of tarballs plus a JSON config.** Smaller stacks pull faster and carry fewer CVEs.
-4. **The registry is part of the runtime path.** If the node can't pull fast and privately, nothing scales.
+2. **Namespaces decide what it sees. cgroups decide what it gets.** Both are kernel features. You can read them in `/proc` and `/sys/fs/cgroup`.
+3. **An image is a stack of tarballs (packed files) plus a JSON config.** Smaller stacks download faster and have fewer CVEs.
+4. **The registry is part of running the app.** If the node can't download fast and privately, nothing scales.
 
 ```mermaid
 flowchart LR
@@ -128,15 +186,15 @@ flowchart LR
   Truth --> F3["Private, nearby<br/>registry"]
 ```
 
-*One wrong mental model produced three different incidents. Fix the model and the fixes follow.*
+*One wrong idea caused three different incidents. Correct the idea and the fixes follow.*
 
 ## Under the hood
 
 ### A container is a process in a costume
 
-Here's the analogy you use on Friday. Think of a large office building with one shared electricity supply, one lift system and one set of foundations: that's the **kernel**. Each company rents a floor. Each floor has its own reception, its own room numbering, its own phone extensions and its own nameplate on the door: those are the **namespaces**. The building manager meters each floor's electricity and cuts it off if a floor goes over its contract: that's **cgroups**. Each floor is fitted out from a standard catalogue kit, with the company's own furniture added on top: that's the **layered filesystem**.
+This is the example you use on Friday. Think of a large office building. It has one electricity supply, one set of lifts and one base: that's the **kernel**. Each company rents one floor. Each floor has its own reception, room numbers, phone extensions and name on the door: those are the **namespaces**. The building manager measures each floor's electricity. A floor that uses more than its contract gets cut off: that's **cgroups**. Each floor starts with the same standard furniture kit, and the company adds its own on top: that's the **layered filesystem**.
 
-A virtual machine is a different building with its own foundations.
+A virtual machine is a different building with its own base.
 
 ```mermaid
 mindmap
@@ -165,9 +223,9 @@ mindmap
       OCI runtime bundle
 ```
 
-*Six namespaces, a cgroup, a stacked filesystem and a few filters. No hypervisor anywhere.*
+*Six namespaces, a cgroup, a stacked filesystem and a few filters. There is no hypervisor (VM software) anywhere.*
 
-You can prove it on any AKS node. Every container on the node shows up in the node's process list, with a normal host PID:
+You can prove it on any AKS node. Every container on the node appears in the node's process list, with a normal host PID:
 
 ```bash
 # On a node (see "Hands-on" in step 6 for how to get there safely)
@@ -177,34 +235,40 @@ ps -eo pid,ppid,user,comm --forest | grep -A2 containerd-shim
 #  42210 41872 1654     dotnet
 ```
 
-The `dotnet` process is PID 42210 on the host. Inside its container, it believes it is PID 1. Both are true, from different namespaces.
+The `dotnet` process is PID 42210 on the host. Inside its container, it thinks it is PID 1. Both are true, seen from different namespaces.
 
-**In plain English:** a container is a normal program running on a normal Linux machine. The kernel gives it a private view of the machine and a budget, and starts it from a private set of files. Nothing is emulated and nothing boots.
+**In plain English:** a container is a normal program on a normal Linux machine. The kernel gives it a private view of the machine and a budget. It starts from its own private set of files. Nothing is imitated and nothing boots.
 
-Where the office analogy breaks: real floors have real walls. A container's walls are bookkeeping inside one kernel, so a flaw in the building manager's books affects every floor at once. That's the whole security story of this chapter in one sentence.
+The office example has one limit. Real floors have real walls. A container's walls are only records inside one kernel. So one bug in the kernel affects every floor at once. That sentence is the whole security lesson of this chapter.
 
 #### Worked example: one process, two numbers
 
-Indira wants proof, not a metaphor. On the node that hosts `catalog-api`:
+Indira wants proof, not a story. On the node that runs `catalog-api`:
 
-1. `kubectl get pod -n catalog -o wide` names the node.
-2. On the node, `crictl ps --name catalog-api` gives the container ID, and `crictl inspect` on that ID gives the host PID: 42210.
+1. `kubectl get pod -n catalog -o wide` shows the node's name.
+2. On the node, `crictl ps --name catalog-api` gives the container ID. `crictl inspect` on that ID gives the host PID: 42210.
 3. `grep NSpid /proc/42210/status` prints `NSpid: 42210 1`. The kernel itself records both numbers: 42210 in the node's PID namespace, 1 in the container's.
 
-Outcome: one process, one kernel, two names.
+Result: one process, one kernel, two numbers.
 
-> **Boundary check:** "a container is a process" is the Linux story. Windows node pools use Windows job objects and silos instead. With Pod Sandboxing the app runs inside a small VM, so `ps` on the node shows the VM's process, not `dotnet`.
+> **Boundary check:** "a container is a process" is true on Linux. Windows node pools use Windows job objects and silos instead. With Pod Sandboxing the app runs inside a small VM. Then `ps` on the node shows the VM's process, not `dotnet`.
 
 **Edge cases and exceptions:**
 
-- **`shareProcessNamespace: true`** puts every container in a pod into one PID namespace. The pause process becomes PID 1, sidecars can see (and signal) the app, and they can read each other's `/proc/PID/root`. Use it for debugging tools, and remember it widens what a compromised sidecar can touch.
-- **`hostPID: true`** gives the pod the node's PID namespace. It sees every process on the node, including other pods'. Treat it as privileged, which is how [Chapter 8](#k8s-security) treats it.
+- **`shareProcessNamespace: true`** puts every container in a pod into one PID namespace. The pause process becomes PID 1. Sidecars can see the app and send it signals. They can also read each other's `/proc/PID/root`. Use it for debugging tools. Remember that a hacked sidecar can then touch more.
+- **`hostPID: true`** gives the pod the node's PID namespace. It sees every process on the node, including other pods'. Treat it as privileged, as [Chapter 8](#k8s-security) does.
 
 ### Linux namespaces: what a process can see
 
-A **namespace** wraps a global kernel resource so that processes inside it get their own isolated instance. The kernel exposes three system calls for this: `clone()` creates a process in new namespaces, `unshare()` moves the calling process into new namespaces, and `setns()` joins an existing one. Every process's namespaces are visible as symbolic links under `/proc/PID/ns/`.
+A **namespace** takes a kernel resource that is normally shared by all. It gives the processes inside it their own separate copy. The kernel offers three system calls for this:
 
-Linux has eight namespace types today: mount, UTS, IPC, PID, network, user, cgroup and time. Containers routinely use the first six, plus the cgroup namespace so that `/sys/fs/cgroup` inside a container shows only its own subtree.
+- `clone()` creates a process in new namespaces;
+- `unshare()` moves the current process into new namespaces;
+- `setns()` joins an existing one.
+
+You can see each process's namespaces as links under `/proc/PID/ns/`.
+
+Linux has eight namespace types today: mount, UTS, IPC, PID, network, user, cgroup and time. Containers normally use the first six, plus the cgroup namespace. With it, `/sys/fs/cgroup` inside a container shows only its own part.
 
 ```mermaid
 flowchart TB
@@ -227,77 +291,94 @@ flowchart TB
   c2 --> podns
 ```
 
-*Containers in one pod share the pod's network, IPC and UTS namespaces, which is why they can talk over localhost. Each keeps its own mount namespace and, by default, its own PID namespace.*
+*Containers in one pod share the pod's network, IPC and UTS namespaces. That is why they can talk over localhost. Each keeps its own mount namespace and, by default, its own PID namespace.*
 
-That diagram explains the **pause container** you see in `crictl ps -a` output. Kubernetes creates a tiny process first, the **pod sandbox**, purely to own the pod's shared namespaces. Your app containers then join those namespaces. If your app container restarts, the pod keeps its IP address, because the network namespace belongs to the sandbox, not to your app.
+This diagram explains the **pause container** you see in `crictl ps -a` output. Kubernetes first creates a tiny process, the **pod sandbox**. Its only job is to hold the pod's shared namespaces. Your app containers then join them. If your app container restarts, the pod keeps its IP address. This is because the network namespace belongs to the sandbox, not to your app.
 
-**In plain English:** namespaces are filters on what a process can see. Each one hides one kind of thing: other processes, other network interfaces, other mounts, the real host name. A pod is a small group of processes that agree to share some filters and keep others private.
+**In plain English:** namespaces are filters on what a process can see. Each one hides one kind of thing: other processes, other network cards, other mounts, the real host name. A pod is a small group of processes that share some filters and keep others private.
 
-**The everyday analogy:** a family sharing a holiday flat. They share one front door and postal address (net), one fridge (IPC) and one name on the doorbell (UTS). Each person keeps their own suitcase and wardrobe (mount) and, unless they agree otherwise, their own diary (PID). Where the analogy breaks: in the flat, people choose what to share. In a pod, Kubernetes decides, and you can only change it through pod-spec fields such as `shareProcessNamespace` and `hostNetwork`.
+**The everyday analogy:** a family sharing a holiday flat.
+
+- They share one front door and address (net), one fridge (IPC) and one name on the doorbell (UTS).
+- Each person keeps their own suitcase and wardrobe (mount).
+- Each keeps their own diary (PID), unless they agree to share.
+
+The limit of this example: in the flat, people choose what to share. In a pod, Kubernetes decides. You can only change it through pod settings such as `shareProcessNamespace` and `hostNetwork`.
 
 #### Worked example: the sidecar that couldn't start
 
-Bhaskar adds a metrics sidecar to `basket-api`. It scrapes `http://localhost:8080/metrics` from the app, which works first time, because the two containers share one network namespace and `localhost` means the pod. Then he gives the sidecar its own small web server on port 8080 too:
+Bhaskar adds a metrics sidecar (a helper that collects numbers) to `basket-api`. It reads `http://localhost:8080/metrics` from the app. This works the first time, because the two containers share one network namespace, so `localhost` means the pod. Then he gives the sidecar its own small web server, also on port 8080:
 
 | Step | What happens |
 |---|---|
-| Pod starts | `basket-api` binds `0.0.0.0:8080` in the shared net namespace |
-| Sidecar starts | `bind: address already in use` on 8080, then exits |
-| Kubelet | Restarts the sidecar with back-off: `CrashLoopBackOff` |
-| Fix | Sidecar moves to 9090. Same IP, different port, because the port space belongs to the pod, not the container |
+| Pod starts | `basket-api` takes `0.0.0.0:8080` in the shared net namespace |
+| Sidecar starts | `bind: address already in use` on 8080, then it exits |
+| Kubelet | Restarts the sidecar with growing waits: `CrashLoopBackOff` |
+| Fix | Sidecar moves to 9090. Same IP, different port, because the ports belong to the pod, not the container |
 
-> **Boundary check:** namespaces hide things; they don't limit or protect anything on their own. Plenty of the kernel isn't namespaced at all: the kernel itself, loaded modules, most `vm.*` settings, `/proc/meminfo` and the wall clock (the time namespace only covers the monotonic and boot clocks). Limits come from cgroups, and protection comes from capabilities, seccomp and your pod settings.
+> **Boundary check:** namespaces hide things. By themselves they don't limit or protect anything. Much of the system has no namespace at all: the kernel itself, loaded modules, most `vm.*` settings, `/proc/meminfo` and the wall clock. (The time namespace covers only the monotonic and boot clocks.) Limits come from cgroups. Protection comes from capabilities, seccomp and your pod settings.
 
 **Edge cases and exceptions:**
 
-- **`free`, `top` and `nproc` lie.** They read node-wide files, so a container with a 512 MiB limit on a 32 GiB node "has" 32 GiB. Trust `/sys/fs/cgroup/memory.max` instead. The .NET runtime reads the cgroup files directly, so its GC and `Environment.ProcessorCount` respect your limits even when `free` doesn't.
-- **Container restart versus pod replacement.** A restarted container keeps the pod's IP, because the sandbox holds the net namespace. A *replaced* pod (rollout, eviction, node drain) gets a new IP. Code that caches peer pod IPs breaks on the second, not the first.
-- **`hostNetwork: true`** puts the pod in the node's net namespace. Two such pods on one node can't both use a port, and the pod sees every interface on the node. Only node agents should need it.
+- **`free`, `top` and `nproc` give wrong answers.** They read files for the whole node. So a container with a 512 MiB limit on a 32 GiB node seems to have 32 GiB. Trust `/sys/fs/cgroup/memory.max` instead. The .NET runtime reads the cgroup files directly. So its GC (memory cleaner) and `Environment.ProcessorCount` follow your limits, even when `free` doesn't.
+- **Container restart is not the same as pod replacement.** A restarted container keeps the pod's IP, because the sandbox holds the net namespace. A *replaced* pod (rollout, eviction, node drain) gets a new IP. Code that saves other pods' IPs breaks on replacement, not on restart.
+- **`hostNetwork: true`** puts the pod in the node's net namespace. Two such pods on one node can't both use the same port. The pod also sees every network card on the node. Only node agents should need it.
 
-> **Mini-challenge:** Bhaskar runs `cat /proc/meminfo` inside `basket-api` and sees `MemTotal: 32 GiB`. The pod's memory limit is 384 MiB. He concludes the limit isn't applied. Is he right, and what does the .NET GC think the limit is?
+> **Mini-challenge:** Bhaskar runs `cat /proc/meminfo` inside `basket-api` and sees `MemTotal: 32 GiB`. The pod's memory limit is 384 MiB. He decides the limit isn't applied. Is he right? What does the .NET GC think the limit is?
 
 <details><summary>Answer</summary>
 
-He isn't right. `/proc/meminfo` isn't namespaced, so it shows the node's memory. The limit is in the cgroup: `cat /sys/fs/cgroup/memory.max` prints `402653184` (384 MiB). The .NET runtime reads the cgroup, not `/proc/meminfo`, so the GC sizes its heap from 384 MiB. Tools that read `/proc/meminfo`, such as `free`, are the ones being fooled.
+He isn't right. `/proc/meminfo` has no namespace, so it shows the node's memory. The limit is in the cgroup: `cat /sys/fs/cgroup/memory.max` prints `402653184` (384 MiB). The .NET runtime reads the cgroup, not `/proc/meminfo`. So the GC sizes its heap (managed memory) from 384 MiB. Tools that read `/proc/meminfo`, such as `free`, are the ones that get it wrong.
 
 </details>
 
 #### PID: its own process tree
 
-In a new PID namespace, the first process gets PID 1 and the namespace can't see processes outside it. The host can still see every process inside it, with different numbers. PID 1 has two special duties in Linux, and both bite containers:
+In a new PID namespace, the first process gets PID 1. The namespace can't see processes outside it. The host can still see every process inside it, with different numbers. In Linux, PID 1 has two special duties, and both cause trouble in containers:
 
-- **It must reap zombies.** When a child process exits, its parent must call `wait()`. If PID 1 doesn't, dead children pile up as zombies. A .NET or Node.js app that starts helper processes and never reaps them will slowly fill the PID table, until the cgroup's `pids.max` stops new forks.
-- **It gets no default signal handlers.** The kernel doesn't apply default actions for signals sent to PID 1 from inside its namespace unless the process installs a handler. A shell script as PID 1 that doesn't trap `SIGTERM` will ignore the kubelet's polite stop request, wait out the grace period, and then be killed with `SIGKILL`. The .NET host handles `SIGTERM` correctly; `sh -c "dotnet app.dll"` in front of it does not pass the signal on.
+- **It must clean up zombies** (finished child processes that are still listed). When a child process exits, its parent must call `wait()`. If PID 1 doesn't, dead children collect as zombies. Suppose a .NET or Node.js app starts helper processes and never cleans them up. The process table slowly fills, until the cgroup's `pids.max` stops new processes.
+- **It gets no default signal handlers.** A signal is a message sent to a process, such as "please stop". For signals sent from inside its namespace, the kernel does nothing to PID 1 unless the process has its own handler. A shell script as PID 1 that doesn't catch `SIGTERM` (the stop signal) will ignore the kubelet's polite request. It waits until the grace period (time allowed to finish) ends. Then it is killed with `SIGKILL` (forced stop). The .NET host handles `SIGTERM` correctly. But `sh -c "dotnet app.dll"` in front of it does not pass the signal on.
 
-> **Watch out!** `ENTRYPOINT dotnet Basket.Api.dll` in shell form (no brackets) runs your app under `/bin/sh -c`, which becomes PID 1 and swallows `SIGTERM`. Always use the exec form, `ENTRYPOINT ["dotnet", "Basket.Api.dll"]`. Chiseled images make this mistake impossible, because they have no shell. Chapter 3 ([k8s-pod-lifecycle](#k8s-pod-lifecycle)) covers what happens after the signal arrives.
+> **Watch out!** `ENTRYPOINT dotnet Basket.Api.dll` in shell form (no brackets) runs your app under `/bin/sh -c`. The shell becomes PID 1 and `SIGTERM` never reaches your app. Always use the exec form, `ENTRYPOINT ["dotnet", "Basket.Api.dll"]`. Chiseled images make this mistake impossible, because they have no shell. Chapter 3 ([k8s-pod-lifecycle](#k8s-pod-lifecycle)) explains what happens after the signal arrives.
 
 #### net: its own network stack
 
-A new network namespace starts with only a loopback interface, its own routing table, its own iptables or nftables rules and its own port space. That's why two pods on the same node can both listen on port 8080.
+A new network namespace starts with only a loopback (self) network card. It has its own routing table, its own firewall rules (iptables or nftables) and its own set of ports. That's why two pods on the same node can both listen on port 8080.
 
-To connect the namespace to anything, the **CNI plugin** creates a **veth pair**: a virtual cable with one end (`eth0`) inside the pod's namespace and the other end in the host namespace, attached to a bridge or routed directly. On AKS, the Azure CNI or Cilium plugin does this wiring and assigns the pod IP. The details of Azure CNI Overlay, Cilium and eBPF belong to [Chapter 4](#k8s-networking); for now, remember that a pod's network is just a namespace plus a veth pair.
+To connect the namespace to anything, the **CNI plugin** (network plug-in) creates a **veth pair**. This is a virtual cable. One end (`eth0`) is inside the pod's namespace. The other end is in the host, joined to a bridge or routed directly. On AKS, the Azure CNI or Cilium plug-in does this and gives the pod its IP. [Chapter 4](#k8s-networking) covers Azure CNI Overlay, Cilium and eBPF. For now, remember: a pod's network is a namespace plus a veth pair.
 
 #### mount: its own filesystem view
 
-The mount namespace was the first namespace Linux added. It gives the process its own mount table. The runtime builds the container's root filesystem (an OverlayFS mount), mounts `/proc`, `/sys`, `/dev` and any volumes into it, and then calls `pivot_root` so the process sees that tree as `/`. The host's `/` simply isn't in the process's mount table.
+The mount namespace was the first namespace Linux added. It gives the process its own list of mounts. The runtime does this:
 
-This is why `hostPath` volumes are dangerous. A `hostPath` mount punches a hole from the container's mount namespace straight into the host filesystem. Mount `/` from the host into a pod running as root, and the namespace boundary no longer protects anything.
+1. builds the container's root filesystem (an OverlayFS mount);
+2. mounts `/proc`, `/sys`, `/dev` and any volumes into it;
+3. calls `pivot_root`, so the process sees that tree as `/`.
+
+The host's `/` is simply not in the process's mount list.
+
+This is why `hostPath` volumes are dangerous. A `hostPath` mount opens a hole from the container straight into the host's files. Mount the host's `/` into a pod running as root, and the namespace wall protects nothing.
 
 #### UTS and IPC
 
-**UTS** (the name comes from the old "UNIX Time-sharing System" structure) isolates the host name and NIS domain name. Kubernetes sets the host name to the pod name. **IPC** isolates System V IPC objects and POSIX message queues, so one pod's shared-memory segments can't collide with another's. Both are shared by all containers in a pod.
+**UTS** (the name comes from the old "UNIX Time-sharing System" structure) separates the host name and NIS domain name. Kubernetes sets the host name to the pod name. **IPC** separates System V IPC objects and POSIX message queues. These are ways for processes to share memory and messages. So one pod's shared memory can't clash with another's. All containers in a pod share both.
 
 #### user: its own idea of root
 
-The **user namespace** maps user and group IDs inside the namespace to different IDs outside it. With a user namespace, a process can be UID 0 inside the container while being an unprivileged UID such as 165536 on the host. Capabilities granted inside a user namespace apply only to resources owned by that namespace.
+The **user namespace** maps user and group IDs inside the namespace to different IDs outside it. So a process can be UID 0 (root) inside the container. On the host it is a normal, weak user such as UID 165536. Capabilities given inside a user namespace work only on things that namespace owns.
 
-This is the one namespace that changes the meaning of "root in a container". Without it, container root is host UID 0 with a reduced capability set. With it, container root is a nobody on the host. Kubernetes exposes it with `hostUsers: false` in the pod spec. The feature was beta and enabled by default from 1.33; it needs kernel and runtime support on the node, and some volume types behave differently under it. Check the current Kubernetes and AKS docs for its status on your version and node OS before you depend on it.
+This is the one namespace that changes what "root in a container" means:
 
-> **Boundary check:** a user namespace shrinks the damage of a *namespace* escape; it doesn't rescue a pod that asked for host access. Kubernetes doesn't allow `hostUsers: false` together with `hostNetwork`, `hostPID` or `hostIPC`, and a privileged log shipper still needs a different answer.
+- Without it, container root is host UID 0 with fewer capabilities.
+- With it, container root has no special power on the host.
+
+In Kubernetes you turn it on with `hostUsers: false` in the pod spec. The feature was beta and on by default from 1.33. The node's kernel and runtime must support it, and some volume types behave differently. Check the current Kubernetes and AKS docs for your version and node OS before you depend on it.
+
+> **Boundary check:** a user namespace reduces the damage of a *namespace* escape. It doesn't save a pod that asked for host access. Kubernetes doesn't allow `hostUsers: false` together with `hostNetwork`, `hostPID` or `hostIPC`. A privileged log shipper still needs a different solution.
 
 #### Try it: build a container by hand with unshare
 
-Ten minutes with `unshare` does more for a team's mental model than any slide. Run this on any Linux VM or WSL 2 box where you have `sudo` (not on a production node):
+Ten minutes with `unshare` teaches a team more than any slide. Run this on any Linux VM or WSL 2 machine where you have `sudo` (not on a production node):
 
 ```bash
 # 1. Make a minimal root filesystem from an image, without running it
@@ -332,25 +413,35 @@ sudo lsns -t pid -t net -t uts
 sudo nsenter -t "$(pgrep -nf 'bin/sh')" --pid --mount --uts --net /bin/sh
 ```
 
-`nsenter` is the key insight. `kubectl exec` does not SSH into anything. It asks the kubelet, which asks containerd, to start a new process that **joins** the target container's existing namespaces with `setns()`. That's all a shell "inside" a container is.
+`nsenter` is the key idea. `kubectl exec` does not SSH (remote login) into anything. It asks the kubelet, which asks containerd, to start a new process. That process **joins** the container's existing namespaces with `setns()`. A shell "inside" a container is nothing more than that.
 
-> **Try this yourself:** in the `unshare` shell, run `hostname` and `ip link`, then exit and run them on the host. Then repeat the `unshare` command without `--net` and run `ip link` again. Watch the host's real interfaces appear. One missing flag, one missing wall.
+> **Try this yourself:** in the `unshare` shell, run `hostname` and `ip link`. Then exit and run them on the host. Then repeat the `unshare` command without `--net` and run `ip link` again. The host's real network cards appear. One missing option means one missing wall.
 
 ### cgroups v2: what a process can use
 
-Namespaces stop a process from *seeing* its neighbours. They don't stop it from *starving* them. A process in its own PID and network namespaces can still eat every CPU cycle and every byte of RAM on the node. That's the job of **control groups**.
+Namespaces stop a process from *seeing* its neighbours. They don't stop it from *taking all the resources* from them. A process with its own PID and network namespaces can still use every CPU cycle and every byte of memory on the node. **Control groups** (cgroups) solve this.
 
-A cgroup is a directory in a special filesystem, mounted at `/sys/fs/cgroup`. Put a process's PID into a cgroup's `cgroup.procs` file, and the limits written in that directory's control files apply to it and its children.
+A cgroup is a folder in a special filesystem at `/sys/fs/cgroup`. Put a process's PID into the folder's `cgroup.procs` file. The limits written in that folder then apply to it and its child processes.
 
-**In plain English:** a cgroup is a budget. The kernel counts how much CPU time, memory and how many processes a group of processes uses, and enforces the numbers you wrote down.
+**In plain English:** a cgroup is a budget. The kernel counts the CPU time, memory and number of processes that a group uses. It then enforces the numbers you wrote.
 
-**The everyday analogy:** a shared office kitchen. `cpu.weight` is the rota: when the kettle is busy, people with a bigger share go first, and when it's free, anyone can use it. `cpu.max` is a kitchen timer that locks your cupboard after five minutes in every ten, even when the kitchen is empty. `memory.max` is your fridge shelf: overfill it and someone throws your lunch away. Where the analogy breaks: the kernel doesn't throw away *some* of the food. It kills a whole process.
+**The everyday analogy:** a shared office kitchen.
 
-**cgroups v2** is the unified hierarchy: one tree, one set of rules, with each controller (cpu, memory, io, pids) enabled per subtree. cgroups v1 had a separate tree per controller, which made memory and I/O accounting inconsistent. Azure Linux 3.0 and Ubuntu 22.04 and 24.04 nodes run cgroups v2, and upstream Kubernetes has moved v1 support into maintenance and then towards removal; check the release notes for your version.
+- `cpu.weight` is the turn order: when the kettle is busy, people with a bigger share go first. When it's free, anyone can use it.
+- `cpu.max` is a timer that locks your cupboard after five minutes in every ten, even when the kitchen is empty.
+- `memory.max` is your fridge shelf: put too much in it and someone throws your lunch away.
+
+The limit of this example: the kernel doesn't throw away *some* of the food. It kills a whole process.
+
+**cgroups v2** is one single tree with one set of rules. Each controller (cpu, memory, io, pids) is turned on for each branch. cgroups v1 had a separate tree for each controller, so memory and I/O counting did not match. Azure Linux 3.0 and Ubuntu 22.04 and 24.04 nodes run cgroups v2. The Kubernetes project has stopped adding to v1 support and is moving to remove it. Check the release notes for your version.
 
 #### How the kubelet lays out the tree
 
-The kubelet, using the systemd cgroup driver, builds a hierarchy by **QoS class**. Pods whose every container has requests equal to limits are **Guaranteed**. Pods with some requests or limits are **Burstable**. Pods with none are **BestEffort**.
+The kubelet, using the systemd cgroup driver, builds the tree by **QoS class** (quality of service group):
+
+- **Guaranteed**: in every container, requests (reserved amount) equal limits (maximum amount).
+- **Burstable**: the pod has some requests or limits.
+- **BestEffort**: the pod has none.
 
 ```mermaid
 flowchart TB
@@ -365,18 +456,24 @@ flowchart TB
   BE --> P2["kubepods-besteffort-podUID.slice<br/>a pod with no requests"]
 ```
 
-*The cgroup tree mirrors Kubernetes' QoS classes. The node's `system.slice` sits beside `kubepods.slice`, and the gap between them is what AKS reserves for the OS and the kubelet.*
+*The cgroup tree follows Kubernetes' QoS classes. The node's `system.slice` sits next to `kubepods.slice`. The difference between them is what AKS keeps for the OS and the kubelet.*
 
 #### CPU: weight and max
 
 Two files matter for CPU:
 
-- **`cpu.weight`** (1 to 10,000, default 100) is a *relative share* under contention. If two cgroups both want the whole CPU, one with weight 200 gets twice the time of one with weight 100. When the CPU is idle, weight doesn't limit anything. Kubernetes derives `cpu.weight` from the container's **CPU request**.
+- **`cpu.weight`** (1 to 10,000, default 100) is a *relative share* when the CPU is busy. Say two cgroups both want the whole CPU. The one with weight 200 gets twice the time of the one with weight 100. When the CPU is free, weight doesn't limit anything. Kubernetes sets `cpu.weight` from the container's **CPU request**.
 - **`cpu.max`** holds two numbers: `QUOTA PERIOD` in microseconds. `50000 100000` means "at most 50 ms of CPU time in every 100 ms window", which is half a core. `max 100000` means no limit. Kubernetes writes `cpu.max` from the container's **CPU limit**.
 
-The conversion from a request to a weight has changed between runtime versions, so don't memorise one formula. Under the classic conversion, a request of `250m` becomes a weight of about 10 and a request of `1` becomes about 39. What matters is the ratio between pods, not the number.
+Different runtime versions turn a request into a weight in different ways, so don't memorise one formula. With the classic method, a request of `250m` becomes a weight of about 10, and a request of `1` becomes about 39. The ratio between pods matters, not the number itself.
 
-The CPU limit is where people get hurt. The scheduler's period is 100 ms. A .NET service with eight busy threads and a limit of `500m` can burn its whole 50 ms quota in the first 6 or 7 ms of the period, and then **every thread is frozen** for the remaining 93 ms. Average CPU looks like 40 per cent. p99 latency looks terrible. You can see it directly:
+The CPU limit is where people get hurt. The scheduler works in periods of 100 ms. Take a .NET service with eight busy threads and a limit of `500m`:
+
+1. It can use its whole 50 ms budget in the first 6 or 7 ms of the period.
+2. Then **every thread is frozen** for the remaining 93 ms.
+3. Average CPU looks like 40 per cent. p99 latency looks terrible.
+
+You can see it directly:
 
 ```bash
 cat /sys/fs/cgroup/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-pod*/cri-containerd-*.scope/cpu.stat
@@ -386,28 +483,28 @@ cat /sys/fs/cgroup/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-po
 # throttled_usec 4102998711 <- total time frozen
 ```
 
-That's the month 2 throttling crisis in [Chapter 3](#k8s-pod-lifecycle), and this file is where it is diagnosed.
+This is the month 2 throttling (slowing) crisis in [Chapter 3](#k8s-pod-lifecycle). This file is where you find it.
 
 #### Worked example: two pods, one busy core
 
-Illustrative numbers. A node has two cores to spare. `basket-api` requests `250m` (weight about 10) and a reporting job requests `1` (weight about 39). Neither has a CPU limit.
+Illustrative numbers. A node has two free cores. `basket-api` requests `250m` (weight about 10). A reporting job requests `1` (weight about 39). Neither has a CPU limit.
 
 | Situation | `basket-api` gets | Reporting job gets | Why |
 |---|---|---|---|
 | Reporting idle, basket busy | Both cores if it wants them | Nothing | Weight never limits when nobody else wants the CPU |
-| Both flat out | About 20 per cent (10 out of 49) | About 80 per cent | Weights split contended time in proportion |
-| Basket given a `500m` limit, reporting idle | At most half a core | Nothing | `cpu.max` caps it even though the node is idle |
+| Both working at full speed | About 20 per cent (10 out of 49) | About 80 per cent | Weights split busy time in proportion |
+| Basket given a `500m` limit, reporting idle | At most half a core | Nothing | `cpu.max` limits it even though the node is idle |
 
-The third row is the one that hurts. The node is idle, the service is slow, and every dashboard says CPU is fine.
+The third row is the harmful one. The node is idle, the service is slow, and every dashboard says CPU is fine.
 
 #### Memory: max, high and the OOM killer
 
-Memory is not compressible. You can make a process wait for CPU, but you can't make it give back memory it's using. The files:
+Memory can't be squeezed. You can make a process wait for CPU. You can't make it give back memory it is using. The files:
 
-- **`memory.max`** is the hard ceiling, written from the container's **memory limit**. When the cgroup tries to go over it and the kernel can't reclaim enough page cache, the **OOM killer** kills a process *inside that cgroup*. Kubernetes reports it as `OOMKilled`, exit code 137 (128 plus signal 9).
-- **`memory.high`** is a soft throttle: above it, the kernel reclaims aggressively and slows the cgroup down. Kubernetes uses it only with the Memory QoS feature, which has been alpha for a long time; check the current docs before relying on it.
+- **`memory.max`** is the hard maximum, set from the container's **memory limit**. Suppose the cgroup tries to go over it and the kernel can't free enough page cache (file data kept in memory). Then the **OOM killer** (out-of-memory killer) kills a process *inside that cgroup*. Kubernetes reports it as `OOMKilled`, exit code 137 (128 plus signal 9).
+- **`memory.high`** is a soft limit. Above it, the kernel frees memory hard and slows the cgroup down. Kubernetes uses it only with the Memory QoS feature, which has been alpha (early test) for a long time. Check the current docs before you depend on it.
 - **`memory.current`** is what's in use now, including page cache.
-- **`memory.events`** counts `high`, `max` and `oom_kill` events. A rising `oom_kill` counter is the ground truth for "did the kernel kill something here?".
+- **`memory.events`** counts `high`, `max` and `oom_kill` events. If the `oom_kill` counter is rising, the kernel really did kill something here.
 
 ```bash
 cd /sys/fs/cgroup/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-pod*/cri-containerd-*.scope/
@@ -417,47 +514,56 @@ cat memory.events     # low 0  high 0  max 1421  oom 3  oom_kill 3
 cat pids.max          # the per-pod or per-container fork limit
 ```
 
-There's a second, node-level killer. If the *node* runs low on memory, the **kubelet** evicts whole pods before the kernel has to step in, starting with pods using more than they requested. That's eviction, not OOM, and it shows up as `Evicted` with a reason. Chapter 2 ([k8s-control-plane](#k8s-control-plane)) tells the story of CoreDNS being evicted that way.
+There's a second killer, at node level. If the *node* runs low on memory, the **kubelet** evicts (removes) whole pods before the kernel has to act. It starts with pods using more than they requested. That's eviction, not OOM, and it shows as `Evicted` with a reason. Chapter 2 ([k8s-control-plane](#k8s-control-plane)) tells how CoreDNS (cluster DNS) was evicted this way.
 
-> **Boundary check:** cgroups as Kubernetes uses them cover CPU, memory and process count. They don't cap network bandwidth, open files or disk space. Ephemeral disk is policed by the kubelet's eviction logic, not by the kernel, and the kubelet doesn't set I/O limits for you.
+> **Boundary check:** as Kubernetes uses them, cgroups cover CPU, memory and number of processes. They don't limit network speed, open files or disk space. The kubelet's eviction rules control temporary disk, not the kernel. The kubelet also doesn't set I/O limits for you.
 
 **Edge cases and exceptions:**
 
-- **Page cache counts.** `memory.current` includes file cache, so a log-heavy container can look close to its limit. The kernel reclaims clean cache before it kills anything, so watch `memory.events` for real kills rather than alerting on `memory.current`.
-- **A memory-backed `emptyDir` is memory.** A volume with `medium: Memory` is tmpfs, and what you write there counts against the container's memory. Fill it and you get `OOMKilled`, not "disk full".
-- **Who dies on OOM.** On cgroups v2, Kubernetes 1.28 and later set `memory.oom.group`, so an OOM kill takes out every process in the container, not just the biggest child. Check your version's behaviour and the kubelet setting that opts out, if a helper process should die alone.
+- **Page cache counts.** `memory.current` includes file cache. So a container that writes many logs can look close to its limit. The kernel frees unchanged cache before it kills anything. So watch `memory.events` for real kills, and don't alert on `memory.current`.
+- **A memory-backed `emptyDir` is memory.** A volume with `medium: Memory` is tmpfs (a disk held in memory). What you write there counts as the container's memory. Fill it and you get `OOMKilled`, not "disk full".
+- **Who dies on OOM.** On cgroups v2, Kubernetes 1.28 and later set `memory.oom.group`. So an OOM kill stops every process in the container, not only the biggest child. If a helper process should die alone, check your version's behaviour and the kubelet setting that turns this off.
 
-> **Mini-challenge:** `catalog-api` (request `500m`, no limit) and `search-indexer` (request `1500m`, no limit) share a node with exactly two spare cores. Both want as much CPU as they can get. Roughly how much does each get, and what changes if the indexer finishes?
+> **Mini-challenge:** `catalog-api` (request `500m`, no limit) and `search-indexer` (request `1500m`, no limit) share a node with exactly two free cores. Both want as much CPU as they can get. About how much does each get? What changes if the indexer finishes?
 
 <details><summary>Answer</summary>
 
-Weights follow the requests, so the split is about 500 to 1500, or one quarter and three quarters: roughly half a core for `catalog-api` and one and a half for the indexer. When the indexer finishes, nobody else wants the CPU, so `catalog-api` can use both cores. Weight is only a tie-breaker under contention, never a ceiling.
+Weights follow the requests. So the split is about 500 to 1500, or one quarter and three quarters. That is about half a core for `catalog-api` and one and a half for the indexer. When the indexer finishes, nobody else wants the CPU, so `catalog-api` can use both cores. Weight only decides who goes first when both want CPU. It is never a maximum.
 
 </details>
 
-> **Aha!** The .NET garbage collector reads the cgroup's `memory.max` at start-up and sizes its heap limit from it (by default a percentage of the limit; check the .NET GC docs for the current default and the `DOTNET_GCHeapHardLimitPercent` setting). So a memory limit changes *how .NET behaves*, not just when it dies. Set no limit, and the GC sizes itself from the whole node.
-
+> **Aha!** The .NET garbage collector (memory cleaner) reads the cgroup's `memory.max` at start-up. It sets its heap limit from that number. By default this is a percentage of the limit; check the .NET GC docs for the current default and the `DOTNET_GCHeapHardLimitPercent` setting. So a memory limit changes *how .NET behaves*, not only when it dies. With no limit, the GC sizes itself from the whole node.
 #### How Kubernetes maps requests and limits to cgroup files
 
 | You write in the pod spec | The kubelet and runtime write | Effect |
 |---|---|---|
-| `resources.requests.cpu: 250m` | `cpu.weight` (about 10) | Fair share under contention. Also used by the scheduler to place the pod. |
-| `resources.limits.cpu: 500m` | `cpu.max` = `50000 100000` | Hard throttle every 100 ms period. |
-| `resources.requests.memory: 384Mi` | nothing on the container cgroup | Used by the scheduler and by the kubelet's eviction ranking. |
+| `resources.requests.cpu: 250m` | `cpu.weight` (about 10) | A fair share when the CPU is busy. The scheduler also uses it to choose a node. |
+| `resources.limits.cpu: 500m` | `cpu.max` = `50000 100000` | A hard slow-down in every 100 ms period. |
+| `resources.requests.memory: 384Mi` | nothing on the container cgroup | The scheduler uses it. The kubelet uses it to rank pods for eviction. |
 | `resources.limits.memory: 512Mi` | `memory.max` = `536870912` | OOM kill above it. |
-| (pod-level) | `pids.max` on the pod slice | Fork-bomb protection, if the kubelet's pod PID limit is set. |
+| (pod-level) | `pids.max` on the pod slice | Stops a flood of new processes (fork bomb), if the kubelet's pod PID limit is set. |
 
-Notice the asymmetry. A **memory request** writes nothing into the kernel. It's a promise to the scheduler. A **memory limit** is enforced by the kernel. A **CPU request** is enforced, softly, by the kernel through `cpu.weight`. That's why CloudCart's rule, which Chapter 3 justifies, is: memory request equals memory limit; CPU request always set; CPU limit usually not set for latency-sensitive services.
+Notice that the two resources work differently:
+
+- A **memory request** writes nothing into the kernel. It's only a promise to the scheduler.
+- The kernel enforces a **memory limit**.
+- The kernel enforces a **CPU request**, gently, through `cpu.weight`.
+
+That's why CloudCart has this rule, which Chapter 3 explains:
+
+- memory request equals memory limit;
+- CPU request is always set;
+- CPU limit is usually not set for services that must answer fast.
 
 ### OverlayFS: how layers become a root filesystem
 
-An image is a stack of layers. Each layer is a tarball of file changes: files added, files changed and files deleted. The runtime must present that stack to the process as one ordinary directory tree, and it must do it without copying a gigabyte per container. Linux's **OverlayFS** does exactly that.
+An image is a stack of layers. Each layer is a tarball of file changes: files added, changed and deleted. The runtime must show that stack to the process as one normal folder tree. It must do this without copying a gigabyte for every container. Linux's **OverlayFS** does exactly that.
 
 An OverlayFS mount has four parts:
 
-- **`lowerdir`**: one or more read-only directories, one per image layer, stacked with the top layer first.
-- **`upperdir`**: one writable directory, unique to this container.
-- **`workdir`**: scratch space OverlayFS needs for atomic operations.
+- **`lowerdir`**: one or more read-only folders, one for each image layer, with the top layer first.
+- **`upperdir`**: one folder that can be written to, only for this container.
+- **`workdir`**: temporary space OverlayFS needs so that changes happen completely or not at all.
 - **`merged`**: the mount point the container sees as `/`.
 
 ```mermaid
@@ -469,46 +575,51 @@ flowchart BT
   W["workdir<br/>OverlayFS scratch"] -.-> UP
 ```
 
-*Reads fall through the stack from the top until a file is found. Writes always land in the upper layer.*
+*Reads search the stack from the top until the file is found. Writes always go to the upper layer.*
 
 Three rules explain almost every OverlayFS surprise:
 
-1. **Reads fall through.** If a file exists in the upper layer, you get that one. Otherwise OverlayFS looks in each lower layer from the top down. Lookups are cheap, and the same lower layers are shared, read-only, by every container on the node that uses that image. Ten pods of `basket-api` on a node share one copy of its layers on disk and in the page cache.
-2. **Writes copy up.** The first time a process writes to a file that lives in a lower layer, OverlayFS copies the *whole file* into the upper layer and then modifies the copy. Appending one line to a 2 GB file in a lower layer copies 2 GB first. That's why databases and logs belong on volumes, not in the container filesystem.
-3. **Deletes are whiteouts.** You can't delete from a read-only layer, so OverlayFS records a deletion as a **whiteout**, a special character device with the same name in the upper layer. The same trick is used inside image layers: `RUN rm -rf /root/.nuget` in a later Dockerfile instruction adds a whiteout, but **the bytes still ship** in the earlier layer. Deleting a file in a later layer never makes an image smaller.
+1. **Reads search downwards.** If a file is in the upper layer, you get that one. If not, OverlayFS looks in each lower layer from the top down. This is cheap. Every container on the node that uses the image shares the same read-only lower layers. Ten `basket-api` pods on a node share one copy of its layers, on disk and in the page cache.
+2. **Writes copy up.** A process may write to a file that is in a lower layer. The first time, OverlayFS copies the *whole file* to the upper layer and then changes the copy. Adding one line to a 2 GB file in a lower layer copies 2 GB first. That's why databases and logs belong on volumes (separate disks), not inside the container.
+3. **Deletes are whiteouts.** You can't delete from a read-only layer. So OverlayFS records a delete as a **whiteout**, a special marker file with the same name in the upper layer. Image layers use the same trick. `RUN rm -rf /root/.nuget` in a later Dockerfile line adds a whiteout, but **the bytes are still shipped** in the earlier layer. Deleting a file in a later layer never makes an image smaller.
 
-That third rule is why CloudCart's images were so big. The original Dockerfile did `RUN dotnet restore` in one layer and `RUN rm -rf /root/.nuget/packages` in a later one. The 240 MB NuGet cache was "deleted" and still downloaded to every node.
+The third rule is why CloudCart's images were so big. The first Dockerfile ran `RUN dotnet restore` in one layer and `RUN rm -rf /root/.nuget/packages` in a later one. The 240 MB NuGet cache (saved packages) was "deleted", but every node still downloaded it.
 
-**In plain English:** an image is a pile of read-only snapshots. OverlayFS shows the pile to the container as one normal folder, and catches every write in a private sheet on top, so a hundred containers can share one copy of the image.
+**In plain English:** an image is a pile of read-only snapshots. OverlayFS shows the pile to the container as one normal folder. It catches every write on a private sheet on top. So a hundred containers can share one copy of the image.
 
-**The everyday analogy:** a printed street map with sheets of tracing paper laid over it. You draw new roads on the top sheet. To "remove" a printed road, you paint white over it on the tracing paper; the road is still printed underneath, and anyone who lifts the sheet sees it. That white paint is a whiteout. Where the analogy breaks: to change a road that's printed on the map, OverlayFS first copies the *entire* road onto your sheet. On paper you'd just draw over the bit you need.
+**The everyday analogy:** a printed street map with sheets of tracing paper over it.
+
+- You draw new roads on the top sheet.
+- To "remove" a printed road, you paint white over it on the tracing paper. The road is still printed underneath. Anyone who lifts the sheet sees it. That white paint is a whiteout.
+
+The limit of this example: to change a printed road, OverlayFS first copies the *whole* road onto your sheet. On paper you'd just draw over the part you need.
 
 #### Worked example: the log file that filled a node
 
-An early `order-worker` build wrote its own log file to `/app/logs/worker.log` inside the container (illustrative numbers):
+An early version of `order-worker` wrote its own log file to `/app/logs/worker.log` inside the container (illustrative numbers):
 
-1. Every write lands in the container's `upperdir`, on the node's OS disk.
+1. Every write goes into the container's `upperdir`, on the node's OS disk.
 2. At 200 MB an hour, a pod that lives for three days writes about 14 GB.
-3. Ten replicas on one node approach the disk's eviction threshold. The kubelet reports `DiskPressure` and starts evicting pods, including innocent neighbours.
-4. Fix: log to stdout, which the runtime rotates, and set `readOnlyRootFilesystem: true` so a future change can't quietly reintroduce the file.
+3. Ten copies on one node get close to the disk's eviction limit. The kubelet reports `DiskPressure` (disk almost full). It starts removing pods, including ones that did nothing wrong.
+4. Fix: write logs to stdout (normal screen output), which the runtime rotates (cleans up). Also set `readOnlyRootFilesystem: true`, so a later change can't quietly bring the file back.
 
-> **Boundary check:** OverlayFS is built for read-mostly roots. Each container's upper layer is private, so two containers can't share data through it; use a volume. And it's a poor home for anything write-heavy, such as a database or a queue, because copy-up and the node's disk become your performance.
+> **Boundary check:** OverlayFS is made for files that are mostly read. Each container's upper layer is private, so two containers can't share data through it; use a volume. It is also a bad place for heavy writing, such as a database or a queue. Then copy-up and the node's disk decide your speed.
 
 **Edge cases and exceptions:**
 
-- **Upper-layer writes are ephemeral storage.** They count against the pod's `ephemeral-storage` limit, and exceeding it gets the pod evicted, not just the write refused.
-- **A read-only root breaks hidden writers.** With `readOnlyRootFilesystem: true`, anything that writes to the image (a temp file, a cache, a PID file) fails with "read-only file system". Mount an `emptyDir` exactly where the app writes, as the production YAML does for `/tmp`.
-- **Metadata changes copy up too.** A `chmod`, `chown` or `touch` on a lower-layer file copies the whole file, at run time and at build time.
+- **Upper-layer writes are temporary storage.** They count against the pod's `ephemeral-storage` limit. Go over it and the pod is evicted, not only the write refused.
+- **A read-only root breaks hidden writes.** With `readOnlyRootFilesystem: true`, any write into the image fails with "read-only file system". This includes a temp file, a cache or a PID file. Mount an `emptyDir` (empty temporary folder) exactly where the app writes, as the production YAML does for `/tmp`.
+- **Changing file details copies the file too.** A `chmod`, `chown` or `touch` on a lower-layer file copies the whole file, while running and while building.
 
-> **Mini-challenge:** a Dockerfile does `COPY tools/indexer.bin /app/` (300 MB) and then, on the next line, `RUN chmod +x /app/indexer.bin`. How big is the image, and how would you write it instead?
+> **Mini-challenge:** a Dockerfile does `COPY tools/indexer.bin /app/` (300 MB). On the next line it does `RUN chmod +x /app/indexer.bin`. How big is the image, and how would you write it instead?
 
 <details><summary>Answer</summary>
 
-About 600 MB for that file alone. The `chmod` changes metadata, so the build copies the whole file up into a new layer, and both layers ship. Write `COPY --chmod=755 tools/indexer.bin /app/` (BuildKit supports it) so the permission is set in the same layer, or set it in an earlier, discarded build stage.
+About 600 MB for that file alone. The `chmod` changes file details. So the build copies the whole file into a new layer, and both layers are shipped. Write `COPY --chmod=755 tools/indexer.bin /app/` (BuildKit supports it), so the permission is set in the same layer. Or set it in an earlier build stage that is thrown away.
 
 </details>
 
-You can see the layers on an AKS node. containerd's OverlayFS snapshotter keeps them under its state directory:
+You can see the layers on an AKS node. containerd's OverlayFS snapshotter keeps them in its own data folder:
 
 ```bash
 # On the node: the merged mount for each running container
@@ -518,45 +629,57 @@ mount -t overlay | head -3
 #    .../snapshots/398/fs:.../snapshots/377/fs,upperdir=.../snapshots/455/fs,workdir=.../snapshots/455/work)
 ```
 
-Each numbered snapshot is one unpacked layer. The kubelet's **image garbage collector** removes unused ones when the disk passes a high-water mark (85 per cent by default upstream). With small OS disks and fat images, it runs constantly, and the next pod has to pull again.
+Each numbered snapshot is one unpacked layer. The kubelet's **image garbage collector** removes unused ones when the disk gets too full (85 per cent by default in open-source Kubernetes). With small OS disks and big images, it runs all the time. Then the next pod has to download again.
 
 ### OCI: the three specs that made containers portable
 
-In 2015 the container world agreed to stop arguing about formats. The **Open Container Initiative** (OCI) publishes three specifications, and every tool you use, from Docker and BuildKit to containerd, ACR and the kubelet, speaks them:
+In 2015 the container world agreed to stop arguing about formats. The **Open Container Initiative** (OCI) publishes three specifications (written standards). Every tool you use follows them, from Docker and BuildKit to containerd, ACR and the kubelet:
 
 | Spec | What it defines | The analogy |
 |---|---|---|
-| **Image spec** | What an image is: a **manifest** listing a **config** blob and an ordered list of **layer** blobs, each named by its SHA-256 digest. An **image index** points to one manifest per platform (linux/amd64, linux/arm64). | The packing list and the sealed crates |
-| **Runtime spec** | How to run an unpacked image: a **bundle** directory holding `config.json` (process, environment, mounts, namespaces, cgroup limits, capabilities, seccomp) and a `rootfs`. Also the container lifecycle states. | The assembly instructions |
-| **Distribution spec** | The HTTP API a registry exposes: push and pull blobs and manifests, list tags, plus referrers for signatures and SBOMs. | The postal service |
+| **Image spec** | What an image is. A **manifest** lists a **config** file and an ordered list of **layer** files. Each is named by its SHA-256 digest. An **image index** points to one manifest for each platform (linux/amd64, linux/arm64). | The packing list and the sealed boxes |
+| **Runtime spec** | How to run an unpacked image. A **bundle** folder holds `config.json` (process, environment, mounts, namespaces, cgroup limits, capabilities, seccomp) and a `rootfs`. It also defines the container's life states. | The building instructions |
+| **Distribution spec** | The HTTP API of a registry: upload and download files and manifests, list tags, plus referrers (linked items) for signatures and SBOMs (ingredient lists). | The postal service |
 
-The most important idea in the image spec is **content addressing**. A layer's name *is* the hash of its bytes. A manifest's name is the hash of the manifest. So `basket-api@sha256:9f2c...` refers to exactly one set of bytes forever, whereas the tag `basket-api:1.4.2` is just a movable pointer to a digest. Tags are for humans; digests are for production. A Deployment pinned to a digest can't silently change when somebody re-pushes a tag.
+The most important idea in the image spec is **content addressing**. A layer's name *is* the hash (fingerprint) of its bytes. A manifest's name is the hash of the manifest. So `basket-api@sha256:9f2c...` means exactly one set of bytes, for ever. The tag `basket-api:1.4.2` is only a label that can be moved to another digest. Tags are for people. Digests are for production. A Deployment pinned (fixed) to a digest can't change silently when someone uploads the same tag again.
 
-The image **config** blob carries what the runtime needs to know: the default `Entrypoint` and `Cmd`, environment variables, the working directory, the `User`, exposed ports and the ordered list of layer diffs. When you set `USER app` in a Dockerfile, it lands here, and the kubelet's `runAsNonRoot` check reads it.
+The image **config** file holds what the runtime needs to know:
 
-**In plain English:** the OCI specs are the shared contract that lets any builder, registry and runtime work together. The big idea is that an image's name can be the fingerprint of its bytes. Where the postal analogy breaks: a parcel's label is written by the sender, but an OCI blob's "label" is computed from its contents. Change one byte and it's a different parcel.
+- the default `Entrypoint` and `Cmd` (start command);
+- environment variables and the working folder;
+- the `User` and the exposed ports;
+- the ordered list of layer changes.
+
+When you set `USER app` in a Dockerfile, it is saved here. The kubelet's `runAsNonRoot` check reads it.
+
+**In plain English:** the OCI specs are a shared agreement. It lets any build tool, registry and runtime work together. The big idea is that an image's name can be the fingerprint of its bytes. The limit of the postal example: the sender writes a parcel's label, but an OCI file's "label" is calculated from its content. Change one byte and it's a different parcel.
 
 #### Worked example: the tag that meant two things
 
-Illustrative. A hotfix for `basket-api` is pushed under the *same* tag, `1.4.2`, and the Deployment says `imagePullPolicy: IfNotPresent`:
+Illustrative. An urgent fix for `basket-api` is uploaded under the *same* tag, `1.4.2`. The Deployment says `imagePullPolicy: IfNotPresent` (download only if the node doesn't have it):
 
 | Node | Has `1.4.2` cached? | What runs |
 |---|---|---|
 | Six existing nodes | Yes, the old bytes | The old code, silently |
-| Two new nodes from the autoscaler | No, so they pull | The hotfix |
+| Two new nodes from the autoscaler | No, so they download | The fix |
 
-Half the fleet has the fix and half doesn't, and every dashboard says "1.4.2". Pinning `basket-api@sha256:...` makes the mix impossible: a new digest is a new Deployment revision, rolled out and rolled back like any other change.
+Half the servers have the fix and half don't, and every dashboard says "1.4.2". Pinning `basket-api@sha256:...` makes this mix impossible. A new digest is a new Deployment version. You roll it out and roll it back like any other change.
 
-> **Boundary check:** a digest pins bytes, not behaviour. The same image behaves differently with different environment variables, config files and secrets. And a digest proves *what* you're running, never *who* built it; that's signing's job.
+> **Boundary check:** a digest fixes the bytes, not the behaviour. The same image behaves differently with different environment variables, config files and secrets. A digest proves *what* you're running, never *who* built it. Signing does that job.
 
 **Edge cases and exceptions:**
 
-- **Two kinds of digest.** A multi-platform image has an *index* digest and one *manifest* digest per platform. Both are valid pins. Pin the index if you run amd64 and arm64 pools, or each pool needs its own manifest.
-- **Retention can delete what you pinned.** When a tag moves, the old manifest becomes untagged. A registry retention policy for untagged manifests (CloudCart's Bicep keeps them 30 days) eventually deletes it. Running pods are fine because nodes cached it; the next node that scales out gets `ImagePullBackOff`. Keep deployed digests tagged, for example with the Git commit, so retention never touches them.
+- **Two kinds of digest.** An image for several platforms has one *index* digest and one *manifest* digest for each platform. Both work as pins. Pin the index if you run amd64 and arm64 pools. Otherwise each pool needs its own manifest.
+- **Clean-up can delete what you pinned.** When a tag moves, the old manifest has no tag. A registry clean-up rule for untagged manifests (CloudCart's Bicep keeps them 30 days) deletes it later. Running pods are fine, because their nodes saved it. The next new node gets `ImagePullBackOff`. Keep a tag on every deployed digest, for example the Git commit. Then clean-up never touches it.
 
 ### containerd, the shim and runc: who actually starts your process
 
-Kubernetes doesn't run containers. It asks a **container runtime** to, through the **Container Runtime Interface** (CRI), a gRPC API. On AKS that runtime is **containerd**. The AKS version table lists containerd **2.3.x** on Ubuntu 24.04 and **2.2.4** on Azure Linux 3.0 for Kubernetes 1.36 and 1.37; older Ubuntu 22.04 node images on 1.34 and 1.35 still carry 1.7.x. containerd in turn delegates the actual namespace-and-cgroup work to a low-level OCI runtime, **runc**.
+Kubernetes doesn't run containers itself. It asks a **container runtime** to do it, through the **Container Runtime Interface** (CRI), a gRPC API. On AKS the runtime is **containerd**. The AKS version table lists:
+
+- containerd **2.3.x** on Ubuntu 24.04 and **2.2.4** on Azure Linux 3.0, for Kubernetes 1.36 and 1.37;
+- 1.7.x on older Ubuntu 22.04 node images, on 1.34 and 1.35.
+
+containerd then gives the real namespace and cgroup work to a low-level OCI runtime, **runc**.
 
 ```mermaid
 sequenceDiagram
@@ -583,13 +706,21 @@ sequenceDiagram
   S-->>K: container running, status via CRI events
 ```
 
-*runc is a short-lived tool: it builds the cage, starts the process inside it and exits. The shim stays behind as the process's parent so containerd itself can restart without killing your containers.*
+*runc lives only for a short time. It builds the walls, starts the process inside and exits. The shim stays as the process's parent. So containerd can restart without killing your containers.*
 
-A few details in that diagram are worth slowing down for:
+Some details in that diagram deserve a closer look:
 
-- **The shim** (`containerd-shim-runc-v2`) is the container's parent process after runc exits. It holds the container's stdio, collects the exit code and reports it. Because of the shim, you can upgrade or restart containerd on a node without restarting every pod.
-- **runc's sequence** is fixed by the runtime spec: create namespaces (or join the sandbox's), set up the cgroup and write its limits, mount the rootfs and `pivot_root` into it, mount `/proc` and friends, drop capabilities, apply the seccomp filter and `no_new_privs`, switch to the configured UID, then `execve` the entrypoint. After `execve`, the process is *your* program, and runc is gone.
-- **The OCI runtime states** are simple, and they're what `crictl inspect` shows you underneath the richer Kubernetes container states covered in Chapter 3.
+- **The shim** (`containerd-shim-runc-v2`) is the container's parent process after runc exits. It holds the container's input and output, collects the exit code and reports it. Because of the shim, you can upgrade or restart containerd on a node without restarting every pod.
+- **runc's steps** are fixed by the runtime spec:
+  1. create namespaces (or join the sandbox's);
+  2. set up the cgroup and write its limits;
+  3. mount the root filesystem and `pivot_root` into it;
+  4. mount `/proc` and similar folders;
+  5. drop capabilities, then apply the seccomp filter and `no_new_privs`;
+  6. switch to the set UID, then `execve` (run) the entrypoint.
+
+  After `execve`, the process is *your* program, and runc is gone.
+- **The OCI runtime states** are simple. `crictl inspect` shows them. They sit under the more detailed Kubernetes container states in Chapter 3.
 
 ```mermaid
 stateDiagram-v2
@@ -601,42 +732,53 @@ stateDiagram-v2
   stopped --> [*]: runc delete, cgroup and mounts removed
 ```
 
-*The `created` state is a real pause point: everything is in place, but your code has not run yet. Hooks run here.*
+*The `created` state is a real pause: everything is ready, but your code has not run yet. Hooks (extra scripts) run here.*
 
-The design has a security consequence. runc is a privileged program that touches the host to build the cage, so **bugs in runc are host bugs**. CVE-2019-5736 let a malicious container overwrite the host's runc binary through `/proc/self/exe`. CVE-2024-21626 ("Leaky Vessels") leaked a host file descriptor into the container's working directory. Both were fixed quickly, and both are why node image upgrades matter (Chapter 2).
+This design affects security. runc is a powerful program that works on the host to build the walls. So **bugs in runc are host bugs**:
 
-**In plain English:** the kubelet says what it wants, containerd fetches and prepares it, runc builds the sandbox and starts your program, and a small shim stays behind to watch it.
+- CVE-2019-5736 let a harmful container overwrite the host's runc program through `/proc/self/exe`.
+- CVE-2024-21626 ("Leaky Vessels") left an open link to a host file inside the container's working folder.
 
-**The everyday analogy:** a theatre. containerd is the stage manager. runc is the set builder: builds the set, lets the actor walk on, and goes home. The shim is the stagehand who stays in the wings all night, holding the actor's coat and noting the moment they leave. Where the analogy breaks: if the stage manager leaves mid-show, the play carries on, because the stagehand, not the stage manager, is the actor's parent.
+Both were fixed quickly. Both show why node image upgrades matter (Chapter 2).
+
+**In plain English:** the kubelet says what it wants. containerd downloads and prepares it. runc builds the sandbox and starts your program. A small shim stays to watch it.
+
+**The everyday analogy:** a theatre.
+
+- containerd is the stage manager.
+- runc is the set builder. It builds the set, lets the actor walk on, and goes home.
+- The shim is the helper who waits at the side all night, holds the actor's coat and writes down when they leave.
+
+The limit of this example: if the stage manager leaves during the show, the play continues. The helper, not the stage manager, is the actor's parent.
 
 #### Worked example: reading the error tells you the step
 
-Every pod start failure names the stage that broke:
+Every pod start failure names the step that broke:
 
 | What `kubectl get pod` shows | Where it failed | A typical CloudCart cause |
 |---|---|---|
-| `ErrImagePull`, then `ImagePullBackOff` | containerd pulling from the registry | AcrPull missing, or private DNS for a data endpoint |
+| `ErrImagePull`, then `ImagePullBackOff` | containerd downloading from the registry | AcrPull missing, or private DNS for a data endpoint |
 | `CreateContainerConfigError` | The kubelet, before the runtime is called | A missing Secret or ConfigMap, or `runAsNonRoot` with a root image |
 | `CreateContainerError` | containerd creating the container | A volume mount that can't be set up |
-| `RunContainerError` or `StartError` | runc's final `execve` | `exec format error` (an arm64 image on amd64) or a missing entrypoint binary |
+| `RunContainerError` or `StartError` | runc's final `execve` | `exec format error` (an arm64 image on amd64) or a missing start program |
 
-> **Boundary check:** the shim makes a containerd restart safe for running containers. It doesn't survive a node reboot or a kernel panic. Those take every pod on the node with them, which is why replicas spread across nodes and zones.
+> **Boundary check:** the shim keeps running containers safe when containerd restarts. It doesn't survive a node reboot or a kernel crash. Those stop every pod on the node. That is why copies of a service are spread across nodes and zones.
 
 **Edge cases and exceptions:**
 
-- **Shell-form entrypoints on chiseled images.** `ENTRYPOINT dotnet Basket.Api.dll` becomes `/bin/sh -c ...`, and chiseled images have no `/bin/sh`, so the container fails at `execve` with "no such file or directory".
+- **Shell-form entrypoints on chiseled images.** `ENTRYPOINT dotnet Basket.Api.dll` becomes `/bin/sh -c ...`. Chiseled images have no `/bin/sh`. So the container fails at `execve` with "no such file or directory".
 
-> **Mini-challenge:** after a node image upgrade, one pod shows `StartError` with `exec format error`, while its replicas on other nodes run fine. What happened?
+> **Mini-challenge:** after a node image upgrade, one pod shows `StartError` with `exec format error`. Its copies on other nodes run fine. What happened?
 
 <details><summary>Answer</summary>
 
-The failing pod landed on an arm64 node, and the image only has an amd64 manifest (or the build produced the wrong architecture). runc started fine and the kernel refused to execute the binary. Build a multi-platform image with `--platform linux/amd64,linux/arm64`, or keep the workload off arm64 pools with a node selector on `kubernetes.io/arch`.
+The failing pod was placed on an arm64 node, and the image only has an amd64 manifest (or the build made the wrong processor type). runc started fine, but the kernel refused to run the program. Build an image for both platforms with `--platform linux/amd64,linux/arm64`. Or keep the workload off arm64 pools with a node selector on `kubernetes.io/arch`.
 
 </details>
 
 ### Containers vs virtual machines
 
-The Services track covers the beginner version of this comparison in [Q15. Containers vs virtual machines: what's the difference?](#services-interview-junior/h-q15-containers-vs-virtual-machines-what-s-the-difference). Here's the platform architect's version.
+The Services track has the beginner version of this comparison in [Q15. Containers vs virtual machines: what's the difference?](#services-interview-junior/h-q15-containers-vs-virtual-machines-what-s-the-difference). Here's the platform architect's version.
 
 ```mermaid
 flowchart TB
@@ -654,40 +796,52 @@ flowchart TB
   end
 ```
 
-*The VM boundary is a hypervisor and a whole second kernel. The container boundary is a set of kernel data structures inside one kernel. Note that an AKS node is itself a VM: you get both layers.*
+*A VM's wall is a hypervisor and a whole second kernel. A container's wall is a set of records inside one kernel. Note that an AKS node is itself a VM, so you get both walls.*
 
 | Dimension | Container | Virtual machine |
 |---|---|---|
 | Kernel | Shared with the host | Its own |
-| Start time | Milliseconds to start the process, plus the image pull | Tens of seconds to boot an OS |
-| Density | Hundreds per node, limited by memory and pod-IP planning | Tens per host |
-| Isolation boundary | Kernel namespaces, cgroups, capabilities, seccomp, LSMs | Hardware virtualisation |
-| Attack surface across the boundary | The whole Linux system-call interface | A much smaller hypervisor interface |
-| Typical escape | Kernel bug, runtime bug, or a privileged pod | Rare hypervisor bug |
-| Image | Layers of files, no kernel | A disk with a kernel and bootloader |
+| Start time | Milliseconds to start the process, plus the image download | Tens of seconds to boot an operating system |
+| Density (how many fit) | Hundreds per node, limited by memory and pod IP planning | Tens per host |
+| Isolation boundary (the wall) | Kernel namespaces, cgroups, capabilities, seccomp, LSMs | Hardware virtualisation |
+| Attack surface across the wall (what an attacker can reach) | The whole set of Linux system calls | A much smaller hypervisor interface |
+| Typical escape | Kernel bug, runtime bug, or a privileged pod | A rare hypervisor bug |
+| Image | Layers of files, no kernel | A disk with a kernel and boot program |
 
-On AKS, **a container is a process-level boundary inside a VM-level boundary**. The node VM separates CloudCart from other Azure customers; the container separates CloudCart's services from each other, only as well as the kernel and your pod settings allow. For untrusted code, AKS offers **Pod Sandboxing**, which runs each pod in its own lightweight Kata Containers VM with its own kernel; check the current docs for its status and supported VM sizes.
+On AKS, **a container is a process-level wall inside a VM-level wall**. The node VM separates CloudCart from other Azure customers. The container separates CloudCart's services from each other. It does this only as well as the kernel and your pod settings allow. For untrusted code, AKS offers **Pod Sandboxing**. It runs each pod in its own small Kata Containers VM with its own kernel. Check the current docs for its status and supported VM sizes.
 
-**In plain English:** a VM gets its own copy of the operating system's core; a container borrows the host's. Borrowing is fast and dense; owning is better isolated.
+**In plain English:** a VM gets its own copy of the operating system's core. A container borrows the host's. Borrowing is fast and fits more on one machine. Owning gives better separation.
 
 #### Worked example: two requests, two answers
 
-In week 2, two requests reach you. The data team wants to run suppliers' uploaded Python scripts that clean price files. The catalogue team wants a new `catalog-search` API. Same cluster, different answers: `catalog-search` is CloudCart's own reviewed code, so a hardened container is enough. The supplier scripts are untrusted code, so they go to Pod Sandboxing on a dedicated pool, with no identity and no network egress, because one kernel bug reachable from them would otherwise reach every pod on the node.
+In week 2, two requests reach you:
 
-> **Boundary check:** Pod Sandboxing adds a kernel boundary per pod at a cost: more memory per pod, slower starts and some features unavailable. Check the current docs for what isn't supported before you move a workload onto it.
+- The data team wants to run suppliers' uploaded Python scripts that clean price files.
+- The catalogue team wants a new `catalog-search` API.
+
+Same cluster, different answers. `catalog-search` is CloudCart's own reviewed code, so a hardened (made secure) container is enough. The supplier scripts are untrusted code. So they go to Pod Sandboxing on their own pool, with no identity and no outgoing network. Otherwise one kernel bug could let them reach every pod on the node.
+
+> **Boundary check:** Pod Sandboxing adds a separate kernel for each pod, and that has a cost. Each pod uses more memory, starts more slowly, and some features don't work. Check the current docs for what isn't supported before you move a workload to it.
 
 ### Root in a container vs a real breakout
 
 Back to Shekhar's question: what would a real breakout look like?
 
-First, what root in a container *does* get you, with the default settings containerd applies:
+First, what root in a container *does* give you, with containerd's default settings:
 
-- **UID 0, but a reduced capability set.** Linux splits root's power into about 40 capabilities. containerd's default keeps around 14 of them (things like `CHOWN`, `DAC_OVERRIDE`, `SETUID`, `SETGID`, `NET_BIND_SERVICE`, `KILL`) and drops the dangerous ones: no `SYS_ADMIN`, no `SYS_MODULE`, no `SYS_PTRACE`, no `NET_ADMIN`, no `SYS_TIME`. The `CapEff` mask Shekhar saw decodes to that default list.
-- **A seccomp filter**, if the pod uses `seccompProfile: RuntimeDefault`, blocking dozens of rarely needed system calls such as `kexec_load`, `open_by_handle_at` and `bpf`. Kubernetes doesn't apply it unless you ask, which is one reason the restricted Pod Security level requires it.
-- **AppArmor or SELinux**, depending on the node OS, as a further mandatory access layer.
-- **No host devices and no host filesystem**, unless the pod spec mounts them.
+- **UID 0, but fewer capabilities.** Linux splits root's power into about 40 capabilities. containerd keeps around 14 of them by default (such as `CHOWN`, `DAC_OVERRIDE`, `SETUID`, `SETGID`, `NET_BIND_SERVICE`, `KILL`). It drops the dangerous ones: no `SYS_ADMIN`, no `SYS_MODULE`, no `SYS_PTRACE`, no `NET_ADMIN`, no `SYS_TIME`. The `CapEff` value Shekhar saw means exactly that default list.
+- **A seccomp filter**, if the pod uses `seccompProfile: RuntimeDefault`. It blocks many rarely needed system calls, such as `kexec_load`, `open_by_handle_at` and `bpf`. Kubernetes doesn't apply it unless you ask. That is one reason the restricted Pod Security level requires it.
+- **AppArmor or SELinux**, depending on the node OS, as another layer of access rules.
+- **No host devices and no host files**, unless the pod spec mounts them.
 
-What it *does* mean is real risk: root inside the container can modify any file in the container, bind to low ports, `chown` files on writable volumes, and, crucially, it is **root on the host kernel** for any vulnerability that ignores namespaces. Every kernel bug reachable through an allowed system call becomes a root-on-the-host bug. Running as non-root closes most of that door.
+It *does* still mean real risk. Root inside the container can:
+
+- change any file in the container;
+- use low port numbers;
+- `chown` (change the owner of) files on writable volumes;
+- most importantly, act as **root on the host kernel** if a weakness ignores namespaces.
+
+Every kernel bug that can be reached through an allowed system call becomes a root-on-the-host bug. Running as non-root closes most of that door.
 
 ```mermaid
 flowchart TD
@@ -700,50 +854,65 @@ flowchart TD
   Q3 -->|"no"| Hyg["Root in the container:<br/>hygiene finding, run non-root"]
 ```
 
-*Shekhar's Wednesday scare ended in the bottom-right box. The decision tree is now in CloudCart's security runbook.*
+*Shekhar's Wednesday scare ended in the bottom-right box. The decision tree is now in CloudCart's security runbook (step-by-step guide).*
 
-A **real breakout** comes from one of four doors:
+A **real breakout** comes through one of four doors:
 
-1. **A privileged pod.** `privileged: true` turns off almost every protection: all capabilities, all devices, no seccomp. Mount the host's disk device, and you own the node. Add `hostPID: true` and you can `nsenter` into PID 1's namespaces, which are the host's. Most "container escapes" in pen-test reports are this, and Shekhar's month 7 test in [Chapter 8](#k8s-security) finds exactly that.
-2. **A dangerous mount.** `hostPath: /`, or a mounted container runtime socket, gives the container control of the host or of the runtime that creates containers.
+1. **A privileged pod.** `privileged: true` turns off almost every protection: all capabilities, all devices, no seccomp. Mount the host's disk, and you control the node. Add `hostPID: true` and you can `nsenter` into PID 1's namespaces, which are the host's. Most "container escapes" in pen-test reports are this. Shekhar's month 7 test in [Chapter 8](#k8s-security) finds exactly that.
+2. **A dangerous mount.** `hostPath: /`, or a mounted runtime socket (its control connection), gives the container control of the host or of the runtime that creates containers.
 3. **A runtime bug.** runc's CVE-2019-5736 and CVE-2024-21626 are the famous ones. The fix is patching nodes, which on AKS means node image upgrades.
-4. **A kernel bug.** For example, CVE-2022-0185, a heap overflow in the filesystem context code that could be reached by an unprivileged user who could create a user namespace. Kernel bugs are the reason seccomp, non-root and dropped capabilities matter even when nothing is "privileged": each one removes reachable kernel code.
+4. **A kernel bug.** For example, CVE-2022-0185. It was a memory overflow in filesystem code. A normal user who could create a user namespace could reach it. Kernel bugs are why seccomp, non-root and dropped capabilities matter even when nothing is "privileged". Each one reduces the kernel code an attacker can reach.
 
-**In plain English:** being root inside a container is like being in charge of your own flat. It matters, but it isn't the keys to the building. A breakout is getting the building's keys.
+**In plain English:** being root inside a container is like being in charge of your own flat. It matters, but you don't have the keys to the building. A breakout means getting the building's keys.
 
-**The everyday analogy:** a hotel guest can rearrange their room and lock their own door. The ways to the rest of the hotel are a master key handed out at reception (a privileged pod), a door left open to the plant room (a dangerous mount) or a fault in the building's locks (a runtime or kernel bug). Where the analogy breaks: in a hotel, a faulty lock affects one door. In a kernel, one bug affects every room at once.
+**The everyday analogy:** a hotel guest can move things in their room and lock their own door. They can reach the rest of the hotel in three ways:
+
+- a master key handed out at reception (a privileged pod);
+- a door left open to the machine room (a dangerous mount);
+- a fault in the building's locks (a runtime or kernel bug).
+
+The limit of this example: in a hotel, a bad lock affects one door. In a kernel, one bug affects every room at once.
 
 #### Worked example: three pod specs, three verdicts
 
 | Pod | What it has | Verdict |
 |---|---|---|
-| `order-worker` in week 1 | UID 0, default capabilities, no seccomp profile | Hygiene finding: fix this sprint |
-| A vendor log shipper | `privileged: true`, `hostPath: /var/log` | Node root on demand: isolate it in `platform`, replace if possible |
-| `basket-api` after Friday | UID 1654, `drop: ["ALL"]`, `RuntimeDefault`, read-only root | What a compromise is allowed to look like: contained to the app |
+| `order-worker` in week 1 | UID 0, default capabilities, no seccomp profile | Poor practice: fix this sprint |
+| A log shipper from another company | `privileged: true`, `hostPath: /var/log` | Can get root on the node at any time: keep it in `platform`, replace if possible |
+| `basket-api` after Friday | UID 1654, `drop: ["ALL"]`, `RuntimeDefault`, read-only root | How a hacked pod should look: the damage stays inside the app |
 
-> **Boundary check:** non-root and dropped capabilities stop an attacker becoming the node. They don't stop the attacker *being the app*: reading what the app can read, calling what its identity can call. That's why identity scoping and network policy in [Chapter 8](#k8s-security) still matter for a perfectly hardened pod.
+> **Boundary check:** non-root and dropped capabilities stop an attacker taking over the node. They don't stop the attacker *acting as the app*. The attacker can still read what the app reads and call what its identity can call. That's why limited identities and network policy in [Chapter 8](#k8s-security) still matter for a perfectly secured pod.
 
 **Edge cases and exceptions:**
 
-- **`NET_RAW` is in the runtime's default set.** It lets a process craft raw packets, which some networks let a pod abuse against its neighbours. `drop: ["ALL"]` removes it; modern kernels can still `ping` without it.
-- **Mounted sockets are worse than root.** A pod that mounts the container runtime's socket can ask the runtime to start a privileged container, with no root needed inside its own.
-- **`allowPrivilegeEscalation: false` matters with setuid binaries.** Without it, a non-root process can still gain root through a setuid program in the image. Chiseled images ship none, but other bases do.
+- **`NET_RAW` is in the runtime's default set.** It lets a process build raw network packets. On some networks a pod can use this against its neighbours. `drop: ["ALL"]` removes it. Modern kernels can still `ping` without it.
+- **A mounted socket is worse than root.** A pod that mounts the container runtime's socket can ask the runtime to start a privileged container. It doesn't need root inside its own.
+- **`allowPrivilegeEscalation: false` matters with setuid programs.** (A setuid program runs with its owner's power.)
+  Without this setting, a non-root process can still become root through such a program. Chiseled images include none, but other base images do.
 
-> **Mini-challenge:** a vendor's monitoring agent asks for `hostPath` mounts of `/proc` and `/run/containerd/containerd.sock`, read-only, and promises it "only reads". Shekhar asks which mount worries you more. What do you say?
+> **Mini-challenge:** another company's monitoring agent asks for `hostPath` mounts of `/proc` and `/run/containerd/containerd.sock`, read-only. It promises it "only reads". Shekhar asks which mount worries you more. What do you say?
 
 <details><summary>Answer</summary>
 
-The socket. "Read-only" on a socket mount only stops the file being replaced; the agent can still *talk* to containerd through it, and containerd will create containers, including privileged ones, on request. Host `/proc` read-only leaks information about every process on the node, which is serious but not control. Ask for a version that uses the kubelet or metrics APIs, or confine it to the `platform` namespace on a dedicated pool.
+The socket. "Read-only" on a socket mount only stops the file being replaced. The agent can still *talk* to containerd through it. containerd will then create containers, including privileged ones, when asked. Read-only host `/proc` leaks information about every process on the node. That is serious, but it is not control. Ask for a version that uses the kubelet or metrics APIs. Or keep it in the `platform` namespace on its own pool.
 
 </details>
 
-CloudCart's response, decided that Friday and enforced from Chapter 8 onwards: every pod runs non-root, drops all capabilities, uses the `RuntimeDefault` seccomp profile, forbids privilege escalation, has a read-only root filesystem where possible, and never runs privileged outside the `platform` namespace. You'll see each of those lines in the YAML in step 5.
+CloudCart decided its response that Friday, and enforces it from Chapter 8 onwards. Every pod:
 
-> **Interview tip:** when someone says "containers aren't a security boundary", don't argue and don't agree. Say: "They're a boundary whose strength depends on configuration. Non-root, no added capabilities, seccomp and no host mounts make the remaining attack surface the kernel's system-call interface. If that isn't enough for the threat, add a VM boundary, such as Pod Sandboxing or a separate node pool or cluster." That's the answer a staff interviewer wants.
+- runs as non-root and drops all capabilities;
+- uses the `RuntimeDefault` seccomp profile;
+- forbids privilege escalation (gaining more power);
+- has a read-only root filesystem where possible;
+- never runs privileged outside the `platform` namespace.
+
+You'll see each of these lines in the YAML in step 5.
+
+> **Interview tip:** Someone may say "containers aren't a security boundary". Don't argue and don't agree. Say: "They're a boundary whose strength depends on the settings. Use non-root, no added capabilities, seccomp and no host mounts. Then the main thing left to attack is the kernel's system calls. If that isn't enough for the threat, add a VM boundary. Examples are Pod Sandboxing, or a separate node pool or cluster." That's the answer a staff-level interviewer wants.
 
 ### Building small images: multi-stage .NET 10
 
-The fix for CloudCart's 1.2 GB images starts with a **multi-stage build**. A Dockerfile can have several `FROM` lines. Each starts a new stage with a fresh filesystem. Only the **final** stage becomes the image you ship. Earlier stages can be as fat as they like, because their layers are thrown away; you copy just the build output across with `COPY --from`.
+The fix for CloudCart's 1.2 GB images starts with a **multi-stage build**. A Dockerfile can have several `FROM` lines. Each one starts a new stage with a fresh, empty set of files. Only the **final** stage becomes the image you ship. Earlier stages can be very big, because their layers are thrown away. You copy only the build result across with `COPY --from`.
 
 ```mermaid
 flowchart LR
@@ -761,45 +930,49 @@ flowchart LR
   PUB -->|"COPY --from=build"| APP
 ```
 
-*The SDK, the NuGet cache and the test tools never reach the final image. Only the published DLLs cross the stage boundary.*
+*The SDK, the NuGet cache and the test tools never reach the final image. Only the published DLLs (compiled files) move to the next stage.*
 
 Three habits make the build fast as well as small:
 
-- **Copy project files before source.** `COPY *.csproj` then `RUN dotnet restore`, then `COPY . .`. The restore layer is cached until a package reference changes, so a code-only change skips restore entirely.
-- **Use BuildKit cache mounts** for the NuGet folder (`RUN --mount=type=cache,target=/root/.nuget/packages`). The cache lives on the build machine, never in a layer.
-- **Build for the target platform explicitly** (`--platform linux/amd64` or arm64), so ARM-based node pools don't get emulated images by accident.
+- **Copy project files before source code.** Do `COPY *.csproj`, then `RUN dotnet restore`, then `COPY . .`. The restore layer is saved until a package reference changes. So a change only to code skips restore completely.
+- **Use BuildKit cache mounts** for the NuGet folder (`RUN --mount=type=cache,target=/root/.nuget/packages`). The cache stays on the build machine, never in a layer.
+- **Name the target platform** (`--platform linux/amd64` or arm64), so ARM node pools don't get the wrong images by accident.
 
-**The everyday analogy:** a bakery bakes in a kitchen full of mixers, ovens and flour sacks, and delivers only the cake in a box. A single-stage image is delivering the cake with the kitchen still attached.
+**The everyday analogy:** a bakery works in a kitchen full of mixers, ovens and flour bags, and delivers only the cake in a box. A single-stage image delivers the cake with the whole kitchen attached.
 
 #### Worked example: one line of C# changes
 
-Bhaskar fixes a typo in a basket validation message and pushes:
+Bhaskar fixes a spelling mistake in a basket error message and pushes:
 
-1. The project-file `COPY` and the `dotnet restore` layer are unchanged, so BuildKit reuses them: restore takes zero seconds.
-2. `COPY src/` and `dotnet publish` re-run, because the source changed.
-3. In the final stage, the base layers are identical, so only the top layer (the published app, a few MB) is new.
-4. On the cluster, every node already has the base layers. Each pulls only that small new layer, so a rollout across 40 nodes moves a few hundred MB in total, not 40 GB.
+1. The project-file `COPY` and the `dotnet restore` layer haven't changed. So BuildKit uses them again, and restore takes zero seconds.
+2. `COPY src/` and `dotnet publish` run again, because the source changed.
+3. In the final stage, the base layers are identical. So only the top layer (the published app, a few MB) is new.
+4. On the cluster, every node already has the base layers. Each downloads only the small new layer. So a rollout across 40 nodes moves a few hundred MB in total, not 40 GB.
 
-> **Boundary check:** multi-stage builds remove *build tools*, not vulnerable *dependencies*. A vulnerable NuGet package you reference still ships, and still needs updating.
+> **Boundary check:** multi-stage builds remove *build tools*, not weak *dependencies* (libraries your code uses). A NuGet package with a security problem is still shipped, and still needs an update.
 
 **Edge cases and exceptions:**
 
-- **Cache mounts need a persistent builder.** On fresh CI runners the NuGet cache mount starts empty every time. Export the build cache to the registry (`--cache-to` and `--cache-from`) if restore time matters.
-- **Build secrets leak through `ARG`.** Build arguments are recorded in the image history. Pass a private feed token with `RUN --mount=type=secret` instead.
-- **Native AOT doesn't cross-compile freely.** `$BUILDPLATFORM` works for ordinary .NET apps; an AOT build usually needs to run on the target OS and architecture.
+- **Cache mounts need a build machine that stays.** On a fresh CI runner the NuGet cache starts empty every time. If restore time matters, save the build cache to the registry (`--cache-to` and `--cache-from`).
+- **Build secrets leak through `ARG`.** Build arguments are saved in the image history. Pass a private feed token with `RUN --mount=type=secret` instead.
+- **Native AOT can't always build for another platform.** `$BUILDPLATFORM` works for ordinary .NET apps. An AOT build (compiled fully in advance) usually needs to run on the target OS and processor type.
 
 The full Dockerfile is in step 5.
 
 ### Chiseled and distroless images
 
-A **distroless** image contains your app and its runtime dependencies, and nothing else: no shell, no package manager, no `curl`, no `apt`. Fewer files means fewer CVEs to scan, a smaller attack surface after compromise ("living off the land" needs land), and a smaller pull.
+A **distroless** image contains your app and what it needs to run, and nothing else: no shell, no package manager, no `curl`, no `apt`. Fewer files means:
 
-Microsoft's **chiseled** .NET images are distroless images built from Ubuntu with Canonical's "chisel" tool, which slices out just the files each package needs. For .NET 10, the default tags are Ubuntu-based (Debian images are no longer published), and the chiseled runtime tag looks like `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled`. Ubuntu 26.04 `-resolute` chiseled tags have also been available since April 2026. The chiseled images:
+- fewer CVEs to scan;
+- less for an attacker to use after breaking in;
+- a smaller download.
+
+Microsoft's **chiseled** .NET images are distroless images built from Ubuntu. Canonical's "chisel" tool cuts out only the files each package needs. For .NET 10, the default tags are based on Ubuntu (Debian images are no longer published). The chiseled runtime tag looks like `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled`. Ubuntu 26.04 `-resolute` chiseled tags have also been available since April 2026. The chiseled images:
 
 - run as a **non-root user** called `app` (UID 1654) by default;
-- listen on port **8080** by default, so non-root can bind without `NET_BIND_SERVICE`;
-- have **no shell and no package manager**, so `kubectl exec ... -- sh` fails by design;
-- come in variants: `-chiseled` (smallest), `-chiseled-extra` (adds ICU globalisation and time-zone data), and `runtime-deps` chiseled images for self-contained and Native AOT apps. Check the .NET container docs for the current list.
+- listen on port **8080** by default, so non-root can use it without `NET_BIND_SERVICE`;
+- have **no shell and no package manager**, so `kubectl exec ... -- sh` fails on purpose;
+- come in several versions. `-chiseled` is the smallest. `-chiseled-extra` adds ICU (language and region data) and time-zone data. `runtime-deps` chiseled images are for self-contained and Native AOT apps. Check the .NET container docs for the current list.
 
 ```mermaid
 quadrantChart
@@ -818,9 +991,9 @@ quadrantChart
   aspnet plus curl and vim: [0.78, 0.82]
 ```
 
-*Chiseled images trade in-place debuggability for a tiny surface. Ephemeral debug containers buy the debuggability back.*
+*Chiseled images are harder to debug inside, but give attackers very little. Temporary debug containers give the debugging back.*
 
-The "no shell" objection comes up in every team. The answer is **`kubectl debug`** with an **ephemeral container**: you attach a temporary container, with whatever tools you want, to the running pod, sharing its process namespace, without changing the image:
+Every team says "but there is no shell". The answer is **`kubectl debug`** with an **ephemeral (temporary) container**. You attach a temporary container, with any tools you want, to the running pod. It shares the app's process list, and the image doesn't change:
 
 ```bash
 kubectl debug -n basket pod/basket-api-7c9f8d6b5-x2kqp -it \
@@ -829,19 +1002,18 @@ kubectl debug -n basket pod/basket-api-7c9f8d6b5-x2kqp -it \
 # Inside: ps shows the app's dotnet process; dotnet-counters and dotnet-dump work against it
 ```
 
-CloudCart's results after a fortnight of Dockerfile changes (illustrative numbers from CloudCart's registry, not a benchmark):
+CloudCart's results after two weeks of Dockerfile changes (illustrative numbers from CloudCart's registry, not a benchmark):
 
 #### Worked example: why order-worker needed the extra variant
 
-On the plain chiseled image, `order-worker` crashed at start-up with `TimeZoneNotFoundException` for `Europe/London`, which it needs for delivery slot cut-offs. The plain chiseled images leave out time-zone data and ICU, and run .NET in globalisation-invariant mode (check the .NET container docs for the current details). `-chiseled-extra` adds both back for about 20 MB (illustrative), which is still a small fraction of the old image.
+On the plain chiseled image, `order-worker` crashed at start-up with `TimeZoneNotFoundException` for `Europe/London`. It needs this time zone for delivery slot cut-off times. The plain chiseled images leave out time-zone data and ICU. They run .NET in globalisation-invariant mode (no language or region rules). Check the .NET container docs for the current details. `-chiseled-extra` adds both back for about 20 MB (illustrative), which is still a small part of the old image.
 
-> **Boundary check:** distroless takes away the attacker's tools, not the attacker's foothold. A bug in your own code is exactly as exploitable on a chiseled image; what changes is how little else there is to use afterwards.
+> **Boundary check:** distroless removes the attacker's tools, not the attacker's way in. A bug in your own code can be attacked just as easily on a chiseled image. The difference is that there is very little else to use afterwards.
 
 **Edge cases and exceptions:**
 
-- **Exec probes need a binary.** A probe like `["sh", "-c", "curl localhost:8080/healthz"]` can never succeed on a chiseled image. Use `httpGet` probes.
-- **Debug containers are a permission.** `kubectl debug` needs rights on `pods/ephemeralcontainers`, and whoever holds them can attach any image to a production pod. Grant it like you'd grant `exec`.
-
+- **Exec probes need a program.** A probe like `["sh", "-c", "curl localhost:8080/healthz"]` can never succeed on a chiseled image. Use `httpGet` probes.
+- **Debug containers need permission control.** `kubectl debug` needs rights on `pods/ephemeralcontainers`. Anyone with these rights can attach any image to a production pod. Give it as carefully as you give `exec`.
 | Image | Before | After | Base after |
 |---|---|---|---|
 | `catalog-api` | 1.21 GB | 94 MB | `aspnet:10.0-noble-chiseled` |
@@ -849,7 +1021,7 @@ On the plain chiseled image, `order-worker` crashed at start-up with `TimeZoneNo
 | `order-worker` | 812 MB | 88 MB | `aspnet:10.0-noble-chiseled-extra` (needs time zones) |
 | `storefront-bff` | 1.04 GB | 160 MB | a distroless Node.js image |
 
-The typical .NET service went from about 800 MB of compressed and uncompressed baggage to about 90 MB. The re-run of Tuesday's spike, in a load test the following week, showed new pods Ready about 40 seconds after their node joined, instead of eight minutes.
+The typical .NET service went from about 800 MB of extra weight (compressed and uncompressed) to about 90 MB. The next week, a load test repeated Tuesday's spike. New pods were Ready about 40 seconds after their node joined, instead of eight minutes.
 
 ```mermaid
 pie title catalog-api after the change, about 94 MB, illustrative
@@ -859,44 +1031,47 @@ pie title catalog-api after the change, about 94 MB, illustrative
   "catalog-api code" : 5
 ```
 
-*Now the runtime is the biggest slice, and it's the slice Microsoft patches for you.*
+*Now the runtime is the biggest slice, and Microsoft patches that slice for you.*
 
 ### Image scanning: what it finds and what it misses
 
-A scanner reads the image's files and package databases, builds a list of components (often as an SBOM), and matches their versions against vulnerability databases. CloudCart runs two:
+A scanner reads the image's files and package databases. It builds a list of components (often as an SBOM, an ingredient list). Then it compares their versions with databases of known security problems. CloudCart runs two:
 
-- **In CI**, an open-source scanner such as Trivy fails the build on any fixable critical or high finding in the final image.
-- **In the registry**, **Microsoft Defender for Containers** performs agentless vulnerability assessment of images in ACR and of images running in the cluster, so new CVEs in old images still surface. It's billed per worker-node vCore; check the current pricing page rather than trusting any number in a blog.
+- **In CI** (the automatic build), an open-source scanner such as Trivy fails the build if the final image has a critical or high problem that can be fixed.
+- **In the registry**, **Microsoft Defender for Containers** checks images in ACR and images running in the cluster, with no agent to install. So new CVEs in old images are still found. You pay per worker-node vCore. Check the current pricing page, not a number from a blog.
 
-What scanners are good at: OS packages (from the dpkg or rpm database) and language packages they can see (`*.deps.json` for .NET, `package-lock.json` for Node.js).
+Scanners are good at:
 
-What they miss:
+- OS packages (from the dpkg or rpm database);
+- language packages they can see (`*.deps.json` for .NET, `package-lock.json` for Node.js).
 
-- **Software installed without a package manager**, such as a binary fetched with `curl`. The scanner can't see its version.
-- **Reachability.** CVEs in code you never call are still reported. Prioritise "fix available" and "in the runtime path".
-- **Configuration.** A clean image run as root with `privileged: true` is still dangerous. Scanning images is not scanning pods. That's admission policy's job, in [Chapter 8](#k8s-security).
-- **Time.** A clean image today has CVEs next month. Rebuild on base-image updates, not only on code changes.
+They miss:
 
-**The everyday analogy:** a scanner is a food-recall list checked against the ingredients label. It can tell you a recalled ingredient is in the tin. It can't tell you whether you'll ever eat that part, and it can't see ingredients that aren't on the label.
+- **Software installed without a package manager**, such as a program downloaded with `curl`. The scanner can't see its version.
+- **Whether the code is ever used.** CVEs in code you never call are still reported. Fix first the ones with a fix available and in code that runs.
+- **Settings.** A clean image run as root with `privileged: true` is still dangerous. Scanning images is not the same as checking pods. That is the job of admission policy (rules checked before a pod starts), in [Chapter 8](#k8s-security).
+- **Time.** An image that is clean today has CVEs next month. Rebuild when the base image updates, not only when your code changes.
+
+**The everyday analogy:** a scanner compares a food recall list with the ingredients label. It can tell you a recalled ingredient is in the tin. It can't tell you if you'll ever eat that part. It can't see ingredients that are not on the label.
 
 **Edge cases and exceptions:**
 
-- **Backported fixes look unfixed.** Ubuntu often patches a library without changing its upstream version number. A scanner that ignores distro advisories reports it as vulnerable; one that reads them doesn't. Two scanners disagreeing about the same image is usually this.
-- **A rebuild is a new digest.** Patching the base image does nothing until the new digest is deployed. Track "running digest age", not just "latest build is clean".
+- **Fixes added to old versions look unfixed.** Ubuntu often patches a library without changing its original version number. A scanner that ignores Ubuntu's security notices reports it as vulnerable. A scanner that reads them doesn't. When two scanners disagree about the same image, this is usually why.
+- **A rebuild is a new digest.** Patching the base image does nothing until the new digest is deployed. Track how old the running digest is, not only "the latest build is clean".
 
-> **Mini-challenge:** after the chiseled migration, the CI scanner fails `basket-api` on a high-severity CVE in an old `System.Text.Json` version that no project references directly. What's going on, and what's the fix?
+> **Mini-challenge:** after the move to chiseled images, the CI scanner fails `basket-api`. It reports a high CVE in an old `System.Text.Json` version that no project references directly. What's going on, and what's the fix?
 
 <details><summary>Answer</summary>
 
-It's a transitive dependency: some package `basket-api` references pulls in the old version. The base image can't fix it, because it's in the app's own `*.deps.json`. Pin a patched version centrally (in `Directory.Packages.props`, with transitive pinning on), rebuild, and confirm the scanner sees the new version.
+It's a transitive dependency (a library used by your library). Some package that `basket-api` references brings in the old version. The base image can't fix it, because it's in the app's own `*.deps.json`. Set a fixed, patched version in one central place (in `Directory.Packages.props`, with transitive pinning on). Rebuild, and check that the scanner sees the new version.
 
 </details>
 
-That last point is what ACR Tasks automate, below. Signing images, generating SBOMs and verifying them at admission are covered properly in the Security track: see [SBOM: the ingredients label](#sec-devsecops/h-sbom-the-ingredients-label) and [Signing and verifying images](#sec-devsecops/h-signing-and-verifying-images). This chapter doesn't repeat them.
+ACR Tasks, described below, automate the rebuild part. The Security track teaches signing images, creating SBOMs and checking them at admission: see [SBOM: the ingredients label](#sec-devsecops/h-sbom-the-ingredients-label) and [Signing and verifying images](#sec-devsecops/h-signing-and-verifying-images). This chapter doesn't repeat them.
 
 ### Azure Container Registry for CloudCart
 
-The registry is on the critical path of every pod start. If the node can't reach it, can't authenticate to it, or pulls from it slowly, nothing scales. Think of it as a central warehouse with a depot in each region, staff badges instead of door keys, and a private road from each depot to the shops. CloudCart's registry is `crcloudcart`, on the **Premium** SKU, because Premium is the tier that supports private endpoints and geo-replication.
+Every pod start depends on the registry. Nothing scales if the node can't reach it, can't sign in to it, or downloads from it slowly. Think of a central warehouse with a store room in each region. Staff use badges, not door keys. A private road links each store room to the shops. CloudCart's registry is `crcloudcart`, on the **Premium** SKU (price level). Premium is the level that supports private endpoints and geo-replication.
 
 ```mermaid
 flowchart LR
@@ -920,26 +1095,42 @@ flowchart LR
   Def["Microsoft Defender for Cloud<br/>registry scanning"] -.-> ACR
 ```
 
-*One registry name, two regions, private pulls only, and an identity instead of a password.*
+*One registry name, two regions, private downloads only, and an identity instead of a password.*
 
 #### ACR Tasks
 
-**ACR Tasks** build images inside Azure, next to the registry. `az acr build` runs a "quick task" from a local or Git context. A defined task can trigger on a Git commit, on a schedule, or, most usefully, on a **base image update**: when the base image the task depends on changes (for example a new patch of `aspnet:10.0-noble-chiseled` arrives in a mirrored repository), ACR rebuilds every dependent image automatically. That closes the "clean today, vulnerable next month" gap. CloudCart's pipeline still builds and tests in GitHub Actions; ACR Tasks own the scheduled and base-triggered rebuilds.
+**ACR Tasks** build images inside Azure, next to the registry. `az acr build` runs a "quick task" from a local or Git folder. A saved task can start:
+
+- on a Git commit;
+- on a schedule;
+- most usefully, on a **base image update**.
+
+A base image update means the image your task builds on has changed. For example, a new patch of `aspnet:10.0-noble-chiseled` arrives in a copied (mirrored) repository. ACR then rebuilds every image that depends on it, automatically. This solves the "clean today, vulnerable next month" problem. CloudCart's pipeline still builds and tests in GitHub Actions. ACR Tasks do the scheduled rebuilds and the base-image rebuilds.
 
 #### Geo-replication
 
-Geo-replication makes one registry, with one login server name (`crcloudcart.azurecr.io`), exist in several regions. A node pulls from the replica closest to it, so a disaster-recovery cluster in UK West doesn't drag images across the country, and the registry survives a regional outage. Pushes go to one replica and replicate asynchronously, so a just-pushed image may not be in the other region for a short while; pin deployments to digests and let the pull retry. Each replica adds cost (illustratively, roughly the price of another Premium registry per region; check the pricing page).
+Geo-replication puts one registry, with one login server name (`crcloudcart.azurecr.io`), in several regions.
+
+- A node downloads from the closest copy (replica). So a disaster-recovery cluster in UK West doesn't pull images across the country.
+- The registry keeps working if one region fails.
+- Uploads go to one replica and are copied to the others later (asynchronously). So a new image may not be in the other region for a short while. Pin deployments to digests and let the download retry.
+- Each replica adds cost (illustratively, about the price of another Premium registry per region; check the pricing page).
 
 #### Private endpoint
 
-With a **private endpoint**, the registry gets private IP addresses in CloudCart's VNet, and public network access is turned off. Two subtleties catch everyone:
+With a **private endpoint**, the registry gets private IP addresses in CloudCart's VNet. Public network access is turned off. Two details confuse everyone:
 
-- A registry has **two** kinds of endpoint: the **REST endpoint** (`crcloudcart.azurecr.io`, for authentication and manifests) and **data endpoints** for blobs, one per replica region (`crcloudcart.uksouth.data.azurecr.io`). The private endpoint must cover all of them, and DNS must resolve each of them to a private IP in every VNet that pulls.
-- **DNS is the real work.** The `privatelink.azurecr.io` private DNS zone must be linked to the VNets where nodes live, or nodes resolve the public address and get refused. The general pattern, including the CNAME chain and hub DNS, is in [The privatelink CNAME chain](#az-private-endpoints-dns/h-the-privatelink-cname-chain) and the locked-down registry Bicep in [Azure Container Registry, locked down (Bicep)](#sec-devsecops/h-5-azure-container-registry-locked-down-bicep).
+- A registry has **two** kinds of endpoint. The **REST endpoint** (`crcloudcart.azurecr.io`) handles sign-in and manifests. **Data endpoints** handle the layer files, one for each replica region (`crcloudcart.uksouth.data.azurecr.io`). The private endpoint must cover all of them. In every VNet that downloads, DNS must give a private IP for each of them.
+- **DNS is the real work.** The `privatelink.azurecr.io` private DNS zone must be linked to the VNets where nodes are. If not, nodes get the public address and are refused. The general pattern, with the CNAME chain and hub DNS, is in [The privatelink CNAME chain](#az-private-endpoints-dns/h-the-privatelink-cname-chain). The locked-down registry Bicep is in [Azure Container Registry, locked down (Bicep)](#sec-devsecops/h-5-azure-container-registry-locked-down-bicep).
 
 #### AcrPull through the kubelet's managed identity
 
-An AKS cluster has two identities that matter here. The **cluster identity** manages Azure resources such as load balancers. The **kubelet identity**, a user-assigned managed identity attached to the node VMs, is what the kubelet uses to **pull images**. Grant the kubelet identity the **AcrPull** role on the registry and you need no registry password, no `imagePullSecrets` and no admin user.
+An AKS cluster has two identities that matter here:
+
+- The **cluster identity** manages Azure resources such as load balancers.
+- The **kubelet identity** is a user-assigned managed identity attached to the node VMs. The kubelet uses it to **download images**.
+
+Give the kubelet identity the **AcrPull** role on the registry. Then you need no registry password, no `imagePullSecrets` and no admin user.
 
 The token exchange looks like this:
 
@@ -964,34 +1155,36 @@ sequenceDiagram
   KL->>ACR: GET manifest and blobs with the access token
 ```
 
-*No password exists anywhere in this flow. The kubelet's identity is proved by the platform, and ACR turns that proof into short-lived, repository-scoped tokens. Shape only: the exact token audience and endpoint paths are implementation details; check the current ACR authentication docs.*
+*No password exists anywhere in this flow. The platform proves the kubelet's identity. ACR turns that proof into short-lived tokens that work only for one repository. This shows the outline only. The exact token audience and endpoint paths are internal details; check the current ACR authentication docs.*
 
-`az aks update --attach-acr crcloudcart` creates the role assignment for you. If you use the newer ABAC repository-permissions mode on a registry, the role names and scoping differ; check the current ACR docs. And note what this identity is *not*: it's the node's identity, shared by every pod on the node, and it should only ever pull. Pods that need to call Azure services get their own identities through **Workload Identity**, covered in [7. AKS: Workload ID for a pod](#sec-managed-identity/h-7-aks-workload-id-for-a-pod) and in [Chapter 8](#k8s-security).
+`az aks update --attach-acr crcloudcart` creates the role assignment for you. A registry may use the newer ABAC repository-permissions mode. Then the role names and scope are different; check the current ACR docs. Note what this identity is *not*. It is the node's identity, shared by every pod on the node, and it should only ever download images. Pods that call Azure services get their own identities through **Workload Identity**. See [7. AKS: Workload ID for a pod](#sec-managed-identity/h-7-aks-workload-id-for-a-pod) and [Chapter 8](#k8s-security).
 
-> **Aha!** If a pod sits in `ImagePullBackOff` with `401 Unauthorized`, the cause is almost always the role assignment (missing, or still propagating) or the identity (a cluster rebuilt with a new kubelet identity). If it fails with a timeout or `no such host`, it's network or DNS, usually the private endpoint's data endpoint. Read the error before you touch the role.
+> **Aha!** A pod is stuck in `ImagePullBackOff`. Read the error before you touch the role.
+> - `401 Unauthorized`: almost always the role assignment (missing, or not yet active) or the identity (a rebuilt cluster has a new kubelet identity).
+> - A timeout or `no such host`: network or DNS, usually the private endpoint's data endpoint.
 
 #### Worked example: a DR node's first pull
 
-Illustrative. During a DR test, a fresh node in UK West starts a `basket-api` pod:
+Illustrative. During a DR (disaster recovery) test, a new node in UK West starts a `basket-api` pod:
 
-1. The kubelet resolves `crcloudcart.azurecr.io` through the `privatelink.azurecr.io` zone linked to the UK West VNet, and gets a private IP.
-2. The credential provider swaps the kubelet identity's Entra token for an ACR token. The AcrPull role assignment on the registry is what lets that exchange succeed.
-3. The manifest points at blobs, which the node fetches from the **UK West** data endpoint, `crcloudcart.ukwest.data.azurecr.io`, also on a private IP.
-4. About 90 MB arrives over the backbone in seconds, and the pod starts.
+1. The kubelet looks up `crcloudcart.azurecr.io` through the `privatelink.azurecr.io` zone linked to the UK West VNet, and gets a private IP.
+2. The credential provider swaps the kubelet identity's Entra token for an ACR token. The AcrPull role on the registry is what allows this swap.
+3. The manifest lists the layer files. The node downloads them from the **UK West** data endpoint, `crcloudcart.ukwest.data.azurecr.io`, also on a private IP.
+4. About 90 MB arrives over Microsoft's main network in seconds, and the pod starts.
 
-> **Boundary check:** geo-replication protects against losing a region's *registry*, not against a bad image. A broken image replicates to every region within minutes. Rollback is a digest change, not a failover.
+> **Boundary check:** geo-replication protects you if one region's *registry* fails, not if an image is bad. A broken image is copied to every region within minutes. To roll back, change the digest. A failover does not help.
 
 **Edge cases and exceptions:**
 
-- **Replication lag.** An image pushed seconds ago may not be in UK West yet. A pull by digest fails and retries; a pull by a moved tag might quietly get the old image.
-- **`--attach-acr` needs rights you may not have.** It creates a role assignment, so whoever runs it needs permission to assign roles on the registry. In CloudCart's IaC the assignment is created once, in Bicep.
-- **New role assignments take time.** A freshly granted AcrPull can take minutes to apply. A cluster rebuilt minutes before a demo shows `401` until it does.
+- **Copy delay.** An image uploaded seconds ago may not be in UK West yet. A download by digest fails and tries again. A download by a moved tag might silently get the old image.
+- **`--attach-acr` needs rights you may not have.** It creates a role assignment. So the person who runs it needs permission to give roles on the registry. In CloudCart's IaC (infrastructure code) the assignment is created once, in Bicep.
+- **New role assignments take time.** A new AcrPull can take minutes to start working. A cluster rebuilt minutes before a demo shows `401` until it does.
 
-> **Mini-challenge:** the staging cluster is deleted and recreated from the same Bicep on Thursday night. On Friday every new pod shows `ImagePullBackOff` with `401 Unauthorized`, though the Bicep still grants AcrPull to "the kubelet identity". What changed?
+> **Mini-challenge:** the staging cluster is deleted and created again from the same Bicep on Thursday night. On Friday every new pod shows `ImagePullBackOff` with `401 Unauthorized`. The Bicep still gives AcrPull to "the kubelet identity". What changed?
 
 <details><summary>Answer</summary>
 
-The new cluster has a new kubelet identity, unless the Bicep supplies a pre-created user-assigned one. The role assignment in the registry still names the old identity's principal ID. Either pass a user-assigned kubelet identity that outlives the cluster, or make the role assignment read the new cluster's `identityProfile.kubeletidentity.objectId`, then check with `az aks check-acr`.
+The new cluster has a new kubelet identity, unless the Bicep supplies a user-assigned one made earlier. The role assignment on the registry still names the old identity's principal ID. You have two fixes. Pass a user-assigned kubelet identity that lives longer than the cluster. Or make the role assignment read the new cluster's `identityProfile.kubeletidentity.objectId`. Then check with `az aks check-acr`.
 
 </details>
 
@@ -1001,55 +1194,55 @@ The new cluster has a new kubelet identity, unless the Bicep supplies a pre-crea
 
 Containers are the right packaging when:
 
-- **You run many small services** that need to start fast, scale horizontally and share hardware densely. That's CloudCart's 30 services.
-- **You want one artefact from laptop to production.** The same digest that passed tests is the one that runs. No "works on the build agent" drift.
+- **You run many small services** that must start fast, scale out, and share machines closely. That's CloudCart's 30 services.
+- **You want one package from laptop to production.** The same digest that passed tests is the one that runs. No "it worked on the build machine" differences.
 - **The workload is a Linux process with clear inputs and outputs**: an HTTP API, a queue worker, a scheduled job.
-- **You can rebuild often.** Containers reward teams that rebuild on every base-image patch. They punish teams that treat images as pets.
+- **You can rebuild often.** Containers reward teams that rebuild on every base-image patch. They punish teams that look after each image by hand and never replace it.
 
-Chiseled or distroless bases are right for every production .NET and Node.js service that doesn't need to shell out to OS tools at runtime.
+Chiseled or distroless bases are right for every production .NET and Node.js service that doesn't need to run OS tools while it works.
 
 ### When NOT to use it
 
-- **Untrusted code on shared nodes.** If customers, partners or AI agents submit code you will execute, a namespace boundary is not enough. Use a VM boundary: Pod Sandboxing, dedicated node pools with strict policy, or a separate cluster.
-- **Workloads that need their own kernel**: custom kernel modules, a different kernel version, kernel tuning that would affect neighbours.
-- **Big, stateful, licence-bound software** that the vendor supports only on a VM (some commercial databases and ERP systems). Containerising it gives you all the complexity and none of the support.
-- **Chiseled images for apps that shell out** to tools such as `ffmpeg`. Ship a purpose-built image with only those binaries, not a full OS image.
+- **Untrusted code on shared nodes.** If customers, partners or AI agents send code that you will run, a namespace wall is not enough. Use a VM wall: Pod Sandboxing, separate node pools with strict policy, or a separate cluster.
+- **Workloads that need their own kernel**: custom kernel modules, a different kernel version, or kernel tuning that would affect neighbours.
+- **Big software that keeps data and has strict licences**, which the maker supports only on a VM (some commercial databases and ERP systems). In a container you get all the complexity and no support.
+- **Chiseled images for apps that call outside tools** such as `ffmpeg`. Build an image with only those programs added, not a full OS image.
 
 ### Hard boundaries and costs
 
 | Boundary | What it means for CloudCart |
 |---|---|
-| Shared kernel | One kernel bug affects every pod on the node. Node image upgrades are a security control, not housekeeping. |
-| PID 1 duties | The entrypoint must handle `SIGTERM` and reap children. Use the exec form, never a shell wrapper. |
-| Copy-up cost | Writes to big files in image layers copy the whole file. Logs go to stdout; data goes to volumes. |
-| Whiteouts | Deleting in a later layer never shrinks an image. Use multi-stage builds. |
-| `memory.max` is final | Over the limit means `OOMKilled`, exit 137. No swap rescue on standard AKS node configurations. |
-| `cpu.max` throttles in 100 ms periods | CPU limits on multi-threaded services cause latency spikes even at low average CPU. |
-| Image pull on every new node | Image size and registry proximity set your scale-out floor. Big images, slow autoscaling. |
-| Registry is on the critical path | A private registry needs private DNS for both REST and data endpoints in every VNet that pulls. |
-| Container OS lifecycle | Base images age. Azure Linux 2.0 node images were removed on 2026-03-31, and pools still on them can't scale. Images follow the same law. |
+| Shared kernel | One kernel bug affects every pod on the node. So node image upgrades protect security. They are not just tidying. |
+| PID 1 duties | The entrypoint must handle `SIGTERM` and clean up child processes. Use the exec form, never a shell script around it. |
+| Copy-up cost | A write to a big file in an image layer copies the whole file. Send logs to stdout; put data on volumes. |
+| Whiteouts | Deleting in a later layer never makes an image smaller. Use multi-stage builds. |
+| `memory.max` is final | Over the limit means `OOMKilled`, exit 137. Standard AKS node settings have no swap (disk used as memory) to save you. |
+| `cpu.max` throttles in 100 ms periods | CPU limits on services with many threads cause delay spikes, even when average CPU is low. |
+| Image pull on every new node | Image size and distance to the registry set the fastest you can scale out. Big images mean slow autoscaling. |
+| Registry is on the critical path | A private registry needs private DNS for both REST and data endpoints in every VNet that downloads. |
+| Container OS lifecycle | Base images get old. Azure Linux 2.0 node images were removed on 2026-03-31, and pools still using them can't add nodes. Images follow the same rule. |
 
 > **Mini-challenge:** a developer adds `RUN rm -rf /app/tests` as the last line of a single-stage Dockerfile to "make the image smaller". The image size doesn't change. Why, and what's the right fix?
 >
 > <details><summary>Answer</summary>
 >
-> The test files were added in an earlier layer, and layers are immutable. The `rm` in a later layer only adds whiteout entries in a new layer, so the earlier layer's bytes still ship and still get pulled. The fix is a multi-stage build that never copies the tests into the final stage, or a `.dockerignore` that keeps them out of the build context.
+> The test files were added in an earlier layer, and layers can't be changed. The `rm` in a later layer only adds whiteout markers in a new layer. So the earlier layer is still shipped and downloaded. The fix is a multi-stage build that never copies the tests into the final stage. Or use a `.dockerignore` file that keeps them out of the build.
 >
 > </details>
 
 ## AKS vs Azure Container Apps lens
 
-Everything in this chapter still happens on Azure Container Apps. ACA runs your OCI image on Kubernetes-based infrastructure that Microsoft operates, so namespaces, cgroups and OverlayFS are all there. What changes is **who can see and change them**.
+Everything in this chapter still happens on Azure Container Apps (ACA). ACA runs your OCI image on Kubernetes-based systems that Microsoft operates. So namespaces, cgroups and OverlayFS are all there. What changes is **who can see them and change them**.
 
 | Concern | On AKS, you... | On ACA, Microsoft... | What you gain or lose with ACA |
 |---|---|---|---|
-| Node OS, kernel and containerd | Choose the node OS (Azure Linux 3.0 for CloudCart) and own node image upgrades | Runs and patches the hosts | Gain: no node patching. Lose: no choice of kernel, OS or runtime version. |
-| cgroup limits | Set any requests and limits per container | Offers fixed CPU and memory combinations per container | Gain: simpler sizing. Lose: fine-grained tuning, CPU without limits. |
-| Security context | Choose UID, capabilities, seccomp, read-only rootfs, privileged | Applies its own hardening; privileged containers aren't offered | Gain: safe defaults you can't break. Lose: you can't run node-level agents or privileged tools. |
-| Node access and debugging | `kubectl debug node`, `crictl`, `nsenter`, cgroup files | Gives you console and log streaming into your container | Lose: kernel-level forensics. You can't read `cpu.stat` yourself. |
-| Image pulls | Configure the kubelet identity, AcrPull, private endpoints, node image caching | Pulls with a managed identity you assign to the app | Similar: both are password-free with a managed identity. |
-| Image size impact | Drives node scale-out time | Drives replica start time and scale-from-zero latency | Same rule: small images matter even more when you scale from zero. |
-| Untrusted code | Pod Sandboxing or separate pools | Dynamic sessions offer sandboxed execution; check the current docs | ACA can be simpler for this specific case. |
+| Node OS, kernel and containerd | Choose the node OS (Azure Linux 3.0 for CloudCart) and do the node image upgrades | Runs and patches the machines | Gain: no node patching. Lose: no choice of kernel, OS or runtime version. |
+| cgroup limits | Set any requests and limits for each container | Offers fixed CPU and memory pairs for each container | Gain: simpler sizing. Lose: fine tuning, and CPU without limits. |
+| Security context | Choose UID, capabilities, seccomp, read-only rootfs, privileged | Applies its own security settings; privileged containers aren't offered | Gain: safe defaults you can't break. Lose: you can't run node-level agents or privileged tools. |
+| Node access and debugging | `kubectl debug node`, `crictl`, `nsenter`, cgroup files | Gives you a console and live logs for your container | Lose: deep kernel investigation. You can't read `cpu.stat` yourself. |
+| Image pulls | Set up the kubelet identity, AcrPull, private endpoints, node image caching | Downloads with a managed identity you give to the app | Similar: both need no password, thanks to a managed identity. |
+| Image size impact | Decides how long node scale-out takes | Decides replica start time and the delay when scaling up from zero | Same rule: small images matter even more when you scale from zero. |
+| Untrusted code | Pod Sandboxing or separate pools | Dynamic sessions offer sandboxed running of code; check the current docs | ACA can be simpler for this one case. |
 
 ```mermaid
 quadrantChart
@@ -1067,25 +1260,25 @@ quadrantChart
   VMs running Docker by hand: [0.9, 0.55]
 ```
 
-*ACA gives up runtime control in exchange for not running nodes. For most CloudCart services, the image work in this chapter is identical on both.*
+*With ACA you give up control of the runtime, and you don't have to run nodes. For most CloudCart services, the image work in this chapter is the same on both.*
 
-**In plain English:** ACA still runs your container as a Linux process with namespaces and cgroups. You just can't open the bonnet.
+**In plain English:** ACA still runs your container as a Linux process with namespaces and cgroups. You just can't look inside the machinery.
 
-> **Mini-challenge:** Malini's loyalty squad, in month 10, asks whether they can skip the chiseled-image work "because ACA handles containers for us". What do you tell them?
+> **Mini-challenge:** in month 10, Malini's loyalty squad asks if they can skip the chiseled-image work "because ACA handles containers for us". What do you tell them?
 
 <details><summary>Answer</summary>
 
-No. The image is the one thing ACA can't optimise for you. On ACA a fat image hurts *more*, because every scale from zero waits for the pull and the start-up, and the caller waits with it. The same multi-stage, chiseled, digest-pinned image is right on both platforms.
+No. The image is the one thing ACA can't improve for you. On ACA a big image hurts *more*. Every scale from zero waits for the download and the start-up, and the caller waits too. The same multi-stage, chiseled, digest-pinned image is right on both platforms.
 
 </details>
 
-The image work in this chapter is **platform-neutral**: a 90 MB chiseled image built from a multi-stage Dockerfile and pulled privately with a managed identity is correct for AKS, ACA and App Service alike. The kernel work (namespaces, cgroups, debug containers on nodes) is what you only get to touch on AKS. Mahesh's month 10 debate in [Chapter 11](#k8s-aks-vs-aca) weighs exactly that, and the broader compute choice is in [Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment) and [Q36. Azure Container Apps vs AKS: how do you choose?](#services-interview-senior/h-q36-azure-container-apps-vs-aks-how-do-you-choose).
+The image work in this chapter is **the same on every platform**. A 90 MB chiseled image, built from a multi-stage Dockerfile and downloaded privately with a managed identity, is right for AKS, ACA and App Service. The kernel work (namespaces, cgroups, debug containers on nodes) is something you can only touch on AKS. Mahesh's month 10 debate in [Chapter 11](#k8s-aks-vs-aca) weighs exactly that. The wider compute choice is in [Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment) and [Q36. Azure Container Apps vs AKS: how do you choose?](#services-interview-senior/h-q36-azure-container-apps-vs-aks-how-do-you-choose).
 
 ## Production YAML and commands
 
 ### 1. The .NET 10 Dockerfile
 
-This is CloudCart's template for every ASP.NET Core service. It lives in the service template repository, so the easy path is now the right path.
+This is CloudCart's template for every ASP.NET Core service. It is stored in the service template repository, so the easy way is now the right way.
 
 ```dockerfile
 # syntax=docker/dockerfile:1
@@ -1132,11 +1325,17 @@ EXPOSE 8080
 ENTRYPOINT ["dotnet", "Basket.Api.dll"]
 ```
 
-`DOTNET_gcServer=0` (workstation GC) suits small containers with one or two cores; measure before copying it to large services. Add a `.dockerignore` that excludes `bin/`, `obj/`, `.git/`, `tests/` (except when building the test stage) and any `.env` file.
+`DOTNET_gcServer=0` (workstation GC) suits small containers with one or two cores. Measure before you copy it to large services. Add a `.dockerignore` that leaves out `bin/`, `obj/`, `.git/`, `tests/` (except when building the test stage) and any `.env` file.
 
 ### 2. ACR with Bicep
 
-The shape of CloudCart's registry: Premium, admin user off, anonymous pull off, public access off, a geo-replica, dedicated data endpoints, and a private endpoint. Property names follow the `Microsoft.ContainerRegistry/registries` schema; the API version shown is an example, so check the current docs.
+This is the outline of CloudCart's registry:
+
+- Premium, with admin user, anonymous download and public access all off;
+- a geo-replica and dedicated data endpoints;
+- a private endpoint.
+
+The property names follow the `Microsoft.ContainerRegistry/registries` schema. The API version shown is an example, so check the current docs.
 
 ```bicep
 param location string = 'uksouth'
@@ -1206,7 +1405,7 @@ resource pull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 }
 ```
 
-The replica needs its own private endpoint in UK West's VNet for the DR cluster; it's omitted here for length.
+The replica needs its own private endpoint in UK West's VNet for the DR cluster. It is left out here to keep the code short.
 
 ### 3. Build, scan and rebuild with ACR Tasks
 
@@ -1257,7 +1456,7 @@ az aks check-acr -g rg-cloudcart-prod-uks -n aks-cloudcart-prod-uks \
 
 ### 5. The basket-api Deployment, hardened
 
-Every line that relates to this chapter is commented. Probes, rollout strategy and graceful termination are explained fully in [Chapter 3](#k8s-pod-lifecycle); they're included here because a Deployment without them is not production YAML.
+Every line linked to this chapter has a comment. [Chapter 3](#k8s-pod-lifecycle) explains probes, rollout strategy and clean shutdown fully. They're included here because a Deployment without them is not ready for production.
 
 ```yaml
 apiVersion: apps/v1
@@ -1339,19 +1538,19 @@ spec:
             sizeLimit: 64Mi                   # caps scratch space; counted against the pod's ephemeral storage
 ```
 
-If the image ever contains `USER root` or no numeric user, `runAsNonRoot: true` makes the kubelet refuse to start it with `CreateContainerConfigError`. That's the guardrail you want: a mistake fails at deploy, not at a pen test.
+The image might contain `USER root` or no numeric user. Then `runAsNonRoot: true` makes the kubelet refuse to start it, with `CreateContainerConfigError`. That's the safety check you want: a mistake fails at deploy time, not at a pen test.
 
 > **Mini-challenge:** a reviewer suggests adding `limits.cpu: 250m` to `basket-api` "to be tidy, since the request is 250m". What would the kernel do differently, and would you accept the change?
 
 <details><summary>Answer</summary>
 
-The kubelet would write `cpu.max` as `25000 100000`: a quarter of a core per 100 ms period, enforced even on an idle node. A multi-threaded .NET API burns that quota in a few milliseconds under load and then freezes for the rest of each period, so p99 latency climbs while average CPU looks low. Decline it: CloudCart's rule is no CPU limit on latency-sensitive services unless throttling has been measured and accepted.
+The kubelet would write `cpu.max` as `25000 100000`. That is a quarter of a core in every 100 ms period, even on an idle node. A .NET API with many threads uses up that budget in a few milliseconds under load. Then it freezes for the rest of each period. So p99 latency rises while average CPU looks low. Say no. CloudCart's rule: no CPU limit on services that must answer fast, unless you have measured the throttling and accepted it.
 
 </details>
 
 ### 6. Hands-on: find a real pod's namespaces and cgroups on AKS
 
-This uses a node debug pod, which runs with host namespaces. Do it on a non-production pool, and treat the permission to run it as a privileged operation (Chapter 8 restricts it).
+This uses a node debug pod, which runs with the host's namespaces. Do it on a non-production pool. Treat permission to run it as very powerful access (Chapter 8 limits it).
 
 ```bash
 # Which node is basket-api on?
@@ -1395,50 +1594,86 @@ exit; exit
 kubectl get pods -o name | grep "node-debugger-$NODE" | xargs -r kubectl delete
 ```
 
-> **Try this yourself:** run the `cat "$CG"/cpu.stat` line twice, 60 seconds apart, while you load-test the service. If `nr_throttled` climbs, the container has a CPU limit that's too low for its thread count. Now you know where Chapter 3's p99 story comes from.
+> **Try this yourself:** run the `cat "$CG"/cpu.stat` line twice, 60 seconds apart, while you load-test the service. If `nr_throttled` goes up, the container's CPU limit is too low for its number of threads. Now you know where Chapter 3's p99 story comes from.
 
 ### Production checklist
 
-- [ ] Every Dockerfile is multi-stage; the final stage is a chiseled or distroless image, pinned by digest.
-- [ ] `ENTRYPOINT` uses the exec form; no shell wrapper as PID 1.
-- [ ] Images run as a numeric non-root user; pods set `runAsNonRoot: true`.
+- [ ] Every Dockerfile is multi-stage. The final stage is a chiseled or distroless image, pinned by digest.
+- [ ] `ENTRYPOINT` uses the exec form. No shell script as PID 1.
+- [ ] Images run as a numeric non-root user. Pods set `runAsNonRoot: true`.
 - [ ] Containers drop `ALL` capabilities, set `allowPrivilegeEscalation: false`, use `seccompProfile: RuntimeDefault` and a read-only root filesystem with an `emptyDir` for `/tmp`.
 - [ ] No `privileged`, `hostPID`, `hostNetwork` or `hostPath` outside the `platform` namespace, enforced by policy (Chapter 8).
-- [ ] Memory request equals memory limit; CPU request set; CPU limit only where you've measured that throttling is acceptable.
-- [ ] CI scans the final image and fails on fixable critical and high findings; Defender for Containers scans the registry and running images.
-- [ ] ACR Tasks rebuild images when base images update; Renovate or Dependabot bumps base digests.
-- [ ] `crcloudcart` is Premium, admin user off, anonymous pull off, public access off, with private endpoints and DNS for the REST and data endpoints in every node VNet.
-- [ ] Geo-replica in the DR region; deployments reference digests so asynchronous replication can't serve a different image.
-- [ ] The kubelet identity holds only AcrPull; no `imagePullSecrets` anywhere; pods use Workload Identity for Azure access.
+- [ ] Memory request equals memory limit. CPU request is set. CPU limit only where you have measured that throttling is acceptable.
+- [ ] CI scans the final image and fails on critical and high problems that can be fixed. Defender for Containers scans the registry and running images.
+- [ ] ACR Tasks rebuild images when base images update. Renovate or Dependabot updates base digests.
+- [ ] `crcloudcart` is Premium, with admin user, anonymous pull and public access off. It has private endpoints and DNS for the REST and data endpoints in every node VNet.
+- [ ] A geo-replica in the DR region. Deployments use digests, so delayed copying can't serve a different image.
+- [ ] The kubelet identity has only AcrPull. No `imagePullSecrets` anywhere. Pods use Workload Identity for Azure access.
 - [ ] Image size budget: alert when a service's image grows past 150 MB, and review it.
 
 ## War stories
 
-> **War story:** *The `sh -c` that ate SIGTERM.* A team wrapped their service's start command in a small shell script to set environment variables. Every rollout dropped requests for exactly 30 seconds per pod. The shell was PID 1, didn't trap `SIGTERM`, and didn't forward it to the .NET process, which never began graceful shutdown. After the 30-second grace period, the kubelet sent `SIGKILL` to everything. **Lesson:** use the exec form, set environment variables in the pod spec, and if you truly need a wrapper, `exec` the final process so it becomes PID 1.
+> **War story:** *The `sh -c` that ate SIGTERM.* A team put a small shell script around their service's start command to set environment variables. Every rollout dropped requests for exactly 30 seconds per pod.
+> - The shell was PID 1. It didn't catch `SIGTERM` and didn't pass it to the .NET process.
+> - So .NET never began a clean shutdown.
+> - After the 30-second grace period, the kubelet sent `SIGKILL` to everything.
+>
+> **Lesson:** use the exec form, and set environment variables in the pod spec. If you really need a script, `exec` the final process so it becomes PID 1.
 
-> **War story:** *The registry that was private everywhere except one VNet.* A platform team put a private endpoint on their registry and disabled public access on a Friday afternoon. On Monday, a newly added node pool in a second VNet couldn't pull anything: `dial tcp: lookup myregistry.westeurope.data.azurecr.io: no such host`. The private DNS zone was linked to the first VNet only, and nobody had tested the data endpoint, because existing nodes had every image cached. **Lesson:** test pulls from an empty node in every VNet after any registry networking change, and remember the data endpoints. This is a general Azure pattern; the details are in [Fix 1: link the zone to every spoke](#az-private-endpoints-dns/h-fix-1-link-the-zone-to-every-spoke).
+> **War story:** *The registry that was private everywhere except one VNet.* On a Friday afternoon, a platform team added a private endpoint to their registry and turned off public access. On Monday, a new node pool in a second VNet couldn't download anything: `dial tcp: lookup myregistry.westeurope.data.azurecr.io: no such host`. The private DNS zone was linked to the first VNet only. Nobody had tested the data endpoint, because the old nodes already had every image saved. **Lesson:** after any registry network change, test a download from an empty node in every VNet. Remember the data endpoints. This is a general Azure pattern; the details are in [Fix 1: link the zone to every spoke](#az-private-endpoints-dns/h-fix-1-link-the-zone-to-every-spoke).
 
 ## Interview corner
 
 **Q1. What is a container, at the Linux level?**
 
-An ordinary process that the kernel isolates with namespaces (what it can see: PID, net, mount, UTS, IPC and optionally user), limits with a cgroup (what it can use: `cpu.weight`, `cpu.max`, `memory.max`, `pids.max`), and gives a root filesystem made from read-only image layers plus a writable layer through OverlayFS. A runtime such as runc sets all that up from an OCI bundle, drops capabilities, applies seccomp and then `exec`s the entrypoint. There's no hypervisor and no second kernel, which is why it starts in milliseconds and why kernel bugs matter. More in [k8s-interview-tier1](#k8s-interview-tier1).
+It is an ordinary process that the kernel separates and limits:
+
+- Namespaces control what it can see: PID, net, mount, UTS, IPC and, if wanted, user.
+- A cgroup controls what it can use: `cpu.weight`, `cpu.max`, `memory.max`, `pids.max`.
+- OverlayFS gives it a root filesystem, made of read-only image layers plus a writable layer.
+
+A runtime such as runc sets this up from an OCI bundle. It drops capabilities, applies seccomp and then `exec`s the entrypoint. There's no hypervisor and no second kernel. That's why it starts in milliseconds, and why kernel bugs matter. More in [k8s-interview-tier1](#k8s-interview-tier1).
 
 **Q2. How do Kubernetes requests and limits turn into kernel settings?**
 
-The CPU request becomes `cpu.weight`, a relative share that matters only under contention. The CPU limit becomes `cpu.max`, a quota per 100 ms period that freezes all threads once it runs out, which is why CPU limits hurt latency. The memory limit becomes `memory.max`; going over it triggers the OOM killer inside that cgroup, which shows up as `OOMKilled` with exit 137. The memory request writes nothing to the kernel; it's used by the scheduler and by kubelet eviction. QoS class (Guaranteed, Burstable, BestEffort) decides where the pod sits in the cgroup tree and its OOM score.
+- The CPU request becomes `cpu.weight`, a relative share that matters only when the CPU is busy.
+- The CPU limit becomes `cpu.max`, a budget for each 100 ms period. When it runs out, all threads freeze. That is why CPU limits harm response time.
+- The memory limit becomes `memory.max`. Going over it starts the OOM killer inside that cgroup. You see `OOMKilled` with exit 137.
+- The memory request writes nothing to the kernel. The scheduler and kubelet eviction use it.
+
+The QoS class (Guaranteed, Burstable, BestEffort) decides where the pod sits in the cgroup tree and its OOM score (who gets killed first).
 
 **Q3. A pen tester has root in your pod. Is that a breakout?**
 
-Not by itself. I check whether the pod is privileged or uses host namespaces or `hostPath`, what `CapEff` shows, whether seccomp is on, and what PID 1 is. If it's root in the container's own namespaces with default capabilities, it's a hygiene finding: run non-root, drop all capabilities, add `RuntimeDefault` seccomp, and block privilege escalation. A real breakout needs a privileged pod, a dangerous mount, a runtime bug like runc's CVE-2024-21626, or a kernel bug. The remediation for those is policy plus node patching, and a VM boundary such as Pod Sandboxing for untrusted code.
+Not by itself. I check:
+
+- is the pod privileged, or does it use host namespaces or `hostPath`;
+- what `CapEff` shows;
+- is seccomp on;
+- what PID 1 is.
+
+If it's root in the container's own namespaces with default capabilities, it's poor practice. Fix it: run non-root, drop all capabilities, add `RuntimeDefault` seccomp and block privilege escalation. A real breakout needs a privileged pod, a dangerous mount, a runtime bug like runc's CVE-2024-21626, or a kernel bug. The answer to those is policy plus node patching. For untrusted code, add a VM wall such as Pod Sandboxing.
 
 **Q4. Why do image size and the registry affect autoscaling?**
 
-A new node has an empty image cache. Before any pod starts there, the kubelet must pull and unpack every layer. With 1.2 GB images, that's minutes, so the autoscalers react quickly and the pods still arrive late. The fix is multi-stage builds on chiseled images (about 90 MB for CloudCart's .NET services), a registry in the same region with geo-replicas for DR, private endpoints so pulls stay on the backbone, and pinning by digest so cached layers are reused safely. Autoscaling itself is in [Chapter 9](#k8s-autoscaling).
+A new node has no saved images. Before any pod starts there, the kubelet must download and unpack every layer. With 1.2 GB images, that takes minutes. So the autoscalers react quickly, but the pods still arrive late. The fix:
+
+- multi-stage builds on chiseled images (about 90 MB for CloudCart's .NET services);
+- a registry in the same region, with geo-replicas for DR;
+- private endpoints, so downloads stay on Microsoft's main network;
+- pinning by digest, so saved layers are reused safely.
+
+Autoscaling itself is in [Chapter 9](#k8s-autoscaling).
 
 **Q5. How does AKS pull from a private ACR without a password?**
 
-The kubelet uses the node pool's kubelet managed identity. A credential provider gets an Entra token for that identity from IMDS, exchanges it at the registry for an ACR refresh token, then gets a short-lived, repository-scoped access token to pull. The identity needs the AcrPull role on the registry, which `az aks update --attach-acr` creates. With a private endpoint, DNS must resolve both the REST endpoint and each regional data endpoint to private IPs in every VNet with nodes. Workload pods never use this identity; they get their own through Workload Identity.
+The kubelet uses the node pool's kubelet managed identity:
+
+1. A credential provider gets an Entra token for that identity from IMDS.
+2. It swaps the token at the registry for an ACR refresh token.
+3. It then gets a short-lived access token for one repository, and downloads.
+
+The identity needs the AcrPull role on the registry. `az aks update --attach-acr` creates it. With a private endpoint, DNS must give private IPs for both the REST endpoint and each regional data endpoint, in every VNet with nodes. Application pods never use this identity. They get their own through Workload Identity.
 
 ## Check your understanding
 
@@ -1454,7 +1689,7 @@ Both. They're the same process seen from two PID namespaces. `/proc/42210/status
 
 <details><summary>Answer</summary>
 
-Nothing. It's used by the scheduler to place the pod and by the kubelet to rank pods for eviction. Only the memory *limit* becomes a kernel setting, `memory.max`.
+Nothing. The scheduler uses it to choose a node, and the kubelet uses it to rank pods for eviction. Only the memory *limit* becomes a kernel setting, `memory.max`.
 
 </details>
 
@@ -1462,7 +1697,7 @@ Nothing. It's used by the scheduler to place the pod and by the kubelet to rank 
 
 <details><summary>Answer</summary>
 
-The image doesn't shrink. The later layer only records a whiteout, and the earlier layer, with all 240 MB, still ships and is still pulled. Use a multi-stage build.
+The image doesn't get smaller. The later layer only records a whiteout. The earlier layer, with all 240 MB, is still shipped and downloaded. Use a multi-stage build.
 
 </details>
 
@@ -1470,7 +1705,7 @@ The image doesn't shrink. The later layer only records a whiteout, and the earli
 
 <details><summary>Answer</summary>
 
-No. Through the socket it can ask the runtime to start a new, privileged container. Treat a runtime socket mount as node root.
+No. Through the socket it can ask the runtime to start a new, privileged container. Treat a runtime socket mount as root on the node.
 
 </details>
 
@@ -1478,7 +1713,7 @@ No. Through the socket it can ask the runtime to start a new, privileged contain
 
 <details><summary>Answer</summary>
 
-The digest. A tag can be moved, so nodes with and without a cached copy can run different bytes under the same name. A digest always means the same bytes, and changing it is a visible rollout.
+The digest. A tag can be moved. So nodes with and without a saved copy can run different bytes under the same name. A digest always means the same bytes, and changing it is a rollout you can see.
 
 </details>
 
@@ -1486,22 +1721,22 @@ The digest. A tag can be moved, so nodes with and without a cached copy can run 
 
 <details><summary>Answer</summary>
 
-Network, specifically DNS. The `privatelink.azurecr.io` zone isn't linked to the new VNet, so the data endpoint doesn't resolve privately. A role problem shows up as `401`, not as a lookup failure.
+Network, and more exactly DNS. The `privatelink.azurecr.io` zone isn't linked to the new VNet, so the data endpoint doesn't get a private address. A role problem shows as `401`, not as a failed name lookup.
 
 </details>
 
 ## Key takeaways
 
 1. **A container is a process.** Namespaces decide what it sees, cgroups v2 decide what it gets, and OverlayFS gives it a root filesystem.
-2. **`kubectl exec` is `setns()`.** Learn `unshare`, `nsenter`, `lsns`, `crictl` and the files under `/sys/fs/cgroup`, and the cluster stops being magic.
-3. **Requests and limits are kernel settings.** CPU limits throttle in 100 ms periods; memory limits kill. Memory request equals limit, CPU request always, CPU limit rarely.
-4. **OCI made images portable and content-addressed.** Deploy by digest; tags are for humans.
+2. **`kubectl exec` is `setns()`.** Learn `unshare`, `nsenter`, `lsns`, `crictl` and the files under `/sys/fs/cgroup`. Then the cluster stops feeling like magic.
+3. **Requests and limits are kernel settings.** CPU limits slow you in 100 ms periods; memory limits kill. Memory request equals limit, always set a CPU request, rarely a CPU limit.
+4. **OCI made images portable and named by content.** Deploy by digest; tags are for people.
 5. **containerd, the shim and runc** turn an image into a process. runc bugs are host bugs, so node image upgrades are security work.
-6. **Root in a container isn't a breakout,** but it widens every kernel bug. Non-root, drop all capabilities, `RuntimeDefault` seccomp, no privileged pods, and a VM boundary for untrusted code.
-7. **Multi-stage builds on chiseled .NET 10 images** take services from around 800 MB to about 90 MB (illustrative), cut CVEs and make scale-out fast.
-8. **The registry is part of the runtime.** Premium ACR, private endpoints with DNS for data endpoints, geo-replication, base-image rebuilds with ACR Tasks, and AcrPull through the kubelet's managed identity.
+6. **Root in a container isn't a breakout,** but it makes every kernel bug worse. Use non-root, drop all capabilities, use `RuntimeDefault` seccomp, no privileged pods, and a VM wall for untrusted code.
+7. **Multi-stage builds on chiseled .NET 10 images** take services from around 800 MB to about 90 MB (illustrative). They reduce CVEs and make scale-out fast.
+8. **The registry is part of running the app.** Use Premium ACR with geo-replication, and private endpoints with DNS for data endpoints. Rebuild on base-image changes with ACR Tasks. Pull with AcrPull through the kubelet's managed identity.
 
-> 🔗 **Deep dive:** next, [Chapter 2](#k8s-control-plane) follows a single `kubectl apply` from your laptop through the API server, etcd, the scheduler and the kubelet to the containerd calls you've just learned. The whole story starts in [The CloudCart story](#k8s-story), and the commands from this chapter are collected in the [AKS and kubectl cheat sheet](#k8s-cheatsheet).
+> 🔗 **Deep dive:** Next, [Chapter 2](#k8s-control-plane) follows one `kubectl apply` from your laptop to the containerd calls you've just learned. It goes through the API server, etcd, the scheduler and the kubelet. The whole story starts in [The CloudCart story](#k8s-story). The commands from this chapter are collected in the [AKS and kubectl cheat sheet](#k8s-cheatsheet).
 
 ## Sources
 
