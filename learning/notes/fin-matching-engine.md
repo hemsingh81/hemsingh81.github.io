@@ -2,38 +2,58 @@
 title: Chapter 8 · Order types, limit order books and matching engine internals
 track: Finance Domain
 date: 2026-12-02
-summary: What market, limit, stop, stop-limit, IOC, FOK, GTC and DAY orders really do on a real book, how spread, slippage and maker-taker fees are worked out, how a limit order book enforces price-time priority step by step, why a matching engine must be single-threaded, sequenced and journaled to be fair and replayable, how the LMAX Disruptor and allocation-free .NET 10 code keep latency flat, where Azure honestly fits, and a compact, tested C# order book.
+summary: What market, limit, stop, stop-limit, IOC, FOK, GTC and DAY orders really do on an order book, how to calculate spread, slippage and maker-taker fees, how a limit order book applies price-time priority step by step, why a matching engine must use one thread with a sequencer and a journal to be fair and replayable, how the LMAX Disruptor and .NET 10 code with no allocations keep response times steady, where Azure really fits, and a small, tested C# order book.
 ---
 
 ## In short
 
-A **matching engine** is the referee of a market. Buyers and sellers leave orders with it; it decides who trades with whom, at what price, and in what order. The rules are simple to say and very hard to keep under load:
+A **matching engine** is the referee of a market. Buyers and sellers send it their orders. It decides who trades with whom, at what price, and in what order. The rules are easy to say. They are very hard to keep when the system is busy:
 
-- **Price first.** A buyer offering more is served before a buyer offering less. A seller asking less is served before a seller asking more.
-- **Then time.** At the same price, whoever arrived first is served first. That's **price-time priority**, and it's a promise to every customer that being early counts.
-- **The resting order sets the price.** When a new order crosses the book, it trades at the price of the order that was already waiting.
+- **Price first.** A buyer who offers more is served first. A seller who asks less is served first.
+- **Then time.** At the same price, the order that arrived first is served first. This is called **price-time priority**. It is a promise to every customer that being early matters.
+- **The waiting order sets the price.** A new order may match an order already waiting in the book (the list of waiting orders). The trade happens at the price of the waiting order.
 
-Everything else in this chapter follows from keeping those promises *exactly*, every time, at any speed:
+The rest of this chapter is about keeping these promises *exactly*, every time, at any speed:
 
 - **Order types** (market, limit, stop, stop-limit) say *what price* an order will accept. **Time in force** (DAY, GTC, IOC, FOK) says *how long* it will wait.
-- **Spread, slippage and fees** are what an order actually costs, and they can be computed exactly from the book before you trade.
-- **A fair engine is single-threaded per book.** One thread, fed by one **sequencer** that stamps the official arrival order, writing every input to a **journal** first, so that the whole day can be **replayed** and produce exactly the same trades. That is the LMAX Disruptor idea, available in .NET as **Disruptor-net 6.0.1** (Apache 2.0).
-- **Latency comes from contention and garbage, not from arithmetic.** Matching an order takes microseconds; waiting for locks and for the garbage collector takes milliseconds.
-- **Low-latency colocation is not a cloud thing.** ApexWealth's internal crossing engine doesn't race anyone, so it runs on dedicated VMs kept close together in Azure, and is honest about what that does and doesn't buy.
+- **Spread, slippage and fees** are what an order really costs. You can calculate them exactly from the book before you trade.
+- **A fair engine uses one thread per book.** A **sequencer** (the part that numbers orders in arrival order) feeds that thread. The engine first writes every input to a **journal** (a saved log). So you can **replay** the whole day and get exactly the same trades. This is the LMAX Disruptor idea. In .NET it is available as **Disruptor-net 6.0.1** (Apache 2.0).
+- **Delays come from waiting and from garbage, not from the maths.** Matching an order takes microseconds. Waiting for locks and for the garbage collector (the .NET memory cleaner) takes milliseconds.
+- **Low-latency colocation is not a cloud thing.** Colocation means placing servers right next to an exchange for speed. ApexWealth's internal crossing engine (it matches customers with each other) does not race anyone. So it runs on dedicated VMs kept close together in Azure. We say clearly what that gives and what it does not.
 
-> 🔗 **Deep dive:** how orders reach the engine (OMS, EMS, SOR, FIX and market data) is in [Chapter 7](#fin-trading-anatomy). The checks that stop a bad order before it gets here, and what happens after a trade, are in [Chapter 9](#fin-risk-settlement). Locks, isolation and deadlocks in databases are covered in [the Databases track's concurrency chapter](#db-concurrency); this chapter is about the in-memory kind.
+> 🔗 **Deep dive:** [Chapter 7](#fin-trading-anatomy) explains how orders reach the engine (OMS, EMS, SOR, FIX and market data). [Chapter 9](#fin-risk-settlement) explains the checks that stop a bad order before it gets here, and what happens after a trade. [The Databases track's concurrency chapter](#db-concurrency) covers locks, isolation and deadlocks in databases. This chapter is about locks in memory.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Order | A request to buy or sell shares |
+| Order book | The list of orders that are waiting to trade |
+| Bid / ask | The price a buyer offers / the price a seller wants |
+| Spread | The gap between the best ask and the best bid |
+| Fill | A trade that completes all or part of an order |
+| Price-time priority | Best price goes first; at the same price, the earliest goes first |
+| Matching engine | The program that pairs buy orders with sell orders |
+| Sequencer | The one part that numbers inputs in arrival order |
+| Journal | A saved log of every input, in order |
+| Replay | Running the saved inputs again to get the same result |
+| Latency | How long a task takes from start to end |
+| p99 | 99 out of 100 requests are faster than this time |
+| Lock | "I am using this. Others must wait." |
+| Garbage collector (GC) | The .NET part that frees unused memory; it can pause your program |
+| NBBO | The best bid and best ask across all US markets |
 
 ## The financial crisis
 
 ### Year 3, month 3: the email with microseconds in it
 
-It's 09:12 on a Thursday. Hrishikesh is halfway through a coffee when his laptop chimes. The email from Sudha has two screenshots and one line on top. He zooms into the timestamps, counts the digits after the decimal point, and puts the cup down. The customer is right about something, and he doesn't yet know what.
+It's 09:12 on a Thursday. Hrishikesh is drinking coffee when his laptop makes a sound. The email from Sudha has two screenshots and one line on top. He zooms into the times and counts the digits after the decimal point. Then he puts the cup down. The customer is right about something. Hrishikesh does not yet know what.
 
-Two months after launch, trading volume at ApexWealth has tripled. The **internal crossing engine**, which matches customers' fractional and odd-lot orders against each other at or inside the national best bid and offer, now handles about 40% of retail order flow.
+ApexWealth launched two months ago, and trading volume has grown three times since then. The **internal crossing engine** matches customers' small orders against each other. These are fractional orders (part of a share) and odd-lot orders (fewer than 100 shares). Each trade is at, or better than, the national best bid and offer (the best public prices). The engine now handles about 40% of retail (ordinary customer) orders.
 
 On a Thursday morning, **Sudha Kelkar** forwards an email to **Hrishikesh Apte** with one line on top: "Is he right?"
 
-The customer is an active retail trader who sells odd lots. He attached two screenshots from the app's own order history, which shows acknowledgement times to the microsecond:
+The customer is an active trader who sells odd lots. He attached two screenshots from the order history in the app. The app shows acknowledgement times (when the system confirmed the order) to the microsecond:
 
 | | His order | Another customer's order |
 |---|---|---|
@@ -42,13 +62,13 @@ The customer is an active retail trader who sells odd lots. He attached two scre
 | What happened at 10:02:13.419 | Not filled | **Filled** against a buy of 40 at $41.25 |
 | Then | NPKIND fell; his order never filled | |
 
-His was first by 22 microseconds, at the same price. Under price-time priority the buyer should have traded with him. His email ends: "Either your queue is not first-come-first-served, or your timestamps are lying. Which?"
+His order was first by 22 microseconds, at the same price. Under price-time priority, the buyer should have traded with him. His email ends: "Either your queue is not first-come-first-served, or your timestamps are lying. Which?"
 
 ### What the investigation found
 
-The crossing engine, **CrossEngine v1**, was written by an engineer on Hrishikesh's team in the months before launch. It was a reasonable design on paper: a pool of worker threads, each picking up the next incoming order, with a **lock on each price level** and another on the order-ID map, so that orders at different prices could be handled in parallel. Its unit tests ran each scenario on one thread, where it was perfect.
+An engineer on Hrishikesh's team wrote the crossing engine, **CrossEngine v1**, in the months before launch. On paper it was a reasonable design. A pool of worker threads each picked up the next new order. There was a **lock on each price level** and another lock on the order-ID map. So orders at different prices could be handled at the same time. Its unit tests ran each test case on one thread, and there it worked perfectly.
 
-Under real load, "first come" stopped meaning "first served":
+Under real load, "first come" no longer meant "first served":
 
 ```mermaid
 sequenceDiagram
@@ -69,23 +89,23 @@ sequenceDiagram
   L-->>T2: B filled, A still waiting
 ```
 
-*The order in the queue was the order in which threads won locks, not the order in which customers arrived. Nothing in the code was wrong line by line; the design had no single place where arrival order was decided.*
+*The order in the queue was the order in which threads got the locks. It was not the order in which customers arrived. No single line of code was wrong. The design had no single place that decided the arrival order.*
 
-When Hrishikesh's team compared gateway acknowledgement times with queue positions recorded in the logs, they found **1,212 priority inversions** in the previous month: orders placed behind a later order at the same price. Most cost the customer nothing because both orders filled within milliseconds. **Thirty-eight** cost a fill entirely, like the one in the email.
+Hrishikesh's team compared gateway acknowledgement times with queue positions in the logs. In the last month they found **1,212 priority inversions**. A priority inversion is an order placed behind a later order at the same price. Most cost the customer nothing, because both orders filled within milliseconds. **Thirty-eight** lost a fill completely, like the one in the email.
 
-They could not replay the day to prove which trades should have happened. The engine had no journal of its inputs in sequence order, and even if it had, running the same inputs again would not give the same answer, because thread scheduling would differ.
+They could not replay the day to prove which trades should have happened. The engine had no journal of its inputs in sequence order. Even with a journal, running the same inputs again would not give the same answer. The threads would run in a different order.
 
-> **Mini-challenge:** a quick fix is proposed: keep the worker threads, but stamp each order with the gateway's acknowledgement time and keep every price level sorted by that timestamp. Would that restore price-time priority?
+> **Mini-challenge:** someone suggests a quick fix. Keep the worker threads, but stamp each order with the gateway's acknowledgement time. Keep every price level sorted by that time. Would that bring back price-time priority?
 
 <details><summary>Answer</summary>
 
-Not reliably. Two gateways have two clocks that never agree to the microsecond, so "earlier" still depends on whose clock you trust. Worse, customer A's order can reach the level **after** B's has already matched; sorting it to the front afterwards can't undo a fill that's already happened. Priority needs one place that decides arrival order **before** anything is matched: a sequencer.
+Not reliably. Two gateways have two clocks, and the clocks never agree to the microsecond. So "earlier" still depends on which clock you trust. It can be worse. Customer A's order can reach the price level **after** B's order has already matched. Moving A to the front afterwards cannot undo a fill that already happened. You need one place that decides arrival order **before** anything is matched: a sequencer.
 
 </details>
 
 ### The other two findings
 
-**Latency had a long tail.** The median order took 0.4 ms from gateway to acknowledgement. The 99th percentile (p99) took **40 ms**, and one order in a thousand took over 180 ms. Profiling showed almost none of that was matching:
+**Some orders were very slow.** The median (middle) order took 0.4 ms from gateway to acknowledgement. The 99th percentile (p99) took **40 ms**. One order in a thousand took over 180 ms. Profiling (measuring where time goes) showed that almost none of this was matching:
 
 ```mermaid
 pie title Where the 40 ms p99 went, CrossEngine v1, illustrative breakdown
@@ -96,9 +116,9 @@ pie title Where the 40 ms p99 went, CrossEngine v1, illustrative breakdown
   "Actual matching and validation" : 5
 ```
 
-*Every order allocated about 2 KB of short-lived objects. At peak volume that kept the garbage collector busy, and every pause stopped every thread.*
+*Every order created about 2 KB of short-lived objects. At peak volume this kept the garbage collector busy, and every pause stopped every thread.*
 
-**Stop orders fired on old prices.** CrossEngine v1 checked stop orders on a 500 ms timer against a cached copy of the last trade price. On one volatile afternoon NPKIND dipped to $39.98 for a moment and bounced straight back to $40.60. A customer's **sell stop at $40.00** triggered from the cached $39.98 about 1.8 seconds later, when the market was already at $40.60, and sold at $40.05 into a thin internal book. That's the second complaint on Sudha's desk.
+**Stop orders fired on old prices.** CrossEngine v1 checked stop orders on a 500 ms timer, using a saved (cached) copy of the last trade price. One afternoon the price moved a lot. NPKIND dropped to $39.98 for a moment and went straight back to $40.60. A customer had a **sell stop at $40.00**. It fired about 1.8 seconds later from the cached $39.98. By then the market was at $40.60. The order sold at $40.05 into an internal book with few buyers. This is the second complaint on Sudha's desk.
 
 ```mermaid
 timeline
@@ -116,25 +136,25 @@ timeline
     Prove : Shadow run and replay of every day, priority checker in CI
 ```
 
-*Three problems, one cause: the engine had no single, recorded answer to the question "what happened, in what order?".*
+*Three problems, one cause. The engine had no single, saved answer to the question "what happened, and in what order?".*
 
 ### The review
 
-**Damodar Pai** frames the risk: "If we can't replay a day, we can't prove to a regulator or a customer that we were fair on that day." **Sudha** confirms ApexWealth will review all 38 lost fills and compensate where the customer was harmed. **Vishwanath Kamat** asks the one question that matters to him: "Can we be fast *and* fair?" Hrishikesh is clear that the engineer who wrote v1 built what the brief asked for, parallel and fast, and that nobody, himself included, had written "deterministic and replayable" into that brief.
+**Damodar Pai** explains the risk: "If we can't replay a day, we can't prove to a regulator or a customer that we were fair on that day." **Sudha** confirms that ApexWealth will review all 38 lost fills. It will pay the customer where the customer was harmed. **Vishwanath Kamat** asks the one question that matters to him: "Can we be fast *and* fair?" Hrishikesh says the engineer who wrote v1 built what the request asked for: parallel and fast. Nobody, including Hrishikesh, had written "deterministic (same input, same result) and replayable" in that request.
 
-**You** write the design principles for CrossEngine v2 on one slide:
+**You** write the design rules for CrossEngine v2 on one slide:
 
-1. **One sequencer decides arrival order**, and stamps every input with a sequence number before anything else happens.
-2. **Every input is journaled before it is matched.** The journal is the truth; the book is a cache of it.
-3. **One thread per book matches**, with no locks, no clock reads and no randomness, so replaying the journal gives the same trades, byte for byte.
-4. **No garbage on the hot path.** Preallocate everything.
-5. **Stops trigger on fresh prices only**, evaluated as sequenced events, never on a timer.
+1. **One sequencer decides arrival order.** It gives every input a sequence number before anything else happens.
+2. **Every input is journaled before it is matched.** The journal is the truth. The book is only a copy built from it.
+3. **One thread per book does the matching.** It uses no locks, reads no clock and uses nothing random. So replaying the journal gives the same trades, byte for byte.
+4. **No garbage on the hot path** (the code that runs for every order). Create all memory in advance.
+5. **Stops fire on fresh prices only.** They are checked as sequenced events, never on a timer.
 
 ## How the business actually works
 
 ### The book we'll trade against
 
-Every example in this chapter uses NPKIND's book from [Chapter 7](#fin-trading-anatomy), with each resting order labelled so you can follow it. Queue order within a price level is arrival order.
+Every example in this chapter uses NPKIND's book from [Chapter 7](#fin-trading-anatomy). Each waiting order has a label so you can follow it. Inside one price level, the queue is in arrival order.
 
 | Side | Price | Queue (first to last) | Total |
 |---|---|---|---|
@@ -148,9 +168,9 @@ Every example in this chapter uses NPKIND's book from [Chapter 7](#fin-trading-a
 
 ### The bid-ask spread
 
-The **spread** is the price of immediacy. If you want to buy *now*, you pay the ask; if you want to sell now, you get the bid. Someone who bought and immediately sold would lose the spread.
+The **spread** is the price of trading immediately. If you want to buy *now*, you pay the ask. If you want to sell now, you get the bid. A person who buys and then sells at once loses the spread.
 
-**The everyday analogy:** the currency booth at an airport. It buys dollars from you at one rate and sells them at a higher one; the gap is its fee for being there when you need it. A busy booth in a big airport has a narrow gap; a lonely kiosk at a tiny one has a wide gap.
+**Everyday example:** the money exchange counter at an airport. It buys your dollars at one rate and sells them at a higher rate. The gap is its fee for being there when you need it. A busy counter in a big airport has a small gap. A quiet counter in a tiny airport has a large gap.
 
 | | NPKIND (US) | Sahyadri Agritech (India, fictional) |
 |---|---|---|
@@ -161,27 +181,27 @@ The **spread** is the price of immediacy. If you want to buy *now*, you pay the 
 | Spread in basis points of mid | 0.04 ÷ 41.22 = **9.7 bps** | 0.15 ÷ 612.475 = **2.4 bps** |
 | Cost of crossing the spread on 100 shares, versus mid | 100 × $0.02 = **$2.00** | 100 × ₹0.075 = **₹7.50** |
 
-The last row uses the **half-spread** (ask minus mid), because the mid is the fairest estimate of "the price" at that instant. Tight spreads mean liquid, cheap markets; wide spreads mean thin, expensive ones. Tick size (the smallest allowed price step) sets a floor on the spread, and it varies by venue and price; check the current rules for each market.
+The last row uses the **half-spread** (ask minus mid). The mid is the fairest estimate of "the price" at that moment. A small spread means a liquid market (easy to trade) and a cheap one. A wide spread means a thin market (few orders) and an expensive one. The tick size (the smallest allowed price step) sets the lowest possible spread. It differs by venue (trading place) and by price, so check the current rules for each market.
 
-> **Boundary check:** the quoted spread is the cost for a **small** order at **this instant**. It says nothing about depth: 300 shares at the best ask doesn't help a 1,200-share buyer, as the walk below shows. And it moves: spreads are usually widest just after the open and around news.
+> **Boundary check:** the quoted spread is the cost for a **small** order at **this moment**. It says nothing about depth (how many shares are waiting). 300 shares at the best ask do not help a buyer who wants 1,200, as the example below shows. The spread also changes. It is usually widest just after the market opens and around news.
 
 **Edge cases and exceptions:**
 
-- **Locked and crossed markets.** Across venues the best bid can briefly equal (locked) or exceed (crossed) the best ask. A crossing engine pegged to the NBBO must refuse to cross on a crossed NBBO rather than pick a side.
-- **One-tick spreads.** When the spread is already one tick, price can't improve inside it; the only lever left is queue position, which is why priority matters so much in liquid stocks.
+- **Locked and crossed markets.** Across venues, the best bid can for a short time be equal to the best ask (locked) or higher than it (crossed). A crossing engine that follows the NBBO must refuse to trade on a crossed NBBO. It must not pick one side.
+- **One-tick spreads.** When the spread is already one tick, you cannot offer a better price inside it. The only thing that helps is your place in the queue. So priority matters very much in liquid stocks.
 
 ### Order types and time in force
 
-**The everyday analogy:** ordering a taxi. "Whatever's nearest, right now" is a market order. "Only if it's under ₹400, and I'll wait" is a limit. "If it starts raining, book me one" is a stop. "If nobody accepts in a minute, forget it" is IOC; "I need a seven-seater or nothing" is FOK.
+**Everyday example:** ordering a taxi. "The nearest one, right now" is a market order. "Only if it's under ₹400, and I'll wait" is a limit order. "If it starts raining, book me one" is a stop order. "If nobody accepts in a minute, forget it" is IOC. "I need a seven-seater or nothing" is FOK.
 
-An **order type** says what price you'll accept. **Time in force (TIF)** says how long the order waits. They combine: a limit order can be DAY or GTC or IOC.
+An **order type** says what price you will accept. **Time in force (TIF)** says how long the order waits. You use both together: a limit order can be DAY or GTC or IOC.
 
 | Order type | In plain English | FIX OrdType (40) | Main risk |
 |---|---|---|---|
 | **Market** | "Any price, right now" | 1 | You may pay far more than you expected |
 | **Limit** | "This price or better, and I'll wait" | 2 | It may never fill |
-| **Stop** (stop-loss) | "If the price reaches X, then send a market order" | 3 | Fills at whatever the market is after the trigger |
-| **Stop-limit** | "If the price reaches X, then send a limit order at Y" | 4 | May trigger and still not fill |
+| **Stop** (stop-loss) | "If the price reaches X, then send a market order" | 3 | Fills at whatever price the market has after it fires |
+| **Stop-limit** | "If the price reaches X, then send a limit order at Y" | 4 | May fire and still not fill |
 
 | Time in force | In plain English | FIX TimeInForce (59) |
 |---|---|---|
@@ -191,13 +211,13 @@ An **order type** says what price you'll accept. **Time in force (TIF)** says ho
 | **FOK** (fill or kill) | Fill all of it right now, or none of it | 4 |
 | **GTD** (good till date) | Keep it until a date I name | 6 |
 
-What "the end of the trading day" means for a DAY order is changing as US equities move to 23/5 trading; [Chapter 7](#fin-trading-anatomy) explains why each venue's definition has to be read, not assumed.
+US shares are moving to 23/5 trading (23 hours a day, 5 days a week). So the meaning of "the end of the trading day" for a DAY order is changing. [Chapter 7](#fin-trading-anatomy) explains why you must read each venue's definition and not guess it.
 
 #### Worked examples on the book
 
 Each example starts from the book above.
 
-**Market buy 1,200.** The order takes the cheapest shares first and walks up the book:
+**Market buy 1,200.** The order takes the cheapest shares first and then moves up the book:
 
 | Step | Takes from | Shares | Price | Cost |
 |---|---|---|---|---|
@@ -207,17 +227,17 @@ Each example starts from the book above.
 | 4 | a4 (part) | 400 | $41.27 | $16,508.00 |
 | | **Total** | **1,200** | **avg $41.2542** | **$49,505.00** |
 
-a4 keeps 600 shares and becomes the best ask at $41.27.
+a4 keeps 600 shares and becomes the best ask, at $41.27.
 
-**Limit buy 1,000 at $41.25, DAY.** It takes everything at $41.25 or better: a1 (300 at $41.24), a2 (200) and a3 (300) at $41.25, which is 800 shares for $32,997.00. The remaining 200 shares **rest** on the bid side at $41.25, becoming the new best bid. New spread: $41.27 − $41.25 = $0.02.
+**Limit buy 1,000 at $41.25, DAY.** It takes everything at $41.25 or better. That is a1 (300 at $41.24), a2 (200) and a3 (300) at $41.25. The total is 800 shares for $32,997.00. The other 200 shares **rest** (wait) on the bid side at $41.25. They become the new best bid. The new spread is $41.27 − $41.25 = $0.02.
 
-**The same order as IOC.** 800 shares fill exactly as above; the other 200 are cancelled instead of resting.
+**The same order as IOC.** 800 shares fill exactly as above. The other 200 are cancelled and do not wait.
 
-**The same order as FOK.** Only 800 shares are available at $41.25 or better, fewer than 1,000, so **nothing** trades and the whole order is killed. The book is untouched.
+**The same order as FOK.** Only 800 shares are available at $41.25 or better. That is less than 1,000. So **nothing** trades and the whole order is cancelled. The book does not change.
 
-**Sell stop at $41.00 for 500.** Nothing happens while NPKIND trades above $41.00. If a trade prints at $41.00 or lower, the stop **triggers** and becomes a market sell of 500, which would take b1, b2 and 100 of b3 on today's book (200 at $41.20, 200 at $41.20, 100 at $41.19: $20,599.00, average $41.198). In a falling market the bids will be lower by then, which is the point and the danger of stops.
+**Sell stop at $41.00 for 500.** Nothing happens while NPKIND trades above $41.00. If a trade happens at $41.00 or lower, the stop **triggers** (fires). It becomes a market sell of 500. On today's book that would take b1, b2 and 100 of b3: 200 at $41.20, 200 at $41.20 and 100 at $41.19. That is $20,599.00, an average of $41.198. In a falling market the bids will be lower by then. That is both the purpose and the danger of stops.
 
-**Sell stop-limit, stop $41.00, limit $40.90.** Triggers the same way, but becomes a limit sell at $40.90: it will not sell below $40.90, so if the market gaps through $40.90 the customer keeps the shares and the loss.
+**Sell stop-limit, stop $41.00, limit $40.90.** It fires in the same way, but it becomes a limit sell at $40.90. It will not sell below $40.90. So if the price jumps down past $40.90, the customer keeps the shares and also the loss.
 
 ```mermaid
 flowchart TB
@@ -233,29 +253,29 @@ flowchart TB
   Q5 -->|"no"| Stop["Stop"]
 ```
 
-*Every order type is an answer to two questions: how much do I care about price, and how much do I care about certainty of execution?*
+*Every order type answers two questions. How much do I care about price? How much do I care about being sure that the trade happens?*
 
-> **Boundary check:** "market" never means "any price" at ApexWealth. Market orders are capped by a price collar from the fresh NBBO ([Chapter 9](#fin-risk-settlement)), which turns them into marketable limits in practice. And a stop guarantees a **trigger**, never a price.
+> **Boundary check:** "market" never means "any price" at ApexWealth. Market orders have a price collar (a maximum distance from the fresh NBBO, see [Chapter 9](#fin-risk-settlement)). So in practice they act as limit orders that can trade at once. Also, a stop promises that it will **fire**. It never promises a price.
 
 **Edge cases and exceptions:**
 
-- **GTC orders across a corporate action.** When NPKIND split 10-for-1 in year 2 ([Chapter 4](#fin-security-master)), a resting GTC buy at $482.00 would have been absurd at $48.20. Broker practice is to adjust or cancel open orders on such events; the engine needs a sequenced "adjust" or "cancel all" input, never a silent edit.
-- **FOK with fractional quantities.** FOK checks total available quantity in integer units (millionths of a share), so 0.4 of a share is 400,000 units, and rounding must never make a FOK look fillable when it isn't.
-- **DAY on a 23/5 market.** "End of day" is a configured session boundary per venue, sent to the engine as a sequenced end-of-session input.
+- **GTC orders during a corporate action** (a company event such as a share split). NPKIND split 10-for-1 in year 2 ([Chapter 4](#fin-security-master)). A waiting GTC buy at $482.00 would then make no sense, because the price is now $48.20. Brokers usually adjust or cancel open orders on such events. The engine needs a sequenced "adjust" or "cancel all" input. It must never edit orders silently.
+- **FOK with part-shares.** FOK checks the total available quantity in whole-number units (millionths of a share). So 0.4 of a share is 400,000 units. Rounding must never make a FOK look fillable when it is not.
+- **DAY on a 23/5 market.** "End of day" is a setting for each venue. It is sent to the engine as a sequenced end-of-session input.
 
-> **Mini-challenge:** on the original book, a customer sends a **limit sell of 600 at $41.19, IOC**. What fills, at what prices, and what's left?
+> **Mini-challenge:** on the first book, a customer sends a **limit sell of 600 at $41.19, IOC**. What fills, at what prices, and what is left?
 
 <details><summary>Answer</summary>
 
-It crosses the bids from the top: b1 200 at $41.20, b2 200 at $41.20, then 200 of b3 at $41.19. All 600 fill for $8,240.00 + $8,240.00 + $8,238.00 = $24,718.00, an average of about $41.1967. Nothing is left to cancel. The seller got $41.20 on 400 shares, a cent better than their limit, because the resting order sets the price.
+The order takes bids from the top: b1 200 at $41.20, b2 200 at $41.20, then 200 of b3 at $41.19. All 600 fill for $8,240.00 + $8,240.00 + $8,238.00 = $24,718.00. The average is about $41.1967. Nothing is left to cancel. The seller got $41.20 on 400 shares, one cent better than their limit, because the waiting order sets the price.
 
 </details>
 
 ### Slippage: what the order really cost
 
-**Slippage** is the difference between the price you expected and the price you got. It needs a benchmark, and the honest benchmark is the **arrival price**: the mid when the order was placed.
+**Slippage** is the difference between the price you expected and the price you got. You need a benchmark (a price to compare with). The fair one is the **arrival price**: the mid at the moment the order was placed.
 
-For the market buy of 1,200 above, arrival mid $41.22:
+Take the market buy of 1,200 above, with an arrival mid of $41.22:
 
 | Measure | Calculation | Result |
 |---|---|---|
@@ -265,32 +285,32 @@ For the market buy of 1,200 above, arrival mid $41.22:
 | of which half-spread | 1,200 × ($41.24 − $41.22) | $24.00 |
 | of which depth (walking the book) | 1,200 × ($41.2542 − $41.24), exactly $49,505.00 − $49,488.00 | $17.00 |
 
-**The everyday analogy:** the quoted price for moving house versus the final invoice. The quote assumed one van; you needed two, and the second came from further away. The bigger the job relative to what's available nearby, the bigger the gap.
+**Everyday example:** the price quoted for moving house and the final bill. The quote expected one van. You needed two, and the second came from further away. The bigger the job compared with what is available nearby, the bigger the gap.
 
-Slippage scales with size relative to depth. 100 shares would have cost only the half-spread ($2.00). The fund's 60,000-share order in Chapter 7 would have walked far up the book if sent at once, which is exactly why the EMS slices it.
+Slippage grows with order size compared with depth. 100 shares would have cost only the half-spread ($2.00). The fund's 60,000-share order in Chapter 7 would have moved far up the book if sent all at once. That is exactly why the EMS (the tool that works large orders) cuts it into small pieces.
 
-> **Boundary check:** arrival-mid slippage only measures orders that **filled**. A limit order that never filled has no slippage on paper, but the customer missed the trade, which is often the bigger cost (the email in this chapter's crisis is exactly that). Report fill rates alongside slippage, or patient limit orders look free.
+> **Boundary check:** arrival-mid slippage only measures orders that **filled**. A limit order that never filled shows no slippage, but the customer missed the trade. That is often the bigger cost, and the email in this chapter is exactly that. So report fill rates together with slippage. If not, waiting limit orders look free.
 
 **Edge cases and exceptions:**
 
-- **A stale mid.** If the "arrival" mid was already seconds old, slippage is measured against a price that no longer existed. Record the mid's freshness with the benchmark, as the crossing engine does with the NBBO.
-- **Sliced orders.** For an order the EMS works over an hour, compare the whole parent order to the mid at the parent's arrival, not each slice to its own; otherwise market drift disappears from the numbers.
+- **An old mid.** The "arrival" mid may already be seconds old. Then you measure slippage against a price that no longer existed. Save the age of the mid with the benchmark, as the crossing engine does with the NBBO.
+- **Sliced orders.** The EMS may work one large order over an hour. Compare the whole parent order with the mid at the time the parent arrived. Do not compare each small piece with its own mid. If you do, the market's movement disappears from the numbers.
 
-> **Mini-challenge:** what is the slippage on a **market buy of 500** on the original book, and how much of it is depth?
+> **Mini-challenge:** what is the slippage on a **market buy of 500** on the first book, and how much of it comes from depth?
 
 <details><summary>Answer</summary>
 
-It takes a1 300 at $41.24 ($12,372.00) and 200 of a2 at $41.25 ($8,250.00): $20,622.00. At arrival mid, 500 × $41.22 = $20,610.00, so slippage is **$12.00**. Half-spread is 500 × $0.02 = $10.00; depth is the remaining **$2.00**.
+It takes a1 300 at $41.24 ($12,372.00) and 200 of a2 at $41.25 ($8,250.00), which is $20,622.00. At the arrival mid, 500 × $41.22 = $20,610.00. So slippage is **$12.00**. The half-spread part is 500 × $0.02 = $10.00. The depth part is the remaining **$2.00**.
 
 </details>
 
 ### Makers, takers and fees
 
-The order that was **already resting** in the book provided liquidity; it's the **maker**. The order that **arrived and crossed** took liquidity; it's the **taker**. Many exchanges charge takers a fee per share and pay makers a rebate, to reward people for posting prices others can trade against.
+The order that was **already waiting** in the book offered liquidity (something others can trade with). It is the **maker**. The order that **arrived and matched it** used that liquidity. It is the **taker**. Many exchanges charge takers a fee per share and pay makers a rebate (money back). This rewards people for showing prices that others can trade with.
 
-**The everyday analogy:** a farmers' market. The stallholder who set up at dawn and laid out the produce is the maker; the shopper who walks up and buys is the taker. The market charges the shopper a little and pays the stallholder a little, so there's always someone behind a stall.
+**Everyday example:** a farmers' market. The seller who came at dawn and set out the food is the maker. The shopper who walks up and buys is the taker. The market charges the shopper a little and pays the seller a little. So there is always someone selling at a stall.
 
-Fee schedules are set by each venue, and US access fees are capped by Regulation NMS Rule 610(c). The 2024 amendments lower that cap and introduce a half-penny tick for some stocks, but their compliance date has been postponed twice and is now the **first business day of November 2027**, so check the current rules before you use any number. The figures below are **illustrative**.
+Each venue sets its own fees. In the US, Regulation NMS Rule 610(c) limits access fees (the fee to trade against a shown price). Changes made in 2024 lower that limit and add a half-penny tick for some stocks. The date when they start has been delayed twice. It is now the **first business day of November 2027**, so check the current rules before you use any number. The figures below are **illustrative**.
 
 | | Per share, illustrative | On the 1,200-share market buy |
 |---|---|---|
@@ -305,22 +325,22 @@ pie title Cost of the 1,200-share market buy versus arrival mid, illustrative fe
   "Taker fee" : 3.60
 ```
 
-*Fees are the visible cost. Spread and depth are the real one. A router that saves $0.0010 a share in fees and loses a cent of price is not doing best execution.*
+*Fees are the cost you can see. Spread and depth are the real cost. A router (software that picks the venue) may save $0.0010 a share in fees and lose a cent on price. That is not best execution (getting the best total result for the customer).*
 
-In ApexWealth's crossing engine, retail customers pay no per-share fee; the crossing engine's job is to give both sides a price at least as good as the public market's.
+In ApexWealth's crossing engine, retail customers pay no fee per share. The engine's job is to give both sides a price at least as good as the public market price.
 
-> **Boundary check:** maker and taker are roles **per fill**, not per order or per customer. And rebates create incentives: a router chasing rebates may post on a venue where orders fill less often, which can cost more in missed or worse fills than the rebate pays. Best execution judges the total, not the fee line.
+> **Boundary check:** maker and taker are roles **for each fill**, not for each order or customer. Rebates also create the wrong reasons to act. A router that chases rebates may choose a venue where orders fill less often. Missed or worse fills can then cost more than the rebate pays. Best execution looks at the total, not only the fee.
 
 **Edge cases and exceptions:**
 
-- **One order, both roles.** The limit buy of 1,000 at $41.25 is a taker for its first 800 shares and becomes a maker for the 200 that rest, if they fill later.
-- **Fee caps change by date.** The access-fee cap is date-effective configuration, as the regulatory section explains; a fee constant in code becomes wrong on a known date.
+- **One order, both roles.** The limit buy of 1,000 at $41.25 is a taker for its first 800 shares. It becomes a maker for the 200 that wait, if they fill later.
+- **Fee limits change on set dates.** The access-fee limit is configuration with a start date, as the regulation section explains. A fee written as a fixed value in code becomes wrong on a known date.
 
-> **Mini-challenge:** using the illustrative fees, what does the limit buy of 1,000 at $41.25, DAY, pay or earn on a venue that charges them, if its resting 200 later fills?
+> **Mini-challenge:** use the illustrative fees. The limit buy of 1,000 at $41.25, DAY, goes to a venue that charges them, and its waiting 200 fill later. What does it pay or earn?
 
 <details><summary>Answer</summary>
 
-Taker fee on the 800 that crossed: 800 × $0.0030 = **$2.40**. Maker rebate on the 200 that rested and later filled: 200 × $0.0020 = **$0.40**. Net cost $2.00.
+Taker fee on the 800 that matched at once: 800 × $0.0030 = **$2.40**. Maker rebate on the 200 that waited and filled later: 200 × $0.0020 = **$0.40**. The net cost is $2.00.
 
 </details>
 
@@ -328,7 +348,7 @@ Taker fee on the 800 that crossed: 800 × $0.0030 = **$2.40**. Maker rebate on t
 
 #### Price levels and FIFO queues
 
-Think of a supermarket with one checkout lane per price. Each **price level** is a lane; the orders resting at that price stand in it in **first-in, first-out (FIFO)** order. The lane nearest the middle on each side, the best bid and the best ask, is the one that serves next.
+Think of a supermarket with one checkout line for each price. Each **price level** is a line. The orders waiting at that price stand in it in **first-in, first-out (FIFO)** order. The line nearest the middle on each side (the best bid and the best ask) is served next.
 
 ```mermaid
 flowchart LR
@@ -350,20 +370,20 @@ flowchart LR
   B4120 --> B4119
 ```
 
-*Price decides which lane; position in the lane decides who goes first. Nothing else counts: not size, not who the customer is.*
+*Price decides which line. Position in the line decides who goes first. Nothing else counts: not size, and not who the customer is.*
 
-Where the analogy breaks: in a supermarket you can leave one lane and join a shorter one. In the book, changing your price moves you to a different lane **at the back**, as rule 7 below spells out.
+The supermarket example is not exact in one way. In a shop you can leave one line and join a shorter one. In the book, changing your price moves you to a different line, **at the back**. Rule 7 below explains this.
 
 #### Price-time priority, step by step
 
-Five events arrive at the crossing engine in this sequence. Follow the book after each one.
+Five events arrive at the crossing engine in this order. Watch the book after each one.
 
-**Event 1: a6, limit sell 200 at $41.25.** The best bid is $41.20, below $41.25, so nothing crosses. a6 joins the $41.25 queue **behind** a2 and a3.
+**Event 1: a6, limit sell 200 at $41.25.** The best bid is $41.20, which is below $41.25, so nothing matches. a6 joins the $41.25 queue **behind** a2 and a3.
 
 | Ask $41.25 queue | a2: 200 → a3: 300 → a6: 200 (total 700) |
 |---|---|
 
-**Event 2: b5, limit buy 600 at $41.25.** It crosses. The engine serves the best price first, then time:
+**Event 2: b5, limit buy 600 at $41.25.** It matches. The engine takes the best price first, then the earliest time:
 
 | Fill | Maker | Shares | Price | b5 remaining |
 |---|---|---|---|---|
@@ -371,13 +391,13 @@ Five events arrive at the crossing engine in this sequence. Follow the book afte
 | 2 | a2 | 200 | $41.25 | 100 |
 | 3 | a3 (part) | 100 | $41.25 | 0 |
 
-b5 is complete. Notice fill 1 is at **$41.24**, a cent better than b5's limit: the resting order sets the price, so the taker gets the improvement. The book now shows ask $41.25: a3 200 → a6 200.
+b5 is complete. Fill 1 is at **$41.24**, one cent better than b5's limit. The waiting order sets the price, so the taker gets the better price. The book now shows ask $41.25: a3 200 → a6 200.
 
-**Event 3: cancel a3.** a3 leaves the queue. a6 moves to the front, not because it changed, but because the order ahead of it went. Ask $41.25 now holds a6: 200.
+**Event 3: cancel a3.** a3 leaves the queue. a6 moves to the front. a6 did not change; the order in front of it went away. Ask $41.25 now holds a6: 200.
 
-**Event 4: market sell 500.** It crosses the bids from the top: b1 200 at $41.20, b2 200 at $41.20, and 100 of b3 at $41.19. b3 keeps 600.
+**Event 4: market sell 500.** It takes bids from the top: b1 200 at $41.20, b2 200 at $41.20 and 100 of b3 at $41.19. b3 keeps 600.
 
-**Event 5: b6, limit buy 300 at $41.21.** The best ask is $41.25, so nothing crosses. b6 rests at $41.21, which is now the **best bid**, ahead of b3 at $41.19, because price beats time.
+**Event 5: b6, limit buy 300 at $41.21.** The best ask is $41.25, so nothing matches. b6 waits at $41.21. It is now the **best bid**, ahead of b3 at $41.19, because price comes before time.
 
 The final book:
 
@@ -390,7 +410,7 @@ The final book:
 | Bid | $41.19 | b3 | 600 |
 | Bid | $41.15 | b4 | 1,500 |
 
-> **Aha!** The whole of price-time priority is the answer to one question: *which order is at the head of the best queue?* If the engine always knows the true arrival order, the rest is bookkeeping. CrossEngine v1's bug was never in the matching; it was in the queueing.
+> **Aha!** All of price-time priority answers one question: *which order is at the front of the best queue?* If the engine always knows the true arrival order, the rest is simple record keeping. CrossEngine v1's bug was never in the matching. It was in the queueing.
 
 > **Mini-challenge:** after event 5, a market buy of 500 arrives. Which orders fill, at what prices, and what is the average price?
 >
@@ -402,26 +422,26 @@ The final book:
 
 **Edge cases and exceptions:**
 
-- **Partial fills keep their place.** After event 2, a3 has 200 left and is still at the head of $41.25. Being partly filled never sends an order to the back.
-- **Self-trade.** If b5 and a3 belonged to the same beneficial owner, the engine would cancel the newer order rather than let the owner trade with itself (rule 8 below), and the fill sequence above would change.
-- **Fractional quantities.** ApexWealth's 0.4-share orders queue exactly like whole shares; quantities are integer millionths, so FIFO never depends on rounding.
+- **Partial fills keep their place.** After event 2, a3 has 200 left and is still at the front of $41.25. A partly filled order never goes to the back.
+- **Self-trade.** If b5 and a3 had the same real owner, the engine would cancel the newer order. It does not let an owner trade with themselves (rule 8 below). Then the fills above would be different.
+- **Part-shares.** ApexWealth's 0.4-share orders queue in the same way as whole shares. Quantities are whole numbers of millionths, so FIFO never depends on rounding.
 
-> **Boundary check:** price-time priority is a promise about the **engine's** arrival order, which starts at the sequencer. Delays before that point (the customer's network, the OMS, pre-trade checks) are outside it. That's why the published rules say "time of receipt by the crossing engine", and why acknowledgement timestamps must come from the same place.
+> **Boundary check:** price-time priority is a promise about the arrival order **at the engine**, which starts at the sequencer. Delays before that point are not covered. These include the customer's network, the OMS and the pre-trade checks. So the published rules say "time of receipt by the crossing engine". Acknowledgement times must also come from that same place.
 
 #### Pro-rata and other allocation rules
 
-Price-time is not the only rule. Some markets, notably some futures and options markets, use **pro-rata** matching, where an incoming order is shared among all resting orders at the best price in proportion to their size, sometimes with a priority slice for the first order. It rewards size rather than speed. ApexWealth's crossing engine uses strict price-time, because it's the rule retail customers expect and can verify from their own timestamps.
+Price-time is not the only rule. Some markets, mainly some futures and options markets, use **pro-rata** matching. A new order is shared among all waiting orders at the best price, in proportion to their size. Sometimes the first order also gets an extra share first. This rewards size, not speed. ApexWealth's crossing engine uses strict price-time. Retail customers expect this rule and can check it from their own timestamps.
 
-A worked example, illustrative: two orders rest at the best bid, 3,000 shares and 1,000 shares, and a sell of 1,000 arrives. Under price-time the first order gets all 1,000 if it arrived first. Under pure pro-rata, they get 750 and 250, three-quarters and one-quarter, whoever was first. Rounding odd shares and minimum allocation sizes are part of each venue's published rule.
+An illustrative example: two orders wait at the best bid, for 3,000 shares and 1,000 shares. A sell of 1,000 arrives. Under price-time, the first order gets all 1,000 if it arrived first. Under pure pro-rata, they get 750 and 250 (three-quarters and one-quarter), whoever was first. Each venue's published rules say how to round odd shares and what the smallest share of a fill is.
 
 ### Stop orders, done properly
 
-**The everyday analogy:** a smoke alarm. It should go off when there's smoke now, not because someone burnt toast twenty minutes ago and the reading was cached. And once it goes off, it can't choose how calmly people leave the building.
+**Everyday example:** a smoke alarm. It should ring when there is smoke now. It should not ring because of burnt toast twenty minutes ago that was saved in memory. And after it rings, it cannot control how calmly people leave the building.
 
-A stop order sleeps until a **trigger price** is reached, then wakes up as a market or limit order. Two questions decide whether stops are fair: *which* price triggers them, and *when* the check runs.
+A stop order waits until the price reaches a **trigger price**. Then it becomes a market or limit order. Two questions decide if stops are fair: *which* price fires them, and *when* the check runs.
 
-- **Which price.** ApexWealth triggers stops on the consolidated last-sale price from the public market, not on trades inside its own crossing engine (an odd-lot print in a small internal book shouldn't be able to set off everyone's stops), and only when that price's status is **fresh** in the sense of [Chapter 7](#fin-trading-anatomy)'s staleness guard.
-- **When.** Every qualifying market trade becomes a **sequenced input** to the engine, just like an order. The engine checks stops as it processes that input, so the trigger happens in a known order relative to everything else, and a replay triggers the same stops at the same point.
+- **Which price.** ApexWealth fires stops on the public market's combined last-sale price. It does not use trades inside its own crossing engine. A small odd-lot trade in a small internal book should not fire everyone's stops. Also, the price status must be **fresh** (see the staleness guard, the check for old data, in [Chapter 7](#fin-trading-anatomy)).
+- **When.** Each market trade that counts becomes a **sequenced input** to the engine, like an order. The engine checks stops while it processes that input. So the stop fires at a known point in the order of events. A replay fires the same stops at the same point.
 
 ```mermaid
 sequenceDiagram
@@ -440,36 +460,36 @@ sequenceDiagram
   Note over MD,SG: if the status were stale or delayed, no PriceEvent is sent and stops stay dormant
 ```
 
-*The 500 ms timer is gone. A stop can only trigger on a price the engine has sequenced, and only if that price was fresh when it arrived.*
+*The 500 ms timer is gone. A stop can only fire on a price that the engine has sequenced, and only if that price was fresh when it arrived.*
 
-> **Boundary check:** fresh triggering makes stops **timely**, not safe. A genuine one-tick dip to $39.98 still triggers a sell stop at $40.00, and the order still sells into whatever bids exist at that moment. If the customer cares more about price than exit, the answer is a stop-limit, not a better timer.
+> **Boundary check:** fresh triggering makes stops **on time**, not safe. A real one-tick drop to $39.98 still fires a sell stop at $40.00. The order still sells into whatever bids exist at that moment. If the customer cares more about price than about getting out, use a stop-limit. A better timer will not help.
 
 **Edge cases and exceptions:**
 
-- **Many stops at one trigger.** When one price event triggers dozens of stops, they wake in the order of their own sequence numbers, so the earliest-placed stop trades first, and a replay wakes them identically.
-- **Stop cascades.** Triggered sell stops push the price down, which can trigger more stops. Price bands and LULD pauses ([Chapter 9](#fin-risk-settlement)) are the circuit breaker; the engine must process the halt as a sequenced input between triggers.
+- **Many stops at one price.** One price event may fire dozens of stops. They wake in the order of their own sequence numbers. So the stop placed first trades first, and a replay wakes them in the same way.
+- **Stop cascades** (a chain reaction). Fired sell stops push the price down, which can fire more stops. Price bands and LULD pauses (Limit Up-Limit Down, short trading halts) stop the chain; see [Chapter 9](#fin-risk-settlement). The engine must process the halt as a sequenced input between stops.
 
-> **Mini-challenge:** replay the crisis afternoon on CrossEngine v2. The $39.98 print was genuine and fresh. Does the customer's sell stop at $40.00 still trigger, and does the customer get a better price than v1's $40.05?
+> **Mini-challenge:** replay the problem afternoon on CrossEngine v2. The $39.98 trade was real and fresh. Does the customer's sell stop at $40.00 still fire? Does the customer get a better price than v1's $40.05?
 
 <details><summary>Answer</summary>
 
-Yes, it triggers, at the same sequenced moment as the $39.98 print, and sells at about $39.99, as in the diagram above. That's actually **lower** than the $40.05 v1 got. v2 doesn't promise a better price; it promises that the stop fires on the real market at the real moment, the same way for every customer, and that a replay shows it. The price risk belongs to the order type: a stop-limit at, say, $39.90 would have set a floor.
+Yes, it fires, at the same sequenced moment as the $39.98 trade, and sells at about $39.99, as in the diagram above. That is **lower** than the $40.05 that v1 got. v2 does not promise a better price. It promises that the stop fires on the real market at the real moment, in the same way for every customer, and that a replay shows it. The price risk belongs to the order type. A stop-limit at, for example, $39.90 would have set a lowest price.
 
 </details>
 
 ### Determinism: why one thread beats many
 
-A matching engine has to be **deterministic**: given the same inputs in the same order, it must produce the same trades, every time, on any machine. That's not an engineering nicety. It's the only way to prove fairness after the fact, to rebuild the book after a crash, and to run a hot standby that agrees with the primary.
+A matching engine must be **deterministic**. With the same inputs in the same order, it must produce the same trades, every time, on any machine. This is not just good engineering. It is the only way to prove fairness later, to rebuild the book after a crash. It also lets you run a hot standby (a live backup) that agrees with the main one.
 
-Three ideas make it work, and each is simpler than what CrossEngine v1 did.
+Three ideas make it work. Each is simpler than what CrossEngine v1 did.
 
-**In plain English:** if you write down every instruction in the exact order it arrived, and the engine only ever follows that list, then anyone can follow the same list later and must end up with the same trades. That's how you prove you were fair.
+**In plain English:** write down every instruction in the exact order it arrived. Let the engine follow only that list. Then anyone can follow the same list later and must get the same trades. That is how you prove you were fair.
 
-**1. A sequencer decides the order of the world.** Every input (new order, cancel, replace, price event for stops, end of session) passes through one point that gives it the next sequence number. From then on, "earlier" means "lower sequence number", and nothing else. The analogy is the ticket machine at a deli counter: arguing about who walked in first is pointless once everyone holds a numbered ticket.
+**1. A sequencer decides the order of events.** Every input passes through one point, which gives it the next sequence number. Inputs are new orders, cancels, replaces, price events for stops and end of session. After that, "earlier" means "lower sequence number" and nothing else. It is like the ticket machine at a food counter. Once everyone holds a numbered ticket, there is no argument about who came first.
 
-**2. The journal is written before the book is touched.** Each sequenced input is appended to a journal (and copied to a standby) before the matcher processes it. If the machine dies, replaying the journal rebuilds the exact book. The book in memory is a cache; the journal is the truth. If this sounds like event sourcing, it is: the patterns are compared in [Event Sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing).
+**2. The journal is written before the book changes.** Each sequenced input is added to the journal (and copied to a standby) before the matcher processes it. If the machine dies, replaying the journal rebuilds the exact book. The book in memory is only a copy. The journal is the truth. This is event sourcing (storing events, not only the current state). [Event Sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing) compares the two patterns.
 
-**3. One thread owns each book.** The matcher for NPKIND is one thread processing NPKIND's inputs in sequence order, with no locks because nothing else touches NPKIND's book. Different symbols can run on different threads or machines, because NPKIND's queue never interacts with another stock's queue. You scale by **sharding books**, never by sharing one.
+**3. One thread owns each book.** The matcher for NPKIND is one thread that processes NPKIND's inputs in sequence order. It needs no locks, because nothing else touches NPKIND's book. Different symbols can run on different threads or machines, because one stock's queue never affects another's. You grow by **sharding books** (splitting them across workers), never by sharing one book.
 
 ```mermaid
 flowchart LR
@@ -484,9 +504,9 @@ flowchart LR
   OUT --> PUB["Publisher<br/>execution reports, market data"]
 ```
 
-*The matcher waits until an input is both journaled and replicated, then processes it. Fills it produces are themselves sequenced outputs, so downstream consumers see them in one agreed order.*
+*The matcher waits until an input is both journaled and copied to the standby, then processes it. The fills it creates are also sequenced outputs. So later systems see them in one agreed order.*
 
-What "deterministic" rules out inside the matcher:
+What the matcher must never do, if it is to be deterministic:
 
 | Forbidden inside the matcher | Why | Use instead |
 |---|---|---|
@@ -497,36 +517,36 @@ What "deterministic" rules out inside the matcher:
 | Calls to databases, caches, other services | Answers change and latency varies | Everything the matcher needs arrives as a sequenced input |
 | Locks and multiple threads on one book | Arrival order becomes scheduling order | One thread per book |
 
-> **Boundary check:** determinism proves **consistency**, not **correctness**. A bug in the matching rules replays perfectly, every night, and the hashes agree. Replay tells you the engine did the same thing twice; the priority checker and the published rules tell you it was the right thing. Replay also needs the same code and configuration, so record the engine version and every configuration change as journal inputs.
+> **Boundary check:** determinism proves the results are **the same**, not that they are **correct**. A bug in the matching rules replays perfectly every night, and the hashes (short fingerprints of the output) agree. Replay tells you the engine did the same thing twice. The priority checker and the published rules tell you it was the right thing. Replay also needs the same code and configuration. So record the engine version and every configuration change as journal inputs.
 
 **Edge cases and exceptions:**
 
-- **A configuration change mid-day.** A new tick size or price band applied directly to the running engine makes the replay diverge from that point. Send it as a sequenced input instead, so the replay applies it at the same position.
-- **A new engine version.** Replaying last month's journal on this month's binary may legitimately differ (a fixed bug). Keep old versions runnable, or record which version produced each day's hash.
+- **A configuration change during the day.** Suppose a new tick size or price band is applied straight to the running engine. Then the replay will differ from that point. Send the change as a sequenced input, so the replay applies it at the same place.
+- **A new engine version.** Replaying last month's journal on this month's program may give a different result for a good reason (a fixed bug). Keep old versions able to run, or record which version made each day's hash.
 
 > **Mini-challenge:** a developer adds `DateTime.UtcNow` to each fill inside the matcher, "so the reports show the real trade time". What breaks, and what should they use?
 
 <details><summary>Answer</summary>
 
-The overnight replay: every fill now carries a different time, so the output hash never matches, and that's a severity-1 every night. Use the timestamp the sequencer stamped on the input that caused the fill. It's the official time of the event, and it's the same on every replay.
+The overnight replay breaks. Every fill now has a different time, so the output hash never matches. That is a severity-1 (most serious) incident every night. Use the time that the sequencer put on the input that caused the fill. It is the official time of the event, and it is the same in every replay.
 
 </details>
 
 ### The LMAX Disruptor intuition
 
-**The everyday analogy:** a conveyor-belt sushi restaurant. A fixed number of plates go round and round; the chef puts food on the next empty plate, diners take plates in order, and nobody washes up between courses because the plates never leave the belt. Where the analogy breaks: on the belt, a diner can grab any plate. In the Disruptor, every consumer must take slots strictly in order, which is exactly what makes it fair.
+**Everyday example:** a sushi restaurant with a moving belt. A fixed number of plates go round and round. The chef puts food on the next empty plate. Diners take plates in order. Nobody washes plates between courses, because the plates never leave the belt. The example is not exact in one way: on a real belt, a diner can take any plate. In the Disruptor, every reader must take slots strictly in order, and that is what makes it fair.
 
-Around 2010 and 2011 the team behind LMAX, a UK trading venue, described publicly how it processed millions of orders a second on a **single business-logic thread** in Java. The core was a data structure they called the **Disruptor**, and the ideas carry straight over to .NET.
+Around 2010 and 2011, the team at LMAX (a UK trading venue) described in public how it processed millions of orders a second. All its business logic ran on a **single thread** in Java. The centre of the design was a data structure they called the **Disruptor**. The same ideas work well in .NET.
 
-**The ring buffer.** Instead of a queue that allocates a node per message, preallocate a fixed array of slots (say 65,536) and reuse them forever, wrapping round like a clock face. Producers write into the next free slot; consumers read slots in order. No allocation, no garbage, and the memory is contiguous, which the CPU cache loves.
+**The ring buffer.** A normal queue creates a new object for each message. A ring buffer does not. You create a fixed array of slots in advance (for example 65,536) and reuse them for ever, going round like a clock face. Producers (writers) write into the next free slot. Consumers (readers) read slots in order. Nothing new is created and there is no garbage. The memory is in one continuous block, which the CPU cache (fast memory near the processor) handles well.
 
-**Sequence numbers instead of locks.** Each producer and consumer keeps a single counter: "I have finished up to slot N". A producer claims the next slot by advancing a counter (one atomic operation when several producers compete; a plain increment with one). A consumer simply waits until the counter of whatever it depends on passes the slot it wants. Claiming a slot *is* sequencing: the order in which gateways claim slots is the official arrival order.
+**Sequence numbers instead of locks.** Each producer and consumer keeps one counter: "I have finished up to slot N". A producer claims the next slot by moving a counter forward. With several producers this is one atomic operation (a step that cannot be interrupted). With one producer it is a simple add. A consumer just waits until the counter it depends on passes the slot it wants. Claiming a slot *is* sequencing: the order in which gateways claim slots is the official arrival order.
 
-**Sequence barriers.** Consumers can depend on each other. The journaler and the replicator both read slot N in parallel; the matcher's **barrier** says "don't touch slot N until both have passed it". That gives "journal before match" without a single lock.
+**Sequence barriers.** Consumers can depend on each other. The journaler and the replicator (copier) both read slot N at the same time. The matcher's **barrier** says "do not touch slot N until both have passed it". This gives "journal before match" without one lock.
 
-**Batching for free.** If the matcher falls behind and finds 40 slots ready, it processes all 40 without asking again, and the journaler can flush 40 records to disk in one write. Under load, the system gets *more* efficient, not less.
+**Free batching.** If the matcher falls behind and finds 40 slots ready, it processes all 40 without asking again. The journaler can write 40 records to disk in one go. So when load rises, the system becomes *more* efficient, not less.
 
-**Mechanical sympathy.** Design for how hardware actually behaves: keep hot data contiguous, keep one writer per piece of memory, and pad counters so two threads' counters don't share a 64-byte cache line (**false sharing**, where two cores fight over a cache line neither is really sharing).
+**Mechanical sympathy** (designing to suit how the hardware works). Keep busy data close together in memory. Let only one writer change each piece of memory. Add padding (empty space) around counters, so two threads' counters do not share a 64-byte cache line. If they do, two cores fight over that line although neither really shares data. This is called **false sharing**.
 
 ```mermaid
 flowchart TB
@@ -542,38 +562,38 @@ flowchart TB
   BL["Matcher barrier<br/>min of journaler and replicator"] --> S2
 ```
 
-*Every participant is just a counter chasing another counter round the same array.*
+*Every part is just a counter following another counter round the same array.*
 
-In .NET, the **Disruptor-net** library is the maintained port: when this chapter was written, **6.0.1** was the latest stable release on NuGet (package `Disruptor`, June 2025) and **7.0.0-rc2** a pre-release, so check NuGet for the current version. The licence is **Apache 2.0**. You don't have to use it. A single-reader `System.Threading.Channels` channel per book gets you most of the fairness benefit with less machinery; the Disruptor earns its place when you need the barrier graph and the last factor of throughput.
+In .NET, the **Disruptor-net** library is the maintained version. When this chapter was written, **6.0.1** was the latest stable release on NuGet (package `Disruptor`, June 2025). **7.0.0-rc2** was a pre-release. So check NuGet for the current version. The licence is **Apache 2.0**. You do not have to use it. One `System.Threading.Channels` channel per book, with a single reader, gives most of the fairness benefit with fewer moving parts. Use the Disruptor when you need the barriers and the last bit of speed.
 
-> **Boundary check:** the ring is bounded. When it's full, producers must wait or reject, so a slow consumer slows everyone: a two-millisecond disk stall in the journaler stalls the matcher behind its barrier. That's the price of "journal before match", and why the journal sits on local NVMe.
+> **Boundary check:** the ring has a fixed size. When it is full, producers must wait or reject. So one slow consumer slows everyone. A two-millisecond disk delay in the journaler stops the matcher behind its barrier. That is the price of "journal before match". It is why the journal is on local NVMe (a very fast disk).
 
 **Edge cases and exceptions:**
 
-- **Wait strategies.** A busy-spinning consumer gives the lowest latency and burns a whole core even when idle; a blocking strategy saves CPU and adds wake-up latency. Pick per consumer, and measure.
-- **The ring is full at the open.** Gateways should reject with a clear "busy, retry" rather than block their own network threads indefinitely; the OMS then resends with the same order ID.
+- **Wait strategies.** A consumer that loops while waiting (busy-spinning) gives the lowest delay but uses a whole core even when idle. A consumer that sleeps saves CPU but takes longer to wake. Choose for each consumer, and measure.
+- **The ring is full at the market open.** Gateways should reject with a clear "busy, retry". They should not block their own network threads with no time limit. The OMS then sends again with the same order ID.
 
 ## Boundaries, compliance and anti-patterns
 
 ### Hard domain rules
 
-1. **One sequencer per book decides arrival order.** The sequence number, not any thread's view, is the official answer to "who was first".
-2. **Journal and replicate before you match; acknowledge only after.** An acknowledged order must survive a crash.
-3. **One writer per book.** Scale by sharding books across threads and machines. Never share a book between threads.
-4. **Nothing non-deterministic inside the matcher:** no clock, no randomness, no hash-order decisions, no floating point, no I/O.
-5. **Prices are integer ticks; quantities are integer units.** Fractional shares are counted in millionths of a share as integers, matching the six decimal places in the OMS.
-6. **The resting order sets the trade price**, and in the crossing engine every trade is at or inside the NBBO that was fresh when the input was sequenced.
-7. **Losing priority is explicit.** A cancel-replace that raises quantity or changes price goes to the back of the queue; a quantity reduction keeps its place. Publish the rule; it's what customers check.
-8. **Self-trades are prevented** when the same beneficial owner is on both sides, by cancelling the newer order.
-9. **Stops trigger only on fresh, sequenced, consolidated prices.**
-10. **Every trading day is replayed overnight**, and the replay's output must match production byte for byte. A mismatch is a severity-1 incident.
-11. **Halts stop crossing.** A LULD pause or regulatory halt is a sequenced input that freezes the symbol ([Chapter 9](#fin-risk-settlement)).
+1. **One sequencer per book decides arrival order.** The sequence number is the official answer to "who was first", not what any thread saw.
+2. **Journal and copy before you match. Acknowledge only after that.** An acknowledged order must survive a crash.
+3. **One writer per book.** Grow by splitting books across threads and machines. Never share a book between threads.
+4. **Nothing non-deterministic inside the matcher:** no clock, no random values, no decisions based on hash order, no floating point, no I/O (no calls to disk or network).
+5. **Prices are whole numbers of ticks. Quantities are whole numbers of units.** Part-shares are counted as whole millionths of a share, which matches the six decimal places in the OMS.
+6. **The waiting order sets the trade price.** In the crossing engine, every trade is at or inside the NBBO that was fresh when the input was sequenced.
+7. **Losing priority follows clear rules.** A cancel-replace (changing an order) that raises the quantity or changes the price goes to the back of the queue. Reducing the quantity keeps its place. Publish the rule, because customers check it.
+8. **Self-trades are prevented.** When the same real owner is on both sides, the engine cancels the newer order.
+9. **Stops fire only on fresh, sequenced, combined market prices.**
+10. **Every trading day is replayed overnight.** The replay's output must match production (the live system) byte for byte. A mismatch is a severity-1 incident.
+11. **Halts stop crossing.** A LULD pause or a regulator's halt is a sequenced input that freezes the symbol ([Chapter 9](#fin-risk-settlement)).
 
-> **Mini-challenge:** under rule 7, a resting sell of 500 at $41.25 is amended to 300, and another to 800. Which keeps its place, and why is the rule asymmetric?
+> **Mini-challenge:** under rule 7, a waiting sell of 500 at $41.25 is changed to 300, and another is changed to 800. Which one keeps its place, and why is the rule different for the two?
 
 <details><summary>Answer</summary>
 
-The reduction to 300 keeps its place; the increase to 800 goes to the back. Reducing size only gives up a claim, so nobody behind is harmed. Increasing size would let an order jump ahead of everyone who arrived after it for the extra 300, which is exactly the queue-jumping price-time priority forbids.
+The change to 300 keeps its place. The change to 800 goes to the back. Making an order smaller only gives something up, so nobody behind is harmed. Making it bigger would let the extra 300 jump ahead of everyone who arrived later. That is exactly the queue-jumping that price-time priority forbids.
 
 </details>
 
@@ -591,22 +611,22 @@ The reduction to 300 keeps its place; the increase to 800 goes to the back. Redu
 | | Journal on a remote managed disk or database | Simplicity matters more than latency | A p99 target in the hundreds of microseconds |
 | Hosting | Dedicated VMs in a proximity placement group | ApexWealth's case | You compete on speed with colocated firms |
 
-> **How to choose:** start from the fairness rule, not the speed target. One sequencer, one journal, one thread per book. That design is already fast enough for almost any internal venue; reach for the Disruptor, pinned cores and dedicated hosts only when measurements show you need them.
+> **How to choose:** start from the fairness rule, not the speed target. One sequencer, one journal, one thread per book. That design is already fast enough for almost any internal venue. Use the Disruptor, pinned cores (a thread fixed to one processor core) and dedicated hosts only when measurements show you need them.
 
 ### Regulatory and risk boundaries
 
-- **Fair, published rules.** Price-time priority is a promise. Document the crossing engine's matching rules, priority rules and order types, and make the documentation match the code. Whether an internal crossing engine is an alternative trading system under Regulation ATS, with its own disclosure duties, is a legal question; check the current rules.
-- **Best execution.** Every cross must be at least as good as the public market for both sides, under FINRA Rule 5310. Log the NBBO and its freshness with every trade.
-- **Regulation NMS.** The Order Protection Rule (Rule 611) is still in force; the SEC has only proposed rescinding it. Tick sizes and access-fee caps from the 2024 amendments (Rules 612 and 610(c)) apply from the **first business day of November 2027**, after two postponements, and the round-lot definition is changing too. Keep tick size, round-lot size and fee caps as **date-effective configuration per instrument**, never constants.
-- **Volatility controls.** LULD bands and pauses, and market-wide circuit breakers, apply to the stocks the engine crosses. The engine consumes them as sequenced inputs; [Chapter 9](#fin-risk-settlement) covers the mechanics.
-- **Market access.** Pre-trade controls under SEC Rule 15c3-5 still apply to orders before they can trade, including inside an internal venue's flow; [Chapter 9](#fin-risk-settlement) designs them.
-- **Records.** The journal is a record of every order and trade. Archived segments go to immutable Blob Storage with a locked retention policy.
+- **Fair, published rules.** Price-time priority is a promise. Write down the engine's matching rules, priority rules and order types, and make sure the document matches the code. An internal crossing engine might count as an alternative trading system under Regulation ATS, which has its own disclosure duties. That is a legal question; check the current rules.
+- **Best execution.** Under FINRA Rule 5310, every internal match must be at least as good as the public market for both sides. Log the NBBO and its freshness with every trade.
+- **Regulation NMS.** The Order Protection Rule (Rule 611) is still in force. The SEC has only proposed to remove it. The new tick sizes and access-fee limits from the 2024 changes (Rules 612 and 610(c)) apply from the **first business day of November 2027**, after two delays. The definition of a round lot (the standard order size) is changing too. Keep tick size, round-lot size and fee limits as **configuration per instrument with a start date**, never as fixed values in code.
+- **Volatility controls** (brakes for fast price moves). LULD bands and pauses, and market-wide circuit breakers, apply to the stocks the engine matches. The engine receives them as sequenced inputs. [Chapter 9](#fin-risk-settlement) explains how they work.
+- **Market access.** Pre-trade controls under SEC Rule 15c3-5 still apply to orders before they can trade, including orders inside an internal venue. [Chapter 9](#fin-risk-settlement) designs them.
+- **Records.** The journal is a record of every order and trade. Old journal files go to immutable (cannot be changed) Blob Storage with a locked retention policy.
 
 ## Data model and state machine
 
 ### The journal and its records
 
-**In plain English:** the journal is the engine's diary, written before anything happens. Everything else, the book, the fills, the snapshots, can be rebuilt by reading the diary again.
+**In plain English:** the journal is the engine's diary, written before anything happens. Everything else (the book, the fills, the snapshots) can be rebuilt by reading the diary again. A snapshot is a saved copy of the book at one moment.
 
 ```mermaid
 erDiagram
@@ -666,7 +686,7 @@ erDiagram
 
 *Only INPUT_COMMAND is the truth. Output events, snapshots and the book in memory can all be rebuilt from it.*
 
-Each input is a **fixed-layout 48-byte binary record**, the same idea as SBE from [Chapter 7](#fin-trading-anatomy): no parsing, just reading integers at known offsets.
+Each input is a **fixed-layout 48-byte binary record**. It is the same idea as SBE (Simple Binary Encoding) from [Chapter 7](#fin-trading-anatomy). There is no parsing: the program just reads whole numbers at known positions.
 
 | Offset | Bytes | Field |
 |---|---|---|
@@ -683,8 +703,8 @@ Each input is a **fixed-layout 48-byte binary record**, the same idea as SBE fro
 
 **Edge cases and exceptions:**
 
-- **Changing the record layout.** A fixed 48-byte layout can't grow silently. Use the reserved byte as a format version, write new segments in the new layout, and keep a reader for every layout that's still inside retention.
-- **A torn final record.** A crash mid-write can leave fewer than 48 bytes at the end of a segment. Recovery must stop at the last complete, sequence-checked record, which is what the replay loop's length check does.
+- **Changing the record layout.** A fixed 48-byte layout cannot grow without notice. Use the reserved byte as a format version. Write new journal files in the new layout. Keep a reader for every layout that is still kept under the retention rules.
+- **A half-written last record.** A crash during a write can leave fewer than 48 bytes at the end of a file. Recovery must stop at the last complete record with a checked sequence number. The length check in the replay loop does this.
 
 ### The in-memory structures
 
@@ -724,9 +744,9 @@ classDiagram
   OrderBook ..> IFillSink : emits fills
 ```
 
-*Three arrays and one dictionary, all allocated once. A level's queue is an intrusive doubly linked list threaded through the node pool by slot number.*
+*Three arrays and one dictionary, all created once. Each level's queue is a linked list (each item points to the next and previous) built inside the node pool, using slot numbers.*
 
-How each operation performs:
+How fast each operation is:
 
 | Operation | How | Cost |
 |---|---|---|
@@ -736,13 +756,13 @@ How each operation performs:
 | Move best price after a level empties | Scan to the next non-empty level within the band | O(gap in ticks), usually tiny |
 | Match against the head of a level | Read the head slot | O(1) per fill |
 
-> **Boundary check:** arrays indexed by tick are fast because the band is narrow. NPKIND's $30 to $60 band at one cent is 3,001 levels per side. A sub-penny stock, or a band of several hundred dollars, multiplies that, and an empty level still costs memory. Beyond a few hundred thousand levels, switch to a sorted structure for that instrument.
+> **Boundary check:** arrays indexed by tick are fast because the price band is narrow. NPKIND's $30 to $60 band at one cent is 3,001 levels on each side. A stock priced in fractions of a cent, or a band of several hundred dollars, multiplies that number. An empty level still uses memory. Above a few hundred thousand levels, use a sorted structure for that instrument.
 
-> **Mini-challenge:** each `Level` struct holds two `int`s and a `long`. Roughly how much memory do NPKIND's level arrays take?
+> **Mini-challenge:** each `Level` struct holds two `int`s and a `long`. About how much memory do NPKIND's level arrays use?
 
 <details><summary>Answer</summary>
 
-16 bytes per level × 3,001 levels × 2 sides is about 96 KB. That fits comfortably in a CPU's L2 cache on most servers, which is part of why the best-price scan after a level empties is so cheap.
+16 bytes per level × 3,001 levels × 2 sides is about 96 KB. That fits easily in a CPU's L2 cache on most servers. This is one reason why finding the next best price is so cheap after a level empties.
 
 </details>
 
@@ -775,20 +795,24 @@ stateDiagram-v2
 
 **Edge cases and exceptions:**
 
-- **A stop wakes up and is rejected.** A triggered stop goes back through `Sequenced`, so it can fail validation, for example if the symbol is halted at that moment. The customer must hear "triggered, then rejected", not silence.
-- **Cancel races a fill.** A cancel sequenced after the fill that completes the order finds nothing to cancel. The OMS reports "too late to cancel", never a cancelled order that also filled.
+- **A stop fires and is then rejected.** A fired stop goes back through `Sequenced`, so it can fail validation, for example if the symbol is halted at that moment. The customer must hear "triggered, then rejected". They must not hear nothing.
+- **A cancel arrives at the same time as a fill.** A cancel sequenced after the fill that completes the order finds nothing to cancel. The OMS reports "too late to cancel". It never shows a cancelled order that also filled.
 
-*These are the engine's states. The OMS maps them onto the FIX order states of [Chapter 7](#fin-trading-anatomy): Resting after a fill is PartiallyFilled, Killed and RemainderCancelled are Canceled, and so on.*
+*These are the engine's states. The OMS maps them to the FIX order states of [Chapter 7](#fin-trading-anatomy). For example, Resting after a fill is PartiallyFilled, and Killed and RemainderCancelled are Canceled.*
 
 ## C# and Azure implementation
 
-All code targets **.NET 10 (LTS)**. The order book is complete and self-contained; library APIs around it are shape only — check the current docs.
+All code targets **.NET 10 (LTS)** (long-term support). The order book is complete and needs nothing else. Library calls around it show only the general shape; check the current docs.
 
 ### 1. A compact limit order book
 
-**In plain English:** this is the whole book in about 170 lines: arrays for price levels, a pool of order slots, and a dictionary to find any order by ID. Everything is allocated once, up front.
+**In plain English:** this is the whole book in about 170 lines. It has arrays for price levels, a pool of order slots, and a dictionary to find any order by ID. All memory is created once, at the start.
 
-Prices are integer ticks (here one tick is $0.01, so $41.24 is 4124) inside a fixed band. Quantities are integer units. Levels are arrays indexed by tick; each level's queue is an intrusive linked list through a preallocated node pool; an order-ID map gives O(1) cancels. After construction, nothing allocates.
+- Prices are whole numbers of ticks inside a fixed band. Here one tick is $0.01, so $41.24 is 4124.
+- Quantities are whole numbers of units.
+- Levels are arrays indexed by tick. Each level's queue is a linked list inside a node pool created in advance.
+- An order-ID map lets you cancel in O(1) (the same short time, however big the book is).
+- After the book is built, no new memory is created.
 
 ```csharp
 namespace ApexWealth.Crossing;
@@ -958,24 +982,29 @@ public sealed class OrderBook
 }
 ```
 
-> **Mini-challenge:** `SubmitLimit` checks `_freeTop == 0` (pool full) only **after** matching. Why not reject up front when the pool is full?
+> **Mini-challenge:** `SubmitLimit` checks `_freeTop == 0` (the pool is full) only **after** matching. Why not reject at the start when the pool is full?
 
 <details><summary>Answer</summary>
 
-Because a crossing order may fill completely and never need a slot. Rejecting it up front would refuse a trade that frees slots (every maker it fills returns one). Only the remainder needs a slot, and if none is free it's cancelled with an explicit outcome, never silently dropped.
+Because an order that matches may fill completely and never need a slot. Rejecting it at the start would refuse a trade that frees slots, since every maker it fills gives one back. Only the unfilled rest needs a slot. If none is free, it is cancelled with a clear result, never dropped silently.
 
 </details>
 
 **Edge cases and exceptions:**
 
-- **Duplicate order IDs** are rejected, not overwritten: a resent order with the same ID must never create a second resting order.
-- **A price outside the band** is rejected before anything else runs, so a fat-fingered $4,125.00 can't index past the array.
+- **Duplicate order IDs** are rejected, not overwritten. An order sent again with the same ID must never create a second waiting order.
+- **A price outside the band** is rejected before anything else runs. So a typing mistake such as $4,125.00 cannot point past the end of the array.
 
-What it deliberately leaves out, and where it goes in production: self-trade prevention (a check on the owner before each fill), cancel-replace with the priority rule above, stop orders (a dormant list per trigger price, woken by price events), DAY expiry (an end-of-session input), and the NBBO band (passed in as the limit for market orders and checked for limit orders).
+The book leaves out these things on purpose. In production they go here:
+- self-trade prevention: a check on the owner before each fill;
+- cancel-replace with the priority rule above;
+- stop orders: a waiting list for each trigger price, woken by price events;
+- DAY expiry: an end-of-session input;
+- the NBBO band: passed in as the limit for market orders and checked for limit orders.
 
 ### 2. Unit tests: the walkthrough as code
 
-Each test builds the NPKIND book from this chapter, then checks one promise.
+Each test builds the NPKIND book from this chapter and then checks one promise.
 
 ```csharp
 public sealed class CollectingSink : IFillSink
@@ -1111,13 +1140,13 @@ public sealed class OrderBookTests
 }
 ```
 
-> **Boundary check:** these tests prove the promises on hand-picked scenarios. They can't prove there's no inversion on some sequence nobody thought of. The overnight replay with the priority checker, and randomised tests that compare the book against a slow, obviously correct reference model, cover the rest.
+> **Boundary check:** these tests prove the promises for examples we chose by hand. They cannot prove that no order of events causes a priority inversion. Two things cover the rest: the overnight replay with the priority checker, and random tests that compare the book with a slow, simple model that is clearly correct.
 
-The tests use LINQ and lists freely; only the book itself must be allocation-free. The determinism test is the small version of the overnight replay below.
+The tests use LINQ and lists freely. Only the book itself must create no new memory. The determinism test is a small version of the overnight replay below.
 
 ### 3. Sequencer, journal and matcher with Disruptor-net
 
-The ring's slot type is a mutable struct reused forever. Gateways claim slots (that's sequencing), the journaler and replicator read in parallel, and the matcher runs behind both. Disruptor-net 6.0.1 API names here are **shape only** — check the project's README for the current value-type disruptor and handler interfaces.
+The ring's slot type is a struct that can change and is reused for ever. Gateways claim slots (this is sequencing). The journaler and replicator read at the same time. The matcher runs behind both. The Disruptor-net 6.0.1 API names here show **only the general shape**. Check the project's README for the current value-type disruptor and handler interfaces.
 
 ```csharp
 using System.Buffers.Binary;
@@ -1192,15 +1221,15 @@ using (var scope = disruptor.PublishEvent())
 }
 ```
 
-Two details matter more than they look. The sequence number is assigned by the ring, so two gateways can never disagree about who was first. And the ingress timestamp is read **by the sequencing step**, stored in the record, and never read again from a clock; the matcher only ever sees the stored value.
+Two details matter more than they seem. First, the ring gives the sequence number, so two gateways can never disagree about who was first. Second, the **sequencing step** reads the arrival time and stores it in the record. Nothing reads the clock for it again. The matcher only sees the stored value.
 
-Acknowledgements and fills go into an output ring. A publisher thread turns them into FIX execution reports for the OMS and, off the hot path, sends trade events to Event Hubs for market data and post-trade, as in [Chapter 7](#fin-trading-anatomy).
+Acknowledgements and fills go into an output ring. A publisher thread turns them into FIX execution reports (order status messages) for the OMS. Away from the hot path, it also sends trade events to Event Hubs for market data and post-trade, as in [Chapter 7](#fin-trading-anatomy).
 
 ### 4. Replay: proving the day was fair
 
-Every night a job replays the day's journal into fresh books and compares a hash of the outputs with the hash production recorded.
+Every night a job replays the day's journal into new books. It compares a hash of the outputs with the hash that production recorded.
 
-**In plain English:** run yesterday again from the diary, and check that you get exactly the same trades. If you don't, something in the engine isn't following the rules you think it is.
+**In plain English:** run yesterday again from the diary and check that you get exactly the same trades. If you do not, something in the engine does not follow the rules you think it follows.
 
 ```csharp
 public sealed class HashingSink : IFillSink
@@ -1237,23 +1266,28 @@ public static ulong ReplayDay(string journalPath, Func<OrderBook[]> freshBooks)
 }
 ```
 
-If the replay hash differs from production's, something non-deterministic crept in: a clock read, a dictionary iteration, an uninitialised field. That's a severity-1, because it means the engine's behaviour can't be explained. CrossEngine v2's CI also runs a **priority checker** over every replay: for each fill, no resting order at the same price with a lower sequence number may have been skipped.
+If the replay hash is different from production's, something non-deterministic got in: a clock read, a loop over a dictionary, or a field with no starting value. That is a severity-1, because nobody can explain the engine's behaviour. CrossEngine v2's CI (the automatic build and test system) also runs a **priority checker** on every replay. For each fill, it checks that no waiting order at the same price with a lower sequence number was skipped.
 
-> **Mini-challenge:** the replay throws "Journal gap at 1,204,331". Production ran fine all day. What happened, and is the day provable?
+> **Mini-challenge:** the replay fails with "Journal gap at 1,204,331". Production ran well all day. What happened, and can the day still be proved?
 
 <details><summary>Answer</summary>
 
-A record is missing from the archived journal: a lost segment, a bad copy or a torn write. Production's own book was built from inputs it saw, so trading may have been fine, but the day can't be **proven** from this file. Fetch the standby's copy of the journal, which received every input before matching, and replay that. If both are damaged, it's an incident for Sudha as well as engineering.
+A record is missing from the archived journal. The cause may be a lost file, a bad copy or a half-finished write. Production built its book from the inputs it received, so trading may have been fine. But this file cannot **prove** the day. Get the standby's copy of the journal, which received every input before matching, and replay that. If both copies are damaged, it is an incident for Sudha as well as for engineering.
 
 </details>
 
 ### 5. Avoiding garbage-collection pauses in .NET
 
-The .NET garbage collector is excellent for business software and a hazard for a matching engine. When the heap fills with short-lived objects, a collection pauses threads; the more you allocate per order, the more often that happens. CrossEngine v1 allocated about 2 KB per order: a `class` per order, a `List` per price level, LINQ in the matching loop, string formatting for logs, boxed values in a dictionary.
+The .NET garbage collector is very good for business software and risky for a matching engine. When the heap (the program's memory area) fills with short-lived objects, a collection pauses threads. The more memory you create per order, the more often this happens. CrossEngine v1 created about 2 KB per order:
+- a `class` object for each order;
+- a `List` for each price level;
+- LINQ inside the matching loop;
+- building text strings for logs;
+- boxed values (values wrapped as objects) in a dictionary.
 
-**The everyday analogy:** a busy restaurant where the kitchen stops all service whenever the sink is full, so the washer-up can clear it. Serve on fewer plates, or reuse them, and the kitchen never stops.
+**Everyday example:** a busy restaurant where the kitchen stops all work whenever the sink is full, so that it can be cleared. If you use fewer plates, or reuse them, the kitchen never stops.
 
-The rule for the hot path is simple to state: **allocate nothing per order in the steady state.** The techniques:
+The rule for the hot path is simple: **create no new memory for each order during normal running.** The methods:
 
 | Technique | What it replaces | Example in the order book above |
 |---|---|---|
@@ -1265,15 +1299,15 @@ The rule for the hot path is simple to state: **allocate nothing per order in th
 | No LINQ, lambdas or `async` on the hot path | Hidden allocations | Plain `for` and `while` loops |
 | Logging off the hot path | String formatting per order | Outputs go to a ring; a separate thread logs |
 
-Then measure, don't hope:
+Then measure. Do not just hope:
 
-- Assert in a test that the allocation counter for the matching thread doesn't move across 10,000 orders (the last test in section 2).
-- Watch GC counts and pause times in production with `dotnet-counters` or your metrics pipeline.
-- Consider `GCSettings.LatencyMode = GCLatencyMode.SustainedLowLatency` and server GC for the engine process. Both are trade-offs (more memory, different pause behaviour); measure them on your own workload and check the current .NET GC documentation for .NET 10.
+- In a test, check that the memory counter for the matching thread does not change over 10,000 orders (the last test in section 2).
+- Watch the number and length of GC pauses in production with `dotnet-counters` or your monitoring tools.
+- Consider `GCSettings.LatencyMode = GCLatencyMode.SustainedLowLatency` and server GC for the engine process. Both have costs (more memory, different pauses). Measure them with your own load, and check the current .NET GC documentation for .NET 10.
 
-> **Watch out!** "Zero allocations" is a property of the steady state, not of start-up. Pools, arrays and dictionaries are allocated once when the engine starts and after each snapshot restore. Warm the engine up with a replay before you let it trade, so the JIT and the pools are ready.
+> **Watch out!** "Zero allocations" (no new memory) describes normal running, not start-up. Pools, arrays and dictionaries are created once when the engine starts and after each snapshot restore. Warm up the engine with a replay before you let it trade, so that the JIT (the .NET just-in-time compiler) and the pools are ready.
 
-Process-level settings for the engine host (shape only — check the current .NET 10 runtime configuration docs):
+Settings for the engine host process (general shape only; check the current .NET 10 runtime configuration docs):
 
 ```xml
 <PropertyGroup>
@@ -1291,7 +1325,7 @@ var matcherThread = new Thread(RunMatcherLoop) { IsBackground = false, Priority 
 matcherThread.Start();   // core pinning and isolation are OS settings; check your platform's options
 ```
 
-And the cache-line padding that keeps two threads' sequence counters from fighting:
+And the cache-line padding that stops two threads' sequence counters from slowing each other:
 
 ```csharp
 [StructLayout(LayoutKind.Explicit, Size = 128)]
@@ -1301,11 +1335,11 @@ public struct PaddedSequence
 }
 ```
 
-Disruptor-net already pads its own sequences; you need this for counters you add yourself.
+Disruptor-net already pads its own sequences. You need this only for counters that you add.
 
 ### 6. Latency budgets
 
-A latency budget gives each stage a share of the target, the way a household budget gives each bill a share of the salary. ApexWealth's target for CrossEngine v2 is **p99 under 500 µs from gateway receipt to acknowledgement**, inside one Azure proximity placement group. The numbers are **illustrative**, from ApexWealth's own benchmarks; yours will differ.
+A latency budget gives each step a share of the time target, like a home budget gives each bill a share of the salary. ApexWealth's target for CrossEngine v2 is **p99 under 500 µs (microseconds) from gateway receipt to acknowledgement**, inside one Azure proximity placement group (VMs placed close together). The numbers are **illustrative**, from ApexWealth's own tests. Yours will be different.
 
 | Stage | v1 p99 | v2 budget at p99 | What changed |
 |---|---|---|---|
@@ -1318,31 +1352,31 @@ A latency budget gives each stage a share of the target, the way a household bud
 | Publish acknowledgement | 1,500 µs | 20 µs | Preformatted binary, sent from a ring |
 | **Total** | **about 40,000 µs** | **about 200 µs, target under 500 µs** | |
 
-Two lessons hide in that table. First, the matching itself was never the problem: 5 µs out of 200. Second, the biggest new cost, replication, is a deliberate choice: it's what makes a crash survivable without losing an acknowledged order.
+The table teaches two lessons. First, matching was never the problem: it is 5 µs out of 200. Second, the biggest new cost is copying to the standby. It is a choice made on purpose, because it lets a crash happen without losing an acknowledged order.
 
-> **Boundary check:** p99s don't add. The slowest 1% of journal writes and the slowest 1% of replications rarely hit the same order, so the sum of stage p99s overstates the end-to-end p99, and the v1 column's stages don't sum to its 40 ms total for the same reason, plus the garbage-collection pauses that belong to no stage. Budget per stage, but alert on the **measured end-to-end** p99 and p99.9.
+> **Boundary check:** you cannot add p99 values together. The slowest 1% of journal writes and the slowest 1% of copies rarely hit the same order. So the sum of the step p99s is higher than the real end-to-end p99. For the same reason, the v1 column does not add up to its 40 ms total. There are also garbage-collection pauses that belong to no step. Set a budget for each step, but send alerts on the **measured end-to-end** p99 and p99.9.
 
-> **Mini-challenge:** a new fraud check adds 60 µs at p99 to pre-trade limits. Does CrossEngine v2 still meet its target?
+> **Mini-challenge:** a new fraud check adds 60 µs at p99 to the pre-trade limits step. Does CrossEngine v2 still meet its target?
 
 <details><summary>Answer</summary>
 
-On the budget, yes: about 260 µs against a 500 µs target. But measure it end to end before saying so, and watch the p99.9, where a check that occasionally calls out to another service can add milliseconds. If it needs data from elsewhere, deliver that data as sequenced events, as the limits already are.
+By the budget, yes: about 260 µs against a 500 µs target. But measure it from end to end before you say so. Also watch p99.9: a check that sometimes calls another service can add milliseconds. If it needs data from somewhere else, send that data in as sequenced events, as is already done for limits.
 
 </details>
 
 ### 7. Where Azure fits, honestly
 
-Professional trading firms that compete on speed put their servers **inside the exchange's data centre** (colocation), use specialised network cards and sometimes microwave links between exchanges, and measure in nanoseconds. That world is not available in any public cloud region, and Microsoft publishes no reference architecture for trading platforms. Don't pretend otherwise in an interview or a design review.
+Professional trading firms that compete on speed put their servers **inside the exchange's data centre** (colocation). They use special network cards and sometimes microwave links between exchanges. They measure in nanoseconds. No public cloud region offers this, and Microsoft publishes no reference design for trading platforms. Do not claim anything different in an interview or a design review.
 
-ApexWealth doesn't need that world. Its crossing engine matches **ApexWealth's own customers** against each other at prices pegged to the public NBBO. It isn't racing anyone to a queue at an exchange. What it needs is **consistency**: a flat p99, fairness, and recovery without losing acknowledged orders.
+ApexWealth does not need that. Its crossing engine matches **ApexWealth's own customers** with each other, at prices tied to the public NBBO. It is not racing anyone to a queue at an exchange. It needs **consistency**: a steady p99, fairness, and recovery without losing acknowledged orders.
 
-What it uses, all hedged because sizes, features and guidance change (check the current docs):
+This is what it uses. Sizes, features and advice change, so check the current docs:
 
-- **Dedicated VMs, not shared or autoscaled compute.** VM sizes with local NVMe for the journal and accelerated networking. If single-tenant hardware is required, Azure Dedicated Host.
-- **A proximity placement group** for the gateways, the engine primary and the hot standby, so their network round trips stay short. The trade-off: a proximity placement group keeps VMs physically close, which typically means within one datacentre, so it gives up some of the resilience of spreading across availability zones.
-- **A warm DR copy in another zone or region**, rebuilt from journal segments shipped every second to immutable Blob Storage. It takes longer to take over and may lose the last second, which is why the hot standby exists. BCDR trade-offs in general are in [RPO and RTO: two numbers that design everything](#az-bcdr/h-rpo-and-rto-two-numbers-that-design-everything).
-- **Pinned threads.** The matcher thread is pinned to a core the operating system doesn't schedule anything else on (shape only; check your OS and runtime options).
-- **Everything else stays cloud-native.** The OMS, EMS, market data distribution and post-trade run on AKS, Service Bus and Event Hubs as in [Chapter 7](#fin-trading-anatomy). Only the engine is special.
+- **Dedicated VMs, not shared or auto-scaled computers.** Use VM sizes with local NVMe for the journal and with accelerated networking (a faster network path). If you must have hardware used by only one customer, use Azure Dedicated Host.
+- **A proximity placement group** for the gateways, the main engine and the hot standby, so the network trips between them stay short. The cost: it keeps VMs physically close, usually inside one datacentre. So you lose some of the safety of spreading across availability zones (separate sites in one region).
+- **A warm DR (disaster recovery) copy in another zone or region.** It is rebuilt from journal files sent every second to immutable Blob Storage. It takes longer to take over and may lose the last second. That is why the hot standby exists. [RPO and RTO: two numbers that design everything](#az-bcdr/h-rpo-and-rto-two-numbers-that-design-everything) explains the general BCDR (business continuity and disaster recovery) choices.
+- **Pinned threads.** The matcher thread is fixed to one processor core, and the operating system puts nothing else on it (general shape only; check your OS and runtime options).
+- **Everything else stays cloud-native** (normal cloud services). The OMS, EMS, market data sharing and post-trade run on AKS, Service Bus and Event Hubs, as in [Chapter 7](#fin-trading-anatomy). Only the engine is special.
 
 ```mermaid
 quadrantChart
@@ -1361,7 +1395,7 @@ quadrantChart
   Exchange colocation outside Azure: [0.95, 0.97]
 ```
 
-*ApexWealth picks dedicated VMs in a proximity placement group: most of the consistency for a fraction of the effort of colocation.*
+*ApexWealth chooses dedicated VMs in a proximity placement group. It gets most of the consistency for a small part of the work of colocation.*
 
 ```mermaid
 flowchart LR
@@ -1377,68 +1411,68 @@ flowchart LR
   KV["Key Vault"] --> GW
 ```
 
-*Only the three boxes in the placement group are special. Everything they talk to is ordinary Azure.*
+*Only the three boxes in the placement group are special. Everything they talk to is normal Azure.*
 
-> **Boundary check:** a proximity placement group asks Azure to place VMs close together; it doesn't guarantee capacity. A resize or redeploy can fail if the datacentre has no room for that size, so create the whole group together and keep spare capacity reserved. Check the current docs for allocation behaviour.
+> **Boundary check:** a proximity placement group asks Azure to put VMs close together. It does not promise that space is available. A resize or redeploy can fail if the datacentre has no room for that size. So create the whole group at the same time and keep spare capacity reserved. Check the current docs for how allocation works.
 
-Failover is deliberately simple. The hot standby has processed every journaled input, so it can take over at the next sequence number; a lease with an epoch number (see [Leader election with a Blob lease, plus an epoch for fencing](#sd-coordination/h-leader-election-with-a-blob-lease-plus-an-epoch-for-fencing)) makes sure the old primary can't keep accepting orders. The warm DR copy in another zone takes minutes and may lose up to a second of inputs, which the OMS resolves by re-querying the state of every order that was in flight.
+Failover (switching to the standby) is simple on purpose. The hot standby has processed every journaled input, so it can continue at the next sequence number. A lease with an epoch number (a counter that goes up at each takeover) makes sure the old main engine cannot keep accepting orders. See [Leader election with a Blob lease, plus an epoch for fencing](#sd-coordination/h-leader-election-with-a-blob-lease-plus-an-epoch-for-fencing). The warm DR copy in another zone takes minutes to start and may lose up to one second of inputs. The OMS fixes this by asking again for the state of every order that was still in progress.
 
 ### Production checklist
 
-- [ ] Each book has exactly one sequencer and one matcher thread; no locks on the matching path.
-- [ ] Inputs are journaled and replicated before matching; acknowledgements are sent only after.
-- [ ] The matcher reads no clock, no random numbers and no external services; prices are integer ticks.
-- [ ] Tick size, round lot, price band and fee caps are date-effective configuration per instrument, ready for the November 2027 Regulation NMS changes.
-- [ ] Every cross is at or inside the NBBO, and the NBBO's freshness is recorded with the trade.
-- [ ] Stop orders trigger only on fresh, sequenced, consolidated prices.
+- [ ] Each book has exactly one sequencer and one matcher thread. There are no locks on the matching path.
+- [ ] Inputs are journaled and copied before matching. Acknowledgements are sent only after that.
+- [ ] The matcher reads no clock, no random numbers and no outside services. Prices are whole numbers of ticks.
+- [ ] Tick size, round lot, price band and fee limits are per-instrument configuration with start dates, ready for the November 2027 Regulation NMS changes.
+- [ ] Every internal match is at or inside the NBBO, and the NBBO's freshness is saved with the trade.
+- [ ] Stop orders fire only on fresh, sequenced, combined market prices.
 - [ ] The overnight replay matches production's output hash, and the priority checker finds no inversions.
-- [ ] A test proves zero steady-state allocations on the matching path; GC pauses are monitored in production.
-- [ ] p50, p99 and p99.9 latency are measured per stage against the budget, with alerts on the p99.
-- [ ] Hot standby failover is fenced by an epoch and rehearsed monthly; DR rebuild from journal is rehearsed quarterly.
-- [ ] Journal segments are archived to immutable storage with a locked retention policy.
-- [ ] The published matching rules match the code, and compliance has signed off both.
+- [ ] A test proves that the matching path creates no new memory during normal running. GC pauses are watched in production.
+- [ ] p50, p99 and p99.9 latency are measured for each step against the budget, with alerts on the p99.
+- [ ] Switching to the hot standby is protected by an epoch and practised every month. Rebuilding DR from the journal is practised every quarter.
+- [ ] Journal files are archived to immutable storage with a locked retention policy.
+- [ ] The published matching rules match the code, and the compliance team has approved both.
 
 ## War stories
 
-> **War story:** *The stops that sold the bottom.* In the US Flash Crash of 6 May 2010, a large automated sell programme in E-mini futures, executed at a fixed share of volume with no regard to price or time, met evaporating liquidity. Prices in many stocks collapsed and recovered within minutes, and CME's Stop Logic functionality paused E-mini trading for 5 seconds at 2:45:28 p.m. Many prices existed only for moments, and any stop order triggered in that window became a market order into whatever liquidity was left. **Lesson:** a stop order is an instruction to sell into whatever liquidity exists at the worst moment. Trigger on fresh consolidated prices, publish the rule, and consider whether retail stops should become stop-limits by default. (Source: joint CFTC-SEC staff report, 30 September 2010.)
+> **War story:** *The stops that sold at the lowest price.* In the US Flash Crash of 6 May 2010, a large automatic sell programme traded E-mini futures. It sold a fixed share of the market volume and ignored price and time. Buyers quickly disappeared. Prices in many shares fell very fast and came back within minutes. CME's Stop Logic feature paused E-mini trading for 5 seconds at 2:45:28 p.m. Many prices lasted only moments. Any stop order fired in that time became a market order and sold to whatever buyers were left. **Lesson:** a stop order tells the system to sell to whoever is there at the worst moment. Fire stops on fresh combined prices, publish the rule, and consider making stop-limit the default for retail stops. (Source: joint CFTC-SEC staff report, 30 September 2010.)
 
-> **War story:** *The replay that disagreed.* A team proud of its new single-threaded engine ran the first overnight replay and got a different hash. After two days they found it: self-trade prevention looked up "other orders from this owner" by iterating a hash set, and picked the first one it found to cancel. The iteration order depended on insertion history and capacity, which differed between the long-running production process and the fresh replay process. **Lesson:** determinism is lost in the most innocent places. Replay every day from day one, and treat a mismatch as an incident, not a curiosity.
+> **War story:** *The replay that did not agree.* A team was proud of its new single-threaded engine. The first overnight replay gave a different hash. After two days they found the cause. Self-trade prevention looked for "other orders from this owner" by looping over a hash set. It cancelled the first one it found. The loop order depended on how the set had been filled and on its size. These were different in the long-running production process and the new replay process. **Lesson:** you can lose determinism in very harmless-looking places. Replay every day from the first day, and treat a mismatch as an incident, not as an interesting puzzle.
 
-> **War story:** *The logger on the hot path.* An engine's p99 doubled after a release that only "added some debug logging". Each log call formatted a string with the order's fields, even when the debug level was off, because the arguments were evaluated before the level check. Ten allocations per order became a garbage-collection pause every few seconds. **Lesson:** the hot path writes binary records to a ring; a separate thread formats and logs them.
+> **War story:** *The logger on the hot path.* An engine's p99 doubled after a release that only "added some debug logging". Each log call built a text string from the order's fields, even when debug logging was off. This is because the arguments were prepared before the log level was checked. Ten new objects per order led to a garbage-collection pause every few seconds. **Lesson:** the hot path writes binary records to a ring. A separate thread turns them into text and logs them.
 
 ## Interview corner
 
 **Q1. Why is a single-threaded matching engine faster and fairer than a multi-threaded one?**
 
-Fairer because one thread processing a sequenced input stream makes arrival order explicit: the sequence number decides who was first, not whichever thread won a lock. Faster because matching is microseconds of work; the cost in multi-threaded designs is lock contention, cache-line ping-pong and context switches. You scale by sharding books across threads, never by sharing one. More in [Tier 3 of the interview bank](#fin-interview-tier3).
+It is fairer because one thread reads one sequenced stream of inputs. So arrival order is clear: the sequence number decides who was first, not the thread that got a lock. It is faster because matching takes only microseconds. In multi-threaded designs the cost is waiting for locks, cores passing memory back and forth, and switching between threads. You grow by splitting books across threads, never by sharing one book. See [Tier 3 of the interview bank](#fin-interview-tier3).
 
 **Q2. Walk me through a limit buy that partly crosses the book.**
 
-It takes the best ask first and walks up price levels while the price is at or below its limit, filling each level's queue in arrival order, each fill at the resting order's price. Whatever's left rests at its limit price at the back of that level's queue, if its time in force allows; IOC cancels it and FOK would have refused the whole order up front. On NPKIND's book, 1,000 at $41.25 fills 800 for $32,997.00 and rests 200 as the new best bid.
+It takes the best ask first. It then moves up price levels while the price is at or below its limit. At each level it fills the queue in arrival order, and each fill is at the waiting order's price. The rest waits at its limit price, at the back of that level's queue, if its time in force allows. IOC cancels the rest. FOK would have refused the whole order at the start. On NPKIND's book, 1,000 at $41.25 fills 800 for $32,997.00, and 200 wait as the new best bid.
 
 **Q3. How do you make a matching engine recoverable and provably correct?**
 
-Sequence every input, journal and replicate it before matching, and keep the matcher deterministic: no clocks, randomness, floating point or I/O inside. Then the book can be rebuilt by replaying the journal, a hot standby can run in lockstep, and a nightly replay can prove the day's trades by comparing output hashes. A priority checker over the replay proves no order was skipped.
+Give every input a sequence number. Journal and copy it before matching. Keep the matcher deterministic: no clocks, random values, floating point or I/O inside. Then you can rebuild the book by replaying the journal. A hot standby can run in step with the main engine. A nightly replay can prove the day's trades by comparing output hashes. A priority checker on the replay proves that no order was skipped.
 
 **Q4. Where does a cloud like Azure fit for low-latency trading?**
 
-Honestly: it doesn't host the speed race. Firms competing on latency colocate in exchange data centres. A venue that doesn't race, like an internal crossing engine pegged to the NBBO, needs consistent rather than minimal latency, so dedicated VMs with local NVMe and accelerated networking in a proximity placement group, a hot standby beside it and a warm DR copy rebuilt from an archived journal are a sensible design. Everything around the engine stays cloud-native. [Tier 2 of the interview bank](#fin-interview-tier2) covers the OMS side.
+To be honest, the cloud does not host the speed race. Firms that compete on speed put servers in exchange data centres. Some venues do not race, such as an internal crossing engine tied to the NBBO. They need steady delay more than the lowest delay. A sensible design is: dedicated VMs with local NVMe and accelerated networking in a proximity placement group. Put a hot standby next to them, and a warm DR copy rebuilt from an archived journal. Everything around the engine stays cloud-native. [Tier 2 of the interview bank](#fin-interview-tier2) covers the OMS side.
 
 ## Check your understanding
 
-**1. The best ask is two sells resting at $41.25. A buy of 300 at $41.27 arrives. At what price does it trade, and with whom?**
+**1. The best ask is two sells waiting at $41.25. A buy of 300 at $41.27 arrives. At what price does it trade, and with whom?**
 
 <details><summary>Answer</summary>
 
-At $41.25, the resting price, with the earlier of the two sells first.
+At $41.25, the waiting price, and with the earlier of the two sells first.
 
 </details>
 
-**2. What happens to a FOK buy of 1,000 at $41.25 on the original book?**
+**2. What happens to a FOK buy of 1,000 at $41.25 on the first book?**
 
 <details><summary>Answer</summary>
 
-Only 800 are available at $41.25 or better, so it's killed and the book is untouched.
+Only 800 are available at $41.25 or better. So the order is cancelled and the book does not change.
 
 </details>
 
@@ -1446,7 +1480,7 @@ Only 800 are available at $41.25 or better, so it's killed and the book is untou
 
 <details><summary>Answer</summary>
 
-Queue order becomes the order in which threads win locks, not arrival order. Only a single sequencer decides arrival.
+Queue order becomes the order in which threads get the locks, not the arrival order. Only a single sequencer decides arrival order.
 
 </details>
 
@@ -1454,7 +1488,7 @@ Queue order becomes the order in which threads win locks, not arrival order. Onl
 
 <details><summary>Answer</summary>
 
-A clock read, hash-map iteration, uninitialised state, an unsequenced configuration change, or a different engine version.
+Reading a clock, looping over a hash map, a value that was never set, a configuration change that was not sequenced, or a different engine version.
 
 </details>
 
@@ -1462,18 +1496,18 @@ A clock read, hash-map iteration, uninitialised state, an unsequenced configurat
 
 <details><summary>Answer</summary>
 
-Dedicated VMs. The engine needs consistent latency, not a race; colocation buys speed it doesn't need.
+Dedicated VMs. The engine needs steady delay, not a race. Colocation pays for speed it does not need.
 
 </details>
 
 ## Key takeaways
 
-1. **Price, then time, and the resting order sets the price.** Everything else is bookkeeping.
-2. **Order types answer "what price?", time in force answers "how long?".** Work through market, limit, stop, IOC and FOK on a real book before you code them.
-3. **Spread and depth cost more than fees.** Measure slippage against arrival mid.
-4. **One sequencer, one journal, one thread per book.** That's what makes an engine fair, recoverable and replayable.
-5. **Latency is contention and garbage.** Preallocate, use structs and indices, keep logging and I/O off the hot path, and prove zero allocations in a test.
-6. **Be honest about the cloud.** Dedicated VMs in a proximity placement group buy consistency, not colocation.
+1. **Price, then time, and the waiting order sets the price.** Everything else is record keeping.
+2. **Order types answer "what price?". Time in force answers "how long?".** Work through market, limit, stop, IOC and FOK on a real book before you code them.
+3. **Spread and depth cost more than fees.** Measure slippage against the arrival mid.
+4. **One sequencer, one journal, one thread per book.** This makes an engine fair, recoverable and replayable.
+5. **Delay comes from waiting and garbage.** Create memory in advance, use structs and index numbers, keep logging and I/O away from the hot path, and prove "no new memory" in a test.
+6. **Be honest about the cloud.** Dedicated VMs in a proximity placement group give you consistency, not colocation.
 
 ## Sources
 

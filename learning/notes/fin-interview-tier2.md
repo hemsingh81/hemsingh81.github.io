@@ -2,22 +2,22 @@
 title: Interview bank · Tier 2, wallets, tax lots, rebalancing, OMS vs EMS and FIX
 track: Finance Domain
 date: 2026-12-02
-summary: Twenty-two applied FinTech and capital markets design questions, from wallet double-spend, holds, idempotent payment APIs, unknown payment outcomes and multi-currency ledgers to tax lots, adjusted returns, the bitemporal security master, the NAV pipeline, TWR vs MWR, rebalancing, wash sales, pre-trade compliance, OMS vs EMS vs SOR, FIX sessions, PossDup, partial fills, cancel/replace, stale market data and sanctions screening at scale, each with an ApexWealth answer and Chief Risk Officer follow-ups.
+summary: Twenty-two practical FinTech and capital markets design questions, from wallet double-spend, holds, idempotent payment APIs, unknown payment outcomes and multi-currency ledgers to tax lots, adjusted returns, the bitemporal security master, the NAV pipeline, TWR vs MWR, rebalancing, wash sales, pre-trade compliance, OMS vs EMS vs SOR, FIX sessions, PossDup, partial fills, cancel/replace, stale market data and sanctions screening at large volume, each with an ApexWealth answer and Chief Risk Officer follow-ups.
 ---
 
 ## In short
 
-This is part 2 of the Finance Domain interview bank: **Q17–Q38**. [Tier 1](#fin-interview-tier1) asked "do you speak the language of money?" Tier 2 asks the harder question: **can you build a system that moves money and trades securities without losing either?** These are the questions where senior engineers show they've handled concurrency, duplicates, late data and regulation in production, or reveal they've only read about them.
+This is part 2 of the Finance Domain interview bank: **Q17–Q38**. [Tier 1](#fin-interview-tier1) asked "do you know the language of money?" Tier 2 asks the harder question: **can you build a system that moves money and trades securities without losing either?** These questions show whether senior engineers have handled these in real systems, or have only read about them: concurrency (things happening at the same time), duplicates, late data and regulation.
 
 The questions cover:
 
-- wallets and ledgers: concurrent transfers and double-spend, holds and available balance, idempotent payment APIs, unknown payment outcomes, event-sourced vs relational ledgers, and multi-currency entries;
+- wallets and ledgers: transfers at the same time and double-spend, holds and available balance, payment APIs that are safe to repeat, unknown payment results, event-sourced vs relational ledgers, and entries in several currencies;
 - portfolio accounting: tax lots, splits and dividends in historical returns, the bitemporal security master, the NAV pipeline and cut-off, and TWR vs MWR;
-- portfolio construction: drift and rebalancing, executing a rebalance without moving the market, tax-loss harvesting and wash sales, and pre-trade compliance;
+- portfolio construction: drift and rebalancing, carrying out a rebalance without moving the market, tax-loss harvesting and wash sales, and pre-trade compliance;
 - trading: OMS vs EMS vs SOR, the FIX session layer, PossDup and duplicate orders, ExecutionReports and partial fills, cancel/replace races and stale market data;
 - compliance at scale: sanctions screening.
 
-> **Aha!** In Tier 2, every good answer names **an invariant** and **a race**. The invariant is the thing that must always be true: "a wallet never goes below zero", "every fill is counted once", "a NAV uses one valuation snapshot". The race is how two things happening at once break it. "We use transactions" scores little. "Two $400 transfers read the same $500 balance under READ COMMITTED, so we make the debit a conditional update that checks the balance in the same statement" scores well.
+> **Aha!** In Tier 2, every good answer names **an invariant** and **a race**. The invariant is a rule that must always be true: "a wallet never goes below zero", "every fill is counted once", "a NAV uses one valuation snapshot". The race is how two things happening at once break it. "We use transactions" scores little. This answer scores well: "Two $400 transfers read the same $500 balance under READ COMMITTED. So we make the debit a conditional update that checks the balance in the same statement."
 
 This page is not investment, tax or legal advice. Tax rules differ by country and change; the tax examples are illustrations. Amounts are illustrative.
 
@@ -27,15 +27,15 @@ This page is not investment, tax or legal advice. Tax rules differ by country an
 
 | What they score | What it sounds like when you get it right |
 |---|---|
-| **Invariant thinking** | You state what must always hold, then show where it's enforced. |
-| **Concurrency and duplicates** | You assume retries, replays, races and out-of-order messages, and design for them. |
+| **Invariant thinking** | You state what must always be true, then show where it is enforced. |
+| **Concurrency and duplicates** | You expect retries, replays, races and messages in the wrong order, and design for them. |
 | **Domain precision** | You know the difference between ledger and available balance, TWR and MWR, ClOrdID and OrderID. |
-| **Platform depth** | You know the Azure SQL, Service Bus and Event Hubs features that help, and hedge what changes. |
-| **Proportionality** | You don't reach for event sourcing or a custom matching engine when a conditional update will do. |
+| **Platform depth** | You know the Azure SQL, Service Bus and Event Hubs features that help, and say "check" for things that change. |
+| **Proportionality** | You do not use event sourcing or a custom matching engine when a conditional update is enough. |
 
 ### The answer framework
 
-Same five beats as Tier 1, with an invariant and a race on every step:
+The same five steps as Tier 1, with an invariant and a race at each step:
 
 ```mermaid
 flowchart TB
@@ -76,7 +76,7 @@ quadrantChart
 
 Keep the [Finance glossary and cheat sheet](#fin-cheatsheet) open. For the story behind every answer, start with [the ApexWealth & Trade story](#fin-story).
 
-> **Try this yourself:** answer Damodar Pai's follow-ups first, before reading the full answer. If you can handle the follow-ups, you own the topic.
+> **Try this yourself:** answer Damodar Pai's follow-ups first, before you read the full answer. If you can handle the follow-ups, you know the topic.
 
 ---
 
@@ -84,13 +84,19 @@ Keep the [Finance glossary and cheat sheet](#fin-cheatsheet) open. For the story
 
 ### Q17. A wallet holds $500. Two $400 transfers arrive at the same moment. How do you stop the customer spending the money twice?
 
-**Short answer:** The bug is a **read-check-write race**: both requests read $500, both pass the "balance ≥ $400" check, both write. The fix is to make the check and the debit **one atomic step**. Options, in the order I'd reach for them: a **conditional update** (`UPDATE … SET available = available − 400 WHERE account = @a AND available >= 400`, then check the row count), a **row lock** taken before reading (`UPDLOCK` in Azure SQL, `SELECT … FOR UPDATE` in PostgreSQL), **optimistic concurrency** with a version column and a retry, or a **single writer per account** (a Service Bus session or an actor per account). The journal entry and the balance change must commit in the **same transaction**.
+**Short answer:** The bug is a **read-check-write race**. Both requests read $500, both pass the "balance ≥ $400" check, and both write. The fix is to make the check and the debit **one atomic step** (a step that cannot be interrupted). Options, in the order I would try them:
+- a **conditional update** (`UPDATE … SET available = available − 400 WHERE account = @a AND available >= 400`, then check the row count);
+- a **row lock** taken before reading (`UPDLOCK` in Azure SQL, `SELECT … FOR UPDATE` in PostgreSQL);
+- **optimistic concurrency** (check nothing changed) with a version column and a retry;
+- a **single writer per account** (a Service Bus session or an actor per account).
+
+The journal entry and the balance change must be saved in the **same transaction**.
 
 **Full answer:**
 
-The analogy: two cashiers at the same bank both look at your passbook, both see $500, and both hand out $400. The fix is that only one cashier can hold the passbook at a time, or that the passbook itself refuses a withdrawal larger than its balance.
+Two cashiers at the same bank look at your passbook at once. Both see $500, and both pay out $400. The fix is that only one cashier can hold the passbook at a time, or that the passbook itself refuses a withdrawal larger than its balance.
 
-In year 1, month 2, this happened at ApexWealth: a customer with **$500.00** tapped "Send $400" on a phone and again on a tablet, and the two requests reached two API instances **6 ms** apart. `Account.Balance` was a mutable column, and the transfer code did this:
+In year 1, month 2, this happened at ApexWealth. A customer with **$500.00** tapped "Send $400" on a phone and again on a tablet. The two requests reached two API servers **6 ms** apart. `Account.Balance` was a column changed in place, and the transfer code did this:
 
 ```mermaid
 sequenceDiagram
@@ -106,9 +112,9 @@ sequenceDiagram
   Note over DB: 800 sent, balance shows 100, 400 created from nothing
 ```
 
-READ COMMITTED doesn't prevent this: each statement sees committed data, but nothing stops both reads happening before either write. Raising the isolation level to SERIALIZABLE would, at a cost in blocking and deadlocks.
+READ COMMITTED does not prevent this. Each statement sees only saved data, but nothing stops both reads from happening before either write. The SERIALIZABLE level would prevent it, but costs more waiting and deadlocks (two requests each waiting for the other).
 
-**The fix ApexWealth shipped.** A balance projection row per account, updated in the same transaction as the journal postings, with the check inside the update:
+**The fix ApexWealth released.** There is one balance row per account (a projection, a copy built from the journal). It is updated in the same transaction as the journal postings. The check is inside the update:
 
 ```sql
 BEGIN TRANSACTION;
@@ -140,13 +146,13 @@ UPDATE dbo.AccountBalance
 COMMIT TRANSACTION;
 ```
 
-The first transfer's `UPDATE` takes an exclusive lock on the row and reduces it to $100. The second waits for the lock, then re-evaluates the `WHERE` clause against $100, matches no rows, and fails cleanly with "insufficient balance".
+The first transfer's `UPDATE` locks the row and reduces it to $100. The second waits for the lock. Then it checks the `WHERE` condition again against $100, matches no rows, and fails cleanly with "insufficient balance".
 
-> 🔗 **Deep dive:** isolation levels and locking are in the Databases track's [concurrency chapter](#db-concurrency). The System Design track shows the same conditional-decrement trick for inventory in [Drop stock: a strongly consistent conditional decrement in Azure SQL](#sd-consistency/h-drop-stock-a-strongly-consistent-conditional-decrement-in-azure-sql), and the single-writer option in [A single writer per key with Service Bus sessions](#sd-coordination/h-a-single-writer-per-key-with-service-bus-sessions). [Chapter 2](#fin-ledger) tells the double-spend story.
+> 🔗 **Deep dive:** the Databases track's [concurrency chapter](#db-concurrency) covers isolation levels and locking. The System Design track shows the same conditional decrease for stock levels in [Drop stock: a strongly consistent conditional decrement in Azure SQL](#sd-consistency/h-drop-stock-a-strongly-consistent-conditional-decrement-in-azure-sql), and the single-writer option in [A single writer per key with Service Bus sessions](#sd-coordination/h-a-single-writer-per-key-with-service-bus-sessions). [Chapter 2](#fin-ledger) tells the double-spend story.
 
 **What great candidates add:**
-- **Deadlocks**: transfer A→B and B→A at once can deadlock if each locks its source first. Lock accounts in a fixed order (lowest `AccountId` first), or update the destination without a balance check, as above, so only one row needs the checked lock.
-- **Hot accounts**: a merchant settlement or omnibus account touched by every transaction becomes a lock bottleneck. Split it into N sub-accounts and sum them for reporting.
+- **Deadlocks**: transfers A→B and B→A at the same moment can deadlock if each locks its source first. Lock accounts in a fixed order (lowest `AccountId` first), or update the destination without a balance check, as above, so only one row needs the checked lock.
+- **Hot accounts**: a merchant settlement or omnibus (shared) account that every transaction touches becomes a lock bottleneck. Split it into N sub-accounts and add them up for reports.
 
 **Red flags:**
 - "We'll check the balance in the application first."
@@ -154,23 +160,27 @@ The first transfer's `UPDATE` takes an exclusive lock on the row and reduces it 
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "Your fix makes both requests hit the same row. What happens at 5,000 transfers a second?"*
 
-**Answer:** For normal customer accounts, nothing: contention is per account, and one customer doesn't send 5,000 transfers a second. The hot rows are ApexWealth's own pooled accounts. For those, use sharded sub-accounts (for example 32 settlement sub-accounts chosen by hash), or batch internal postings every few hundred milliseconds. Measure lock waits on those rows specifically; they're the early warning.
+**Answer:** For normal customer accounts, nothing happens. Waiting is per account, and one customer does not send 5,000 transfers a second. The busy rows are ApexWealth's own shared accounts. For those, split them into sub-accounts (for example 32 settlement sub-accounts chosen by hash), or post internal entries in batches every few hundred milliseconds. Watch lock waits on those rows; they are the early warning.
 
 **Interviewer / Chief Risk Officer follow-up:** *"How do you prove to me that no double-spend happened last month?"*
 
-**Answer:** Recompute every account's balance from the journal and compare it with the projection. Check that no account's running balance, replayed in commit order, ever went below zero where the product doesn't allow it. And confirm that the sum of all customer balances equals the customer-funds liability in the general ledger and the cash at the bank. If the conditional update works, all three pass; if any fails, we have a list of exact entries to investigate.
+**Answer:** Calculate every account's balance again from the journal and compare it with the projection. Check that no account's running balance, replayed in save order, ever went below zero where the product forbids it. Confirm that the sum of all customer balances equals the customer-funds liability in the general ledger and the cash at the bank. If the conditional update works, all three pass. If any fails, we have a list of exact entries to check.
 
 ---
 
 ### Q18. What is the difference between a ledger balance and an available balance? How do holds work?
 
-**Short answer:** The **ledger (posted) balance** is the sum of all settled postings: what the books say the customer owns. The **available balance** is what they can **spend right now**: the ledger balance **minus active holds** (pending withdrawals, card authorisations, money reserved for open buy orders) and excluding incoming money that isn't yet safe to release. A **hold** has its own lifecycle: placed, then **captured** (turned into a real posting), **released** or **expired**. Model holds as ledger movements between an "available" and a "held" sub-account, not as a side table that nobody reconciles.
+**Short answer:**
+- The **ledger (posted) balance** is the sum of all settled postings: what the books say the customer owns.
+- The **available balance** is what they can **spend right now**: the ledger balance **minus active holds** (pending withdrawals, card authorisations, money reserved for open buy orders). It also leaves out incoming money that is not yet safe to release.
+- A **hold** has its own lifecycle: it is placed, then **captured** (turned into a real posting), **released** or **expired**.
+- Model holds as ledger movements between an "available" and a "held" sub-account, not as a side table that nobody checks.
 
 **Full answer:**
 
-The analogy: a hotel puts a hold on your card at check-in. Your statement balance hasn't changed, but you can't spend that money elsewhere until checkout.
+A hotel puts a hold on your card at check-in. Your statement balance has not changed, but you cannot spend that money elsewhere until checkout.
 
-**A worked example.** In year 3, an ApexWealth customer's USD wallet looks like this:
+**An example with numbers.** In year 3, an ApexWealth customer's USD wallet looks like this:
 
 | Item | Amount | Effect on available |
 |---|---|---|
@@ -180,16 +190,16 @@ The analogy: a hotel puts a hold on your card at check-in. Your statement balanc
 | ACH top-up received, not yet released | $300.00 | Not added until the return-risk window passes |
 | **Available balance** | | **$150.00** |
 
-If the customer now tries to buy $200 of shares, the buying-power check rejects it, even though the posted balance is $500.
+If the customer now tries to buy $200 of shares, the buying-power check rejects it, although the posted balance is $500.
 
 **Two ways to model holds:**
 
 | Approach | How | Problem |
 |---|---|---|
-| Side table of holds | `Hold(AccountId, Amount, ExpiresUtc)`; available = balance − sum of holds | Holds drift from reality, and expired holds aren't cleaned up |
-| Held sub-account in the ledger | A hold is a posting from `Customer:Available` to `Customer:Held`; capture posts from `Held` to the destination; release posts back | All in the journal, balanced and auditable |
+| Side table of holds | `Hold(AccountId, Amount, ExpiresUtc)`; available = balance − sum of holds | Holds move away from reality, and expired holds are not removed |
+| Held sub-account in the ledger | A hold is a posting from `Customer:Available` to `Customer:Held`; capture posts from `Held` to the destination; release posts back | Everything is in the journal, balanced and checkable |
 
-ApexWealth uses the second. A hold is then just another balanced journal entry, the conditional update from Q17 protects the `Available` sub-account, and reconciliation covers holds for free.
+ApexWealth uses the second. A hold is then just another balanced journal entry. The conditional update from Q17 protects the `Available` sub-account, and reconciliation checks holds with no extra work.
 
 ```mermaid
 stateDiagram-v2
@@ -205,8 +215,8 @@ stateDiagram-v2
 ```
 
 **What great candidates add:**
-- Every hold needs an **expiry** and an **owner**. A buy-order reservation expires with the order; a withdrawal hold resolves when the bank confirms. An expiry job that fails silently freezes customer money, so monitor the count of holds past their expiry.
-- **Partial capture**: an order for $150 that fills for $148.50 captures $148.50 and releases $1.50. The ledger must support capture of less than the hold.
+- Every hold needs an **expiry** (end time) and an **owner**. A buy-order reservation ends with the order. A withdrawal hold ends when the bank confirms. An expiry job that fails silently freezes customer money, so watch the number of holds past their expiry.
+- **Partial capture**: an order held at $150 that fills at $148.50 captures $148.50 and releases $1.50. The ledger must support capturing less than the hold.
 
 **Red flags:**
 - One balance field used for both.
@@ -214,21 +224,27 @@ stateDiagram-v2
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "A buy order fills, but the hold release fails. What does the customer see?"*
 
-**Answer:** Their available balance stays $1.50 lower than it should be, which is annoying but safe. The release must be retried idempotently, keyed on the order and fill, and an expired-hold sweep catches anything left. The dangerous failure is the opposite, releasing the hold **before** the fill is posted, which briefly lets the customer spend the same money twice; so the capture and release are one journal entry.
+**Answer:** Their available balance stays $1.50 lower than it should be. This is annoying but safe. The release must be retried safely, using the order and fill as the key, and a job that looks for expired holds catches anything left. The dangerous failure is the opposite: releasing the hold **before** the fill is posted, which briefly lets the customer spend the same money twice. So the capture and release are one journal entry.
 
 **Interviewer / Chief Risk Officer follow-up:** *"Should the ledger balance or the available balance appear on the customer's statement?"*
 
-**Answer:** The statement shows posted transactions and the ledger balance, because it's a record of what happened. The app shows both, clearly labelled, with the reasons for any difference ("$200 withdrawal in progress"). Showing only the available balance makes customers think money disappeared.
+**Answer:** The statement shows posted transactions and the ledger balance, because it records what happened. The app shows both, clearly labelled, with the reasons for any difference ("$200 withdrawal in progress"). If you show only the available balance, customers think money disappeared.
 
 ---
 
 ### Q19. Design an idempotent payment API. What happens when the same request arrives twice, or twice at the same moment?
 
-**Short answer:** The client sends an **`Idempotency-Key`** (a UUID it generates once per intended payment) with the request. The server stores the key, scoped to the client, with a **hash of the request body**, a **status** and, when finished, the **response**. A repeat with the same key and body returns the stored response without doing anything. A repeat with the same key but a **different** body is rejected. Two requests with the same key at the same instant are serialised by a **unique constraint**: one inserts and proceeds, the other gets "in progress" (a 409) and retries later. The key is passed **downstream** to the processor, and the business write plus the key record commit in one transaction.
+**Short answer:**
+- The client sends an **`Idempotency-Key`** (a unique ID it creates once for each intended payment) with the request.
+- The server stores the key, per client, with a **hash** (short fingerprint) **of the request body**, a **status** and, when finished, the **response**.
+- A repeat with the same key and body returns the stored response and does nothing else.
+- A repeat with the same key but a **different** body is rejected.
+- If two requests with the same key arrive at the same instant, a **unique constraint** orders them. One inserts and continues, the other gets "in progress" (error 409) and tries again later.
+- The key is passed **on to the processor**, and the business change and the key record are saved in one transaction.
 
 **Full answer:**
 
-The analogy: a lift button. Pressing it ten times calls the lift once. The key is the button; the server remembers it was pressed.
+A lift button: pressing it ten times calls the lift once. The key is the button. The server remembers that it was pressed.
 
 ```mermaid
 sequenceDiagram
@@ -249,7 +265,7 @@ sequenceDiagram
   API-->>App: 201 Created, same body, no new charge
 ```
 
-The idempotency table is keyed on `(ClientId, IdempotencyKey)` and stores a SHA-256 `RequestHash` of the canonical body, a `Status` (`InProgress`, `Completed`, `Failed`), the stored response, and a `LockedUntilUtc` so a crashed request can be recovered.
+The idempotency table's key is `(ClientId, IdempotencyKey)`. It stores a SHA-256 `RequestHash` of the body in a standard form, a `Status` (`InProgress`, `Completed`, `Failed`). It also stores the response, and a `LockedUntilUtc` so that a crashed request can be recovered.
 
 **The cases:**
 
@@ -257,17 +273,17 @@ The idempotency table is keyed on `(ClientId, IdempotencyKey)` and stores a SHA-
 |---|---|
 | New key | Process; store result |
 | Same key, same body, `Completed` | Replay the stored response |
-| Same key, same body, `InProgress` | 409 "request in progress"; client retries with backoff |
+| Same key, same body, `InProgress` | 409 "request in progress"; the client retries, waiting longer each time |
 | Same key, different body | 422 "key reused with a different request" |
 | Same key, `InProgress`, lock expired | Recover: query the processor by key, then complete or fail the record |
 
-The last row is where most designs are incomplete. If the API crashed after charging the processor but before recording the result, the recovery path must **ask the processor** what happened, using the same key, rather than charging again. That's also why ApexWealth passes its key to the processor: the processor's own idempotency protects the hop ApexWealth can't see.
+Most designs miss the last row. Suppose the API crashed after charging the processor but before saving the result. The recovery code must **ask the processor** what happened, using the same key, and not charge again. That is also why ApexWealth passes its key to the processor: the processor's own idempotency protects the step that ApexWealth cannot see.
 
-> 🔗 **Deep dive:** the Services track answers this exact question in [Q29, idempotency keys for a payments API with concurrent duplicates](#services-interview-senior/h-q29-design-idempotency-keys-for-a-payments-api-that-must-handle-concurrent-duplicates), with code in [Step 1: an idempotency table in Azure SQL](#services-resilience/h-step-1-an-idempotency-table-in-azure-sql). The Messaging track covers [the rules for idempotency keys](#messaging-delivery/h-the-rules-for-idempotency-keys) on the consumer side.
+> 🔗 **Deep dive:** the Services track answers this exact question in [Q29, idempotency keys for a payments API with concurrent duplicates](#services-interview-senior/h-q29-design-idempotency-keys-for-a-payments-api-that-must-handle-concurrent-duplicates), with code in [Step 1: an idempotency table in Azure SQL](#services-resilience/h-step-1-an-idempotency-table-in-azure-sql). The Messaging track covers [the rules for idempotency keys](#messaging-delivery/h-the-rules-for-idempotency-keys) on the receiving side.
 
 **What great candidates add:**
-- The **client** must generate the key once per **intent** and keep it across retries. A mobile app that generates a fresh key on every tap defeats the whole design; store it with the pending payment on the device.
-- Events published afterwards go through a **transactional outbox**, so "charged" and "event published" can't diverge ([Messaging: the outbox](#messaging-outbox)).
+- The **client** must create the key once per **intention** and keep it across retries. A mobile app that creates a new key on every tap breaks the whole design. Save the key with the pending payment on the phone.
+- Events published afterwards go through a **transactional outbox** (events saved in the same transaction and sent later), so "charged" and "event published" cannot differ ([Messaging: the outbox](#messaging-outbox)).
 
 **Red flags:**
 - "We dedupe on amount and timestamp."
@@ -275,21 +291,21 @@ The last row is where most designs are incomplete. If the API crashed after char
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "How long do we keep idempotency keys?"*
 
-**Answer:** Longer than any client will retry, and long enough to cover the processor's own key window, so a late retry can't create a second charge. For ApexWealth that's 7 days for payment keys (illustrative). After that, the business uniqueness constraints take over: one top-up per processor transaction ID, one journal entry per settlement line. The key is the fast path; the unique business IDs are the permanent guard.
+**Answer:** Longer than any client will retry, and long enough to cover the processor's own key period, so a late retry cannot create a second charge. For ApexWealth that is 7 days for payment keys (illustrative). After that, the business unique rules take over: one top-up per processor transaction ID, one journal entry per settlement line. The key is the fast check. The unique business IDs are the permanent guard.
 
 **Interviewer / Chief Risk Officer follow-up:** *"Can an attacker abuse idempotency keys?"*
 
-**Answer:** Two ways. Guessing another client's key to read their stored response, which scoping keys to the authenticated client prevents. And flooding the table with unique keys, which rate limiting and key expiry handle. Never return a stored response to a different client, even if the key matches.
+**Answer:** In two ways. They can guess another client's key to read their stored response; tying keys to the logged-in client prevents this. They can also flood the table with new keys; rate limits and key expiry handle this. Never return a stored response to a different client, even if the key matches.
 
 ---
 
 ### Q20. A UPI payment request times out and you don't know whether the customer's bank debited them. How do you design for unknown outcomes?
 
-**Short answer:** Treat **unknown** as a real, first-class state, not as failure. Don't credit the wallet, don't send a new request with a new reference, and don't tell the customer to pay again. Resolve the outcome with **status checks** on the **original transaction reference**, with backoff and within the scheme's call limits, and fall back to the **settlement and reconciliation files**, which are the final word. Show the customer "processing" with a clear expected time. If the bank debited them and the payment ultimately failed, the scheme's reversal process returns the money; check RBI's current turnaround-time and compensation rules for failed transactions.
+**Short answer:** Treat **unknown** as a real state of its own, not as failure. Do not add money to the wallet, do not send a new request with a new reference, and do not tell the customer to pay again. Find the result with **status checks** on the **original transaction reference**, waiting longer between checks and staying within the network's limits. If that fails, use the **settlement and reconciliation files**, which are the final word. Show the customer "processing" with a clear expected time. If their bank took the money and the payment finally failed, the network's reversal process returns it; check RBI's current time limits and compensation rules for failed transactions.
 
 **Full answer:**
 
-The analogy: you post a cheque and the post office loses the receipt. You don't write a second cheque; you ask the bank whether the first one cleared.
+You post a cheque and lose the proof of posting. You do not write a second cheque. You ask the bank whether the first one cleared.
 
 ```mermaid
 sequenceDiagram
@@ -315,17 +331,17 @@ sequenceDiagram
 
 | Rule | Why |
 |---|---|
-| The reference is generated **before** the call and stored first | You can always ask about it |
-| `Unknown` has a deadline and an owner | Nothing sits in limbo forever |
-| Status checks use exponential backoff and respect NPCI's per-app call limits | Tight polling loops are now prohibited and overload the switch |
-| The wallet credit is idempotent on the reference | A late "success" from two paths credits once |
-| The daily settlement file closes every remaining `Unknown` | The file is the source of truth |
+| The reference is created **before** the call and saved first | You can always ask about it |
+| `Unknown` has a deadline and an owner | Nothing stays undecided for ever |
+| Status checks wait longer each time and respect NPCI's call limits for each app | Fast repeated checking is now forbidden and overloads the network |
+| The wallet credit is safe to repeat, using the reference | A late "success" from two places adds money once |
+| The daily settlement file closes every remaining `Unknown` | The file is the final truth |
 
-The same pattern applies to card captures (Tier 1, Q4), ACH submissions and FIX orders: every external call that moves money or creates an obligation needs an `Unknown` state and a resolution path.
+The same pattern applies to card captures (Tier 1, Q4), ACH submissions and FIX orders. Every outside call that moves money or creates a duty needs an `Unknown` state and a way to resolve it.
 
 **What great candidates add:**
-- A **timeout budget**: ApexWealth's own HTTP timeout must be longer than the PSP's internal timeout, or ApexWealth gives up while the PSP is still waiting and the result arrives to nobody.
-- Late **callbacks** (webhooks) and status checks can race. Both must go through the same idempotent "resolve" function keyed on the reference.
+- A **timeout budget**: ApexWealth's own HTTP timeout must be longer than the PSP's (payment service provider's) internal timeout. If not, ApexWealth stops waiting while the PSP is still working, and nobody receives the result.
+- Late **callbacks** (webhooks, messages the provider sends to you) and status checks can race. Both must go through the same "resolve" function, safe to repeat, using the reference.
 
 **Red flags:**
 - "On timeout, retry with a new transaction ID."
@@ -333,32 +349,40 @@ The same pattern applies to card captures (Tier 1, Q4), ACH submissions and FIX 
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "A customer was debited ₹2,000, our status check said 'failed', and the money hasn't come back. Who owns this?"*
 
-**Answer:** We do, from the customer's point of view: we raise the dispute through our PSP using the original reference and the customer's bank reference, and we track it against the scheme's turnaround time. Internally, it's a reconciliation break: the settlement file either shows the credit (our status check was wrong, so credit the wallet) or doesn't (the reversal is due from the customer's bank). Either way the customer gets a case number and a date, not "contact your bank".
+**Answer:** From the customer's point of view, we do. We raise the dispute through our PSP with the original reference and the customer's bank reference, and we track it against the network's time limit. Internally it is a reconciliation break. The settlement file either shows the credit (our status check was wrong, so add the money) or does not (the customer's bank owes a reversal). In both cases the customer gets a case number and a date, not "contact your bank".
 
 **Interviewer / Chief Risk Officer follow-up:** *"Why not just wait for the settlement file and skip status checks?"*
 
-**Answer:** Because the customer is waiting now. Most unknowns resolve within minutes through a status check, and the customer gets their money in the wallet. The file is the backstop for the few that don't. Using both gives speed and certainty.
+**Answer:** Because the customer is waiting now. Most unknown results are solved within minutes by a status check, and the customer gets their money. The file catches the few that are not solved. Using both gives speed and certainty.
 
 ---
 
 ### Q21. Event-sourced ledger or relational ledger? Which would you build?
 
-**Short answer:** A ledger is **already** a log of events: an append-only journal of balanced entries. So the real question is whether to build it on a **general event store** with projections, or on **append-only relational tables** with a balance projection updated in the same transaction. For most FinTechs, including ApexWealth, I'd choose **relational**: Azure SQL Database (or PostgreSQL) with an append-only journal, balances updated atomically, strong consistency for balance checks, and tamper evidence from **Azure SQL ledger tables** with digests stored in **immutable Blob Storage** or **Azure confidential ledger**. Then publish entries as events through an outbox for everyone else. Pure event sourcing earns its keep when the domain logic itself is event-driven and replay is a business need.
+**Short answer:**
+- A ledger is **already** a log of events: a journal of balanced entries that you only add to.
+- So the real question is whether to build it on a **general event store** with projections (views built from events)? Or on **append-only tables** in a relational database, with a balance row updated in the same transaction.
+- For most FinTechs, including ApexWealth, I would choose **relational**: Azure SQL Database (or PostgreSQL). It has an append-only journal, balances updated atomically, and strong consistency for balance checks.
+- To show nobody changed history, use **Azure SQL ledger tables**, with digests (fingerprints) stored in **immutable Blob Storage** or **Azure confidential ledger**.
+- Then publish entries as events through an outbox for everyone else. Pure event sourcing is worth it when the business logic itself works with events and replay is a business need.
 
 **Full answer:**
 
-The analogy: a bank passbook. Every line is an event, and the running balance is printed on each line. You don't need a separate "event store" to have history; you need a book where pages can't be torn out.
+A bank passbook. Every line is an event, and the running balance is printed on each line. You do not need a separate "event store" to have history. You need a book whose pages cannot be torn out.
 
 | Concern | Event store + projections | Append-only relational journal |
 |---|---|---|
 | History and audit | Native | Native, if updates and deletes are blocked |
-| Balance check before a debit | Needs a consistent read of the stream; projections may lag | One conditional update in the same transaction (Q17) |
-| Queries ("all postings to fee accounts last quarter") | Need a read model built for each | SQL |
-| Schema change | Versioned event types, upcasters, forever | Migrations on tables ([Databases: schema migrations](#db-schema-migrations)) |
-| Tamper evidence | Build it yourself, or anchor hashes externally | Azure SQL ledger tables: hash-chained blocks, database digests, verification |
+| Balance check before a debit | Needs an up-to-date read of the event stream; projections may be behind | One conditional update in the same transaction (Q17) |
+| Queries ("all postings to fee accounts last quarter") | Each needs its own read model | SQL |
+| Schema change | Versioned event types and upcasters (converters for old events), for ever | Migrations on tables ([Databases: schema migrations](#db-schema-migrations)) |
+| Showing nothing was changed | Build it yourself, or store fingerprints elsewhere | Azure SQL ledger tables: blocks linked by hashes, database digests, verification |
 | Team familiarity | Lower | Higher |
 
-**What ApexWealth built in year 1, month 3.** `JournalEntry` and `Posting` became **append-only ledger tables** in Azure SQL Database, so `UPDATE` and `DELETE` are rejected and rows are hash-chained, with **automatic digest storage** to immutable Blob Storage. `AccountBalance` is an ordinary table updated in the same transaction and always rebuildable from postings. A transactional **outbox** publishes `LedgerEntryPosted` events to Event Hubs for statements, analytics and fraud models.
+**What ApexWealth built in year 1, month 3.**
+- `JournalEntry` and `Posting` became **append-only ledger tables** in Azure SQL Database. So `UPDATE` and `DELETE` are rejected and rows are linked by hashes, with **automatic digest storage** to immutable Blob Storage.
+- `AccountBalance` is an ordinary table updated in the same transaction. It can always be rebuilt from postings.
+- A transactional **outbox** publishes `LedgerEntryPosted` events to Event Hubs for statements, analytics and fraud models.
 
 ```mermaid
 flowchart LR
@@ -373,11 +397,11 @@ flowchart LR
   SQL --> OUT --> EH --> RM
 ```
 
-> 🔗 **Deep dive:** the Design Patterns track covers [event sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing) and asks the regulated-domain version of this question in [Q43, a tamper-evident credit history](#dp-interview-principal/h-q43-himani-needs-a-tamper-evident-history-of-every-credit-limit-change-would-you-event-source-the-credit-domain-in-a-regulated-setting). The outbox is in [Messaging: the dual-write trap and the outbox](#messaging-outbox). [Chapter 2](#fin-ledger) builds this ledger.
+> 🔗 **Deep dive:** the Design Patterns track covers [event sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing). It asks the regulated version of this question in [Q43, a tamper-evident credit history](#dp-interview-principal/h-q43-himani-needs-a-tamper-evident-history-of-every-credit-limit-change-would-you-event-source-the-credit-domain-in-a-regulated-setting). The outbox is in [Messaging: the dual-write trap and the outbox](#messaging-outbox). [Chapter 2](#fin-ledger) builds this ledger.
 
 **What great candidates add:**
-- Tamper evidence is not tamper **prevention**. Verification proves nothing was changed; it doesn't stop an admin trying. Combine it with least privilege and alerts on verification failures.
-- Where event sourcing does fit: the **order lifecycle** in the trading platform, where replaying the exact sequence of events is how you rebuild an order book after a crash. That's [Chapter 8](#fin-matching-engine)'s territory.
+- Tamper evidence (proof of changes) is not tamper **prevention**. Verification proves nothing was changed. It does not stop an admin from trying. Combine it with least privilege (only the access each person needs) and alerts when verification fails.
+- Where event sourcing does fit: the **order lifecycle** in the trading platform. Replaying the exact events in order is how you rebuild an order book after a crash. [Chapter 8](#fin-matching-engine) covers this.
 
 **Red flags:**
 - "Event sourcing, because it's a ledger."
@@ -385,23 +409,28 @@ flowchart LR
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "An auditor asks whether anyone changed a posting from March. How do you answer?"*
 
-**Answer:** Run ledger verification against the stored digests for that period. If every block's hash matches the digest saved to immutable storage at the time, nobody altered those rows after the digest was taken. I'd show the auditor the verification output and the immutability policy on the storage container (a **locked** time-based retention policy), which is the setting that matters for SEC 17a-4(f)-style requirements.
+**Answer:** Run ledger verification against the stored digests for that period. If every block's hash matches the digest saved to immutable storage at that time, nobody changed those rows after the digest was taken. I would show the auditor the verification output and the immutability setting on the storage container (a **locked** time-based retention policy). That setting is what matters for requirements like SEC 17a-4(f).
 
 **Interviewer / Chief Risk Officer follow-up:** *"The balance table and the journal disagree for one account. Which wins?"*
 
-**Answer:** The journal, always. The balance is a cache of the journal. We rebuild that account's balance from postings, investigate why the projection drifted (a code path that updated one without the other), and add a nightly check that compares them for every account.
+**Answer:** The journal, always. The balance is only a copy built from the journal. We rebuild that account's balance from postings, and find out why the copy moved away (a code path that changed one and not the other). Then we add a nightly check that compares them for every account.
 
 ---
 
 ### Q22. How do you record a cross-currency transfer in a double-entry ledger?
 
-**Short answer:** **Debits must equal credits in each currency separately**; you never balance dollars against rupees. A cross-currency transfer becomes two balanced halves joined by **FX position accounts**: the USD side debits the sender and credits an FX position in USD; the INR side debits an FX position in INR and credits the recipient. The FX position accounts show what ApexWealth is long and short, and they're revalued at market rates to recognise **FX gains and losses** and the **margin** earned. Store the rate used, its source, its timestamp and its precision with the entry.
+**Short answer:**
+- **Debits must equal credits in each currency separately.** You never balance dollars against rupees.
+- A transfer between currencies becomes two balanced halves joined by **FX position accounts** (accounts that show what you hold in each currency).
+- The USD side debits the sender and credits an FX position in USD. The INR side debits an FX position in INR and credits the receiver.
+- The FX position accounts show what ApexWealth is long (holds) and short (owes). They are valued again at market rates to record **FX gains and losses** and the **margin** (profit) earned.
+- Store the rate used, its source, its time and its precision with the entry.
 
 **Full answer:**
 
-The analogy: a currency booth has a dollar drawer and a rupee drawer. Every exchange puts money into one drawer and takes it out of the other. Each drawer is counted in its own currency, and the booth's profit is what's left when you value both drawers at the market rate.
+A money exchange counter has a dollar drawer and a rupee drawer. Every exchange puts money into one drawer and takes it from the other. Each drawer is counted in its own currency. The profit is what is left when you value both drawers at the market rate.
 
-**A worked example.** A US customer sends **$100.00** to an Indian ApexWealth wallet. The year 1 mid-market rate is **$1 = ₹84.00**, and ApexWealth's customer rate is 1% worse, **₹83.16** per dollar (illustrative rates, as in [Chapter 2](#fin-ledger)). The recipient gets $100.00 × 83.16 = **₹8,316.00**.
+**An example with numbers.** A US customer sends **$100.00** to an Indian ApexWealth wallet. The year 1 mid-market rate is **$1 = ₹84.00**, and ApexWealth's customer rate is 1% worse, **₹83.16** per dollar (illustrative rates, as in [Chapter 2](#fin-ledger)). The receiver gets $100.00 × 83.16 = **₹8,316.00**.
 
 USD journal:
 
@@ -417,9 +446,9 @@ INR journal:
 | FX position, INR | ₹8,316.00 | |
 | Indian customer wallet (liability) | | ₹8,316.00 |
 
-Each journal balances in its own currency. ApexWealth now holds $100.00 more and owes ₹8,316.00 more. At mid-market, ₹8,316.00 is worth 8,316 ÷ 84.00 = **$99.00**, so ApexWealth has earned **$1.00** of FX margin, which becomes real when treasury squares the position.
+Each journal balances in its own currency. ApexWealth now holds $100.00 more and owes ₹8,316.00 more. At the mid-market rate, ₹8,316.00 is worth 8,316 ÷ 84.00 = **$99.00**. So ApexWealth has earned **$1.00** of FX margin. It becomes real when treasury (the team that manages cash) closes the position.
 
-Later that day treasury buys rupees from a bank at **₹83.90** per dollar to fund the INR side: ₹8,316.00 costs 8,316 ÷ 83.90 = **$99.12**. Realised FX revenue on this transfer: $100.00 − $99.12 = **$0.88**. The difference from $1.00 is the spread treasury paid, which is why the FX position must be revalued, not assumed.
+Later that day treasury buys rupees from a bank at **₹83.90** per dollar to pay the INR side. ₹8,316.00 costs 8,316 ÷ 83.90 = **$99.12**. The realised (actual) FX revenue on this transfer is $100.00 − $99.12 = **$0.88**. The difference from $1.00 is the spread that treasury paid. That is why you must value the FX position again, not assume it.
 
 **Rules:**
 
@@ -428,11 +457,11 @@ Later that day treasury buys rupees from a bank at **₹83.90** per dollar to fu
 | Trial balance per currency | Mixing currencies hides errors |
 | Rates stored with 6 or more decimals; amounts rounded to the target currency's minor unit once | Q2 and Q3 rules |
 | The rate, source and timestamp are stored with the entry | You can explain any conversion years later |
-| FX position accounts are revalued daily into a reporting currency | Unrealised FX gain or loss appears in the books, not as a surprise |
+| FX position accounts are valued again every day in one reporting currency | Gains or losses not yet realised show in the books, not as a surprise |
 
 **What great candidates add:**
-- **Who bears the FX risk** between quote and execution? If the customer sees ₹8,316 but treasury buys later, ApexWealth carries the risk for that gap. Quote expiry (for example 30 seconds, illustrative) limits it.
-- A **multi-currency trial balance** in the reporting currency won't net to exactly zero because of revaluation; that difference is the FX revaluation account, and it must be explained, not plugged.
+- **Who carries the FX risk** between the quote and the trade? If the customer sees ₹8,316 but treasury buys later, ApexWealth carries the risk for that gap. An end time on the quote (for example 30 seconds, illustrative) limits it.
+- A **trial balance across currencies** in the reporting currency will not be exactly zero, because of revaluation. That difference is the FX revaluation account. You must explain it, not force it to zero.
 
 **Red flags:**
 - One journal with $100 debit and ₹8,316 credit "balancing".
@@ -440,24 +469,31 @@ Later that day treasury buys rupees from a bank at **₹83.90** per dollar to fu
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "The rupee moves 2% against us overnight and treasury hasn't squared the position. What's our exposure?"*
 
-**Answer:** Whatever the net INR position is at that moment. If ApexWealth is short ₹84 million (owing rupees it hasn't bought), that's $1,000,000 at ₹84.00, and a 2% adverse move costs about 2% of it, roughly $20,000 (illustrative). That's why treasury has position limits by currency and a rule to square positions above a threshold within the day. The FX position account balances are the live input to that limit.
+**Answer:** Whatever the net INR position is at that moment. Suppose ApexWealth is short ₹84 million (it owes rupees it has not bought). That is $1,000,000 at ₹84.00, and a 2% move against us costs about 2% of it, roughly $20,000 (illustrative). That is why treasury has position limits for each currency and a rule to close positions above a limit within the same day. The FX position account balances feed that limit.
 
 **Interviewer / Chief Risk Officer follow-up:** *"Can we let customers hold a dollar balance in India?"*
 
-**Answer:** That's a regulatory question first, not an engineering one: foreign-currency accounts for residents are tightly regulated in India, so Sudha's compliance team and the partner bank must confirm what's allowed. The ledger can support it easily (it's just another currency sub-account), which is exactly why the product decision must not be made by the ledger team.
+**Answer:** That is a regulation question first, not an engineering one. Foreign-currency accounts for residents are strictly regulated in India, so Sudha's compliance team and the partner bank must confirm what is allowed. The ledger can support it easily (it is just another currency sub-account). That is exactly why the ledger team must not make this product decision.
 
 ---
 ## Portfolio accounting
 
 ### Q23. A customer bought the same stock three times and now sells part of it. Walk me through tax lots under FIFO, LIFO, highest-cost, specific identification and average cost.
 
-**Short answer:** Each purchase creates a **tax lot**: a quantity, a cost per share and an acquisition date. When the customer sells part of a holding, a **lot relief method** decides which lots are sold, and that decides the **realised gain or loss** and the holding period. **FIFO** sells the oldest first, **LIFO** the newest, **HIFO** the highest cost (usually the smallest gain), **specific identification** sells the lots the customer names, and **average cost** pools everything at one average price. Which methods are allowed depends on the country and the security type, so the method is a **per-jurisdiction rule**, not a code constant.
+**Short answer:** Each purchase creates a **tax lot**: a quantity, a cost per share and a purchase date. When the customer sells part of a holding, a **lot relief method** decides which lots are sold. That decides the **realised gain or loss** and how long the shares were held.
+- **FIFO** sells the oldest first.
+- **LIFO** sells the newest first.
+- **HIFO** sells the highest cost first (usually the smallest gain).
+- **Specific identification** sells the lots the customer names.
+- **Average cost** puts everything together at one average price.
+
+Which methods are allowed depends on the country and the type of security. So the method is a **rule per country**, not a fixed value in code.
 
 **Full answer:**
 
-The analogy: a jar of coins you bought at different prices. When you take some out, which ones did you take? The tax answer depends on which coins the rules say you took.
+A jar holds coins you bought at different prices. When you take some out, which ones did you take? The tax answer depends on which coins the rules say you took.
 
-**A worked example.** A US customer holds three lots of the fictional Harbour Grid Energy (HGRIDE), the same holding as in [Chapter 5](#fin-portfolio-nav):
+**An example with numbers.** A US customer holds three lots of the fictional Harbour Grid Energy (HGRIDE), the same holding as in [Chapter 5](#fin-portfolio-nav):
 
 | Lot | Bought | Quantity | Cost per share | Cost |
 |---|---|---|---|---|
@@ -475,11 +511,11 @@ In month 8 the robo sells **120 shares at $28.00**, for proceeds of **$3,360.00*
 | Specific ID, customer picks L1 100 and L3 20 | L1 100, L3 20 | $2,000 + $440 = $2,440 | **+$920** | L2 100 at $25, L3 30 at $22 |
 | Average cost | Pool of 250 at $22.40 | 120 × $22.40 = $2,688 | **+$672** | 130 at $22.40 |
 
-The same trade produces anything from a $420 gain to a $920 gain. That's why the method matters.
+The same sale gives anything from a $420 gain to a $920 gain. That is why the method matters.
 
-**What the rules say (examples, not advice).** In the US, specific identification is allowed if lots are adequately identified to the broker, FIFO is the default otherwise, and average basis is limited to mutual fund and dividend-reinvestment shares (IRS Publication 550). In the UK, shares are matched to same-day buys, then buys in the next 30 days, then the **section 104 pool** at average cost, with no free choice of lots. Check the current rules in each country.
+**What the rules say (examples, not advice).** In the US, specific identification is allowed if the lots are clearly identified to the broker. Otherwise FIFO is the default. Average basis is limited to mutual fund and dividend reinvestment shares (IRS Publication 550). In the UK, shares are matched first to buys on the same day, then to buys in the next 30 days. After that they go to the **section 104 pool** at average cost, with no free choice of lots. Check the current rules in each country.
 
-**ApexWealth's year 2 bug.** The lot module closed whole lots on partial sells. For the FIFO sale above it relieved all of L2 instead of 20 shares: cost relieved $4,500 instead of $2,500, a reported loss of **−$1,140** instead of a gain of **+$860**, and open lots of 50 shares against a 130-share position. Customers' tax reports were wrong. [Chapter 5](#fin-portfolio-nav) has the story.
+**ApexWealth's year 2 bug.** The lot module closed whole lots even on part sales. For the FIFO sale above, it used all of L2 instead of 20 shares. The cost used was $4,500 instead of $2,500. It reported a loss of **−$1,140** instead of a gain of **+$860**, and showed open lots of 50 shares against a position of 130 shares. Customers' tax reports were wrong. [Chapter 5](#fin-portfolio-nav) has the story.
 
 ```mermaid
 erDiagram
@@ -510,11 +546,11 @@ erDiagram
   }
 ```
 
-The fix: every sale writes `LOT_RELIEF` rows that say exactly which lot quantities it consumed, and `remaining_qty` is updated in the same transaction (or derived from reliefs). Sum of reliefs for a lot can never exceed its original quantity, enforced by a check.
+The fix: every sale writes `LOT_RELIEF` rows that say exactly how much of each lot it used. `remaining_qty` is updated in the same transaction (or calculated from these rows). A check makes sure the total used from a lot can never be more than its original quantity.
 
 **What great candidates add:**
-- Corporate actions change lots: the NPKIND 10-for-1 split turned each lot's quantity ×10 and cost per share ÷10, keeping the acquisition dates. Lots must be adjusted on the ex-date, or the next sale uses pre-split costs.
-- **Holding period** matters too: in the US, gains on lots held more than a year are long-term and taxed differently. HIFO isn't always "best"; a tax-aware engine compares after-tax outcomes.
+- Corporate actions change lots. The NPKIND 10-for-1 split multiplied each lot's quantity by 10 and divided the cost per share by 10, and kept the purchase dates. Lots must be adjusted on the ex-date, or the next sale uses costs from before the split.
+- **Holding period** also matters. In the US, gains on lots held more than a year are long-term and taxed differently. HIFO is not always "best". A tax-aware engine compares the results after tax.
 
 **Red flags:**
 - Storing only an average cost for everything.
@@ -522,21 +558,25 @@ The fix: every sale writes `LOT_RELIEF` rows that say exactly which lot quantiti
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "A customer changes their default method from FIFO to HIFO mid-year. What happens to past sales?"*
 
-**Answer:** Nothing: a relief method applies to sales from the date of the election, and past sales keep the lots they relieved. The system records the election with its effective date, and the relief engine looks up the method in force on each trade date. Check the current IRS rules for when elections take effect and for mutual-fund average-cost elections, which have their own conditions.
+**Answer:** Nothing happens to them. A method applies to sales from the date it is chosen, and earlier sales keep the lots they used. The system records the choice with its start date, and the lot engine looks up the method in force on each trade date. Check the current IRS rules for when a choice takes effect, and for average-cost choices on mutual funds, which have their own conditions.
 
 **Interviewer / Chief Risk Officer follow-up:** *"How do you test the lot engine?"*
 
-**Answer:** Property tests on the invariants: total remaining quantity equals the position; total cost relieved plus remaining cost equals total cost paid; no lot goes negative. Then golden-file tests for each method with hand-checked examples like the table above, including splits, partial sells and same-day buys. Then a nightly reconciliation of positions from lots against positions from the custodian.
+**Answer:** First, property tests (random tests that check rules that must always hold): total remaining quantity equals the position; cost used plus cost left equals total cost paid; no lot goes below zero. Then golden-file tests (compare with saved correct results) for each method, with examples checked by hand like the table above, including splits, part sales and same-day buys. Then a nightly reconciliation of positions from lots against positions from the custodian.
 
 ---
 
 ### Q24. How do you handle splits and dividends when computing historical returns?
 
-**Short answer:** Keep the **raw** prices exactly as traded, and store each corporate action as an event with an **adjustment factor**. Derive adjusted series from them: a **split-adjusted** series divides all prices before a 10-for-1 split's ex-date by 10, and a **total-return** series also multiplies earlier prices by a dividend factor of (P − D) ÷ P, where P is the close before the ex-date and D the dividend. Charts use split-adjusted prices; **performance** uses total return, or equivalently position values plus cash income. Never overwrite raw prices in place.
+**Short answer:** Keep the **raw** prices exactly as traded. Store each corporate action as an event with an **adjustment factor** (a number you multiply by). Build adjusted price series from them:
+- a **split-adjusted** series divides all prices before a 10-for-1 split's ex-date by 10;
+- a **total-return** series also multiplies earlier prices by a dividend factor of (P − D) ÷ P, where P is the close before the ex-date and D is the dividend.
+
+Charts use split-adjusted prices. **Performance** uses total return, or the same thing from position values plus cash income. Never overwrite raw prices.
 
 **Full answer:**
 
-The analogy: comparing old and new photos of a building after someone renumbered the floors. You don't repaint the old photos; you keep a translation table between the old numbers and the new ones.
+You compare old and new photos of a building after the floors were given new numbers. You do not repaint the old photos. You keep a table that translates old numbers to new ones.
 
 **The split.** NPKIND closed at **$482.00** the day before its 10-for-1 ex-date and traded at **$48.20** after it. Unadjusted, that's a −90% day. With a split factor of 0.1 applied to all earlier prices, the day before becomes $48.20 and the return is flat, as it should be.
 
@@ -548,7 +588,7 @@ The analogy: comparing old and new photos of a building after someone renumbered
 | Total-return adjusted (factor 0.99) | $49.50 | $49.60 | **+0.20%** |
 | Check with income | | ($49.60 + $0.50) ÷ $50.00 − 1 | **+0.20%** |
 
-Factor = ($50.00 − $0.50) ÷ $50.00 = **0.99**. The customer didn't lose 0.8%: the price fell because $0.50 a share was paid out to them in cash.
+Factor = ($50.00 − $0.50) ÷ $50.00 = **0.99**. The customer did not lose 0.8%. The price fell because $0.50 a share was paid to them in cash.
 
 **How ApexWealth stores it:**
 
@@ -558,35 +598,39 @@ Factor = ($50.00 − $0.50) ÷ $50.00 = **0.99**. The customer didn't lose 0.8%:
 | `CorporateAction` | Instrument, type, ex-date, ratio or amount, source, status |
 | `AdjustmentFactor` | Per instrument and ex-date: split factor and dividend factor; cumulative products computed from them |
 
-To get an adjusted price for date *d*, multiply the raw price by the product of all factors with ex-dates **after** *d*. Because factors are derived from events, a late-announced or corrected corporate action updates the factors and every series follows, with no rewrite of history.
+To get an adjusted price for date *d*, multiply the raw price by all factors with ex-dates **after** *d*. The factors come from events. So if a corporate action is announced late or corrected, the factors change and every series follows, without rewriting history.
 
 **What great candidates add:**
-- Portfolio **performance** for a customer is better computed from **positions and cash flows** (quantity × raw price, plus dividends received as income) than from adjusted prices. The two methods should agree, which makes a good test.
-- **Special dividends, spin-offs and rights issues** need their own factors, and data vendors disagree about them. Show the factor's source and let operations override with an audit trail.
+- A customer's portfolio **performance** is better calculated from **positions and cash movements** (quantity × raw price, plus dividends received as income) than from adjusted prices. The two methods should agree, which is a good test.
+- **Special dividends, spin-offs and rights issues** need their own factors, and data vendors disagree about them. Show where each factor came from, and let operations change it with a record of who did it.
 
 **Red flags:**
 - Overwriting historical prices with adjusted ones.
-- Using split-adjusted prices for performance and calling dividends losses.
+- Using split-adjusted prices for performance and counting dividends as losses.
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "A vendor corrects a dividend amount three weeks later. What changes?"*
 
-**Answer:** The corporate action record gets a new version with the corrected amount, the factor is recomputed, and every adjusted series and stored daily return from the ex-date onwards is recalculated. Customer cash is a separate question: if we paid the wrong dividend into wallets, that's a ledger correction with reversing and correcting entries and a customer notice. We'd also record that the earlier returns were published with the old data, which is the bitemporal question that follows.
+**Answer:** The corporate action record gets a new version with the correct amount. The factor is calculated again, and every adjusted series and stored daily return from the ex-date onwards is calculated again. Customer cash is a separate question. If we paid the wrong dividend into wallets, that is a ledger correction with a reversing entry, a correct entry and a notice to the customer. We would also record that the earlier returns were published with the old data. That is the bitemporal question that comes next.
 
 **Interviewer / Chief Risk Officer follow-up:** *"Why not just get adjusted prices from the vendor?"*
 
-**Answer:** Use them as a cross-check, not the source of truth. Vendors adjust differently (some don't adjust for dividends, some adjust at different times) and they restate silently. If our performance numbers change, we need to explain exactly why, which needs our own events and factors.
+**Answer:** Use them as a second check, not as the truth. Vendors adjust in different ways (some ignore dividends, some adjust at different times) and they change history without telling you. If our performance numbers change, we must explain exactly why, and that needs our own events and factors.
 
 ---
 
 ### Q25. What is a bitemporal security master, and why would a fund need one?
 
-**Short answer:** A **bitemporal** record tracks two times for every fact. **Valid time** is when the fact was true in the real world ("the ticker was VINDGL from month 2, day 10"). **Transaction (system) time** is when **we recorded** it ("we recorded this on day 13"). With both, you can answer "what was true on day 10?" **and** "what did we **believe** on day 10 when we struck the NAV?" Funds need this because published numbers (NAVs, factsheets, client reports, regulatory filings) must be **reproducible exactly as they were**, even after data is corrected.
+**Short answer:** A **bitemporal** record stores two times for every fact.
+- **Valid time** is when the fact was true in the real world ("the ticker was VINDGL from month 2, day 10").
+- **Transaction (system) time** is when **we recorded** it ("we recorded this on day 13").
+
+With both, you can answer "what was true on day 10?" **and** "what did we **believe** on day 10 when we calculated the NAV?" Funds need this because published numbers (NAVs, factsheets, client reports, regulatory filings) must be **rebuilt exactly as they were**, even after data is corrected.
 
 **Full answer:**
 
-The analogy: a history book and its editions. The book says what happened in 1850 (valid time). The edition tells you what historians believed in 1950 versus 2020 (transaction time). A good library keeps every edition.
+A history book with several editions. The book says what happened in 1850 (valid time). The edition tells you what historians believed in 1950 or in 2020 (transaction time). A good library keeps every edition.
 
-**An example.** The fictional **Vindhya Logistics** renamed itself Vindhya Global and changed its ticker from **VINDLG** to **VINDGL**, effective **day 10** of month 2 in year 2, a Friday ([Chapter 4](#fin-security-master) tells how it broke history for 3,100 customers). The feed simply started sending prices for VINDGL that day; operations recorded the change as the same instrument with a new ticker on **day 13**, the following Monday. Meanwhile, a bond's coupon rate was loaded as 6.5% on day 1 and corrected to 5.6% on day 20.
+**An example.** The fictional **Vindhya Logistics** renamed itself Vindhya Global and changed its ticker from **VINDLG** to **VINDGL**. This started on **day 10** of month 2 in year 2, a Friday ([Chapter 4](#fin-security-master) tells how this broke history for 3,100 customers). The feed simply started sending prices for VINDGL that day. Operations recorded the change (same instrument, new ticker) on **day 13**, the next Monday. Also, a bond's coupon rate (yearly interest) was loaded as 6.5% on day 1 and corrected to 5.6% on day 20.
 
 | Instrument | Attribute | Value | Valid from | Valid to | Recorded from | Recorded to |
 |---|---|---|---|---|---|---|
@@ -604,15 +648,15 @@ Now the queries:
 | What coupon did the day-15 NAV use? | Day 15 | Day 15 | 6.5% (wrong, but it's what we used) |
 | What should the day-15 NAV have used? | Day 15 | Now | 5.6% |
 
-The last two rows are exactly what Smita Chandran's team needs when they decide whether a NAV error crossed the correction threshold (Tier 1, Q8): reproduce the published NAV, recompute the corrected NAV, and compare.
+Smita Chandran's team needs exactly the last two rows to decide whether a NAV error passed the correction limit (Tier 1, Q8). They rebuild the published NAV, calculate the corrected NAV and compare.
 
-**On Azure.** Azure SQL **temporal tables** give you transaction time automatically; add `ValidFrom` and `ValidTo` columns for valid time, and index on instrument plus both ranges.
+**On Azure.** Azure SQL **temporal tables** record transaction time automatically. Add `ValidFrom` and `ValidTo` columns for valid time, and index on instrument plus both date ranges.
 
 > 🔗 **Deep dive:** [Chapter 4](#fin-security-master) builds the security master, including the ticker-as-primary-key crisis and the clean vs dirty bond price mix-up.
 
 **What great candidates add:**
-- **Corrections are inserts**, not updates: close the old row's transaction time, insert the new one. That's also how ledgers work (Q21).
-- Not everything needs bitemporality. Reference data that drives published numbers does; a UI preference doesn't. Applying it everywhere makes every query harder.
+- **Corrections are new rows**, not edits. Close the old row's transaction time and insert the new one. Ledgers work this way too (Q21).
+- Not everything needs two times. Reference data that affects published numbers does; a screen setting does not. Using it everywhere makes every query harder.
 
 **Red flags:**
 - Overwriting reference data in place.
@@ -620,21 +664,35 @@ The last two rows are exactly what Smita Chandran's team needs when they decide 
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "The bond's price was treated like a stock price. What's the difference, and where does it live in the master?"*
 
-**Answer:** Bonds are usually quoted at a **clean** price, as a percentage of face value, without accrued interest. The buyer pays the **dirty** price: clean plus interest accrued since the last coupon. Take ApexWealth's 50 **Kaveri Power 6.00% 2031** bonds ($50,000 face, coupon paid twice a year) quoted at a clean price of **101.25**, settling 55 days after the last coupon (30/360). Clean value: $50,000 × 101.25% = **$50,625.00**. Accrued interest: $50,000 × 6% ÷ 2 × 55 ÷ 180 = **$458.33**. Dirty value: **$51,083.33**. The stock-style engine valued them at 50 × $101.25 = $5,062.50. The master stores the quote convention, coupon, frequency and day-count basis per instrument, bitemporally, so the valuation engine knows to add accrued interest and how.
+**Answer:** Bonds are usually quoted at a **clean** price, as a percentage of face value (the amount repaid at the end), without the interest built up. The buyer pays the **dirty** price: clean plus interest since the last coupon (interest payment). Take ApexWealth's 50 **Kaveri Power 6.00% 2031** bonds ($50,000 face, coupon paid twice a year). The clean price is **101.25**, and settlement is 55 days after the last coupon (30/360, a rule for counting days).
+- Clean value: $50,000 × 101.25% = **$50,625.00**.
+- Interest built up: $50,000 × 6% ÷ 2 × 55 ÷ 180 = **$458.33**.
+- Dirty value: **$51,083.33**.
+
+The engine built for shares valued them at 50 × $101.25 = $5,062.50. The security master stores the quote style, coupon, payment frequency and day-count rule for each instrument, with both times. So the valuation engine knows to add interest and how.
 
 **Interviewer / Chief Risk Officer follow-up:** *"Isn't this expensive to query?"*
 
-**Answer:** It's more expensive than a single current row, so serve the common case ("current, as known now") from a projection or view, and use bitemporal queries for NAV, restatement and audit jobs. The cost is storage and some query complexity; the alternative is being unable to explain a number you published.
+**Answer:** It costs more than a single current row. So serve the usual case ("current, as known now") from a projection or view, and use two-time queries for NAV, restatement (correcting published figures) and audit jobs. The cost is storage and some query complexity. The other choice is being unable to explain a number you published.
 
 ---
 
 ### Q26. Design the daily NAV pipeline for a mutual fund. What can go wrong around the cut-off and the valuation point?
 
-**Short answer:** NAV is a **pipeline with a deadline**: lock the day's trades and capital activity, apply corporate actions, take a **single valuation snapshot** of prices and FX rates at the valuation point, compute income and expense **accruals**, value assets and liabilities, process subscriptions and redemptions received **before the cut-off** at today's NAV, run tolerance checks, get **sign-off**, then publish. What goes wrong: inputs from different times, missed accruals, stale or missing prices, and orders on the wrong side of the cut-off. ApexWealth's year 2 NAV was late and wrong for all three reasons.
+**Short answer:** NAV is a **pipeline with a deadline**:
+1. lock the day's trades and money in and out;
+2. apply corporate actions;
+3. take **one snapshot** of prices and FX rates at the valuation point;
+4. calculate income and expense **accruals** (amounts building up);
+5. value assets and liabilities;
+6. process buy and sell orders received **before the cut-off** at today's NAV;
+7. run tolerance (error limit) checks, get **approval**, then publish.
+
+What goes wrong: inputs from different times, missed accruals, old or missing prices, and orders on the wrong side of the cut-off. ApexWealth's year 2 NAV was late and wrong for all three reasons.
 
 **Full answer:**
 
-The analogy: a restaurant's end-of-day stock-take. You count everything at the same moment, subtract what you owe suppliers, and only then decide what each partner's share is worth. Counting the fridge at noon and the freezer at midnight gives a number that never existed.
+A restaurant counts its stock at the end of the day. You count everything at the same moment, subtract what you owe suppliers, and only then decide what each partner's share is worth. Counting the fridge at noon and the freezer at midnight gives a number that was never true.
 
 ```mermaid
 flowchart TB
@@ -653,11 +711,11 @@ flowchart TB
 
 **ApexWealth's three mistakes, with numbers.**
 
-1. **FX snapshot at the wrong time.** On day 120 the Apex Balanced Growth Fund held Indian equities worth **₹1,218,000,000**. The policy says to convert at the 16:00 ET fix of **₹87.00**, which makes them **$14,000,000.00**. The fix file didn't arrive, and the job fell back to the 09:00 Friday rate of **₹85.70**, valuing them at **$14,212,368.73**: **$212,368.73** too high, or about **$0.0531** per unit on 4,000,000 units.
-2. **A missed fee accrual.** The 0.75% a year management fee is about **$880 a day**. After a custody migration on day 90 the accrual job exited "successfully" with no rows, so on day 120 the fund was missing **$26,750** of fee liability.
-3. **Ignoring the cut-off.** The dealing rule computed the trade date in UTC. 16:00 ET is 20:00 UTC, so orders placed between 16:00 and 20:00 ET still counted as Thursday, and after Lumora Health's earnings beat at 16:20 the app accepted **$1,500,000** of subscriptions at Thursday's price. (Indian schemes have their own cut-offs, **3:00 p.m.** for most and **1:30 p.m.** for liquid and overnight funds; check the current SEBI rules.)
+1. **FX rate taken at the wrong time.** On day 120 the Apex Balanced Growth Fund held Indian shares worth **₹1,218,000,000**. The policy says to convert at the 16:00 ET fix (official rate) of **₹87.00**, which gives **$14,000,000.00**. The rate file did not arrive, and the job used the 09:00 Friday rate of **₹85.70** instead. That valued them at **$14,212,368.73**: **$212,368.73** too high, or about **$0.0531** per unit on 4,000,000 units.
+2. **A missed fee accrual.** The 0.75% a year management fee is about **$880 a day**. After a move to a new custodian system on day 90, the accrual job ended "successfully" with no rows. So on day 120 the fund was missing **$26,750** of fee liability.
+3. **Ignoring the cut-off.** The order rule calculated the trade date in UTC. 16:00 ET is 20:00 UTC, so orders placed between 16:00 and 20:00 ET still counted as Thursday. After Lumora Health's good results at 16:20, the app accepted **$1,500,000** of purchases at Thursday's price. (Indian schemes have their own cut-offs, **3:00 p.m.** for most and **1:30 p.m.** for liquid and overnight funds; check the current SEBI rules.)
 
-Together, the first two made net assets **$43,039,118.73** instead of **$42,800,000.00**, a NAV per unit of **$10.7598** instead of **$10.7000**: **+0.56%**, above the fund's 0.50% error threshold. [Chapter 5](#fin-portfolio-nav) has the full reconstruction.
+The first two together made net assets **$43,039,118.73** instead of **$42,800,000.00**. The NAV per unit was **$10.7598** instead of **$10.7000**: **+0.56%**, above the fund's 0.50% error limit. [Chapter 5](#fin-portfolio-nav) rebuilds the whole event.
 
 **The NAV day, illustrated:**
 
@@ -682,14 +740,14 @@ gantt
 
 | Control | Catches |
 |---|---|
-| One `SnapshotId` on every price and FX rate used; the job refuses inputs from another snapshot | Mixed-time inputs |
-| Accrual schedule per fee and income item, with a daily "accrued vs expected" check | Missed accruals |
-| NAV move vs benchmark move tolerance, for example ±0.50% unexplained (illustrative, matching the fund's error threshold) | Big errors of any cause |
-| Order timestamps from the server, with the funds-realised time from the bank | Cut-off breaches |
+| One `SnapshotId` on every price and FX rate used; the job refuses inputs from another snapshot | Inputs from different times |
+| A schedule for each fee and income item, with a daily "added vs expected" check | Missed accruals |
+| A limit on NAV change compared with the benchmark, for example ±0.50% unexplained (illustrative, matching the fund's error limit) | Large errors from any cause |
+| Order times from the server, and the money-received time from the bank | Cut-off breaks |
 
 **What great candidates add:**
-- The pipeline must be **re-runnable** for any past date with the inputs as known then (Q25). That's how you size an error.
-- **Late is better than wrong.** A missed publication deadline is a reportable event in many places, but a wrong NAV costs money and trust. The runbook should say who can delay publication and how.
+- You must be able to **run the pipeline again** for any past date with the inputs as they were known then (Q25). That is how you measure an error.
+- **Late is better than wrong.** A missed publication time must be reported in many places, but a wrong NAV costs money and trust. The runbook (written steps) should say who can delay publication and how.
 
 **Red flags:**
 - "We take the latest price when the job runs."
@@ -697,21 +755,25 @@ gantt
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "A price vendor is down at 16:00. Do we publish?"*
 
-**Answer:** Fall back to the secondary vendor under the pricing policy, which says which sources are acceptable in which order. If neither has a price for some holdings, the valuation committee applies the policy's **fair value** procedure, documented and approved, and the exception goes into the sign-off pack. If too much of the fund can't be priced with confidence, we delay publication and notify, rather than publish a guess.
+**Answer:** Use the second vendor under the pricing policy, which says which sources are allowed and in what order. If neither has a price for some holdings, the valuation committee uses the policy's **fair value** method (a reasoned estimate). It is written down and approved, and the exception goes into the approval pack. If too much of the fund cannot be priced with confidence, we delay publication and tell people. We do not publish a guess.
 
 **Interviewer / Chief Risk Officer follow-up:** *"Why not compute NAV continuously, in real time?"*
 
-**Answer:** We can compute an **indicative** value intraday for monitoring, but the dealing NAV must be struck at the defined valuation point because that's what the fund documents and regulations say investors deal at. A continuously moving dealing price would let investors pick their moment, which is exactly what forward pricing prevents.
+**Answer:** We can calculate an **estimated** value during the day for monitoring. But the dealing NAV must be fixed at the set valuation point, because the fund documents and regulations say investors trade at that price. A price that moves all the time would let investors choose their moment, and forward pricing exists to prevent exactly that.
 
 ---
 
 ### Q27. A customer's app shows +12% but the fund factsheet shows +7% for the same year. Explain TWR vs MWR and what you would show each audience.
 
-**Short answer:** The factsheet shows the **time-weighted return (TWR)**: the fund's performance, independent of when investors added money. The app shows the customer's **money-weighted return (MWR)**: the internal rate of return on **their** cash flows, so it's higher when they added a lot of money just before a good period. Both are correct. GIPS requires **TWR** for composites and pooled funds and allows MWR only in specific cases (the firm controls external cash flows and the fund is closed-end, fixed-life, fixed-commitment or illiquid). Show TWR as "fund performance" and MWR as "your return", clearly labelled, side by side.
+**Short answer:**
+- The factsheet shows the **time-weighted return (TWR)**: how the fund did, whatever time investors added money.
+- The app shows the customer's **money-weighted return (MWR)**: the internal rate of return on **their own** cash movements. So it is higher if they added much money just before a good period.
+- Both are correct. GIPS requires **TWR** for composites and pooled funds. It allows MWR only in specific cases (the firm controls external cash movements and the fund is closed-end, fixed-life, fixed-commitment or illiquid).
+- Show TWR as "fund performance" and MWR as "your return", clearly labelled, side by side.
 
 **Full answer:**
 
-The analogy: a bus's average speed (TWR) vs your average speed as a passenger who got on halfway (MWR). If you boarded just before the motorway, your average is higher than the bus's.
+Think of the average speed of a bus (TWR) and your average speed as a passenger who got on halfway (MWR). If you got on just before the motorway, your average is higher than the bus's.
 
 **The year 2 numbers.** The Apex Balanced Growth Fund's NAV per unit went from $10.00 at launch to $9.50 on day 60 and $10.70 on day 120. A typical customer:
 
@@ -723,10 +785,10 @@ The analogy: a bus's average speed (TWR) vs your average speed as a passenger wh
 | 120 | Value | 1,800 | $10.70 | $19,260.00 |
 
 - **TWR** = (9.50 ÷ 10.00) × (10.70 ÷ 9.50) − 1 = 0.95 × 1.126316 − 1 = **+7.00%**. That's the factsheet.
-- **MWR** solves $10,000 × (1 + r) + $7,600 × (1 + r)^0.5 = $19,260, giving r = **+12.12%** for the period, which the app showed as "+12%".
+- **MWR** solves $10,000 × (1 + r) + $7,600 × (1 + r)^0.5 = $19,260, giving r = **+12.12%** for the period. The app showed this as "+12%".
 - A quick check with **Modified Dietz**: gain ÷ average invested = $1,660 ÷ ($10,000 + $7,600 × 0.5) = $1,660 ÷ $13,800 = **+12.03%**.
 
-The customer's $1,660 gain came mostly from the $7,600 that went in at the low, just before the good half. Their personal return is genuinely higher than the fund's. If they'd added the $7,600 before a bad half instead, their MWR would be **below** 7%.
+The customer's $1,660 gain came mostly from the $7,600 that went in at the low point, just before the good half. Their own return really is higher than the fund's. If they had added the $7,600 before a bad half, their MWR would be **below** 7%.
 
 | | TWR | MWR |
 |---|---|---|
@@ -735,36 +797,40 @@ The customer's $1,660 gain came mostly from the $7,600 that went in at the low, 
 | GIPS | Required for composites and pooled funds | Allowed only in specific cases |
 | ApexWealth shows it | Factsheet, fund page, marketing | Customer's own portfolio page |
 
-**What ApexWealth changed.** The app now shows "Fund performance: +7.0% (time-weighted)" and "Your return: +12.1% (money-weighted)", with a one-line explanation and the dollar gain. Complaints stopped because nothing contradicted anything else.
+**What ApexWealth changed.** The app now shows "Fund performance: +7.0% (time-weighted)" and "Your return: +12.1% (money-weighted)", with a one-line explanation and the dollar gain. Complaints stopped, because the numbers no longer seemed to disagree.
 
 **What great candidates add:**
-- MWR for periods under a year shouldn't be annualised; a +2% in one month shown as "+27% a year" is misleading.
-- Fees: both should be shown **net** of fees to the customer, and the factsheet should say whether it's gross or net.
+- Do not annualise MWR for periods under a year. Showing +2% in one month as "+27% a year" is misleading.
+- Fees: show both **after** fees to the customer, and the factsheet should say whether it is before or after fees.
 
 **Red flags:**
 - "One of the numbers must be a bug."
-- Showing MWR on marketing material for a pooled fund.
+- Showing MWR in marketing material for a pooled fund.
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "Marketing wants to show customers' average MWR because it's higher. Can they?"*
 
-**Answer:** Not as the fund's performance. Fund performance in marketing must be presented under the applicable rules and, if ApexWealth claims GIPS compliance, as TWR for the pooled fund. An average of customer MWRs reflects customers' timing, not the manager's skill, and presenting it as performance would mislead. Compliance has to approve any performance claim; I'd route this to Sudha's team.
+**Answer:** Not as the fund's performance. Fund performance in marketing must follow the rules that apply and, if ApexWealth claims to follow GIPS, be shown as TWR for the pooled fund. An average of customer MWRs shows the customers' timing, not the manager's skill, and showing it as performance would mislead. Compliance must approve any performance claim, so I would send this to Sudha's team.
 
 **Interviewer / Chief Risk Officer follow-up:** *"How do you compute MWR for 200,000 customers every night?"*
 
-**Answer:** It's an IRR per customer over their cash flows, solved numerically (Newton's method with a bisection fallback, since IRR can have no or several solutions in rare cash-flow patterns). It parallelises perfectly by customer. Store daily values and cash flows, compute on demand for the period the customer selects, and cache common periods. It's a batch job of minutes, not hours.
+**Answer:** It is an IRR for each customer over their cash movements, solved by repeated guessing. It uses Newton's method, with a bisection fallback. The reason is that IRR can have no answer or several answers for unusual cash patterns. The work splits easily by customer, so it can run in parallel. Store daily values and cash movements, calculate on demand for the period the customer picks, and cache common periods. It is a batch job of minutes, not hours.
 
 ---
 ## Portfolio construction
 
 ### Q28. What is portfolio drift, and how should a robo-advisor decide when to rebalance?
 
-**Short answer:** **Drift** is how far a portfolio's actual weights have moved from its **target** weights because some assets rose more than others. **Rebalancing** sells what's overweight and buys what's underweight to get back to target. The main policies are **calendar** (every quarter, say), **threshold bands** (when any asset drifts more than, for example, 5 percentage points) and **hybrid** (check on a schedule, trade only if outside the band). Good engines use **cash flows first** (deposits, withdrawals, dividends), skip tiny trades, and consider **tax** and **transaction costs**, because every trade has a cost and the goal is staying close to the target risk, not perfection.
+**Short answer:**
+- **Drift** is how far a portfolio's real weights have moved from its **target** weights, because some assets rose more than others.
+- **Rebalancing** sells what is too high and buys what is too low to get back to target.
+- The main policies are **calendar** (for example every quarter), **threshold bands** (when any asset drifts more than, for example, 5 percentage points). The third policy is **hybrid** (check on a schedule, trade only if outside the band).
+- Good engines use **cash movements first** (deposits, withdrawals, dividends), skip tiny trades and consider **tax** and **trading costs**. Every trade has a cost. The goal is to stay close to the target risk, not to be perfect.
 
 **Full answer:**
 
-The analogy: driving in a lane. You don't jerk the wheel every time the car drifts a centimetre; you correct when you get near the line. Bands are the lane markings.
+Think of driving in a lane. You do not turn the wheel every time the car moves one centimetre. You correct when you get near the line. The bands are the lane markings.
 
-**A worked example.** A customer's target is **60% equities, 40% bonds** on **$100,000**. After an equity rally, the portfolio is:
+**An example with numbers.** A customer's target is **60% shares, 40% bonds** on **$100,000**. After shares rise, the portfolio is:
 
 | Asset | Target | Actual value | Actual weight | Drift |
 |---|---|---|---|---|
@@ -772,9 +838,9 @@ The analogy: driving in a lane. You don't jerk the wheel every time the car drif
 | Bonds | 40% | $32,000 | 32% | −8 points |
 | **Total** | | **$100,000** | | |
 
-With a ±5-point band, equities are outside it, so the engine rebalances: **sell $8,000** of equities and **buy $8,000** of bonds to get back to $60,000 and $40,000.
+With a ±5-point band, shares are outside it, so the engine rebalances: **sell $8,000** of shares and **buy $8,000** of bonds to get back to $60,000 and $40,000.
 
-If the customer deposits **$5,000** that day, the engine first puts all of it into bonds. The new total is $105,000; the target is $63,000 equities and $42,000 bonds. Now it only needs to sell **$5,000** of equities and buy **$5,000** more bonds. Less selling means lower costs and fewer taxable gains.
+Suppose the customer deposits **$5,000** that day. The engine first puts all of it into bonds. The new total is $105,000, so the target is $63,000 shares and $42,000 bonds. Now it only needs to sell **$5,000** of shares and buy **$5,000** more bonds. Selling less means lower costs and fewer taxable gains.
 
 ```mermaid
 flowchart TB
@@ -796,12 +862,12 @@ flowchart TB
 |---|---|---|
 | Calendar | Simple, predictable | Trades when not needed; misses large moves between dates |
 | Threshold band | Trades only when needed | Can trigger many portfolios at once after a big market move |
-| Hybrid | Balance of both | More parameters to tune |
-| Cash-flow only | Almost no selling | Can't fix large drift without big flows |
+| Hybrid | A balance of both | More settings to adjust |
+| Cash-flow only | Almost no selling | Cannot fix large drift without large money movements |
 
 **What great candidates add:**
-- Bands can be **relative** (±20% of the target weight, so ±12 points for 60% and ±1 point for a 5% holding) or **absolute**. Relative bands stop small holdings from being ignored.
-- After a big market-wide move, a band policy triggers **most portfolios at once**. That's the setup for the next question's crisis.
+- Bands can be **relative** (±20% of the target weight, so ±12 points for a 60% target and ±1 point for a 5% holding) or **absolute**. Relative bands stop small holdings from being ignored.
+- After a big market move, a band policy triggers **most portfolios at once**. That leads to the crisis in the next question.
 
 **Red flags:**
 - "Rebalance every day to exact targets."
@@ -809,23 +875,30 @@ flowchart TB
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "What's the risk of not rebalancing at all?"*
 
-**Answer:** The portfolio's risk drifts upward in a long equity rally, exactly when customers least expect a fall. A 60/40 portfolio left alone through a long bull market can end up 80/20, carrying much more risk than the customer chose. That's a suitability problem as well as a performance one: the customer's risk profile says 60/40.
+**Answer:** The portfolio's risk slowly rises during a long period of rising share prices, exactly when customers least expect a fall. A 60/40 portfolio left alone through a long rise can become 80/20, with much more risk than the customer chose. That is a suitability problem (the investment no longer fits the customer) as well as a performance problem, because the customer's risk profile says 60/40.
 
 **Interviewer / Chief Risk Officer follow-up:** *"How would you test a change to the bands?"*
 
-**Answer:** Backtest the new bands against historical prices and realistic cash flows, measuring tracking error to target, turnover, transaction costs and realised taxes, and compare with the current bands. Then roll out to a small percentage of portfolios with monitoring. Ambika owns the model; engineering owns making the backtest use the same code path as production.
+**Answer:** Backtest (try on past data) the new bands with past prices and realistic cash movements. Measure how far portfolios stay from target, how much they trade, costs and taxes, and compare with the current bands. Then release to a small share of portfolios and watch. Ambika owns the model. Engineering owns making the backtest use the same code as production.
 
 ---
 
 ### Q29. The rebalancer sold every portfolio at once at 09:30 and moved the price. How do you execute a rebalance across 182,000 accounts?
 
-**Short answer:** Separate **deciding** from **executing**. Generate each portfolio's target trades, then **net** them across portfolios (one customer's sell is another's buy), **cross** what you can internally, and send only the **net** quantity to the market as **block orders**, worked over time with an execution algorithm that limits participation in volume and avoids the open's wide spreads. Then **allocate** fills back to portfolios fairly, at the **same average price**, under a written allocation policy. The 09:30 market-order burst paid the day's widest spreads and was large relative to the stock's volume.
+**Short answer:** Separate **deciding** from **executing** (carrying out).
+1. Create each portfolio's target trades.
+2. **Net** them across portfolios (one customer's sell is another's buy).
+3. **Cross** (match internally) what you can.
+4. Send only the **net** quantity to the market as **block orders**. An execution algorithm works them over time. It limits your share of market volume and avoids the wide spreads at the open.
+5. **Allocate** fills back to portfolios fairly, at the **same average price**, under a written allocation policy.
+
+The burst of market orders at 09:30 paid the widest spreads of the day, and was large compared with the stock's volume.
 
 **Full answer:**
 
-The analogy: a supermarket chain restocking 1,000 shops. It doesn't send 1,000 vans to the same farm at 6 a.m.; it adds up the orders, subtracts stock that can move between shops, and buys the difference steadily.
+A supermarket chain restocks 1,000 shops. It does not send 1,000 vans to the same farm at 6 a.m. It adds up the orders, subtracts stock that can move between shops, and buys the difference steadily.
 
-**ApexWealth's year 2, month 9 crisis.** After a strong quarter, 141,000 of the robo-advisor's 182,000 accounts held too much of the fictional Larkspur Total US Equity ETF (LRKUSE). At 09:30 the rebalancer sent each account's sell as an individual market order, when books are thin and spreads widest, while the deposit job bought LRKUSE for 41,000 other accounts. The sells filled at an average of **$89.19** against a **$90.00** arrival price, and the morning cost customers **$1,206,600** in all. Every account sold low because of its own selling.
+**ApexWealth's year 2, month 9 crisis.** After a strong quarter, 141,000 of the robo-advisor's 182,000 accounts held too much of the fictional Larkspur Total US Equity ETF (LRKUSE). At 09:30 the rebalancer sent each account's sell as its own market order, when there are few orders and spreads are widest. At the same time the deposit job bought LRKUSE for 41,000 other accounts. The sells filled at an average of **$89.19**, while the arrival price was **$90.00**. The morning cost customers **$1,206,600** in all. Every account sold low because of its own selling.
 
 **The same day, netted, for LRKUSE:**
 
@@ -837,7 +910,7 @@ The analogy: a supermarket chain restocking 1,000 shops. It doesn't send 1,000 v
 | LRKUSE average daily volume | 12,000,000 shares |
 | Net as a share of a day's volume | about 7.9% |
 
-Matching the 310,000 shares of buys against sells (inside one block, allocated at one average price under a documented policy) removes about a quarter of the market impact before a single order leaves ApexWealth. The remaining 950,000 shares, at a **5% participation cap** (600,000 shares a day), take about a day and a half; at 10% (1,200,000 a day), most of one day. Ambika's model decides which is better given the drift urgency.
+Match the 310,000 shares of buys against sells (inside one block, at one average price, under a documented policy). This removes about a quarter of the market impact (price movement caused by your own trading) before any order leaves ApexWealth. The other 950,000 shares, with a **5% participation cap** (at most 5% of the day's volume, 600,000 shares a day), take about a day and a half. At 10% (1,200,000 a day), they take most of one day. Ambika's model decides which is better, based on how urgent the drift is.
 
 ```mermaid
 flowchart LR
@@ -854,39 +927,44 @@ flowchart LR
   X --> A
 ```
 
-**Allocation.** If the block sells 950,000 LRKUSE at an average of **$89.91** (illustrative), every participating account gets **$89.91**. If only 760,000 fill today, each gets 80% of its sell at that price. The allocation rule is written **before** trading, so no customer is favoured.
+**Allocation.** Suppose the block sells 950,000 LRKUSE at an average of **$89.91** (illustrative). Every account in it gets **$89.91**. If only 760,000 fill today, each account gets 80% of its sell at that price. The allocation rule is written **before** trading, so no customer is favoured.
 
-> 🔗 **Deep dive:** the thundering herd at a single moment is the same shape as a flash sale; the System Design track's [thundering herd at 18:00:00](#sd-case-flash-sale/h-deep-dive-6-the-thundering-herd-at-18-00-00) shows the smoothing ideas. [Chapter 6](#fin-rebalancing-risk) tells ApexWealth's rebalancing story.
+> 🔗 **Deep dive:** many requests at one moment is the same problem as a flash sale. The System Design track's [thundering herd at 18:00:00](#sd-case-flash-sale/h-deep-dive-6-the-thundering-herd-at-18-00-00) shows how to smooth it. [Chapter 6](#fin-rebalancing-risk) tells ApexWealth's rebalancing story.
 
 **What great candidates add:**
-- Internal crossing must be **fair and disclosed**, priced at an independent reference such as the NBBO midpoint, and checked by compliance. ApexWealth's year 3 crossing engine is where this lives ([Chapter 8](#fin-matching-engine)).
-- Under US T+1 and Rule 15c6-2, allocations for in-scope trades need to be done on trade date, so the allocation engine runs intraday, not overnight.
+- Internal crossing must be **fair and disclosed** (told to customers), priced at an independent reference such as the NBBO midpoint, and checked by compliance. ApexWealth's year 3 crossing engine does this ([Chapter 8](#fin-matching-engine)).
+- Under US T+1 and Rule 15c6-2, allocations for covered trades must be done on the trade date. So the allocation engine runs during the day, not overnight.
 
 **Red flags:**
-- "Just send them all at the open; it's liquid."
+- "Just send them all at the open; the market is liquid."
 - Allocating fills by who placed the order first.
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "A portfolio's sell is only 60% filled at day end, and the market falls overnight. Who bears that?"*
 
-**Answer:** The portfolio, under a policy disclosed in advance: rebalancing is a best-efforts process over a stated horizon, not a guarantee to trade at a specific moment. What we must avoid is **unfairness**: every portfolio in the block gets the same fill percentage and price. If the system failed (say, a bug stopped the algo), that's our error, and we'd compensate portfolios for the difference against what the algo should have achieved.
+**Answer:** The portfolio, under a policy told to customers in advance. Rebalancing tries its best over a stated time period. It does not promise to trade at one exact moment. What we must avoid is **unfairness**: every portfolio in the block gets the same fill percentage and price. If the system failed (for example, a bug stopped the algorithm), that is our error. We would pay portfolios the difference compared with what the algorithm should have achieved.
 
 **Interviewer / Chief Risk Officer follow-up:** *"How would you know the market impact was lower after the fix?"*
 
-**Answer:** Transaction cost analysis: compare each block's average price with the arrival price (mid at the decision time) and with the day's VWAP, and compare those costs before and after the change for similar market conditions. The rebalancer's cost per $1,000 traded is a number I'd put in front of Smita every month.
+**Answer:** Transaction cost analysis (measuring trading costs). Compare each block's average price with the arrival price (mid at decision time) and with the day's VWAP. Then compare these costs before and after the change, in similar market conditions. The rebalancer's cost per $1,000 traded is a number I would show Smita every month.
 
 ---
 
 ### Q30. Explain tax-loss harvesting and the US wash-sale rule. How did a robo-advisor manage to trigger wash sales by itself?
 
-**Short answer:** **Tax-loss harvesting** sells a holding at a loss to realise the loss for tax purposes, then buys a **similar but not substantially identical** investment so the portfolio's exposure barely changes. The US **wash-sale rule** disallows the loss if substantially identical securities are bought **within 30 days before or after** the sale (a 61-day window), including purchases in a spouse's account or an IRA. The disallowed loss is added to the basis of the replacement shares. A robo-advisor triggers wash sales **by itself** through dividend reinvestment, scheduled deposits and rebalancing buys that land inside the window. The UK and India have different rules, so check the current rules per country.
+**Short answer:**
+- **Tax-loss harvesting** sells a holding at a loss to use the loss for tax. It then buys a **similar but not "substantially identical"** investment, so the portfolio's exposure hardly changes.
+- The US **wash-sale rule** removes the loss if substantially identical securities are bought **within 30 days before or after** the sale (a 61-day window). This includes buys in a spouse's account or an IRA (a US retirement account).
+- The removed loss is added to the basis (cost) of the replacement shares.
+- A robo-advisor triggers wash sales **by itself** through dividend reinvestment, scheduled deposits and rebalancing buys inside the window.
+- The UK and India have different rules, so check the current rules in each country.
 
 **Full answer:**
 
-The analogy: you return a jumper to a shop for a refund, then buy the identical jumper back the next day. The tax office says that wasn't really a return.
+You return a jumper to a shop for a refund, then buy the same jumper back the next day. The tax office says that was not really a return.
 
-**A worked example.** A customer holds **100 shares** of a fictional index fund, **Corvane US Equity ETF (CRVETF)**, bought at **$120**, now **$100**. The engine sells all 100, realising a **$2,000 loss**, and buys a different fund tracking a different index as the replacement.
+**An example with numbers.** A customer holds **100 shares** of a fictional index fund, **Corvane US Equity ETF (CRVETF)**, bought at **$120**, now **$100**. The engine sells all 100, making a **$2,000 loss**, and buys a different fund that follows a different index.
 
-Then three things happen inside 30 days:
+Then three things happen within 30 days:
 
 | Day | Event | Wash-sale effect |
 |---|---|---|
@@ -895,7 +973,7 @@ Then three things happen inside 30 days:
 | 18 | The customer's IRA at ApexWealth buys 20 CRVETF in its own rebalance | 20 more shares replaced: **$400** more disallowed |
 | 31 | Window closes | $1,500 of the loss stands |
 
-For the 5 shares in the taxable account, the $100 disallowed loss is added to their basis: $102 + $20 = **$122** a share. For the IRA purchase, the disallowed loss generally can't be recovered through basis; check the current IRS guidance. This is not tax advice; it's why the engine needs to see across accounts.
+For the 5 shares in the taxable account, the $100 removed loss is added to their cost: $102 + $20 = **$122** a share. For the IRA purchase, the removed loss usually cannot be recovered through cost basis; check the current IRS guidance. This is not tax advice. It is why the engine must see all the accounts.
 
 ```mermaid
 timeline
@@ -906,23 +984,23 @@ timeline
   Day 31 : Window closed, CRVETF can be bought again
 ```
 
-**ApexWealth's year 2, month 9 crisis.** The harvesting engine, the dividend reinvestment job and the rebalancer were three separate services. Each was correct alone. Together they bought back harvested funds within days, and the IRA rebalancer didn't know the taxable account existed. Across 23,000 harvested accounts, wash sales disallowed about **$1.87M** of the **$9.2M** in harvested losses.
+**ApexWealth's year 2, month 9 crisis.** The harvesting engine, the dividend reinvestment job and the rebalancer were three separate services. Each was correct on its own. Together they bought back the harvested funds within days. The IRA rebalancer did not know the taxable account existed. Across 23,000 harvested accounts, wash sales removed about **$1.87M** of the **$9.2M** in harvested losses.
 
 **The fix:**
 
 | Control | How |
 |---|---|
-| **Wash-sale lock** per household and security | After a harvest, a lock with an expiry 30 days out blocks buys of that security and its "substantially identical" group in every account of the household |
+| **Wash-sale lock** per household and security | After a harvest, a lock ending 30 days later blocks buys of that security and its "substantially identical" group in every account in the household |
 | **Substitute pairs** | Each fund has an approved replacement for the window; dividends and deposits go there |
-| **Single decision point** | Harvesting, reinvestment and rebalancing all ask the same lock service before buying |
+| **One place to decide** | Harvesting, reinvestment and rebalancing all ask the same lock service before buying |
 
-Whether two funds tracking **different** indices are "substantially identical" isn't settled by a simple published rule; ApexWealth's tax advisers set the pairs, and the system enforces them.
+No simple published rule says whether two funds that follow **different** indices are "substantially identical". ApexWealth's tax advisers choose the pairs, and the system enforces them.
 
-**Other countries.** The UK matches a sale with shares bought in the **30 days after** it, before the section 104 pool, with a similar effect; India differs again. Check the current rules in each country.
+**Other countries.** The UK matches a sale with shares bought in the **30 days after** it, before the section 104 pool, with a similar effect. India is different again. Check the current rules in each country.
 
 **What great candidates add:**
-- The lock is a **cross-service invariant**, which means a shared service or a shared table with a unique constraint, not three copies of the logic.
-- Harvesting benefits depend on the customer's tax situation, so it should be **opt-in** with clear disclosures.
+- The lock is an **invariant across services**. So it needs one shared service or a shared table with a unique constraint, not three copies of the logic.
+- The benefit of harvesting depends on the customer's tax situation. So it should be **opt-in** (the customer chooses it), with clear explanations.
 
 **Red flags:**
 - "Wash sales only apply if the customer buys back manually."
@@ -930,25 +1008,25 @@ Whether two funds tracking **different** indices are "substantially identical" i
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "A customer has accounts at another broker too. Can we prevent wash sales there?"*
 
-**Answer:** No; we can't see them. We can prevent them across everything we hold for the household, and the disclosure must say clearly that buys elsewhere may wash the loss and that the customer is responsible for those. Tax reporting from us reflects only what we know.
+**Answer:** No, we cannot see those accounts. We can prevent wash sales across everything we hold for the household. The terms must say clearly that buys elsewhere may remove the loss and that the customer is responsible for those. Our tax reports show only what we know.
 
 **Interviewer / Chief Risk Officer follow-up:** *"The lock service is down. Do we stop dividend reinvestment?"*
 
-**Answer:** Reinvest into the **substitute** fund, or hold the cash, until the lock service is back: fail safe, not fail open. A day of uninvested dividends costs very little; a wave of washed losses costs customers real money and generates complaints.
+**Answer:** Reinvest into the **substitute** fund, or keep the cash, until the lock service is back. Fail safe, not fail open (when unsure, block). A day of uninvested dividends costs very little. Many removed losses cost customers real money and cause complaints.
 
 ---
 
 ### Q31. Design pre-trade compliance for a fund. How do you stop a concentration limit breach before it happens?
 
-**Short answer:** Every order passes through a **pre-trade compliance engine** that evaluates the fund's rules against its **projected post-trade position**: current holdings, plus **open orders**, plus this order. Rules come from the prospectus, regulation and internal policy: issuer and sector concentration, restricted lists, prohibited instruments, liquidity and cash. **Hard** rules block; **soft** rules warn and need an approved override with a reason. Because market moves can push a fund over a limit without any trade (a **passive breach**), you also run the same rules **post-trade** every day.
+**Short answer:** Every order goes through a **pre-trade compliance engine**. It checks the fund's rules against the **expected position after the trade**: current holdings, plus **open orders**, plus this order. Rules come from the prospectus (the fund's official document), regulation and internal policy: limits per company and per industry, restricted lists, banned instruments, liquidity and cash. **Hard** rules block. **Soft** rules warn and need an approved override with a reason. A market move can push a fund over a limit without any trade (a **passive breach**). So you also run the same rules **after trading**, every day.
 
 **Full answer:**
 
-The analogy: an airline's weight-and-balance check. Before you load the next pallet, you calculate where the centre of gravity will be **after** loading, including pallets already on the forklift, not just what's in the hold now.
+An airline checks weight and balance. Before you load the next pallet, you calculate where the balance point will be **after** loading. You count pallets already on the forklift, not only what is in the plane now.
 
-**ApexWealth's year 2, month 9 crisis.** The Apex Balanced Growth Fund's prospectus limits any one issuer to **10% of net assets**. The rebalancer topped up Lumora Health (LUMORA) by $500,000, from $4,200,000 to $4,700,000. The check divided by the morning net assets of $50,000,000 and saw **9.40%**. But $3,500,000 of redemptions, known since 11:00, made the real denominator $46,500,000, so the trade created a **10.11%** breach. The projected position must use the projected denominator too.
+**ApexWealth's year 2, month 9 crisis.** The Apex Balanced Growth Fund's prospectus limits one company to **10% of net assets**. The rebalancer bought $500,000 more of Lumora Health (LUMORA), from $4,200,000 to $4,700,000. The check divided by the morning's net assets of $50,000,000 and saw **9.40%**. But $3,500,000 of redemptions (money leaving), known since 11:00, made the real total $46,500,000. So the trade made a **10.11%** breach. The expected position must be divided by the expected total too.
 
-The second gap is **open orders**. After the fix, on the same $46,500,000 fund, the limit is $4,650,000:
+The second gap is **open orders**. After the first fix, on the same $46,500,000 fund, the limit is $4,650,000:
 
 | Item | Value |
 |---|---|
@@ -957,7 +1035,7 @@ The second gap is **open orders**. After the fix, on the same $46,500,000 fund, 
 | New LUMORA buy order, which also passes alone: $4,500,000 = 9.68% | $300,000 |
 | **Projected post-trade** | **$4,800,000 = 10.32%** |
 
-Each order, checked against current holdings only, projects to $4,500,000 and passes. Checked against the **projected** position including the open order, the new one is a clear block. The largest new order that fits is $4,650,000 − $4,500,000 = **$150,000**.
+Each order, checked only against current holdings, gives $4,500,000 and passes. Checked against the **expected** position including the open order, the new one is clearly blocked. The largest new order that fits is $4,650,000 − $4,500,000 = **$150,000**.
 
 ```mermaid
 flowchart TB
@@ -984,15 +1062,15 @@ flowchart TB
 
 | Point | Why |
 |---|---|
-| Rules are **data**: a rule ID, expression, threshold, hard or soft, effective dates, source document | Compliance can change rules without a deployment, and every result cites the rule |
-| Projected position includes **open orders and unsettled trades** | Closes the two-orders gap |
-| Checks are **serialised per fund and issuer** or use a reservation, like the wallet hold | Two concurrent orders can't both pass the last $150,000 of headroom |
+| Rules are **data**: a rule ID, expression, limit, hard or soft, start and end dates, source document | Compliance can change rules without a new release, and every result names the rule |
+| The expected position includes **open orders and unsettled trades** | Closes the two-orders gap |
+| Checks run **one at a time per fund and company**, or use a reservation, like the wallet hold | Two orders at once cannot both pass the last $150,000 of room |
 | Every check result is stored with its inputs | An auditor can see why an order passed |
-| **Post-trade** daily run on closing prices | Catches passive breaches, which usually have a cure period under the fund's rules |
+| A **post-trade** daily run on closing prices | Catches passive breaches, which usually have a time limit to fix under the fund's rules |
 
 **What great candidates add:**
-- The concurrency problem is **identical** to the wallet double-spend in Q17: two checks read the same headroom. The fix is the same shape: an atomic reservation of limit headroom.
-- Limits often depend on **look-through** (an ETF's underlying holdings count towards issuer limits) and on **issuer hierarchies** (a parent company and its subsidiaries). The security master must provide issuer LEIs and parent links ([Chapter 4](#fin-security-master)).
+- The concurrency problem is **the same** as the wallet double-spend in Q17: two checks read the same remaining room. The fix has the same shape: reserve the room in one atomic step.
+- Limits often use **look-through** (the shares inside an ETF count towards company limits) and **company groups** (a parent company and its subsidiaries). The security master must provide company LEIs and parent links ([Chapter 4](#fin-security-master)).
 
 **Red flags:**
 - Checking only current holdings.
@@ -1000,22 +1078,26 @@ flowchart TB
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "LUMORA rallies 10% overnight and the fund is now at 10.5%. Did we breach?"*
 
-**Answer:** That's a **passive** breach: no trade caused it. Most fund rules and regulations treat it differently from an active breach: the manager must bring the position back within a cure period, acting in investors' interests, and must not buy more. The post-trade run flags it at the morning check, Smita's team decides how to reduce it, and the pre-trade engine blocks any further LUMORA buys until the position is back under the limit.
+**Answer:** That is a **passive** breach: no trade caused it. Most fund rules and regulations treat it differently from a breach caused by a trade. The manager must bring the position back within a set time, acting in investors' interests, and must not buy more. The post-trade run flags it at the morning check. Smita's team decides how to reduce it. The pre-trade engine blocks any more LUMORA buys until the position is under the limit again.
 
 **Interviewer / Chief Risk Officer follow-up:** *"The compliance engine adds 40 ms to every order. The traders want it gone for small orders. Do we agree?"*
 
-**Answer:** No to removing it; yes to making it faster. Pre-trade compliance on a fund isn't optional, and "small" orders are exactly how the two-orders breach happened. Precompute headroom per fund and issuer in memory, update it on every order and fill event, and the check becomes a lookup of microseconds. Keep the full rule evaluation for orders that touch a limit's edge. Tier 3 asks the [risk latency](#fin-interview-tier3) question at the brokerage level.
+**Answer:** No to removing it; yes to making it faster. Pre-trade compliance on a fund is not optional, and "small" orders are exactly how the two-orders breach happened. Calculate the remaining room for each fund and company in advance, keep it in memory and update it on every order and fill. Then the check is a lookup that takes microseconds. Run the full rules only for orders near a limit. Tier 3 asks the [risk latency](#fin-interview-tier3) question at brokerage level.
 
 ---
 ## Trading platforms
 
 ### Q32. What is the difference between an OMS, an EMS and a smart order router?
 
-**Short answer:** The **OMS (order management system)** is the **system of record** for orders: it captures them, checks buying power and compliance, tracks their whole lifecycle, books fills to accounts and handles allocations. The **EMS (execution management system)** **works** orders in the market: execution algorithms, venue connectivity, live market data and execution quality. The **SOR (smart order router)** is the part that decides **where** each child order goes, by price, fees, fill probability and latency. The OMS owns "what and for whom"; the EMS owns "how"; the SOR owns "where".
+**Short answer:**
+- The **OMS (order management system)** is the **system of record** (the official store) for orders. It records them, checks buying power and compliance, tracks their whole life, books fills to accounts and handles allocations.
+- The **EMS (execution management system)** **works** orders in the market: execution algorithms, links to venues, live market data and trade quality.
+- The **SOR (smart order router)** decides **where** each child order goes, by price, fees, chance of filling and delay.
+- The OMS owns "what and for whom". The EMS owns "how". The SOR owns "where".
 
 **Full answer:**
 
-The analogy: a restaurant. The OMS is the front of house that takes orders, checks the customer can pay and keeps the bill. The EMS is the kitchen that cooks. The SOR is the chef deciding which station each dish goes to.
+Think of a restaurant. The OMS is the staff at the front who take orders, check the customer can pay and keep the bill. The EMS is the kitchen that cooks. The SOR is the chef who decides which cooking station each dish goes to.
 
 ```mermaid
 flowchart LR
@@ -1032,13 +1114,13 @@ flowchart LR
   SOR --> BRK --> VEN
 ```
 
-A **parent** order of 10,000 LUMORA in the OMS becomes many **child** orders in the EMS (for example 40 slices of 250), each routed by the SOR to wherever the best price is. Fills flow back up; the OMS aggregates them into the parent and books them to the customer.
+A **parent** order of 10,000 LUMORA in the OMS becomes many **child** orders in the EMS (for example 40 pieces of 250). The SOR sends each one to where the price is best. Fills come back up. The OMS adds them into the parent and books them to the customer.
 
-**ApexWealth's year 3 launch crisis.** Hrishikesh Apte's team built one "trading service" that did both jobs. When its execution side retried a timed-out child order, it created an order the OMS didn't know about, and that child's partial fills were never booked. Separating the roles gave each a clear invariant: the OMS position is the sum of booked fills, and every child belongs to a known parent. [Chapter 7](#fin-trading-anatomy) tells the story.
+**ApexWealth's year 3 launch crisis.** Hrishikesh Apte's team built one "trading service" that did both jobs. Its execution part retried a timed-out child order. This created an order that the OMS did not know about, and that order's partial fills were never booked. Splitting the roles gave each a clear invariant: the OMS position is the sum of booked fills, and every child order belongs to a known parent. [Chapter 7](#fin-trading-anatomy) tells the story.
 
 **What great candidates add:**
-- In the US, routing must respect the **Order Protection Rule** (Reg NMS Rule 611), which the SEC proposed rescinding in June 2026 but which is still in force; and best-execution duties such as FINRA Rule 5310 shape SOR logic. Check the current status.
-- Pre-trade **market access controls** (SEC Rule 15c3-5) must sit under the broker-dealer's direct and exclusive control, before orders reach the market, which places them between OMS and EMS, not in the app.
+- In the US, routing must respect the **Order Protection Rule** (Reg NMS Rule 611). The SEC proposed removing it in June 2026, but it is still in force. Best-execution duties such as FINRA Rule 5310 also shape the SOR's logic. Check the current status.
+- Pre-trade **market access controls** (SEC Rule 15c3-5) must be under the broker-dealer's direct and exclusive control, before orders reach the market. So they sit between OMS and EMS, not in the app.
 
 **Red flags:**
 - "OMS and EMS are the same thing with different vendors."
@@ -1046,21 +1128,27 @@ A **parent** order of 10,000 LUMORA in the OMS becomes many **child** orders in 
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "If the EMS crashes, what does the OMS know?"*
 
-**Answer:** Every parent order and every fill booked so far, because the OMS is the system of record. On restart, the EMS reconciles its working children with the brokers using order status requests, reports fills it missed, and cancels orphans. Until that's done, the OMS marks affected parents "status uncertain" and blocks amendments to them.
+**Answer:** Every parent order and every fill booked so far, because the OMS is the system of record. After restart, the EMS compares its open child orders with the brokers using order status requests. It reports fills it missed and cancels orphan orders (orders with no parent). Until this is done, the OMS marks the affected parents "status uncertain" and blocks changes to them.
 
 **Interviewer / Chief Risk Officer follow-up:** *"Should we buy or build the OMS?"*
 
-**Answer:** Usually buy or adopt for standard asset classes and build what differentiates: ApexWealth built its crossing engine and fractional-share handling, which vendors didn't support well. The Enterprise Architecture track's [build vs buy chapter](#ea-build-buy) has the framework.
+**Answer:** Usually buy or adopt one for standard asset types, and build what makes you different. ApexWealth built its crossing engine and fractional-share handling, which vendors did not support well. The Enterprise Architecture track's [build vs buy chapter](#ea-build-buy) gives a method to decide.
 
 ---
 
 ### Q33. Explain the FIX session layer. How are sequence gaps detected and recovered?
 
-**Short answer:** A FIX session is a long-lived, ordered conversation between two parties. Each side numbers its outgoing messages with **MsgSeqNum (tag 34)**, persisted across reconnects within the session's schedule. After **Logon (MsgType A)**, both sides exchange **Heartbeats (0)** and use **TestRequest (1)** when the line goes quiet. If a received sequence number is **higher than expected**, there's a gap: the receiver sends a **ResendRequest (2)** for the missing range. The sender replays application messages with **PossDupFlag (43) = Y** and the original sending time, and replaces administrative messages it doesn't resend with a **SequenceReset (4)** in gap-fill mode. A number **lower than expected** without PossDupFlag is a serious error, and the session is ended.
+**Short answer:**
+- A FIX session is a long, ordered conversation between two parties.
+- Each side numbers its outgoing messages with **MsgSeqNum (tag 34)**, saved across reconnects within the session's schedule.
+- After **Logon (MsgType A)**, both sides send **Heartbeats (0)**, and use **TestRequest (1)** when the line goes quiet.
+- If a received number is **higher than expected**, there is a gap. The receiver sends a **ResendRequest (2)** for the missing numbers.
+- The sender sends the business messages again with **PossDupFlag (43) = Y** and the original sending time. It replaces admin messages it does not resend with a **SequenceReset (4)** in gap-fill mode.
+- A number **lower than expected** without PossDupFlag is a serious error, and the session is ended.
 
 **Full answer:**
 
-The analogy: numbered pages in a fax. If page 7 arrives after page 5, you phone and ask for page 6 again. If page 3 arrives a second time without "copy" stamped on it, something is badly wrong.
+Think of numbered pages in a fax. If page 7 arrives after page 5, you phone and ask for page 6 again. If page 3 arrives a second time without "copy" written on it, something is badly wrong.
 
 ```mermaid
 sequenceDiagram
@@ -1087,51 +1175,55 @@ sequenceDiagram
 
 Check the exact field rules against the FIX session specification for your BeginString (FIX.4.4 or FIXT.1.1).
 
-**On .NET.** QuickFIX/n (v1.14.1, packages named `QuickFIXn.*`) implements the session layer, including the persistent **message store** that makes resends possible. The store must survive restarts and be on durable storage: a gateway that loses its store can't resend, and has to coordinate a sequence reset with the counterparty.
+**On .NET.** QuickFIX/n (v1.14.1, packages named `QuickFIXn.*`) provides the session layer, including the saved **message store** that makes resends possible. The store must survive restarts and be on durable storage. A gateway that loses its store cannot resend, and must agree a sequence reset with the other side.
 
 **What great candidates add:**
-- Messages received after a gap are **queued**, not processed, until the gap is filled, to keep order; the ExecutionReport for message 5 might depend on message 3.
-- Daily session schedules usually reset sequence numbers to 1 at a set time; an unplanned reset mid-day needs a phone call and a reconciliation of open orders.
+- Messages that arrive after a gap are **queued**, not processed, until the gap is filled, to keep the order. The ExecutionReport in message 5 might depend on message 3.
+- Daily session schedules usually reset numbers to 1 at a set time. An unplanned reset during the day needs a phone call and a check of all open orders.
 
 **Red flags:**
-- "TCP guarantees delivery, so gaps can't happen." (They happen across reconnects and restarts.)
+- "TCP guarantees delivery, so gaps cannot happen." (They happen across reconnects and restarts.)
 - Processing out-of-order messages immediately.
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "Our gateway's disk failed and we lost the message store. What now?"*
 
-**Answer:** We can't honour resend requests, so we contact the broker, agree a sequence reset, and then reconcile **every open order** with them using order status requests and their records, before accepting new orders. Then fix the cause: put the store on zone-redundant durable storage with a tested restore.
+**Answer:** We cannot meet resend requests. So we contact the broker, and agree a sequence reset. Then we check **every open order** with them, using order status requests and their records, before we accept new orders. Then we fix the cause: put the store on durable storage that is copied across zones, and test that we can restore it.
 
 **Interviewer / Chief Risk Officer follow-up:** *"Why not just reset sequence numbers on every logon?"*
 
-**Answer:** Because then any message lost during a disconnect is lost for ever: neither side can detect the gap. Some low-risk sessions (market data snapshots) do reset on logon; order sessions should not.
+**Answer:** Because then any message lost during a disconnect is lost for ever: neither side can see the gap. Some low-risk sessions (market data snapshots) do reset at logon. Order sessions should not.
 
 ---
 
 ### Q34. A FIX resend created duplicate orders. How do PossDup and PossResend differ, and how do you make order entry idempotent?
 
-**Short answer:** **PossDupFlag (43)** marks a **session-level** replay of a message with its **original sequence number**: the receiver may already have processed it. **PossResend (97)** marks an **application-level** resend with a **new** sequence number: the content may duplicate an earlier message. In both cases the receiver must deduplicate on **business identity**: **ClOrdID (11)** for orders, **ExecID (17)** for executions. The real protection is that the sender **never generates a new ClOrdID when retrying the same intent**, exactly like an idempotency key (Q19).
+**Short answer:**
+- **PossDupFlag (43)** marks a **session-level** repeat of a message with its **original sequence number**. The receiver may already have processed it.
+- **PossResend (97)** marks a resend by the **application** with a **new** sequence number. The content may repeat an earlier message.
+- In both cases the receiver must remove duplicates using **business identity**: **ClOrdID (11)** for orders, **ExecID (17)** for fills.
+- The real protection is that the sender **never creates a new ClOrdID when retrying the same intention**, just like an idempotency key (Q19).
 
 **Full answer:**
 
-The analogy: resending a letter marked "copy". The recipient checks the reference number on the letter, not the envelope, to know whether they've already acted on it.
+You send a letter again marked "copy". The receiver checks the reference number on the letter, not on the envelope, to know whether they have already acted on it.
 
-**ApexWealth's year 3, month 1 crisis.** A routine deployment restarted the institutional FIX gateway, which kept its sequence numbers in memory. It came back expecting message 1; the client logged on with 4,813, so the gateway sent a ResendRequest, and the client, correctly, resent the morning's messages with **PossDupFlag = Y**, including **46** NewOrderSingle (35=D) messages for orders already accepted. ApexWealth's order system keyed orders by its own internal ID and never checked ClOrdID, so it created 46 new orders. Before the kill switch at 10:19, **31** of them had executed a second time: **92,400 shares** across nine stocks, about **$3.8 million** of buying nobody asked for. The same mistake on the sending side, a retry with a fresh ClOrdID, would have done the same damage.
+**ApexWealth's year 3, month 1 crisis.** A normal release restarted the FIX gateway for institutions, which kept its sequence numbers only in memory. It came back expecting message 1. The client logged on with 4,813, so the gateway sent a ResendRequest. The client, correctly, sent the morning's messages again with **PossDupFlag = Y**. These included **46** NewOrderSingle (35=D) messages for orders already accepted. ApexWealth's order system used its own internal ID and never checked ClOrdID, so it created 46 new orders. Before the kill switch at 10:19, **31** of them had traded a second time: **92,400 shares** in nine stocks. That was about **$3.8 million** of buying that nobody asked for. The same mistake on the sending side (a retry with a new ClOrdID) would have done the same damage.
 
 | Field | Who sets it | Same sequence number? | What the receiver does |
 |---|---|---|---|
-| PossDupFlag = Y | Session layer during resend | Yes, original | Ignore if the sequence number was already processed; otherwise process with care |
-| PossResend = Y | Application | No, new | Check ClOrdID or ExecID; process only if new |
-| Neither | Normal message | New | Still dedupe on ClOrdID or ExecID; defence in depth |
+| PossDupFlag = Y | The session layer during a resend | Yes, the original | Ignore if the sequence number was already processed; otherwise process with care |
+| PossResend = Y | The application | No, a new one | Check ClOrdID or ExecID; process only if it is new |
+| Neither | A normal message | New | Still check ClOrdID or ExecID, as a second layer of protection |
 
 **The fix:**
 
 | Rule | Why |
 |---|---|
-| ClOrdID is created once per order intent and stored **before** sending | A retry reuses it |
-| ClOrdIDs are globally unique, not just unique per day | No collisions across sessions or days |
-| An unacknowledged order is **queried**, not re-sent: OrderStatusRequest, or wait for resend recovery | Find out before acting |
-| Inbound ExecutionReports are deduped on ExecID in an inbox table | Replays never double-book fills |
-| Buying power is reserved per ClOrdID | A duplicate would fail the reservation |
+| Create the ClOrdID once for each order intention and save it **before** sending | A retry uses it again |
+| ClOrdIDs are unique everywhere, not only for one day | No clashes across sessions or days |
+| An order with no reply is **queried**, not sent again: OrderStatusRequest, or wait for resend recovery | Find out before acting |
+| Incoming ExecutionReports are checked by ExecID in an inbox table (a list of received messages) | Repeats never book a fill twice |
+| Buying power is reserved per ClOrdID | A duplicate would fail to reserve |
 
 ```mermaid
 flowchart TB
@@ -1145,35 +1237,45 @@ flowchart TB
   K -->|"No"| SEND
 ```
 
-> 🔗 **Deep dive:** the same discipline appears in [Messaging: idempotency, making repeats harmless](#messaging-delivery/h-idempotency-making-repeats-harmless). [Chapter 7](#fin-trading-anatomy) has the full PossDup story.
+> 🔗 **Deep dive:** the same habit appears in [Messaging: idempotency, making repeats harmless](#messaging-delivery/h-idempotency-making-repeats-harmless). [Chapter 7](#fin-trading-anatomy) has the full PossDup story.
 
 **What great candidates add:**
-- Brokers and venues typically reject a duplicate ClOrdID on an open order, but rules differ; **don't rely on the counterparty** to deduplicate for you.
-- The fat-finger and duplicate-order controls are part of **market access** controls under SEC Rule 15c3-5. Knight Capital's 2012 loss of more than $460 million in about 45 minutes, from a router sending millions of unintended orders, is why the SEC brought its first case under that rule.
+- Brokers and venues usually reject a duplicate ClOrdID on an open order, but rules differ. **Do not rely on the other side** to remove duplicates for you.
+- Controls for fat-finger and duplicate orders are part of the **market access** controls under SEC Rule 15c3-5. In 2012, Knight Capital lost more than $460 million in about 45 minutes, when its router sent millions of orders nobody intended. That is why the SEC brought its first case under this rule.
 
 **Red flags:**
 - "PossDup means it's a duplicate, so drop it." (It might be the only copy you received.)
-- Generating a fresh ClOrdID on retry.
+- Creating a new ClOrdID on retry.
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "We've found the 46 duplicates. What do we do for the clients?"*
 
-**Answer:** Cancel the 15 that hadn't executed. The 31 duplicate executions are ApexWealth's error, so they go to an **error account**, not the clients'. We move the 92,400 extra shares out of the client accounts into the error account at their fill prices, restore buying power and credit, and close the error positions in the market; any loss or gain is ApexWealth's. Clients get a clear notice. Then a post-incident review and a regulator notification if required.
+**Answer:** Cancel the 15 that had not traded. The 31 duplicate trades are ApexWealth's error, so they go to an **error account**, not to the clients. We move the 92,400 extra shares from the client accounts into the error account at their fill prices. We restore buying power and credit, and close the error positions in the market. Any loss or gain is ApexWealth's. Clients get a clear notice. Then we hold a review, and tell the regulator if required.
 
 **Interviewer / Chief Risk Officer follow-up:** *"How do you test that this can't happen again?"*
 
-**Answer:** Chaos tests in a broker simulator: kill the gateway between send and acknowledgement, drop the network mid-resend, restart with and without the message store, and assert that the broker side never sees two orders for one intent. Run them in CI against every change to the gateway.
+**Answer:** Failure tests with a simulated broker. Stop the gateway between sending and acknowledgement. Cut the network in the middle of a resend. Restart with and without the message store. Check that the broker side never sees two orders for one intention. Run these tests in CI (the automatic build) on every change to the gateway.
 
 ---
 
 ### Q35. How should an OMS process ExecutionReports, especially partial fills?
 
-**Short answer:** Every ExecutionReport (35=8) carries the order's running state: **ExecType (150)** says what just happened, **OrdStatus (39)** the order's current status, **LastQty (32)** and **LastPx (31)** the latest fill, **CumQty (14)** the total filled so far, **LeavesQty (151)** what's still working and **AvgPx (6)** the average price. Fills use **ExecType F (Trade)**. Process each report **once** (dedupe on ExecID), book each fill to the ledger as it arrives, and check the invariant **OrderQty = CumQty + LeavesQty** while the order is open. Never wait for "Filled" to book anything: an IOC or a cancelled order can end with real partial fills.
+**Short answer:**
+- Every ExecutionReport (35=8) carries the current state of the order:
+  - **ExecType (150)** says what just happened;
+  - **OrdStatus (39)** is the order's status now;
+  - **LastQty (32)** and **LastPx (31)** are the latest fill;
+  - **CumQty (14)** is the total filled so far;
+  - **LeavesQty (151)** is what is still working;
+  - **AvgPx (6)** is the average price.
+- Fills use **ExecType F (Trade)**.
+- Process each report **once** (use ExecID to spot repeats), and book each fill to the ledger when it arrives. Check the rule **OrderQty = CumQty + LeavesQty** while the order is open.
+- Never wait for "Filled" before booking anything. An IOC or cancelled order can end with real partial fills.
 
 **Full answer:**
 
-The analogy: a parcel delivered in three boxes. Each delivery note says "box 2 of 3, total delivered so far, still to come". You sign for each box as it arrives; you don't wait for the last one.
+A parcel arrives in three boxes. Each delivery note says "box 2 of 3, total delivered so far, still to come". You sign for each box as it arrives. You do not wait for the last one.
 
-**A worked example.** A customer buys **1,000 LUMORA** with a limit of $50.05:
+**An example with numbers.** A customer buys **1,000 LUMORA** with a limit of $50.05:
 
 | Report | ExecType | OrdStatus | LastQty | LastPx | CumQty | LeavesQty | AvgPx |
 |---|---|---|---|---|---|---|---|
@@ -1203,43 +1305,47 @@ stateDiagram-v2
   Rejected --> [*]
 ```
 
-**ApexWealth's year 3 bug.** The first handler only booked fills when OrdStatus was **2 (Filled)**, taking CumQty and AvgPx from that final report. IOC orders that ended **Canceled with CumQty 600** were treated as "nothing happened", so 600 shares sat at the broker with no customer record, and a reconciliation break appeared next morning.
+**ApexWealth's year 3 bug.** The first handler only booked fills when OrdStatus was **2 (Filled)**, taking CumQty and AvgPx from that last report. IOC orders that ended **Canceled with CumQty 600** were treated as "nothing happened". So 600 shares stayed at the broker with no customer record, and a reconciliation break appeared the next morning.
 
 **Rules:**
 
 | Rule | Why |
 |---|---|
-| Dedupe on **ExecID** in an inbox table, in the same transaction as the ledger posting | Replays never double-book |
-| Book on **ExecType F**, using LastQty and LastPx | Every fill counted when it happens |
-| Treat **CumQty** as monotonic; ignore reports with a lower CumQty than already seen | Out-of-order delivery is harmless |
-| Handle **TradeCancel (H)** and **TradeCorrect (G)** with reversing and correcting entries | Busted trades are real |
-| Don't use OrdStatus **5 (Replaced)**, deprecated since FIX 4.3 | Use ExecType 5 for replace events |
+| Check **ExecID** in an inbox table, in the same transaction as the ledger posting | Repeats never book twice |
+| Book on **ExecType F**, using LastQty and LastPx | Every fill is counted when it happens |
+| **CumQty** only goes up; ignore reports with a lower CumQty than already seen | Messages in the wrong order do no harm |
+| Handle **TradeCancel (H)** and **TradeCorrect (G)** with reversing and correcting entries | Cancelled (busted) trades do happen |
+| Do not use OrdStatus **5 (Replaced)**, deprecated since FIX 4.3 | Use ExecType 5 for replace events |
 
 **What great candidates add:**
-- Compute AvgPx yourself from fills and compare it with the broker's: a difference is a break to investigate, not something to overwrite.
-- Execution reports for the same order should be processed **in order per order**; a Service Bus session keyed by ClOrdID chain or OrderID gives that ([Service Bus sessions](#messaging-service-bus/h-sessions-a-personal-banker-per-customer)).
+- Calculate AvgPx yourself from the fills and compare it with the broker's. A difference is a break to investigate, not something to overwrite.
+- Execution reports for one order should be processed **in order for that order**. A Service Bus session keyed by the ClOrdID chain or OrderID does this ([Service Bus sessions](#messaging-service-bus/h-sessions-a-personal-banker-per-customer)).
 
 **Red flags:**
 - "We wait for Filled."
-- Using ExecType 1 or 2 for fills, which don't exist in current FIX; fills are F.
+- Using ExecType 1 or 2 for fills; these do not exist in current FIX. Fills are F.
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "The broker busts a fill of 200 LUMORA an hour later. What happens to the customer?"*
 
-**Answer:** A TradeCancel arrives for that ExecID. We post a reversing entry for the 200 shares and their cash, adjust CumQty and AvgPx, restore buying power, and tell the customer. If the customer already sold those 200 shares, they're now short in a cash account, which is a risk case for Damodar's team, and usually resolved in the customer's favour if the bust wasn't their doing.
+**Answer:** A TradeCancel arrives for that ExecID. We post a reversing entry for the 200 shares and their money, adjust CumQty and AvgPx, restore buying power and tell the customer. If the customer had already sold those 200 shares, they are now short in a cash account (they sold shares they do not have). This is a risk case for Damodar's team. It is usually decided in the customer's favour if the cancellation was not their fault.
 
 **Interviewer / Chief Risk Officer follow-up:** *"Why not just poll the broker for order status instead of handling every report?"*
 
-**Answer:** Polling misses the sequence (which fill happened at what price), adds latency to the customer's view and buying power, and floods the broker. ExecutionReports are the record; status queries are only for recovery.
+**Answer:** Polling (asking again and again) misses the order of events (which fill happened at what price). It also delays the customer's view and buying power, and floods the broker. ExecutionReports are the record. Status queries are only for recovery.
 
 ---
 
 ### Q36. A customer amends an order while it is being filled. How do cancel/replace requests and their races work?
 
-**Short answer:** An amendment is an **OrderCancelReplaceRequest (35=G)** with a **new ClOrdID** and **OrigClOrdID (41)** pointing to the current one. The broker answers with **ExecType E (PendingReplace)**, then **ExecType 5 (Replaced)**, or with an **OrderCancelReject (35=9)** if it's too late. The race: fills can arrive **while the replace is pending**, against the old order terms, and the new quantity may now be **below what's already filled**. The OMS must keep the ClOrdID **chain**, apply fills to the order regardless of which ClOrdID they reference, and only update terms when the Replaced report arrives.
+**Short answer:**
+- A change to an order is an **OrderCancelReplaceRequest (35=G)** with a **new ClOrdID** and **OrigClOrdID (41)** pointing to the current one.
+- The broker replies with **ExecType E (PendingReplace)**, then **ExecType 5 (Replaced)**, or with an **OrderCancelReject (35=9)** if it is too late.
+- The race: fills can arrive **while the replace is waiting**, on the old terms. The new quantity may now be **less than what is already filled**.
+- The OMS must keep the **chain** of ClOrdIDs, and apply fills to the order whichever ClOrdID they use. It changes the terms only when the Replaced report arrives.
 
 **Full answer:**
 
-The analogy: phoning a restaurant to change your order from three pizzas to two while the kitchen is already cooking. They might say "done", "too late, two are already out of the oven", or "two are already delivered, so you're finished".
+You phone a restaurant to change your order from three pizzas to two while they are already cooking. They might say "done", "too late, two are already out of the oven" or "two are already delivered, so you're finished".
 
 ```mermaid
 sequenceDiagram
@@ -1254,46 +1360,51 @@ sequenceDiagram
   Note over OMS: Quantity 500 is below CumQty 600, the order is done with 600 filled
 ```
 
-**What happened:** 600 shares filled at the old terms before the replace took effect. The new quantity of 500 is below CumQty, so the order is complete at 600. Venues handle this case differently (reject the replace, or treat it as "reduce to what's filled"), so check each counterparty's rules of engagement.
+**What happened:** 600 shares filled on the old terms before the replace took effect. The new quantity of 500 is less than CumQty, so the order is complete at 600. Venues handle this case in different ways (reject the replace, or treat it as "reduce to what is filled"), so check each partner's trading rules.
 
 **The OMS rules:**
 
 | Rule | Why |
 |---|---|
-| Keep a chain A1 → A2 → A3 under one OrderID | Fills may reference any ClOrdID in the chain |
-| While a replace is pending, treat the order as having the **more restrictive** of old and new terms for buying power | The customer could get either |
-| Only one cancel or replace in flight per order | Chains of pending replaces are where states get lost |
-| An OrderCancelReject restores the previous ClOrdID as current | The original order is still live |
+| Keep a chain A1 → A2 → A3 under one OrderID | Fills may use any ClOrdID in the chain |
+| While a replace is waiting, use the **stricter** of the old and new terms for buying power | The customer could get either one |
+| Only one cancel or replace at a time for each order | Several waiting replaces are where state gets lost |
+| An OrderCancelReject makes the previous ClOrdID current again | The original order is still active |
 
-For buying power: amending a buy from $50.00 to $51.00 keeps the **higher** reservation until Replaced arrives; reducing quantity keeps the **original** reservation until then.
+For buying power: when a buy is changed from $50.00 to $51.00, keep the **higher** reservation until Replaced arrives. When the quantity is reduced, keep the **original** reservation until then.
 
 **What great candidates add:**
-- Replaces may **lose time priority** at the venue: increasing quantity or changing price usually sends the order to the back of the queue, while reducing quantity often keeps it. That's a customer-facing trade-off ([Chapter 8](#fin-matching-engine) covers price-time priority).
-- OrdStatus **5 (Replaced)** is deprecated; after a replace, OrdStatus shows the order's fill state (New, PartiallyFilled, Filled), and ExecType 5 says a replace happened.
+- A replace may **lose time priority** (your place in the queue) at the venue. Raising the quantity or changing the price usually sends the order to the back. Lowering the quantity often keeps the place. Customers should know this trade-off ([Chapter 8](#fin-matching-engine) covers price-time priority).
+- OrdStatus **5 (Replaced)** is deprecated. After a replace, OrdStatus shows the fill state (New, PartiallyFilled, Filled), and ExecType 5 says that a replace happened.
 
 **Red flags:**
-- Updating the order's terms when the request is **sent**.
+- Changing the order's terms when the request is **sent**.
 - Dropping fills that reference the old ClOrdID.
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "A customer cancels, and we tell them 'cancelled' at once. Then a fill arrives. Who owns the shares?"*
 
-**Answer:** The customer, because the fill is real and happened before the cancel took effect. That's why we never say "cancelled" until the broker confirms: the UI shows "cancel requested". If we had told them it was cancelled and they acted on that (sold elsewhere, withdrew cash), we may owe them compensation for our wrong message; the shares are still theirs.
+**Answer:** The customer, because the fill is real and happened before the cancel took effect. That is why we never say "cancelled" until the broker confirms; the screen shows "cancel requested". If we had told them it was cancelled and they acted on that (sold elsewhere, withdrew cash), we may owe them compensation for our wrong message. The shares are still theirs.
 
 **Interviewer / Chief Risk Officer follow-up:** *"Why not cancel and send a new order instead of replacing?"*
 
-**Answer:** It's allowed, but it opens a window where the old order might fill **and** the new one too, doubling exposure, and it always loses queue priority. Cancel/replace is atomic at the venue: one order, one state, one quantity check.
+**Answer:** It is allowed, but there is a moment when the old order and the new one might both fill, which doubles the risk. It also always loses the place in the queue. Cancel/replace is atomic at the venue (it happens as one step): one order, one state, one quantity check.
 
 ---
 
 ### Q37. Market data went stale for 4.1 seconds while prices kept displaying. How do you detect and handle stale market data?
 
-**Short answer:** Track freshness at three levels: **feed** (heartbeats and sequence numbers from the provider), **instrument** (time since the last update, judged against what's normal for that instrument) and **session** (is the market open, halted or paused?). Every price carries its **source and timestamps** (exchange time and receive time). When data is stale, the system must **say so** and **degrade safely**: mark prices stale in the UI, stop stop-order triggers and market orders that rely on them, tighten collars, and fail over to a secondary feed. A quiet illiquid stock isn't stale; a silent feed is.
+**Short answer:** Check freshness at three levels:
+- **feed:** heartbeats and sequence numbers from the data provider;
+- **instrument:** time since the last update, compared with what is normal for that instrument;
+- **session:** is the market open, halted or paused?
+
+Every price carries its **source and times** (exchange time and receive time). When data is old, the system must **say so** and **reduce what it does safely**: mark prices as old on screen, and stop stop-order triggers and market orders that depend on them. It must also tighten collars, and switch to a backup feed. A quiet stock that trades rarely is not stale. A silent feed is.
 
 **Full answer:**
 
-The analogy: a car's speedometer that freezes at 50 km/h while you accelerate. A stuck gauge that looks normal is worse than a blank one.
+A car's speed dial sticks at 50 km/h while you speed up. A stuck dial that looks normal is worse than a blank one.
 
-**ApexWealth's year 3, month 1 crisis.** NPKIND was climbing on a guidance upgrade when the market data connection went quiet for **4.1 seconds** without disconnecting; the feed handler's 30-second heartbeat timeout noticed nothing. The cache kept serving the last ask of **$41.20** beside a green "Live" dot, 112 customers sent market orders that filled at an average of **$41.95**, and the price-collar check compared them against the same stale $41.20. Nothing alarmed, because nothing failed: the cache was "up".
+**ApexWealth's year 3, month 1 crisis.** NPKIND was rising on news of better company forecasts when the market data connection went quiet for **4.1 seconds** without disconnecting. The feed handler waited 30 seconds for a missing heartbeat, so it noticed nothing. The cache kept showing the last ask of **$41.20** next to a green "Live" dot. 112 customers sent market orders that filled at an average of **$41.95**. The price-collar check compared them with the same old $41.20. No alarm sounded, because nothing failed: the cache was "up".
 
 ```mermaid
 flowchart TB
@@ -1317,17 +1428,17 @@ flowchart TB
 
 | Rule | Detail |
 |---|---|
-| Every price carries `ExchangeTime`, `ReceiveTime` and `Source` | Freshness is computed, never assumed |
-| Feed-level heartbeat check, for example 500 ms for the equity feed (illustrative) | Distinguishes a dead feed from a quiet stock |
-| Per-instrument thresholds from its normal update rate | A liquid stock silent for 2 seconds is suspicious; an illiquid one isn't |
-| **Fail closed** for actions: stale reference means no market orders, no stop triggers, collars from the last trusted price only | Protects customers and the firm |
-| **Fail visible** for display: grey out with "delayed" and the age | Customers know what they're seeing |
+| Every price carries `ExchangeTime`, `ReceiveTime` and `Source` | Freshness is calculated, never assumed |
+| A heartbeat check for the whole feed, for example 500 ms for the share feed (illustrative) | Tells a dead feed apart from a quiet stock |
+| A limit for each instrument based on how often it normally updates | A busy stock silent for 2 seconds is suspicious; a rarely traded one is not |
+| **Fail closed** for actions: with an old reference price, no market orders, no stop triggers, collars from the last trusted price only | Protects customers and the firm |
+| **Fail visible** for screens: show grey with "delayed" and the age | Customers know what they are seeing |
 
-The display cache can live in Azure Managed Redis with the timestamps stored alongside the price; the trading path keeps its own in-memory view and never trusts a value without checking its age.
+The display cache can be in Azure Managed Redis, with the times stored next to the price. The trading path keeps its own copy in memory and never trusts a value without checking its age.
 
 **What great candidates add:**
-- Compare **two sources**: if the primary and secondary disagree by more than a tolerance, treat both as suspect for actions.
-- Measure staleness as a **metric** (p99 age per feed) with alerts; covered further in the [Observability and SRE track](#sre-story).
+- Compare **two sources**. If the main and backup feeds differ by more than a set limit, trust neither for actions.
+- Measure staleness as a **metric** (p99 age for each feed) with alerts; the [Observability and SRE track](#sre-story) covers this further.
 
 **Red flags:**
 - "If the cache is up, the data is fresh."
@@ -1335,11 +1446,11 @@ The display cache can live in Azure Managed Redis with the timestamps stored alo
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "Blocking market orders during staleness will annoy customers. Why not just warn them?"*
 
-**Answer:** Because a market order sized against a stale price is exactly the situation where customers lose money and our buying-power checks are wrong, which puts the firm at risk of negative balances too. A few seconds of "temporarily unavailable, try a limit order" is a far smaller harm. Limit orders can still be accepted, because the customer has set their own price protection.
+**Answer:** Because a market order based on an old price is exactly when customers lose money and our buying-power checks are wrong. That also risks negative balances for the firm. A few seconds of "temporarily unavailable, try a limit order" is much less harm. Limit orders can still be accepted, because the customer has set their own price protection.
 
 **Interviewer / Chief Risk Officer follow-up:** *"How do stop orders behave when data comes back?"*
 
-**Answer:** They re-evaluate on the **first fresh** price, not on any queued stale ones, and if that fresh price has already gone through the stop, they trigger at once under the normal rules. Replaying stale updates would trigger stops on prices that may never have been real. [Chapter 8](#fin-matching-engine) covers the stop engine.
+**Answer:** They check again on the **first fresh** price, not on any old prices still in the queue. If that fresh price is already past the stop, they fire at once under the normal rules. Replaying old updates would fire stops on prices that may never have been real. [Chapter 8](#fin-matching-engine) covers the stop engine.
 
 ---
 
@@ -1347,13 +1458,18 @@ The display cache can live in Azure Managed Redis with the timestamps stored alo
 
 ### Q38. How do you run sanctions screening at scale without missing a match or drowning in false positives?
 
-**Short answer:** Screen **customers** at onboarding and **again every time a list changes**, and screen **payments** in real time. Use **fuzzy name matching** (transliteration, word order, nicknames, typos) scored with secondary attributes such as date of birth and nationality, tuned so true matches are almost never missed and analysts aren't flooded. Treat list ingestion as a **monitored pipeline**: version, timestamp, row count and checksum, with an alert if an update isn't loaded within hours. On each list update, run a **delta rescreen** of all customers against the changed entries. Unlike AML monitoring, sanctions has **no threshold**: one dollar to a listed party is a breach.
+**Short answer:**
+- Screen **customers** when they join and **again every time a list changes**, and screen **payments** in real time.
+- Use **fuzzy name matching** (spelling in other alphabets, word order, nicknames, typing errors), scored with extra details such as date of birth and nationality. Tune it so true matches are almost never missed and analysts are not flooded.
+- Treat loading the lists as a **watched pipeline**: version, time, row count and checksum, with an alert if an update is not loaded within hours.
+- After each list update, **rescreen only the changes** (a delta rescreen): check all customers against the changed entries.
+- Unlike AML monitoring, sanctions has **no minimum amount**: one dollar to a listed person is a breach.
 
 **Full answer:**
 
-The analogy: a bouncer with a photo list. A strict bouncer turns away anyone who looks vaguely similar (false positives); a lazy one lets a banned person in (a false negative). And a bouncer who never got this morning's new photos is the worst of all.
+A doorman has a list of photos. A very strict one turns away anyone who looks a little similar (false positives). A careless one lets a banned person in (a false negative). And a doorman who never got this morning's new photos is the worst of all.
 
-**ApexWealth's year 1, month 6 audit finding.** A sanctions list publisher changed its file layout, the loader read zero new records and exited with success, so for **23 days** new designations weren't screened. Nobody noticed until the partner bank's audit. Sudha Kelkar had to rescreen every customer and every payment made in the gap.
+**ApexWealth's year 1, month 6 audit finding.** A sanctions list publisher changed its file format. The loader read zero new records and ended with success. So for **23 days** new names on the lists were not screened. Nobody noticed until the partner bank's audit. Sudha Kelkar had to screen every customer and every payment from the gap again.
 
 ```mermaid
 flowchart LR
@@ -1372,20 +1488,20 @@ flowchart LR
   Q --> AN
 ```
 
-**The numbers, illustrated.** ApexWealth had **400,000** accounts at the audit and plans for millions. When a list update adds 150 entries, a **delta** rescreen of all customers against just those 150 takes minutes with a name-token index. A full rescreen still runs periodically and after any change to the matching algorithm.
+**The numbers, as an example.** ApexWealth had **400,000** accounts at the audit and plans for millions. When a list update adds 150 entries, a delta rescreen of all customers against only those 150 takes minutes with an index of name parts. A full rescreen still runs from time to time, and after any change to the matching method.
 
 | Design point | Detail |
 |---|---|
-| Lists | Each jurisdiction's official lists that apply to ApexWealth's licences, for example US, UN, EU, UK and Indian lists; Sudha's team decides which |
-| Matching | Token-based fuzzy scoring plus secondary attributes; thresholds set and documented by compliance |
-| **Good-guy list** | A cleared false positive is remembered per customer **and list entry**, and re-reviewed when that entry changes |
-| Payments | Screen counterparty names in real time within the rail's latency budget; for UPI that's a tight budget, so the index must be in memory |
-| Freshness SLO | Alert if any list version is older than the publisher's latest by more than a set number of hours |
-| Evidence | Every screening result stored with the list version used, so an auditor can see what was known at the time |
+| Lists | The official lists of each area that apply to ApexWealth's licences, for example US, UN, EU, UK and Indian lists; Sudha's team decides which |
+| Matching | Fuzzy scoring on name parts plus extra details; the limits are set and documented by compliance |
+| **Good-guy list** | A cleared false alarm is remembered for each customer **and list entry**, and checked again when that entry changes |
+| Payments | Screen the other party's name in real time, within the time limit of the payment type; for UPI the limit is short, so the index must be in memory |
+| Freshness target (SLO) | Alert if any list version is behind the publisher's newest by more than a set number of hours |
+| Proof | Store every screening result with the list version used, so an auditor can see what was known at that time |
 
 **What great candidates add:**
-- Sanctions apply to **ownership** too: entities owned by listed persons may be covered under some regimes. That needs ownership data, not just name matching. Check the current rules.
-- Measure the matcher: recall on a labelled test set of known variants, alert volume per day, and analyst time per alert. Tuning without measurement just moves the problem.
+- Sanctions also apply to **ownership**: in some rule sets, companies owned by listed people may be covered. That needs ownership data, not only name matching. Check the current rules.
+- Measure the matching: how many known name variants in a test set it finds, the number of alerts per day and analyst time per alert. Tuning without measuring only moves the problem.
 
 **Red flags:**
 - Exact string matching.
@@ -1394,11 +1510,11 @@ flowchart LR
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "A real-time screen times out during a UPI payment. Do we let it through?"*
 
-**Answer:** No. Sanctions is fail-closed: the payment is held or declined, the customer sees a neutral "unable to complete right now" message (never a hint about screening, which could amount to tipping off), and the payment is retried after the screen succeeds. We size the screening service so timeouts are rare and alert on them.
+**Answer:** No. Sanctions screening fails closed (when unsure, block). The payment is held or declined. The customer sees a neutral "unable to complete right now" message, never a hint about screening, which could count as tipping off. The payment is retried after the check succeeds. We size the screening service so that timeouts are rare, and we alert on them.
 
 **Interviewer / Chief Risk Officer follow-up:** *"A true match is found on an existing customer with a wallet balance. What does the system do?"*
 
-**Answer:** Freeze the account's ability to move money in the ledger (no withdrawals, transfers or trades), keep the balance intact, and route the case to Sudha's team, who decide on reporting to the relevant authority and any licence process. Funds aren't returned or moved without compliance approval. Every step is logged in tamper-evident storage, because this is exactly what a regulator will ask to see.
+**Answer:** Freeze the account's ability to move money in the ledger (no withdrawals, transfers or trades). Keep the balance as it is. Send the case to Sudha's team, who decide whether to report it to the authority and whether a licence process is needed. No money is returned or moved without compliance approval. Every step is recorded in storage that shows any change, because this is exactly what a regulator will ask to see.
 
 ---
 
