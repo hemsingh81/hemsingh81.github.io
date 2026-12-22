@@ -2,86 +2,171 @@
 title: Haat · Ch 2 · The replica remembers
 track: The Scale Chronicles
 date: 2026-12-15
-summary: A cricketer's signature drop brings 4,200 requests a second to Haat, and an origin-served image path saturates one network card while a lagging read replica tells 304 buyers they haven't ordered, so they order again.
+summary: A cricketer's signature drop brings 4,200 requests a second to Haat. Images from one server fill its network card, and a slow database copy tells buyers they have not ordered, so they order again and make 304 extra orders.
 ---
 
 ## In short
 
-Six weeks after its first oversell, Haat prepares properly for a cricketer's 2,000-pair drop: fewer queries per page, an index, a bigger database, a read replica, four app servers and a CDN. At noon on drop day, 42,000 people arrive. Two things break at once.
+Six weeks after its first oversell (selling more than it had), Haat prepares well for a cricketer's drop of 2,000 pairs. The team makes each page ask the database fewer questions. They add an index (a lookup list that makes searches fast), a bigger database, a read replica (a copy of the database used only for reading), four app servers and a CDN (servers around the world that keep copies of files). At noon on drop day, 42,000 people arrive. Two things break at the same time.
 
-First, a landing page built by an agency links its images to Haat's own server rather than the CDN, so one 2 Gbit/s network card is asked for 6.16 Gbit/s. Second, every database read, including "has this person already bought?" and "show me my orders", goes to a replica running 11 seconds behind. Buyers who have just paid see an empty order list, and the limit check can't see their order either. They buy again: 304 duplicate orders.
+**First problem:** an outside agency built a landing page (the first page a visitor sees). It loads images from Haat's own server, not from the CDN. So one 2 Gbit/s network card is asked to send 6.16 Gbit/s.
 
-The fix: correctness reads go to the primary, with read-your-writes for everything else; a database table enforces one pair per person; and every image is served by the CDN.
+**Second problem:** every database read goes to the replica. This includes "has this person already bought?" and "show me my orders". The replica is 11 seconds behind. So buyers who have just paid see an empty order list. The limit check cannot see their order either. They buy again, and this makes 304 duplicate orders.
+
+**The fix:**
+
+- Reads that must be correct go to the primary (the main database).
+- After a user writes something, their reads must show it (read-your-writes).
+- A database table allows only one pair per person.
+- The CDN sends every image.
 
 | Scale card | Value |
 |---|---|
-| Users | 150,000 registered; 96,000 active on drop day; 42,000 concurrent |
-| Peak RPS | 4,200 dynamic at origin, plus 1,400 image requests |
+| Users | 150,000 registered; 96,000 active on drop day; 42,000 at the same time |
+| Peak RPS (requests per second) | 4,200 dynamic (built by the app) at origin (Haat's own servers), plus 1,400 image requests |
 | Data | 6.2 GB PostgreSQL; 41 GB of media |
-| Latency target | product page p95 600 ms; checkout reserve p95 800 ms |
+| Speed target | 95% of product pages under 600 ms; 95% of checkout reserves under 800 ms |
 | Monthly cost | about $3,900 before, about $6,400 after (illustrative) |
 
 **You'll learn:**
 
-- why "send reads to the replica" is a correctness decision, not just a capacity one;
-- how to prove a read-after-write anomaly from logs, LSNs and replay timestamps;
-- how read-your-writes routing and lag-aware ejection work in practice;
-- why business limits belong in a database constraint, not a `SELECT … exists()`;
-- how CDN cache keys, immutable assets and origin URLs decide whether your NIC survives.
+- why "send reads to the replica" can give wrong answers, not only save capacity;
+- how to prove that a user could not read what they just wrote, using logs, LSNs (positions in the database change log) and replay times;
+- how to send each read to a server that is up to date, and remove a replica that is too far behind;
+- why business limits belong in a database rule, not in a "does it exist?" check in code;
+- how CDN cache keys, files that never change and image web addresses decide if your network card survives.
 
 > **Related tracks:** [Replication lag: three anomalies and how to fix them](#sd-replication-sharding/h-replication-lag-three-anomalies-and-how-to-fix-them) · [CDNs and the edge](#sd-networking/h-cdns-and-the-edge-bringing-the-far-end-closer) · [The five caching patterns](#sd-caching/h-3-the-five-caching-patterns) · [Vertical vs horizontal scaling](#sd-scaling/h-vertical-vs-horizontal-scaling-a-bigger-truck-or-more-trucks)
 
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Origin | Haat's own servers, behind the CDN |
+| CDN | Servers near users that keep copies of files |
+| NIC | Network card. It limits how much data a server can send. |
+| Primary | The main database. All writes go here. |
+| Replica | A copy of the primary, used for reading |
+| Replication lag | How far the replica is behind the primary |
+| WAL | The database's log of every change. The replica copies and replays it. |
+| Read-your-writes | After you save something, you can see it |
+| Cache | A fast, temporary copy of data |
+| Cache key | The name the cache uses to find a saved copy |
+| TTL | How long a cached copy lives before it expires |
+| Idempotency key | A label that stops a repeated request from acting twice |
+| Constraint | A rule that the database itself enforces |
+| N+1 queries | One query for a list, then one more for each item |
+| p95 | 95 out of 100 requests are faster than this time |
+
 ## Previously on Haat
 
-Drop #1 sold 263 pairs of Kanchana's ikat sneakers when only 200 existed. A lost update, a payment call inside a transaction and an admin form that wrote back stale stock were proved and fixed: a guarded decrement, a `CHECK (available >= 0)` constraint, reserve → pay → confirm with 10-minute holds, a hosted payment page and an idempotent webhook handler. Drop #2 went 150 for 150.
+Drop #1 sold 263 pairs of Kanchana's ikat sneakers when only 200 existed. Three bugs caused it:
 
-Then Shyam burst in with Yuvan Malhotra, a cricketer with 9 million followers, and a 2,000-pair signature collab. Ajay's calculator said 4,000 requests a second, 1,700% of the database, and 6.4 Gbit/s of images through one network card. Janaki pointed out the product page ran forty-three queries on mobile, not forty-one. Bhavani's calendar filled with "Yuvan Drop: Capacity Review, Day 1 of 42."
+- Two requests overwrote each other's stock number (a lost update).
+- A payment call ran inside a database transaction.
+- An admin form saved an old stock number over the new one.
+
+The team proved and fixed all three:
+
+- The database now subtracts stock only if enough is left (a guarded decrement).
+- A `CHECK (available >= 0)` rule stops stock going below zero.
+- The flow is now reserve → pay → confirm, with 10-minute holds.
+- The payment company hosts the payment page.
+- The webhook handler (code that receives payment messages) is safe to run twice.
+
+Drop #2 sold 150 of 150.
+
+Then Shyam rushed in with Yuvan Malhotra, a cricketer with 9 million followers, and a shoe made with him: 2,000 pairs. Ajay worked out 4,000 requests a second, 1,700% of what the database could take, and 6.4 Gbit/s of images through one network card. Janaki pointed out that the product page ran forty-three queries on mobile, not forty-one. Bhavani added a calendar entry: "Yuvan Drop: Capacity Review, Day 1 of 42."
 
 ## 1 · The scene and the scale numbers
 
-**Sunday 24 May 2026, 11:58. The co-working space in Bengaluru, now a whole rented floor corner.**
+**Sunday 24 May 2026, 11:58. The co-working space in Bengaluru. The team now rents a whole corner of one floor.**
 
-It is Day 41 of Bhavani's 42-day calendar invite. She is now full-time, and on her second tumbler of filter coffee. On the big screen, 31,000 people are watching a countdown on `haat.shop/yuvan`. Every dashboard is green.
+It is Day 41 of Bhavani's 42-day calendar plan. She now works full-time and is on her second cup of filter coffee. On the big screen, 31,000 people are watching a countdown on `haat.shop/yuvan`. Every dashboard is green.
 
-Yuvan announced the drop on his channel last night: 2,000 pairs of the **Yuvan × Kanchana Ikat Signature** (product 2041, drop 7, nine sizes), ₹7,499, **one pair per person**, opening at noon. The T20 league final starts in the evening; for one afternoon, the country's attention is on cricket and on this.
+Yuvan announced the drop on his channel last night:
 
-Shyam is not pacing this time. He is sitting very still, which Janaki finds more alarming.
+- 2,000 pairs of the **Yuvan × Kanchana Ikat Signature** (product 2041, drop 7, nine sizes).
+- Price ₹7,499.
+- **One pair per person**.
+- Sales open at noon.
 
-"Forty-one days," Prabhu says. "We did the obvious things. All of them were reasonable. Let's see which one was wrong."
+The T20 league final starts in the evening. For one afternoon, the whole country is watching cricket and this drop.
+
+This time Shyam is not walking up and down. He is sitting very still, and Janaki finds that more worrying.
+
+"Forty-one days," Prabhu says. "We did the obvious things. All of them made sense. Let's see which one was wrong."
 
 | Metric | Value |
 |---|---|
 | Registered users | 150,000 (118,000 signed up in the 10 days after the announcement) |
 | Daily active users | about 9,000 on a normal May day; **96,000** on drop day |
-| Peak concurrent shoppers | **42,000** at 12:01 |
-| Peak dynamic RPS at origin | **4,200** = product page HTML 2,100 + landing JSON API 1,200 + stock-badge polling 600 + checkout/reserve 220 + My orders and order status 80 |
-| Origin image requests | 350 first loads/s × 4 heroes = **1,400 req/s**, all to web-1 |
+| Most shoppers at the same time | **42,000** at 12:01 |
+| Peak dynamic RPS at origin | **4,200** = product page HTML 2,100 + landing JSON API 1,200 + stock-badge checks every few seconds 600 + checkout/reserve 220 + My orders and order status 80 |
+| Origin image requests | 350 first loads/s × 4 large top images (hero images) = **1,400 req/s**, all to web-1 |
 | Read/write ratio | 3,980 : 220 ≈ **18:1** by requests |
 | Data | DB 6.2 GB (31,000 orders before the drop); media 41 GB |
-| Payload sizes | product HTML 64 KB; drop JSON 18 KB; hero JPEG 550 KB × 4 = 2.2 MB per landing load |
-| Bandwidth | origin image demand 350/s × 2.2 MB = 770 MB/s = **6.16 Gbit/s**, against web-1's **2 Gbit/s** NIC cap (illustrative); CDN egress peak about 3.1 Gbit/s |
+| Payload sizes (data sent) | product HTML 64 KB; drop JSON 18 KB; hero JPEG 550 KB × 4 = 2.2 MB per landing load |
+| Bandwidth (network traffic) | Images asked from origin: 350/s × 2.2 MB = 770 MB/s = **6.16 Gbit/s**. web-1's network card limit: **2 Gbit/s** (illustrative). CDN sends about 3.1 Gbit/s at peak. |
 | Replication lag | `replay_lag` average **11.4 s** (12:00:30–12:05), peak **19.2 s** at 12:01:40 |
-| Latency SLO (first written) | product page p50 150 / p95 600 / p99 1,200 ms; checkout reserve p95 800 ms |
-| Latency during the incident | landing page p95 **14.2 s**; checkout p95 **9.8 s** |
-| Availability target | 99.5% monthly (first written SLO) |
+| Speed target (first one written, called an SLO) | product page p50 150 / p95 600 / p99 1,200 ms; checkout reserve p95 800 ms |
+| Speed during the problem | landing page p95 **14.2 s**; checkout p95 **9.8 s** |
+| Uptime target | 99.5% monthly (first written SLO) |
 | Team | 8: Janaki, Prabhu, Ajay, Bhavani (now full-time) and four new hires |
 | Monthly cost | about $3,900 before; about $6,400 after Phase B (illustrative) |
 
-**The business goal:** 2,000 pairs to 2,000 different fans, with no oversell and no mess. Yuvan's manager has said, twice, that Yuvan "reads his mentions".
+**The business goal:** 2,000 pairs to 2,000 different fans, with no oversell and no mess. Yuvan's manager has said, twice, that Yuvan "reads his mentions" (he sees what people post about him).
 
 ## 2 · The architecture before it breaks
 
 The team had six weeks and did the obvious things.
 
-1. **The N+1 product page.** The page ran 41 queries (43 on mobile), because each of 9 sizes × 4 images, plus the cooperative and the reviews, was loaded lazily. Ajay added `select_related` (a SQL join for foreign keys) and `prefetch_related` (one extra query per relation), and the page dropped to **7 queries**.
-2. **The seq-scan COUNT.** The "1,284 sold!" badge ran `SELECT COUNT(*) FROM orders_order WHERE product_id = …` as a sequential scan; PostgreSQL's `count(*)` has to visit rows to check visibility. They added `CREATE INDEX CONCURRENTLY orders_order_product_id_idx`, which builds without locking out writes. The count now takes 0.3 ms via an index-only scan.
-3. **Vertical scaling.** The primary went from 2 vCPU / 8 GB to **16 vCPU / 64 GB**, with `max_connections = 400`. One online resize caused a **38 s** failover blip on a quiet Tuesday. That's what Haat observed; check your own provider's docs.
-4. **A read replica.** One replica, 4 vCPU / 16 GB, smaller "because it only does reads". Janaki wrote a Django database router that sends **every** read to it.
-5. **Horizontal app tier.** **Four app VMs** (8 vCPU each; gunicorn 4 × 8 = 32 slots; 128 slots in total) behind an L7 load balancer. Sessions are still Django's database-backed sessions.
-6. **A CDN.** It serves `static.haat.shop` (JS and CSS) and `media.haat.shop`, whose origin is web-1's `/media`. The files still live on **web-1's disk**; web-2 to web-4 `proxy_pass` `/media/` to web-1, a hack from week 2. A template tag, `{% cdn %}`, rewrites image URLs in **HTML only**.
-7. **Yuvan's landing page.** An agency built a swipe-up page, `haat.shop/yuvan`. It calls the JSON API `GET /api/v1/drops/7/`, which returns `ImageField.url`: absolute **origin** URLs like `https://haat.shop/media/p/2041/hero-1.jpg`. Nobody owned this path.
+**1. Fixed the N+1 product page.**
 
-There's also a new rule for this drop, one pair per person, checked in the reserve transaction with `orders.filter(user=u, drop=7, state__in=[PENDING_PAYMENT, PAID]).exists()`.
+- The page ran 41 queries (43 on mobile).
+- The code loaded each of 9 sizes × 4 images, plus the cooperative and the reviews, one at a time.
+- Ajay added `select_related` (fetches linked rows in the same query) and `prefetch_related` (one extra query per relation).
+- The page dropped to **7 queries**.
+
+**2. Fixed the slow COUNT.**
+
+- The "1,284 sold!" badge ran `SELECT COUNT(*) FROM orders_order WHERE product_id = …`.
+- It did a sequential scan (read the whole table row by row). PostgreSQL's `count(*)` has to visit rows to check which ones it may see.
+- They added `CREATE INDEX CONCURRENTLY orders_order_product_id_idx`. This builds the index without blocking writes.
+- The count now takes 0.3 ms, because it reads only the index.
+
+**3. Made the database bigger (vertical scaling).**
+
+- The primary went from 2 vCPU (virtual processors) / 8 GB to **16 vCPU / 64 GB**, with `max_connections = 400`.
+- One resize without shutting down caused a short break of **38 s** (a failover, a switch to a standby server) on a quiet Tuesday.
+- That is what Haat saw. Check your own provider's docs.
+
+**4. Added a read replica.**
+
+- One replica, 4 vCPU / 16 GB. It is smaller "because it only does reads".
+- Janaki wrote a Django database router (code that picks which database to use). It sends **every** read to the replica.
+
+**5. Added more app servers (horizontal scaling).**
+
+- **Four app VMs** (virtual machines): 8 vCPU each; gunicorn 4 × 8 = 32 slots; 128 slots in total.
+- A load balancer that reads web requests (L7) shares the traffic.
+- Sessions (login records) are still stored in the database by Django.
+
+**6. Added a CDN.**
+
+- It serves `static.haat.shop` (JS and CSS files) and `media.haat.shop`.
+- `media.haat.shop` gets its files from web-1's `/media` folder. The files still live on **web-1's disk**.
+- web-2 to web-4 pass `/media/` requests on to web-1 (`proxy_pass`). This is a quick trick from week 2.
+- A template tag, `{% cdn %}`, changes image addresses in **HTML only**.
+
+**7. Yuvan's landing page.**
+
+- An agency built a swipe-up page, `haat.shop/yuvan`.
+- It calls the JSON API `GET /api/v1/drops/7/`. The API returns `ImageField.url`.
+- These are full **origin** addresses, such as `https://haat.shop/media/p/2041/hero-1.jpg`.
+- Nobody was responsible for this path.
+
+There is also a new rule for this drop: one pair per person. The reserve transaction checks it with `orders.filter(user=u, drop=7, state__in=[PENDING_PAYMENT, PAID]).exists()`.
 
 ```mermaid
 flowchart LR
@@ -100,16 +185,16 @@ flowchart LR
   PSP["Payment provider<br/>hosted page, webhooks"] -->|"webhook: PAID"| LB
 ```
 
-**The hot path, step by step:**
+**The busiest path, step by step:**
 
-1. The landing page fetches `GET /api/v1/drops/7/` (18 KB of JSON), which costs 3 queries.
-2. It then loads 4 hero images from `https://haat.shop/media/…`, **bypassing the CDN**. Each lands on web-1, directly or proxied.
-3. The shopper taps **Buy now**. The reserve transaction runs on the primary, **but** the per-customer limit check inside it is a read, so the router sends it **to the replica**.
-4. The browser goes to the provider's hosted page; the shopper pays.
-5. The webhook marks the order PAID on the primary.
+1. The landing page asks for `GET /api/v1/drops/7/` (18 KB of JSON). This costs 3 queries.
+2. It then loads 4 hero images from `https://haat.shop/media/…`. It **skips the CDN**. Each request reaches web-1, directly or through another server.
+3. The shopper taps **Buy now**. The reserve transaction runs on the primary. **But** the one-per-person check inside it is a read, so the router sends it **to the replica**.
+4. The browser goes to the payment company's page, and the shopper pays.
+5. The webhook (a message from the payment company) marks the order PAID on the primary.
 6. The browser returns to `/orders/`, which is read **from the replica**.
 
-The router that made steps 3 and 6 go wrong is eight lines:
+The router that made steps 3 and 6 go wrong is only eight lines:
 
 ```python
 # haat/routers.py
@@ -135,33 +220,45 @@ What "replica 11 s behind" means for one buyer
 
 ## 3 · The mistake and the war room
 
+A war room is the emergency meeting where the team solves a live problem.
+
 ### The mistake
 
-**Janaki's read router.** It was a reasonable decision. Primary CPU was the scary number in Ajay's cliffhanger maths, and "reads go to replicas" is the textbook move. But PostgreSQL's streaming replication is asynchronous by default: the docs describe a small delay between commit on the primary and visibility on the standby, typically under a second in normal conditions. Under Haat's drop load, with a 4-vCPU replica serving 18,300 queries a second, it was eleven. The system allowed **correctness reads** (the per-customer limit, My orders, the session lookup) to be served from a copy of the past.
+**Janaki's read router.** It was a sensible choice. The database CPU was the scary number in Ajay's maths. "Send reads to replicas" is the standard advice.
 
-**A second mistake, which nobody owned:** the agency landing page used origin image URLs, so the CDN everyone had paid for was skipped by the busiest page of the year.
+But PostgreSQL copies changes to a replica asynchronously by default (the primary does not wait for the replica). The docs describe a small delay before a change shows on the replica, usually under a second in normal conditions.
+
+Haat's drop load was not normal. The 4-vCPU replica was answering 18,300 queries a second, and the delay grew to eleven seconds.
+
+So the system allowed **reads that must be correct** to come from an old copy. These reads were:
+
+- the one-per-person check;
+- My orders;
+- the session lookup (who is logged in).
+
+**A second mistake, which nobody owned:** the agency's landing page used origin image addresses. So the busiest page of the year skipped the CDN that Haat had paid for.
 
 ### Live incident timeline
 
 | Time (IST) | Event |
 |---|---|
-| 11:58:00 | 31,000 people on the `/yuvan` countdown. Dashboards green. Bhavani's second tumbler. |
+| 11:58:00 | 31,000 people on the `/yuvan` countdown. Dashboards green. Bhavani's second cup of coffee. |
 | 12:00:00 | Drop opens. Yuvan posts "LIVE NOW". |
-| 12:00:09 | 4,200 dynamic req/s. web-1 NIC transmit **1.98 Gbit/s, flat**. |
+| 12:00:09 | 4,200 dynamic req/s. web-1's network card is sending **1.98 Gbit/s, and cannot go higher**. |
 | 12:00:21 | Alert: `HaatLB: backend web-1 unhealthy (2/3 health checks failed)` |
-| 12:00:35 | Landing p95 **14.2 s**. Checkout p95 **9.8 s**. |
-| 12:00:48 | Replica `replay_lag` 8.6 s. No alert is configured for it. |
+| 12:00:35 | Landing page p95 **14.2 s**. Checkout p95 **9.8 s**. |
+| 12:00:48 | Replica `replay_lag` 8.6 s. No alert is set up for it. |
 | 12:01:05 | `@sneakerhead_blr`: "paid ₹7,499 and My Orders says I have NO orders?? trying again" |
-| 12:01:20 | 1,870 users bounced to the login page. Sessions are read from the replica, and their new session rows haven't arrived. |
+| 12:01:20 | 1,870 users are sent back to the login page. Sessions are read from the replica, and their new session rows have not arrived yet. |
 | 12:01:34 | SOLD OUT: 2,000 reserved, 94 seconds after opening. |
-| 12:02:10 | PagerDuty: `LandingLatencyP95 > 3000 ms for 2m` |
+| 12:02:10 | PagerDuty (the alert tool): `LandingLatencyP95 > 3000 ms for 2m` |
 | 12:03:00 | **Shyam, in Slack:** "Yuvan's manager is on the phone. People are posting two charges for one pair. Is the payment provider broken?" |
 | 12:04:30 | Support inbox: 640 emails. |
-| 12:05:20 | Kanchana, voice note: "We sold two thousand? Good. We and four partner cooperatives wove two thousand." Pause. "Why does the sheet have the same names twice?" |
-| 12:06:00 | Hotfix: correctness reads pinned to the primary. |
-| 12:09:00 | `MEDIA_URL` for the API switched to `media.haat.shop`. Origin image traffic falls 96%. |
-| 12:20:00 | Primary resized from 16 to 32 vCPU. 38 s write blip. |
-| 12:31:00 | Replica lag under 1 s. |
+| 12:05:20 | Kanchana, voice message: "We sold two thousand? Good. We and four partner cooperatives wove two thousand." She stops for a moment. "Why does the sheet have the same names twice?" |
+| 12:06:00 | Hotfix (urgent fix): reads that must be correct now go to the primary. |
+| 12:09:00 | The API's `MEDIA_URL` is changed to `media.haat.shop`. Image traffic to origin falls 96%. |
+| 12:20:00 | Primary made bigger, from 16 to 32 vCPU. Writes stop for 38 s. |
+| 12:31:00 | Replica lag is under 1 s. |
 
 ### The war room
 
@@ -173,33 +270,36 @@ Service: haat-web · Urgency: high · 12:02:10 IST · Assigned: bhavani.menon
 ```plaintext
 #incident-drop-07
 
-bhavani.menon   12:02  I'm incident commander. ack'd LandingLatencyP95. web-1 marked unhealthy
-                       by the LB at 12:00:21, NIC flat at 1.98 Gbit/s. everything else: later.
-prabhu.rao      12:02  Two incidents, one timeline. Pipes first, money second.
-ajay.nair       12:02  why is web-1 doing 2 Gbit/s, the images are on the CDN??
-janaki.iyer     12:03  they're on the CDN *in the templates*
+bhavani.menon   12:02  I'm incident commander (I lead this). I have seen the alert
+                       LandingLatencyP95. The load balancer marked web-1 unhealthy at 12:00:21.
+                       Its network card is stuck at 1.98 Gbit/s. Everything else: later.
+prabhu.rao      12:02  Two problems at the same time. Network first, money second.
+ajay.nair       12:02  why is web-1 sending 2 Gbit/s, the images are on the CDN??
+janaki.iyer     12:03  they're on the CDN *in the templates* (the HTML pages)
 shyam.k         12:03  Yuvan's manager is on the phone. People are posting two charges for one
                        pair. Is the payment provider broken?
-bhavani.menon   12:03  shyam: noted, it's on the board as incident #2. please stay in thread
+bhavani.menon   12:03  shyam: I saw it. It is on the board as problem #2. Please reply in this thread.
 shyam.k         12:03  he says Yuvan "reads his mentions"
-prabhu.rao      12:03  Tell him Yuvan's mentions are being read by four engineers right now.
+prabhu.rao      12:03  Tell him four engineers are reading Yuvan's mentions right now.
 ajay.nair       12:04  but why would anyone order twice on purpose?
-prabhu.rao      12:04  They didn't. We told them they hadn't ordered.
-bhavani.menon   12:04  replay_lag on the replica: 11.4s. there is no alert for this. of course
-                       there is no alert for this
-bhavani.menon   12:05  the replica isn't broken. it's a time machine. it shows you the past,
-                       eleven seconds at a time 🕰️
-janaki.iyer     12:05  pinning limit check + /orders + sessions to primary. PR in 60s
-bhavani.menon   12:05  tumbler #3 ☕. go.
+prabhu.rao      12:04  They didn't do it on purpose. We told them they had not ordered.
+bhavani.menon   12:04  replay_lag on the replica: 11.4s. There is no alert for this.
+                       We never made one.
+bhavani.menon   12:05  The replica is not broken. It is showing the past,
+                       eleven seconds old 🕰️
+janaki.iyer     12:05  Sending the limit check + /orders + sessions to the primary. Code change in 60s.
+bhavani.menon   12:05  coffee number 3 ☕. go.
 shyam.k         12:05  Kanchana says the sheet has the same names twice
-bhavani.menon   12:06  we know, Shyam. that's the second incident. we're on it.
+bhavani.menon   12:06  We know, Shyam. That is problem #2. We are working on it.
 ```
 
 ## 4 · Live debugging
 
-**12:10. The hotfixes are in; the bleeding has slowed.** Bhavani is on her fourth tumbler. Prabhu stands at the whiteboard. "Rule one: no theories without a graph. Two incidents. Pipes first."
+**12:10. The urgent fixes are in, and the damage is slowing.** Bhavani is on her fourth cup of coffee. Prabhu stands at the whiteboard. "Rule one: no theories without a graph. Two problems. Network first."
 
 ### Step 1 · Why is web-1's network card flat? (Bhavani)
+
+"Flat" means the graph is stuck at one level. Bhavani checks the card:
 
 ```bash
 $ sar -n DEV 1 3 | grep eth0
@@ -209,7 +309,11 @@ $ nstat TcpRetransSegs        # counts since the previous run, 1 s earlier
 TcpRetransSegs                  18400              0.0
 ```
 
-247,800 kB/s × 8 is about **1.98 Gbit/s**: the card is at its cap and dropping packets, which shows up as 18,400 retransmitted segments a second. The nginx JSON access log says where the bytes go:
+- 247,800 kB/s × 8 is about **1.98 Gbit/s**.
+- The card is at its limit and is losing packets (small pieces of data).
+- So 18,400 segments a second must be sent again (retransmitted).
+
+The nginx (web server) access log, which lists every request, shows where the data goes:
 
 ```bash
 $ jq -s 'group_by(.uri | startswith("/media/p/2041/"))
@@ -221,7 +325,9 @@ $ jq -r 'select(.uri | startswith("/media/p/2041/")) | .http_referer' access-12-
  412880 https://haat.shop/yuvan
 ```
 
-That's 69.9 of 74.3 GB in five minutes: **94%** of web-1's bytes are `/media/p/2041/*`, and the referer is the landing page.
+- That is 69.9 of 74.3 GB in five minutes.
+- So **94%** of the bytes web-1 sent were `/media/p/2041/*`.
+- The referer (the page that asked for them) is the landing page.
 
 ### Step 2 · Why does /media hit the origin at all? (Ajay)
 
@@ -235,7 +341,9 @@ $ curl -s https://haat.shop/api/v1/drops/7/ | jq '.hero_images'
 ]
 ```
 
-"The `{% cdn %}` tag only rewrites templates," Ajay says. "The API returns `ImageField.url`, which is built from `MEDIA_URL`, which is the origin. The agency used the API." The 12:09 fix set a separate `API_MEDIA_URL` to the CDN host.
+"The `{% cdn %}` tag only changes the HTML templates," Ajay says. "The API returns `ImageField.url`. That is built from `MEDIA_URL`, which is the origin. The agency used the API."
+
+The 12:09 fix added a separate setting, `API_MEDIA_URL`, that points to the CDN.
 
 ### Step 3 · How many duplicates? (Janaki)
 
@@ -251,11 +359,13 @@ WHERE n > 1 GROUP BY n;
  3 |     9
 ```
 
-286 people have two orders, and 9 have three. Extra orders: 286 × 1 + 9 × 2 = **304**. Distinct buyers: 2,000 − 304 = **1,696**.
+- 286 people have two orders, and 9 have three.
+- Extra orders: 286 × 1 + 9 × 2 = **304**.
+- Different buyers: 2,000 − 304 = **1,696**.
 
 ### Red herring: the CDN is caching My orders
 
-Ajay's first theory is the CDN: maybe `/orders/` was cached and served someone an old empty page.
+A red herring is a false clue. Ajay's first idea is the CDN. Maybe it saved `/orders/` and showed someone an old empty page.
 
 ```bash
 $ curl -sI https://haat.shop/orders/ -H "Cookie: sessionid=..." | grep -iE 'cache-control|cache-status'
@@ -263,11 +373,15 @@ cache-control: private, no-store
 cache-status: BYPASS
 ```
 
-The response says `private, no-store`, the CDN log says `BYPASS` for every `/orders/` request, and the origin access log has every one of them. The empty pages were generated by Haat, fresh, at the moment of asking. **Ruled out.**
+- The response says `private, no-store` (do not save this page).
+- The CDN log says `BYPASS` (passed straight through) for every `/orders/` request.
+- The origin access log has every one of those requests.
+
+So Haat itself built the empty pages, fresh, each time someone asked. **Not the cause.**
 
 ### Red herring: the payment provider double-charged
 
-Shyam's theory, from the phone call. Janaki checks:
+This is Shyam's idea, from the phone call. Janaki checks:
 
 ```sql
 SELECT count(*) AS extra_orders, count(DISTINCT charge_id) AS charges,
@@ -280,7 +394,11 @@ FROM orders WHERE drop_id = 7
           304 |     304 |             304
 ```
 
-Every extra order has its own charge and its own hosted-page session. Webhook delivery p95 was 1.1 s, and every order was PAID on the primary within 7 s of its charge. **Ruled out.** Prabhu, echoing March: "Every charge was a real person pressing a real button."
+- Every extra order has its own charge and its own payment page visit.
+- 95% of webhooks arrived within 1.1 s.
+- Every order was PAID on the primary within 7 s of its charge.
+
+**Not the cause.** Prabhu repeats his words from March: "Every charge was a real person pressing a real button."
 
 ### Step 4 · Why is the replica eleven seconds behind? (Prabhu)
 
@@ -294,11 +412,18 @@ FROM pg_stat_replication;
  replica-1        | streaming | 00:00:00.004112 | 00:00:00.006390 | 00:00:11.412870
 ```
 
-The WAL arrives and is flushed within milliseconds; **replaying** it is what's 11.4 s behind. The replica's CPU is 99%, and `pg_stat_statements` on it shows about **18,300 queries a second**: 2,100 product pages × 7 queries, plus 1,200 landing API calls × 3, all routed to a 4-vCPU box "because it only does reads". The replica's CPU and I/O are saturated by read traffic, and replay competes for the same machine.
+- The WAL (change log) reaches the replica and is saved there within milliseconds.
+- The slow part is **replaying** it (applying the changes). That is 11.4 s behind.
+- The replica's CPU is at 99%.
+- `pg_stat_statements` (query statistics) on it shows about **18,300 queries a second**.
+- That is 2,100 product pages × 7 queries, plus 1,200 landing API calls × 3.
+- All of them go to a 4-vCPU machine "because it only does reads".
+
+The reads use all the CPU and disk of the replica. Replay needs the same machine, so it falls behind.
 
 ### Step 5 · Proving read-after-write (Prabhu and Ajay)
 
-Ajay picks one duplicate buyer, `u_88123`, and stitches the access log, the order table and the replica's replay timestamp together:
+Read-after-write means reading something just after you saved it. Ajay picks one buyer who has two orders, `u_88123`. He puts the access log, the order table and the replica's last replay time side by side:
 
 ```plaintext
 12:00:52.110  POST /checkout   u_88123  primary: reserve committed, order 7-001842
@@ -330,47 +455,57 @@ sequenceDiagram
   W->>P: reserve, order 7-001977
 ```
 
-"There it is," Prabhu says. "The replica isn't wrong. It's *early*. It's telling the truth about 12:00:49.9."
+"There it is," Prabhu says. "The replica is not wrong. It is *early*. It is telling the truth about 12:00:49.9."
 
 > **Wait, why this?** *"Why not make the replica synchronous, so it's never behind?"* — Ajay
 >
+> Synchronous means the primary waits for the replica before it says "saved".
+>
 > **Reasoning and trade-offs** (Prabhu):
-> - A synchronous standby makes every commit wait for the standby's acknowledgement. That adds a network round trip to every write, during a drop, when writes matter most.
-> - If the standby stalls, primary writes stall with it. You've coupled your write availability to your read box.
-> - "Flushed on the standby" isn't "visible to queries on the standby". To guarantee visibility you need the apply-level setting, which waits for replay and costs more. Check the PostgreSQL docs for the `synchronous_commit` levels before relying on any of them.
-> - Routing the few correctness reads to the primary costs about 9% primary CPU. Making everything synchronous costs latency on every write.
-> - *When the alternative would win:* when you need zero data loss for writes on failover (RPO 0), or when nearly every read is a read-after-write, so the replica would have to be current anyway.
+> - Every save would wait for the replica to answer. That adds a network trip to every write, during a drop, when writes matter most.
+> - If the replica stops, writes on the primary stop too. Now your writes depend on your read server.
+> - "Saved on the replica" is not the same as "visible to queries on the replica". To promise that, you need a stricter setting. It waits for replay and costs more. Check the PostgreSQL docs for the `synchronous_commit` levels before you rely on any of them.
+> - Sending the few must-be-correct reads to the primary costs about 9% of its CPU. Making everything synchronous slows every write.
+> - *When the other choice would win:* when you must not lose any saved data if the primary fails (called RPO 0). Or when almost every read comes right after a write.
 
 ### The root cause
 
-Two independent faults shared one timeline.
+Two separate faults happened at the same time.
 
-**Pipes:** the agency page used origin image URLs. 350 first loads a second × 2.2 MB = 6.16 Gbit/s of demand met a 2 Gbit/s card on web-1. The load balancer marked web-1 unhealthy; its share of traffic piled onto web-2 to web-4, which proxied `/media/` straight back to web-1.
+**Network:**
 
-**Money:** every read, including correctness reads, went to an asynchronous replica that was 11.4 s behind on average.
+- The agency page used origin image addresses.
+- 350 first loads a second × 2.2 MB = 6.16 Gbit/s wanted.
+- web-1's card can send 2 Gbit/s.
+- The load balancer marked web-1 unhealthy. Its traffic moved to web-2 to web-4.
+- Those servers passed `/media/` requests straight back to web-1.
+
+**Money:** every read, including reads that must be correct, went to a replica that was 11.4 s behind on average.
 
 | Path | Duplicates | Evidence |
 |---|---|---|
-| Re-bought after My orders (replica) showed nothing | **251** | Access log: a `GET /orders/` between the two checkouts |
-| Double tap during the 9.8 s checkout; the client made a new idempotency key per tap | **53** | Two `POST /checkout` within 3 s, with different keys |
+| Bought again after My orders (replica) showed nothing | **251** | Access log: a `GET /orders/` between the two checkouts |
+| Tapped twice during the 9.8 s checkout. The app made a new idempotency key on each tap. | **53** | Two `POST /checkout` within 3 s, with different keys |
 | **Total** | **304** | 251 + 53 |
-| **Common enabler** | | The per-customer limit check read from the replica. Had it read the primary, it would have stopped the re-buys and most double taps; only a constraint stops two truly simultaneous taps (see Phase B). |
+| **What made both possible** | | The one-per-person check read from the replica. A primary read would have stopped the repeat buys and most double taps. Only a database rule stops two taps at exactly the same moment (see Phase B). |
 
-"Janaki's router was the textbook answer," Prabhu says. "The textbook just has a footnote: *for reads that can tolerate the past*. Nobody wrote the footnote into the code."
+"Janaki's router was the textbook answer," Prabhu says. "The textbook just has a small note: *for reads where old data is fine*. Nobody wrote that note into the code."
 
 ## 5 · The two-phase fix
 
 ### Phase A · Stop the bleeding
 
-| Time | Action | Side effect or debt it creates |
+Phase A means quick actions to stop the damage.
+
+| Time | Action | New problem it creates |
 |---|---|---|
-| 12:06 | Hotfix: the limit check, My orders, order status and the session engine read from `"default"` | Primary CPU +9%. A one-off patch, not a policy. |
-| 12:09 | `API_MEDIA_URL=https://media.haat.shop/`, then restart | The CDN's origin is still web-1's disk, a single point. No WebP. |
-| 12:14 | Load balancer health check made less sensitive for web-1 (3 of 3 failures instead of 2 of 3) | Masks a genuinely sick node for longer. |
-| 12:20 | Primary resized from 16 to 32 vCPU | 38 s write blip (observed). The last size in the current tier (illustrative). |
-| 12:40 | Try `CREATE UNIQUE INDEX CONCURRENTLY … (user_id, drop_id) WHERE state IN ('PENDING_PAYMENT','PAID')` | It **fails**, because duplicates already exist, and leaves an INVALID index that must be dropped (check the current docs). Lesson: add the constraint *before* the data. |
-| 13:30 | 304 refunds through the provider API, each with idempotency key `refund:{order_id}`; released pairs go to a second-chance waitlist | Manual review of the 9 triple orders. |
-| 18:00 | Shyam's public apology, and Yuvan's video thanking fans | — |
+| 12:06 | Hotfix: the limit check, My orders, order status and sessions now read from `"default"` (the primary) | Primary CPU +9%. A one-time patch, not a rule for the whole system. |
+| 12:09 | `API_MEDIA_URL=https://media.haat.shop/`, then restart | The CDN still gets files from web-1's disk, so one failure stops it. No WebP (a smaller image format). |
+| 12:14 | Load balancer health check for web-1 made less strict (3 of 3 failures instead of 2 of 3) | A truly sick server stays in use for longer. |
+| 12:20 | Primary made bigger, from 16 to 32 vCPU | Writes stop for 38 s (observed). This is the biggest size in the current price level (illustrative). |
+| 12:40 | Try `CREATE UNIQUE INDEX CONCURRENTLY … (user_id, drop_id) WHERE state IN ('PENDING_PAYMENT','PAID')` | It **fails**, because duplicates already exist. It leaves a broken (INVALID) index that must be deleted (check the current docs). Lesson: add the rule *before* the data. |
+| 13:30 | 304 refunds through the payment provider's API, each with idempotency key `refund:{order_id}`. Freed pairs go to a second-chance waiting list. | The 9 triple orders need a manual check. |
+| 18:00 | Shyam says sorry in public, and Yuvan posts a video thanking fans | — |
 
 **The 12:06 hotfix**, written in 60 seconds and reviewed in 30:
 
@@ -401,29 +536,40 @@ DROP INDEX CONCURRENTLY orders_one_per_drop;
 
 ### Phase B · The permanent fix
 
-Two sprints, done by **Friday 5 June 2026**.
+The work took two sprints (two short work cycles). It was done by **Friday 5 June 2026**.
 
-**Design goals:** correctness reads never see the past; one pair per person enforced by the database; a double tap can never create two orders; images never touch an app server; anonymous pages are cached at the edge; and every new failure mode gets an alert before the next drop.
+**Design goals:**
+
+- Reads that must be correct never show old data.
+- The database enforces one pair per person.
+- A double tap can never create two orders.
+- Images never touch an app server.
+- Pages for logged-out users are saved on the CDN.
+- Every new way to fail gets an alert before the next drop.
 
 **1. Images.**
 
-- Move all media to object storage, with `media.haat.shop` as the CDN origin, behind an **origin shield** (a tiered cache: edge locations ask one upper tier, and only that tier asks the origin).
-- Content-hashed names such as `p/2041/hero-1.5f3a9c.webp`, served with `Cache-Control: public, max-age=31536000, immutable`. RFC 8246's `immutable` tells clients not to revalidate while the response is fresh; a new image gets a new name.
-- WebP derivatives. Google reports lossy WebP is 25–34% smaller than comparable JPEG at the same quality, so page weight falls from 2.4 MB to **1.7 MB**.
-- `ImageField` URLs are always CDN URLs, in HTML **and** the API. One setting, one owner.
+- Move all images to object storage (a service built to hold files). `media.haat.shop` gets them from there.
+- Add an **origin shield**. CDN locations ask one upper CDN layer, and only that layer asks the origin.
+- Put a code made from the file's content in its name, such as `p/2041/hero-1.5f3a9c.webp`.
+- Serve them with `Cache-Control: public, max-age=31536000, immutable`. In RFC 8246, `immutable` tells browsers not to check again while their copy is still fresh. A new image gets a new name.
+- Make WebP copies. Google reports that lossy WebP (it drops some detail) is 25–34% smaller than a similar JPEG of the same quality. So the page size falls from 2.4 MB to **1.7 MB**.
+- `ImageField` addresses are always CDN addresses, in HTML **and** in the API. One setting, one owner.
 
-**2. Anonymous HTML at the CDN.**
+**2. Pages for logged-out users, saved on the CDN.**
 
-- `Cache-Control: public, max-age=30` for logged-out product pages. No `stale-while-revalidate` yet.
-- The cache key **ignores `utm_*`, `fbclid` and `gclid`**. Many CDNs key on the full URL including the query string by default, so every unique click ID is a cache miss. How you exclude parameters varies by product and plan: on one major CDN custom cache keys are an enterprise feature, while Azure Front Door's Standard and Premium tiers offer "Ignore Specified Query Strings". Check yours.
-- Responses for logged-in users bypass the cache. Personal bits, such as the cart count, come from a 1 KB JSON call.
+- `Cache-Control: public, max-age=30` for product pages. No `stale-while-revalidate` (showing an old copy while fetching a new one) yet.
+- The cache key **ignores `utm_*`, `fbclid` and `gclid`**. These are tracking labels added to web addresses.
+- Many CDNs use the full address, including these labels, as the key by default. Then every new click is a cache miss (no saved copy).
+- How you exclude labels depends on the product and plan. On one large CDN, custom cache keys are only in the most expensive plan. Azure Front Door's Standard and Premium plans offer "Ignore Specified Query Strings". Check yours.
+- Logged-in users do not get saved pages. Personal parts, such as the cart count, come from a 1 KB JSON call.
 
-**3. Redis** (one primary plus one replica, 8 GB).
+**3. Redis** (a very fast in-memory store): one primary plus one replica, 8 GB.
 
 | Key | Contents | TTL |
 |---|---|---|
-| `prod:v3:{product_id}` | 9 KB of product JSON | 300 s ± 10% jitter (cache-aside) |
-| `stockbadge:{sku}` | display-only count | 2 s |
+| `prod:v3:{product_id}` | 9 KB of product JSON | 300 s ± 10% jitter (small random change). Loaded when first needed (cache-aside). |
+| `stockbadge:{sku}` | stock count, for display only | 2 s |
 | `session:{key}` | the session | 14 days (sessions move out of Postgres) |
 
 ```python
@@ -439,12 +585,12 @@ def get_product(product_id):
     return data
 ```
 
-**4. A read-routing policy**, written down, with a test per rule:
+**4. A rule for where to read**, written down, with a test for each rule:
 
-- **Correctness reads always go to the primary:** limits, stock, order state, sessions, and anything the user is about to act on.
-- **Read-your-writes:** after any write, the session stores `last_write_lsn` from `pg_current_wal_lsn()`. A later read may use a replica only if that replica's `pg_last_wal_replay_lsn()` has passed it; otherwise it goes to the primary.
-- **Lag-aware ejection:** a replica leaves the pool when `replay_lag > 2 s`.
-- **Capacity:** replica-1 grows from 4 to **16 vCPU**, and a second 16-vCPU replica joins it. The primary settles on a 32 vCPU / 256 GB memory-optimised size with `max_connections = 1,000`.
+- **Reads that must be correct always go to the primary:** limits, stock, order state, sessions, and anything the user is about to act on.
+- **Read-your-writes:** after any write, the session saves `last_write_lsn` from `pg_current_wal_lsn()` (the position of that write in the log). A later read may use a replica only if its `pg_last_wal_replay_lsn()` has passed that position. If not, the read goes to the primary.
+- **Remove slow replicas:** a replica stops getting reads when `replay_lag > 2 s`.
+- **Capacity:** replica-1 grows from 4 to **16 vCPU**, and a second 16-vCPU replica is added. The primary stays at 32 vCPU / 256 GB (a size with extra memory) with `max_connections = 1,000`.
 
 ```python
 # haat/routers.py (Phase B)
@@ -460,9 +606,13 @@ class ReadYourWritesRouter:
         return "default"                             # nobody has caught up: use the primary
 ```
 
-`replay_lsn(alias)` runs `SELECT pg_last_wal_replay_lsn()` on the replica, cached for 100 ms so it doesn't double every read. The comparison is safe in one direction: a cached value is always older than the truth, so a stale cache can only send a read to the primary unnecessarily, never to a replica that's behind.
+`replay_lsn(alias)` runs `SELECT pg_last_wal_replay_lsn()` on the replica. The answer is cached for 100 ms, so it does not double every read.
+
+This is safe in one direction. A cached value is always older than the real one. So an old value can only send a read to the primary when it did not need to. It can never send a read to a replica that is behind.
 
 **5. Entitlements, enforced by the database.**
+
+An entitlement is a record that says "this user has their one pair".
 
 ```sql
 CREATE TABLE drop_entitlements (
@@ -476,24 +626,34 @@ INSERT INTO drop_entitlements (drop_id, user_id, order_id) VALUES (:drop, :user,
 -- a second attempt gets a unique violation → "you already have one"
 ```
 
-Expiry and refunds delete the entitlement in the same transaction that releases the stock, so a buyer whose hold lapsed can try again.
+When a hold ends or money is refunded, the same transaction returns the stock and deletes the entitlement. So a buyer whose hold ended can try again.
 
 > **Wait, why this?** *"Why a whole table for 'one pair per person'? Can't the code just check whether they've bought?"* — Shyam
 >
 > **Reasoning and trade-offs** (Prabhu):
-> - "Check, then insert" is March's check-then-act again. Two requests can both see "no order", from a replica or even from the primary, if they run at the same moment.
-> - A primary key makes the database refuse the second row however the requests interleave, whichever server or replica the check ran on.
-> - It also survives the next bug: a new endpoint, a retry, a mobile app that forgets the rule.
-> - The cost is one tiny insert per reserve and a table that's mostly ignored between drops.
-> - *When the alternative would win:* when the limit is soft, such as a marketing "max 5 per customer", where an occasional breach is cheaper than a hot table on every checkout.
+> - "Check, then add" is March's "check, then act" bug again. Two requests at the same moment can both see "no order", even on the primary.
+> - A primary key makes the database refuse the second row. It works however the requests mix, and wherever the check ran.
+> - It also protects against the next bug: a new API address, a retry, or a mobile app that forgets the rule.
+> - The cost is one tiny insert for each reserve, and a table that is mostly unused between drops.
+> - *When the other choice would win:* when the limit is soft, such as a marketing rule "max 5 per customer". There, a rare extra order costs less than a very busy table on every checkout.
 
-**6. A server-side idempotency key.** The checkout page carries `chk_key = HMAC(secret, user_id || drop_id)`, and `orders.idempotency_key` is UNIQUE. A double tap, or a retry from a flaky mobile network, collapses into one order. The client can no longer mint a fresh key per tap.
+**6. An idempotency key made by the server.** The checkout page carries `chk_key = HMAC(secret, user_id || drop_id)`. HMAC makes a code from these values using a secret. `orders.idempotency_key` must be UNIQUE. So a double tap, or a retry on a weak mobile network, becomes one order. The app can no longer make a new key for each tap.
 
-**7. Async queues.** Celery on Redis takes fire-and-forget work: emails, image derivatives and search refreshes. The Postgres `jobs` table stays for transactional jobs such as reservation expiry, which must exist exactly when the reservation commits.
+**7. Background queues.** Celery (a task runner) on Redis does work that nobody waits for: emails, resized images and search updates. The Postgres `jobs` table stays for jobs such as ending a hold. These jobs must exist exactly when the reservation is saved.
 
-**8. App tier.** The monolith moves to a managed Kubernetes cluster: **12 pods** baseline, an HPA (horizontal pod autoscaler) up to **40**, gunicorn 4 × 8 threads per pod, and `CONN_MAX_AGE = 60` so each thread keeps its database connection for a minute instead of reconnecting per request.
+**8. App servers.** The one big app (monolith) moves to a managed Kubernetes cluster (a system that runs app copies, called pods).
 
-**9. Alerts.** `replay_lag > 2 s`; NIC transmit above 70% of the cap; CDN hit ratio under 90% for assets; and duplicate-entitlement violations per minute (a few are normal; a flood means a client bug).
+- **12 pods** as the normal number.
+- An HPA (horizontal pod autoscaler, adds pods when busy) goes up to **40**.
+- Each pod runs gunicorn with 4 × 8 threads.
+- `CONN_MAX_AGE = 60` lets each thread keep its database connection for a minute.
+
+**9. Alerts.**
+
+- `replay_lag > 2 s`.
+- Network card sending more than 70% of its limit.
+- CDN hit ratio (share answered by the CDN) under 90% for files.
+- Rejected duplicate entitlements per minute. A few are normal. Very many means a bug in the app.
 
 ### The architecture after the fix
 
@@ -514,12 +674,12 @@ flowchart LR
   PSP["Payment provider"] -->|"webhooks"| LB
 ```
 
-**Rehearsal, Friday 5 June 2026:**
+**Rehearsal (practice run), Friday 5 June 2026:**
 
-- 60,000 virtual users and 5,000 dynamic req/s offered. The origin saw **1,900** after anonymous HTML caching.
-- CDN hit ratio: assets **98.6%**, anonymous HTML **88%**. Origin egress **140 Mbit/s**.
+- 60,000 virtual users and 5,000 dynamic req/s were sent. Only **1,900** reached the origin, because pages for logged-out users were cached.
+- CDN hit ratio: files **98.6%**, logged-out pages **88%**. The origin sent **140 Mbit/s**.
 - Replica lag p99 **0.4 s**.
-- 2,000 units → 2,000 orders to **2,000 distinct users**. A 500-double-tap test produced **0 duplicates**.
+- 2,000 pairs → 2,000 orders to **2,000 different users**. A test with 500 double taps produced **0 duplicates**.
 - Checkout p95 **210 ms**. Primary CPU **34%** on 32 vCPU.
 - Cost: about $6,400 a month (illustrative), up from about $3,900.
 
@@ -529,39 +689,49 @@ flowchart LR
 
 *Asked by Bhavani.*
 
-**Reasoning and trade-offs:** Bytes that never leave the origin cost nothing at the origin. 6.16 Gbit/s of *identical* JPEGs is the most cacheable traffic there is: one copy per edge location serves everyone near it. Bigger NICs move the ceiling but keep every byte on Haat's bill and Haat's disks, and more VMs would also need the files copied to every VM or put on shared storage. The CDN also puts the bytes closer to a shopper in Kochi than any Bengaluru VM can.
+**Reasoning and trade-offs:** Data that never leaves the origin costs nothing there. 6.16 Gbit/s of the *same* JPEGs is the easiest traffic to cache. One copy at each CDN location serves everyone nearby.
 
-*When the alternative wins:* truly personalised, uncacheable bytes, or data-residency rules that forbid copies at the edge.
+A bigger network card raises the limit, but Haat still pays for every byte and serves it from its own disks. More VMs would also need the files copied to each one, or put on shared storage. The CDN is also closer to a shopper in Kochi than any server in Bengaluru.
+
+*When the other choice wins:* data that is different for each person and cannot be cached. Or laws about where data is stored that do not allow copies on the CDN.
 
 ### Q2. Why cache-aside rather than write-through for product pages?
 
 *Asked by Ajay.*
 
-**Reasoning and trade-offs:** Product reads outnumber writes about 2,000 to 1. Cache-aside stores only what's actually read, and a cache failure degrades to the database rather than to an error. Write-through would need every writer (the admin, the cooperative portal, imports) to update the cache too. Remember March: the writer nobody thought about is the one that hurts.
+Cache-aside fills the cache when someone reads. Write-through updates the cache on every write.
 
-*When the alternative wins:* write-through suits data that must be fresh immediately after a write and has very few writers, such as a user's own profile.
+**Reasoning and trade-offs:** Product reads are about 2,000 times more common than writes. Cache-aside saves only what people actually read. If the cache fails, the app reads the database and does not show an error.
+
+Write-through would need every writer (the admin, the cooperative portal, imports) to update the cache too. Remember March: the writer nobody thought about is the one that hurts.
+
+*When the other choice wins:* data that must be fresh right after a write and has very few writers, such as a user's own profile.
 
 ### Q3. Why add Celery on Redis when the Postgres jobs table works?
 
-*Asked by Prabhu, playing devil's advocate.*
+*Asked by Prabhu, arguing the other side on purpose.*
 
-**Reasoning and trade-offs:** Emails and image resizing don't need to be atomic with a business write; if one is lost, it can be redone. Moving them off the primary removes polling load from the busiest database. Reservation expiry stays in Postgres because it **must** exist exactly when the reservation commits, which is the transactional outbox idea without the name. The cost is a second queue to run and watch.
+**Reasoning and trade-offs:** Emails and image resizing do not need to be saved together with a business write. If one is lost, you can do it again. Moving them off the primary stops workers from repeatedly asking the busiest database for jobs.
 
-*When the alternative wins:* at low job volume, one system is simpler. Haat was right to start with only the jobs table.
+Ending a hold stays in Postgres because that job **must** exist exactly when the reservation is saved. This is the "transactional outbox" idea, without the name. The cost is a second queue to run and watch.
+
+*When the other choice wins:* with few jobs, one system is simpler. Haat was right to start with only the jobs table.
 
 ### Q4. Why strip `utm_*` and `fbclid` from the cache key? Marketing needs them.
 
 *Asked by Janaki.*
 
-**Reasoning and trade-offs:** If the CDN keys on the full query string, unique click IDs make every request a miss, and the cache does nothing on exactly the traffic a campaign creates. Ignoring a parameter in the *cache key* doesn't remove it from the URL: client-side analytics and CDN logs still see it, so attribution survives. The rule is to keep a parameter in the key only when it changes the response.
+**Reasoning and trade-offs:** If the CDN uses the full address as the key, every click has a new ID and misses the cache. Then the cache does nothing for exactly the traffic a campaign brings.
 
-*When the alternative wins:* a parameter that does change the response, such as `?size=9` or a currency, must stay in the key, or people get each other's pages.
+Ignoring a label in the *cache key* does not remove it from the address. Tracking code in the browser and CDN logs still see it, so marketing still knows where visitors came from. Keep a label in the key only when it changes the response.
+
+*When the other choice wins:* a label that does change the response, such as `?size=9` or a currency, must stay in the key. If not, people get each other's pages.
 
 ## 7 · The cliffhanger
 
 **Wednesday 15 July 2026, 16:10.**
 
-Seven weeks of calm. Yuvan's second-chance waitlist cleared in a day; his thank-you video did more for Haat than any ad. The new office lease is signed. Ajay is reading page 4 of *Things That Will Bite Us*, the page he headed "Things that happen every 300 seconds", and looking at the cache panel:
+Seven weeks of calm. Yuvan's second-chance waiting list cleared in a day. His thank-you video helped Haat more than any advert. The new office is rented. Ajay is reading page 4 of *Things That Will Bite Us*, the page he named "Things that happen every 300 seconds". He is looking at the cache panel:
 
 ```plaintext
 Product cache (Redis)        hit ratio 97.1%   keys 41,200   used_memory 1.9 GB
@@ -572,15 +742,15 @@ Postgres primary             CPU 31% → 74% for 2 s at each spike
 HPA haat-web                 max replicas 40
 ```
 
-The jitter in `get_product()` is there. But a cron job written for the drop, still running, re-warms the hottest keys at the top of every five minutes with a plain `SET … EX 300`, and wipes the jitter out. Every 300 seconds, the most popular products expire together, and the primary jumps from 31% to 74%.
+The jitter in `get_product()` is there. But a cron job (a task that runs on a timer), written for the drop, is still running. It reloads the most popular keys every five minutes with a plain `SET … EX 300`. This removes the jitter. So every 300 seconds, the most popular products expire together, and the primary jumps from 31% to 74%.
 
-Then Ajay writes a second sum underneath: 40 pods × 32 threads = **1,280** connections, against `max_connections` = **1,000**. The HPA is allowed to scale past what the database will accept.
+Then Ajay writes a second sum under it: 40 pods × 32 threads = **1,280** connections. The limit, `max_connections`, is **1,000**. The HPA is allowed to grow past what the database will accept.
 
-Before he can show anyone, Shyam bursts in with a printout.
+Before he can show anyone, Shyam rushes in with a printed page.
 
-> **Shyam:** "**Haat Mahotsav.** Our first national Diwali sale. Forty cooperatives, 18,000 products, a TV spot during the dance show finale. Opens at **midnight on Friday 30 October**. Doorbuster: **10,000 brass diya sets at ₹99**. And the agency says 'a million users'."
+> **Shyam:** "**Haat Mahotsav.** Our first national Diwali sale. Forty cooperatives, 18,000 products, a TV advert during the final of the dance show. It opens at **midnight on Friday 30 October**. A special offer to pull people in: **10,000 brass diya (oil lamp) sets at ₹99**. And the agency says 'a million users'."
 
-The room is quiet. Bhavani reaches for her coffee and finds it empty.
+The room is quiet. Bhavani reaches for her coffee and finds the cup empty.
 
 > **Prabhu:** "A million people, one diya, one row."
 
@@ -588,119 +758,172 @@ The room is quiet. Bhavani reaches for her coffee and finds it empty.
 
 ## The maths, step by step
 
-**1. Origin image demand.**
+**1. Image traffic wanted from origin.**
 
 - First loads: 42,000 ÷ 120 s = **350 loads/s**.
 - Requests: 350 × 4 heroes = **1,400 req/s**.
-- Bytes: 350 × 2.2 MB = **770 MB/s**; × 8 = **6,160 Mbit/s = 6.16 Gbit/s**.
-- web-1's card: 2,000 Mbit/s ÷ 8 = 250 MB/s, which is 250 ÷ 2.2 = about **113 landing loads/s**. Demand was 3.1× capacity.
+- Bytes: 350 × 2.2 MB = **770 MB/s**.
+- In bits: × 8 = **6,160 Mbit/s = 6.16 Gbit/s**.
+- web-1's card: 2,000 Mbit/s ÷ 8 = 250 MB/s.
+- 250 ÷ 2.2 = about **113 landing loads/s**.
+- So people wanted 3.1 times what the card could send.
 
-**2. Dynamic requests.** 2,100 + 1,200 + 600 + 220 + 80 = **4,200 req/s**. Reads = 4,200 − 220 = 3,980. Read/write = 3,980 ÷ 220 = 18.1, about **18:1**.
+**2. Dynamic requests.**
+
+- 2,100 + 1,200 + 600 + 220 + 80 = **4,200 req/s**.
+- Reads = 4,200 − 220 = 3,980.
+- Read/write = 3,980 ÷ 220 = 18.1, about **18:1**.
 
 **3. The N+1 page.**
 
-- Before: 2,100 views/s × 41 queries = **86,100 queries/s**. Impossible on any single Postgres box Haat could buy.
-- After: 2,100 × 7 = **14,700**, plus the landing API at 1,200 × 3 = **3,600**: about **18,300 read queries/s**, all on a 4-vCPU replica.
+- Before: 2,100 views/s × 41 queries = **86,100 queries/s**. No single Postgres server Haat could buy can do this.
+- After: 2,100 × 7 = **14,700**.
+- The landing API adds 1,200 × 3 = **3,600**.
+- Total: about **18,300 read queries/s**, all on a 4-vCPU replica.
 
-**4. Replica lag in buyers.** At an average lag of 11.4 s, any buyer who looked at My orders within 11.4 s of paying saw nothing. u_88123 looked after 8.9 s (12:00:52.1 to 12:01:01.0) and re-bought after 17.2 s; the replica, then 18.0 s behind, missed his first order by 0.8 s.
+**4. Replica lag for buyers.**
+
+- With an average lag of 11.4 s, a buyer who opened My orders within 11.4 s of paying saw nothing.
+- u_88123 looked after 8.9 s (12:00:52.1 to 12:01:01.0).
+- They bought again after 17.2 s.
+- The replica was then 18.0 s behind. It missed the first order by 0.8 s.
 
 **5. Duplicates.**
 
 - Extra orders: 286 × 1 + 9 × 2 = 286 + 18 = **304**.
 - Buyers with one order: 2,000 − (286 × 2) − (9 × 3) = 2,000 − 572 − 27 = **1,401**.
-- Distinct buyers: 1,401 + 286 + 9 = **1,696** = 2,000 − 304.
-- Attribution: 251 re-buys + 53 double taps = **304**.
+- Different buyers: 1,401 + 286 + 9 = **1,696**. This matches 2,000 − 304.
+- By cause: 251 repeat buys + 53 double taps = **304**.
 
-**6. Sell-out pace.** 2,000 pairs in 94 s = **21.3 reserves/s**, against 220 checkout attempts/s. About 9 in 10 checkout requests didn't end in a reservation: timeouts, retries, double taps and, after 12:01:34, sold-out answers.
+**6. Sell-out speed.**
 
-**7. Page weight after WebP.** Images were 4 × 550 KB = 2.2 MB of the 2.4 MB page; the other 0.2 MB is HTML, JS and CSS. At about 32% smaller (within the published 25–34%), 2.2 × 0.68 = 1.5 MB, plus 0.2 = **1.7 MB**.
+- 2,000 pairs in 94 s = **21.3 reserves/s**.
+- Checkout attempts were 220/s.
+- So about 9 in 10 checkout requests did not end in a reservation. They were timeouts, retries, double taps and, after 12:01:34, "sold out" answers.
 
-**8. Rehearsal at the origin.** 5,000 offered − 1,900 reaching the origin = 3,100 served by the CDN: **62%** of dynamic requests absorbed. Origin egress fell from a demand of 6.16 Gbit/s to **140 Mbit/s**, a factor of 44.
+**7. Page size after WebP.**
+
+- Images were 4 × 550 KB = 2.2 MB of the 2.4 MB page.
+- The other 0.2 MB is HTML, JS and CSS.
+- WebP is about 32% smaller (inside the published 25–34%).
+- 2.2 × 0.68 = 1.5 MB.
+- Plus 0.2 = **1.7 MB**.
+
+**8. Rehearsal at the origin.**
+
+- 5,000 sent − 1,900 reaching origin = 3,100 answered by the CDN.
+- That is **62%** of dynamic requests.
+- Data sent by origin fell from a demand of 6.16 Gbit/s to **140 Mbit/s**, 44 times less.
 
 **9. The cliffhanger.**
 
 - Connections today: 12 pods × 32 threads = **384** of 1,000.
-- At the HPA max: 40 × 32 = **1,280** > 1,000.
-- Break-even: 1,000 ÷ 32 = 31.25, so the **32nd pod** is the first that can't connect.
-- The 300 s spike: 1,900 misses/s across the hottest keys, each rebuilt with 7 queries, is about 13,300 extra queries a second for about 2 s.
+- At the HPA maximum: 40 × 32 = **1,280**, which is more than 1,000.
+- Break-even: 1,000 ÷ 32 = 31.25. So the **32nd pod** is the first that cannot connect.
+- The 300 s spike: 1,900 misses/s on the popular keys. Each rebuild needs 7 queries. That is about 13,300 extra queries a second for about 2 s.
 
-**10. Cost** (illustrative). About $3,900 a month before Phase B; about $6,400 after. The extra $2,500 bought two 16-vCPU replicas, Redis, Kubernetes and the CDN. One more duplicate-order day would have cost more in refunds and goodwill.
+**10. Cost** (illustrative).
+
+- About $3,900 a month before Phase B, and about $6,400 after.
+- The extra $2,500 bought two 16-vCPU replicas, Redis, Kubernetes and the CDN.
+- One more day of duplicate orders would have cost more in refunds and lost trust.
 
 ## In plain English
 
-Imagine a wedding where the guest-list clerk at the gate works from a photocopy of the register, made 11 seconds ago by a runner who keeps bringing fresh copies. You ask, "Has my aunt arrived?" She checks the photocopy: "No." Your aunt walked in 8 seconds ago, so she gets registered twice and handed two welcome sweets. Meanwhile, the caterer's van is trying to unload through the one narrow side gate, because the decorator wrote "side gate" on the invitation instead of "main road".
+Think of a wedding. A helper at the gate checks a photocopy of the guest register. The copy is 11 seconds old. A runner keeps bringing newer copies.
 
-The fix: for anything that matters ("has she arrived?"), ask the person holding the real register. For everything else ("how many guests so far, roughly?"), the photocopy is fine. And write the right address on the invitation.
+You ask, "Has my aunt arrived?" The helper checks the copy and says "No." But your aunt walked in 8 seconds ago. So she is written down twice and gets two welcome sweets.
 
-Where the analogy breaks: you can see a photocopy's timestamp, but a replica doesn't announce its lag unless you ask it. And at a wedding, nobody turns up twice on purpose; online, a confused buyer with a "Buy" button will.
+At the same time, the food van is trying to get in through the one small side gate. This is because the decorator printed "side gate" on the invitation instead of "main road".
+
+The fix:
+
+- For things that matter ("has she arrived?"), ask the person who holds the real register.
+- For other things ("about how many guests so far?"), the photocopy is fine.
+- Write the right address on the invitation.
+
+Where this example does not fit: a photocopy can show its time, but a replica does not tell you its lag unless you ask. And at a wedding, nobody arrives twice on purpose. Online, a confused buyer with a "Buy" button will buy twice.
 
 ## Edge cases and exceptions
 
-- **Read-your-writes is per session.** A buyer who pays on their phone and checks My orders on their laptop has no `last_write_lsn` there, so the laptop may read from a lagging replica. Sticky routing by user ID or a short "recent writer" flag in Redis covers it.
-- **Ejecting lagging replicas moves load to the primary.** If both replicas lag at once, every read goes to the primary, which may then lag its own work. Ejection needs a floor: shed non-essential reads before you shed replicas.
-- **`max-age=30` on anonymous HTML can show "in stock" for 30 s after a sell-out.** The checkout, not the page, is the source of truth, so the worst case is a disappointing click, not an oversell.
-- **The entitlement table only covers drops.** Normal products have no per-person limit, by design.
-- **The HMAC idempotency key is per user per drop.** That's right for a one-per-person drop and wrong for a normal product, where a second order is legitimate. Each product type needs its own key rule.
-- **Celery on Redis can lose tasks** if Redis loses data. That's acceptable for emails and thumbnails, and exactly why reservation expiry stays in Postgres.
-- **A cache with fixed TTLs and a cron re-warm** expires the hottest keys together. The jitter in code means nothing if another writer overrides it.
+- **Read-your-writes works per session.** A buyer pays on their phone and checks My orders on their laptop. The laptop has no `last_write_lsn`, so it may read from a slow replica. Two ways to cover this: route by user ID, or keep a short "wrote recently" note in Redis.
+- **Removing slow replicas moves load to the primary.** If both replicas are slow at once, every read goes to the primary, which may then become slow too. So set a limit: drop the less important reads before you drop replicas.
+- **`max-age=30` on logged-out pages can show "in stock" for 30 s after a sell-out.** Checkout, not the page, decides the truth. The worst case is a disappointed click, not an oversell.
+- **The entitlement table only covers drops.** Normal products have no limit per person, by design.
+- **The HMAC idempotency key is one per user per drop.** That is right for a one-per-person drop. It is wrong for a normal product, where a second order is allowed. Each product type needs its own key rule.
+- **Celery on Redis can lose tasks** if Redis loses data. That is fine for emails and small images. It is exactly why ending holds stays in Postgres.
+- **A cache with fixed TTLs and a timed reload** makes popular keys expire together. The jitter in the code does nothing if another writer replaces it.
 
 ## How to use this in an interview
 
-This shows up the moment you say "and we'll add read replicas". A strong interviewer will ask what happens when a user reads right after writing, and whether your business limits survive lag.
+This topic comes up as soon as you say "and we'll add read replicas". A good interviewer will ask what happens when a user reads right after writing. They will also ask if your business limits still work when the replica is behind.
 
 **Things to say:**
 
-- "Replicas are asynchronous, so I'll split reads into correctness reads, which go to the primary, and lag-tolerant reads, which can use replicas."
-- "For read-after-write I'll track the session's last write position and only use a replica that has replayed past it."
-- "Invariants like one-per-person go in a constraint: a primary key on (drop, user), inserted in the same transaction as the stock decrement."
-- "Static and image bytes never touch the app tier: immutable, content-hashed names on a CDN with an origin shield, and a cache key that ignores tracking parameters."
+- "Replicas are asynchronous. So I split reads. Reads that must be correct go to the primary. Reads that can be a little old go to replicas."
+- "For read-after-write, I save the position of the user's last write. I only use a replica that has passed it."
+- "A rule like one per person goes in the database: a primary key on (drop, user), added in the same transaction as the stock change."
+- "Images and files never touch the app servers. They have names based on their content, on a CDN with an origin shield. The cache key ignores tracking labels."
 
 | Red flag | Strong answer |
 |---|---|
-| "Read replicas fix read load", with no read-your-writes plan | "Replicas for lag-tolerant reads; primary for correctness reads; LSN-based read-your-writes; eject replicas over 2 s of lag." |
-| Per-user identifiers in a CDN cache key | "The key includes only what changes the response; tracking parameters are ignored; personalised bits come from a small uncached call." |
-| Enforcing a business invariant only in application code | "A database constraint enforces it; the application check is only for a friendlier error message." |
+| "Read replicas fix read load", with no read-your-writes plan | "Replicas for reads that can be old. Primary for reads that must be correct. Read-your-writes using LSNs. Remove replicas over 2 s behind." |
+| User IDs in a CDN cache key | "The key has only what changes the response. Tracking labels are ignored. Personal parts come from a small call that is not cached." |
+| Enforcing a business rule only in app code | "A database rule enforces it. The app check is only there to show a friendlier error message." |
 
-**Bar-raiser follow-up:** *"Your read-your-writes check needs the replica's replay position on every read. At 18,000 reads a second, isn't that an extra query per read?"*
+**Bar-raiser follow-up** (a harder question to test strong candidates): *"Your read-your-writes check needs the replica's replay position on every read. At 18,000 reads a second, isn't that an extra query per read?"*
 
-**Answer:** Not if you cache it. Each app process polls each replica's `pg_last_wal_replay_lsn()` every 100 ms and compares in memory. A cached position is always older than the truth, so the error is one-sided: a read might go to the primary when the replica had in fact caught up, never to a replica that's behind. At 100 ms polling, 40 pods × 4 worker processes × 2 replicas × 10 polls a second is 3,200 cheap queries a second, versus 18,000 if you checked per read. Most reads carry no recent write at all, so they skip the check entirely.
+**Answer:** Not if you cache it.
+
+- Each app process asks each replica for `pg_last_wal_replay_lsn()` every 100 ms and compares in memory.
+- A cached position is always older than the real one. So the only mistake is to use the primary when the replica had caught up. It never uses a replica that is behind.
+- 40 pods × 4 worker processes × 2 replicas × 10 checks a second = 3,200 cheap queries a second.
+- Checking on every read would be 18,000.
+- Most reads have no recent write, so they skip the check.
 
 ## Mini-challenges
 
-> **Mini-challenge:** A smaller creator drop brings 25,000 first loads in 60 seconds. Each load pulls 4 hero images of 550 KB. The origin NIC is capped at 2 Gbit/s (illustrative). What image bandwidth is demanded, and what CDN hit ratio would make the origin's share fit under the cap?
+> **Mini-challenge:** A smaller creator drop brings 25,000 first loads in 60 seconds. Each load pulls 4 hero images of 550 KB. The origin network card can send 2 Gbit/s (illustrative). How much image bandwidth is wanted? What CDN hit ratio keeps the origin's share under the limit?
 
 <details><summary>Answer</summary>
 
 - First loads per second: 25,000 ÷ 60 = 416.7.
 - Bytes per load: 4 × 550 KB = 2.2 MB.
-- Demand: 416.7 × 2.2 MB = 916.7 MB/s; × 8 = **7,333 Mbit/s ≈ 7.33 Gbit/s**.
-- The origin can carry 2 Gbit/s, so its share of the bytes must be at most 2 ÷ 7.33 = **27.3%**.
+- Wanted: 416.7 × 2.2 MB = 916.7 MB/s.
+- In bits: × 8 = **7,333 Mbit/s ≈ 7.33 Gbit/s**.
+- The origin can send 2 Gbit/s, so its share must be at most 2 ÷ 7.33 = **27.3%**.
 - Hit ratio needed: 1 − 0.273 = **at least about 72.7%**.
 
-In practice you'd want far more headroom: at 72.7% the NIC sits at 100% and starts retransmitting, as web-1 did. Immutable, content-hashed images on a CDN with an origin shield routinely do much better, which is why the rehearsal saw 98.6% for assets.
+In real life you want much more spare room. At 72.7% the card is at 100% and starts sending data again, as web-1 did. Images that never change, on a CDN with an origin shield, usually do much better. That is why the rehearsal saw 98.6% for files.
 
 </details>
 
-> **Mini-challenge:** The replica runs 11 seconds behind. Orders are being paid at 30 a second, and 18% of buyers open My orders within 11 seconds of paying. How many buyers a second are told they have no orders? How many is that per minute?
+> **Mini-challenge:** The replica is 11 seconds behind. Orders are paid at 30 a second. 18% of buyers open My orders within 11 seconds of paying. How many buyers a second are told they have no orders? How many per minute?
 
 <details><summary>Answer</summary>
 
-- Buyers who check within the lag window: 30 × 0.18 = **5.4 a second**.
+- Buyers who check during the lag: 30 × 0.18 = **5.4 a second**.
 - Per minute: 5.4 × 60 = **324**.
 
-Every one of those 324 sees "You have no orders" while their card statement says otherwise. Some contact support, some post screenshots, and some, as on drop day, simply buy again. That's why My orders is a correctness read: it's the screen a nervous buyer uses to decide whether to press Buy a second time. Routing it to the primary costs a tiny fraction of read load (80 req/s of 4,200 on drop day) and removes the whole class of complaint.
+All 324 see "You have no orders", but their bank shows a payment. Some contact support. Some post screenshots. Some buy again, as on drop day.
+
+That is why My orders must be correct. A worried buyer uses it to decide if they should press Buy again. Sending it to the primary adds very little load (80 req/s of 4,200 on drop day) and removes this whole type of complaint.
 
 </details>
 
-> **Mini-challenge:** The Kubernetes HPA can scale `haat-web` to 40 pods. Each pod runs gunicorn with 4 workers × 8 threads, and `CONN_MAX_AGE = 60` keeps one database connection per thread. The primary has `max_connections = 1,000`. How many connections does the HPA maximum need, and at which pod does the database start refusing them?
+> **Mini-challenge:** The Kubernetes HPA can grow `haat-web` to 40 pods. Each pod runs gunicorn with 4 workers × 8 threads. `CONN_MAX_AGE = 60` keeps one database connection per thread. The primary has `max_connections = 1,000`. How many connections does the maximum need? At which pod does the database start to refuse them?
 
 <details><summary>Answer</summary>
 
-- Threads per pod: 4 × 8 = 32, so 32 persistent connections per pod.
-- At the HPA maximum: 40 × 32 = **1,280** connections, against 1,000.
-- Break-even: 1,000 ÷ 32 = 31.25, so 31 pods use 992 connections and the **32nd pod** (1,024) is the first that can't get all its connections.
+- Threads per pod: 4 × 8 = 32. So each pod keeps 32 connections.
+- At the maximum: 40 × 32 = **1,280** connections. The limit is 1,000.
+- Break-even: 1,000 ÷ 32 = 31.25.
+- 31 pods use 992 connections.
+- The **32nd pod** (1,024) is the first that cannot get all its connections.
 
-Worse, the pods that can't connect fail health checks or return errors, which raises CPU elsewhere and makes the HPA add *more* pods. Autoscaling on CPU without a connection budget turns a database limit into a feedback loop. Prabhu's rule: Σ(max pods × connections per pod) must be at most what the database, or a pooler in front of it, will accept.
+It gets worse. Pods that cannot connect fail health checks or return errors. The other pods get busier, so the HPA adds *more* pods. Adding pods based on CPU, without counting connections, turns a database limit into a loop that feeds itself.
+
+Prabhu's rule: add up (most pods × connections per pod) for all apps. It must not be more than the database, or a connection pool in front of it, will accept.
 
 </details>
 
@@ -710,7 +933,7 @@ Worse, the pods that can't connect fail health checks or return errors, which ra
 
 <details><summary>Answer</summary>
 
-They measure how long the standby took to write, flush and replay recent WAL from the primary. On drop day write and flush lag were milliseconds: the data arrived. `replay_lag` was 11.4 s on average, because the 4-vCPU replica was saturated serving 18,300 queries a second. Replay is what makes changes visible to queries, so that's the lag buyers felt.
+They measure how long the replica took to write, save and apply recent changes from the primary. On drop day, write and flush lag were milliseconds, so the data did arrive. `replay_lag` was 11.4 s on average, because the 4-vCPU replica was busy with 18,300 queries a second. Queries see changes only after replay. So this is the delay that buyers felt.
 
 </details>
 
@@ -718,7 +941,7 @@ They measure how long the standby took to write, flush and replay recent WAL fro
 
 <details><summary>Answer</summary>
 
-The `{% cdn %}` template tag rewrote image URLs in HTML only. The agency's landing page used the JSON API, which returned `ImageField.url` built from `MEDIA_URL`: the origin host. So every hero image went to `haat.shop/media/…` and landed on web-1's disk and 2 Gbit/s NIC, directly or via the other servers' `proxy_pass`. One setting, two owners, and nobody owned the API path.
+The `{% cdn %}` tag changed image addresses in HTML only. The agency's page used the JSON API. The API returned `ImageField.url`, built from `MEDIA_URL`, which was the origin. So every hero image went to `haat.shop/media/…` and reached web-1's disk and 2 Gbit/s card, directly or through the other servers. Two places used image addresses, and nobody owned the API one.
 
 </details>
 
@@ -726,7 +949,7 @@ The `{% cdn %}` template tag rewrote image URLs in HTML only. The agency's landi
 
 <details><summary>Answer</summary>
 
-The expiry job releases the stock and deletes the entitlement row in the same transaction. The buyer can try again, and if stock remains, a new reserve inserts a fresh entitlement. If the job deleted the stock hold but not the entitlement, the buyer would be locked out of a pair they never got. Keeping both changes in one transaction keeps the two facts consistent.
+The expiry job returns the stock and deletes the entitlement row in the same transaction. The buyer can try again. If stock is left, a new reserve adds a new entitlement. If the job returned the stock but kept the entitlement, the buyer could never buy a pair they did not get. Doing both in one transaction keeps them matching.
 
 </details>
 
@@ -734,7 +957,13 @@ The expiry job releases the stock and deletes the entitlement row in the same tr
 
 <details><summary>Answer</summary>
 
-Both are ejected and every read goes to the primary. That's correct, but the primary now carries the whole read load and may itself slow down. A good policy adds a floor: shed or degrade non-essential reads (badges, recommendations) first, serve cached product pages longer, and keep correctness reads and checkout on the primary. Ejection protects correctness; shedding protects capacity.
+Both are removed and every read goes to the primary. That is correct, but the primary now does all the reading and may slow down. A good plan sets an order:
+
+- First stop or simplify less important reads (badges, recommendations).
+- Keep saved product pages for longer.
+- Keep correct reads and checkout on the primary.
+
+Removing replicas protects correctness. Dropping less important work protects capacity.
 
 </details>
 
@@ -742,7 +971,7 @@ Both are ejected and every read goes to the primary. That's correct, but the pri
 
 <details><summary>Answer</summary>
 
-Redis or a replica. The badge is display-only: being a few seconds stale changes nothing a buyer can act on, and it's polled 600 times a second. Phase B caches it in Redis for 2 s, so the database sees at most one query per SKU every 2 seconds. The primary should be kept for reads that guard a decision, like the per-customer limit.
+Redis or a replica. The badge is only for show. Being a few seconds old changes nothing for the buyer, and it is asked for 600 times a second. Phase B keeps it in Redis for 2 s, so the database gets at most one query per product variant (SKU) every 2 seconds. Keep the primary for reads that decide something, like the one-per-person limit.
 
 </details>
 
@@ -750,7 +979,7 @@ Redis or a replica. The badge is display-only: being a few seconds stale changes
 
 <details><summary>Answer</summary>
 
-Route correctness reads to the primary. It costs about 9% primary CPU and only affects the few reads that guard decisions. A synchronous standby adds a round trip to every commit during the drop, ties write availability to the standby's health, and still needs the apply-level setting for visibility. Synchronous replication wins when you need zero data loss on failover, not as a fix for stale reads.
+Send must-be-correct reads to the primary. It costs about 9% of primary CPU and affects only the few reads that decide something. A synchronous standby (a replica the primary waits for) makes every save slower during the drop. Writes then depend on the standby being healthy. You also still need the stricter setting to make changes visible. Use synchronous replication when you must not lose data if the primary fails, not to fix old reads.
 
 </details>
 
@@ -758,7 +987,11 @@ Route correctness reads to the primary. It costs about 9% primary CPU and only a
 
 <details><summary>Answer</summary>
 
-Product views: 2,400 × 7 = 16,800. API calls: 900 × 3 = 2,700. Total: 16,800 + 2,700 = **19,500 read queries a second**. Before the N+1 fix (41 queries a page) the product views alone would have been 2,400 × 41 = 98,400. With a 97% Redis hit ratio on product JSON, the database would see roughly 3% of the product-view queries: about 500 a second.
+- Product views: 2,400 × 7 = 16,800.
+- API calls: 900 × 3 = 2,700.
+- Total: 16,800 + 2,700 = **19,500 read queries a second**.
+
+Before the N+1 fix (41 queries a page), product views alone would be 2,400 × 41 = 98,400. With a 97% Redis hit ratio on product JSON, the database would get about 3% of the product-view queries: about 500 a second.
 
 </details>
 
@@ -766,19 +999,24 @@ Product views: 2,400 × 7 = 16,800. API calls: 900 × 3 = 2,700. Total: 16,800 +
 
 <details><summary>Answer</summary>
 
-Duplicates: 300 × 1 + 12 × 2 = 300 + 24 = **324**. Distinct buyers: 2,500 − 324 = **2,176**. Check: single-order buyers = 2,500 − 600 − 36 = 1,864; 1,864 + 300 + 12 = 2,176. Each duplicate is one fan who didn't get a pair.
+- Duplicates: 300 × 1 + 12 × 2 = 300 + 24 = **324**.
+- Different buyers: 2,500 − 324 = **2,176**.
+- Check: buyers with one order = 2,500 − 600 − 36 = 1,864.
+- 1,864 + 300 + 12 = 2,176.
+
+Each duplicate means one fan who did not get a pair.
 
 </details>
 
 ## Key takeaways
 
-- **A replica is a copy of the past.** Asynchronous replication is normal; routing a read to a replica is a decision that the reader can tolerate the past.
-- **Name your correctness reads.** Limits, stock, order state, sessions and "what did I just do?" go to the primary or through read-your-writes.
-- **Constraints, not checks.** "Check, then insert" fails on any replica and under any race; a primary key on (drop, user) doesn't.
-- **Idempotency keys belong to the server.** A key the client regenerates per tap dedupes nothing.
-- **Every byte has an owner.** One API setting sent 6.16 Gbit/s of cacheable images to one NIC. Images are CDN URLs everywhere, immutable and content-hashed.
-- **Cache keys include only what changes the response.** Tracking parameters and per-user tokens in the key turn a CDN into a pass-through.
-- **Do the connection sum before you autoscale.** Pods × threads must fit the database.
+- **A replica is a copy of the past.** Asynchronous copying is normal. When you read from a replica, you accept that the answer may be old.
+- **List the reads that must be correct.** Limits, stock, order state, sessions and "what did I just do?" go to the primary or use read-your-writes.
+- **Use database rules, not only checks.** "Check, then add" fails on a replica and when requests race. A primary key on (drop, user) does not fail.
+- **The server should make idempotency keys.** A key the app makes new on each tap stops no duplicates.
+- **Every byte needs an owner.** One API setting sent 6.16 Gbit/s of images to one network card. Use CDN addresses everywhere, with names based on content.
+- **Cache keys have only what changes the response.** Tracking labels and user tokens in the key make the CDN pass everything through.
+- **Count connections before you autoscale.** Pods × threads must fit the database.
 
 ## What next?
 
@@ -789,8 +1027,8 @@ Duplicates: 300 × 1 + 12 × 2 = 300 + 24 = **324**. Distinct buyers: 2,500 − 
   - [CDNs and the edge](#sd-networking/h-cdns-and-the-edge-bringing-the-far-end-closer)
   - [The five caching patterns](#sd-caching/h-3-the-five-caching-patterns)
 - **Challenge the team:**
-  - Which of your app's reads would a buyer act on within 10 seconds of a write, and where do they go today?
-  - If your CDN vanished for an hour on sale day, which single server would melt first?
+  - Which reads in your app would a buyer act on within 10 seconds of a write? Where do they go today?
+  - If your CDN stopped for an hour on sale day, which one server would fail first?
 - **Jump to season:** [Season 2 · Chitra](#sc-s2-c1) · [Season 3 · Sangam](#sc-s3-c1) · [Season 4 · Tvara Exchange](#sc-s4-c1) · [Season 5 · Kosh](#sc-s5-c1) · [The series map](#sc-story)
 
 ## Sources
