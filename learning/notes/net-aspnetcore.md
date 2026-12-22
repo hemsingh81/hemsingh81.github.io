@@ -2,40 +2,61 @@
 title: Ch 3 · ASP.NET Core minimal APIs, middleware and DI
 track: .NET & Azure
 date: 2026-12-12
-summary: How a cache made singleton to make it work captured a scoped DbContext and showed one retailer another retailer's logo and returns address at ParcelPath, and the ASP.NET Core 10 knowledge that stops it happening again, covering the hosting model and request pipeline, middleware order (exception handling, HSTS, routing, authentication, rate limiting, output caching), minimal APIs and controllers with route groups, endpoint filters, TypedResults and .NET 10 built-in validation, DI lifetimes, captive dependencies and scope validation in every environment, keyed services, options validated on start, ProblemDetails and the .NET 10 exception-handler change, the built-in rate limiter, built-in OpenAPI generation (3.1 by default in .NET 10), health checks, and a Microsoft.Identity.Web recap.
+summary: A cache was made a singleton (one instance for the whole app) so that it would work. It held on to a scoped DbContext (database session meant for one request). One retailer then saw another retailer's logo and returns address at ParcelPath. This chapter teaches the ASP.NET Core 10 knowledge that stops it happening again. Topics: the hosting model and request pipeline; middleware order (exception handling, HSTS, routing, authentication, rate limiting, output caching); minimal APIs and controllers with route groups; endpoint filters, TypedResults and .NET 10 built-in validation; DI lifetimes, captive dependencies and scope validation in every environment; keyed services; options validated on start; ProblemDetails and the .NET 10 exception-handler change; the built-in rate limiter; built-in OpenAPI generation (3.1 by default in .NET 10); health checks; and a Microsoft.Identity.Web recap.
 ---
 
 ## In short
 
-ASP.NET Core is a small engine with three big moving parts. If you understand those three parts, most production bugs in an API stop being mysterious.
+ASP.NET Core is a small engine with three big parts. If you understand these three parts, most production bugs in an API become easy to explain.
 
-1. **The host.** `WebApplication.CreateBuilder` builds a generic host: configuration, logging, a dependency injection (DI) container and the Kestrel web server. `Build()` freezes the container. `Run()` starts the hosted services and the server, and handles graceful shutdown on `SIGTERM`.
-2. **The pipeline.** Each request passes through a chain of **middleware**, in the order you wrote them in `Program.cs`, and the response passes back the other way. Order is behaviour. The exception handler must come first, authentication must come before authorisation, and a rate limiter that partitions by retailer must come after authentication.
-3. **The container.** Every service has a **lifetime**. A **singleton** lives as long as the process, a **scoped** service lives for one request, and a **transient** service is created every time it's asked for. A longer-lived service must never hold a shorter-lived one. If it does, it creates a **captive dependency**: the scoped object, here a `DbContext` with a retailer filter, is silently promoted to live for the whole process.
+1. **The host.** `WebApplication.CreateBuilder` builds a generic host. It has configuration, logging, a dependency injection (DI) container and the Kestrel web server. `Build()` freezes the container. `Run()` starts the hosted services (background tasks) and the server. It also shuts down cleanly on `SIGTERM` (the "please stop" signal).
+2. **The pipeline.** Each request passes through a chain of **middleware** (small steps that handle a request). They run in the order you wrote them in `Program.cs`. The response passes back the other way. Order changes behaviour. The exception handler must come first. Authentication must come before authorisation. A rate limiter that counts per retailer must come after authentication.
+3. **The container.** Every service has a **lifetime**. A **singleton** lives as long as the process. A **scoped** service lives for one request. A **transient** service is new every time somebody asks for it. A longer-lived service must never hold a shorter-lived one. If it does, you get a **captive dependency**. Here, the scoped object is a `DbContext` with a retailer filter. It then lives for the whole process, and nobody is told.
 
-ParcelPath learned point 3 the hard way. On Wednesday 2 December 2026, a retailer's tracking page showed another retailer's logo and returns address. The cause was a cache in `retailer-config-api` that had been made a singleton to make it actually cache, and so captured a scoped `DbContext` that every request on the replica then shared. The default safety net, **scope validation**, only runs when the environment is named `Development`. ParcelPath's laptops, tests, staging and production were all named something else.
+ParcelPath learned point 3 in a painful way. On Wednesday 2 December 2026, a retailer's tracking page showed another retailer's logo and returns address. The cause was a cache in `retailer-config-api`. Someone made it a singleton so that it would really cache. So it held on to one scoped `DbContext`, which every request on the replica (running copy of the app) then shared.
 
-The fixes, and the rest of this chapter:
+The default safety net is **scope validation**. It only runs when the environment is named `Development`. ParcelPath's laptops, tests, staging and production all had other names.
 
-- **Scope validation and build-time validation in every environment**, and a test that resolves every registered service.
+Here are the fixes, and the rest of this chapter:
+
+- **Scope validation and build-time validation in every environment**, plus a test that creates every registered service.
 - **Minimal APIs** in **route groups**, with **endpoint filters**, **`TypedResults`**, and the **built-in validation** that .NET 10 adds (`AddValidation()`).
-- **Options** bound and **validated on start**, so a bad setting fails the deployment rather than the 2 a.m. request.
-- **ProblemDetails** for every error, with the **.NET 10 change** that an `IExceptionHandler` which handles an exception now suppresses the middleware's own exception logs.
-- The **built-in rate limiter**, partitioned by verified retailer identity and returning 429 (its default is 503), with counters that are per instance.
-- **Built-in OpenAPI document generation** (`AddOpenApi`, since .NET 9), which produces **OpenAPI 3.1** by default in .NET 10.
-- **Health checks** split into liveness and readiness, and **Microsoft.Identity.Web** for token validation.
+- **Options** (typed settings) bound and **validated on start**. A bad setting then fails the deployment, not the 2 a.m. request.
+- **ProblemDetails** (a standard error format) for every error. Note the **.NET 10 change**: when an `IExceptionHandler` handles an exception, the middleware no longer writes its own exception logs.
+- The **built-in rate limiter**. It counts per verified retailer and returns 429 (its default is 503). Each instance keeps its own counters.
+- **Built-in OpenAPI document generation** (`AddOpenApi`, since .NET 9). In .NET 10 it produces **OpenAPI 3.1** by default.
+- **Health checks** split into liveness ("is it alive?") and readiness ("can it take traffic?"). **Microsoft.Identity.Web** checks tokens.
 
-> 🔗 **Deep dive:** this chapter teaches the framework. Token validation itself is in [JWT bearer validation with Microsoft.Identity.Web](#sec-tokens/h-2-jwt-bearer-validation-with-microsoft-identity-web), API authorisation flaws are in [BOLA and IDOR](#sec-owasp-web-api/h-1-bola-and-idor-is-this-object-yours), and the encyclopedia's answer on the same bug in a pricing service is [Q463: Singleton rules cache captures a DbContext](#sa-m10/h-q463-singleton-rules-cache-captures-a-dbcontext).
+> 🔗 **Deep dive:** this chapter teaches the framework. Token checking itself is in [JWT bearer validation with Microsoft.Identity.Web](#sec-tokens/h-2-jwt-bearer-validation-with-microsoft-identity-web). API authorisation flaws are in [BOLA and IDOR](#sec-owasp-web-api/h-1-bola-and-idor-is-this-object-yours). The encyclopedia answers the same bug in a pricing service in [Q463: Singleton rules cache captures a DbContext](#sa-m10/h-q463-singleton-rules-cache-captures-a-dbcontext).
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Host | The part of the app that sets everything up and runs it |
+| Middleware | One step in the chain that every request passes through |
+| Pipeline | The whole chain of middleware, in order |
+| Endpoint | One URL and method that your code answers |
+| DI (dependency injection) | The framework creates objects and hands them to your code |
+| Lifetime | How long one object lives, and who shares it |
+| Singleton / scoped / transient | One per app / one per request / a new one every time |
+| Captive dependency | A long-lived object that holds on to a short-lived one |
+| DbContext | EF Core's database session. Not safe to share between requests. |
+| Replica | One running copy of the app |
+| Cache hit / miss | The data was in the cache / it was not |
+| Rate limit | A cap on how many calls one caller may make |
+| Options | Settings loaded into a typed class |
+| Token | A signed pass that shows who the caller is |
 
 ## The branding that belonged to someone else
 
 ### Tuesday 1 December: the cache that never cached
 
-You arrive at ParcelPath on Tuesday 1 December 2026, two weeks before peak. **Shirish Kamble**, the CTO who hired you, gives you a one-line brief: "Get us through peak week without making the news." By lunchtime `tracking-api` has stalled at peak-like load, and the afternoon goes on that incident ([Ch 2](#net-async-memory)).
+You arrive at ParcelPath on Tuesday 1 December 2026. Peak week (the busiest week) is two weeks away. **Shirish Kamble**, the CTO who hired you, gives you one line: "Get us through peak week without making the news." By lunchtime `tracking-api` has stopped responding at a load close to peak. You spend the afternoon on that incident ([Ch 2](#net-async-memory)).
 
-There's a quieter service you haven't looked at yet. `retailer-config-api` holds each retailer's **rules**: display name, logo, colours, support contact, returns address and notification settings. Retailers' tracking pages call it for their own branding block, and `tracking-api` calls it to label every response. It belongs to the retailer-integrations squad, in **Devika Menon**'s product area.
+There is a quieter service you have not looked at yet. `retailer-config-api` holds each retailer's **rules**: display name, logo, colours, support contact, returns address and notification settings. Retailers' tracking pages call it to get their own branding. `tracking-api` calls it to label every response. It belongs to the retailer-integrations squad, in **Devika Menon**'s product area.
 
-Its hot path goes through a class called `RetailerRulesCache`. Back in October (illustrative), a developer on the squad noticed something odd while profiling: the cache's hit rate was zero. The class was registered as **scoped**, so every request got a new, empty cache, filled it, and threw it away. The fix looked obvious, and it was a one-line diff:
+Its busiest code path goes through a class called `RetailerRulesCache`. Back in October (illustrative), a developer on the squad was profiling (measuring) the code. They saw something odd: the cache never had a hit. The class was registered as **scoped**. So every request got a new, empty cache, filled it, and threw it away. The fix looked obvious. It was a one-line change:
 
 ```csharp
 // before: a new, empty "cache" for every request
@@ -44,7 +65,7 @@ builder.Services.AddScoped<RetailerRulesCache>();
 builder.Services.AddSingleton<RetailerRulesCache>();
 ```
 
-Two reviewers approved it. The hit rate went to 99% (illustrative), and database calls from `retailer-config-api` fell by two orders of magnitude. Everyone was pleased. Nobody looked at the constructor:
+Two reviewers approved it. The hit rate went to 99% (illustrative). Database calls from `retailer-config-api` became about 100 times fewer (two orders of magnitude). Everyone was pleased. Nobody looked at the constructor:
 
 ```csharp
 public sealed class RetailerRulesCache(ParcelDbContext db, ILogger<RetailerRulesCache> log)
@@ -63,33 +84,35 @@ public sealed class RetailerRulesCache(ParcelDbContext db, ILogger<RetailerRules
 }
 ```
 
-While the class was scoped, this code was safe: one request, one context, one retailer. As a singleton, it holds **one `ParcelDbContext` for the whole replica**, shared by every request on every thread. And the retailer it queries for is a property on that shared object.
+While the class was scoped, this code was safe: one request, one context, one retailer. As a singleton, it holds **one `ParcelDbContext` for the whole replica**. Every request on every thread shares it. And the retailer it asks for is a property on that shared object.
 
 ### Wednesday 2 December, 10:05: a retailer sees another retailer's logo
 
-On Wednesday morning, early Christmas orders push traffic higher than anything since last December. At 09:58, Container Apps scales `retailer-config-api` out to six more replicas (illustrative). Each new replica starts with an empty cache, so for its first few minutes almost every request is a cache miss that goes to the database through the shared context, many of them at the same moment.
+On Wednesday morning, early Christmas orders bring more traffic than at any time since last December. At 09:58, Azure Container Apps adds six more replicas of `retailer-config-api` (illustrative). Each new replica starts with an empty cache. So in its first few minutes, almost every request is a cache miss. Each miss goes to the database through the shared context, and many happen at the same moment.
 
-At 10:05, Devika takes a call from the e-commerce lead at a homeware retailer. There's no hello. "Why is your tracking page telling my customers to send their returns to somebody else's warehouse?" Devika opens the page while the lead is still talking: a sports retailer's logo sits where the homeware logo should be, above a returns address in another city. A shopper has already rung the homeware retailer to ask why their parcel should go back to a sports shop.
+At 10:05, the e-commerce lead at a homeware retailer phones Devika. There is no hello. "Why is your tracking page telling my customers to send their returns to somebody else's warehouse?" Devika opens the page while the lead is still talking. A sports retailer's logo sits where the homeware logo should be. Below it is a returns address in another city. One shopper has already phoned the homeware retailer. They asked why their parcel should go back to a sports shop.
 
-Devika pulls in **Sumedha Bhosle**, who owns `tracking-api` and knows how it calls `retailer-config-api`, and **Harshad Vyas**, the security engineer. Harshad treats it as a data incident from the first minute: one retailer's configuration has been served to another retailer, and the next field along in that same table could have been something that mattered more.
+Devika brings in **Sumedha Bhosle** and **Harshad Vyas**. Sumedha owns `tracking-api` and knows how it calls `retailer-config-api`. Harshad is the security engineer. From the first minute, Harshad treats it as a data incident. One retailer's settings were shown to another retailer. The next field in that same table could have been something more serious.
 
 ### 10:21: branding off, and the questions
 
-At 10:21, Sumedha switches the retailer-branding feature flag off, so tracking pages fall back to neutral ParcelPath branding, and restarts every `retailer-config-api` replica to empty the caches. The wrong logos disappear. The bug doesn't: the flag only hides it.
+At 10:21, Sumedha switches off the retailer-branding feature flag (an on/off switch for a feature). Tracking pages now show plain ParcelPath branding. Sumedha also restarts every `retailer-config-api` replica to empty the caches. The wrong logos disappear. The bug is still there. The flag only hides it.
 
-Two questions follow. Harshad asks "how many?" Shirish asks "why now?"
+Two questions follow. Harshad asks, "How many?" Shirish asks, "Why now?"
 
-"How many" takes until the evening. `retailer-config-api` logged the caller's retailer on every request, but not the retailer whose rules it returned. Harshad's team rebuilds the answer from database telemetry and cache timings. Between 09:58 and 10:21, about 340 tracking-page loads across 9 retailers (illustrative) showed another retailer's branding. Each wrong entry stayed in a replica's cache for up to its 10-minute expiry, which is why one retailer saw it "for a few minutes". No shopper's personal data was in the rules table, so this wasn't a personal-data breach. Harshad still notifies the affected retailers, as their contracts require.
+Answering "how many" takes until the evening. `retailer-config-api` logged the caller's retailer on every request. It did not log whose rules it returned. Harshad's team works out the answer from database telemetry (recorded measurements) and cache timings. Between 09:58 and 10:21, about 340 tracking-page loads across 9 retailers (illustrative) showed another retailer's branding.
 
-"Why now" has a sharper answer, and you find it by 11:40. The singleton had been live since October. The race it contains only fires when two cache misses for **different** retailers hit the **same** replica within a few milliseconds of each other. That almost never happens on a warm replica at normal traffic. Wednesday's scale-out at near-peak traffic created six cold replicas at once.
+Each wrong entry stayed in a replica's cache until it expired, at most 10 minutes. That is why one retailer saw it "for a few minutes". The rules table held no shopper's personal data, so this was not a personal-data breach. Harshad still tells the affected retailers, because their contracts require it.
+
+"Why now" has a clearer answer, and you find it by 11:40. The singleton had been live since October. The bug is a race (the result depends on timing). It only happens when two cache misses for **different** retailers hit the **same** replica within a few milliseconds. On a warm replica at normal traffic, that almost never happens. On Wednesday, traffic was near peak, and six cold replicas started at once.
 
 ### 16:40: the hotfix
 
-The code fix is one line: put `AddScoped` back. It throws the cache away again, but it closes the leak, and Devika wants branding back on before the evening traffic. At 16:40 the hotfix reaches production. How it got there, through an old classic release pipeline with production rights and no approval step, is a second incident, and it's the crisis of [Ch 9](#net-azure-devops). This chapter is about why the bug existed and how to stop the next one.
+The code fix is one line: put `AddScoped` back. This throws the cache away again, but it closes the leak. Devika wants branding back on before the evening traffic. At 16:40 the hotfix (urgent fix) reaches production. It got there through an old classic release pipeline with production rights and no approval step. That is a second incident, and it is the subject of [Ch 9](#net-azure-devops). This chapter is about why the bug existed and how to stop the next one.
 
 ### What the review found
 
-On Thursday morning you run the review for the leak. **Prachi Naik**, in her first year and still raw from Tuesday, asks the question you want everyone to ask: "How did it pass every test for two months?" That's the right question, and it has a precise answer.
+On Thursday morning you run the review of the leak. **Prachi Naik** is in her first year and still shaken from Tuesday. She asks the question you want everyone to ask: "How did it pass every test for two months?" It is the right question, and it has an exact answer.
 
 ```mermaid
 flowchart TB
@@ -103,15 +126,15 @@ flowchart TB
   SQL --> OUT["Retailer A's entry holds<br/>retailer B's logo and<br/>returns address for 10 minutes"]
 ```
 
-*One shared context, one mutable retailer property, two concurrent cache misses.*
+*One shared context, one retailer property that can change, two cache misses at the same time.*
 
-Here's the chain, step by step:
+Here is the chain, step by step:
 
-1. **The singleton is built from the root container.** When a singleton is first resolved, the container resolves its dependencies from the **root scope**, not from the current request's scope.
-2. **`ParcelDbContext` is scoped.** `AddDbContext` registers it as scoped. Resolved from the root scope, it's never disposed until the app shuts down, so it's "effectively promoted to singleton", in Microsoft's words. Every request on the replica now shares it.
-3. **The retailer lives on the shared object.** The cache writes `CurrentRetailerId`, then runs a query whose global filter reads that property when the query executes.
-4. **Two misses race.** Request A writes A. Before A's query is built, request B writes B. A's query runs with B's filter, and B's rules are stored under A's key for 10 minutes.
-5. **Most of the time the race loses quietly.** When both queries overlap on the context, EF Core's concurrency check throws instead, and the request fails.
+1. **The singleton is built from the root container.** The first time a singleton is needed, the container creates its dependencies from the **root scope** (the app-wide scope). It does not use the current request's scope.
+2. **`ParcelDbContext` is scoped.** `AddDbContext` registers it as scoped. When it comes from the root scope, nothing disposes of it until the app shuts down. In Microsoft's words, it is "effectively promoted to singleton". Every request on the replica now shares it.
+3. **The retailer lives on the shared object.** The cache sets `CurrentRetailerId`. Then it runs a query. The query's global filter (a condition EF adds to every query) reads that property when the query runs.
+4. **Two misses race.** Request A writes A. Before A's query is built, request B writes B. A's query now runs with B's filter. B's rules are saved under A's key for 10 minutes.
+5. **Most of the time the race fails quietly.** When both queries use the context at once, EF Core's concurrency check throws an error, and the request fails.
 
 ```mermaid
 sequenceDiagram
@@ -128,32 +151,32 @@ sequenceDiagram
   C-->>B: second operation exception, or B rules
 ```
 
-There were two symptoms that pointed at the bug for two months, but nobody joined them up:
+Two signs pointed at the bug for two months, but nobody connected them:
 
-- About 30 a day (illustrative) `InvalidOperationException`s said "A second operation was started on this context instance before a previous operation completed". A `DbContext` isn't thread-safe, and that message means two requests used one instance at once. A catch-all logged them at Warning, and they'd been filed as noise.
-- Some other methods on the cache used tracking queries, so the shared context's change tracker kept every entity it had ever loaded, and the replicas' working set crept up between deployments.
+- About 30 times a day (illustrative), there was an `InvalidOperationException`: "A second operation was started on this context instance before a previous operation completed". A `DbContext` is not thread-safe. That message means two requests used one instance at once. A catch-all logged these as Warnings, and people treated them as noise.
+- Some other methods on the cache used tracking queries (EF remembers each loaded object). So the shared context kept every object it had ever loaded. The replicas' memory use slowly grew between deployments.
 
 ### Why "review more carefully" is the wrong fix
 
-The obvious reaction is to tell reviewers to look harder at lifetime changes. That won't work at 40 services, and it blames people for a gap in the system. The framework has a check that rejects this exact registration at start-up: **scope validation**. It's on by default only when the host environment is `Development`. At ParcelPath:
+The first reaction is to tell reviewers to check lifetime changes more carefully. That will not work across 40 services. It also blames people for a gap in the system. The framework has a check that rejects this exact registration at start-up: **scope validation**. By default it is on only when the host environment is `Development`. At ParcelPath:
 
-- Developers run services with `ASPNETCORE_ENVIRONMENT=Local`, a convention from the days when `appsettings.Development.json` pointed at shared cloud resources.
-- **Yatin Shirodkar**'s integration tests use `WebApplicationFactory` with the environment set to `Testing`, seed one retailer and send one request at a time.
-- The staging load test, which **Tushar Jadhav**'s platform team runs, uses one synthetic retailer token.
-- Production is `Production`.
+- Developers run services with `ASPNETCORE_ENVIRONMENT=Local`. This habit comes from the days when `appsettings.Development.json` pointed at shared cloud resources.
+- **Yatin Shirodkar**'s integration tests use `WebApplicationFactory` with the environment set to `Testing`. They load one retailer and send one request at a time.
+- **Tushar Jadhav**'s platform team runs the staging load test. It uses one fake retailer token.
+- Production is named `Production`.
 
-So the check never ran anywhere, and no test ever sent two retailers at once. The developer and both reviewers did what the system allowed. The system has to change, not the people.
+So the check never ran anywhere. No test ever sent two retailers at once. The developer and both reviewers did what the system allowed. The system has to change, not the people.
 
-The 16:40 hotfix closed the leak by going back to scoped, which also brought back the zero hit rate. The actions you agree on Thursday fix the design, not just the line:
+The 16:40 hotfix closed the leak by going back to scoped. That also brought back the zero hit rate. The actions you agree on Thursday fix the design, not only that line:
 
 | # | Action | Owner | Done by |
 |---|---|---|---|
-| 1 | Turn on `ValidateScopes` and `ValidateOnBuild` in every environment, through the hosting extensions in `ParcelPath.Common` | Tushar | Mon 7 Dec |
-| 2 | Add a container test that resolves every registered service inside a scope, in CI | Yatin | Mon 7 Dec |
-| 3 | Add a two-retailer isolation test: concurrent cold-cache requests for different retailers | Yatin | Tue 8 Dec |
-| 4 | Make `RetailerContext` fail closed: set once by middleware from the validated token, throw if read before it's set | Sumedha | Tue 8 Dec |
-| 5 | Rebuild the cache properly: an immutable snapshot per retailer in a singleton, loaded through a context created per load | Sumedha | Tue 8 Dec |
-| 6 | Add an endpoint filter that rejects any response whose data belongs to a retailer other than the caller, plus a metric and an alert | Sumedha | Wed 9 Dec |
+| 1 | Turn on `ValidateScopes` and `ValidateOnBuild` in every environment. Do it through the shared hosting extensions in `ParcelPath.Common`. | Tushar | Mon 7 Dec |
+| 2 | Add a CI test that creates every registered service inside a scope | Yatin | Mon 7 Dec |
+| 3 | Add a two-retailer isolation test: requests for different retailers at the same time, with an empty cache | Yatin | Tue 8 Dec |
+| 4 | Make `RetailerContext` fail closed (refuse when unsure). Middleware sets it once, from the checked token. It throws if read before that. | Sumedha | Tue 8 Dec |
+| 5 | Rebuild the cache properly. A singleton holds a read-only copy per retailer. Each load uses its own new context. | Sumedha | Tue 8 Dec |
+| 6 | Add an endpoint filter that blocks any response with another retailer's data. Add a metric and an alert. | Sumedha | Wed 9 Dec |
 | 7 | Alert on any `DbContext` concurrency exception, in every service | Tushar | Wed 9 Dec |
 | 8 | Retailer notifications and the incident record | Harshad | Fri 4 Dec |
 
@@ -174,9 +197,9 @@ timeline
 
 ### The hosting model: from Program.cs to a listening socket
 
-**In plain English:** the host is the part of your app that exists before any request does. It reads configuration, builds the DI container, starts background work and the web server, and later shuts them all down tidily.
+**In plain English:** the host is the part of your app that exists before any request arrives. It reads configuration and builds the DI container. It starts background work and the web server. Later it shuts them all down cleanly.
 
-Think of the host as a theatre. Configuration is the script, the DI container is the cast list, middleware is the stage crew passing each scene along, and Kestrel is the front door where the audience arrives. Nothing performs until `Run()`. Where the analogy breaks: a theatre can recast a part between shows. The DI container can't. After `Build()`, the cast list is frozen until the process restarts.
+Think of the host as a theatre. Configuration is the script. The DI container is the cast list. Middleware is the stage crew who pass each scene along. Kestrel is the front door where the audience comes in. Nothing happens on stage until `Run()`. Where this comparison fails: a theatre can change who plays a part between shows. The DI container cannot. After `Build()`, the cast list is fixed until the process restarts.
 
 ```mermaid
 flowchart TB
@@ -192,13 +215,13 @@ flowchart TB
   J --> K["Hosted services stop,<br/>root container disposed"]
 ```
 
-What `WebApplication.CreateBuilder` does for you:
+`WebApplication.CreateBuilder` does this for you:
 
-- **Configuration**, in order, with later sources winning: `appsettings.json`, `appsettings.{Environment}.json`, user secrets (in `Development` only), environment variables, then command-line arguments. The environment name comes from `ASPNETCORE_ENVIRONMENT` or `DOTNET_ENVIRONMENT`. If neither is set, it's `Production`.
-- **Logging** providers: console, debug and EventSource, plus EventLog on Windows.
-- **The DI container**, with scope validation and build validation turned on **only when the environment is `Development`**. That one line in the docs was ParcelPath's incident.
+- **Configuration**, loaded in order. A later source wins over an earlier one: `appsettings.json`, `appsettings.{Environment}.json`, user secrets (only in `Development`), environment variables, then command-line arguments. The environment name comes from `ASPNETCORE_ENVIRONMENT` or `DOTNET_ENVIRONMENT`. If neither is set, it is `Production`.
+- **Logging** outputs: console, debug and EventSource, plus EventLog on Windows.
+- **The DI container**. Scope validation and build validation are on **only when the environment is `Development`**. That one line in the docs caused ParcelPath's incident.
 
-A worked example: the same `retailer-config-api` image, started under each of ParcelPath's environment names.
+Example: the same `retailer-config-api` image, started with each of ParcelPath's environment names.
 
 | `ASPNETCORE_ENVIRONMENT` | Scope validation by default | User secrets loaded | `appsettings.{env}.json` it looks for |
 |---|---|---|---|
@@ -208,32 +231,32 @@ A worked example: the same `retailer-config-api` image, started under each of Pa
 | `Production` | Off | No | `appsettings.Production.json` |
 | `Development` (used by nobody) | **On** | Yes | `appsettings.Development.json` |
 
-The one row with the safety net switched on was the one row nobody used.
-- **Kestrel**, the cross-platform web server. .NET container images listen on port 8080 by default.
+The only row with the safety net switched on was the row nobody used.
+- **Kestrel**, the web server that runs on any operating system. .NET container images listen on port 8080 by default.
 
-`Build()` creates the container. From that moment, registrations are frozen. If `ValidateOnBuild` is on, `Build()` tries to create the call site for every registered service, and with `ValidateScopes` it also rejects scoped services injected into singletons. That's why it's the cheapest place to catch a lifetime bug: before the first request, in the pipeline that deploys the service.
+`Build()` creates the container. From then on, you cannot add registrations. If `ValidateOnBuild` is on, `Build()` checks that every registered service can be created. With `ValidateScopes` too, it rejects scoped services injected into singletons. This is the cheapest place to catch a lifetime bug: before the first request, in the pipeline that deploys the service.
 
-`Run()` starts the hosted services, then the server. Since .NET 8, `IHostedLifecycleService` gives you `StartingAsync` and `StartedAsync` hooks. In .NET 10, `BackgroundService` runs **all** of `ExecuteAsync` on a background thread. Previously, the synchronous code before the first `await` ran on the start-up thread and blocked other services. If you relied on that, move the work into `StartAsync`.
+`Run()` starts the hosted services, then the server. Since .NET 8, `IHostedLifecycleService` gives you `StartingAsync` and `StartedAsync` hooks (methods called at those moments). In .NET 10, `BackgroundService` runs **all** of `ExecuteAsync` on a background thread. Before, the code up to the first `await` ran on the start-up thread and held up other services. If you relied on that, move the work into `StartAsync`.
 
-Shutdown is just as important for an API that scales in and out all day. On `SIGTERM`, the host raises `ApplicationStopping`, then Kestrel stops accepting new connections and gives in-flight requests until the **shutdown timeout** (30 seconds by default) to finish. Then hosted services stop and the root container disposes its singletons. If your platform kills the container sooner than that timeout, requests are cut off mid-flight. Match the two numbers. The Kubernetes view of the same dance is in [Probe endpoints and graceful shutdown in ASP.NET Core](#k8s-pod-lifecycle/h-5-c-probe-endpoints-and-graceful-shutdown-in-asp-net-core).
+Shutdown matters just as much for an API that adds and removes copies all day. On `SIGTERM`, the host raises `ApplicationStopping`. Then Kestrel stops taking new connections. Requests already running get until the **shutdown timeout** (30 seconds by default) to finish. Then hosted services stop, and the root container disposes its singletons. If your platform kills the container before that timeout, requests are cut off in the middle. Make the two numbers match. The Kubernetes view of the same steps is in [Probe endpoints and graceful shutdown in ASP.NET Core](#k8s-pod-lifecycle/h-5-c-probe-endpoints-and-graceful-shutdown-in-asp-net-core).
 
-> **Boundary check:** the host gives you defaults, not decisions. It doesn't know your platform's grace period, which environment names you use, or which checks you need outside `Development`. Every default that matters in production deserves an explicit line in `Program.cs`.
+> **Boundary check:** the host gives you defaults, not decisions. It does not know your platform's grace period (time allowed before a kill). It does not know your environment names, or which checks you need outside `Development`. Set every default that matters in production with a clear line in `Program.cs`.
 
 **Edge cases and exceptions:**
 
-- **Environment names are case-insensitive; file names on Linux are not.** `ASPNETCORE_ENVIRONMENT=production` makes `IsProduction()` true, but the container looks for `appsettings.production.json`, and `appsettings.Production.json` is silently skipped. Use the exact casing everywhere.
-- **Two variables, one winner.** If both `DOTNET_ENVIRONMENT` and `ASPNETCORE_ENVIRONMENT` are set, a web app uses `ASPNETCORE_ENVIRONMENT`. Set one, explicitly, in the container app (implementation section 6 does).
-- **The platform's grace period beats your timeout.** If the platform kills the container before the host's shutdown timeout ends, in-flight requests are cut off. Check the platform's termination grace period and set `HostOptions.ShutdownTimeout` a little below it.
+- **Environment names ignore upper and lower case. File names on Linux do not.** `ASPNETCORE_ENVIRONMENT=production` makes `IsProduction()` true. But the container looks for `appsettings.production.json`, and `appsettings.Production.json` is skipped with no message. Use the exact same letter case everywhere.
+- **Two variables, one winner.** If both `DOTNET_ENVIRONMENT` and `ASPNETCORE_ENVIRONMENT` are set, a web app uses `ASPNETCORE_ENVIRONMENT`. Set one, clearly, in the container app (implementation section 6 does).
+- **The platform's grace period wins over your timeout.** If the platform kills the container before the host's shutdown timeout ends, running requests are cut off. Check the platform's termination grace period. Set `HostOptions.ShutdownTimeout` a little below it.
 
-> **Watch out!** .NET 10 marks `WebHostBuilder`, `IWebHost` and `WebHost` obsolete. Two of ParcelPath's older services still use `Startup` classes on the web host. Move them to `WebApplication.CreateBuilder` as part of the .NET 10 upgrade in [Ch 1](#net-modern-dotnet).
+> **Watch out!** .NET 10 marks `WebHostBuilder`, `IWebHost` and `WebHost` obsolete (old, to be removed). Two of ParcelPath's older services still use `Startup` classes on the web host. Move them to `WebApplication.CreateBuilder` during the .NET 10 upgrade in [Ch 1](#net-modern-dotnet).
 
 ### The request pipeline: an onion of middleware
 
-**In plain English:** every request walks through the same short corridor of components, in a fixed order, and the response walks back out the same way. Any component can stop the walk and answer on its own.
+**In plain English:** every request walks through the same short corridor of components, in a fixed order. The response walks back out the same way. Any component can stop the walk and answer by itself.
 
-**The everyday analogy:** departures at an airport: check-in, security, passport control, the gate. Arrivals come back through the same building in reverse. Where the analogy breaks: in an airport, a problem at the gate is the gate's problem. In the pipeline, the outer layers wrap the inner ones, so the first desk (the exception handler) also sees the gate's failures on the way back out.
+**The everyday comparison:** leaving from an airport: check-in, security, passport control, the gate. Arriving passengers come back through the same building in reverse. Where this comparison fails: in an airport, a problem at the gate stays at the gate. In the pipeline, outer layers surround inner ones. So the first desk (the exception handler) also sees the gate's failures on the way back out.
 
-Middleware is a chain of functions, and each one receives the request and a `next` delegate. It can do work, call `next`, then do more work on the way back out. Or it can short-circuit, writing a response without calling `next`. Microsoft's docs describe it as running in the order you add it for the request, and in reverse for the response.
+Middleware is a chain of functions. Each one receives the request and a `next` delegate (a function that runs the rest of the chain). It can do work, call `next`, then do more work on the way back. Or it can short-circuit: write a response and not call `next`. Microsoft's docs say it runs in the order you add it for the request, and in reverse for the response.
 
 ```text
 request  -> ExceptionHandler -> Hsts -> Routing
@@ -243,30 +266,30 @@ request  -> ExceptionHandler -> Hsts -> Routing
 response <- the same layers, inside out
 ```
 
-Three things about the onion catch people out:
+Three things about these layers surprise people:
 
-1. **The outer layer sees everything the inner layers do.** That's why the exception handler goes first. It wraps the whole chain, so an exception thrown anywhere inside becomes a ProblemDetails response.
-2. **Once the response has started, headers are locked.** Middleware that tries to set a header after `next` has started writing the body throws. Check `Response.HasStarted`, or use `Response.OnStarting`.
-3. **Conventional middleware classes are created once.** A class passed to `app.UseMiddleware<T>()` is constructed once for the life of the app. Inject a scoped service into its **constructor** and you've built the incident again. Put scoped services in the `InvokeAsync` parameters instead, or implement `IMiddleware` (factory-based middleware), which is resolved per request.
+1. **An outer layer sees everything the inner layers do.** That is why the exception handler goes first. It surrounds the whole chain. An exception thrown anywhere inside becomes a ProblemDetails response.
+2. **Once the response has started, headers are locked.** If `next` has started writing the body, middleware that then sets a header throws an error. Check `Response.HasStarted`, or use `Response.OnStarting`.
+3. **Conventional middleware classes are created once.** A class passed to `app.UseMiddleware<T>()` is built one time for the life of the app. If you inject a scoped service into its **constructor**, you have rebuilt the incident. Put scoped services in the `InvokeAsync` parameters instead. Or implement `IMiddleware` (factory-based middleware), which is created per request.
 
-`WebApplication` also adds middleware for you. It inserts `UseRouting` near the start if you didn't call it, `UseAuthentication` and `UseAuthorization` right after routing if those services are registered, and `UseEndpoints` at the end. That's convenient until you need something to run between routing and authentication, or before routing. Then call them explicitly, so the order on the page is the order that runs.
+`WebApplication` also adds some middleware for you. If you did not call `UseRouting`, it adds it near the start. If the services are registered, it adds `UseAuthentication` and `UseAuthorization` right after routing. It adds `UseEndpoints` at the end. That is handy until you need something to run between routing and authentication, or before routing. Then call them yourself, so the order in your code is the order that runs.
 
-A worked example: a retailer's script calls `GET /v1/retailers/me/rules` with an expired token.
+Example: a retailer's script calls `GET /v1/retailers/me/rules` with an expired token.
 
-1. **Exception handler:** wraps the rest and waits.
-2. **HSTS, forwarded headers:** add a header and fix up the scheme and client IP.
-3. **Routing:** matches the endpoint in the `/v1/retailers/me` group and attaches its metadata.
-4. **Authentication:** the token fails validation. Authentication doesn't reject anything; it leaves `HttpContext.User` anonymous.
-5. **Authorisation:** the group's `retailer` policy needs an authenticated caller with the role, so it short-circuits with a 401 challenge and an empty body.
+1. **Exception handler:** surrounds the rest and waits.
+2. **HSTS, forwarded headers:** add a header, and correct the scheme (http or https) and client IP.
+3. **Routing:** finds the endpoint in the `/v1/retailers/me` group and attaches its metadata (settings stored on the endpoint).
+4. **Authentication:** the token fails the check. Authentication does not reject anything. It leaves `HttpContext.User` anonymous (no known user).
+5. **Authorisation:** the group's `retailer` policy needs a signed-in caller with the role. So it stops here with a 401 challenge and an empty body.
 6. **On the way out:** status code pages see an empty 401 and write a ProblemDetails body.
 
-Retailer resolution, the rate limiter and the handler never run. That's correct, and it has a consequence: a flood of requests with bad tokens never touches the per-retailer limiter, which is why the coarse per-IP limit lives at the edge.
+Retailer lookup, the rate limiter and the handler never run. That is correct, but it has a result. A flood of requests with bad tokens never reaches the per-retailer limiter. That is why the rough per-IP limit sits at the edge (in front of the app).
 
 **Edge cases and exceptions:**
 
-- **An exception after the response has started can't become a problem response.** The exception handler can only rewrite a response that hasn't begun. A streaming endpoint that fails halfway gives the client a truncated body; the handler logs and rethrows. Design streamed responses so a truncated one is detectable.
-- **Terminal middleware hides later middleware.** Anything mapped as terminal (health checks on their path, static files) answers before later middleware runs. That's why probes need `AllowAnonymous()` and `DisableRateLimiting()` metadata, not a position trick.
-- **`app.Use` before `UseRouting` sees no endpoint.** `context.GetEndpoint()` is `null` there, so middleware that reads endpoint metadata must sit after routing.
+- **An exception after the response has started cannot become a problem response.** The exception handler can only rewrite a response that has not begun. If a streaming endpoint fails halfway, the client gets a cut-off body. The handler logs and throws again. Design streamed responses so the client can tell when one is cut off.
+- **Terminal middleware hides later middleware.** Anything that ends the request (health checks on their path, static files) answers before later middleware runs. That is why probes need `AllowAnonymous()` and `DisableRateLimiting()` metadata, not a clever position.
+- **`app.Use` before `UseRouting` sees no endpoint.** `context.GetEndpoint()` is `null` there. So middleware that reads endpoint metadata must come after routing.
 
 ### Middleware order, and why each position matters
 
@@ -285,45 +308,45 @@ flowchart TB
   M9 --> M10["10 Endpoint<br/>filters, validation, handler"]
 ```
 
-- **Exception handling first.** In production, `UseExceptionHandler` catches anything thrown later and, with `AddProblemDetails`, writes an RFC 9457 problem response. The developer exception page is added automatically only in `Development`.
-- **HSTS** adds `Strict-Transport-Security`. It matters most to browsers; for an API called server to server it's cheap insurance. For APIs, don't rely on HTTP-to-HTTPS **redirects** either: a client that sent a token over plain HTTP has already leaked it. Turn off plain HTTP at the ingress (in Container Apps, set the ingress to refuse insecure traffic).
-- **Forwarded headers** before anything that reads the scheme or the client IP. Behind Container Apps ingress or Front Door, the app sees the proxy's connection, not the caller's.
+- **Exception handling first.** In production, `UseExceptionHandler` catches anything thrown later. With `AddProblemDetails`, it writes an RFC 9457 problem response. The developer exception page is added automatically only in `Development`.
+- **HSTS** adds the `Strict-Transport-Security` header (tells browsers to use HTTPS only). It matters most to browsers. For an API called by servers, it is cheap extra safety. For APIs, do not rely on HTTP-to-HTTPS **redirects** either. A client that sent a token over plain HTTP has already leaked it. Turn off plain HTTP at the ingress (the entry point). In Container Apps, set the ingress to refuse insecure traffic.
+- **Forwarded headers** go before anything that reads the scheme or the client IP. Behind Container Apps ingress or Front Door, the app sees the proxy's connection, not the caller's.
 - **Routing** picks the endpoint. Everything after it can read the endpoint's **metadata**: its authorisation policy, rate-limit policy and cache policy.
-- **Authentication, then authorisation.** Authentication works out who the caller is. Authorisation decides whether they're allowed to call this endpoint. Swap them and every policy sees an anonymous user.
-- **Rate limiting after routing** whenever you use endpoint-specific policies (`RequireRateLimiting` or `[EnableRateLimiting]`), which Microsoft's docs require. ParcelPath also puts it **after authentication**, because it partitions by the verified retailer. A limiter that runs before authentication can only partition by something the caller typed, which is the trap in [Q484: Spoofed tenant header drains a rival quota](#sa-m10/h-q484-spoofed-tenant-header-drains-a-rival-quota). Put a coarse per-IP limit at the edge instead.
-- **Output caching** after `UseRouting`, `UseCors`, `UseAuthentication` and `UseAuthorization`, as the docs require. ParcelPath puts it after the rate limiter, so every call counts against the retailer's quota, including cache hits. The alternative, cache before limiter, makes hits free. That's a business choice, so write it down.
+- **Authentication, then authorisation.** Authentication finds out who the caller is. Authorisation decides whether they may call this endpoint. Swap them, and every policy sees an anonymous user.
+- **Rate limiting after routing** whenever you use per-endpoint policies (`RequireRateLimiting` or `[EnableRateLimiting]`). Microsoft's docs require this. ParcelPath also puts it **after authentication**, because it counts by the verified retailer. A limiter before authentication can only count by something the caller typed. That trap is in [Q484: Spoofed tenant header drains a rival quota](#sa-m10/h-q484-spoofed-tenant-header-drains-a-rival-quota). Put a rough per-IP limit at the edge instead.
+- **Output caching** goes after `UseRouting`, `UseCors`, `UseAuthentication` and `UseAuthorization`, as the docs require. ParcelPath puts it after the rate limiter. So every call counts against the retailer's quota, including cache hits. The other choice, cache before limiter, makes cache hits free. That is a business choice, so write it down.
 
-A worked example: what each misplacement in ParcelPath's order would actually do.
+Example: what each wrong position would do in ParcelPath's order.
 
 | Mistake | What retailers would see |
 |---|---|
-| `UseAuthorization` before `UseAuthentication` | Every protected call fails: the policy sees an anonymous caller |
-| `UseRateLimiter` before authentication and retailer resolution | Every call to a `per-retailer` endpoint fails with a 500: the partition reads `RetailerContext`, which throws because no retailer is set yet |
-| `UseOutputCache` before `UseAuthorization` | A cached response can be served before authorisation has looked at the caller |
-| `UseExceptionHandler` last | Exceptions from earlier middleware escape as bare 500s with no problem body and no trace ID |
-| `UseForwardedHeaders` after anything that reads client IP | Every caller appears to have the ingress's address, so per-IP limits share one bucket |
+| `UseAuthorization` before `UseAuthentication` | Every protected call fails. The policy sees an anonymous caller. |
+| `UseRateLimiter` before authentication and retailer resolution | Every call to a `per-retailer` endpoint fails with a 500. The limiter reads `RetailerContext`, which throws because no retailer is set yet. |
+| `UseOutputCache` before `UseAuthorization` | A cached response can be sent before authorisation has checked the caller |
+| `UseExceptionHandler` last | Exceptions from earlier middleware come out as plain 500s, with no problem body and no trace ID |
+| `UseForwardedHeaders` after anything that reads client IP | Every caller seems to have the ingress's address, so per-IP limits share one counter |
 
-> **Boundary check:** the right order doesn't make each component correctly configured. `UseForwardedHeaders` with default options trusts only loopback proxies, so behind Container Apps ingress it ignores the forwarded headers until you configure the known proxy ranges (shape only, as the implementation section notes).
+> **Boundary check:** the right order does not mean each component is set up correctly. With default options, `UseForwardedHeaders` trusts only loopback proxies (on the same machine). So behind Container Apps ingress it ignores the forwarded headers until you set the known proxy ranges (shape only, as the implementation section notes).
 
-> **Aha!** Output caching by default **doesn't cache authenticated requests** or responses that set cookies. Every `tracking-api` call carries a retailer token, so caching it needs a custom policy, and that policy must vary by retailer. If it doesn't, you've built the same cross-retailer leak with a cache instead of a `DbContext`. Output caching and HybridCache in depth are in [Ch 5](#net-http-resilience); the general patterns are in [ASP.NET Core output caching](#sd-caching/h-asp-net-core-output-caching).
+> **Aha!** By default, output caching **does not cache authenticated requests** or responses that set cookies. Every `tracking-api` call carries a retailer token, so caching it needs a custom policy. That policy must keep a separate copy per retailer. If it does not, you have built the same cross-retailer leak with a cache instead of a `DbContext`. Output caching and HybridCache in depth are in [Ch 5](#net-http-resilience). The general patterns are in [ASP.NET Core output caching](#sd-caching/h-asp-net-core-output-caching).
 
-> **Mini-challenge:** To "reject floods earlier", a developer moves `app.UseRateLimiter()` up to just after `app.UseRouting()`, above authentication. Tests pass locally because the test suite calls only the probes and the OpenAPI document. What happens in staging, and is it a security hole?
+> **Mini-challenge:** A developer wants to "reject floods earlier". They move `app.UseRateLimiter()` up to just after `app.UseRouting()`, above authentication. Tests pass on their machine, because the tests call only the probes and the OpenAPI document. What happens in staging, and is it a security hole?
 >
 > <details><summary>Answer</summary>
 >
-> Every request to the `/v1/retailers/me` group fails with a 500. The `per-retailer` policy resolves `RetailerContext` to choose a partition, and reading `RetailerId` before the resolution middleware has set it throws. It isn't a security hole, because `RetailerContext` fails closed: it throws instead of guessing a retailer. That's the design working. Had the partition read a retailer ID from a header instead, the same move would have "worked" and let any caller spend a rival's quota. Move the limiter back after retailer resolution, and add a test that calls a real group endpoint, not just the probes.
+> Every request to the `/v1/retailers/me` group fails with a 500. The `per-retailer` policy uses `RetailerContext` to choose a counter. Reading `RetailerId` before the resolution middleware has set it throws an error. It is not a security hole, because `RetailerContext` fails closed: it throws and does not guess a retailer. That is the design working. Suppose the limiter had read a retailer ID from a header. Then the same move would have "worked", and any caller could use up a rival's quota. Move the limiter back after retailer resolution. Add a test that calls a real group endpoint, not only the probes.
 >
 > </details>
 
 ### Endpoint routing and metadata
 
-Since ASP.NET Core 3.0, routing is split in two. `UseRouting` **matches** the request to an endpoint and stores it on the `HttpContext`. The endpoint **executes** at the end of the pipeline. Everything in between can read the matched endpoint's metadata with `context.GetEndpoint()`.
+Since ASP.NET Core 3.0, routing has two parts. `UseRouting` **matches** the request to an endpoint and stores it on the `HttpContext`. The endpoint **runs** at the end of the pipeline. Everything in between can read the matched endpoint's metadata with `context.GetEndpoint()`.
 
-That split is what makes per-endpoint policies work. `RequireAuthorization("retailer")`, `RequireRateLimiting("per-retailer")` and `CacheOutput("tracking")` don't run anything themselves. They attach metadata, and the matching middleware reads it. So a policy with no middleware does nothing, and middleware placed before routing can't see per-endpoint policies.
+That split is what makes per-endpoint policies work. `RequireAuthorization("retailer")`, `RequireRateLimiting("per-retailer")` and `CacheOutput("tracking")` do not run anything by themselves. They attach metadata, and the matching middleware reads it. So a policy with no middleware does nothing. And middleware placed before routing cannot see per-endpoint policies.
 
-**The everyday analogy:** luggage tags. Check-in (routing) ties tags to your bag: "fragile", "priority", "Leeds". Each later desk reads the tag it cares about. A "priority" tag with no priority desk in the airport does nothing at all. Where the analogy breaks: a missing desk in an airport is obvious. `RequireRateLimiting("per-retailer")` with no `UseRateLimiter()` in the pipeline compiles, runs and limits nothing, silently.
+**The everyday comparison:** luggage tags. Check-in (routing) ties tags to your bag: "fragile", "priority", "Leeds". Each later desk reads the tag it cares about. A "priority" tag does nothing at all if the airport has no priority desk. Where this comparison fails: a missing desk in an airport is easy to see. `RequireRateLimiting("per-retailer")` with no `UseRateLimiter()` in the pipeline compiles, runs and limits nothing. Nothing warns you.
 
-> **Boundary check:** metadata is a request, not an enforcement. Only the middleware that reads it enforces anything, which is why Template 2 applies the whole pipeline through one shared extension method.
+> **Boundary check:** metadata is a request, not enforcement. Only the middleware that reads it enforces anything. That is why Template 2 applies the whole pipeline through one shared extension method.
 
 ### Minimal APIs and controllers: the same pipeline, two programming models
 
@@ -340,30 +363,34 @@ Both run on the same host, the same routing and the same middleware. They differ
 | OpenAPI | Built-in generator reads the types directly | Built-in generator, through API Explorer |
 | Best for | New services, small surfaces, AOT, high throughput | Large existing estates, heavy MVC filter use |
 
-ParcelPath's rule is simple. **New services use minimal APIs. Existing controller services stay as they are** unless there's another reason to touch them. Rewriting hundreds of working actions "for speed" is rarely the best use of a peak-season team; the encyclopedia argues the numbers in [Q477: Moving 600 controller actions to minimal APIs for speed](#sa-m10/h-q477-moving-600-controller-actions-to-minimal-apis-for-speed).
+ParcelPath's rule is simple. **New services use minimal APIs. Existing controller services stay as they are**, unless there is another reason to change them. Rewriting hundreds of working actions "for speed" is rarely a good use of a team near peak season. The encyclopedia works through the numbers in [Q477: Moving 600 controller actions to minimal APIs for speed](#sa-m10/h-q477-moving-600-controller-actions-to-minimal-apis-for-speed).
 
 **Edge cases and exceptions:**
 
-- **Both models can live in one app.** `AddControllers` plus `MapControllers` alongside `MapGroup` works, and the fallback authorisation policy covers both. Migrate one feature at a time, not the whole service.
-- **Validation differs between them.** `[ApiController]` returns its automatic 400 from model state; minimal APIs need `AddValidation()` on .NET 10. A service with both has two validation paths, so test both.
+- **Both models can live in one app.** `AddControllers` plus `MapControllers` next to `MapGroup` works, and the fallback authorisation policy covers both. Move one feature at a time, not the whole service.
+- **Validation is different in each.** `[ApiController]` returns its automatic 400 from model state. Minimal APIs need `AddValidation()` on .NET 10. A service with both has two validation paths, so test both.
 
 ### Route groups, endpoint filters and TypedResults
 
-**In plain English:** a route group lets you say something once ("all of these need a retailer token and the per-retailer limit") instead of on every endpoint. A filter wraps the handler to check or change what goes in and comes out. `TypedResults` makes the possible responses part of the method's type.
+**In plain English:** a route group lets you say something once for many endpoints, such as "all of these need a retailer token and the per-retailer limit". A filter surrounds the handler and can check or change what goes in and comes out. `TypedResults` makes the possible responses part of the method's type.
 
-**The everyday analogy:** an office floor with a keycard reader on its door. Every room on that floor needs the card. A room built in the lobby needs nothing, however confidential its contents. Where the analogy breaks: floors don't nest, but groups do. A group inside a group gets both groups' conventions, which is useful and occasionally surprising.
+**The everyday comparison:** an office floor with a keycard reader on its door. Every room on that floor needs the card. A room built in the lobby needs no card, however secret its contents. Where this comparison fails: floors do not sit inside floors, but groups can. A group inside a group gets the rules of both. That is useful, and sometimes surprising.
 
-A **route group** is a prefix plus a set of conventions applied to every endpoint mapped on it. `MapGroup("/v1").RequireAuthorization("retailer")` means every endpoint in the group needs the policy. That's only true for endpoints mapped **on the group**. An endpoint mapped on `app` gets nothing, which is how [Q478: Six endpoints outside the group ship anonymous](#sa-m10/h-q478-six-endpoints-outside-the-group-ship-anonymous) happened. ParcelPath sets an authorisation **fallback policy** so an endpoint with no metadata needs an authenticated caller, and marks the few public ones (probes) with `AllowAnonymous()`.
+A **route group** is a URL prefix plus a set of rules applied to every endpoint mapped on it. `MapGroup("/v1").RequireAuthorization("retailer")` means every endpoint in the group needs the policy. That is only true for endpoints mapped **on the group**. An endpoint mapped on `app` gets nothing. That is how [Q478: Six endpoints outside the group ship anonymous](#sa-m10/h-q478-six-endpoints-outside-the-group-ship-anonymous) happened.
 
-An **endpoint filter** wraps the handler, like middleware for one endpoint or one group. It sees the bound arguments, can short-circuit with a result, and can inspect the result on the way out. Filters run in the order they're added, outer first. ParcelPath uses one filter for the lesson of this incident: a **response ownership check** that compares the retailer on the returned data with the caller's retailer, and returns a 500 problem, increments a metric and logs at Error if they differ. It's a last line of defence, not the primary control, but it would have turned a two-hour silent leak into an alert in seconds.
+ParcelPath sets an authorisation **fallback policy**, so an endpoint with no metadata still needs a signed-in caller. The few public endpoints (probes) are marked with `AllowAnonymous()`.
 
-**`TypedResults`** returns concrete result types (`Ok<T>`, `NotFound`, `ValidationProblem`). Declare the handler's return type as a union, such as `Results<Ok<RetailerRulesView>, NotFound>`, and two things happen. The compiler stops you returning something you didn't declare, and the OpenAPI generator documents every response without extra attributes. Prefer `TypedResults` to `Results` in new code.
+An **endpoint filter** surrounds the handler, like middleware for one endpoint or one group. It sees the arguments passed to the handler. It can return a result early, and it can check the result on the way out. Filters run in the order you add them, outer first.
+
+ParcelPath uses one filter because of this incident: a **response ownership check**. It compares the retailer on the returned data with the caller's retailer. If they differ, it returns a 500 problem, increases a metric and logs an Error. It is a last line of defence, not the main control. But it would have turned a two-hour silent leak into an alert within seconds.
+
+**`TypedResults`** returns exact result types (`Ok<T>`, `NotFound`, `ValidationProblem`). Declare the handler's return type as a union (a list of allowed types), such as `Results<Ok<RetailerRulesView>, NotFound>`. Two things then happen. The compiler stops you returning something you did not declare. And the OpenAPI generator documents every response without extra attributes. In new code, choose `TypedResults` over `Results`.
 
 **Edge cases and exceptions:**
 
-- **Filters never see what middleware rejected.** A 401 from authorisation or a 429 from the limiter is written before the endpoint runs, so no endpoint filter sees it. Log and measure those in middleware, not in filters.
-- **The ownership filter sees values, not streams.** It can inspect an `Ok<T>` value. A handler that streams a file or writes to the response directly bypasses it. Keep retailer data in typed results, or check ownership before streaming.
-- **Filter order is outer first.** Filters added on the group run before filters added on the endpoint. Put the cheap rejecting filters outside the expensive ones.
+- **Filters never see what middleware rejected.** A 401 from authorisation or a 429 from the limiter is written before the endpoint runs. So no endpoint filter sees it. Log and measure those in middleware, not in filters.
+- **The ownership filter sees values, not streams.** It can check an `Ok<T>` value. A handler that streams a file, or writes to the response directly, gets past it. Keep retailer data in typed results, or check ownership before streaming.
+- **Filter order is outer first.** Filters on the group run before filters on the endpoint. Put the cheap filters that reject requests outside the expensive ones.
 
 ```mermaid
 sequenceDiagram
@@ -385,40 +412,42 @@ sequenceDiagram
 
 ### Validation in .NET 10 minimal APIs
 
-**In plain English:** validation checks that a request is well formed before your code runs: required fields present, lengths sensible, formats right. If not, the caller gets a 400 that lists what's wrong.
+**In plain English:** validation checks that a request is well formed before your code runs. Required fields are present, lengths make sense and formats are right. If not, the caller gets a 400 that lists what is wrong.
 
-**The everyday analogy:** a post room that won't accept a parcel with no postcode. It checks the label, quickly and without opening anything. Where the analogy breaks: the post room never asks whether you're allowed to send to that address. Validation doesn't either; that's authorisation.
+**The everyday comparison:** a post room that will not take a parcel with no postcode. It checks the label quickly and opens nothing. Where this comparison fails: the post room never asks whether you are allowed to send to that address. Validation does not ask either. That is authorisation.
 
-Before .NET 10, minimal APIs didn't validate anything. You called a validator by hand or used a library. .NET 10 adds **built-in validation**:
+Before .NET 10, minimal APIs did not validate anything. You called a validator by hand or used a library. .NET 10 adds **built-in validation**:
 
-- Call `builder.Services.AddValidation()`. A source generator discovers the types used by your minimal API handlers, so it works with Native AOT.
-- It validates **query parameters, headers and request bodies** using `DataAnnotations` attributes, your own `ValidationAttribute` subclasses and `IValidatableObject`. Records are supported.
-- An invalid request gets a **400 Bad Request** with validation details, shaped as ProblemDetails. You can customise the response through `IProblemDetailsService`.
+- Call `builder.Services.AddValidation()`. A source generator (code written at build time) finds the types your minimal API handlers use. So it works with Native AOT.
+- It validates **query parameters, headers and request bodies**. It uses `DataAnnotations` attributes, your own `ValidationAttribute` subclasses and `IValidatableObject`. Records are supported.
+- An invalid request gets a **400 Bad Request** with the details, in ProblemDetails format. You can change the response through `IProblemDetailsService`.
 - Turn it off for one endpoint with `.DisableValidation()`.
-- The generator only discovers types in the assembly that calls `AddValidation()`. If your endpoints live in another assembly, call it there too.
-- The APIs moved to the `Microsoft.Extensions.Validation` namespace and package during the .NET 10 cycle, with type forwards in place.
+- The generator only finds types in the assembly (compiled project) that calls `AddValidation()`. If your endpoints live in another assembly, call it there too.
+- During the .NET 10 cycle, the APIs moved to the `Microsoft.Extensions.Validation` namespace and package. Type forwards are in place, so old references still work.
 
-Two gaps to know about. Route values aren't in the list, so constrain them in the route template instead (`{orderRef:length(1,35)}`). And unknown JSON properties are ignored by default, because `System.Text.Json` skips unmapped members. If a misspelt field should be an error rather than silently dropped, set `UnmappedMemberHandling` to `Disallow`.
+There are two gaps to know. Route values are not in the list, so limit them in the route template instead (`{orderRef:length(1,35)}`). And unknown JSON properties are ignored by default, because `System.Text.Json` skips members it cannot match. If a misspelt field should be an error and not silently dropped, set `UnmappedMemberHandling` to `Disallow`.
 
-A worked example: a retailer's admin screen sends `PUT /v1/retailers/me/returns-address` with `Town` empty and `Postcode` as `ls1 4ap`. `SetReturnsAddress` never runs. The caller gets one 400 problem listing two errors: `Town` is required, and `Postcode` doesn't match the pattern. The second one is a surprise. `ls1 4ap` is a real postcode, typed in lower case, and the pattern in implementation section 4 only accepts capitals.
+Example: a retailer's admin screen sends `PUT /v1/retailers/me/returns-address` with `Town` empty and `Postcode` as `ls1 4ap`. `SetReturnsAddress` never runs. The caller gets one 400 problem that lists two errors. `Town` is required, and `Postcode` does not match the pattern.
+
+The second error is a surprise. `ls1 4ap` is a real postcode, typed in lower case. The pattern in implementation section 4 only accepts capital letters.
 
 **Edge cases and exceptions:**
 
-- **Case and spacing in real-world formats.** Normalise before validating (upper-case the postcode in the client, or accept lower case in the pattern and upper-case on save). Rejecting valid input is a bug too.
-- **A missing `required` member fails earlier.** C# `required` properties are enforced by `System.Text.Json` during deserialisation, before validation runs, so the caller gets a 400 without the per-field list. Check what your version returns and decide whether you want `required`, `[Required]` or both.
-- **Validation is synchronous and local.** It can't ask the database whether a value is unique or belongs to the caller. Those checks live in the handler or the data layer.
+- **Capitals and spaces in real formats.** Clean the input before validating. Make the postcode upper case in the client, or accept lower case in the pattern and convert it when you save. Rejecting valid input is also a bug.
+- **A missing `required` member fails earlier.** `System.Text.Json` enforces C# `required` properties while reading the JSON, before validation runs. So the caller gets a 400 without the list of fields. Check what your version returns. Decide whether you want `required`, `[Required]` or both.
+- **Validation is synchronous and local.** It cannot ask the database whether a value is unique or belongs to the caller. Those checks go in the handler or the data layer.
 
-> **Boundary check:** validation proves the request is well formed. It doesn't prove it's allowed, sensible or safe to store. A perfectly valid returns address can still belong to the wrong retailer if your data layer lets it.
+> **Boundary check:** validation proves the request is well formed. It does not prove the request is allowed, sensible or safe to save. A perfectly valid returns address can still be saved for the wrong retailer if your data layer allows it.
 
-> **Interview tip:** if asked "how do you validate input in a minimal API?", say: on .NET 10, `AddValidation()` with DataAnnotations or `IValidatableObject`, which returns a 400 problem response; before .NET 10, an endpoint filter or a library. Then add that validation checks shape, not ownership. "Is this order yours?" is an authorisation question for the data layer, as [BOLA and IDOR](#sec-owasp-web-api/h-1-bola-and-idor-is-this-object-yours) explains.
+> **Interview tip:** if asked "how do you validate input in a minimal API?", say this. On .NET 10, use `AddValidation()` with DataAnnotations or `IValidatableObject`, which returns a 400 problem response. Before .NET 10, use an endpoint filter or a library. Then add that validation checks shape, not ownership. "Is this order yours?" is an authorisation question for the data layer, as [BOLA and IDOR](#sec-owasp-web-api/h-1-bola-and-idor-is-this-object-yours) explains.
 
 ### DI lifetimes: three promises
 
-**In plain English:** when you register a service, you also say how long one instance lasts and who shares it. Getting that wrong doesn't crash anything. It quietly makes one request's data visible to another.
+**In plain English:** when you register a service, you also say how long one object lives and who shares it. A wrong choice does not crash anything. It quietly shows one request's data to another.
 
-**The everyday analogy:** a hotel. The **lift** is a singleton: one per building, shared by every guest, for the life of the hotel. Your **room key card** is scoped: valid for your stay, for you alone. A **paper cup** at the water cooler is transient: a new one each time. A captive dependency is gluing one guest's key card inside the lift, so every guest who rides it opens that guest's room. Where the analogy breaks: a hotel's key cards expire on their own. The DI container only checks lifetimes when scope validation is on.
+**The everyday comparison:** a hotel. The **lift** is a singleton: one per building, shared by every guest, for the life of the hotel. Your **room key card** is scoped: valid for your stay, for you only. A **paper cup** at the water cooler is transient: a new one each time. A captive dependency is like gluing one guest's key card inside the lift. Then every guest in the lift opens that guest's room. Where this comparison fails: hotel key cards expire by themselves. The DI container only checks lifetimes when scope validation is on.
 
-A lifetime is a promise about how long an instance lives and who shares it.
+A lifetime is a promise about how long an object lives and who shares it.
 
 | Lifetime | Created | Shared by | Disposed | ParcelPath examples |
 |---|---|---|---|---|
@@ -426,9 +455,9 @@ A lifetime is a promise about how long an instance lives and who shares it.
 | Scoped | Once per scope, one scope per HTTP request | Everything in that request | End of the request | `ParcelDbContext`, `RetailerContext`, `IOptionsSnapshot` |
 | Transient | Every resolution | Nobody | End of the scope that created it | Small stateless helpers |
 
-The rule follows from the promises: **a service may depend only on services that live at least as long as it does.**
+The rule follows from these promises: **a service may only depend on services that live at least as long as it does.**
 
-A worked example: `retailer-config-api`'s registrations after the fix, read against the rule.
+Example: the registrations in `retailer-config-api` after the fix, checked against the rule.
 
 | Registration | Lifetime | Depends on | Legal? |
 |---|---|---|---|
@@ -448,41 +477,43 @@ flowchart LR
   G -->|"instead, per unit of work"| F["IServiceScopeFactory<br/>or IDbContextFactory"]
 ```
 
-The arrows that go the wrong way:
+These are the wrong directions:
 
-- **Singleton holds scoped.** The scoped service is created once, in the root scope, and lives for ever. A `DbContext` becomes shared, not thread-safe and an ever-growing cache. Any per-request value stored on it, such as the retailer a query filter reads, is now shared by every request on every thread. This is ParcelPath's incident.
-- **Singleton holds transient.** Less dangerous, but the transient now lives for ever too. If it's `IDisposable` and resolved from the root, the root container also keeps it until shutdown, which is a slow memory leak.
-- **Scoped resolved from the root provider.** `app.Services.GetRequiredService<ParcelDbContext>()` at start-up gives you a root-scoped context. Create a scope with `app.Services.CreateScope()` (or `CreateAsyncScope()` when services implement `IAsyncDisposable`) and dispose it.
+- **Singleton holds scoped.** The scoped service is created once, in the root scope, and lives for ever. A `DbContext` then becomes shared, although it is not thread-safe, and it grows like a cache that never empties. Any per-request value stored on it is now shared by every request on every thread. One example is the retailer that a query filter reads. This is ParcelPath's incident.
+- **Singleton holds transient.** Less dangerous, but the transient now lives for ever too. If it is `IDisposable` and comes from the root, the root container also keeps it until shutdown. That is a slow memory leak.
+- **Scoped taken from the root provider.** `app.Services.GetRequiredService<ParcelDbContext>()` at start-up gives you a root-scoped context. Instead, create a scope with `app.Services.CreateScope()` and dispose of it. Use `CreateAsyncScope()` when services implement `IAsyncDisposable`.
 
-When a singleton or a background service genuinely needs scoped work, it creates a **scope per unit of work** with `IServiceScopeFactory`, or, for EF Core, a context per unit of work from `IDbContextFactory<T>`. One scope per message or per timer tick, never one per process. [Ch 4](#net-efcore) covers context factories and pooling; [Q464](#sa-m10/h-q464-pooled-dbcontext-keeps-the-previous-tenant) shows how `DbContext` pooling leaks tenant state in a different way.
+Sometimes a singleton or a background service really needs scoped work. Then it creates a **scope for each unit of work** with `IServiceScopeFactory`. For EF Core, it can create a context for each unit of work from `IDbContextFactory<T>`. Use one scope per message or per timer tick, never one per process. [Ch 4](#net-efcore) covers context factories and pooling. [Q464](#sa-m10/h-q464-pooled-dbcontext-keeps-the-previous-tenant) shows a different way that `DbContext` pooling leaks one tenant's data.
 
-> **Boundary check:** lifetimes govern instances, not data. A perfectly scoped service that copies a value into a static field, or a singleton cache keyed by the wrong thing, leaks just as well. Lifetime rules are necessary for isolation, never sufficient.
+> **Boundary check:** lifetimes control objects, not data. A correctly scoped service can copy a value into a static field and leak it. A singleton cache with the wrong key leaks just as badly. Lifetime rules are needed for isolation, but they are never enough on their own.
 
 **Edge cases and exceptions:**
 
-- **Typed `HttpClient`s captured by a singleton** keep one handler for ever, so they stop picking up DNS changes. Inject `IHttpClientFactory` into singletons, or register the client's consumer as transient or scoped.
-- **`IDisposable` transients resolved from the root** are tracked by the root until shutdown: a slow leak that looks like a memory problem, not a DI one.
-- **A scope per message, not per process.** A background consumer that creates one scope at start-up and reuses it has rebuilt the captive dependency by hand, with no container to warn it.
+- **A singleton that holds a typed `HttpClient`** keeps one handler for ever. So it stops noticing DNS changes. Inject `IHttpClientFactory` into singletons, or register the class that uses the client as transient or scoped.
+- **`IDisposable` transients taken from the root** are kept by the root until shutdown. It is a slow leak that looks like a memory problem, not a DI problem.
+- **A scope per message, not per process.** A background consumer that creates one scope at start-up and reuses it has built the captive dependency by hand. No container will warn it.
 
 ### Captive dependencies and the root scope
 
-Why does a singleton get the root scope's instance? Because singletons are cached at the root. When the container first builds a singleton, it builds the singleton's dependencies from the root scope too, whichever request happened to trigger it. The request scope exists, but the singleton never sees it.
+Why does a singleton get the root scope's object? Because singletons are stored at the root. When the container first builds a singleton, it also builds its dependencies from the root scope. It does not matter which request caused it. The request scope exists, but the singleton never sees it.
 
-That's why every request on a replica shared one `ParcelDbContext`, and why the leak needed two cache misses for different retailers on the same replica at the same moment. There's a worse variant. If the context had read the retailer **once, in its constructor**, the first request to reach the singleton after start-up would have fixed the retailer for the life of the replica: first caller wins, for everyone, all day.
+That is why every request on a replica shared one `ParcelDbContext`. It is also why the leak needed two cache misses for different retailers on the same replica at the same moment. A worse version is possible. Suppose the context had read the retailer **once, in its constructor**. Then the first request to reach the singleton after start-up would fix the retailer for the life of the replica. The first caller would win, for everyone, all day.
 
-There's a subtler version without a `DbContext`. `IHttpContextAccessor` is a singleton that reads the current request through an `AsyncLocal`. Reading it **at call time** is correct per request. Reading it **in a constructor** and storing the value is only correct as long as the object is scoped. One lifetime change later, the stored value is wrong. Microsoft's DI guidance says to avoid static access to `HttpContext` for this kind of reason. ParcelPath's fixed `RetailerContext` doesn't read `HttpContext` at all. Middleware sets it from the validated token, once per request.
+There is a quieter version without a `DbContext`. `IHttpContextAccessor` is a singleton that reads the current request through an `AsyncLocal` (a value that follows one async call chain). Reading it **when you need it** is correct for each request. Reading it **in a constructor** and storing the value is only correct while the object is scoped. Change the lifetime later, and the stored value is wrong. For this kind of reason, Microsoft's DI guidance says to avoid static access to `HttpContext`.
 
-A worked example, on one cold replica at 09:58 on Wednesday (timings illustrative):
+ParcelPath's fixed `RetailerContext` does not read `HttpContext` at all. Middleware sets it from the checked token, once per request.
 
-1. **09:58:02.110:** the first request after start-up needs `RetailerRulesCache`. The container builds the singleton and, for its constructor, builds a `ParcelDbContext` from the root scope. That context will live until the replica stops.
-2. **09:58:02.140:** a cache miss for R-HOME writes `CurrentRetailerId = "R-HOME"` on the shared context.
-3. **09:58:02.142:** a cache miss for R-SPORT, on another thread, writes `"R-SPORT"` on the same context.
+Example: one cold replica at 09:58 on Wednesday (timings illustrative):
+
+1. **09:58:02.110:** the first request after start-up needs `RetailerRulesCache`. The container builds the singleton. For its constructor, it builds a `ParcelDbContext` from the root scope. That context will live until the replica stops.
+2. **09:58:02.140:** a cache miss for R-HOME sets `CurrentRetailerId = "R-HOME"` on the shared context.
+3. **09:58:02.142:** a cache miss for R-SPORT, on another thread, sets `"R-SPORT"` on the same context.
 4. **09:58:02.145:** R-HOME's query is built and reads the filter value: `"R-SPORT"`.
 5. **For the next 10 minutes:** R-HOME's cache entry holds R-SPORT's logo and returns address.
 
-Three milliseconds of overlap, ten minutes of wrong branding. That ratio is why the bug hid for two months.
+Three milliseconds of overlap caused ten minutes of wrong branding. That is why the bug stayed hidden for two months.
 
-> **Mini-challenge:** With `ValidateScopes` and `ValidateOnBuild` both on, which of these does the host reject at `Build()`, which fail later, and which are fine?
+> **Mini-challenge:** `ValidateScopes` and `ValidateOnBuild` are both on. Which of these does the host reject at `Build()`, which fail later, and which are fine?
 >
 > 1. `AddSingleton<RetailerRulesSnapshot>()`, no constructor parameters.
 > 2. `AddSingleton<IRetailerRegistry, CachedRetailerRegistry>()`, where the constructor takes `IOptionsSnapshot<RegistryOptions>`.
@@ -491,22 +522,22 @@ Three milliseconds of overlap, ten minutes of wrong branding. That ratio is why 
 >
 > <details><summary>Answer</summary>
 >
-> 1 is fine. 2 is rejected at `Build()`: `IOptionsSnapshot<T>` is scoped, so it's a captive dependency the validator can see. 3 passes `Build()`, because the dependency is hidden in a lambda, and then throws on first resolution, when the lambda asks the root provider for a scoped `ParcelDbContext`. That's on the first request that needs the registry, not at deployment, which is why the container test resolves everything in CI. 4 is fine: `InvokeAsync` parameters are resolved per request.
+> 1 is fine. 2 is rejected at `Build()`: `IOptionsSnapshot<T>` is scoped, so the validator can see the captive dependency. 3 passes `Build()`, because the dependency is hidden inside a lambda (inline function). It throws on first use, when the lambda asks the root provider for a scoped `ParcelDbContext`. That happens on the first request that needs the registry, not at deployment. That is why the container test creates everything in CI. 4 is fine: `InvokeAsync` parameters are created per request.
 >
 > </details>
 
 ### Scope validation: what it checks and when it runs
 
-**In plain English:** scope validation is the container checking your lifetime promises for you, either when it builds (`ValidateOnBuild`) or when a service is resolved (`ValidateScopes`).
+**In plain English:** scope validation means the container checks your lifetime promises for you. It can check when the app is built (`ValidateOnBuild`) or when a service is requested (`ValidateScopes`).
 
-**The everyday analogy:** a smoke alarm wired to work only in the show home. Every real house on the estate has one on the ceiling, and none of them will ever beep. ParcelPath's houses were called `Local`, `Testing`, `Staging` and `Production`.
+**The everyday comparison:** a smoke alarm that only works in the show home. Every real house on the street has one on the ceiling, and none of them will ever beep. ParcelPath's houses were named `Local`, `Testing`, `Staging` and `Production`.
 
 Scope validation has two switches on `ServiceProviderOptions`:
 
-- **`ValidateScopes`** throws when a scoped service is resolved from the root provider, and when a scoped service is injected into a singleton.
-- **`ValidateOnBuild`** checks, at `Build()`, that every registered service can be constructed. Combined with `ValidateScopes`, it reports captive dependencies before the app takes traffic.
+- **`ValidateScopes`** throws when a scoped service is taken from the root provider, and when a scoped service is injected into a singleton.
+- **`ValidateOnBuild`** checks, at `Build()`, that every registered service can be created. Together with `ValidateScopes`, it reports captive dependencies before the app takes traffic.
 
-Both are on by default **only in `Development`**. Turn them on everywhere:
+By default, both are on **only in `Development`**. Turn them on everywhere:
 
 ```csharp
 builder.Host.UseDefaultServiceProvider(o =>
@@ -516,60 +547,60 @@ builder.Host.UseDefaultServiceProvider(o =>
 });
 ```
 
-With that on, the October diff would never have reached review. The service would have refused to start on the developer's laptop with an error of this shape: `Cannot consume scoped service 'ParcelDbContext' from singleton 'RetailerRulesCache'.`
+With this on, the October change would never have reached review. The service would have refused to start on the developer's laptop, with an error like this: `Cannot consume scoped service 'ParcelDbContext' from singleton 'RetailerRulesCache'.`
 
-What it doesn't catch:
+What it does not catch:
 
-- **Factory registrations.** `AddSingleton(sp => new X(sp.GetRequiredService<Y>()))` hides the dependency inside a lambda, so `ValidateOnBuild` can't see it. `ValidateScopes` still throws at run time when the lambda resolves a scoped service from the root provider, but only when that code path runs.
-- **Service location through `IHttpContextAccessor`.** `HttpContext.RequestServices.GetRequiredService<T>()` cached in a field bypasses validation entirely.
-- **Open generics**, which are validated when a closed type is first resolved.
-- **Captured values rather than services**, like a retailer ID copied into a singleton's field.
+- **Factory registrations.** `AddSingleton(sp => new X(sp.GetRequiredService<Y>()))` hides the dependency inside a lambda, so `ValidateOnBuild` cannot see it. `ValidateScopes` still throws while the app runs, when the lambda takes a scoped service from the root provider. But that only happens if that code runs.
+- **Asking for services through `IHttpContextAccessor`.** If you store `HttpContext.RequestServices.GetRequiredService<T>()` in a field, validation never sees it.
+- **Open generics** (types like `Repository<T>`). They are checked only when a specific type is first requested.
+- **Copied values, not services**, such as a retailer ID copied into a singleton's field.
 
-So scope validation is necessary, not sufficient. ParcelPath adds a CI test that builds the host and resolves every registered service type inside a scope, and the two-retailer isolation test that would have caught the leak whatever its cause.
+So scope validation is needed, but not enough. ParcelPath adds a CI test that builds the host and creates every registered service type inside a scope. It also adds the two-retailer isolation test. That test would have caught the leak, whatever its cause.
 
-> **Boundary check:** scope validation checks the container's graph, nothing else. It can't see captured values, service location or factory lambdas until they run, and it says nothing about whether two tenants' data can mix. Treat a clean `Build()` as "no obvious lifetime mistakes", not "isolated".
+> **Boundary check:** scope validation checks the container's map of dependencies and nothing else. It cannot see copied values, direct service lookups or factory lambdas until they run. It says nothing about whether two tenants' data can mix. A clean `Build()` means "no obvious lifetime mistakes", not "isolated".
 
-> **Mini-challenge:** a `BackgroundService` that drains a Service Bus queue takes `ParcelDbContext` in its constructor. With `ValidateScopes` on, what happens, and what's the fix?
+> **Mini-challenge:** a `BackgroundService` reads messages from a Service Bus queue. It takes `ParcelDbContext` in its constructor. With `ValidateScopes` on, what happens, and what is the fix?
 
 <details><summary>Answer</summary>
 
-Hosted services are singletons, so the host refuses to start: the container rejects a scoped service injected into a singleton. Inject `IServiceScopeFactory` (or `IDbContextFactory<ParcelDbContext>`) and create one scope or one context per message, disposing it when the message is done. The encyclopedia's version is [Q449](#sa-m09/h-q449-captive-scoped-tariff-rules-in-a-hosted-service).
+Hosted services are singletons. So the host refuses to start, because the container rejects a scoped service injected into a singleton. Inject `IServiceScopeFactory` (or `IDbContextFactory<ParcelDbContext>`) instead. Create one scope or one context for each message, and dispose of it when the message is done. The encyclopedia's version is [Q449](#sa-m09/h-q449-captive-scoped-tariff-rules-in-a-hosted-service).
 
 </details>
 
 ### Keyed services
 
-**In plain English:** keyed services let you register several implementations of the same interface under different labels, and ask for one by its label.
+**In plain English:** keyed services let you register several versions of the same interface under different labels. You then ask for one by its label.
 
-**The everyday analogy:** a print room with one tray for thermal labels and one for paper, each with a label on the front. The job says which tray. Where the analogy breaks: a print room clerk would notice a job marked "Thermal" when the tray says "thermal". The container won't: string keys are compared exactly.
+**The everyday comparison:** a print room with one tray for thermal labels and one for paper, each with a name on the front. The job says which tray. Where this comparison fails: a print room worker would understand a job marked "Thermal" when the tray says "thermal". The container will not. String keys are compared exactly.
 
-Sometimes you have several implementations of one interface and each caller needs a specific one. Before .NET 8, you wrote a factory or a dictionary. Since .NET 8, **keyed services** are built in:
+Sometimes one interface has several implementations, and each caller needs a certain one. Before .NET 8, you wrote a factory or a dictionary. Since .NET 8, **keyed services** are built in:
 
-- Register with `AddKeyedSingleton<TService, TImpl>(key)`, `AddKeyedScoped` or `AddKeyedTransient`. The key can be any object with sensible equality, not just a string.
-- Resolve with `[FromKeyedServices(key)]` on a constructor parameter, a minimal API handler parameter, a SignalR hub method, or middleware's constructor or `InvokeAsync`. Or call `GetRequiredKeyedService<T>(key)`.
-- `KeyedService.AnyKey` registers a fallback for keys with no explicit registration.
+- Register with `AddKeyedSingleton<TService, TImpl>(key)`, `AddKeyedScoped` or `AddKeyedTransient`. The key can be any object that can be compared properly, not only a string.
+- Ask for it with `[FromKeyedServices(key)]` on a constructor parameter, a minimal API handler parameter, a SignalR hub method, or middleware's constructor or `InvokeAsync`. Or call `GetRequiredKeyedService<T>(key)`.
+- `KeyedService.AnyKey` registers a fallback for keys that have no registration of their own.
 
-ParcelPath uses keyed services for label rendering in the label-printing Functions app: `"zpl"` for thermal printers and `"pdf"` for retailers who print on paper. The key arrives with each label job, so the code resolves `GetRequiredKeyedService<ILabelRenderer>(job.Format)` inside the job's scope.
+ParcelPath uses keyed services to draw labels in the label-printing Functions app. `"zpl"` is for thermal printers, and `"pdf"` is for retailers who print on paper. The key arrives with each label job. So the code calls `GetRequiredKeyedService<ILabelRenderer>(job.Format)` inside the job's scope.
 
 Two cautions:
 
-- **Lifetimes apply per key.** A keyed singleton that takes a scoped dependency is just as captive as an unkeyed one.
-- **.NET 10 behaviour change.** Calling `GetKeyedService()` (singular) with `KeyedService.AnyKey` now throws `InvalidOperationException`, because `AnyKey` shouldn't resolve a single service. `GetKeyedServices(AnyKey)` returns only the services registered with a specific key. Check any code that relied on the old behaviour during the upgrade.
+- **Lifetimes apply to each key.** A keyed singleton that takes a scoped dependency is captive, just like one without a key.
+- **.NET 10 behaviour change.** Calling `GetKeyedService()` (singular) with `KeyedService.AnyKey` now throws `InvalidOperationException`, because `AnyKey` should not return one single service. `GetKeyedServices(AnyKey)` returns only the services registered with a specific key. During the upgrade, check any code that relied on the old behaviour.
 
 **Edge cases and exceptions:**
 
-- **An unknown key throws.** A label job with format `"epl"` makes `GetRequiredKeyedService` throw, and the job fails. Validate the format when the job is accepted, or register a deliberate fallback with `KeyedService.AnyKey` that fails with a clear message.
-- **String keys are case-sensitive.** `"ZPL"` and `"zpl"` are different keys. Normalise keys at the edge, or use an enum.
+- **An unknown key throws.** A label job with format `"epl"` makes `GetRequiredKeyedService` throw, and the job fails. Check the format when the job is accepted. Or register a fallback on purpose with `KeyedService.AnyKey` that fails with a clear message.
+- **String keys are case-sensitive.** `"ZPL"` and `"zpl"` are different keys. Make all keys the same form where they enter the system, or use an enum (a fixed list of values).
 
 ### The options pattern and validation on start
 
-**In plain English:** the options pattern turns loose configuration strings into typed classes, and validation on start checks those classes before the app takes any traffic.
+**In plain English:** the options pattern turns loose setting strings into typed classes. Validation on start checks those classes before the app takes any traffic.
 
-**The everyday analogy:** a pilot's pre-flight checklist. You check the fuel on the stand, not over the Atlantic. Where the analogy breaks: settings can change in flight. Values that reload after start-up are validated again when they reload, not before take-off.
+**The everyday comparison:** a pilot's checklist before take-off. You check the fuel on the ground, not over the ocean. Where this comparison fails: settings can change during the flight. Values that reload after start-up are checked again when they reload, not before take-off.
 
-Configuration arrives as strings from JSON files, environment variables and Azure App Configuration. The **options pattern** binds a section to a class, so code asks for `IOptions<RetailerRulesOptions>` instead of reading `"RetailerRules:RefreshInterval"`.
+Settings arrive as strings from JSON files, environment variables and Azure App Configuration. The **options pattern** copies one section into a class. Code then asks for `IOptions<RetailerRulesOptions>` and does not read `"RetailerRules:RefreshInterval"` itself.
 
-The three interfaces carry three lifetimes:
+There are three interfaces, with three lifetimes:
 
 | Interface | Lifetime | Reloads? | Use it for |
 |---|---|---|---|
@@ -577,9 +608,9 @@ The three interfaces carry three lifetimes:
 | `IOptionsSnapshot<T>` | Scoped | Yes, recomputed per request | Per-request consistency; never inject into a singleton |
 | `IOptionsMonitor<T>` | Singleton | Yes, with change notifications | Singletons that need current values |
 
-`IOptionsSnapshot<T>` is scoped, so injecting it into a singleton is another captive dependency, and scope validation catches it. It also reruns the whole bind-and-validate pipeline in every request scope, which Microsoft's docs flag as a measurable cost for complex options. On the hot path, prefer `IOptionsMonitor<T>`.
+`IOptionsSnapshot<T>` is scoped. So injecting it into a singleton is another captive dependency, and scope validation catches it. It also repeats the whole copy-and-check process in every request. Microsoft's docs say this has a real cost for complex options. On busy paths, choose `IOptionsMonitor<T>`.
 
-**Validate on start.** By default, options are validated the first time someone reads `.Value`, which might be the first request after a deployment, or the first request that takes a rare code path at 2 a.m. Chain `.ValidateOnStart()` (or use `AddOptionsWithValidateOnStart<T>()`), and the host refuses to start with bad configuration. On Container Apps, a revision that won't start never passes its probes, so it never takes traffic. The bad setting fails the deployment, not the customer.
+**Validate on start.** By default, options are checked the first time someone reads `.Value`. That might be the first request after a deployment, or a rare code path at 2 a.m. Add `.ValidateOnStart()` (or use `AddOptionsWithValidateOnStart<T>()`). The host then refuses to start with bad settings. On Container Apps, a revision (version) that will not start never passes its probes, so it gets no traffic. The bad setting fails the deployment, not the customer.
 
 ```csharp
 builder.Services.AddOptionsWithValidateOnStart<TrackingOptions>()
@@ -587,38 +618,38 @@ builder.Services.AddOptionsWithValidateOnStart<TrackingOptions>()
     .ValidateDataAnnotations();
 ```
 
-`ValidateDataAnnotations` uses reflection. For Native AOT and faster start-up, use the **compile-time options validation source generator**: mark a `partial` class that implements `IValidateOptions<T>` with `[OptionsValidator]` and register it. `[ValidateObjectMembers]` and `[ValidateEnumeratedItems]` make validation recurse into nested objects and collections, which plain DataAnnotations don't do.
+`ValidateDataAnnotations` uses reflection (reading type details while the app runs). For Native AOT and faster start-up, use the **source generator for options validation**, which writes the checks at build time. Mark a `partial` class that implements `IValidateOptions<T>` with `[OptionsValidator]` and register it. `[ValidateObjectMembers]` and `[ValidateEnumeratedItems]` also check nested objects and collections. Plain DataAnnotations do not do that.
 
 **Edge cases and exceptions:**
 
-- **Reloaded values can still fail at runtime.** With `IOptionsMonitor<T>` and a reloading source such as Azure App Configuration, a bad value pushed after start-up is validated when it's read, and the read throws `OptionsValidationException` mid-request. Guard reloadable settings with the same validation and an alert, and roll out configuration changes like code.
-- **Nested objects aren't validated by default.** `[Required]` on a nested class's property is ignored unless you recurse into it (`[ValidateObjectMembers]` with the source generator, or your own validator).
-- **A missing section binds to defaults.** If `RetailerRules` is absent, binding succeeds with every property at its default, and a `TimeSpan` refresh interval of zero is a busy loop waiting to happen. Put a `[Range]` on anything where the default is dangerous.
+- **Reloaded values can still fail while running.** Take `IOptionsMonitor<T>` with a reloading source such as Azure App Configuration. A bad value sent after start-up is checked when it is read, and the read throws `OptionsValidationException` in the middle of a request. Protect reloadable settings with the same checks and an alert. Release setting changes as carefully as code.
+- **Nested objects are not checked by default.** `[Required]` on a property of a nested class is ignored unless you check into it. Use `[ValidateObjectMembers]` with the source generator, or your own validator.
+- **A missing section gives default values.** If `RetailerRules` is missing, binding still succeeds, with every property at its default. A refresh `TimeSpan` of zero then means a loop that never pauses. Add `[Range]` to any property where the default is dangerous.
 
-> **Boundary check:** validation on start proves the settings are well formed when the process starts. It can't prove a connection string points at the right database, or that a key will still be valid tomorrow. Readiness checks and alerts cover those.
+> **Boundary check:** validation on start proves the settings are well formed when the process starts. It cannot prove that a connection string points at the right database. It cannot prove a key will still work tomorrow. Readiness checks and alerts cover those.
 
 ### ProblemDetails and exception handling
 
-**In plain English:** ProblemDetails is a standard JSON shape for errors, so every caller can parse every failure the same way and quote one reference to support.
+**In plain English:** ProblemDetails is a standard JSON shape for errors. Every caller can read every failure the same way, and can quote one reference to support.
 
-**The everyday analogy:** a standard complaint form with a reference number. Whatever went wrong, the customer gets the same form, and support can find the case from the number. Where the analogy breaks: a complaint form invites detail. A problem response must not: what you leave out (stack traces, SQL) matters as much as what you put in.
+**The everyday comparison:** a standard complaint form with a reference number. Whatever went wrong, the customer gets the same form, and support finds the case by the number. Where this comparison fails: a complaint form asks for lots of detail. A problem response must not give it. What you leave out (stack traces, SQL) matters as much as what you put in.
 
-Every error from every ParcelPath API should look the same to a retailer's developer: an `application/problem+json` body with `type`, `title`, `status`, `detail` and `instance`, plus a `traceId` to quote to support. That's **ProblemDetails**, from RFC 9457 (which replaced RFC 7807).
+Every error from every ParcelPath API should look the same to a retailer's developer. It is an `application/problem+json` body with `type`, `title`, `status`, `detail` and `instance`, plus a `traceId` to quote to support. That is **ProblemDetails**, from RFC 9457 (which replaced RFC 7807).
 
-The pieces:
+The parts:
 
-- **`builder.Services.AddProblemDetails()`** registers `IProblemDetailsService`. `CustomizeProblemDetails` adds the trace ID and anything else you want on every problem.
-- **`app.UseExceptionHandler()`** turns unhandled exceptions into a 500 problem response. Without a path argument, it relies on the problem details service.
-- **`app.UseStatusCodePages()`** gives empty 4xx and 5xx responses, like a bare 404 or 401, a problem body too.
-- **`IExceptionHandler`** (since .NET 8), registered with `AddExceptionHandler<T>()`, lets you map known exceptions to specific problems, such as a timeout to 504 or a concurrency conflict to 409. Handlers run in registration order until one returns `true`.
+- **`builder.Services.AddProblemDetails()`** registers `IProblemDetailsService`. `CustomizeProblemDetails` adds the trace ID, and anything else you want on every problem.
+- **`app.UseExceptionHandler()`** turns unhandled exceptions into a 500 problem response. With no path argument, it relies on the problem details service.
+- **`app.UseStatusCodePages()`** also gives a problem body to empty 4xx and 5xx responses, such as a plain 404 or 401.
+- **`IExceptionHandler`** (since .NET 8) is registered with `AddExceptionHandler<T>()`. It lets you turn known exceptions into specific problems, such as a timeout into 504 or a concurrency conflict into 409. Handlers run in the order registered, until one returns `true`.
 
-> **Watch out!** In **.NET 10**, when an `IExceptionHandler` returns `true` from `TryHandleAsync`, the exception handler middleware **no longer writes its own exception logs and telemetry**. If your handler doesn't log, handled exceptions vanish from your logs after the upgrade. Either log in the handler or set `ExceptionHandlerOptions.SuppressDiagnosticsCallback` to return `false` to restore the old behaviour.
+> **Watch out!** In **.NET 10**, when an `IExceptionHandler` returns `true` from `TryHandleAsync`, the exception handler middleware **no longer writes its own exception logs and telemetry**. If your handler does not log, handled exceptions disappear from your logs after the upgrade. Either log in the handler, or set `ExceptionHandlerOptions.SuppressDiagnosticsCallback` to return `false` to get the old behaviour back.
 
 Never put `exception.Message` or a stack trace in `detail` outside `Development`. Exception messages contain SQL, file paths and sometimes data. The security view is [Security misconfiguration and mishandled exceptions](#sec-owasp-web-api/h-10-security-misconfiguration-and-mishandled-exceptions).
 
-And notice what ParcelPath's incident did with its warning signs: the `DbContext` concurrency exception was caught, logged at Warning and swallowed. A concurrency exception on a `DbContext` is never noise. ParcelPath's handler now maps it to a 500 problem and logs it at Error, and an alert fires on any occurrence.
+Notice what happened to the warning signs in ParcelPath's incident. The `DbContext` concurrency exception was caught, logged at Warning and then ignored. A concurrency exception on a `DbContext` is never noise. ParcelPath's handler now turns it into a 500 problem and logs it at Error. An alert fires every time it happens.
 
-A worked example: the response a retailer's developer gets for the invalid returns address in the validation section (shape illustrative):
+Example: the response a retailer's developer gets for the invalid returns address in the validation section (shape illustrative):
 
 ```json
 {
@@ -633,28 +664,28 @@ A worked example: the response a retailer's developer gets for the invalid retur
 }
 ```
 
-They quote the `traceId`, and support finds the whole request in Azure Monitor in seconds.
+They quote the `traceId`, and support finds the whole request in Azure Monitor within seconds.
 
 **Edge cases and exceptions:**
 
-- **Handler order matters.** `IExceptionHandler`s run in registration order until one returns `true`. Register specific handlers before general ones, or a catch-all swallows the concurrency exception before `DbConcurrencyExceptionHandler` sees it.
-- **Status code pages turn empty 4xx and 5xx responses into problems**, including a bare 404 for an unmatched route. That's what you want for an API; a browser-facing app may want HTML instead.
-- **A 500 problem is still a 500.** Mapping an exception to a tidy body doesn't make it handled in the business sense. Count them, and alert on the ones that mean shared state or data risk.
+- **Handler order matters.** `IExceptionHandler`s run in the order registered until one returns `true`. Register specific handlers before general ones. If not, a catch-all takes the concurrency exception before `DbConcurrencyExceptionHandler` sees it.
+- **Status code pages turn empty 4xx and 5xx responses into problems**, including a plain 404 for a route that does not exist. That is what you want for an API. An app used in a browser may want HTML instead.
+- **A 500 problem is still a 500.** A tidy error body does not mean the business problem is handled. Count these, and alert on the ones that mean shared state or a data risk.
 
 ### The built-in rate limiter
 
-**In plain English:** the rate limiter decides, per request, whether this caller has had their share for now. If not, it answers with a rejection instead of running the endpoint.
+**In plain English:** the rate limiter checks, for each request, whether this caller has used up their share for now. If so, it sends a rejection and does not run the endpoint.
 
-**The everyday analogy:** a bouncer with a clicker at each door of a club. Each bouncer counts only their own door, so a club with 30 doors admits up to 30 times what one door allows. Where the analogy breaks: bouncers can glance at each other's queues. Replicas share nothing at all.
+**The everyday comparison:** a door guard with a counter at each door of a club. Each guard counts only their own door. So a club with 30 doors lets in up to 30 times what one door allows. Where this comparison fails: guards can look at each other's queues. Replicas share nothing at all.
 
-`Microsoft.AspNetCore.RateLimiting` (since .NET 7) gives you four algorithms: **fixed window**, **sliding window**, **token bucket** and **concurrency**. The first three cap requests per period. Concurrency caps requests **in flight** and doesn't care about time. The algorithms themselves are explained in [Part A: Rate limiting](#sd-resilience/h-part-a-rate-limiting); here's what's specific to ASP.NET Core:
+`Microsoft.AspNetCore.RateLimiting` (since .NET 7) gives you four algorithms (methods of counting): **fixed window**, **sliding window**, **token bucket** and **concurrency**. The first three limit requests per time period. Concurrency limits how many requests run **at the same time**, whatever the time. [Part A: Rate limiting](#sd-resilience/h-part-a-rate-limiting) explains the algorithms. These points are specific to ASP.NET Core:
 
-- **Policies**: a global limiter (`options.GlobalLimiter`) applies to every request; named policies apply where you attach them with `RequireRateLimiting` or `[EnableRateLimiting]`. `[DisableRateLimiting]` turns both off for an endpoint.
-- **Partitions**: `RateLimitPartition.GetTokenBucketLimiter(key, ...)` gives each key its own bucket. Each distinct key creates and caches a limiter, so a key the caller controls is a memory attack. Partition only on **bounded, verified** values.
-- **Rejections**: the default `RejectionStatusCode` is **503**, which tells clients and gateways that your service is down. Set **429** and add a `Retry-After` header in `OnRejected` from the lease's `RetryAfter` metadata.
-- **Per instance**: counters live in memory in each replica. A limit of 100 a minute across three replicas is up to 300 a minute. As Container Apps scales `tracking-api` out for peak, the effective limit rises with it.
+- **Policies**: a global limiter (`options.GlobalLimiter`) applies to every request. Named policies apply where you attach them with `RequireRateLimiting` or `[EnableRateLimiting]`. `[DisableRateLimiting]` turns both off for one endpoint.
+- **Partitions** (separate counters): `RateLimitPartition.GetTokenBucketLimiter(key, ...)` gives each key its own bucket. Each new key creates and stores a limiter. So if the caller controls the key, they can fill your memory. Partition only on values that are **limited in number and verified**.
+- **Rejections**: the default `RejectionStatusCode` is **503**. That tells clients and gateways your service is down. Set **429**. Add a `Retry-After` header in `OnRejected` from the lease's `RetryAfter` metadata.
+- **Per instance**: each replica keeps its own counters in memory. A limit of 100 a minute across three replicas is up to 300 a minute. When Container Apps adds `tracking-api` replicas for peak, the real limit grows too.
 
-That last point decides ParcelPath's design. **Contract quotas per retailer live at the gateway**, where one counter sees all traffic. The in-app limiter is a **per-replica safety valve**: a token bucket per retailer, sized so one retailer's runaway script can't take a whole replica, plus a concurrency limit on the expensive history endpoint. The three layers are in [Where to limit: three layers](#sd-resilience/h-where-to-limit-three-layers).
+That last point decides ParcelPath's design. **Contract quotas per retailer are enforced at the gateway**, where one counter sees all traffic. The limiter inside the app is a **safety valve for each replica**. It is a token bucket per retailer, sized so one retailer's out-of-control script cannot take over a whole replica. It also limits how many calls run at once on the costly history endpoint. The three layers are in [Where to limit: three layers](#sd-resilience/h-where-to-limit-three-layers).
 
 ```text
 peak lookups      9,000,000 / hour  = 2,500 / s
@@ -665,116 +696,116 @@ largest retailer per replica  =   ~25 / s
 in-app bucket per retailer    =    75 / s  (3x headroom)
 ```
 
-The bucket is three times the expected share so normal bursts pass, while a broken client looping at hundreds a second hits 429 on every replica.
+The bucket is three times the expected share. So normal bursts get through. A broken client that loops hundreds of times a second gets 429 on every replica.
 
-The policy in implementation section 1 encodes exactly this: a refill of 75 tokens a second per retailer, with a bucket of 150 so a two-second burst passes.
+The policy in implementation section 1 does exactly this. It refills 75 tokens a second per retailer, with a bucket of 150, so a two-second burst gets through.
 
 **Edge cases and exceptions:**
 
-- **`QueueLimit = 0` means "reject now".** That's right for an API with callers who retry with `Retry-After`. A queue would hold requests, and threads' worth of memory, for callers who may already have timed out.
-- **Scale-out raises the ceiling.** At 4 replicas the per-retailer valve allows 4 × 75 a second; at 30, 30 × 75. The valve protects replicas, never the contract.
-- **Clients that ignore `Retry-After` keep hitting 429s.** That costs you little: rejections are cheap. Watch the rejection metric per retailer and talk to the owner of any script that lives at the limit.
+- **`QueueLimit = 0` means "reject now".** That is right for an API whose callers retry using `Retry-After`. A queue would hold requests, and use memory, for callers who may already have given up.
+- **Adding replicas raises the limit.** At 4 replicas the per-retailer valve allows 4 × 75 a second. At 30, it allows 30 × 75. The valve protects replicas, never the contract.
+- **Clients that ignore `Retry-After` keep getting 429s.** This costs you little, because rejecting is cheap. Watch the rejection metric per retailer. Talk to the owner of any script that always sits at the limit.
 
-> **Boundary check:** the in-app limiter protects one replica from one noisy retailer. It isn't a quota system, a DDoS defence or a fairness guarantee across replicas. Those belong to the gateway and the edge.
+> **Boundary check:** the in-app limiter protects one replica from one noisy retailer. It is not a quota system. It is not a DDoS (flood attack) defence. It does not guarantee fairness across replicas. Those jobs belong to the gateway and the edge.
 
 ### OpenAPI document generation in .NET 9 and 10
 
-Since **.NET 9**, ASP.NET Core generates OpenAPI documents itself, with the `Microsoft.AspNetCore.OpenApi` package. The .NET 9 templates dropped Swashbuckle.
+Since **.NET 9**, ASP.NET Core creates OpenAPI documents (a description of your API) by itself, with the `Microsoft.AspNetCore.OpenApi` package. The .NET 9 templates removed Swashbuckle.
 
 - `builder.Services.AddOpenApi()` and `app.MapOpenApi()` serve the document at `/openapi/v1.json`. Pass a name to `AddOpenApi("internal")` for more documents.
-- In **.NET 10**, the default is **OpenAPI 3.1** with JSON Schema draft 2020-12. Set `OpenApiVersion` to get 3.0 if a downstream tool can't read 3.1 yet. (.NET 11, released in November 2026 as an STS release, moves the default to 3.2.)
+- In **.NET 10**, the default is **OpenAPI 3.1** with JSON Schema draft 2020-12. Set `OpenApiVersion` to get 3.0 if another tool cannot read 3.1 yet. (.NET 11, released in November 2026 as an STS, short-term support, release, moves the default to 3.2.)
 - **YAML** is served by mapping a route ending `.yaml`: `app.MapOpenApi("/openapi/{documentName}.yaml")`.
-- **XML doc comments** flow into the document when `GenerateDocumentationFile` is on, for handlers written as methods, not lambdas.
-- **Transformers** (document, operation and schema) adjust the output: add security schemes, servers or examples.
-- **Build-time generation**: add `Microsoft.Extensions.ApiDescription.Server` and the document is written during `dotnet build`. ParcelPath commits it and diffs it in every pull request, so a breaking contract change is visible in review. The build runs your `Program.cs` against a mock server, so guard start-up code that reaches real resources.
-- **No UI is included.** Add Swagger UI or Scalar separately if you want one.
-- **`WithOpenApi()` is deprecated in .NET 10.** Use the built-in metadata methods and transformers instead.
+- **XML doc comments** appear in the document when `GenerateDocumentationFile` is on, for handlers written as methods, not lambdas.
+- **Transformers** (for the document, operation and schema) change the output: add security schemes, servers or examples.
+- **Build-time generation**: add `Microsoft.Extensions.ApiDescription.Server`, and the document is written during `dotnet build`. ParcelPath commits it and compares it in every pull request. So a breaking contract change shows up in review. The build runs your `Program.cs` against a fake server. So protect start-up code that reaches real resources.
+- **No web page (UI) is included.** Add Swagger UI or Scalar yourself if you want one.
+- **`WithOpenApi()` is deprecated (being removed) in .NET 10.** Use the built-in metadata methods and transformers instead.
 - It works with trimming and Native AOT.
 
-The document endpoint has no authorisation by default. ParcelPath maps it in `Development` only, and publishes the build-time document to the retailer developer portal instead of exposing it from production.
+By default, the document endpoint needs no authorisation. ParcelPath maps it in `Development` only. It publishes the build-time document to the retailer developer portal, and does not expose it from production.
 
 **Edge cases and exceptions:**
 
-- **Build-time generation runs your start-up code.** A `Program.cs` that fetches a Key Vault secret or opens a database connection at start-up fails the build on an agent without access. Keep start-up free of network calls, or guard them for document generation.
-- **Lambdas lose their XML comments.** Handlers written as lambdas appear in the document without summaries. That's one reason implementation section 4 uses static methods.
+- **Build-time generation runs your start-up code.** A `Program.cs` that reads a Key Vault secret or opens a database at start-up will fail the build on an agent without access. Keep network calls out of start-up, or skip them while the document is generated.
+- **Lambdas lose their XML comments.** Handlers written as lambdas appear in the document without summaries. That is one reason implementation section 4 uses static methods.
 
-> **Boundary check:** the generated document describes what the code declares, not what it does. A handler that returns a status code it never declared won't appear in it; `TypedResults` unions are what keep the two in step.
+> **Boundary check:** the generated document describes what the code declares, not what it does. If a handler returns a status code it never declared, the document will not show it. `TypedResults` unions keep the two matching.
 
 ### Health checks
 
-**In plain English:** health checks let the platform ask your app three yes-or-no questions, and act on the answers: restart it, send it traffic, or wait.
+**In plain English:** health checks let the platform ask your app three yes-or-no questions. Then it acts on the answers: restart it, send it traffic, or wait.
 
-**The everyday analogy:** a hospital ward. Liveness is the nurse checking for a pulse. Readiness is "fit to work a shift today?" A nurse with a cold has a pulse but shouldn't be on the ward; you don't resuscitate them, you send them home. Where the analogy breaks: on the ward, one sick nurse doesn't make every nurse sick. If every replica's readiness checks the same database, one database blip makes them all "unfit" at once.
+**The everyday comparison:** a hospital ward. Liveness is checking that a nurse has a pulse. Readiness is asking "are you fit to work today?" A nurse with a cold has a pulse but should not be on the ward. You do not try to revive them. You send them home. Where this comparison fails: on a ward, one sick nurse does not make every nurse sick. If every replica's readiness checks the same database, one short database problem makes them all "unfit" at once.
 
-Health checks answer platform questions, so design them around the questions:
+Health checks answer the platform's questions, so design them around those questions:
 
-- **Liveness**: "is this process stuck?" If it fails, the platform restarts the container. It must **not** check dependencies. If Azure SQL Database has a bad minute and liveness checks it, every replica restarts at once and you've turned a blip into an outage, as [Why a liveness probe that checks the database kills the whole cluster](#k8s-pod-lifecycle/h-why-a-liveness-probe-that-checks-the-database-kills-the-whole-cluster) shows.
-- **Readiness**: "should this replica get traffic now?" It can check critical dependencies, cheaply and with short timeouts.
-- **Startup**: "has it finished starting?" It holds off the other probes while the app warms up.
+- **Liveness**: "is this process stuck?" If it fails, the platform restarts the container. It must **not** check other services. Say Azure SQL Database has a bad minute and liveness checks it. Then every replica restarts at once, and a short problem becomes an outage. See [Why a liveness probe that checks the database kills the whole cluster](#k8s-pod-lifecycle/h-why-a-liveness-probe-that-checks-the-database-kills-the-whole-cluster).
+- **Readiness**: "should this replica get traffic now?" It can check important dependencies, cheaply and with short timeouts.
+- **Startup**: "has it finished starting?" It delays the other probes while the app warms up.
 
-In ASP.NET Core, `AddHealthChecks()` registers checks, each with tags, and `MapHealthChecks(path, options)` exposes them with a `Predicate` that selects checks by tag. `AddDbContextCheck<T>()`, from `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore`, runs a cheap query through the context. Health-check middleware is terminal when the path matches. Mark probe endpoints `AllowAnonymous()` and exclude them from rate limiting and from tracing.
+In ASP.NET Core, `AddHealthChecks()` registers checks, each with tags. `MapHealthChecks(path, options)` exposes them, and a `Predicate` picks checks by tag. `AddDbContextCheck<T>()` runs a cheap query through the context. It comes from `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore`. Health-check middleware ends the request when the path matches. Mark probe endpoints `AllowAnonymous()`. Leave them out of rate limiting and tracing.
 
 **Edge cases and exceptions:**
 
-- **Shared dependencies in readiness fail together.** If Azure SQL Database has a bad minute and every replica's readiness checks it, every replica leaves rotation at once and callers get errors from the ingress. `retailer-config-api` serves from its snapshot, so once the snapshot is loaded it can stay ready through a short SQL blip. Weigh dropping the SQL check from readiness after the first load.
-- **Slow checks become failures.** A readiness check without its own short timeout can exceed the probe's timeout during a slowdown. Give each check a timeout below the probe's.
-- **Probes behind authentication fail as 401s**, which the platform reads as unhealthy. That's why the probes in implementation section 1 are anonymous.
+- **Shared dependencies in readiness fail together.** Say Azure SQL Database has a bad minute and every replica's readiness checks it. Then every replica stops getting traffic at once, and callers get errors from the ingress. `retailer-config-api` serves from its snapshot (copy in memory). Once the snapshot is loaded, it can stay ready through a short SQL problem. Consider removing the SQL check from readiness after the first load.
+- **Slow checks become failures.** A readiness check without its own short timeout can take longer than the probe's timeout when things slow down. Give each check a timeout shorter than the probe's.
+- **Probes behind authentication fail with 401**, and the platform reads that as unhealthy. That is why the probes in implementation section 1 allow anonymous calls.
 
 ### Authentication with Microsoft.Identity.Web (recap)
 
-Retailers call `tracking-api` and `retailer-config-api` with Entra ID access tokens from the client-credentials flow. The API validates them with **Microsoft.Identity.Web** (4.19.0 at the time of writing, targeting .NET 8, 9 and 10), which wraps the JWT bearer handler: `AddAuthentication().AddMicrosoftIdentityWebApi(configuration.GetSection("AzureAd"))`. Under it, the handler fetches signing keys from the metadata document, refreshes them automatically (every 12 hours, and on an unknown key ID, at most every 5 minutes) and validates issuer, audience, lifetime and signature.
+Retailers call `tracking-api` and `retailer-config-api` with Entra ID access tokens from the client-credentials flow (an app signs in as itself). The API checks them with **Microsoft.Identity.Web** (4.19.0 at the time of writing, targeting .NET 8, 9 and 10). It wraps the JWT bearer handler: `AddAuthentication().AddMicrosoftIdentityWebApi(configuration.GetSection("AzureAd"))`. Underneath, the handler gets signing keys from the metadata document. It refreshes them by itself: every 12 hours, and when it sees an unknown key ID, at most every 5 minutes. It checks issuer, audience, lifetime and signature.
 
 Two framework points matter for this chapter:
 
-- **Identity is only the first half.** A valid token says which client application is calling. ParcelPath maps the token's client ID claim to a retailer in its own registry, in middleware, after authentication. It never takes the retailer from a header or the request body.
-- **Authorisation policies are metadata.** `RequireAuthorization("retailer")` on the group requires the app role; the fallback policy covers anything left unmarked.
+- **Identity is only the first half.** A valid token says which client application is calling. ParcelPath's middleware, after authentication, maps the token's client ID claim to a retailer in its own list. It never takes the retailer from a header or the request body.
+- **Authorisation policies are metadata.** `RequireAuthorization("retailer")` on the group requires the app role. The fallback policy covers anything left unmarked.
 
-> 🔗 **Deep dive:** token anatomy and validation are in [Tokens under the hood](#sec-tokens); the client-credentials flow is in [Client credentials: when there's no user](#sec-oauth-flows/h-client-credentials-when-there-s-no-user); multi-tenant issuer validation is in [Single-tenant vs multi-tenant, and why tid matters](#sec-entra-authz/h-single-tenant-vs-multi-tenant-and-why-tid-matters). Managed identity for the API's own outbound calls is in [Ch 6](#net-azure-sdk-identity).
+> 🔗 **Deep dive:** the parts of a token and how to check them are in [Tokens under the hood](#sec-tokens). The client-credentials flow is in [Client credentials: when there's no user](#sec-oauth-flows/h-client-credentials-when-there-s-no-user). Checking the issuer in multi-tenant apps is in [Single-tenant vs multi-tenant, and why tid matters](#sec-entra-authz/h-single-tenant-vs-multi-tenant-and-why-tid-matters). Managed identity for the API's own outgoing calls is in [Ch 6](#net-azure-sdk-identity).
 
 ## Boundaries, trade-offs and anti-patterns
 
 ### When to use it
 
-- **Minimal APIs with route groups** for every new HTTP service, especially if Native AOT is on the table.
-- **Controllers** where an estate already depends on MVC filters, conventions or model binding customisations.
-- **Scoped** for anything that holds per-request state: `DbContext`, tenant or retailer context, unit of work.
-- **Singleton** for immutable data, thread-safe clients (Azure SDK clients, `HttpClient` through the factory) and caches designed for concurrency.
-- **Keyed services** when the choice of implementation is known at registration time or arrives as a bounded key.
+- **Minimal APIs with route groups** for every new HTTP service, especially if you may use Native AOT.
+- **Controllers** where existing code already depends on MVC filters, conventions or custom model binding.
+- **Scoped** for anything that holds data for one request: `DbContext`, tenant or retailer context, unit of work.
+- **Singleton** for data that never changes, thread-safe clients (Azure SDK clients, `HttpClient` through the factory) and caches built for many threads.
+- **Keyed services** when you know the choice at registration time, or it arrives as a key from a fixed set.
 - **`ValidateOnStart`** for every options class, and **scope validation** in every environment.
-- **The in-app rate limiter** as a per-replica safety valve; the gateway for contract quotas.
-- **Build-time OpenAPI** as a reviewed contract artefact.
+- **The in-app rate limiter** as a safety valve on each replica, and the gateway for contract quotas.
+- **Build-time OpenAPI** as a contract file that people review.
 
 ### When NOT to use it
 
-- **Don't make a class a singleton to save allocations** without reading every constructor parameter, recursively. Split out the immutable part instead.
-- **Don't read `HttpContext` in a constructor.** Read it per call, or better, have middleware populate a scoped context.
-- **Don't inject scoped services into conventional middleware constructors.** Use `InvokeAsync` parameters or `IMiddleware`.
-- **Don't partition a rate limiter on a header**, a query string or an unauthenticated client IP that the caller controls.
-- **Don't cache authenticated responses** without varying by tenant, and test that the vary works.
-- **Don't put dependency checks in liveness.**
-- **Don't expose the OpenAPI document or the developer exception page** from production.
-- **Don't swallow `DbContext` concurrency exceptions.** They mean shared state.
+- **Do not make a class a singleton to save memory** before you read every constructor parameter, and their parameters too. Instead, move the part that never changes into its own class.
+- **Do not read `HttpContext` in a constructor.** Read it on each call. Better, let middleware fill a scoped context.
+- **Do not inject scoped services into conventional middleware constructors.** Use `InvokeAsync` parameters or `IMiddleware`.
+- **Do not count rate limits by a header**, a query string or an unverified client IP that the caller controls.
+- **Do not cache authenticated responses** without a separate copy per tenant, and test that this works.
+- **Do not put dependency checks in liveness.**
+- **Do not expose the OpenAPI document or the developer exception page** from production.
+- **Do not hide `DbContext` concurrency exceptions.** They mean something is shared.
 
 ### Hard boundaries and costs
 
-- **Scope validation is Development-only by default.** If your environments use other names, you have no lifetime checks unless you turn them on.
-- **`ValidateOnBuild` adds start-up time** proportional to the number of registrations. Measure it; for ParcelPath's largest service it was well under a second (illustrative), cheap against a two-hour leak.
-- **Validation can't see into factory lambdas** or service location.
-- **Rate-limit counters are per instance.** The effective limit is the configured limit multiplied by the replica count.
+- **Scope validation is on only in Development by default.** If your environments have other names, you have no lifetime checks unless you turn them on.
+- **`ValidateOnBuild` adds start-up time** that grows with the number of registrations. Measure it. For ParcelPath's largest service it was well under a second (illustrative). That is cheap compared with a two-hour leak.
+- **Validation cannot see inside factory lambdas** or direct service lookups.
+- **Rate-limit counters are per instance.** The real limit is the set limit multiplied by the number of replicas.
 - **The default rate-limit rejection is 503**, not 429.
 - **Output caching skips authenticated requests by default.**
-- **.NET 10 minimal API validation covers query, headers and body**, not route values, and only for types the generator can see in the calling assembly.
-- **.NET 10 suppresses exception-handler diagnostics** when an `IExceptionHandler` handles the exception.
-- **.NET 10 obsoletes `WebHostBuilder`, `IWebHost`, `WebHost` and `IActionContextAccessor`**, and deprecates `WithOpenApi()`.
-- **`BackgroundService.ExecuteAsync` runs entirely in the background in .NET 10.** Start-up work that must block belongs in `StartAsync`.
+- **.NET 10 minimal API validation covers query, headers and body**, not route values. It only covers types the generator can see in the calling assembly.
+- **.NET 10 stops exception-handler logging and telemetry** when an `IExceptionHandler` handles the exception.
+- **.NET 10 marks `WebHostBuilder`, `IWebHost`, `WebHost` and `IActionContextAccessor` obsolete**, and deprecates `WithOpenApi()`.
+- **In .NET 10, all of `BackgroundService.ExecuteAsync` runs in the background.** Start-up work that must finish first belongs in `StartAsync`.
 
-> **How to choose:** default to scoped for anything stateful and singleton only for immutable or explicitly thread-safe objects. Turn on `ValidateScopes` and `ValidateOnBuild` everywhere, and prove tenant isolation with a two-tenant test rather than trusting review. Order the pipeline as exceptions, HSTS, forwarded headers, routing, authentication, authorisation, tenant resolution, rate limiting, output caching, endpoints. Validate options on start, return ProblemDetails for every error, rate-limit by verified identity, and treat the OpenAPI document as a reviewed contract.
+> **How to choose:** use scoped for anything that holds state. Use singleton only for objects that never change or are clearly thread-safe. Turn on `ValidateScopes` and `ValidateOnBuild` everywhere. Prove tenant isolation with a two-tenant test, and do not rely on review. Order the pipeline as: exceptions, HSTS, forwarded headers, routing, authentication, authorisation, tenant resolution, rate limiting, output caching, endpoints. Validate options on start. Return ProblemDetails for every error. Rate-limit by verified identity. Treat the OpenAPI document as a contract that people review.
 
-> **Mini-challenge:** In January, the retailer-integrations squad wants output caching on `GET /v1/retailers/me/rules` to save CPU. Their draft policy caches for 60 seconds and varies by route only. The response is already served from an in-memory snapshot. Approve, change or decline?
+> **Mini-challenge:** In January, the retailer-integrations squad wants output caching on `GET /v1/retailers/me/rules` to save CPU. Their draft policy caches for 60 seconds and keeps one copy per route only. The response already comes from a copy held in memory. Do you approve, change or decline?
 >
 > <details><summary>Answer</summary>
 >
-> Decline as drafted: varying by route only means every retailer shares one cache entry for `/v1/retailers/me/rules`, which is Wednesday's leak rebuilt in a different component. Then ask whether caching earns anything at all. The handler already reads a frozen dictionary, so the saving is tiny. If the squad still wants it, the policy must vary by the verified retailer, sit after authentication and authorisation, and come with a two-retailer test that proves the vary works.
+> Decline it as written. One copy per route means every retailer shares one cache entry for `/v1/retailers/me/rules`. That is Wednesday's leak again in a different component. Then ask if caching helps at all. The handler already reads a frozen (read-only) dictionary, so the saving is tiny. If the squad still wants it, the policy must keep a separate copy per verified retailer. It must come after authentication and authorisation. It needs a two-retailer test that proves this works.
 >
 > </details>
 
@@ -786,45 +817,45 @@ Use this in design reviews and pull requests that add or change a registration.
 
 | Question | If yes | If no |
 |---|---|---|
-| Does it hold per-request or per-tenant state? | Scoped | Next question |
+| Does it hold data for one request or one tenant? | Scoped | Next question |
 | Does it wrap a `DbContext`, unit of work or transaction? | Scoped, or a factory per unit of work | Next question |
-| Is it immutable after construction, or explicitly thread-safe? | Singleton | Scoped or transient |
-| Does any constructor parameter, at any depth, have a shorter lifetime? | Not a singleton | Singleton is allowed |
-| Does it read `HttpContext`, claims or headers in its constructor? | Scoped only, and better refactored | Fine |
-| Is it disposable and short-lived? | Scoped, or transient resolved from a scope | Fine |
+| Does it never change after it is built, or is it clearly thread-safe? | Singleton | Scoped or transient |
+| Does any constructor parameter, at any depth, live for a shorter time? | Not a singleton | Singleton is allowed |
+| Does it read `HttpContext`, claims or headers in its constructor? | Scoped only, and better to change the code | Fine |
+| Is it disposable and short-lived? | Scoped, or transient taken from a scope | Fine |
 
 ### Template 2: the pipeline order contract
 
-Every ParcelPath API's `Program.cs` follows this order. The hosting extensions in `ParcelPath.Common` expose `app.UseParcelPathPipeline()`, which applies steps 1 to 9 in this order, so services can't get it wrong.
+Every ParcelPath API's `Program.cs` follows this order. The hosting extensions in `ParcelPath.Common` provide `app.UseParcelPathPipeline()`. It applies steps 1 to 9 in this order, so services cannot get it wrong.
 
 | Step | Call | Why here |
 |---|---|---|
-| 1 | `UseExceptionHandler()`, `UseStatusCodePages()` | Wraps everything; every error becomes a problem |
+| 1 | `UseExceptionHandler()`, `UseStatusCodePages()` | Surrounds everything; every error becomes a problem |
 | 2 | `UseHsts()` outside Development | Response header for browsers |
 | 3 | `UseForwardedHeaders()` | Before anything reads scheme or client IP |
 | 4 | `UseRouting()` | Endpoint and its metadata known from here on |
 | 5 | `UseAuthentication()` | Sets `HttpContext.User` |
 | 6 | `UseAuthorization()` | Uses endpoint policies and the fallback policy |
 | 7 | `UseMiddleware<RetailerResolutionMiddleware>()` | Verified client to retailer, once per request |
-| 8 | `UseRateLimiter()` | After routing for endpoint policies; after identity for partitions |
+| 8 | `UseRateLimiter()` | After routing for endpoint policies; after identity for counters |
 | 9 | `UseOutputCache()` | After routing, CORS and auth, as required |
-| 10 | `Map...` endpoints and health checks | Terminal |
+| 10 | `Map...` endpoints and health checks | Ends the request |
 
 ### Template 3: the DI change review checklist
 
 Paste this into the pull request template for any change to a `Program.cs` or a `ServiceCollection` extension:
 
-- [ ] For every lifetime **lengthened** (transient to scoped, scoped to singleton), list every constructor dependency and its lifetime, recursively.
+- [ ] For every lifetime made **longer** (transient to scoped, scoped to singleton), list every constructor dependency and its lifetime, and theirs too.
 - [ ] No singleton or hosted service takes a `DbContext`, `RetailerContext`, `IOptionsSnapshot` or any other scoped service.
 - [ ] No constructor reads `IHttpContextAccessor.HttpContext`.
-- [ ] No new factory lambda resolves scoped services from the root.
+- [ ] No new factory lambda takes scoped services from the root.
 - [ ] Conventional middleware takes scoped services in `InvokeAsync`, not its constructor.
-- [ ] The container test and the concurrent two-retailer isolation test pass.
+- [ ] The container test and the two-retailer isolation test (requests at the same time) pass.
 - [ ] Any new options class has `ValidateOnStart`.
 
 ### Template 4: the two-retailer isolation test
 
-This is the test that would have caught the incident regardless of cause. It runs in Yatin's integration suite against a real SQL Server in a container ([Ch 10](#net-testing) covers Testcontainers and `WebApplicationFactory`). The key is the shape of the traffic: two retailers, many requests at once, starting from a cold cache, repeated on fresh hosts.
+This test would have caught the incident, whatever its cause. It runs in Yatin's integration tests against a real SQL Server in a container. ([Ch 10](#net-testing) covers Testcontainers and `WebApplicationFactory`.) What matters is the shape of the traffic: two retailers, many requests at once, starting with an empty cache, repeated on new hosts.
 
 ```csharp
 public sealed class RetailerIsolationTests
@@ -855,9 +886,9 @@ public sealed class RetailerIsolationTests
 }
 ```
 
-*Shape only — `Repeat` stands in for whatever repetition your test framework offers; xUnit v3 and MSTest differ, see [Ch 10](#net-testing).* A race like this one fails some runs, not all, so repeat the test and treat a single failure as a real one, never as flakiness.
+*Shape only — `Repeat` stands for whatever repeat feature your test framework has. xUnit v3 and MSTest are different; see [Ch 10](#net-testing).* A race like this fails some runs, not all. So repeat the test. Treat a single failure as a real one, never as a flaky (random) test.
 
-Run it with the factory's environment set to `Production`, not `Development`, so it exercises the same container options as production.
+Run it with the factory's environment set to `Production`, not `Development`. Then it uses the same container options as production.
 
 ### Template 5: the container test
 
@@ -877,7 +908,7 @@ public void Every_registered_service_resolves_inside_a_scope_with_validation_on(
 }
 ```
 
-*Shape only — check the current docs for the cleanest way to capture the `IServiceCollection` in your test factory.*
+*Shape only — check the current docs for the cleanest way to get the `IServiceCollection` in your test factory.*
 
 ### Commands
 
@@ -898,7 +929,7 @@ dotnet-counters monitor --process-id 1 --counters Microsoft.AspNetCore.Hosting,M
 
 ### 1. Program.cs for retailer-config-api
 
-Every ParcelPath API now starts from the same template in `ParcelPath.Common`. This is it, written out in full for `retailer-config-api`.
+Every ParcelPath API now starts from the same template in `ParcelPath.Common`. Here it is, written out in full for `retailer-config-api`.
 
 ```csharp
 using System.Threading.RateLimiting;
@@ -998,11 +1029,11 @@ app.MapRetailerConfigEndpoints();
 app.Run();
 ```
 
-The readiness check on the snapshot means a new replica takes no traffic until its first load has finished, so it never serves from an empty cache. Output caching is left out until the per-retailer policy in [Ch 5](#net-http-resilience) is tested; when it's added, `UseOutputCache()` goes after `UseRateLimiter()`. Configure `ForwardedHeadersOptions` with the known proxy ranges for your ingress (shape only — check the current docs, as .NET 10 obsoletes `KnownNetworks` in favour of a new property).
+The readiness check on the snapshot means a new replica takes no traffic until its first load is done. So it never serves from an empty cache. Output caching is left out until the per-retailer policy in [Ch 5](#net-http-resilience) is tested. When you add it, put `UseOutputCache()` after `UseRateLimiter()`. Set `ForwardedHeadersOptions` with the known proxy ranges for your ingress. (Shape only — check the current docs, as .NET 10 marks `KnownNetworks` obsolete in favour of a new property.)
 
 ### 2. The retailer context, fail closed
 
-In the old design, the retailer for the query filter was a settable property on the `DbContext`, written by whichever code was about to query. The new design separates them. `RetailerContext` is a plain scoped holder. Middleware sets it once, from the verified token. Reading it before it's set throws, and setting it twice throws, so a code path that skips resolution, or tries to switch retailer mid-request, fails loudly instead of using someone else's retailer.
+In the old design, the retailer for the query filter was a property on the `DbContext` that any code could set. Whatever code was about to query wrote to it. The new design keeps these apart. `RetailerContext` is a simple scoped holder. Middleware sets it once, from the checked token. Reading it before it is set throws an error. Setting it twice also throws. So code that skips the lookup, or tries to change retailer during a request, fails loudly and never uses another retailer.
 
 ```csharp
 public sealed class RetailerContext
@@ -1036,7 +1067,7 @@ public sealed class RetailerResolutionMiddleware(RequestDelegate next)
 }
 ```
 
-The `DbContext` takes the holder and has no settable retailer at all. The filter reads a context member, so EF Core evaluates it for each query from that context's own holder:
+The `DbContext` receives the holder and has no retailer that can be set. The filter reads a member of the context. So EF Core works it out again for each query, from that context's own holder:
 
 ```csharp
 public sealed class ParcelDbContext(DbContextOptions<ParcelDbContext> options, RetailerContext retailer)
@@ -1050,11 +1081,11 @@ public sealed class ParcelDbContext(DbContextOptions<ParcelDbContext> options, R
 }
 ```
 
-*Shape only — check [Ch 4](#net-efcore) for named query filters in EF Core 10 and for database row-level security as defence in depth.*
+*Shape only — check [Ch 4](#net-efcore) for named query filters in EF Core 10, and for database row-level security (the database also blocks other rows) as a second layer of defence.*
 
 ### 3. The cache, rebuilt
 
-The hit rate that started all this is kept, without sharing a context. The singleton holds only **immutable data**: one frozen dictionary of every retailer's rules, swapped atomically. A background service refreshes it, creating a **new scope for every refresh**. Requests never touch EF Core at all. This is the same shape as the encyclopedia's fix in [Q463](#sa-m10/h-q463-singleton-rules-cache-captures-a-dbcontext).
+We keep the high hit rate that started all this, without sharing a context. The singleton holds only **data that never changes**: one frozen dictionary of every retailer's rules. A new one replaces it in a single step. A background service refreshes it and creates a **new scope for every refresh**. Requests never touch EF Core at all. This is the same shape as the encyclopedia's fix in [Q463](#sa-m10/h-q463-singleton-rules-cache-captures-a-dbcontext).
 
 ```csharp
 using System.Collections.Frozen;
@@ -1095,7 +1126,13 @@ public sealed class RetailerRulesRefresher(IServiceScopeFactory scopes, Retailer
 }
 ```
 
-Why this is safe: `RetailerRulesSnapshot` depends on nothing, so it's a legal singleton. The refresher is a singleton too, but it holds only `IServiceScopeFactory`, which is a singleton, and creates and disposes a scope each time. And the request path looks rules up **by the verified retailer key**, so there's no shared, mutable "current retailer" anywhere. The trade-off is staleness: a retailer's new logo appears within one refresh interval (60 seconds, illustrative), which Devika agreed was fine for branding.
+Why this is safe:
+
+- `RetailerRulesSnapshot` depends on nothing, so it is a legal singleton.
+- The refresher is a singleton too. It holds only `IServiceScopeFactory`, which is also a singleton. It creates and disposes of a scope each time.
+- The request code looks up rules **by the verified retailer key**. So there is no shared "current retailer" that can change.
+
+The cost is old data for a short time. A retailer's new logo appears within one refresh interval (60 seconds, illustrative). Devika agreed this is fine for branding.
 
 ### 4. Endpoints: groups, filters, TypedResults and validation
 
@@ -1134,9 +1171,9 @@ public sealed class ReturnsAddressRequest
 }
 ```
 
-There's no retailer ID in the route, the query or the body. The retailer is always the caller, taken from `RetailerContext`, so one retailer can't even ask for another's rules. With `AddValidation()` registered, an empty `Town` or a malformed `Postcode` never reaches `SetReturnsAddress`; the caller gets a 400 problem listing each field. The handlers are methods, not lambdas, so their XML comments reach the OpenAPI document.
+There is no retailer ID in the route, the query or the body. The retailer is always the caller, taken from `RetailerContext`. So one retailer cannot even ask for another's rules. With `AddValidation()` registered, an empty `Town` or a wrong `Postcode` never reaches `SetReturnsAddress`. The caller gets a 400 problem that lists each field. The handlers are methods, not lambdas, so their XML comments appear in the OpenAPI document.
 
-The response ownership filter is the last line of defence from action 6. `RetailerRulesView`, like every response type that carries retailer data, implements `IRetailerOwned`:
+The response ownership filter is the last line of defence, from action 6. `RetailerRulesView`, like every response type with retailer data, implements `IRetailerOwned`:
 
 ```csharp
 public sealed class ResponseOwnershipFilter(RetailerContext retailer, IsolationMetrics metrics,
@@ -1157,7 +1194,7 @@ public sealed class ResponseOwnershipFilter(RetailerContext retailer, IsolationM
 }
 ```
 
-Endpoint filters are created per invocation through the request's services, so scoped dependencies like `RetailerContext` are safe here (shape only — check the current docs for filter activation and for unwrapping `Results<...>` unions, which implement `INestedHttpResult`).
+Endpoint filters are created for each call using the request's services. So scoped dependencies like `RetailerContext` are safe here. (Shape only — check the current docs for how filters are created, and how to open up `Results<...>` unions, which implement `INestedHttpResult`.)
 
 ### 5. Exception handling that logs, in .NET 10
 
@@ -1183,11 +1220,11 @@ public sealed class DbConcurrencyExceptionHandler(ILogger<DbConcurrencyException
 }
 ```
 
-Matching on message text is brittle; it's here because EF Core throws a plain `InvalidOperationException` for this case. Pair it with an alert on the log event.
+Matching on the message text is fragile. It is here because EF Core throws a plain `InvalidOperationException` for this case. Add an alert on the log event.
 
 ### 6. Health probes and environment on Azure Container Apps
 
-The container app sets the environment name explicitly and wires the probes to the split endpoints. *Shape only — check the current Container Apps Bicep reference for property names and the current API version.*
+The container app sets the environment name clearly and connects the probes to the two separate endpoints. *Shape only — check the current Container Apps Bicep reference for property names and the current API version.*
 
 ```bicep
 resource retailerConfigApi 'Microsoft.App/containerApps@2024-03-01' = {
@@ -1219,11 +1256,11 @@ resource retailerConfigApi 'Microsoft.App/containerApps@2024-03-01' = {
 }
 ```
 
-Infrastructure as code itself is covered in the Azure Infrastructure track's [IaC chapter](#az-iac); the choice between Container Apps and AKS is in [AKS vs Azure Container Apps](#k8s-aks-vs-aca).
+Infrastructure as code (IaC) is covered in the Azure Infrastructure track's [IaC chapter](#az-iac). The choice between Container Apps and AKS is in [AKS vs Azure Container Apps](#k8s-aks-vs-aca).
 
 ### 7. The pipeline gate
 
-Tushar adds one stage to every service's Azure DevOps pipeline: build, then run the container test and the isolation test with `ASPNETCORE_ENVIRONMENT=Production`. A captive dependency now fails the pull request. The pipeline mechanics are in [Ch 9](#net-azure-devops).
+Tushar adds one stage to every service's Azure DevOps pipeline. It builds, then runs the container test and the isolation test with `ASPNETCORE_ENVIRONMENT=Production`. A captive dependency now fails the pull request. The pipeline details are in [Ch 9](#net-azure-devops).
 
 ```yaml
 - script: |
@@ -1236,56 +1273,68 @@ Tushar adds one stage to every service's Azure DevOps pipeline: build, then run 
 ### Production checklist
 
 - [ ] `ValidateScopes` and `ValidateOnBuild` are on in every environment through the hosting extensions in `ParcelPath.Common`.
-- [ ] A container test resolves every registered service in a scope, in CI, with the environment set to `Production`.
-- [ ] A two-tenant isolation test runs in CI, concurrently and against cold caches.
+- [ ] A container test creates every registered service in a scope, in CI, with the environment set to `Production`.
+- [ ] A two-tenant isolation test runs in CI, with requests at the same time and empty caches.
 - [ ] No singleton, hosted service or conventional middleware constructor takes a scoped service.
-- [ ] No constructor reads `HttpContext`; tenant identity is set by middleware from verified claims and fails closed.
+- [ ] No constructor reads `HttpContext`. Middleware sets tenant identity from verified claims, and it fails closed.
 - [ ] The pipeline order matches Template 2, applied by one shared extension method.
-- [ ] Every options class validates on start; Native AOT services use the options validation source generator.
-- [ ] Every error is ProblemDetails with a trace ID; no exception text leaves the service outside Development.
+- [ ] Every options class validates on start. Native AOT services use the options validation source generator.
+- [ ] Every error is ProblemDetails with a trace ID. No exception text leaves the service outside Development.
 - [ ] `IExceptionHandler`s log what they handle (the .NET 10 diagnostics change).
 - [ ] `DbContext` concurrency exceptions alert at Error.
-- [ ] Rate limiter returns 429 with `Retry-After`, partitions by verified retailer, and contract quotas live at the gateway.
-- [ ] Output caching of authenticated responses varies by tenant, with a test that proves it.
-- [ ] Liveness checks no dependencies; readiness checks critical ones with short timeouts; probes bypass auth, rate limits and tracing.
-- [ ] The OpenAPI document is generated at build time, diffed in PRs, and not served from production.
-- [ ] A response-ownership filter or equivalent emits a tenant-mismatch metric, with an alert on any non-zero value.
+- [ ] The rate limiter returns 429 with `Retry-After` and counts by verified retailer. Contract quotas are at the gateway.
+- [ ] Output caching of authenticated responses keeps a separate copy per tenant, with a test that proves it.
+- [ ] Liveness checks no dependencies. Readiness checks the important ones with short timeouts. Probes skip auth, rate limits and tracing.
+- [ ] The OpenAPI document is generated at build time, compared in PRs, and not served from production.
+- [ ] A response-ownership filter (or similar) records a tenant-mismatch metric, with an alert on any value above zero.
 
 ## War stories
 
-> **War story:** *The cache that started working.* ParcelPath's own week one. A `RetailerRulesCache` had a zero hit rate because it was scoped, so a developer made it a singleton, and it worked: 99% hits. It also captured a root-scoped `ParcelDbContext` that every request then shared, with the retailer for the query filter stored on it. Two months later, a scale-out at near-peak traffic created cold replicas, two cache misses raced, and a retailer's tracking page showed another retailer's logo and returns address. The `DbContext` concurrency warnings had been in the logs the whole time. **Lesson:** turn on scope validation everywhere, alert on any `DbContext` concurrency exception, and prove tenant isolation with concurrent, cold-cache tests rather than trusting review.
+> **War story:** *The cache that started working.* This is ParcelPath's own week one. A `RetailerRulesCache` had a zero hit rate because it was scoped. So a developer made it a singleton, and it worked: 99% hits. It also held on to a root-scoped `ParcelDbContext` that every request then shared. The retailer for the query filter was stored on it. Two months later, a scale-out near peak traffic created empty replicas. Two cache misses raced, and a retailer's tracking page showed another retailer's logo and returns address. The `DbContext` concurrency warnings had been in the logs all along. **Lesson:** turn on scope validation everywhere. Alert on any `DbContext` concurrency exception. Prove tenant isolation with tests that send requests together on an empty cache, and do not rely on review.
 
-> **War story:** *The middleware with a memory.* A team wrote request-logging middleware that took a scoped `ICorrelationContext` in its constructor. Conventional middleware is built once, so every request logged the correlation ID of the very first request after start-up. Support spent a week chasing "duplicate" requests that were really thousands of different ones. **Lesson:** scoped services go in `InvokeAsync` parameters, or use `IMiddleware`. Scope validation catches this one at start-up.
+> **War story:** *The middleware with a memory.* A team wrote request-logging middleware that took a scoped `ICorrelationContext` in its constructor. Conventional middleware is built once. So every request logged the correlation ID (tracking number) of the very first request after start-up. Support spent a week chasing "duplicate" requests that were really thousands of different ones. **Lesson:** put scoped services in `InvokeAsync` parameters, or use `IMiddleware`. Scope validation catches this one at start-up.
 
-> **War story:** *503 means down.* A public API added the built-in rate limiter with default options. When a partner's script misbehaved, the limiter correctly rejected it with the default 503. The partner's client treated 503 as an outage and retried immediately, and the gateway's health logic read the burst of 503s as an unhealthy backend and pulled healthy instances out of rotation. **Lesson:** set `RejectionStatusCode` to 429 and send `Retry-After`; a limit is not a failure. The client side of this is in [Telling callers they've been limited](#sd-resilience/h-telling-callers-they-ve-been-limited).
+> **War story:** *503 means down.* A public API added the built-in rate limiter with default settings. A partner's script went wrong, and the limiter correctly rejected it with the default 503. The partner's client read 503 as an outage and tried again at once. The gateway's health logic read the burst of 503s as an unhealthy backend and removed healthy instances. **Lesson:** set `RejectionStatusCode` to 429 and send `Retry-After`. A limit is not a failure. The client side of this is in [Telling callers they've been limited](#sd-resilience/h-telling-callers-they-ve-been-limited).
 
-> **War story:** *The setting that waited for Saturday.* A service read a carrier's webhook signing key through `IOptions<T>.Value` inside the webhook handler only. A configuration change on Friday left the key empty. Everything passed health checks, and the first webhook, at 03:00 on Saturday, threw `OptionsValidationException` and kept throwing until Monday. **Lesson:** `ValidateOnStart`, so the bad revision never takes traffic.
+> **War story:** *The setting that waited for Saturday.* A service read a carrier's webhook signing key through `IOptions<T>.Value`, only inside the webhook handler. A settings change on Friday left the key empty. All health checks passed. The first webhook, at 03:00 on Saturday, threw `OptionsValidationException`, and it kept failing until Monday. **Lesson:** use `ValidateOnStart`, so the bad revision never takes traffic.
 
 ## Interview corner
 
 **Q1. Explain the three DI lifetimes in ASP.NET Core and the rule that connects them.**
 
-Singleton is one instance for the process, scoped is one per scope, which in ASP.NET Core is one per HTTP request, and transient is a new instance per resolution. The rule is that a service may only depend on services that live at least as long as it does. A singleton that takes a scoped service captures it: the scoped instance is resolved from the root scope and lives for ever. With a `DbContext`, that means a shared, non-thread-safe context with an ever-growing change tracker. With anything holding tenant identity, it means one request's identity used for another's query. When a singleton or background service needs scoped work, it creates a scope or a context per unit of work through `IServiceScopeFactory` or `IDbContextFactory`.
+There is one instance of a singleton per process. There is one scoped instance per scope, which in ASP.NET Core means one per HTTP request. A transient is a new instance every time. The rule is that a service may only depend on services that live at least as long as it does.
+
+A singleton that takes a scoped service captures it. The scoped object comes from the root scope and lives for ever. With a `DbContext`, that means a shared context that is not thread-safe, with a change tracker that keeps growing. With tenant identity, it means one request's identity is used for another request's query. When a singleton or background service needs scoped work, it creates a scope or a context for each unit of work, with `IServiceScopeFactory` or `IDbContextFactory`.
 
 **Q2. Scope validation exists. Why didn't it stop ParcelPath's leak, and what would you change?**
 
-`ValidateScopes` and `ValidateOnBuild` are on by default only when the environment is `Development`. ParcelPath ran locally as `Local`, tests as `Testing`, and deployed as `Staging` and `Production`, so the check never ran. I'd turn both on in every environment with `UseDefaultServiceProvider`, through the hosting extensions in `ParcelPath.Common` so 40 services get it at once, and accept a small start-up cost. Then I'd add what validation can't see: a CI test that resolves every registration in a scope, a ban on reading `HttpContext` in constructors, and an isolation test that sends two tenants concurrently against cold caches, because the incident's real risk was tenant data, not lifetimes.
+`ValidateScopes` and `ValidateOnBuild` are on by default only when the environment is `Development`. ParcelPath ran `Local` on laptops and `Testing` in tests, and deployed as `Staging` and `Production`. So the check never ran.
+
+I would turn both on in every environment with `UseDefaultServiceProvider`. I would do it in the hosting extensions in `ParcelPath.Common`, so all 40 services get it at once, and accept a small start-up cost. Then I would cover what validation cannot see. A CI test creates every registration inside a scope. Reading `HttpContext` in constructors is banned. An isolation test sends two tenants at the same time against empty caches. The real risk in the incident was tenant data, not lifetimes.
 
 **Q3. Walk me through your middleware order for a multi-tenant API, and justify two positions.**
 
-Exception handler and status code pages first, HSTS, forwarded headers, routing, authentication, authorisation, tenant resolution, rate limiter, output cache, then endpoints. The exception handler is outermost because it can only catch what runs inside it. The rate limiter comes after routing because endpoint-specific policies need the matched endpoint's metadata, which Microsoft's docs require, and after authentication because I partition by verified tenant. A limiter before authentication can only partition on something the caller typed, so an attacker can spend a rival's quota. Output caching comes after authentication and authorisation, again as the docs require, and its policy must vary by tenant, because the default skips authenticated requests for exactly this reason.
+The order is: exception handler and status code pages, HSTS, forwarded headers, routing, authentication, authorisation, tenant resolution, rate limiter, output cache, then endpoints.
+
+The exception handler is outermost, because it can only catch what runs inside it. The rate limiter comes after routing, because per-endpoint policies need the matched endpoint's metadata, as Microsoft's docs require. It also comes after authentication, because I count by verified tenant. A limiter before authentication can only count by something the caller typed, so an attacker can use up a rival's quota. Output caching comes after authentication and authorisation, again as the docs require. Its policy must keep a separate copy per tenant, which is why the default skips authenticated requests.
 
 **Q4. Minimal APIs or controllers for a new service, and what changed in .NET 10?**
 
-Minimal APIs for new services. They run on the same pipeline, support Native AOT through the request delegate generator, and with route groups, endpoint filters and `TypedResults` the code stays organised and self-documenting. .NET 10 closes the main gap: `AddValidation()` adds source-generated validation of query, headers and body with DataAnnotations and `IValidatableObject`, returning a 400 problem. It also makes OpenAPI 3.1 the default document version, adds YAML output, deprecates `WithOpenApi`, and suppresses exception-handler diagnostics when an `IExceptionHandler` handles the exception. I wouldn't rewrite a large controller estate just for speed; the gain is usually small next to database and network time.
+Minimal APIs for new services. They run on the same pipeline and support Native AOT through the request delegate generator. With route groups, endpoint filters and `TypedResults`, the code stays organised and describes itself.
+
+.NET 10 closes the main gap. `AddValidation()` adds source-generated validation of query, headers and body, using DataAnnotations and `IValidatableObject`, and returns a 400 problem. .NET 10 also makes OpenAPI 3.1 the default version, adds YAML output and deprecates `WithOpenApi`. And it stops exception-handler diagnostics when an `IExceptionHandler` handles the exception. I would not rewrite a large set of controllers only for speed. The gain is usually small compared with database and network time.
 
 **Q5. How do you rate-limit a public API that runs on 30 autoscaling replicas?**
 
-In two layers. Contract quotas per customer go at a gateway, where one counter sees all traffic, because ASP.NET Core's limiter keeps counters in memory per instance, so the effective limit is the configured limit times the replica count, and it moves as you scale. In the app, I use the built-in limiter as a per-replica safety valve: a token bucket partitioned by the verified customer identity, with bounded keys, a concurrency limiter on expensive endpoints, `RejectionStatusCode` set to 429 instead of the default 503, and `Retry-After` from the lease metadata. Health probes are excluded from it.
+In two layers. Contract quotas per customer go at a gateway, where one counter sees all traffic. ASP.NET Core's limiter keeps counters in memory in each instance. So the real limit is the set limit times the number of replicas, and it changes as you scale.
+
+Inside the app, I use the built-in limiter as a safety valve on each replica. It is a token bucket per verified customer identity, with a limited set of keys. I add a concurrency limiter on costly endpoints. I set `RejectionStatusCode` to 429, not the default 503, and send `Retry-After` from the lease metadata. Health probes are left out of it.
 
 **Q6. What do you put in liveness and readiness checks, and why?**
 
-Liveness answers "is this process stuck?", so it checks nothing external; if it checked the database, a database blip would restart every replica at once. Readiness answers "should this replica get traffic?", so it checks critical dependencies cheaply with short timeouts, and a failing replica is taken out of rotation rather than killed. A startup probe holds the others off while the app warms up. In ASP.NET Core I tag checks and map `/healthz/live` and `/healthz/ready` with predicates on the tags, allow them anonymously, and keep them out of rate limiting and tracing.
+Liveness answers "is this process stuck?". So it checks nothing outside the process. If it checked the database, a short database problem would restart every replica at once.
+
+Readiness answers "should this replica get traffic?". It checks important dependencies cheaply, with short timeouts. A failing replica stops getting traffic but is not killed. A startup probe holds back the other probes while the app warms up. In ASP.NET Core, I tag the checks and map `/healthz/live` and `/healthz/ready` with predicates on the tags. I allow anonymous calls to them, and leave them out of rate limiting and tracing.
 
 ## Check your understanding
 
@@ -1293,7 +1342,7 @@ Liveness answers "is this process stuck?", so it checks nothing external; if it 
 
 <details><summary>Answer</summary>
 
-None. It runs by default only in `Development`. Turn on `ValidateScopes` and `ValidateOnBuild` explicitly with `UseDefaultServiceProvider`.
+None. By default it runs only in `Development`. Turn on `ValidateScopes` and `ValidateOnBuild` yourself with `UseDefaultServiceProvider`.
 
 </details>
 
@@ -1301,7 +1350,7 @@ None. It runs by default only in `Development`. Turn on `ValidateScopes` and `Va
 
 <details><summary>Answer</summary>
 
-`Build()` rejects it, because `IOptionsSnapshot<T>` is scoped. A singleton that needs current values takes `IOptionsMonitor<T>`.
+`Build()` rejects it, because `IOptionsSnapshot<T>` is scoped. A singleton that needs current values should take `IOptionsMonitor<T>`.
 
 </details>
 
@@ -1309,7 +1358,7 @@ None. It runs by default only in `Development`. Turn on `ValidateScopes` and `Va
 
 <details><summary>Answer</summary>
 
-As a parameter of `InvokeAsync`, which is resolved per request, or by implementing `IMiddleware`. Never through the constructor: conventional middleware is built once for the life of the app.
+As a parameter of `InvokeAsync`, which is filled per request, or by implementing `IMiddleware`. Never through the constructor, because conventional middleware is built once for the life of the app.
 
 </details>
 
@@ -1317,15 +1366,15 @@ As a parameter of `InvokeAsync`, which is resolved per request, or by implementi
 
 <details><summary>Answer</summary>
 
-503 by default, which callers and gateways read as "down". Set `RejectionStatusCode` to 429 and add `Retry-After` from the lease's metadata.
+By default 503, which callers and gateways read as "down". Set `RejectionStatusCode` to 429 and add `Retry-After` from the lease's metadata.
 
 </details>
 
-5. **After the .NET 10 upgrade, handled exceptions vanish from your logs. Why?**
+5. **After the .NET 10 upgrade, handled exceptions disappear from your logs. Why?**
 
 <details><summary>Answer</summary>
 
-In .NET 10, when an `IExceptionHandler` returns `true`, the exception handler middleware no longer writes its own diagnostics. Log inside the handler, or set `SuppressDiagnosticsCallback` to return `false`.
+In .NET 10, when an `IExceptionHandler` returns `true`, the exception handler middleware no longer writes its own diagnostics. Write the log inside the handler, or set `SuppressDiagnosticsCallback` to return `false`.
 
 </details>
 
@@ -1333,22 +1382,22 @@ In .NET 10, when an `IExceptionHandler` returns `true`, the exception handler mi
 
 <details><summary>Answer</summary>
 
-Every replica fails liveness and the platform restarts them all at once, turning a database blip into an outage of your service. Liveness checks only the process; dependencies belong in readiness, and even there, think about what happens when they all fail together.
+Every replica fails liveness, and the platform restarts them all at once. A database problem becomes an outage of your service. Liveness should check only the process. Dependencies belong in readiness, and even there, think about what happens when all replicas fail together.
 
 </details>
 
 ## Key takeaways
 
-1. **The host builds the container once, at `Build()`.** That's the cheapest moment to catch a lifetime bug.
-2. **Middleware order is behaviour.** Exceptions, HSTS, forwarded headers, routing, authentication, authorisation, tenant, rate limiting, output cache, endpoints.
-3. **A service may depend only on services that live at least as long.** A singleton holding a scoped `DbContext` shares it, and its tenant, with everyone.
-4. **Scope validation is Development-only by default.** Turn on `ValidateScopes` and `ValidateOnBuild` in every environment, and test what they can't see.
+1. **The host builds the container once, at `Build()`.** That is the cheapest moment to catch a lifetime bug.
+2. **Middleware order changes behaviour.** Exceptions, HSTS, forwarded headers, routing, authentication, authorisation, tenant, rate limiting, output cache, endpoints.
+3. **A service may only depend on services that live at least as long.** A singleton that holds a scoped `DbContext` shares it, and its tenant, with everyone.
+4. **By default, scope validation is on only in Development.** Turn on `ValidateScopes` and `ValidateOnBuild` in every environment, and test what they cannot see.
 5. **Never read `HttpContext` in a constructor.** Set tenant identity once, from verified claims, and fail closed.
-6. **Minimal APIs, route groups, endpoint filters and `TypedResults`** for new services; .NET 10 adds built-in validation with `AddValidation()`.
-7. **Validate options on start**, so bad configuration fails the deployment, not the 3 a.m. request.
-8. **ProblemDetails for every error**, and in .NET 10, log inside your `IExceptionHandler`.
-9. **Rate-limit with 429, by verified identity, per replica**; contract quotas belong at the gateway.
-10. **OpenAPI is built in since .NET 9 and 3.1 by default in .NET 10.** Generate it at build time and review it as a contract.
+6. Use **minimal APIs, route groups, endpoint filters and `TypedResults`** for new services. .NET 10 adds built-in validation with `AddValidation()`.
+7. **Validate options on start**, so bad settings fail the deployment, not the 3 a.m. request.
+8. **Use ProblemDetails for every error.** In .NET 10, log inside your `IExceptionHandler`.
+9. **Return 429 when you rate-limit, count by verified identity, and remember limits are per replica.** Contract quotas belong at the gateway.
+10. **OpenAPI is built in since .NET 9, and 3.1 is the default in .NET 10.** Generate it at build time and review it as a contract.
 
 ## Sources
 
