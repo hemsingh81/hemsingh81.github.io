@@ -2,71 +2,118 @@
 title: Sangam · Ch 5 · Ninety million
 track: The Scale Chronicles
 date: 2026-12-15
-summary: On results night a film star with 90 million followers posts a wedding photo, Sangam's newly fast push sender wakes 39 million phones in 156 seconds, and the cold-start herd takes traffic from 2.6 to 4.2 million requests a second.
+summary: On results night a film star with 90 million followers posts a wedding photo, Sangam's new fast push sender wakes 39 million phones in 156 seconds, and so many apps start at once that traffic jumps from 2.6 to 4.2 million requests a second.
 ---
 
 ## In short
 
-Sangam is now a three-region, 240-million-user social network that has already solved the celebrity fan-out: a film star's post costs one write, not 90 million. Tonight the danger is the doorbell, not the post. After Chapter 4, the push sender was rebuilt to send 250,000 notifications a second, and nobody tied that rate to how many app opens the system could serve. When Sharan Ahuja posts a surprise wedding photo on results night, 39 million phones are woken in 156 seconds. The opens arrive as a wave of cold starts, each costing 9 API calls. Inactive users need their timelines rebuilt. One like counter takes 310,000 increments a second. In Singapore, pushes arrive before the post has replicated. Traffic jumps from 2.6 to 4.2 million requests a second and 17% of them fail. The fix couples push pacing to read capacity, cuts cold start to 2 calls, shards the like counter, edge-caches the post, gates notifications on replication, and sheds load by priority.
+Sangam is now a social network with 240 million users, running in three regions. It has already solved celebrity fan-out (copying a post to followers): a film star's post costs one write, not 90 million. Tonight the danger is not the post. It is the doorbell (the push notification that tells people about the post).
+
+- After Chapter 4, the push sender was rebuilt to send 250,000 notifications a second.
+- Nobody linked that speed to how many app opens the system could serve.
+- Sharan Ahuja posts a surprise wedding photo on results night. 39 million phones are woken in 156 seconds.
+- People open the app in one huge wave of cold starts (the app starting from nothing). Each cold start makes 9 API calls.
+- Users who have been away need their timelines built again.
+- One like counter gets 310,000 increments a second.
+- In Singapore, pushes arrive before the post has been copied there.
+- Traffic jumps from 2.6 to 4.2 million requests a second, and 17% of them fail.
+
+The fix:
+
+- send pushes only as fast as the system can serve the opens;
+- cut a cold start to 2 calls;
+- split the like counter into many keys (sharding);
+- keep the post in caches near users (the edge);
+- send a notification only after the post has reached that region;
+- under overload, drop the least important requests first.
 
 | Scale card | Value |
 |---|---|
-| Users | 240M registered, 105M DAU |
-| Peak API traffic | 4.2M RPS (3.57M reads, 0.63M writes) |
-| Data | 9.6B posts; 38B follow edges; timelines 4.16 TB in RAM |
+| Users | 240M registered, 105M DAU (daily active users) |
+| Peak API traffic | 4.2M RPS (requests per second): 3.57M reads, 0.63M writes |
+| Data | 9.6B posts; 38B follow links; timelines 4.16 TB in RAM |
 | Latency target | feed p50 40 ms, p95 150 ms, p99 350 ms |
 | Monthly cost | about $14M (illustrative) |
 
 **You'll learn:**
 
-- why a push notification is a load-generating event, and how to pace pushes against read capacity;
-- how cold starts, synchronised retries and cold caches turn into a thundering herd, and how a BFF bootstrap call and jittered retries defuse it;
-- how to shard a hot counter and merge it across regions with G-counters;
-- how to edge-cache a celebrity post for 5 seconds and why that is enough;
-- how replication watermarks stop a region from announcing data it doesn't have yet;
-- how to finish a zero-downtime graph-store migration, and what a rollback path quietly leaves behind.
+- why a push notification creates load, and how to send pushes only as fast as reads can handle;
+- how cold starts, retries at the same moment and empty caches become a thundering herd (everyone rushing at once), and how one start-up call and random retry delays stop it;
+- how to split a busy counter into shards and add it up across regions with G-counters;
+- how to cache a celebrity post near users for 5 seconds, and why that is enough;
+- how replication watermarks stop a region announcing data it does not have yet;
+- how to finish moving the graph store with no downtime, and what the way back quietly leaves behind.
 
 > **Related tracks:** [Load shedding and admission control](#sd-resilience/h-load-shedding-and-admission-control) · [A G-counter in C#](#sd-multi-region/h-a-g-counter-in-c) · [Recovery storms, thundering herds and cold restarts](#perf-m10/h-recovery-storms-thundering-herds-and-cold-restarts-q462-q469) · [Backends for frontends](#dp-gateway-bff/h-pattern-backends-for-frontends)
 
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Push notification | A message that pops up on a phone |
+| Cold start | The app starts from nothing and must load everything |
+| Fan-out | Copying one new post to many followers' timelines |
+| Sitara | Sangam's name for a star account with very many followers |
+| Cache stampede | Many requests miss the cache at once and all rebuild it |
+| Jitter | A random extra delay, so clients do not retry together |
+| Backoff | Waiting longer after each failed try |
+| Hot key | One key that gets far more traffic than others |
+| G-counter | A counter where each region adds only to its own slot |
+| Replication | Copying data to other servers or regions |
+| Watermark | A time mark: "everything up to here has arrived" |
+| Load shedding | Refusing some requests on purpose to protect the rest |
+| BFF | Backend for frontend: a server layer built for the app |
+| CDN / edge | Servers close to users that keep copies of content |
+| Headroom | Spare capacity that is free right now |
+
 ## Previously on Sangam
 
-Chapter 4 ended with blocks fixed and Charcha stable, and with Kishore Das staring at one number: the largest Sitara notification send of the day, 12.4 million followers, had taken 20 minutes 41 seconds, because the sender was capped at 10,000 a second. Then Kalyani announced that film star Sharan Ahuja was joining Sangam and would "post something special" on results night.
+At the end of Chapter 4, blocks were fixed and Charcha was stable. Kishore Das was staring at one number. The largest Sitara notification send of the day, to 12.4 million followers, had taken 20 minutes 41 seconds. The sender was limited to 10,000 a second. Then Kalyani announced that film star Sharan Ahuja was joining Sangam and would "post something special" on results night.
 
-In the ten months since, Kishore rebuilt the push sender: pools of long-lived HTTP/2 connections to APNs and sharded FCM senders, taking it from 10,000 to 250,000 pushes a second, a capacity Sangam agreed with its providers. He got a standing ovation at the all-hands. Sangam also went active-active across three regions and moved its social graph to a new store. The migration is 60% done.
+In the ten months since:
+
+- Kishore rebuilt the push sender. It now uses groups of long-lived HTTP/2 connections to APNs (Apple) and several FCM (Google) senders.
+- It went from 10,000 to 250,000 pushes a second. Sangam agreed this capacity with both providers.
+- He got a standing ovation at the all-company meeting.
+- Sangam also went active-active (all regions serve users at once) across three regions.
+- It started moving its social graph to a new store. The move is 60% done.
 
 ## 1 · The scene and the scale numbers
 
 **Thursday, 22:00. Month 40. Results night.**
 
-The Kolkata command centre is a long room with a wall of dashboards and a smell of filter coffee and phuchka someone smuggled in. Hyderabad and Singapore are on the bridge call. Keerthi Shetty is incident commander for the night, by roster, not because anyone expects trouble. Duckworth sits on her console. The whiteboard reads **"Days since last fan-out incident: 397."**
+The Kolkata command centre is a long room with a wall of dashboards. It smells of filter coffee and of phuchka (a street snack) that someone brought in secretly.
 
-Kalyani Verma is not in the room. She is in a media partner's studio in Mumbai, invited as a guest commentator on "how India is online tonight". The whole country is awake, refreshing results on their phones, and the partner's anchor likes a live graph. Sangam's traffic is the graph.
-
-Sharan Ahuja joined Sangam three months ago, has 90 million followers, and has posted twice. His agency has said nothing about tonight. Kishore, now mid-level and on the notifications team, has a panel open showing the push sender idling at 4,000 a second.
+- Hyderabad and Singapore are on the group call.
+- **Keerthi Shetty** is incident commander (the person in charge) tonight. It is her turn on the list, not because anyone expects trouble. Duckworth, the rubber duck, sits on her desk.
+- The whiteboard says **"Days since last fan-out incident: 397."**
+- **Kalyani Verma** is not in the room. A media partner invited her to its Mumbai studio, to talk about "how India is online tonight". The whole country is awake and refreshing results on their phones. The partner's news host likes a live graph, and Sangam's traffic is that graph.
+- **Sharan Ahuja** joined Sangam three months ago. He has 90 million followers and has posted twice. His agency has said nothing about tonight.
+- **Kishore** is now a mid-level engineer on the notifications team. He has a screen open that shows the push sender doing very little, at 4,000 a second.
 
 | Metric | Value |
 |---|---|
-| Registered users | 240M (MAU 130M) |
-| DAU | 105M; results-night concurrent sessions 38M; WebSocket connections 31M |
-| Normal evening peak | 1.6M RPS. Results-night baseline before 22:30: **2.6M RPS** |
+| Registered users | 240M (MAU, monthly active users, 130M) |
+| DAU | 105M. On results night, 38M users are active at once, with 31M WebSocket (always-open) connections. |
+| Normal evening peak | 1.6M RPS. Results-night level before 22:30: **2.6M RPS** |
 | Peak (22:32) | **4.2M RPS** |
 | Reads | 3.57M: feed 2.4M; post/profile 620,000; notification reads 220,000; Charcha and search 180,000; other 150,000 |
 | Writes | 0.63M: likes 480,000 (of which **310,000/s on Sharan's post**); comments 60,000; posts 40,000; follows 50,000 |
 | Read:write | 3.57M:0.63M, about **5.7:1** |
-| Fan-out (push-mode authors) | 40,000 posts/s, 0.5% by Sitaras: 39,800 × 140 active followers = **5.57M ZADD/s**, region-local |
-| Push | 90M followers → **71M** push-eligible devices; sender 250,000/s → 71M in **284 s** |
-| App opens | 18% of recipients open within 3 min = **12.8M**; peak **120,000 opens/s**; a cold open = **9 API calls** |
-| Inactive openers | 23% inactive more than 30 days → **27,600 timeline rebuilds/s** against `rebuild-svc` capacity of 8,000/s |
-| Data | 9.6B posts; 38B follow edges; graph store 7 TB × 3 replicas; timelines 130M × 500 × 64 B = **4.16 TB** of RAM, split by home region |
-| Payloads | Sharan's photo, feed rendition 140 KB; public post object 4.2 KB JSON; push payload budget 3.2 KB |
-| Bandwidth | Sharan's photo: 25M views in 10 min → **46.7 Gbit/s** from the CDN; cross-region post replication about 1.3 Gbit/s per link (illustrative) |
-| Regions | Mumbai 55% of users, Hyderabad 35%, Singapore 10%. RTT Mumbai–Hyderabad about 20 ms, Mumbai–Singapore about 60 ms (illustrative) |
-| Latency SLO | feed p50 40 ms, p95 150 ms, p99 350 ms |
+| Fan-out (authors in push mode) | 40,000 posts/s, 0.5% by Sitaras: 39,800 × 140 active followers = **5.57M ZADD/s** (adds to Redis lists), inside each region |
+| Push | 90M followers → **71M** devices that can get a push; the sender does 250,000/s → 71M in **284 s** |
+| App opens | 18% of people who get a push open the app within 3 min = **12.8M**; peak **120,000 opens/s**; a cold open = **9 API calls** |
+| Inactive openers | 23% have not used the app for more than 30 days → **27,600 timeline rebuilds/s**, but `rebuild-svc` can only do 8,000/s |
+| Data | 9.6B posts; 38B follow links; graph store 7 TB × 3 replicas (copies); timelines 130M × 500 × 64 B = **4.16 TB** of RAM, split by the user's home region |
+| Message sizes | Sharan's photo, feed version 140 KB; public post object 4.2 KB JSON; push message limit we set 3.2 KB |
+| Bandwidth | Sharan's photo: 25M views in 10 min → **46.7 Gbit/s** from the CDN; copying posts between regions about 1.3 Gbit/s per link (illustrative) |
+| Regions | Mumbai 55% of users, Hyderabad 35%, Singapore 10%. Round trip time Mumbai–Hyderabad about 20 ms, Mumbai–Singapore about 60 ms (illustrative) |
+| Latency SLO (written target) | feed p50 40 ms, p95 150 ms, p99 350 ms |
 | Availability target | 99.99% reads, 99.95% posting |
-| Team | 410 engineers; tonight: Keerthi (IC), three regional SREs, feed, notify and graph on call |
+| Team | 410 engineers. Tonight: Keerthi (IC, incident commander), three regional SREs (engineers who keep the site running), and on-call people for feed, notify and graph |
 | Monthly cost | about $14M (illustrative) |
 
-**The business goal.** Be the place India watches the night unfold: the partner's on-air graph, Charcha's results-night tags, and the hope that Sharan posts. No politics on Sangam's side of the screen: the company cares about traffic, not outcomes.
+**The business goal.** Be the place where India watches the night happen: the partner's graph on TV, Charcha's results-night tags, and the hope that Sharan posts. Sangam takes no political side on screen. The company cares about traffic, not about the results.
 
 ## 2 · The architecture before it breaks
 
@@ -89,16 +136,16 @@ flowchart LR
 
 **What happens when a Sitara posts, step by step:**
 
-1. Sharan's app calls `POST /v2/posts` in his home region, Mumbai. `adda-core` writes the post to the Mumbai post shard and an `outbox_events` row in the same transaction.
-2. Because he is in Sitara mode, fan-out is one `ZADD celeb:{author_id}`. Nobody's timeline is written. This part is perfect.
-3. The outbox relay publishes to `post-events`. A mirroring tool copies the event to Hyderabad and Singapore in about 0.4 s. The post row itself replicates more slowly, in 2 to 6 s under load.
-4. `notify-svc` in each region sees the event and sends pushes to that region's homed followers, as fast as the sender allows: 250,000 a second in total.
-5. A follower taps the push. The app cold-starts and makes **9 calls**: config, me, feed, Ghanti count, Charcha, the deep-linked post, likes for that post, the comments preview, and a WebSocket token.
-6. If the follower hasn't been active for 30 days, there is no timeline in Redis, so `feed-svc` asks `rebuild-svc` to build one, synchronously, from the graph. That takes about 180 followee reads.
-7. Every like on the post is an `INCR likes:{post_id}` on one key.
-8. If a call fails, the app retries after exactly 1 second, up to 3 attempts.
+1. Sharan's app calls `POST /v2/posts` in his home region, Mumbai. `adda-core` writes the post to the Mumbai post shard. In the same transaction it writes an `outbox_events` row (a message waiting to be sent).
+2. He is in Sitara mode, so fan-out is one `ZADD celeb:{author_id}`. Nobody's timeline is written. This part is perfect.
+3. The outbox sender publishes to `post-events`. A copying tool sends the event to Hyderabad and Singapore in about 0.4 s. The post row itself is copied more slowly, in 2 to 6 s under load.
+4. `notify-svc` in each region sees the event. It sends pushes to the followers whose home is that region, as fast as the sender allows: 250,000 a second in total.
+5. A follower taps the push. The app cold-starts and makes **9 calls**: config, me, feed, Ghanti (bell) count, Charcha, the linked post, likes for that post, the first comments, and a WebSocket token.
+6. If the follower has not been active for 30 days, there is no timeline in Redis. So `feed-svc` asks `rebuild-svc` to build one from the graph, and waits for it. That takes about 180 reads of followed accounts.
+7. Every like on the post is an `INCR likes:{post_id}` (add 1) on one key.
+8. If a call fails, the app tries again after exactly 1 second, up to 3 attempts.
 
-The naive retry, in the app's networking layer:
+The simple retry code, in the app's network layer:
 
 ```kotlin
 // android/net/RetryPolicy.kt (before)
@@ -109,46 +156,53 @@ val policy = RetryPolicy(
 )
 ```
 
-Every piece was sensible alone. Together they described a machine that converts one post into a synchronised crowd.
+Each piece made sense on its own. Together, they made a machine that turns one post into a crowd that all arrives at the same moment.
 
 ## 3 · The mistake and the war room
 
 ### The mistake
 
-The system allowed the rate of "please open the app" to be set without any link to "can we serve the opens?". Demand and capacity were planned by different teams. The push sender optimised time-to-deliver, and it was good at it. Four things made the wave worse: the cold start of 9 calls with synchronised fixed retries; synchronous rebuilds for inactive users; one counter key per post; and pushes sent in a region before the post had replicated there.
+The system set the speed of "please open the app" with no link to "can we serve those opens?". One team planned the demand and another team planned the capacity. The push sender was built to deliver fast, and it did that well.
 
-Kishore built the fast sender; Ramesh and Lalita reviewed it; the all-hands applauded it. Nobody did anything wrong. There was simply no wire between the doorbell and the door.
+Four things made the wave worse:
+
+- a cold start of 9 calls, with fixed retries that all happened together;
+- timeline rebuilds for inactive users while the user waited;
+- one counter key per post;
+- pushes sent in a region before the post had arrived there.
+
+Kishore built the fast sender. Ramesh and Lalita reviewed it. The company meeting applauded it. Nobody did anything wrong. There was simply no wire between the doorbell and the door.
 
 ### Live incident timeline
 
 | Time | Event |
 |---|---|
-| 22:00:00 | Results night. Baseline 2.6M RPS. All green. |
-| 22:30:00 | Sharan posts a surprise wedding photo, no warning to anyone. Sitara mode: 1 `ZADD` to `celeb:`. Perfect. |
-| 22:30:04 | `notify-svc` starts sending at 250,000 pushes/s. |
+| 22:00:00 | Results night. Normal level 2.6M RPS. All green. |
+| 22:30:00 | Sharan posts a surprise wedding photo. He warns nobody. Sitara mode: 1 `ZADD` to `celeb:`. Perfect. |
+| 22:30:04 | `notify-svc` starts sending 250,000 pushes/s. |
 | 22:30:40 | Likes on the post reach 120,000/s. |
-| 22:31:10 | App-open wave: 120,000 opens/s. Mumbai gateway CPU 92%. |
+| 22:31:10 | The wave of app opens: 120,000 opens/s. Mumbai gateway CPU is 92%. |
 | 22:31:30 | Alerts: `rebuild-svc queue > 500k`, `redis counters shard-41 CPU 100%`, `feed p99 > 2s`. |
-| 22:32:00 | Peak: **4.2M RPS**; errors 17%; feed p99 11 s. |
-| 22:32:20 | Singapore: 4.1% of push-opens return 404 "post not found". |
-| 22:32:40 | Kishore, watching his send-against-open overlay, throttles the sender to 60,000/s, most recently active devices first. 39M pushes are already out. |
-| 22:33:00 | CEO interruption from the studio: "The anchor just said 'even Sangam is down' ON AIR." |
-| 22:34:00 | Keerthi assigns three tracks: push rate (Kishore), degradation (Lalita), regions (Ramesh). |
-| 22:36:00 | Degradation level 2: approximate counts, comment previews hidden, Charcha refresh every 5 min, "lite" rebuilds. |
-| 22:37:30 | Dark humour, and a paper garland for Duckworth. |
-| 22:39:00 | Like counter switched to 64 sharded keys through hot config. |
-| 22:41:00 | 15% of Mumbai traffic shifted to Hyderabad. |
-| 22:41:33 | The push send completes: the remaining 32M at 60,000/s took about 533 s. |
-| 22:44:00 | Singapore notify gate: hold pushes 10 s after `post-events`. |
+| 22:32:00 | Peak: **4.2M RPS**; 17% errors; feed p99 11 s. |
+| 22:32:20 | Singapore: 4.1% of opens from a push get 404 "post not found". |
+| 22:32:40 | Kishore watches his graph of sends against opens. He slows the sender to 60,000/s, most recently active devices first. 39M pushes have already gone. |
+| 22:33:00 | The CEO interrupts from the studio: "The anchor just said 'even Sangam is down' ON AIR." |
+| 22:34:00 | Keerthi splits the work into three parts: push speed (Kishore), reduced mode (Lalita), regions (Ramesh). |
+| 22:36:00 | Degradation level 2 (reduced mode): rough counts, comment previews hidden, Charcha updates every 5 min, "lite" rebuilds. |
+| 22:37:30 | Dark jokes, and a paper flower garland for Duckworth. |
+| 22:39:00 | The like counter is switched to 64 split keys with a live config change. |
+| 22:41:00 | 15% of Mumbai traffic is moved to Hyderabad. |
+| 22:41:33 | The push send finishes: the last 32M, at 60,000/s, took about 533 s. |
+| 22:44:00 | Singapore notify gate: wait 10 s after `post-events` before sending pushes. |
 | 22:52:00 | Errors 0.6%; feed p99 480 ms. |
-| 23:40:00 | Degradation back to level 0. All green. Kalyani leaves the studio. |
+| 23:40:00 | Back to degradation level 0 (normal). All green. Kalyani leaves the studio. |
 
 ### The war room
 
 ```plaintext
 #inc-3318-results-night
 
-keerthi.shetty    22:31  IC here. gateway mumbai 92% CPU, feed p99 2.4s and rising. graphs first.
+keerthi.shetty    22:31  IC here. gateway mumbai 92% CPU, feed p99 2.4s and going up. graphs first.
 
   ┌───────────────────────────────────────────────────────────────┐
   │ PAGERDUTY  [TRIGGERED]  P1  feed-svc p99 > 2s (3 regions)     │
@@ -156,34 +210,35 @@ keerthi.shetty    22:31  IC here. gateway mumbai 92% CPU, feed p99 2.4s and risi
   │ value: p99 2,410 ms   error rate 6.2%   since 22:31:30        │
   └───────────────────────────────────────────────────────────────┘
 
-ramesh.bose       22:31  is this a DDoS? request rate went 2.6M -> 3.9M in 60s
-lalita.krishnan   22:32  WAF says 99% authenticated, current app versions. that's us.
+ramesh.bose       22:31  is this a DDoS attack? requests went 2.6M -> 3.9M in 60s
+lalita.krishnan   22:32  WAF (web firewall) says 99% are logged in, on current app
+                         versions. that's our own users.
 kishore.das       22:32  it's sharan. he posted at 22:30. pushes at 250k/s since 22:30:04.
-                         opens follow sends ~40s behind. look at the overlay.
-kishore.das       22:32  throttling sender to 60k/s, most-recently-active first. 39M already out.
-keerthi.shetty    22:32  ack. good call. do it.
+                         opens come about 40s after sends. look at my graph.
+kishore.das       22:32  slowing sender to 60k/s, most recently active first. 39M already out.
+keerthi.shetty    22:32  seen. good call. do it.
 kalyani.verma     22:33  The anchor just said "even Sangam is down" ON AIR. I am smiling at
                          a camera. Tell me something good.
 keerthi.shetty    22:33  something good: posting and blocks are fine. feeds are slow, not
                          gone. 10 minutes for a real answer.
-keerthi.shetty    22:34  tracks. push rate: kishore. degradation: lalita. regions: ramesh.
-                         everyone else, hands off the console unless asked.
-lalita.krishnan   22:35  feed errors are mostly waiting on rebuild-svc. 1.4M queued. 8k/s cap.
-                         going to degradation level 2: lite rebuilds, no comment previews,
-                         approximate counts, charcha every 5 min.
+keerthi.shetty    22:34  work split. push speed: kishore. reduced mode: lalita. regions:
+                         ramesh. everyone else, do not touch the console unless asked.
+lalita.krishnan   22:35  most feed errors are waiting on rebuild-svc. 1.4M in queue. limit
+                         8k/s. going to reduced mode level 2: lite rebuilds, no comment
+                         previews, rough counts, charcha every 5 min.
 ramesh.bose       22:35  singapore: 404s on the post. post-events arrive at +0.4s, the row
                          at +2 to +6s. we push before we have the post. (humming stops)
 keerthi.shetty    22:37  good news: the block button works. bad news: so does the
                          "everyone open the app at once" button.
 lalita.krishnan   22:37  duckworth is wearing a garland
-keerthi.shetty    22:37  duckworth is attending a wedding. stay on task.
+keerthi.shetty    22:37  duckworth is at a wedding. stay on task.
 kishore.das       22:38  counters shard-41 at 100%. one key, likes:{p_sharan}, 310k INCR/s
-                         offered, 178k served. flipping counter.sharded=64 for that post.
+                         coming in, 178k served. turning on counter.sharded=64 for that post.
 ramesh.bose       22:41  moved 15% of mumbai to hyderabad. +20ms for them, mumbai CPU 78%.
 kishore.das       22:42  I built the sender. this is my fault.
 lalita.krishnan   22:42  You built a fast sender. We all reviewed it and none of us asked
-                         what the door could take. Fix now, post-mortem later, no blame.
-keerthi.shetty    22:52  errors 0.6%. feed p99 480ms. holding level 2 until 23:30.
+                         how much the door could take. Fix now, review later, no blame.
+keerthi.shetty    22:52  errors 0.6%. feed p99 480ms. keeping level 2 until 23:30.
 kalyani.verma     22:53  The anchor just showed our graph going back down and said "they
                          fixed it in twenty minutes". I'll take it.
 ```
@@ -192,7 +247,7 @@ kalyani.verma     22:53  The anchor just showed our graph going back down and sa
 
 ### Step 1 · Who is calling, and why now?
 
-Keerthi's first question was the gateway's breakdown by endpoint and client state.
+Keerthi's first question was about the gateway: which endpoints are being called, and in what state are the apps?
 
 ```plaintext
 gateway · all regions · 22:32:00 (1-min window)
@@ -204,11 +259,11 @@ gateway · all regions · 22:32:00 (1-min window)
   client app versions current (>= 9.4): 89%
 ```
 
-A quarter of all requests came from apps that had just cold-started. The same 9 endpoints grew together, in the same ratio, which is the signature of an app start-up sequence, not of users doing something new.
+A quarter of all requests came from apps that had just cold-started. The same 9 endpoints grew together, in the same ratio. That pattern shows an app start-up sequence, not users doing something new.
 
 ### Step 2 · Overlay the pushes on the opens
 
-Kishore had built this panel for himself months ago, as a curiosity.
+Kishore had built this graph for himself months ago, because he was curious. It puts push sends and app opens on top of each other.
 
 ```plaintext
 push send rate vs app opens · 22:29:30 to 22:34:00 (10 s buckets)
@@ -218,19 +273,23 @@ push send rate vs app opens · 22:29:30 to 22:34:00 (10 s buckets)
   open/send ratio at peak: 0.48
 ```
 
-Opens followed sends 40 seconds behind, almost exactly in shape. At the peak, the open rate was 0.48 times the send rate, far more than the 18% that tap a push. The early recipients told their friends, screenshots spread, and phones that had not been pushed yet opened anyway. The push was the trigger, and the crowd amplified it.
+- Opens followed sends 40 seconds later, with almost the same shape.
+- At the peak, opens per second were 0.48 times sends per second. That is far more than the 18% who tap a push.
+- Why? People who got the push early told their friends, and screenshots spread. Phones that had no push yet opened the app anyway.
+
+The push started it, and the crowd made it bigger.
 
 > **Wait, why this?** *"Why not just send pushes slower, forever? Say 20,000 a second and never think about it again."* — Kishore
 >
-> **Reasoning and trade-offs:** A fixed slow rate is safe and simple, and it is how Sangam lived until Chapter 4. But it makes every breaking moment late for everyone: at 20,000 a second, the last of 71 million phones hears about Sharan's photo an hour later, from a friend, not from Sangam. That costs engagement, and it makes notifications feel random.
+> **Reasoning and trade-offs:** A fixed slow speed is safe and simple. Sangam lived that way until Chapter 4. But then every big moment is late for everyone. At 20,000 a second, the last of 71 million phones hears about Sharan's photo an hour later, from a friend, not from Sangam. People then use the app less, and notifications feel random.
 >
-> Pacing to capacity sends as fast as the system can absorb the opens: fast when there is headroom, slower when there isn't, and always to the most likely openers first. The cost is a control loop to build and trust, and a dependency on good real-time capacity signals.
+> Pacing to capacity means sending as fast as the system can handle the opens. It is fast when there is spare room and slower when there is not. The people most likely to open always get it first. The cost is a control loop (code that keeps adjusting the speed) that you must build and trust. It also needs good live signals about capacity.
 >
-> A fixed slow rate wins when you can't measure capacity in real time, or when notifications are low-value enough that lateness doesn't matter (weekly digests).
+> A fixed slow speed is better when you cannot measure capacity live, or when lateness does not matter because the messages are not important (weekly summaries).
 
 ### Step 3 · Where were the feed requests waiting?
 
-Feed errors were 44% of all errors. Lalita traced a sample.
+Feed errors were 44% of all errors. Lalita looked at a sample of traces (records of one request's steps).
 
 ```plaintext
 feed-svc · trace sample, slow requests (p99 bucket) · 22:32
@@ -246,7 +305,12 @@ rebuild-svc · 22:32:10
   per rebuild: 180 followee reads on graph-svc
 ```
 
-Twenty-three per cent of the openers hadn't used Sangam in over 30 days, so they had no timeline in Redis. Every one of them asked `rebuild-svc` to build one, synchronously, and `rebuild-svc` was capped at 8,000 a second. The queue grew by 19,600 a second. Every waiting feed request timed out at 2 seconds, and then the app retried after exactly 1 second, all together. It was a cache stampede with extra steps: a herd of cold keys, each one expensive to fill.
+- 23% of the people opening had not used Sangam in over 30 days. So they had no timeline in Redis.
+- Each one asked `rebuild-svc` to build a timeline, and waited for it.
+- `rebuild-svc` was limited to 8,000 a second. The queue grew by 19,600 a second.
+- Every waiting feed request gave up at 2 seconds. Then the app tried again after exactly 1 second, all at the same time.
+
+It was a cache stampede with extra steps: many empty keys at once, each one expensive to fill.
 
 ### Step 4 · One like counter
 
@@ -259,11 +323,13 @@ $ redis-cli -h redis-counters-41 INFO cpu | grep used_cpu_user_main
 used_cpu_user_main_thread:3611.42   # main thread at 100% for the last 3 minutes
 ```
 
-Clients were offering 310,000 increments a second to one key. Sangam's own benchmark puts a shard on this hardware at about 180,000 simple operations a second, and it was serving 178,000. Every other key on shard 41 waited behind Sharan's wedding photo.
+- Apps were sending 310,000 increments a second to one key.
+- Sangam's own test shows that one shard on this hardware handles about 180,000 simple operations a second. It was serving 178,000.
+- Every other key on shard 41 had to wait behind Sharan's wedding photo.
 
 ### Step 5 · Singapore's 404s
 
-Ramesh took the region track. For every post ID that returned 404 in Singapore, he compared when the event arrived with when the row arrived.
+Ramesh took the regions. He took every post ID that returned 404 (not found) in Singapore. He compared when the event arrived with when the row arrived.
 
 ```sql
 SELECT percentile_disc(ARRAY[0.5, 0.99]) WITHIN GROUP (ORDER BY ev_arrived - committed) AS event_lag,
@@ -276,11 +342,11 @@ WHERE  post_id IN (SELECT post_id FROM sg_404s WHERE ts > '22:30');
  {00:00:00.4,0.7}    | {00:00:02.1,05.9}
 ```
 
-The event got there first, by up to six seconds. `notify-svc` in Singapore saw the event, sent pushes, and the opens asked a local post store that didn't have the row yet. Kishore remembered Chapter 2. "It's the disappearing post again. Just with an ocean in the middle."
+The event arrived first, by up to six seconds. `notify-svc` in Singapore saw the event and sent pushes. People opened the app, and it asked a local post store that did not have the row yet. Kishore remembered Chapter 2. "It's the disappearing post again. Just with an ocean in the middle."
 
 ### Red herring: a DDoS
 
-At 22:31 the request curve looked like an attack: 2.6 million to 3.9 million in a minute. Ramesh asked the question; Lalita answered it from the WAF.
+A red herring is a clue that leads the wrong way. At 22:31, the request graph looked like an attack (DDoS, a flood of fake traffic): 2.6 million to 3.9 million in one minute. Ramesh asked about it. Lalita answered using the WAF.
 
 ```plaintext
 WAF · 22:31 to 22:33
@@ -291,30 +357,36 @@ WAF · 22:31 to 22:33
   top user-agent                SangamAndroid/9.4.2
 ```
 
-An attack doesn't log in with real accounts, on current app versions, from exactly Sangam's geography. The "attack" was Sangam's own push. Ruled out.
+An attack does not log in with real accounts, on current app versions, from exactly Sangam's usual places. The "attack" was Sangam's own push. Ruled out.
 
 ### Red herring: the half-done graph migration
 
-The graph-store migration was 60% done, with `graph-svc` dual-writing to the old Postgres shards and the new store. It was the newest, scariest thing on the board, so it got checked. Dual writes added 3 ms to follows only. Reads on the new store were p99 9 ms in all three regions. The shadow-read comparator samples 1% of reads asynchronously, off the request path. Ruled out, and left alone, which turned out to matter later.
+The move to the new graph store was 60% done. `graph-svc` was writing to both the old Postgres shards and the new store (dual write). This was the newest and most worrying thing on the board, so they checked it.
+
+- Dual writes added 3 ms, to follows only.
+- Reads on the new store were 9 ms at p99 in all three regions.
+- The shadow-read comparator (a background check that reads both stores and compares) samples 1% of reads. It does not slow requests.
+
+It was ruled out and left alone. That turned out to matter later.
 
 ### The root cause
 
-One post was cheap. The doorbell was not: 250,000 pushes a second, with nothing tying that rate to the cost of the opens it would cause.
+One post was cheap. The doorbell was not. 250,000 pushes a second went out, with nothing linking that speed to the cost of the opens it would cause.
 
 | Cause of errors at 22:32 (17% of requests) | Share of errors |
 |---|---|
-| Feed timeouts waiting on inactive-user rebuilds | 44% |
-| Mumbai gateway shedding without priorities (dropping any request) | 27% |
-| Like-counter shard timeouts | 18% |
-| Singapore 404s before replication | 11% |
+| Feed requests timing out while waiting for inactive users' rebuilds | 44% |
+| Mumbai gateway refusing requests with no priority order (dropping any request) | 27% |
+| Timeouts on the like-counter shard | 18% |
+| Singapore 404s because the post was not copied yet | 11% |
 
-And the extra 1.6M RPS, accounted for:
+And here is where the extra 1.6M RPS came from:
 
 | Source | RPS |
 |---|---|
-| Results-night baseline | 2.60M |
+| Normal results-night level | 2.60M |
 | Cold-start calls: 120,000 opens/s × 9 | 1.08M |
-| Client retries (fixed 1 s, no jitter) | 0.38M |
+| App retries (fixed 1 s, no jitter) | 0.38M |
 | Extra likes on Sharan's post | 0.14M |
 | **Total at 22:32** | **4.20M** |
 
@@ -322,16 +394,18 @@ And the extra 1.6M RPS, accounted for:
 
 ### Phase A · Stop the bleeding
 
-| Time | Action | Side effect or debt it creates |
-|---|---|---|
-| 22:32 | Throttle pushes to 60,000/s, most recently active devices first | The last fans hear about the post about 11 minutes after it went up; fan clubs complain |
-| 22:36 | Degradation level 2: approximate counts, no comment previews, Charcha every 5 min, lite rebuilds | The app looks less alive; "1.2 Cr+" instead of exact likes |
-| 22:39 | Sharded like counter for the hot post: 64 keys, summed every 1 s | Counts lag 1 s; a 40-second double-count bug during the switch |
-| 22:41 | Shift 15% of Mumbai traffic to Hyderabad | About +20 ms for those users (illustrative) |
-| 22:44 | Singapore notify gate: hold pushes 10 s after `post-events` | A blunt delay, not a guarantee |
-| 22:48 | Remote config: client retries with jitter, at most 2 | 11% of installs run older versions that ignore it |
+"Stop the bleeding" means: stop the harm now, and fix it properly later.
 
-The degradation switch, as remote config:
+| Time | Action | Side effect, or work left for later |
+|---|---|---|
+| 22:32 | Slow pushes to 60,000/s, most recently active devices first | The last fans hear about the post about 11 minutes after it went up. Fan clubs complain. |
+| 22:36 | Degradation level 2: rough counts, no comment previews, Charcha every 5 min, lite rebuilds | The app looks less alive. It shows "1.2 Cr+" instead of exact likes. (Cr means crore, 10 million.) |
+| 22:39 | Split like counter for the busy post: 64 keys, added up every 1 s | Counts are 1 s late. During the switch, a bug counted likes twice for 40 seconds. |
+| 22:41 | Move 15% of Mumbai traffic to Hyderabad | About +20 ms for those users (illustrative) |
+| 22:44 | Singapore notify gate: wait 10 s after `post-events` before pushing | A rough delay, not a guarantee |
+| 22:48 | Remote config: apps retry with random delays, at most 2 times | 11% of installed apps run older versions that ignore it |
+
+The reduced-mode switch, as remote config:
 
 ```yaml
 # degradation.yaml (pushed via edge config, applies in about 10 s)
@@ -348,18 +422,18 @@ client_retry:
 
 ### Phase B · The permanent fix
 
-At the post-mortem the next Monday, Kishore presented the timeline himself. He was nervous. Lalita had asked him to, the way Ramesh had once asked her to present the block incident. When he got to the overlay slide, she said the line that ended up on the cover of the doc: *"We built a faster doorbell and forgot the door."*
+The next Monday, at the post-mortem (incident review), Kishore presented the timeline himself. He was nervous. Lalita had asked him to, just as Ramesh had once asked her to present the block incident. When he reached the graph of sends and opens, she said the line that went on the cover of the document: *"We built a faster doorbell and forgot the door."*
 
 **Design goals:**
 
-1. The rate of pushes is set by what reads can absorb, re-measured every few seconds.
-2. A cold open costs at most 2 calls.
-3. No single counter, post or region can be the bottleneck for a celebrity post.
+1. The push speed depends on how many reads the system can handle, checked again every few seconds.
+2. A cold open makes at most 2 calls.
+3. No single counter, post or region can be the weak point for a celebrity post.
 4. A region never announces a post it cannot serve.
-5. Under overload, shed by priority: safety and posting last.
-6. Finish the graph-store migration with zero downtime and a rollback path.
+5. Under overload, refuse requests by priority: safety and posting are the last to be refused.
+6. Finish moving the graph store with no downtime and a way to go back (rollback).
 
-**1. Admission-coupled push pacing (`notify-svc`).** Every 5 seconds the pacer computes the send rate from live headroom:
+**1. Push speed linked to capacity (`notify-svc`).** Every 5 seconds, a "pacer" works out the send speed from the spare capacity right now:
 
 ```plaintext
 push_rate = min over each budget b of:
@@ -368,15 +442,20 @@ push_rate = min over each budget b of:
 budgets: regional gateway RPS · rebuild-svc lite rebuilds · counter shards · provider ramp
 ```
 
-- Devices most recently active go first, region by region, so the earliest opens are the cheapest (warm timelines).
-- The rate ramps from 0 to its maximum over at least 60 seconds, as FCM's guidance asks, through a token bucket per provider.
-- A 429 from a provider honours `retry-after`.
+- The most recently active devices get the push first, region by region. So the first opens are the cheapest, because their timelines are ready.
+- The speed rises from 0 to its maximum over at least 60 seconds, as FCM's guidance asks. A token bucket (a simple rate limiter) for each provider controls this.
+- When a provider returns 429 (too many requests), the sender waits for the `retry-after` time.
 
-In practice the binding budget is usually `rebuild-svc`: as the push order reaches less active devices, more opens need a timeline built, so the rate falls on its own.
+In practice, the tightest limit is usually `rebuild-svc`. As the send order reaches less active devices, more opens need a timeline built. So the speed goes down by itself.
 
-**2. Rich push and token hygiene.** The push payload carries a post snapshot (author, a truncated caption, a thumbnail URL and a `post_version`) within a 3.2 KB budget, under APNs's 4 KB limit, so a tap renders immediately. `apns-collapse-id` is the post ID. Tokens that return 410 Unregistered are pruned.
+**2. Rich push and cleaning old tokens.**
 
-**3. Cold start through a BFF.** `GET /v3/bootstrap` returns config, me, the first feed page, the Ghanti count and Charcha in one response. A cold open from a push is now 2 calls: bootstrap and the post.
+- The push message carries a small copy of the post: author, a shortened caption, a thumbnail (small image) link and a `post_version`.
+- It fits in 3.2 KB, which is under APNs's 4 KB limit. So a tap can show the post at once.
+- `apns-collapse-id` is the post ID.
+- Device tokens that return 410 Unregistered are deleted.
+
+**3. Cold start through a BFF.** `GET /v3/bootstrap` returns config, me, the first feed page, the Ghanti count and Charcha in one reply. A cold open from a push is now 2 calls: bootstrap and the post.
 
 ```json
 GET /v3/bootstrap?deep_link=post:9918273645512&lite_ok=true
@@ -390,14 +469,25 @@ GET /v3/bootstrap?deep_link=post:9918273645512&lite_ok=true
 }
 ```
 
-**4. Retries that spread out.** Exponential backoff with full jitter, a retry budget of 10% of requests per client, and `Retry-After` respected. A layered retry multiplies load at every layer; a budget caps the multiplication.
+**4. Retries that spread out.**
+
+- Wait longer after each failure (exponential backoff), with a fully random delay (full jitter).
+- Each app has a retry budget: retries may be at most 10% of its requests.
+- Obey `Retry-After`.
+
+If every layer retries, the load multiplies at each layer. A budget puts a limit on that.
 
 **5. Inactive users without a stampede.**
 
-- A **lite timeline** is served at once: followed Sitara lists plus the top posts of the 50 closest followees. The full rebuild happens in the background at a controlled rate.
-- **Pre-warming**: when a Sitara posts, `rebuild-svc` builds lite timelines for followers in push order, just ahead of their push.
+- A **lite timeline** is served at once: the Sitara lists the user follows, plus the top posts of the 50 closest followed accounts. The full rebuild runs in the background at a controlled speed.
+- **Pre-warming** (building early): when a Sitara posts, `rebuild-svc` builds lite timelines for followers in push order, just before their push arrives.
 
-**6. Like counters (`counter-svc`).** Hot posts get 64 shard keys per region, `likes:{post_id:0}` to `likes:{post_id:63}` (the shard number inside the hash tag, Chapter 3's lesson, so the keys land in different slots), one chosen at random per increment, behind a 1-second aggregation in each API pod. Each region increments only its own slot; the global count is the sum of the regions, a G-counter. Display is rounded in Indian numbering: "1.2 Cr".
+**6. Like counters (`counter-svc`).**
+
+- Busy posts get 64 split keys per region, `likes:{post_id:0}` to `likes:{post_id:63}`. The shard number is inside the `{}` hash tag (the lesson from Chapter 3), so the keys land in different slots.
+- Each like picks one key at random. Each API server first adds up likes for 1 second.
+- Each region adds only to its own slot. The global count is the sum of the regions. This is a G-counter.
+- The screen shows a rounded number in Indian style: "1.2 Cr".
 
 ```go
 // counter-svc: increments are local and commutative; reads sum.
@@ -414,42 +504,46 @@ func (c *Counter) Global(post PostID) int64 {
 }
 ```
 
-**7. Edge-cached Sitara posts.** The public part of a Sitara post is cached at the CDN:
+**7. Sitara posts cached at the edge.** The public part of a Sitara post is cached at the CDN:
 
 ```plaintext
 Cache-Control: public, max-age=5, stale-while-revalidate=30, stale-if-error=300
 ```
 
-Request coalescing at each edge and at the origin shield holds concurrent misses behind the first, the technique Facebook described for live video. Personal state ("liked by me") comes from the tiny `post_viewer_state` field in bootstrap.
+When many requests miss at once, each edge location and the origin shield (one middle cache in front of our servers) send only the first one on. The others wait for its answer. This is request coalescing, the method Facebook described for live video. Personal data ("liked by me") comes from the very small `post_viewer_state` field in bootstrap.
 
 > **Wait, why this?** *"Why edge-cache a post for only 5 seconds? Cache it for an hour and the origin never hears about it."* — Ramesh
 >
-> **Reasoning and trade-offs:** The post object carries the like count and can be edited or taken down, so it has to look alive and must not outlive a takedown by long. With `max-age=5` and stale-while-revalidate, each edge location asks upstream about once every 5 seconds per object, whatever the number of viewers, and coalescing collapses simultaneous misses into one. The origin load is set by the number of edge locations, not by the 41,700 views a second. A takedown is purged explicitly, and the 5 seconds is the worst case if a purge is lost.
+> **Reasoning and trade-offs:** The post object holds the like count, and it can be edited or removed. So it must look alive, and it must not stay long after it is removed. With `max-age=5` and stale-while-revalidate (serve the old copy while getting a new one), each edge location asks for a new copy about once every 5 seconds per object. The number of viewers does not matter, and coalescing turns many misses at once into one. So the load on the origin depends on the number of edge locations, not on the 41,700 views a second. A removed post is also cleared from the caches on purpose. The 5 seconds is the worst case if that clearing is lost.
 >
-> An hour would save almost nothing more: once origin load is "one request per edge per 5 seconds", it is already tiny. Long TTLs win for immutable things: the photo itself is content-addressed and cached for a year.
+> An hour would save almost nothing more. "One request per edge per 5 seconds" is already tiny. Long cache times are right for things that never change. The photo itself has an address made from its content, so it is cached for a year.
 
-**8. A cross-region notification gate.** This is Chapter 2's read-your-writes token, scaled to regions. Each region publishes a **replication watermark**: the commit timestamp up to which it has applied every post from each other region. `notify-svc` in region R sends a push only when R's watermark for the author's home region is at or past the post's commit timestamp. Reads for posts younger than 30 seconds that miss locally fall back to the home region.
+**8. A gate for notifications between regions.** This is Chapter 2's read-your-writes token, used for whole regions.
 
-**9. Priority load shedding at the gateway.**
+- Each region publishes a **replication watermark** for each other region. It is a time: every post saved there up to this time has arrived here.
+- `notify-svc` in region R sends a push only when R's watermark for the author's home region has reached the post's save (commit) time.
+- If a post is younger than 30 seconds and is not found locally, the read goes to the home region.
+
+**9. Load shedding by priority at the gateway.**
 
 | Priority | Traffic | Shed when |
 |---|---|---|
-| P0 | Posting, blocks and safety, auth | Never, by design |
-| P1 | Feed and post reads | Last resort |
+| P0 | Posting, blocks and safety, login | Never, by design |
+| P1 | Feed and post reads | Only as the last step |
 | P2 | Likes and counts | Before P1 |
-| P3 | Charcha, suggestions, analytics beacons | First |
+| P3 | Charcha, suggestions, usage tracking messages | First |
 
-Shedding starts at P3 and moves up, driven by CPU and by queueing delay at the gateway.
+Shedding starts at P3 and moves up. CPU use and the waiting time in the gateway's queue control it.
 
-**10. Finishing the graph-store migration.** The new graph store (objects and associations over a sharded key-value store with a write-through cache, in the style of Facebook's TAO) took over in the following weeks, in the order Stripe described for its own online migrations:
+**10. Finishing the graph-store migration.** The new store works like Facebook's TAO (objects and links on a split key-value store, with a cache that is updated on every write). It took over in the following weeks, in the order that Stripe described for its own live migrations:
 
 1. dual write (`graph-svc` writes both stores);
-2. CDC backfill from the 32 Postgres shards;
-3. shadow reads at 1%, then 10%, then 100%, with a comparator (mismatches 0.002%, fixed to zero);
-4. read cutover, region by region;
+2. CDC backfill (copying old data using a stream of changes) from the 32 Postgres shards;
+3. shadow reads at 1%, then 10%, then 100%, with a comparator (differences were 0.002%, then fixed to zero);
+4. move reads to the new store, region by region;
 5. stop writes to the old store.
 
-A reverse CDC stream, new store to old, stays on for 30 days so that a rollback stays possible.
+A reverse CDC stream (new store to old) stays on for 30 days, so going back is still possible.
 
 ### The architecture after the fix
 
@@ -470,7 +564,7 @@ flowchart LR
   headroom --> notify
 ```
 
-The pacing loop and the regional gate, together:
+The push pacing loop and the region gate, together:
 
 ```mermaid
 sequenceDiagram
@@ -493,7 +587,7 @@ sequenceDiagram
   N->>N: token bucket lowers that sender
 ```
 
-And the degradation levels the gateway and BFF move between:
+And the degradation levels that the gateway and BFF move between:
 
 ```mermaid
 stateDiagram-v2
@@ -506,14 +600,16 @@ stateDiagram-v2
   L1 --> L0: 10 min below threshold
 ```
 
-At L1, Charcha slows and counts are approximate. At L2, comment previews go and rebuilds are lite. At L3, P2 and P3 traffic is shed.
+- **L1:** Charcha slows and counts are rough.
+- **L2:** comment previews are removed and rebuilds are lite.
+- **L3:** P2 and P3 traffic is refused.
 
-**Rehearsal: the game day.** Six weeks later, the team simulated a 100-million-follower Sitara post on a 3.0M RPS baseline.
+**Rehearsal: the game day (a planned practice).** Six weeks later, the team copied a post by a Sitara with 100 million followers, on a normal level of 3.0M RPS.
 
-- Pushes were paced adaptively at **120,000–180,000/s**, fastest at the start.
+- Pushes were sent at a changing speed of **120,000–180,000/s**, fastest at the start.
 - Peak traffic **3.9M RPS**; errors **0.04%**; feed p99 **290 ms**.
 - **Zero** Singapore 404s.
-- Like-counter shard maximum CPU **31%**.
+- The highest CPU on a like-counter shard was **31%**.
 - Cold-start calls per open: **2.1** (some older apps still made 9).
 
 ## 6 · Wait, why this? Rapid-fire questions
@@ -522,33 +618,62 @@ At L1, Charcha slows and counts are approximate. At L2, comment previews go and 
 
 *Asked by Lalita.*
 
-**Reasoning and trade-offs:** A global counter needs every like in Singapore to make a round trip to wherever that counter lives, about 60 ms (illustrative), and it puts the counter back on one shard. A G-counter gives each region its own slot, which only that region increments. Increments never conflict, never cross regions synchronously, and the total, the sum of the slots, only ever grows and becomes exact once replication catches up. The cost: the count is briefly different in each region, and decrements (unlikes) need a second G-counter to subtract. **A single counter wins** when one region owns all the writes, or when the number must be exact at every moment, as for stock or money.
+**Reasoning and trade-offs:**
+
+- With one global counter, every like in Singapore must travel to where the counter is and back, about 60 ms (illustrative). And the counter is on one shard again.
+- A G-counter gives each region its own slot, and only that region adds to it.
+- Additions never clash, and no request has to wait for another region.
+- The total (the sum of the slots) only goes up. It becomes exact when copying between regions catches up.
+- The cost: for a short time, each region shows a slightly different count. Unlikes need a second G-counter to subtract.
+
+**A single counter is better** when one region does all the writes, or when the number must be exact at every moment, as for stock or money.
 
 ### Q2. Why not autoscale through it?
 
 *Asked by Keerthi.*
 
-**Reasoning and trade-offs:** The opens arrived within about 70 seconds of the first pushes. New capacity takes minutes: nodes, images, warm caches. Slack's outage on 4 January 2021 is the warning: a predictable surge of clients with cold caches arrived after the holidays, autoscaling tried to add 1,200 servers, and the provisioning system itself hit limits. Autoscaling is a slow control loop; a push storm is a step function. Pre-scale for events you know about (results night was known; Sharan's post wasn't), and pace the triggers you control. **Autoscaling wins** for slow ramps: the evening peak, a gradual campaign.
+**Reasoning and trade-offs:**
+
+- Autoscaling means adding servers automatically. The opens arrived within about 70 seconds of the first pushes.
+- New capacity takes minutes: new machines, images, and caches to fill.
+- Slack's outage on 4 January 2021 is the warning. After the holidays, many apps with empty caches arrived at once. Autoscaling tried to add 1,200 servers, and the system that creates servers hit its own limits.
+- Autoscaling reacts slowly. A push storm is a sudden jump.
+
+So prepare extra servers early for events you know about (results night was known; Sharan's post was not). And control the speed of the triggers you own. **Autoscaling is better** for slow growth: the evening peak, or a slow campaign.
 
 ### Q3. Why show "1.2 Cr" instead of the exact number?
 
 *Asked by Kalyani.*
 
-**Reasoning and trade-offs:** At 310,000 likes a second, the exact number changes faster than anyone can read it. Serving it exactly means reading 64 shards in three regions on every view, and the answer is stale by the time it renders. A rounded number is honest about its precision, can be served from a cache that is a few seconds old, and looks the same to every viewer. The cost is the creator who wants the exact figure for a sponsor deck, served from an analytics page later. **Exact counts win** for money, contest votes (the Aalo photo walk in Chapter 1 was decided by likes, and needed them exact) and anything audited.
+**Reasoning and trade-offs:**
+
+- At 310,000 likes a second, the exact number changes faster than anyone can read it.
+- An exact number means reading 64 shards in three regions on every view. It is already old when it appears.
+- A rounded number is honest about how exact it is. It can come from a cache that is a few seconds old, and every viewer sees the same thing.
+- The cost: a creator may want the exact number to show a sponsor. An analytics page gives it later.
+
+**Exact counts are better** for money, contest votes and anything that is audited. (The Aalo photo walk contest in Chapter 1 was decided by likes, so it needed exact ones.)
 
 ### Q4. Why is blocking P0 when likes are P2?
 
 *Asked by Gauravi.*
 
-**Reasoning and trade-offs:** A dropped like is an annoyance the user retries. A dropped block is a safety failure for a person who may be under attack at that moment, and Chapter 4 showed what "the block arrived late" means. Priorities encode values, not traffic share: blocks are a tiny fraction of requests, so protecting them costs almost nothing, and posting is the product. The cost of strict priorities is a more complex gateway and the need to label every endpoint correctly. **Treat everything equally** only if you never shed, which at 4.2M RPS is not a plan.
+**Reasoning and trade-offs:**
+
+- A lost like is a small problem. The user just taps again.
+- A lost block is a safety failure for a person who may be under attack at that moment. Chapter 4 showed what "the block arrived late" means.
+- Priorities show what you value, not how much traffic there is. Blocks are a tiny part of all requests, so protecting them costs almost nothing. Posting is the product.
+- The cost of strict priorities is a more complex gateway, and every endpoint must be labelled correctly.
+
+**Treating everything the same** is only fine if you never refuse requests. At 4.2M RPS, that is not a plan.
 
 ## 7 · The cliffhanger
 
 **Seven weeks later. A Tuesday in early July, 11:05.**
 
-The graph-store cutover finished three weeks ago, region by region. Reads and writes are on the new store. Writes to the 32 legacy Postgres graph clusters were switched off in `graph-svc` the same day, and the clusters wait for decommission. The reverse CDC stream (new store to old) is still on, as planned, for the 30-day rollback window.
+The move to the new graph store finished three weeks ago, region by region. Reads and writes are now on the new store. On the same day, `graph-svc` stopped writing to the 32 old Postgres graph clusters. The clusters are waiting to be shut down. The reverse CDC stream (new store to old) is still on, as planned, for the 30 days in which they can go back.
 
-Kishore has a habit now: once a week he opens panels nobody is responsible for. This one is the legacy fleet.
+Kishore has a new habit: once a week, he opens screens that nobody is responsible for. This one shows the old servers.
 
 ```plaintext
 legacy graph shards (read-only since cutover, decommission in 30 days)
@@ -558,9 +683,12 @@ legacy graph shards (read-only since cutover, decommission in 30 days)
   reverse CDC new->old:    ON (rollback window)
 ```
 
-Three writes a second, to a database nothing should be writing to. He half-remembers the name from the night of the comedian's five million doorbells. He thought it had been switched off.
+Three writes a second, to a database that nothing should be writing to. He half-remembers the name from the night of the comedian's five million doorbells. He thought it had been switched off.
 
-At the Monday all-hands, Kalyani had announced two things. The board had approved decommissioning the 32 legacy graph clusters this quarter, saving about $380,000 a month (illustrative). And the leadership offsite, in ten days, would be in Prayagraj, "at the actual Sangam", with a chaos game day on the first morning. "We'll turn the old graph off on purpose and watch nothing happen."
+At the Monday company meeting, Kalyani had announced two things:
+
+- The board had approved shutting down the 32 old graph clusters this quarter. It saves about $380,000 a month (illustrative).
+- The leaders' offsite (a meeting away from the office) would be in ten days, in Prayagraj, "at the actual Sangam" (where the rivers meet). The first morning would be a chaos game day (breaking things on purpose to test them). "We'll turn the old graph off on purpose and watch nothing happen."
 
 Kishore stares at `3.1`. Then he opens the Why Book.
 
@@ -572,75 +700,142 @@ Kishore stares at `3.1`. Then he opens the Why Book.
 
 - Reads: 2,400,000 + 620,000 + 220,000 + 180,000 + 150,000 = **3,570,000 RPS**.
 - Writes: 480,000 + 60,000 + 40,000 + 50,000 = **630,000 RPS**.
-- Total: 3.57M + 0.63M = **4.20M RPS**. Read:write = 3.57 ÷ 0.63 ≈ **5.7:1**.
+- Total: 3.57M + 0.63M = **4.20M RPS**.
+- Read:write = 3.57 ÷ 0.63 ≈ **5.7:1**.
 
-**2. Where the extra 1.6M came from.** Baseline 2.60M + cold-start calls 1.08M + retries 0.38M + extra likes 0.14M = **4.20M**. Retries check out: 9% of 4.2M = 0.378M ≈ 0.38M.
+**2. Where the extra 1.6M came from.**
 
-**3. Fan-out, still cheap.** 40,000 posts/s × 0.5% Sitara = 200 posts/s in pull mode. The rest: 39,800 × 140 = **5,572,000 ZADD/s**, split across three regions by follower home. Sharan's post added **1** `ZADD`.
+- Normal level 2.60M + cold-start calls 1.08M + retries 0.38M + extra likes 0.14M = **4.20M**.
+- Check the retries: 9% of 4.2M = 0.378M ≈ 0.38M.
 
-**4. Push time.** 71,000,000 ÷ 250,000/s = **284 s**, 4.7 minutes. At FCM's default project quota of 600,000 per minute (10,000/s), the same send would take 71,000,000 ÷ 10,000 = 7,100 s, about 2 hours. That is why Chapter 4's 12.4M send took 1,240 s, 20.7 minutes, at the old 10,000/s cap.
+**3. Fan-out, still cheap.**
 
-**5. What actually went out.** From 22:30:04 to 22:32:40 is 156 s × 250,000 = **39M** pushes. The remaining 71M − 39M = 32M at 60,000/s took 32,000,000 ÷ 60,000 ≈ **533 s**, finishing at about 22:41:33.
+- 40,000 posts/s × 0.5% Sitara = 200 posts/s in pull mode (followers fetch them when they read).
+- The rest: 39,800 × 140 = **5,572,000 ZADD/s**, split across three regions by each follower's home.
+- Sharan's post added **1** `ZADD`.
 
-**6. Opens.** 18% × 71M = 12.78M ≈ **12.8M** opens. At the peak, 120,000 opens/s × 9 calls = **1,080,000 RPS**. With the BFF, 120,000 × 2 = 240,000 RPS: a saving of **840,000 RPS**.
+**4. Push time.**
 
-**7. The rebuild backlog.** 23% of 120,000 opens/s = **27,600 rebuilds/s**, against 8,000/s capacity. The queue grows 27,600 − 8,000 = **19,600/s**. After about 71 s: 19,600 × 71 ≈ **1.39M**, the 1.4M Lalita saw.
+- 71,000,000 ÷ 250,000/s = **284 s**, 4.7 minutes.
+- At FCM's default project limit of 600,000 per minute (10,000/s), the same send would take 71,000,000 ÷ 10,000 = 7,100 s, about 2 hours.
+- That is why Chapter 4's 12.4M send took 1,240 s, 20.7 minutes, at the old 10,000/s limit.
 
-**8. The like hot key.** 310,000 `INCR`/s offered against about 180,000/s per shard (Sangam's own benchmark on its hardware). Served 178,000/s, so 132,000/s were timing out or queued.
+**5. What actually went out.**
 
-After the fix: 310,000 increments over 64 keys spread across 8 shards is 310,000 ÷ 8 = 38,750 ops/s per shard. With 1 s pre-aggregation in 2,000 API pods, each pod sends one `INCRBY` per second for the post: **2,000 writes/s** in total, about **250 per shard**.
+- From 22:30:04 to 22:32:40 is 156 s × 250,000 = **39M** pushes.
+- The remaining 71M − 39M = 32M at 60,000/s took 32,000,000 ÷ 60,000 ≈ **533 s**.
+- It finished at about 22:41:33.
 
-**9. Bandwidth for the photo.** 25,000,000 views ÷ 600 s = **41,667 views/s**, about 41,700. × 140 KB = 5.84 GB/s × 8 = **46.7 Gbit/s** from the CDN.
+**6. Opens.**
 
-**10. Edge caching the post.** With `max-age=5`, each edge location revalidates each hot post about once per 5 s. With, say, 200 edge locations (illustrative), that is 200 ÷ 5 = 40 requests/s to the shield, and the shield coalesces them into about 1 request per 5 s to origin: **0.2 requests/s**, against 41,700 views/s.
+- 18% × 71M = 12.78M ≈ **12.8M** opens.
+- At the peak, 120,000 opens/s × 9 calls = **1,080,000 RPS**.
+- With the BFF, 120,000 × 2 = 240,000 RPS. That saves **840,000 RPS**.
 
-**11. Push payload.** Budget 3.2 KB = 3,277 bytes, against APNs's 4,096-byte limit: 819 bytes of headroom for future fields.
+**7. The rebuild backlog.**
 
-**12. Memory and storage.** Timelines: 130,000,000 × 500 × 64 B = **4.16 TB**. Graph store: 7 TB × 3 replicas = **21 TB**.
+- 23% of 120,000 opens/s = **27,600 rebuilds/s**, but capacity is 8,000/s.
+- The queue grows by 27,600 − 8,000 = **19,600/s**.
+- After about 71 s: 19,600 × 71 ≈ **1.39M**. This is the 1.4M that Lalita saw.
 
-**13. Cross-region replication.** 40,000 posts/s × 4.2 KB = 168 MB/s × 8 ≈ **1.3 Gbit/s** to each other region (illustrative, before compression).
+**8. The like hot key.**
 
-**14. Pacing, rehearsal numbers.** The pre-warm budget was 40,000 lite rebuilds/s × 0.6 = 24,000/s. Early in the push order about 13% of devices need a rebuild: 24,000 ÷ 0.13 ≈ **185,000 pushes/s**. Later, about 20%: 24,000 ÷ 0.20 = **120,000 pushes/s**. Hence "120,000–180,000/s".
+- 310,000 `INCR`/s arrived, against about 180,000/s per shard (Sangam's own test on its hardware).
+- It served 178,000/s, so 132,000/s were timing out or waiting.
 
-**15. Cost (illustrative).** About $14M a month ÷ 105M DAU ≈ **$0.13 per daily active user per month** (illustrative), down from about $0.16 in Chapter 4 (illustrative).
+After the fix:
+
+- 64 keys are spread across 8 shards. So 310,000 ÷ 8 = 38,750 ops/s (operations per second) per shard.
+- With 1 s of adding up first in 2,000 API servers, each server sends one `INCRBY` per second for the post.
+- That is **2,000 writes/s** in total, about **250 per shard**.
+
+**9. Bandwidth for the photo.**
+
+- 25,000,000 views ÷ 600 s = **41,667 views/s**, about 41,700.
+- × 140 KB = 5.84 GB/s × 8 = **46.7 Gbit/s** from the CDN.
+
+**10. Edge caching the post.**
+
+- With `max-age=5`, each edge location checks each busy post again about once per 5 s.
+- With, say, 200 edge locations (illustrative), that is 200 ÷ 5 = 40 requests/s to the shield.
+- The shield joins them into about 1 request per 5 s to the origin: **0.2 requests/s**, compared with 41,700 views/s.
+
+**11. Push message size.**
+
+- Our limit is 3.2 KB = 3,277 bytes. APNs's limit is 4,096 bytes.
+- That leaves 819 bytes of space for future fields.
+
+**12. Memory and storage.**
+
+- Timelines: 130,000,000 × 500 × 64 B = **4.16 TB**.
+- Graph store: 7 TB × 3 replicas = **21 TB**.
+
+**13. Copying between regions.**
+
+- 40,000 posts/s × 4.2 KB = 168 MB/s × 8 ≈ **1.3 Gbit/s** to each other region (illustrative, before compression).
+
+**14. Pacing, numbers from the rehearsal.**
+
+- The pre-warm budget was 40,000 lite rebuilds/s × 0.6 = 24,000/s.
+- Early in the send order, about 13% of devices need a rebuild: 24,000 ÷ 0.13 ≈ **185,000 pushes/s**.
+- Later, about 20% do: 24,000 ÷ 0.20 = **120,000 pushes/s**.
+- That is why the range was "120,000–180,000/s".
+
+**15. Cost (illustrative).** About $14M a month ÷ 105M DAU ≈ **$0.13 per daily active user per month** (illustrative). It was about $0.16 in Chapter 4 (illustrative).
 
 ## In plain English
 
-Imagine Mumbai's dabbawalas told to deliver 71 million lunchboxes in five minutes, to office buildings whose lifts carry 8,000 people a minute. The boxes arrive on time. Then everyone heads for the lifts at once, the lobbies jam, and the people who came for something else can't get upstairs either. The fix isn't fewer lunchboxes. It's pacing deliveries to what the lifts can carry, sending the boxes to the people nearest the lifts first, and keeping one lift reserved for emergencies.
+Imagine that Mumbai's dabbawalas (lunchbox delivery workers) must deliver 71 million lunchboxes in five minutes. They deliver to office buildings whose lifts carry 8,000 people a minute.
 
-Where the analogy breaks: people can leave a lunchbox unopened until it's convenient. Almost nobody waits to look at a film star's wedding photo.
+- The boxes arrive on time.
+- Then everyone goes to the lifts at once, and the lobbies are full.
+- People who came for something else cannot get upstairs either.
+
+The fix is not fewer lunchboxes. It is:
+
+- deliver only as fast as the lifts can carry people;
+- give boxes first to the people nearest the lifts;
+- keep one lift free for emergencies.
+
+Where this example stops working: people can leave a lunchbox closed until it suits them. Almost nobody waits to look at a film star's wedding photo.
 
 ## Edge cases and exceptions
 
-- **Pacing needs honest headroom.** If the headroom signal is wrong (a stale metric, a region that looks healthy but isn't), the pacer sends too fast with confidence. It needs its own sanity limits.
-- **Not every herd starts with a push.** A TV mention, a cricket wicket or a news alert from another app causes the same cold-start wave with no push to pace. The BFF, lite timelines, jitter and shedding still help; pacing can't.
-- **Old app versions.** 11% of installs ignored the new retry config, and some still make 9 calls on a cold start. Server-side retry budgets and per-client rate limits are the backstop.
-- **G-counters only grow.** Unlikes need a second counter to subtract (a PN-counter), and a display that never jumps backwards needs care when a region catches up.
-- **The watermark gate trades lateness for correctness.** If replication to Singapore stalls, Singapore's pushes stall too. That is correct, but it needs an alert and a fallback (reads from the home region) or a stall looks like a silent outage.
-- **5-second edge caching and takedowns.** If a takedown purge fails, the post stays visible for up to 5 seconds, or up to 300 seconds under `stale-if-error` while the origin is erroring. Takedown purges need confirmation and retries.
-- **Rollback paths are writers too.** Any sync left running between the old and new stores copies whatever lands on its source side. Nobody checked who else still writes to the old store.
+- **Pacing needs true capacity numbers.** The signal may be wrong (an old metric, or a region that looks healthy but is not). Then the pacer sends too fast and believes it is safe. It needs its own checks and limits.
+- **Not every herd starts with a push.** A mention on TV, a cricket wicket or a news alert from another app causes the same wave of cold starts, with no push to slow. The BFF, lite timelines, jitter and shedding still help. Pacing cannot.
+- **Old app versions.** 11% of installed apps ignored the new retry config, and some still make 9 calls on a cold start. Retry budgets on the server and rate limits for each client are the backup.
+- **G-counters only go up.** Unlikes need a second counter to subtract (a PN-counter). Care is also needed so the number on screen never jumps backwards when a region catches up.
+- **The watermark gate chooses correct over fast.** If copying to Singapore stops, Singapore's pushes stop too. That is correct. But it needs an alert and a backup plan (read from the home region), or it looks like a silent outage.
+- **5-second edge caching and removed posts.** If clearing the cache fails, the post stays visible for up to 5 seconds. Under `stale-if-error`, it can stay up to 300 seconds while our servers return errors. Cache clearing needs confirmation and retries.
+- **The way back also writes data.** Any sync still running between old and new stores copies whatever arrives on its source side. Nobody checked who else still writes to the old store.
 
 ## How to use this in an interview
 
-This chapter appears whenever the interviewer adds "and send a notification" to a feed design, or asks, "What happens when a celebrity posts?" after you've already solved fan-out.
+This chapter comes up when the interviewer adds "and send a notification" to a feed design. It also comes up with "What happens when a celebrity posts?" after you have solved fan-out.
 
 **Things to say:**
 
-1. "A push is a load-generating event. I'll pace notifications against read headroom, most likely openers first, ramping over a minute."
-2. "Cold start is a hot path. I'd collapse it into one bootstrap call and give clients jittered retries with a budget."
-3. "Hot counters get sharded keys and local pre-aggregation; across regions I'd sum per-region G-counters and show rounded numbers."
-4. "In active-active, a region must not announce data it hasn't received. I'd gate notifications on a replication watermark."
-5. "Under overload I shed by priority: analytics first, likes next, reads last, posting and safety never."
+1. "A push creates load. I'll pace notifications against spare read capacity, most likely openers first, and ramp up over a minute."
+2. "Cold start is a hot path (used very often). I'd join it into one bootstrap call and give apps random retry delays with a budget."
+3. "Busy counters get split keys and adding up on each server first. Across regions, I'd add the G-counters of each region and show rounded numbers."
+4. "In active-active, a region must not announce data it has not received. I'd gate notifications on a replication watermark."
+5. "Under overload, I refuse requests by priority: analytics first, likes next, reads last, posting and safety never."
 
 | Red flag | Strong answer |
 |---|---|
-| "Use a bigger push-provider plan." | Notices the provider isn't the bottleneck; the opens are. Couples the send rate to read capacity. |
-| "Show exact like counts; it's just a counter." | Shards the counter, pre-aggregates, sums per-region G-counters, rounds for display. |
-| "Active-active, so every region has everything." | Explains replication lag, events arriving before rows, and a watermark gate on notifications. |
+| "Use a bigger push-provider plan." | Sees that the provider is not the limit; the opens are. Links the send speed to read capacity. |
+| "Show exact like counts; it's just a counter." | Splits the counter, adds up first, sums G-counters from each region, rounds for the screen. |
+| "Active-active, so every region has everything." | Explains copy delay, events arriving before rows, and a watermark gate on notifications. |
 
-**Bar-raiser follow-up:** *"Your pacer slows pushes when headroom is low. Every celebrity posts during the same cricket final. Who gets their push first, and is that fair?"*
+**Bar-raiser follow-up** (a harder question): *"Your pacer slows pushes when headroom is low. Every celebrity posts during the same cricket final. Who gets their push first, and is that fair?"*
 
-**Answer:** Within one post, the most recently active devices go first, because they're cheapest to serve and most likely to care. Across posts, the pacer needs a policy: give each post a fair share of the push budget (round-robin by post), weighted by expected value, so one 90M-follower post can't starve a 2M-follower one for ten minutes. Personal notifications (replies, mentions) get their own reserved budget, because "someone replied to you" must never wait behind a celebrity. Fairness is a design choice: write it down, as with the partition keys in Chapter 4.
+**Answer:**
+
+- Inside one post, the most recently active devices go first. They are the cheapest to serve and the most likely to care.
+- Across posts, the pacer needs a rule. Give each post a fair share of the push budget (take turns between posts), with more weight for posts people value more. Then one 90M-follower post cannot block a 2M-follower post for ten minutes.
+- Personal notifications (replies, mentions) get their own reserved budget. "Someone replied to you" must never wait behind a celebrity.
+
+Fairness is a design choice. Write it down, as with the partition keys in Chapter 4.
 
 ## Mini-challenges
 
@@ -648,11 +843,16 @@ This chapter appears whenever the interviewer adds "and send a notification" to 
 
 <details><summary>Answer</summary>
 
-Send times: 71,000,000 ÷ 250,000 = **284 s** (4.7 minutes); 71,000,000 ÷ 60,000 ≈ **1,183 s** (19.7 minutes).
+Send times:
 
-Peak opens: 0.48 × 250,000 = **120,000 opens/s**, against 0.48 × 60,000 = **28,800 opens/s**. Pacing flattens the peak by 250,000 ÷ 60,000 ≈ **4.2×**.
+- 71,000,000 ÷ 250,000 = **284 s** (4.7 minutes).
+- 71,000,000 ÷ 60,000 ≈ **1,183 s** (19.7 minutes).
 
-Cold-start load at 9 calls: 120,000 × 9 = **1.08M RPS**, against 28,800 × 9 ≈ **259,000 RPS**. Total opens are about the same either way, around 12.8M; they arrive over 20 minutes instead of 5. That is the whole point of pacing: the same demand, spread so the peak fits the capacity you have. The cost is that the last fans hear 15 minutes later.
+Peak opens: 0.48 × 250,000 = **120,000 opens/s**, compared with 0.48 × 60,000 = **28,800 opens/s**. Pacing makes the peak lower by 250,000 ÷ 60,000 ≈ **4.2×**.
+
+Cold-start load at 9 calls: 120,000 × 9 = **1.08M RPS**, compared with 28,800 × 9 ≈ **259,000 RPS**.
+
+The total number of opens is about the same both ways, around 12.8M. They just arrive over 20 minutes instead of 5. That is the point of pacing: the same demand, spread out so the peak fits your capacity. The cost is that the last fans hear 15 minutes later.
 
 </details>
 
@@ -660,11 +860,16 @@ Cold-start load at 9 calls: 120,000 × 9 = **1.08M RPS**, against 28,800 × 9 �
 
 <details><summary>Answer</summary>
 
-BFF saving: 120,000 × (9 − 2) = 120,000 × 7 = **840,000 RPS**. The peak's cold-start component falls from 1.08M to 240,000 RPS.
+**BFF saving:** 120,000 × (9 − 2) = 120,000 × 7 = **840,000 RPS**. The cold-start part of the peak falls from 1.08M to 240,000 RPS.
 
-Retries before: 9% × 4.2M = **378,000 RPS**, about 0.38M. New total: 4.2M − 0.84M = 3.36M RPS. Retries after, at 2% with jitter and a budget: 2% × 3.36M = **67,200 RPS**. Retry RPS removed: 378,000 − 67,200 ≈ **311,000 RPS**.
+**Retries:**
 
-Together that is about 1.15M RPS of self-inflicted load gone, more than a quarter of the incident peak, without adding one server. Retries also matter beyond their count: fixed 1-second retries arrive in synchronised waves, so their instantaneous peaks are much worse than the average.
+- Before: 9% × 4.2M = **378,000 RPS**, about 0.38M.
+- New total: 4.2M − 0.84M = 3.36M RPS.
+- After, at 2% with jitter and a budget: 2% × 3.36M = **67,200 RPS**.
+- Removed: 378,000 − 67,200 ≈ **311,000 RPS**.
+
+Together, about 1.15M RPS of load that Sangam created itself is gone. That is more than a quarter of the incident peak, without adding one server. Retries also matter for another reason: fixed 1-second retries arrive in waves at the same moment, so their short peaks are much worse than the average.
 
 </details>
 
@@ -672,11 +877,19 @@ Together that is about 1.15M RPS of self-inflicted load gone, more than a quarte
 
 <details><summary>Answer</summary>
 
-Sharding alone: 64 keys across 8 shards is 8 keys per shard, and increments pick a key at random, so each shard gets 310,000 ÷ 8 = **38,750 ops/s**. That is well under Sangam's measured ceiling of about 180,000 per shard, but still a large share of a single-threaded shard's time.
+**Sharding alone:**
 
-With pre-aggregation: each of the 2,000 pods sums its likes for the post over 1 second and sends one `INCRBY` to one random key. That is **2,000 writes/s** in total, or 2,000 ÷ 8 = **250 writes/s per shard**, a 155× reduction from sharding alone.
+- 64 keys across 8 shards is 8 keys per shard. Each like picks a key at random.
+- So each shard gets 310,000 ÷ 8 = **38,750 ops/s**.
+- That is well under Sangam's measured limit of about 180,000 per shard. But it is still a big part of the time of a single-threaded shard.
 
-The cost is up to 1 second of delay in the count and up to 1 second of lost increments if a pod dies, both invisible to a reader looking at "1.2 Cr".
+**With adding up first:**
+
+- Each of the 2,000 servers adds its likes for the post over 1 second and sends one `INCRBY` to one random key.
+- That is **2,000 writes/s** in total, or 2,000 ÷ 8 = **250 writes/s per shard**.
+- This is 155× fewer than sharding alone.
+
+The cost is up to 1 second of delay in the count, and up to 1 second of lost likes if a server dies. A reader looking at "1.2 Cr" cannot see either.
 
 </details>
 
@@ -686,7 +899,12 @@ The cost is up to 1 second of delay in the count and up to 1 second of lost incr
 
 <details><summary>Answer</summary>
 
-Feed timeouts waiting on inactive-user rebuilds, 44%; Mumbai gateway shedding without priorities, 27%; like-counter shard timeouts, 18%; Singapore 404s because pushes arrived before the post replicated, 11%. The trigger behind all four was a push rate of 250,000 a second that was not coupled to read capacity.
+- Feed requests timing out while waiting for inactive users' rebuilds: 44%.
+- Mumbai gateway refusing requests with no priority order: 27%.
+- Timeouts on the like-counter shard: 18%.
+- Singapore 404s, because pushes arrived before the post was copied: 11%.
+
+The trigger behind all four was a push speed of 250,000 a second that was not linked to read capacity.
 
 </details>
 
@@ -694,7 +912,7 @@ Feed timeouts waiting on inactive-user rebuilds, 44%; Mumbai gateway shedding wi
 
 <details><summary>Answer</summary>
 
-It is the commit timestamp up to which a region has applied every post from another region. `notify-svc` in region R sends a push for a post only when R's watermark for the author's home region has reached the post's commit timestamp, so a tap can always be served locally. It is Chapter 2's read-your-writes token applied to whole regions.
+It is a save (commit) time. A region has applied every post from another region up to that time. `notify-svc` in region R sends a push for a post only when R's watermark for the author's home region has reached the post's save time. So a tap can always be served locally. It is Chapter 2's read-your-writes token, used for whole regions.
 
 </details>
 
@@ -702,7 +920,7 @@ It is the commit timestamp up to which a region has applied every post from anot
 
 <details><summary>Answer</summary>
 
-The pacer believes there is spare capacity and keeps sending at its maximum, so the open wave can overload the gateways just as on results night. That's why the pacer also watches error rate and queueing delay directly, refuses to trust a metric older than 15 seconds, and falls back to a conservative fixed rate when its inputs look stale.
+The pacer believes there is spare capacity and keeps sending at full speed. So the wave of opens can overload the gateways, just like on results night. That is why the pacer also watches the error rate and queue waiting time directly. It does not trust a metric older than 15 seconds. When its inputs look old, it falls back to a careful fixed speed.
 
 </details>
 
@@ -710,7 +928,7 @@ The pacer believes there is spare capacity and keeps sending at its maximum, so 
 
 <details><summary>Answer</summary>
 
-The watermark in Singapore stops advancing, so Singapore's `notify-svc` holds pushes for that post: no 404s, but Singapore's users hear late. Reads of young posts that miss locally fall back to Mumbai, at about 60 ms extra (illustrative). A watermark-stall alert must page, or the hold looks like a silent notification outage.
+The watermark in Singapore stops moving. So Singapore's `notify-svc` holds the pushes for that post. There are no 404s, but Singapore's users hear late. Reads of new posts that are not found locally go to Mumbai, about 60 ms slower (illustrative). An alert for a stuck watermark must call someone, or the hold looks like a silent notification outage.
 
 </details>
 
@@ -718,7 +936,7 @@ The watermark in Singapore stops advancing, so Singapore's `notify-svc` holds pu
 
 <details><summary>Answer</summary>
 
-Sitara pull mode with edge caching. Push fan-out of a 90M-follower post means up to 90M timeline writes per post, which no cluster absorbs at results-night load. Pull mode costs one `ZADD` per post plus a cheap merge at read time, and the public post object can be cached at the edge for 5 s. Push wins only for authors with modest active followings.
+Sitara pull mode with edge caching. Push fan-out of a post to 90M followers means up to 90M timeline writes for each post. No cluster can take that at results-night load. Pull mode costs one `ZADD` per post, plus a cheap merge when someone reads. The public post object can be cached at the edge for 5 s. Push is better only for authors with a smaller number of active followers.
 
 </details>
 
@@ -726,7 +944,7 @@ Sitara pull mode with edge caching. Push fan-out of a 90M-follower post means up
 
 <details><summary>Answer</summary>
 
-The BFF bootstrap. Multiplexing saves connections and round trips, but the server still does 9 requests' worth of authentication, routing and fan-in. A bootstrap endpoint does the work once, can degrade parts (a lite feed, no comment preview) in one place, and is cacheable in pieces. Multiplexing wins when the calls are independent and change on different release cycles.
+The BFF bootstrap. Multiplexing (many requests on one connection) saves connections and round trips. But the server still does the work of 9 requests: checking login, routing and collecting data. A bootstrap endpoint does the work once. It can reduce parts in one place (a lite feed, no comment preview), and its parts can be cached. Multiplexing is better when the calls are independent and change on different release schedules.
 
 </details>
 
@@ -734,7 +952,11 @@ The BFF bootstrap. Multiplexing saves connections and round trips, but the serve
 
 <details><summary>Answer</summary>
 
-Rebuild demand is 0.23 × 120,000 = 27,600/s. The queue grows at 27,600 − 8,000 = **19,600/s**. It reaches 1,000,000 after 1,000,000 ÷ 19,600 ≈ **51 seconds**, and 1.4M after about 71 s. Every feed request behind it waits, times out at 2 s and retries, which is why lite timelines are served immediately instead.
+- Rebuild demand is 0.23 × 120,000 = 27,600/s.
+- The queue grows by 27,600 − 8,000 = **19,600/s**.
+- It reaches 1,000,000 after 1,000,000 ÷ 19,600 ≈ **51 seconds**, and 1.4M after about 71 s.
+
+Every feed request behind it waits, gives up at 2 s and tries again. That is why lite timelines are served at once instead.
 
 </details>
 
@@ -742,30 +964,34 @@ Rebuild demand is 0.23 × 120,000 = 27,600/s. The queue grows at 27,600 − 8,00
 
 <details><summary>Answer</summary>
 
-25,000,000 ÷ 600 s ≈ 41,700 views/s. Then 41,700 × 140 KB ≈ 5.84 GB/s, and × 8 ≈ **46.7 Gbit/s**. Because the image is content-addressed and immutable, nearly all of it is served from the edge; the origin sees a handful of requests per edge location, not per view.
+- 25,000,000 ÷ 600 s ≈ 41,700 views/s.
+- 41,700 × 140 KB ≈ 5.84 GB/s.
+- × 8 ≈ **46.7 Gbit/s**.
+
+The image address is made from its content, and the image never changes. So almost all views are served from the edge. Our servers see only a few requests per edge location, not one per view.
 
 </details>
 
 ## Key takeaways
 
-- **A push is a load test you schedule on yourself.** Pace notifications against read headroom, most likely openers first.
-- **Cold start is a hot path.** Collapse it into a bootstrap call, and give clients jittered retries with a budget.
-- **Cold caches make herds.** Serve a cheap lite answer now, rebuild in the background, and pre-warm ahead of the push.
-- **Shard hot counters, sum G-counters across regions, round for display.**
-- **Active-active needs watermarks.** A region must never announce what it can't yet serve.
-- **Shed by priority, and let the priorities encode values:** safety and posting last.
-- **A migration's rollback path is a writer too.** Know who else is writing.
+- **A push is a load test that you start on yourself.** Pace notifications against spare read capacity, most likely openers first.
+- **Cold start is a hot path.** Join it into one bootstrap call, and give apps random retry delays with a budget.
+- **Empty caches create herds.** Serve a cheap lite answer now, rebuild in the background, and build early ahead of the push.
+- **Split busy counters, add G-counters across regions, and round for the screen.**
+- **Active-active needs watermarks.** A region must never announce what it cannot serve yet.
+- **Refuse requests by priority, and let the priorities show what you value:** safety and posting last.
+- **A migration's way back also writes data.** Know who else is writing.
 
 ## What next?
 
-- **Next:** [Chapter 6 · The Confluence](#sc-s3-c6): a chaos game day in Prayagraj, a forgotten writer, and the master blueprint for Sangam.
+- **Next:** [Chapter 6 · The Confluence](#sc-s3-c6): a chaos game day in Prayagraj, a forgotten writer, and the master plan for Sangam.
 - **Deep dive:**
   - [Load shedding and admission control](#sd-resilience/h-load-shedding-and-admission-control)
   - [Quiet hours, time zones and the drop blast](#sd-case-news-feed/h-deep-dive-11-quiet-hours-time-zones-and-the-drop-blast)
   - [One million likes a second that need not be writes](#perf-m09/h-q447-one-million-likes-a-second-that-need-not-be-writes)
   - [Recovery storms, thundering herds and cold restarts](#perf-m10/h-recovery-storms-thundering-herds-and-cold-restarts-q462-q469)
 - **Challenge the team:**
-  - Your app has a "breaking news" push. What is its open rate per send, and what is your read headroom tonight? If you can't answer both in a minute, who sets the send rate?
+  - Your app has a "breaking news" push. What is its open rate per send, and what is your spare read capacity tonight? If you cannot answer both in a minute, who chooses the send speed?
   - Which of your caches would cause a stampede if every user opened the app in the same 60 seconds after a holiday?
 - **Jump to season:** [Season 1 · Haat](#sc-s1-c1) · [Season 2 · Chitra](#sc-s2-c1) · [Season 4 · Tvara Exchange](#sc-s4-c1) · [Season 5 · Kosh](#sc-s5-c1) · [The series map](#sc-story)
 

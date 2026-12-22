@@ -2,75 +2,133 @@
 title: Sangam · Ch 4 · The block that didn't
 track: The Scale Chronicles
 date: 2026-12-15
-summary: On T20 final night a bot purge parks Sangam's block events behind 1.92 million unfollows on one Kafka partition, and the team learns that a block must be strongly consistent at every enforcement point.
+summary: On the night of the T20 final, a clean-up of bot accounts delays Sangam's block events behind 1.92 million unfollows on one Kafka partition, and the team learns that every place that enforces a block must see it at once.
 ---
 
 ## In short
 
-Sangam now has 38 million users, a sharded social graph and Kafka between its services. Blocks travelled on the same event topic as follows, under one ordering key, and every service that enforced a block trusted a cache fed by those events. On T20 final night, Trust and Safety ran a necessary clean-up: 3.1 million bot unfollows of one cricketer's account, all on one partition, along with the block events of anyone whose key hashed there. A 19-year-old creator facing a pile-on blocked 46 accounts, and each block took between 4 and 10 minutes to work. Platform-wide, about 41,000 replies, mentions and notifications reached people who had already blocked the sender. The fix treats a block as a safety decision rather than a count: strong checks at every enforcement point, a version token so caches can prove they are fresh, a separate lane for bulk work, and a block-enforcement SLO. Trending moves off a single hot Redis key onto stream processing with count-min sketches.
+Sangam now has 38 million users. Its social graph (who follows whom) is split across many databases. This split is called sharding. The services talk to each other through Kafka (a system that passes messages in order).
+
+- Block events went on the same Kafka topic (message stream) as follow events, with the same kind of ordering key.
+- Every service that enforced a block trusted a cache (a fast, temporary copy). Those events fed the cache.
+- On T20 final night, the Trust and Safety team ran a needed clean-up: 3.1 million bot (fake account) unfollows of one cricketer's account.
+- All of them went to one partition (one lane of the topic). Block events of anyone whose key mapped to that lane waited behind them.
+- A 19-year-old creator was being attacked by many people at once. She blocked 46 accounts. Each block took between 4 and 10 minutes to work.
+- Across the whole platform, about 41,000 replies, mentions and notifications reached people who had already blocked the sender.
+
+The fix treats a block as a safety decision, not a count:
+
+- strong checks everywhere a block is enforced;
+- a version number, so each cache can prove its copy is new enough;
+- a separate lane for bulk (very large) jobs;
+- a written target for how fast a block must work.
+
+Trending also moves off one overloaded Redis key. It now uses stream processing (counting events as they arrive) with count-min sketches (a small structure that gives close, not exact, counts).
 
 | Scale card | Value |
 |---|---|
-| Users | 38M registered, 12M DAU |
-| Peak API traffic | 310,000 RPS (267,000 reads, 43,000 writes) |
+| Users | 38M registered, 12M DAU (daily active users) |
+| Peak API traffic | 310,000 RPS (requests per second): 267,000 reads, 43,000 writes |
 | Data | graph 1.1 TB (12.2B edge rows); timelines 672 GB in RAM |
-| Latency target | feed p99 400 ms; block enforcement p99 under 1 s (the new SLO) |
+| Latency target | feed p99 400 ms; block enforcement p99 under 1 s (the new SLO, a written target) |
 | Monthly cost | about $1.9M (illustrative) |
 
 **You'll learn:**
 
-- why a Kafka partition key is a fairness decision, and how one bulk job can starve everyone who shares its lane;
-- how to choose strong, read-your-writes or eventual consistency per decision, not per system;
-- how a version token (the Zanzibar "zookie" idea) lets a cache prove it is fresh enough to enforce a block;
-- how to size a count-min sketch for trending, and why sliding windows beat tumbling ones for a trending tab;
-- how graph sharding, WebSockets and collapsible pushes fit together at 38 million users.
+- why choosing a Kafka partition key also decides who waits for whom, and how one bulk job can delay everyone who shares its lane;
+- how to choose strong, read-your-writes or eventual consistency for each decision, not for the whole system;
+- how a version token (the "zookie" idea from Google's Zanzibar) lets a cache prove it is new enough to enforce a block;
+- how to size a count-min sketch for trending, and why sliding windows are better than tumbling ones for a trending tab;
+- how graph sharding, WebSockets and grouped pushes work together at 38 million users.
 
 > **Related tracks:** [How to choose a consistency rule](#sd-consistency/h-how-to-choose-the-rule) · [Choose the smallest unit that needs ordering](#messaging-delivery/h-choose-the-smallest-unit-that-needs-ordering) · [Deletes, edits, privacy and blocks in a news feed](#sd-case-news-feed/h-deep-dive-6-deletes-edits-privacy-and-blocks) · [Hotspots and the celebrity problem](#sd-replication-sharding/h-hotspots-and-the-celebrity-problem)
 
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Kafka topic | A named stream of messages |
+| Partition | One lane of a topic. Messages in a lane are read in order. |
+| Partition key | The value that decides which lane a message goes to |
+| Consumer | A program that reads messages from Kafka |
+| Lag | How many messages are still waiting to be read |
+| Cache | A fast, temporary copy of data |
+| TTL | Time to live: how long a cached answer is kept |
+| Strong consistency | Every read sees the newest write at once |
+| Eventual consistency | Copies catch up after a short delay |
+| Read-your-writes | You always see your own changes |
+| SLO | Service level objective: a written target you measure |
+| Enforcement point | A place in the code that must obey the block |
+| Fan-out | Copying one new post to many followers' timelines |
+| Hot key | One key that gets far more traffic than others |
+| p99 | 99 out of 100 cases are faster than this time |
+
 ## Previously on Sangam
 
-Chapter 3 ended on a Tuesday in November, Month 18, with Gauravi Saxena circling one number in red: the block filter's cache, `blocked:{a}:{b}`, had a TTL of 300 seconds. "So a block can take five minutes to work?" Lalita said the events usually update it within a second. "Usually," said Gauravi. Kishore wrote in the Why Book: *"Why do follower counts and blocks share a topic?"* Then Kalyani arrived with champagne: 10 million users, and **Charcha** and real-time notifications for the T20 season.
+Chapter 3 ended on a Tuesday in November, in Month 18. Gauravi Saxena circled one number in red. The block filter's cache, `blocked:{a}:{b}`, kept each answer for 300 seconds.
 
-In the nine months since, the team has grown from 34 engineers to 120. Hybrid fan-out held. The graph moved onto 256 logical shards across 32 Postgres clusters. Gauravi's question went into the backlog as "tune block cache TTL", priority medium. Kishore's never made it out of the notebook. Tonight is the T20 final.
+- "So a block can take five minutes to work?" she asked.
+- Lalita said the events usually update it within a second.
+- "Usually," said Gauravi.
+- Kishore wrote in the Why Book (his notebook of "why" questions): *"Why do follower counts and blocks share a topic?"*
+
+Then Kalyani arrived with champagne. Sangam had 10 million users, and it was time to build **Charcha** and live notifications for the T20 season.
+
+In the nine months since then:
+
+- The team grew from 34 engineers to 120.
+- Hybrid fan-out (two ways of building timelines, mixed) kept working.
+- The graph moved onto 256 logical shards on 32 Postgres clusters.
+- Gauravi's question went onto the to-do list as "tune block cache TTL", with medium priority.
+- Kishore's question stayed in the notebook.
+
+Tonight is the T20 final.
 
 ## 1 · The scene and the scale numbers
 
 **Sunday, 20:45. Month 27. Salt Lake Sector V, Kolkata.**
 
-The new office has a proper incident room, but most of the team is on the sofas outside it: the T20 final is on the big TV and the Charcha dashboard on the screen beside it. Bengaluru and Pune are on a video bridge, arguing about the toss.
+The new office has a proper incident room (a room for handling outages). But most of the team is on the sofas outside it. The T20 final is on the big TV, and the Charcha dashboard is on the screen next to it. The Bengaluru and Pune teams are on a video call, arguing about the toss.
 
-Keerthi Shetty is on call, her dented steel flask beside Duckworth, the rubber duck, who wears a paper cap in neither team's colours. The whiteboard behind her reads: **"Days since last fan-out incident: 268."** Someone has added, in a different pen, "don't jinx it".
+- **Keerthi Shetty** is on call. Her dented steel flask sits next to Duckworth, the rubber duck, who wears a paper cap in neither team's colours.
+- The whiteboard behind her says: **"Days since last fan-out incident: 268."** Someone has added, in a different pen, "don't jinx it".
+- **Ramesh Bose** is humming a Tagore song (Rabindrasangeet).
+- **Lalita Krishnan** has drawn a partition diagram on a napkin.
+- **Kishore Das** owns the trending counters. He keeps looking at the Redis screen for the trend cluster.
+- **Kalyani Verma** is here for Charcha's first big night. Her mother is at home in Behala with the app open.
 
-Ramesh Bose is humming Rabindrasangeet. Lalita Krishnan has a partition diagram on a napkin. Kishore Das owns the trending counters and keeps glancing at the trend cluster's Redis panel. Kalyani Verma is in for Charcha's first big night; her mother is at home in Behala with the app open.
-
-Down the corridor, Gauravi's Trust and Safety team has spent a week preparing a bot purge: 3.1 million fake accounts that followed "a cricketer" in the run-up to the final. Removing them is good, necessary work, scheduled for 21:05, "when things are calm".
+Down the corridor, Gauravi's Trust and Safety team has spent a week preparing a bot clean-up (purge). 3.1 million fake accounts had started following "a cricketer" before the final. Removing them is good, needed work. It is planned for 21:05, "when things are calm".
 
 | Metric | Value |
 |---|---|
-| Registered users | 38M (MAU 21M) |
-| DAU | 12M; peak concurrent WebSocket connections **4.2M** (60 `ws-gateway` nodes × 70,000) |
+| Registered users | 38M (MAU, monthly active users, 21M) |
+| DAU (daily active users) | 12M. At the peak, **4.2M** live WebSocket (always-open) connections (60 `ws-gateway` servers × 70,000) |
 | Peak API RPS (21:15) | **310,000** in total |
 | Reads | 267,000: feed 160,000; post/profile 62,000; notification reads 24,000; search and Charcha 18,000; other 3,000 |
 | Writes | 43,000: likes 30,000; comments 7,000; posts 3,200; follows, unfollows and blocks 2,800 (blocks about 300/s) |
 | Read:write | 267,000:43,000, about **6.2:1** |
 | Real time | 180,000 WebSocket events/s; mobile pushes 25,000/s |
-| Fan-out | 3,200 posts/s × 140 active followers (push-mode authors) = **448,000 ZADD/s** |
-| Engagement stream | `engagement-events`: **1.2M events/s** (impressions, likes, hashtag uses), 256 partitions |
-| Graph | 6.1B follow edges stored in both directions = 12.2B rows, about **1.1 TB** with indexes; 410M block edges |
-| Timelines | 21M monthly actives × 500 entries × 64 B = **672 GB** on 64 Redis shards (about 10.5 GB each) plus replicas |
-| `graph-events` topic | 48 partitions, **key = target_id**; consumer capacity about 3,200 events/s per partition; normal inflow about 60/s per partition |
-| Payloads | feed page 26 KB JSON (7.5 KB gzipped); post object 3.1 KB; WebSocket event about 350 B; engagement event about 160 B; graph event about 220 B |
-| Bandwidth | feed API egress 9.6 Gbit/s; WebSocket 0.5 Gbit/s; engagement ingest 1.5 Gbit/s; images at the CDN about 360 Gbit/s, origin 14.4 Gbit/s at a 96% hit ratio |
+| Fan-out | 3,200 posts/s × 140 active followers (for authors in push mode) = **448,000 ZADD/s** (ZADD adds an item to a Redis list) |
+| Engagement stream | `engagement-events`: **1.2M events/s** (views, likes, hashtag uses), 256 partitions |
+| Graph | 6.1B follow links, stored in both directions = 12.2B rows, about **1.1 TB** with indexes; 410M block links |
+| Timelines | 21M monthly actives × 500 entries × 64 B = **672 GB** on 64 Redis shards (about 10.5 GB each), plus replicas (copies) |
+| `graph-events` topic | 48 partitions, **key = target_id**. A consumer can handle about 3,200 events/s per partition. Normal arrivals are about 60/s per partition. |
+| Message sizes | feed page 26 KB JSON (7.5 KB compressed); post object 3.1 KB; WebSocket event about 350 B; engagement event about 160 B; graph event about 220 B |
+| Bandwidth | feed API sends out 9.6 Gbit/s; WebSocket 0.5 Gbit/s; engagement input 1.5 Gbit/s; images at the CDN about 360 Gbit/s, our own servers 14.4 Gbit/s (the CDN serves 96% itself) |
 | Latency SLO | feed p50 45 ms, p95 160 ms, p99 400 ms; notification delivery p95 under 5 s; **block enforcement: never written down** |
 | Availability target | 99.95% |
-| Team | 120 engineers; on call tonight: Keerthi (SRE), plus feed, graph and notify secondaries |
+| Team | 120 engineers. On call tonight: Keerthi (SRE, keeps the site running), plus backup people for feed, graph and notify |
 | Monthly cost | about $1.9M (illustrative) |
 
-**The business goal.** Charcha has to look alive on the biggest cricket night of the year: a media partner will show "what Sangam is talking about" on its post-match show. Real-time notifications shipped two months ago and top the user survey. Nobody has a goal written for blocks, because blocks "just work".
+**The business goal.**
+
+- Charcha must look alive on the biggest cricket night of the year. A media partner will show "what Sangam is talking about" on its show after the match.
+- Live notifications launched two months ago and are first in the user survey.
+- Nobody has written a goal for blocks, because blocks "just work".
 
 ## 2 · The architecture before it breaks
 
-Here is the part of Sangam that matters tonight: how a block travels, and how trending is counted.
+Here is the part of Sangam that matters tonight: how a block travels, and how trending topics are counted.
 
 ```mermaid
 flowchart LR
@@ -93,11 +151,20 @@ flowchart LR
 **The block path, step by step:**
 
 1. A user taps **Block** on an account. The app calls `POST /v2/blocks`.
-2. `graph-svc` writes the block on the blocker's shard (`blocks` table), deletes any follow edges in both directions, and returns `200` in about 6 ms. The app shows "Blocked".
-3. `graph-svc` publishes `block_added` to `graph-events`. The ordering field is `target_id`: for a follow, the followee (whose count changes); for a block, **the blocker** (whose block list changes). Lalita approved that rule in the Chapter 3 design review.
-4. Three consumers read `graph-events`: `feed-svc` (which also removes the blocked person's posts from the blocker's timeline), `notify-svc`, and the reply path inside `adda-core`. Each applies the event to a **block view**: a Redis set per user, `block_view:{user}`, built only from events. It exists because blocks live on the blocker's shard, so "has either of these two blocked the other?" would be two reads on two shards.
-5. In front of the view sits a pair cache, `blocked:{a}:{b}`, with a TTL of 300 seconds. Every enforcement point asks the pair cache first. On a miss it checks the view in both directions and caches the answer, usually `0`, for five minutes. A view that has no entry means "no block known", so the request is allowed.
-6. Search results and Charcha previews never check blocks at all. They were "read-only surfaces" when they were built.
+2. `graph-svc` saves the block on the blocker's shard (the `blocks` table). It deletes follow links in both directions. It returns `200` (success) in about 6 ms. The app shows "Blocked".
+3. `graph-svc` sends `block_added` to `graph-events`. The ordering field is `target_id`.
+   - For a follow, this is the person being followed, because their count changes.
+   - For a block, it is **the blocker**, because their block list changes.
+   - Lalita approved this rule in the Chapter 3 design review.
+4. Three consumers read `graph-events`: `feed-svc`, `notify-svc` and the reply code inside `adda-core`.
+   - `feed-svc` also removes the blocked person's posts from the blocker's timeline.
+   - Each one writes the event into a **block view**: one Redis set per user, `block_view:{user}`, built only from events.
+   - The view exists because blocks are stored on the blocker's shard. Without it, "has either person blocked the other?" would need two reads on two shards.
+5. In front of the view is a pair cache, `blocked:{a}:{b}`, with a TTL of 300 seconds.
+   - Every enforcement point asks the pair cache first.
+   - If there is no answer, it checks the view in both directions. It then saves the answer, usually `0` (not blocked), for five minutes.
+   - If the view has no entry, that means "no block known", so the request is allowed.
+6. Search results and Charcha previews never check blocks at all. When they were built, they were treated as "read-only screens".
 
 **The reply path, the one that will hurt someone tonight:**
 
@@ -116,50 +183,65 @@ def can_reply?(author_id, replier_id)
 end
 ```
 
-It is the cache-aside shape the team used for follower counts, where it is exactly right. The trouble is what it assumes: that "the view will hear about it soon" is good enough for a block, and that a five-minute-old "not blocked" is still true.
+This pattern is called cache-aside (read the cache first, and fill it on a miss). The team used it for follower counts, where it is exactly right. The problem is what it assumes:
 
-**Trending, version one.** Every API pod that sees a hashtag runs `INCR trend:{tag}:{minute}` on a small Redis cluster, and a cron job ranks the last 15 minutes once a minute.
+- that "the view will hear about it soon" is good enough for a block;
+- that a "not blocked" answer from five minutes ago is still true.
+
+**Trending, version one.**
+
+- Every API server that sees a hashtag runs `INCR trend:{tag}:{minute}` (add 1) on a small Redis cluster.
+- A scheduled job ranks the last 15 minutes, once a minute.
 
 
 ## 3 · The mistake and the war room
 
 ### The mistake
 
-The system allowed a block to be treated as eventually consistent data, like a follower count, instead of as a promise made to a person. With no block-enforcement SLO, nobody had measured how long "Blocked" took to become true. And one ordering key meant a bulk job and a frightened person's safety action could share a lane.
+The system treated a block like a follower count, as data that can arrive later (eventual consistency). But a block is a promise made to a person.
 
-Each decision was reasonable alone. Keying by `target_id` gave exact counts without locks. The pair cache kept 160,000 feed reads a second off the block view. The purge was good work. Nothing connected them: no bulk lane, no priority for safety events, no per-partition lag alert. The aggregate alert summed 48 partitions, and one sick partition hides well in a sum.
+- There was no SLO for block enforcement, so nobody had measured how long "Blocked" took to become true.
+- One ordering key meant that a bulk job and a frightened person's safety action could share one lane.
+
+Each decision made sense on its own:
+
+- Using `target_id` as the key gave exact counts without locks.
+- The pair cache kept 160,000 feed reads a second away from the block view.
+- The purge was good work.
+
+But nothing connected these decisions. There was no bulk lane, no priority for safety events, and no lag alert for each partition. The one alert added up all 48 partitions, so one sick partition was easy to miss in the total.
 
 ### Live incident timeline
 
 | Time | Event |
 |---|---|
 | 20:45:00 | The final starts. 240,000 RPS. Charcha shows #T20Final at the top. |
-| 21:05:00 | The Trust and Safety bot purge starts: 3.1M unfollows targeting the cricketer. Partition 17's inflow jumps to 5,200 events/s. |
-| 21:06:30 | Alert: `redis trend shard CPU > 95%`. Charcha freezes on tags from 21:05. |
-| 21:12:00 | A 19-year-old dance creator, facing a pile-on of abusive replies and mentions after a video went viral, starts blocking accounts. She blocks 46 in about 8 minutes. |
-| 21:15:00 | Peak: **310,000 RPS**. Feed p99 380 ms. Every infrastructure panel except the trend cluster is green. |
-| 21:16:22 | Her first block finally takes effect, 4 minutes 22 seconds after she tapped it. Nobody knows this yet. |
-| 21:18:40 | A support escalation reaches Gauravi: "Blocked accounts' replies are still arriving." |
-| 21:20:30 | Screenshots of replies still arriving spread on a rival network: "Sangam's block button doesn't work." |
+| 21:05:00 | The Trust and Safety bot purge starts: 3.1M unfollows of the cricketer. Arrivals on partition 17 jump to 5,200 events/s. |
+| 21:06:30 | Alert: `redis trend shard CPU > 95%`. Charcha stops updating. It shows tags from 21:05. |
+| 21:12:00 | A 19-year-old dance creator's video goes viral. Many people send abusive replies and mentions. She starts blocking accounts. She blocks 46 in about 8 minutes. |
+| 21:15:00 | Peak: **310,000 RPS**. Feed p99 is 380 ms. Every infrastructure graph is green except the trend cluster. |
+| 21:16:22 | Her first block finally works, 4 minutes 22 seconds after she tapped it. Nobody knows this yet. |
+| 21:18:40 | A support case reaches Gauravi: "Blocked accounts' replies are still arriving." |
+| 21:20:30 | Screenshots of the replies spread on a rival network: "Sangam's block button doesn't work." |
 | 21:21:00 | Gauravi walks into the incident room. "Stop whatever is delaying blocks. Now." Keerthi pauses the purge job. Partition 17's lag stops growing at 1.92M. |
-| 21:23:00 | `graph-events` lag by partition: p17 at 1,918,442; all others under 1,000. |
-| 21:25:00 | CEO interruption: a journalist is asking whether Sangam's block button "is decorative". |
-| 21:27:00 | Phase A: synchronous `is_blocked` check on reply create, mention notifications and push send. |
-| 21:28:30 | A joke lands badly. "Humour budget: spent" goes on the whiteboard. |
-| 21:30:44 | Her last block takes effect. From her first tap to her last block working: about 19 minutes. |
-| 21:31:00 | Partition 17 drained. |
-| 21:35:00 | Pair-cache TTL dropped from 300 s to 10 s. |
-| 21:40:00 | `notify-svc` retracts 41,000 in-app notifications delivered after a block. Gauravi's team contacts the creator directly. |
-| 22:00:00 | The purge restarts on a separate topic, rate-limited to 500 events/s. |
-| 22:15:00 | Charcha back, on counters pre-aggregated in each pod for 1 s. |
+| 21:23:00 | `graph-events` lag by partition: p17 has 1,918,442. All others are under 1,000. |
+| 21:25:00 | The CEO interrupts: a journalist is asking if Sangam's block button "is decorative" (only for show). |
+| 21:27:00 | Phase A: a direct `is_blocked` check is added on new replies, mention notifications and push sending. |
+| 21:28:30 | A joke goes badly. "Humour budget: spent" (no more jokes) goes on the whiteboard. |
+| 21:30:44 | Her last block starts working. From her first tap to her last block working: about 19 minutes. |
+| 21:31:00 | Partition 17 has no backlog left. |
+| 21:35:00 | The pair cache TTL is cut from 300 s to 10 s. |
+| 21:40:00 | `notify-svc` removes 41,000 in-app notifications that were delivered after a block. Gauravi's team contacts the creator directly. |
+| 22:00:00 | The purge restarts on a separate topic, limited to 500 events/s. |
+| 22:15:00 | Charcha is back. Each API server now adds up counts for 1 s before writing. |
 
 ### The war room
 
 ```plaintext
 #inc-2741-trend-cluster  (renamed 21:22 to #inc-2741-blocks-delayed)
 
-keerthi.shetty   21:06  ack. trend cluster shard-3 CPU 98%, ops 131k/s. charcha frozen since 21:05.
-                        graphs first. kishore with me.
+keerthi.shetty   21:06  seen. trend cluster shard-3 CPU 98%, 131k ops/s. charcha stuck since 21:05.
+                        graphs first. kishore, work with me.
 
   ┌──────────────────────────────────────────────────────────────┐
   │ PAGERDUTY  [TRIGGERED]  P2  redis-trend shard-3 CPU > 95%    │
@@ -167,35 +249,35 @@ keerthi.shetty   21:06  ack. trend cluster shard-3 CPU 98%, ops 131k/s. charcha 
   │ value: 98.4%   ops/s: 131,220   p99: 14.2 ms                │
   └──────────────────────────────────────────────────────────────┘
 
-kishore.das      21:08  hotkeys: trend:{t20final}:2107. one key, ~95k INCR/s.
-kalyani.verma    21:09  The partner's post-match show starts at 23:00 and they want
-                        Charcha on air. Is this a 23:00 problem or a now problem?
-keerthi.shetty   21:10  now problem for charcha, not for the site. feed p99 370ms. green.
-gauravi.saxena   21:19  Escalation: a creator says blocked accounts are still replying to
-                        her. Who owns blocks end to end tonight? Also: our bulk purge
-                        started at 21:05. Could that be in the same pipe?
-lalita.krishnan  21:20  It's on graph-events, same as blocks. Checking per-partition lag.
+kishore.das      21:08  hot keys: trend:{t20final}:2107. one key, about 95k INCR/s.
+kalyani.verma    21:09  The partner's show starts at 23:00 and they want
+                        Charcha on air. Must we fix it by 23:00, or right now?
+keerthi.shetty   21:10  right now for charcha, not for the site. feed p99 370ms. green.
+gauravi.saxena   21:19  Support case: a creator says blocked accounts are still replying
+                        to her. Who owns blocks from start to end tonight? Also: our bulk
+                        purge started at 21:05. Could it be using the same pipe?
+lalita.krishnan  21:20  It's on graph-events, same as blocks. Checking lag per partition.
 gauravi.saxena   21:21  Stop whatever is delaying blocks. Now. I'll explain the purge to
-                        whoever needs it explained.
+                        anyone who needs it explained.
 keerthi.shetty   21:21  purge job paused. lag on p17 stopped growing.
 lalita.krishnan  21:23  p17 lag 1,918,442, every other partition under 1,000. The purge is
-                        one target_id, so one partition. Blocks hashing to 17 queue behind it.
-lalita.krishnan  21:23  I approved that key. Ordering by target for exact counts. I didn't
+                        one target_id, so one partition. Blocks that map to 17 wait behind it.
+lalita.krishnan  21:23  I approved that key. Order by target, for exact counts. I didn't
                         think about who else shares the lane.
-ramesh.bose      21:24  We all approved it. Fix first, minutes later.
+ramesh.bose      21:24  We all approved it. Fix first, meeting notes later.
 kalyani.verma    21:25  A journalist is asking if Sangam's block is "decorative". I need one
-                        sentence I can say that is true. Not a sentence that sounds good.
+                        true sentence I can say. Not one that only sounds good.
 gauravi.saxena   21:26  Then don't say "it works". Say: "Some blocks tonight took minutes
                         to apply. We are fixing it now and contacting affected users."
 kalyani.verma    21:26  Sending that. Thank you.
-keerthi.shetty   21:27  phase A: flag block.sync_check=on. sync is_blocked() on reply,
+keerthi.shetty   21:27  phase A: flag block.sync_check=on. direct is_blocked() on reply,
                         mention, push. graph-svc +18k reads/s, fine.
 kishore.das      21:28  the block button works perfectly, it's just very... patient
 gauravi.saxena   21:28  There is a 19-year-old reading those replies right now.
 kishore.das      21:29  sorry. that was wrong of me.
-keerthi.shetty   21:29  noted, and thanks. whiteboard: "humour budget: spent". back to it.
-keerthi.shetty   21:31  p17 drained. block-to-enforce on new test pairs: 41ms.
-gauravi.saxena   21:32  List every notification delivered after a block tonight. We retract
+keerthi.shetty   21:29  noted, and thanks. whiteboard: "humour budget: spent". back to work.
+keerthi.shetty   21:31  p17 backlog cleared. block takes effect on new test pairs in 41ms.
+gauravi.saxena   21:32  List every notification delivered after a block tonight. We remove
                         them, and my team calls her.
 ```
 
@@ -203,11 +285,16 @@ Later, Kishore wrote in the Why Book: *"Why did it feel like a numbers problem t
 
 ## 4 · Live debugging
 
-Keerthi split the room: the trend cluster to Kishore and a Pune engineer, the block delay to Lalita, Ramesh and Gauravi. "Graphs before guesses," she said, "and Gauravi decides when we're done, not us."
+Keerthi split the team:
+
+- Kishore and a Pune engineer took the trend cluster.
+- Lalita, Ramesh and Gauravi took the slow blocks.
+
+"Graphs before guesses," she said. "And Gauravi decides when we're done, not us."
 
 ### Step 1 · Reproduce the broken promise
 
-First, the creator's own thread. The reply guard logs every decision, and Gauravi's team had her (redacted) account ID.
+First, they looked at the creator's own thread. The reply guard (the code that allows or refuses a reply) logs every decision. Gauravi's team had her account ID (hidden here).
 
 ```bash
 $ grep 'author=u_7731' /var/log/adda-core/reply_guard.log | grep '21:18:0'
@@ -216,9 +303,12 @@ $ grep 'author=u_7731' /var/log/adda-core/reply_guard.log | grep '21:18:0'
 21:18:09.420 reply_guard author=u_7731… replier=u_0884… block_check=cache_hit value=0 age=212s
 ```
 
-Two shapes of one failure. In the first, the pair cache missed and her block view didn't know: she had blocked that account at 21:16:40, but the view had only applied events produced up to 21:13:00. In the second, the pair cache still held a "not blocked" answer from 212 seconds before.
+This shows two kinds of the same failure:
 
-Then Gauravi's two test accounts, `tns_test_a` and `tns_test_b`, to see whether the problem was everywhere. B replies to A's post, A blocks B, and B replies again ten seconds later.
+- **First line:** the pair cache had no answer, and her block view did not know yet. She had blocked that account at 21:16:40. But the view had only applied events sent up to 21:13:00.
+- **Second line:** the pair cache still held a "not blocked" answer from 212 seconds earlier.
+
+Then they used Gauravi's two test accounts, `tns_test_a` and `tns_test_b`, to see if the problem was everywhere. B replies to A's post. A blocks B. B replies again ten seconds later.
 
 ```bash
 $ sg-cli reply --as tns_test_b --post 77310…  --text "before"
@@ -234,11 +324,13 @@ $ redis-cli -h redis-blockcache-1 SISMEMBER block_view:4401 9902
 (integer) 1
 ```
 
-On healthy partition 29 the view had the block within half a second, but the guard never asked it: the pair cache still held the `0` from the first reply, with nearly five minutes to live. "So there are two clocks," Lalita said. "How late the view is, and how old the cached answer is. Tonight, for her, both are bad."
+Partition 29 was healthy. The view had the block within half a second. But the guard never asked the view. The pair cache still held the `0` from the first reply, with nearly five minutes left.
+
+"So there are two clocks," Lalita said. "How late the view is, and how old the cached answer is. Tonight, for her, both are bad."
 
 ### Step 2 · Consumer lag, per partition
 
-The aggregate lag alert had never fired. Lalita asked for the breakdown.
+The total lag alert had never fired. Lalita asked for the numbers for each partition.
 
 ```bash
 $ kafka-consumer-groups --bootstrap-server kafka-graph:9092 \
@@ -251,19 +343,22 @@ feed-graph  graph-events  18         903,004,512     903,004,840     328       f
 (other 43 partitions: lag 41 to 912)
 ```
 
-The producer metrics showed 5,200 events a second arriving on partition 17 and 3,200 a second consumed: lag grew by 2,000 a second, 1.92 million in sixteen minutes. Paused, it drains at 3,200 a second: about 600 seconds, so 21:31.
+- 5,200 events a second were arriving on partition 17.
+- 3,200 a second were being processed.
+- So the lag grew by 2,000 a second: 1.92 million in sixteen minutes.
+- With the purge paused, the backlog clears at 3,200 a second. That is about 600 seconds, so it ends at 21:31.
 
 > **Wait, why this?** *"Why not just add more consumers to the graph-events group? Scale it out and the lag goes away."* — Kishore
 >
-> **Reasoning and trade-offs:** Within one consumer group, each partition is owned by exactly one consumer at a time; extra consumers beyond the partition count sit idle. Partition 17 had one owner whether the group had 16 members or 160, and that owner was already running flat out at 3,200 events a second.
+> **Reasoning and trade-offs:** Inside one consumer group, each partition belongs to exactly one consumer at a time. If there are more consumers than partitions, the extra ones do nothing. Partition 17 had one owner, whether the group had 16 members or 160. That owner was already at full speed: 3,200 events a second.
 >
-> Kafka's ordering promise is per partition, which is why one partition can't be split across consumers without giving it up. The lane was the problem, not the lane's speed: a faster consumer would shorten the stall, but a 3.1-million-event job can outrun any one consumer, and safety events would still wait behind bulk ones.
+> Kafka only promises order inside one partition. So you cannot split a partition between consumers and still keep the order. The problem was the shared lane, not its speed. A faster consumer would make the delay shorter. But a 3.1-million-event job can still be too big for any one consumer, and safety events would still wait behind bulk events.
 >
-> Adding consumers wins when lag is spread across many partitions because the whole group is under-provisioned. It is the wrong move when one key owns the backlog.
+> Adding consumers helps when lag is spread over many partitions, because the whole group is too small. It does not help when one key causes the whole backlog.
 
 ### Step 3 · What is actually on partition 17
 
-Ramesh sampled the partition with `kcat` and counted event types and producers.
+Ramesh took a sample of the partition with `kcat` (a tool that reads Kafka). He counted the event types and who sent them.
 
 ```bash
 $ kcat -b kafka-graph:9092 -t graph-events -p 17 -o -10000 -c 10000 -e -f '%s\n' \
@@ -274,11 +369,11 @@ $ kcat -b kafka-graph:9092 -t graph-events -p 17 -o -10000 -c 10000 -e -f '%s\n'
       5  block_removed ...           graph-svc
 ```
 
-99.6% of the last 10,000 events were the purge: one `target_id` (the cricketer), producer `tns-bot-purge`. In between, like cars behind a lorry on a single-lane ghat road, were the follows and blocks of everyone whose key hashed to 17.
+99.6% of the last 10,000 events came from the purge: one `target_id` (the cricketer), sent by `tns-bot-purge`. Mixed in between were the follows and blocks of everyone whose key mapped to 17. They were stuck, like cars behind a lorry on a one-lane mountain road.
 
 ### Step 4 · How late were blocks, and for whom
 
-The consumers log when they apply each block. At 21:36, after the drain, Lalita joined that with the commit time.
+The consumers log the time when they apply each block. At 21:36, after the backlog cleared, Lalita compared that with the time each block was saved.
 
 ```sql
 SELECT (hash_partition(target_id, 48) = 17)               AS on_p17,
@@ -296,21 +391,37 @@ GROUP  BY 1;
  true   |   9,750 | 00:05:00 | 00:09:54 | 00:10:00
 ```
 
-About 9,750 blocks landed on partition 17 in the 26-minute stall window. Their delay rose by 0.625 s for every second the purge ran, peaked at 600 s for a block at 21:21, then fell to zero as the partition drained. Median: about 5 minutes.
+- About 9,750 blocks landed on partition 17 in the 26-minute stall (stuck period).
+- Their delay grew by 0.625 s for every second the purge ran.
+- The worst was 600 s, for a block made at 21:21.
+- Then the delay fell to zero as the partition cleared.
+- The median (middle value) was about 5 minutes.
 
 ### Step 5 · Why her, and why healthy partitions leaked too
 
-Two things still didn't fit. Why were all of the dance creator's blocks slow, when block events go to 48 partitions? And why did the test pair on healthy partition 29 leak as well?
+Two things still did not make sense:
 
-The first answer was in the schema. For a block, `target_id` is the blocker, so all 46 of her blocks carried her user ID as the key. Her ID hashes to partition 17. Kishore, back from the trend cluster for a minute, said what everyone was thinking: "One in 48. That's terrible luck." Lalita shook her head. "It's not luck. About 9,700 other blocks had the same luck tonight. Their owners just weren't being piled on." Kishore opened the Why Book to November and turned it round so she could read his question. She nodded.
+- Why were all of the dance creator's blocks slow, when block events are spread over 48 partitions?
+- Why did the test pair on healthy partition 29 also leak?
 
-The second answer was in what the consumers update. In November Lalita had told Gauravi that the events update the cache. They don't: a block event adds the blocked ID to `block_view:{user}`, but never touches the pair cache, because the consumer can't know which pair keys exist. So a `0` cached before the block outlives it by up to 300 seconds, on every partition, every night. In a pile-on, every account that has already replied has cached a `0`. Search keeps its own per-pod copy of block lists for 300 seconds, and the Charcha preview cards don't check at all.
+**First answer: the key.** For a block, `target_id` is the blocker. So all 46 of her blocks used her user ID as the key. Her ID maps to partition 17.
 
-"A cache that can only expire, and never be told, is a promise with a five-minute delay printed in very small type," Ramesh said, and stopped humming.
+Kishore came back from the trend cluster for a minute. He said what everyone was thinking: "One in 48. That's terrible luck." Lalita shook her head. "It's not luck. About 9,700 other blocks had the same luck tonight. Their owners just weren't being attacked." Kishore opened the Why Book at November and turned it so she could read his question. She nodded.
+
+**Second answer: what the consumers update.**
+
+- In November, Lalita had told Gauravi that the events update the cache. They do not.
+- A block event adds the blocked ID to `block_view:{user}`. It never touches the pair cache, because the consumer cannot know which pair keys exist.
+- So a `0` saved before the block stays for up to 300 seconds after it. This happens on every partition, every night.
+- In a group attack, every account that has already replied has a saved `0`.
+- Search keeps its own copy of block lists on each server for 300 seconds.
+- The Charcha preview cards do not check at all.
+
+"A cache that can only expire, and is never told about changes, is a promise with a five-minute delay written in very small letters," Ramesh said. He stopped humming.
 
 ### Red herring: the trending hot key
 
-It was loud and it was real. The trend cluster's shard 3 was pinned at 98% CPU by one key.
+A red herring is a clue that leads the wrong way. This one was loud, and it was real. One key kept the CPU of the trend cluster's shard 3 at 98%.
 
 ```bash
 $ redis-cli -h redis-trend-3 --hotkeys
@@ -321,43 +432,56 @@ $ redis-cli -h redis-trend-3 INFO stats | grep instantaneous_ops
 instantaneous_ops_per_sec:131220
 ```
 
-`#T20Final` alone took about 95,000 `INCR`s a second, on one key, on one single-threaded shard. Kishore's fix: count in each pod for one second, then send one `INCRBY` per tag. Six hundred pods means 600 writes a second. But was it connected to blocks?
+`#T20Final` alone got about 95,000 `INCR`s a second. That was one key on one shard, and a Redis shard uses only one CPU thread for commands.
 
-`redis-cli --latency` on the block cache, a different cluster, showed 0.61 ms average. Block delays were zero by 21:31, and the trend fix shipped at 22:15. The hot key froze Charcha; it did not delay a single block. Ruled out, and fixed anyway.
+Kishore's fix: each server counts for one second, then sends one `INCRBY` (add many at once) for each tag. With six hundred servers, that is 600 writes a second.
+
+But was this connected to blocks?
+
+- `redis-cli --latency` on the block cache (a different cluster) showed 0.61 ms on average.
+- Block delays were back to zero by 21:31. The trend fix went live only at 22:15.
+
+The hot key stopped Charcha from updating. It did not delay a single block. It was ruled out, and they fixed it anyway.
 
 ### Red herring: "the app caches old replies"
 
-At 21:33 an iOS engineer suggested the screenshots showed replies cached in the app before the block. A join of `notification_deliveries` against `blocks` settled it.
+At 21:33, an iOS engineer suggested that the screenshots showed old replies, saved in the app before the block. They compared the delivery records (`notification_deliveries`) with the `blocks` table to check.
 
-About 41,000 replies, mentions and notifications were delivered by Sangam's servers after the block had committed. The app showed what it was sent. Ruled out.
+Sangam's servers had delivered about 41,000 replies, mentions and notifications after the block was saved. The app only showed what it was sent. Ruled out.
 
 ### The root cause
 
-The system promised "Blocked" at the moment of the tap, but enforced it whenever an event arrived, and the event shared an ordering lane with a bulk job.
+The system promised "Blocked" at the moment of the tap. But it only enforced the block when an event arrived. And that event shared a lane with a bulk job.
 
 | Path of the 41,000 post-block deliveries | Share | Deliveries |
 |---|---|---|
-| Partition-17 lag: block events not yet applied | 88% | about 36,080 |
-| Stale 300 s "not blocked" answers on healthy partitions (pair cache never told; per-pod copies in search) | 9% | about 3,690 |
+| Lag on partition 17: block events not applied yet | 88% | about 36,080 |
+| Old 300 s "not blocked" answers on healthy partitions. The pair cache was never told. Search also had copies on each server. | 9% | about 3,690 |
 | Paths with no block check at all (Charcha previews, search) | 3% | about 1,230 |
 | **Total** | **100%** | **about 41,000** |
 
-Three conditions, each harmless alone: a shared ordering key, caches with no proof of freshness, and no SLO for the property users care about most.
+There were three conditions. Each one is harmless alone:
+
+- a shared ordering key;
+- caches that could not prove their answer was new;
+- no SLO for the thing users care about most.
 
 ## 5 · The two-phase fix
 
 ### Phase A · Stop the bleeding
 
-| Time | Action | Side effect or debt it creates |
-|---|---|---|
-| 21:21 | Pause the bot purge | Bot follows linger another day |
-| 21:27 | Flag `block.sync_check=on`: a synchronous `is_blocked(a,b)` call to `graph-svc` on reply create, mention notifications and push send, ignoring the pair cache and the view | +4 ms p50 on those paths; `graph-svc` read load up 18,000/s (two shard reads each, because blocks still live on the blocker's shard) |
-| 21:35 | Pair-cache TTL dropped from 300 s to 10 s | Pair-cache hit ratio falls from 97% to 81%; more view lookups |
-| 21:40 | Retract the 41,000 in-app notifications delivered after a block | Pushes can't be unsent; Gauravi's team contacts the most affected users |
-| 22:00 | Re-run the purge on a separate, temporary topic at 500 events/s | 3.1M events at 500/s take about 1.7 hours |
-| 22:15 | Pre-aggregate trending counts in each API pod for 1 s, then one `INCRBY` per tag per pod | Charcha is 1 s staler; a pod crash loses up to 1 s of counts (fine for trending) |
+"Stop the bleeding" means: stop the harm now, and fix it properly later.
 
-The 21:27 hotfix, as shipped:
+| Time | Action | Side effect, or work left for later |
+|---|---|---|
+| 21:21 | Pause the bot purge | Bot follows stay one more day |
+| 21:27 | Turn on the flag `block.sync_check=on`. New replies, mention notifications and push sending now call `is_blocked(a,b)` on `graph-svc` and wait for the answer. They skip the pair cache and the view. | These paths get +4 ms slower at p50. `graph-svc` gets 18,000 more reads a second (two shard reads each, because blocks are still on the blocker's shard). |
+| 21:35 | Cut the pair cache TTL from 300 s to 10 s | The cache answers 81% of checks instead of 97%, so there are more view lookups |
+| 21:40 | Remove the 41,000 in-app notifications delivered after a block | Pushes cannot be unsent. Gauravi's team contacts the most affected users. |
+| 22:00 | Run the purge again on a separate, temporary topic at 500 events/s | 3.1M events at 500/s take about 1.7 hours |
+| 22:15 | Each API server adds up trending counts for 1 s, then sends one `INCRBY` per tag | Charcha is 1 s older. If a server crashes, up to 1 s of counts is lost (fine for trending). |
+
+The 21:27 quick fix, as released:
 
 ```ruby
 # adda-core/app/services/reply_guard.rb (hotfix, 21:27)
@@ -373,37 +497,43 @@ rescue GraphSvc::Timeout, GraphSvc::Unavailable
 end
 ```
 
-Ramesh noted the cost: if `graph-svc` has a bad minute, nobody can reply. "For one minute," Gauravi said. "That is the right trade."
+If `graph-svc` does not answer, the reply is refused. This is called "fail closed". Ramesh noted the cost: if `graph-svc` has a bad minute, nobody can reply. "For one minute," Gauravi said. "That is the right trade."
 
 ### Phase B · The permanent fix
 
-The redesign took six weeks. Gauravi wrote the design doc's first sentence: *"When a person taps Block, the blocked account must not reach them again through any Sangam surface, starting from the moment we show the word 'Blocked'."*
+The new design took six weeks. Gauravi wrote the first sentence of the design document: *"When a person taps Block, the blocked account must not reach them again through any Sangam surface, starting from the moment we show the word 'Blocked'."*
 
 **Design goals:**
 
-1. **Never "falsely allowed" after the ack.** Brief false "blocked" answers while an unblock propagates are acceptable.
-2. **An SLO for the promise:** tap to enforcement everywhere, p99 under 1 s, probed continuously.
-3. **No bulk job can delay a safety action**, whatever its size.
-4. **Cheap on hot paths:** no database call per feed request at 160,000 a second.
-5. **Charcha survives** ten times tonight's #T20Final without a hot key.
+1. **Never say "allowed" wrongly after "Blocked" is shown.** A short, wrong "blocked" while an unblock is spreading is acceptable.
+2. **A written target for the promise:** from tap to enforcement everywhere, p99 under 1 s, tested all the time.
+3. **No bulk job can delay a safety action**, however big the job is.
+4. **Cheap on busy paths:** no database call for each feed request, at 160,000 a second.
+5. **Charcha keeps working** with ten times tonight's #T20Final traffic, with no hot key.
 
-**1. A consistency matrix in the design docs.**
+**1. A consistency table in the design documents.**
 
-| Decision | Consistency rule | Why | Mechanism |
+| Decision | Consistency rule | Why | How |
 |---|---|---|---|
-| Blocks, privacy settings, account takedowns, DMs | **Strong at every enforcement point** | A wrong "allowed" can harm a person | `block_pairs` point checks; versioned caches that must prove freshness |
-| Your own posts, follows and settings | **Read-your-writes** | You notice your own writes vanish (Chapter 2) | LSN tokens; `blk_ver` token for your own blocks |
+| Blocks, privacy settings, account removals, DMs (private messages) | **Strong at every enforcement point** | A wrong "allowed" can harm a person | Direct checks of `block_pairs`. Caches with versions that must prove they are new enough. |
+| Your own posts, follows and settings | **Read-your-writes** | You notice if your own changes disappear (Chapter 2) | LSN tokens (a position in the database log). A `blk_ver` token for your own blocks. |
 | Follower counts, Charcha, suggestions, follower lists shown to others | **Eventual** | A wrong answer only looks odd for a few seconds | Events, caches with TTLs |
 
 > **Wait, why this?** *"Why not make all graph reads strongly consistent and stop arguing about which is which?"* — Ramesh
 >
-> **Reasoning and trade-offs:** Follower counts and suggestions are read on almost every feed and profile request, about 222,000 RPS. Sending all of that to 32 shard primaries would multiply their load for no benefit a user could see. A follower count two seconds stale harms nobody.
+> **Reasoning and trade-offs:** Follower counts and suggestions are read on almost every feed and profile request, about 222,000 RPS. Sending all of that to the main databases (primaries) of 32 shard clusters would multiply their load. Users would see no benefit. A follower count that is two seconds old harms nobody.
 >
-> Strong consistency costs latency, availability (a primary in trouble now blocks the request) and money (primaries are your most expensive capacity). Spend it where a wrong answer harms a person; save it where a wrong answer only looks odd.
+> Strong consistency has a cost:
 >
-> All-strong wins in a small system where every read already hits one primary and the cost is invisible: Sangam in Chapter 1, not at 310,000 RPS.
+> - more delay;
+> - lower availability (if the primary is in trouble, the request is blocked);
+> - more money (primaries are your most expensive capacity).
+>
+> Pay this cost where a wrong answer harms a person. Save it where a wrong answer only looks odd.
+>
+> "Everything strong" is the better choice in a small system, where every read already goes to one primary and the cost cannot be seen. That was Sangam in Chapter 1, not at 310,000 RPS.
 
-**2. One read decides a pair.** Blocks stay on the blocker's shard for listing, but enforcement reads a pair table with both directions in one row on one shard.
+**2. One read decides a pair.** Blocks stay on the blocker's shard for showing the list. But enforcement reads a pair table. It holds both directions in one row on one shard.
 
 ```sql
 -- On the pair's shard: logical shard = hash(lo_user, hi_user) mod 256.
@@ -424,7 +554,11 @@ CREATE TABLE block_versions (user_id bigint PRIMARY KEY, ver bigint NOT NULL DEF
 SELECT lo_blocks_hi OR hi_blocks_lo FROM block_pairs WHERE lo_user = :lo AND hi_user = :hi;
 ```
 
-**3. A version token, so caches can prove they are fresh.** Zanzibar stores a consistency token (a "zookie") with content at write time, and later checks use a snapshot at least that fresh. It prevents "the new enemy problem": applying an old access list to new content, which is exactly what a late block is. Sangam only needs freshness per user:
+**3. A version token, so caches can prove they are fresh.**
+
+- Zanzibar (Google's permission system) saves a consistency token, called a "zookie", with content when it is written. Later checks must use data at least that new.
+- This stops "the new enemy problem": using an old access list on new content. A late block is exactly that.
+- Sangam only needs freshness for each user.
 
 ```go
 // graph-svc: Block(a, b). The ack is sent only after step 3.
@@ -448,8 +582,11 @@ func (s *Svc) Block(ctx context.Context, a, b UserID) (Version, error) {
 
 Every enforcement point now uses one of two modes:
 
-- **Point check** for low-volume paths: reply create (7,000/s), mention notifications, push send, DMs. Call `is_blocked`, one primary-key read. No cache at all.
-- **Versioned cache** for high-volume paths: the feed filter (160,000/s), search, Charcha previews. Each pod caches a user's block set (both directions), tagged with the version it was built at, and uses it only if that tag is at least `blk_ver:{user}` and the request's token. Otherwise it refreshes first.
+- **Point check** (ask the database directly) for low-traffic paths: new replies (7,000/s), mention notifications, push sending and DMs. It calls `is_blocked`, one primary-key read. There is no cache at all.
+- **Versioned cache** for high-traffic paths: the feed filter (160,000/s), search and Charcha previews.
+  - Each server caches a user's block set (both directions), with the version it was built at.
+  - It uses the copy only if that version is at least as new as `blk_ver:{user}` and the request's token.
+  - If not, it reloads first.
 
 ```go
 // feed-svc: the filter's freshness rule.
@@ -462,9 +599,9 @@ func (f *Filter) blockSet(ctx context.Context, viewer UserID, token Version) Blo
 }
 ```
 
-The trade-off is Zanzibar's: while a change propagates you may see a false "blocked", never a false "allowed". If the Redis mirror loses keys, versions read as unknown and caches refresh: slow for a minute, still safe.
+The trade-off is the same as in Zanzibar. While a change is spreading, you may see a wrong "blocked", but never a wrong "allowed". If the Redis copy of versions loses keys, the version reads as unknown and caches reload. That is slow for a minute, but still safe.
 
-**4. Event lanes, so bulk work can never queue ahead of a person.**
+**4. Event lanes, so bulk work can never be in front of a person.**
 
 ```yaml
 # kafka topics after the fix (shape only)
@@ -473,19 +610,34 @@ graph-bulk:     {partitions: 48, key: job_id, producer_rate_limit_per_job: 2000/
 graph-events:   {partitions: 48, key: edge_id, use: counts and suggestions, page_if_max_lag_over: 120s}
 ```
 
-Enforcement no longer depends on any topic: the pair row and the version do that. `safety-events` drives the clean-ups after a block (timeline removal, retractions). Keying `graph-events` by `edge_id` keeps follow-then-unfollow of one edge in order, which is all exact counts need: increments commute.
+Enforcement no longer depends on any topic. The pair row and the version decide it.
+
+- `safety-events` runs the clean-up after a block (removing timeline posts and notifications).
+- `graph-events` now uses `edge_id` (one follow link) as its key. This keeps "follow, then unfollow" of the same link in order. That is all that exact counts need, because additions give the same total in any order.
 
 **5. Trending on a stream (`trend-svc`),** led by Kishore, with no hot keys.
 
-- `engagement-events` (1.2M events/s, 256 partitions) feeds a Flink job. Weighted hashtag uses are about 60,000/s.
-- Each subtask builds a **count-min sketch per minute** per language and region (ε = 0.0001, δ = 0.001: width 27,183, depth 7, 761 KB). Sketches with the same shape add cell by cell, so subtasks merge partial sketches without a hot key.
-- A **Top-K** of 1,000 candidates rides alongside (the idea Redis Top-K describes for trending hashtags), so only plausible tags are queried.
-- A **sliding window** of 15 minutes, sliding every minute, is the sum of 15 one-minute sketches: 11.4 MB per language and region. Allowed lateness is 30 s; later events are dropped.
-- **Score** = `count_15m / (baseline_same_hour_7d + 100)`, floor 20,000 uses, then a **safety filter** (tags used to target people). Charcha reads one Redis key, rewritten every 60 s.
+- `engagement-events` (1.2M events/s, 256 partitions) feeds a Flink job (Flink processes streams). Hashtag uses, after weighting, are about 60,000/s.
+- Each part of the job builds one **count-min sketch per minute** for each language and region.
+  - Settings: ε = 0.0001, δ = 0.001. This gives width 27,183, depth 7, size 761 KB.
+  - Sketches of the same shape can be added cell by cell. So the parts can merge their sketches with no hot key.
+- A **Top-K** list of 1,000 candidate tags is kept next to it (Redis Top-K describes this idea for trending hashtags). Only likely tags are looked up.
+- A **sliding window** of 15 minutes, moving every minute, is the sum of 15 one-minute sketches: 11.4 MB per language and region. Events may arrive up to 30 s late. Later ones are dropped.
+- **Score** = `count_15m / (baseline_same_hour_7d + 100)`, with a minimum of 20,000 uses. Then a **safety filter** removes tags used to target people.
+- Charcha reads one Redis key, rewritten every 60 s.
 
-**6. Graph sharding.** 256 logical shards on 32 clusters (8 each, so clusters can split by moving whole logical shards). `following` is keyed by `follower_id`, `followers` by `followee_id`, and Sitara follower lists sit in 64 buckets (`followee_id, bucket = hash(follower_id) mod 64`) so fan-out reads 64 small ranges in parallel.
+**6. Graph sharding.**
 
-**7. Real-time notifications.** `ws-gateway` holds 60 × 70,000 sockets with a ping every 30 s; a consistent-hash registry maps users to nodes. `notify-svc` pushes to mobile only when there is no live socket, and groups "X and 41 others liked your post" with APNs collapse IDs (at most 64 bytes) and FCM collapse keys (at most four stored per device). Every send does a last-mile `is_blocked` point check.
+- There are 256 logical shards on 32 clusters (8 each). A cluster can be split by moving whole logical shards.
+- `following` is stored by `follower_id`, and `followers` by `followee_id`.
+- Sitara (celebrity) follower lists are split into 64 buckets (`followee_id, bucket = hash(follower_id) mod 64`). So fan-out reads 64 small ranges at the same time.
+
+**7. Real-time notifications.**
+
+- `ws-gateway` holds 60 × 70,000 open connections and sends a ping every 30 s. A consistent-hash list records which server each user is on.
+- `notify-svc` sends a mobile push only when the user has no live connection.
+- It groups messages such as "X and 41 others liked your post". It uses APNs (Apple) collapse IDs (at most 64 bytes) and FCM (Google) collapse keys (at most four stored per device).
+- Every send does one last `is_blocked` check.
 
 ### The architecture after the fix
 
@@ -507,7 +659,7 @@ flowchart LR
   flink --> charcha["Charcha key<br/>refreshed every 60 s"]
 ```
 
-The block, end to end, as rehearsed:
+The block from start to end, as tested in practice:
 
 ```mermaid
 sequenceDiagram
@@ -531,12 +683,12 @@ sequenceDiagram
   Note over G,P: safety-events then drives timeline clean-up and retractions
 ```
 
-**Rehearsal, six weeks later.** The team ran the T20 night again in a load-test environment, at 310,000 RPS, with the purge re-run in full.
+**Rehearsal (practice run), six weeks later.** The team ran the T20 night again in a load-test copy of the system, at 310,000 RPS, with the full purge.
 
-- 2M synthetic block-then-reply probes: **zero** deliveries after the block.
-- Block tap to enforcement at every point: **p99 180 ms**.
+- 2M test cases of "block, then reply": **zero** deliveries after the block.
+- From block tap to enforcement everywhere: **p99 180 ms**.
 - The 3.1M purge on `graph-bulk`: `safety-events` lag stayed at **p99 0.9 s**.
-- Trending: 1.2M events/s through Flink, end-to-end lag **p99 8 s**; the hottest trending key dropped from 95,000 to **600 ops/s**.
+- Trending: 1.2M events/s through Flink, with a total delay of **p99 8 s**. The busiest trending key fell from 95,000 to **600 operations/s**.
 
 ## 6 · Wait, why this? Rapid-fire questions
 
@@ -544,47 +696,75 @@ sequenceDiagram
 
 *Asked by Gauravi.*
 
-**Reasoning and trade-offs:** For low-volume paths Sangam does exactly that: reply create, mentions, push send and DMs call `is_blocked`, one primary-key read of about 1 ms, with nothing to go stale. The feed filter is different. It runs 160,000 times a second and checks 20 authors per page, so "check the database every time" means millions of pair reads a second for answers that almost never change. The version lets a cache prove it is fresh enough, for one Redis read per request plus a refresh on the rare change. The cost is one more moving part that must be written before the ack. **The direct check wins** on low-volume paths, and anywhere you can't guarantee the version mirror is written before you reply.
+**Reasoning and trade-offs:**
+
+- On low-traffic paths, Sangam does exactly that. New replies, mentions, push sending and DMs call `is_blocked`: one primary-key read of about 1 ms, with no copy that can get old.
+- The feed filter is different. It runs 160,000 times a second and checks 20 authors per page. "Check the database every time" would mean millions of pair reads a second, for answers that almost never change.
+- The version lets a cache prove it is new enough. It costs one Redis read per request, plus a reload when something changes, which is rare.
+- The cost is one more moving part, which must be written before "Blocked" is shown.
+
+**The direct check is better** on low-traffic paths, and anywhere you cannot promise that the version is written before you reply.
 
 ### Q2. Why count-min plus Top-K instead of exact counts in a hash map?
 
-*Asked by Lalita, playing devil's advocate in Kishore's design review.*
+*Asked by Lalita, arguing the other side on purpose in Kishore's design review.*
 
-**Reasoning and trade-offs:** A 15-minute window sees millions of distinct tags, most used once: typos, in-jokes, spam. An exact map grows with a key space you don't control, and must be merged across subtasks. A count-min sketch is a fixed 761 KB, never under-counts, and over-counts by at most εN (here 5,400) with probability 1 − δ, far below the 20,000 floor. Top-K keeps the candidate list small. The cost is approximation, and explaining it to people who expect exact numbers. **Exact counting wins** for a small, known key space, or when the count is money, billing or votes.
+**Reasoning and trade-offs:**
+
+- A 15-minute window sees millions of different tags. Most are used once: typing mistakes, private jokes, spam.
+- An exact map grows with the number of tags, which you do not control. It must also be merged across the parts of the job.
+- A count-min sketch is always 761 KB. It never counts too low. It counts too high by at most εN (here 5,400), with probability 1 − δ. That is far below the minimum of 20,000.
+- Top-K keeps the candidate list small.
+- The cost: the numbers are approximate, and you must explain this to people who expect exact numbers.
+
+**Exact counting is better** for a small, known set of keys, or when the count is money, billing or votes.
 
 ### Q3. Why a sliding window and not tumbling?
 
 *Asked by Keerthi.*
 
-**Reasoning and trade-offs:** Tumbling 15-minute windows update the tab four times an hour, and trends jump at every edge: a tag rising at 21:14 is invisible until 21:15, then starts a fresh window with almost no data. A 15-minute window sliding every minute moves smoothly. Each event belongs to 15 windows, which would be expensive if each were counted separately; it is cheap because the job keeps one sketch per minute and sums the last 15. The cost is 15 sketches in memory instead of one. **Tumbling wins** for billing periods and reports, where each event must count exactly once.
+**Reasoning and trade-offs:**
+
+- Tumbling windows are fixed blocks that do not overlap. With 15-minute blocks, the tab updates four times an hour, and trends jump at each edge. A tag rising at 21:14 cannot be seen until 21:15. Then a new block starts with almost no data.
+- A 15-minute window that moves every minute changes smoothly.
+- Each event belongs to 15 windows. Counting each window separately would be expensive. It is cheap because the job keeps one sketch per minute and adds up the last 15.
+- The cost is 15 sketches in memory instead of one.
+
+**Tumbling is better** for billing periods and reports, where each event must be counted exactly once.
 
 ### Q4. Why a separate bulk topic? Isn't that just more Kafka to run?
 
 *Asked by Kalyani.*
 
-**Reasoning and trade-offs:** It is more Kafka: a topic, a rate limiter, a dashboard, and a rule that every bulk producer uses it. What it buys is fairness. A partition is a first-come, first-served queue; put a 3.1-million-event job in front of a person's block and the person waits. Kafka has no priority inside a topic, so the lane is the priority, and in its own lane bulk work can be slow without hurting anyone. **One topic wins** only if every producer is interactive and small, which stopped being true the day the first bulk job was written.
+**Reasoning and trade-offs:**
+
+- Yes, it is more Kafka: a topic, a rate limiter (a speed limit), a dashboard, and a rule that every bulk sender must use it.
+- What you get is fairness. A partition is a first-come, first-served queue. If a 3.1-million-event job is in front of a person's block, the person waits.
+- Kafka has no priority inside a topic. So the separate lane is the priority. In its own lane, bulk work can be slow and hurt nobody.
+
+**One topic is better** only if every sender is a live user action and small. That stopped being true the day the first bulk job was written.
 
 ## 7 · The cliffhanger
 
 **Eleven weeks later. A Tuesday, 16:20.**
 
-The block SLO has been green for 77 days. The creator posted a new video last week, with Gauravi's team helping her limit comments to followers. Charcha survived a #PujoPandal weekend without a flicker. Kishore, now on the notifications team, is looking at a panel nobody asked him to look at.
+The block SLO has been green for 77 days. The creator posted a new video last week. Gauravi's team helped her allow comments from followers only. Charcha got through a busy #PujoPandal weekend with no problem. Kishore, now on the notifications team, is looking at a screen nobody asked him to look at.
 
 ```plaintext
 notify-svc · Sitara post notifications (last 24h)
-  largest send: 12.4M followers   duration 20 m 41 s   rate 10,000/s (sender cap)
+  largest send: 12.4M followers   duration 20 m 41 s   rate 10,000/s (sender limit)
   app opens in first 10 min after send: 2.1M   (17% of recipients)
   gateway CPU during that window: +9% (Mumbai), +6% (Hyderabad)
   push sender: 1 FCM project, 1 APNs connection pool (12 conns)
 ```
 
-Twenty minutes to tell 12.4 million people about one post. The sender is capped at 10,000 a second, the same rate as a default FCM project quota, and nobody remembers choosing it. A 50-million-follower star would take well over an hour.
+It takes twenty minutes to tell 12.4 million people about one post. The sender is limited to 10,000 a second. That is the same as the default limit of one FCM project, and nobody remembers choosing it. A star with 50 million followers would take well over an hour.
 
-Then Kalyani walks onto the floor, phone held up.
+Then Kalyani walks in, holding up her phone.
 
 > **Kalyani:** "Sharan Ahuja is joining Sangam. *The* Sharan Ahuja. His agency says he'll 'post something special' on results night, when the whole country is awake on their phones. Ninety million followers elsewhere."
 
-Lalita takes a napkin from her folder and writes "90,000,000" on it, then a question mark. Keerthi looks at the whiteboard: "Days since last fan-out incident: 77." Ramesh's humming stops mid-phrase.
+Lalita takes a napkin from her folder. She writes "90,000,000" on it, then a question mark. Keerthi looks at the whiteboard: "Days since last fan-out incident: 77." Ramesh stops humming in the middle of a line.
 
 Kishore writes in the Why Book: *"Why are pushes capped at 10,000 a second?"* He underlines it twice.
 
@@ -596,35 +776,79 @@ Kishore writes in the Why Book: *"Why are pushes capped at 10,000 a second?"* He
 
 - Reads: 160,000 + 62,000 + 24,000 + 18,000 + 3,000 = **267,000 RPS**.
 - Writes: 30,000 + 7,000 + 3,200 + 2,800 = **43,000 RPS**.
-- Total: 267,000 + 43,000 = **310,000 RPS**. Read:write = 267,000 ÷ 43,000 = **6.2:1**.
+- Total: 267,000 + 43,000 = **310,000 RPS**.
+- Read:write = 267,000 ÷ 43,000 = **6.2:1**. So there are about six reads for each write.
 
-**2. Fan-out.** 3,200 posts/s × 140 active followers = **448,000 ZADD/s**. Spread over 64 timeline shards: 448,000 ÷ 64 = **7,000 ZADD/s per shard**.
+**2. Fan-out.**
 
-**3. Timeline memory.** 21,000,000 × 500 entries × 64 B = 672,000,000,000 B = **672 GB**. Over 64 shards: 672 ÷ 64 = **10.5 GB per shard**, before replicas.
+- 3,200 posts/s × 140 active followers = **448,000 ZADD/s**.
+- Spread over 64 timeline shards: 448,000 ÷ 64 = **7,000 ZADD/s per shard**.
 
-**4. Graph storage.** 6.1B edges × 2 = **12.2B rows**; 1.1 TB ÷ 12.2B ≈ **90 B per row** with indexes. Per cluster (8 of 256 logical shards): 1.1 TB ÷ 32 ≈ 34 GB.
+**3. Timeline memory.**
 
-**5. Partition 17's lag.** Inflow 5,200/s, consumption 3,200/s, so lag grows 5,200 − 3,200 = 2,000 events/s. From 21:05 to 21:21 is 16 × 60 = 960 s. Lag = 960 × 2,000 = **1,920,000 events**. Draining at 3,200/s: 1,920,000 ÷ 3,200 = **600 s**, so caught up at 21:21 + 10 min = **21:31**.
+- 21,000,000 × 500 entries × 64 B = 672,000,000,000 B = **672 GB**.
+- Over 64 shards: 672 ÷ 64 = **10.5 GB per shard**, before replicas.
 
-**6. How late each block was.** A partition is first in, first out. An event produced x seconds after 21:05 waits behind 2,000x events, which take 2,000x ÷ 3,200 = **0.625x seconds** to clear.
+**4. Graph storage.**
 
-- At 21:12 (x = 420): 262.5 s, effective **21:16:22**. At 21:21 (x = 960): **600 s**, the worst case.
-- After the pause, an event y seconds after 21:21 waits (1,920,000 − 3,200y) ÷ 3,200 = 600 − y seconds.
-- Median: the delay rises from 0 to 600 s over 960 s, then falls from 600 to 0 over 600 s. The time spent above a delay d is (960 − 1.6d) + (600 − d) = 1,560 − 2.6d seconds out of 1,560. Setting that to half: 1,560 − 2.6d = 780, so d = **300 s, about 5 minutes**.
+- 6.1B links × 2 = **12.2B rows**.
+- 1.1 TB ÷ 12.2B ≈ **90 B per row**, with indexes.
+- Per cluster (8 of 256 logical shards): 1.1 TB ÷ 32 ≈ 34 GB.
 
-**7. Blocks caught on partition 17.** 300 blocks/s ÷ 48 partitions = **6.25 blocks/s** per partition. The stall window ran from 21:05 to 21:31: 26 × 60 = 1,560 s. 6.25 × 1,560 = **9,750 blocks** delayed.
+**5. Partition 17's lag.**
 
-**8. The creator's 19 minutes.** Her first block (21:12:00) took effect at 21:16:22, after 4.4 minutes. Her last block, at about 21:20:50 (x = 950), waited 0.625 × 950 ≈ 594 s and took effect at about 21:30:44, after 9.9 minutes. From her first tap to her last block working: 21:12:00 to 21:30:44, about **18.7 minutes, call it 19**.
+- Arrivals 5,200/s, processing 3,200/s. So the lag grows 5,200 − 3,200 = 2,000 events/s.
+- From 21:05 to 21:21 is 16 × 60 = 960 s.
+- Lag = 960 × 2,000 = **1,920,000 events**.
+- Clearing at 3,200/s: 1,920,000 ÷ 3,200 = **600 s**.
+- So it catches up at 21:21 + 10 min = **21:31**.
 
-**9. The 41,000 deliveries.** 88% × 41,000 = 36,080; 9% × 41,000 = 3,690; 3% × 41,000 = 1,230. Check: 36,080 + 3,690 + 1,230 = **41,000**.
+**6. How late each block was.** A partition is first in, first out.
 
-**10. The trending hot key.** One key took about 95,000 `INCR`/s. With 1 s of pre-aggregation in each of 600 API pods, each pod sends one `INCRBY` per hot tag per second: **600 ops/s**, a reduction of 95,000 ÷ 600 ≈ 158×.
+- An event sent x seconds after 21:05 waits behind 2,000x events.
+- Those take 2,000x ÷ 3,200 = **0.625x seconds** to clear.
+- At 21:12 (x = 420): 262.5 s, so it works at **21:16:22**.
+- At 21:21 (x = 960): **600 s**, the worst case.
+- After the pause, an event sent y seconds after 21:21 waits (1,920,000 − 3,200y) ÷ 3,200 = 600 − y seconds.
+
+To find the median (middle) delay:
+
+- The delay goes up from 0 to 600 s over 960 s. Then it goes down from 600 to 0 over 600 s.
+- The time spent above a delay d is (960 − 1.6d) + (600 − d) = 1,560 − 2.6d seconds, out of 1,560.
+- Set that to half: 1,560 − 2.6d = 780.
+- So d = **300 s, about 5 minutes**.
+
+**7. Blocks caught on partition 17.**
+
+- 300 blocks/s ÷ 48 partitions = **6.25 blocks/s** per partition.
+- The stall ran from 21:05 to 21:31: 26 × 60 = 1,560 s.
+- 6.25 × 1,560 = **9,750 blocks** delayed.
+
+**8. The creator's 19 minutes.**
+
+- Her first block (21:12:00) worked at 21:16:22, after 4.4 minutes.
+- Her last block, at about 21:20:50 (x = 950), waited 0.625 × 950 ≈ 594 s. It worked at about 21:30:44, after 9.9 minutes.
+- From her first tap to her last block working: 21:12:00 to 21:30:44, about **18.7 minutes, call it 19**.
+
+**9. The 41,000 deliveries.**
+
+- 88% × 41,000 = 36,080.
+- 9% × 41,000 = 3,690.
+- 3% × 41,000 = 1,230.
+- Check: 36,080 + 3,690 + 1,230 = **41,000**.
+
+**10. The trending hot key.**
+
+- One key got about 95,000 `INCR`/s.
+- Each of 600 API servers adds up counts for 1 s, then sends one `INCRBY` per busy tag per second.
+- That is **600 operations/s**.
+- 95,000 ÷ 600 ≈ 158× fewer.
 
 **11. Count-min sketch sizing.**
 
-- Weighted hashtag events: 60,000/s. A 15-minute window holds N = 60,000 × 900 = **54,000,000**.
-- ε = 0.0001, so the error bound εN = 0.0001 × 54,000,000 = **5,400**, below the 20,000 floor.
-- Width w = ⌈e ÷ ε⌉ = ⌈2.71828 ÷ 0.0001⌉ = ⌈27,182.8⌉ = **27,183**. (Redis sizes width as 2 ÷ error instead; this chapter uses the classic e ÷ ε.)
+- Hashtag events after weighting: 60,000/s. A 15-minute window holds N = 60,000 × 900 = **54,000,000**.
+- ε = 0.0001, so the error limit εN = 0.0001 × 54,000,000 = **5,400**. This is below the minimum of 20,000.
+- Width w = ⌈e ÷ ε⌉ = ⌈2.71828 ÷ 0.0001⌉ = ⌈27,182.8⌉ = **27,183**. (Redis sizes the width as 2 ÷ error instead. This chapter uses the classic e ÷ ε.)
 - Depth d = ⌈ln(1 ÷ δ)⌉ = ⌈ln 1,000⌉ = ⌈6.91⌉ = **7**.
 - Memory: 27,183 × 7 × 4 B = 761,124 B ≈ **761 KB** per sketch.
 - Sliding window: 15 one-minute sketches × 761 KB = 11.4 MB per language and region.
@@ -632,50 +856,70 @@ Kishore writes in the Why Book: *"Why are pushes capped at 10,000 a second?"* He
 **12. Bandwidth.**
 
 - Feed API: 160,000 × 7.5 KB = 1.2 GB/s × 8 = **9.6 Gbit/s**.
-- Engagement ingest: 1,200,000 × 160 B = 192 MB/s × 8 ≈ **1.5 Gbit/s**.
+- Engagement input: 1,200,000 × 160 B = 192 MB/s × 8 ≈ **1.5 Gbit/s**.
 - WebSocket events: 180,000 × 350 B = 63 MB/s × 8 ≈ **0.5 Gbit/s**.
-- Images: 600,000 requests/s × 75 KB = 45 GB/s × 8 = **360 Gbit/s** at the CDN; at a 96% hit ratio, origin is 4% = **14.4 Gbit/s**.
+- Images: 600,000 requests/s × 75 KB = 45 GB/s × 8 = **360 Gbit/s** at the CDN. The CDN serves 96% itself, so our own servers send 4% = **14.4 Gbit/s**.
 
-**13. The purge, re-run.** 3,100,000 events at 500/s = 6,200 s ≈ **1.7 hours** (Phase A). On `graph-bulk` at 2,000/s per job: 3,100,000 ÷ 2,000 = 1,550 s ≈ **26 minutes**, in a lane where nobody waits behind it.
+**13. The purge, run again.**
+
+- Phase A: 3,100,000 events at 500/s = 6,200 s ≈ **1.7 hours**.
+- On `graph-bulk` at 2,000/s per job: 3,100,000 ÷ 2,000 = 1,550 s ≈ **26 minutes**, in a lane where nobody waits behind it.
 
 **14. Cost (illustrative).** About $1.9M a month ÷ 12M DAU ≈ $0.16 per daily active user per month (illustrative).
 
 
 ## In plain English
 
-Think of a housing society in Kolkata with a gate and a guard. A resident tells the office, "Please don't let this person in." The office writes it in the instruction book, which is carried to the gate every evening. If the visitor turns up this afternoon, the guard finds nothing in the book and waves them through. Tonight Sangam's book also travelled on the same van as a lorry-load of purge paperwork, so it arrived very late. A real block is a list pinned at the gate, checked on every entry, updated the moment the resident speaks (point checks), with a date on every copy so each guard knows it is today's (the version token).
+Think of a housing society in Kolkata with a gate and a guard.
 
-Where the analogy breaks: a society has one gate. Sangam has seven enforcement points (replies, mentions, notifications, pushes, the feed, search and Charcha), and each one needs the list. Missing any one of them is the same as having no list at all.
+- A resident tells the office, "Please don't let this person in."
+- The office writes it in the instruction book. The book goes to the gate every evening.
+- If the visitor comes this afternoon, the guard finds nothing in the book and lets them in.
+- Tonight, Sangam's book also travelled in the same van as a lorry-load of purge papers. So it arrived very late.
+
+A real block is different:
+
+- a list on the wall at the gate, checked at every entry;
+- updated the moment the resident speaks (point checks);
+- with a date on every copy, so each guard knows it is today's (the version token).
+
+Where this example stops working: a society has one gate. Sangam has seven enforcement points: replies, mentions, notifications, pushes, the feed, search and Charcha. Each one needs the list. Missing any one of them is the same as having no list at all.
 
 ## Edge cases and exceptions
 
-- **What a block cannot undo.** Retracting in-app notifications doesn't unsend a push someone already saw, and nothing removes a screenshot. The promise starts at the ack because the system cannot fix the past.
-- **New accounts.** A block stops one account; a determined person makes another. That needs Trust and Safety product work (account-age limits, "limit replies to followers"), not consistency.
-- **Losing the version mirror.** If the `blk_ver` keys are lost, every versioned cache refreshes at once: safe, but up to 160,000 refreshes a second towards `graph-svc`. It needs a refresh rate limiter and a fall-back to point checks.
-- **Multiple regions.** All of this assumes one home region. Once Sangam is active-active (Chapter 5), a block written in Mumbai must hold in a Singapore reply guard, which needs a home-region check or a replication watermark.
-- **Urgent bulk jobs.** A takedown of a coordinated harassment network is bulk work and a safety action. It needs an approved path onto `safety-events`, or it becomes slow on purpose.
-- **Small regions in Charcha.** A 20,000-use floor is never reached in a small language or region, so the tab stays empty. Floors must scale with each region's N.
+- **What a block cannot undo.** Removing in-app notifications does not unsend a push that someone already saw. Nothing removes a screenshot. The promise starts when "Blocked" is shown, because the system cannot change the past.
+- **New accounts.** A block stops one account. A determined person makes another one. That needs product work by Trust and Safety (account-age limits, "limit replies to followers"), not consistency.
+- **Losing the version copy.** If the `blk_ver` keys are lost, every versioned cache reloads at once. This is safe, but it can send up to 160,000 reloads a second to `graph-svc`. It needs a limit on reload speed, and a fall-back to point checks.
+- **More than one region.** All of this assumes one home region. When Sangam runs in two regions at once (Chapter 5), a block written in Mumbai must also work in a Singapore reply guard. That needs a check with the home region, or a marker showing how far copying has reached.
+- **Urgent bulk jobs.** Removing an organised group of abusers is bulk work and also a safety action. It needs an approved way onto `safety-events`, or it will be slow by design.
+- **Small regions in Charcha.** A small language or region never reaches 20,000 uses, so its tab stays empty. The minimum must grow or shrink with each region's N.
 
 ## How to use this in an interview
 
-This shows up when an interviewer asks for a social graph, a feed with privacy controls or trending topics, then asks, "What if a user blocks someone?"
+This comes up when an interviewer asks for a social graph, a feed with privacy controls, or trending topics, and then asks, "What if a user blocks someone?"
 
 **Things to say:**
 
-1. "Before I pick a store, let me classify the decisions: blocks and privacy are strong at every enforcement point; your own writes are read-your-writes; counts and trending are eventual."
-2. "A Kafka partition key decides who waits for whom. I'll key safety events separately and put bulk jobs in their own rate-limited lane."
-3. "Caches on a safety path must prove freshness. I'd use a per-user version, the Zanzibar zookie idea: false 'blocked' while propagating is acceptable, false 'allowed' never is."
-4. "I'd write an SLO for block enforcement and probe it synthetically, because the aggregate lag metric hides one sick partition."
+1. "Before I choose a database, let me sort the decisions. Blocks and privacy are strong at every enforcement point. Your own changes are read-your-writes. Counts and trending are eventual."
+2. "A Kafka partition key decides who waits for whom. I'll give safety events their own key and topic, and put bulk jobs in their own lane with a speed limit."
+3. "Caches on a safety path must prove they are fresh. I'd use a version per user, the Zanzibar zookie idea. A wrong 'blocked' while a change spreads is acceptable. A wrong 'allowed' never is."
+4. "I'd write an SLO for block enforcement and test it with fake users, because the total lag number hides one sick partition."
 
 | Red flag | Strong answer |
 |---|---|
-| "It's all eventually consistent; it will catch up." | Names which decisions must be strong, where they are enforced, and what each enforcement point reads. |
-| "Add more consumers to fix the lag." | Notices lag is on one partition, explains one consumer per partition, and fixes the lane, not the speed. |
-| "Count hashtags with `INCR` in Redis." | Spots the hot key, pre-aggregates, then moves to a stream with sketches, windows and a minimum floor. |
+| "It's all eventually consistent; it will catch up." | Says which decisions must be strong, where they are enforced, and what each enforcement point reads. |
+| "Add more consumers to fix the lag." | Sees that the lag is on one partition. Explains one consumer per partition. Fixes the lane, not the speed. |
+| "Count hashtags with `INCR` in Redis." | Sees the hot key. Adds up counts first, then moves to a stream with sketches, windows and a minimum. |
 
-**Bar-raiser follow-up:** *"Your versioned cache refreshes whenever the version moves. A user with 50,000 blocks blocks one more account during a pile-on, every 10 seconds. What happens to your feed filter, and what would you change?"*
+**Bar-raiser follow-up** (a harder question): *"Your versioned cache refreshes whenever the version moves. A user with 50,000 blocks blocks one more account during a pile-on, every 10 seconds. What happens to your feed filter, and what would you change?"*
 
-**Answer:** Each block bumps the version, so every pod serving her feed refreshes a 50,000-entry set every 10 seconds: wasteful but bounded to one user. Make refreshes incremental: store the block set as a log of changes keyed by version, so a pod at version v fetches only the few IDs added after v. Reply and mention paths stay on point checks, which don't care how many blocks she has. Same lesson as fan-out: cost proportional to the change, not the state.
+**Answer:**
+
+- Each block raises the version. So every server that serves her feed reloads a 50,000-entry set every 10 seconds. This is wasteful, but only for one user.
+- Make the reload send only the changes. Store the block set as a list of changes, numbered by version. A server at version v then fetches only the few IDs added after v.
+- Reply and mention paths stay on point checks. They do not care how many blocks she has.
+
+The lesson is the same as with fan-out: the cost should depend on the size of the change, not the size of the data.
 
 ## Mini-challenges
 
@@ -683,9 +927,13 @@ This shows up when an interviewer asks for a social graph, a feed with privacy c
 
 <details><summary>Answer</summary>
 
-Lag grows at 5,200 − 3,200 = 2,000 events/s. Sixteen minutes is 960 s, so the lag when the purge stops is 960 × 2,000 = **1,920,000 events**. With inflow back to about 60/s, the drain runs at roughly 3,200/s: 1,920,000 ÷ 3,200 = **600 s**, ten minutes.
+- The lag grows at 5,200 − 3,200 = 2,000 events/s.
+- Sixteen minutes is 960 s. So the lag when the purge stops is 960 × 2,000 = **1,920,000 events**.
+- Arrivals go back to about 60/s, so the backlog clears at roughly 3,200/s: 1,920,000 ÷ 3,200 = **600 s**, ten minutes.
 
-A block produced at the 8-minute mark (x = 480 s) sits behind 2,000 × 480 = 960,000 events. Those take 960,000 ÷ 3,200 = **300 s** to clear, so the block waits five minutes. The general rule is 0.625 seconds of wait per second of purge so far. That is why more consumer threads can't help: the partition is first in, first out, and only one consumer may own it.
+A block sent at the 8-minute mark (x = 480 s) is behind 2,000 × 480 = 960,000 events. Those take 960,000 ÷ 3,200 = **300 s** to clear. So the block waits five minutes.
+
+The general rule: 0.625 seconds of waiting for each second the purge has run. More consumer threads cannot help. The partition is first in, first out, and only one consumer may own it.
 
 </details>
 
@@ -693,13 +941,13 @@ A block produced at the 8-minute mark (x = 480 s) sits behind 2,000 × 480 = 960
 
 <details><summary>Answer</summary>
 
-The bound is εN, so εN < 10,000 means ε < 10,000 ÷ 54,000,000 ≈ **0.000185**. Take ε = 0.000185.
+The limit is εN. So εN < 10,000 means ε < 10,000 ÷ 54,000,000 ≈ **0.000185**. Take ε = 0.000185.
 
-Width = ⌈e ÷ ε⌉ = ⌈2.71828 ÷ 0.000185⌉ ≈ ⌈14,693⌉, so about **14,700** counters per row.
+- Width = ⌈e ÷ ε⌉ = ⌈2.71828 ÷ 0.000185⌉ ≈ ⌈14,693⌉, so about **14,700** counters per row.
+- Depth = ⌈ln(1 ÷ 0.001)⌉ = ⌈6.91⌉ = **7** rows.
+- Memory = 14,700 × 7 × 4 B = 411,600 B ≈ **412 KB** per sketch.
 
-Depth = ⌈ln(1 ÷ 0.001)⌉ = ⌈6.91⌉ = **7** rows.
-
-Memory = 14,700 × 7 × 4 B = 411,600 B ≈ **412 KB** per sketch, against 761 KB for the tighter ε = 0.0001 Sangam chose. Kishore kept the tighter one: memory is cheap, and a 5,400 bound leaves more room below the floor when N spikes.
+Compare that with 761 KB for the stricter ε = 0.0001 that Sangam chose. Kishore kept the stricter one. Memory is cheap, and a 5,400 limit leaves more space below the minimum when N jumps.
 
 </details>
 
@@ -707,11 +955,18 @@ Memory = 14,700 × 7 × 4 B = 411,600 B ≈ **412 KB** per sketch, against 761 K
 
 <details><summary>Answer</summary>
 
-Per partition: 300 ÷ 48 = **6.25 blocks/s**. Twenty-six minutes is 1,560 s, so 6.25 × 1,560 = **9,750 blocks** delayed.
+- Per partition: 300 ÷ 48 = **6.25 blocks/s**.
+- Twenty-six minutes is 1,560 s.
+- So 6.25 × 1,560 = **9,750 blocks** are delayed.
+- At 3.7 leaked deliveries per delayed block: 9,750 × 3.7 = 36,075, about **36,080**.
+- As a share of 41,000: 36,080 ÷ 41,000 = **88%**. This matches the table of causes.
 
-At 3.7 leaked deliveries per delayed block: 9,750 × 3.7 = 36,075, about **36,080**. As a share of 41,000: 36,080 ÷ 41,000 = **88%**, which matches the attribution table.
+The other 12% (about 4,920) had two sources:
 
-The remaining 12% (about 4,920) came from stale "not blocked" answers in the pair cache and per-pod search copies on healthy partitions (9%), and from Charcha preview cards with no check at all (3%). Fixing only the lane would have left those 4,920 leaks in place. That is why Phase B changes the enforcement points, not just the topic layout.
+- 9%: old "not blocked" answers in the pair cache and search copies on healthy partitions;
+- 3%: Charcha preview cards with no check at all.
+
+Fixing only the lane would have left those 4,920 leaks. That is why Phase B changes the enforcement points, not just the topics.
 
 </details>
 
@@ -721,7 +976,7 @@ The remaining 12% (about 4,920) came from stale "not blocked" answers in the pai
 
 <details><summary>Answer</summary>
 
-`graph-events` was keyed by `target_id`, and for a block the target was defined as the blocker, the account whose block list changes. All 46 of her blocks carried her ID as the key, so Kafka put them on the same partition, in order. Her ID hashed to 17, the partition the cricketer's purge was flooding.
+`graph-events` used `target_id` as the key. For a block, the target was defined as the blocker, the account whose block list changes. All 46 of her blocks had her ID as the key. So Kafka put them all on the same partition, in order. Her ID mapped to 17, the partition that the cricketer's purge was flooding.
 
 </details>
 
@@ -729,7 +984,9 @@ The remaining 12% (about 4,920) came from stale "not blocked" answers in the pai
 
 <details><summary>Answer</summary>
 
-It guarantees a cached block set is used only if it was built at a version at least as new as the user's latest block change, so after the ack there is never a false "allowed". It does not prevent false "blocked": while an unblock propagates, a cache may still refuse the pair briefly. That is the deliberate Zanzibar-style trade.
+It guarantees that a cached block set is used only if its version is at least as new as the user's latest block change. So after "Blocked" is shown, there is never a wrong "allowed".
+
+It does not stop a wrong "blocked". While an unblock is spreading, a cache may still refuse the pair for a short time. This is a choice on purpose, like in Zanzibar.
 
 </details>
 
@@ -737,7 +994,7 @@ It guarantees a cached block set is used only if it was built at a version at le
 
 <details><summary>Answer</summary>
 
-Enforcement still works, because the pair row and the version decide it, not the topic. Clean-ups such as timeline removal and retractions for blockers on that partition would be delayed, and the 30-second per-partition lag alert would page within a minute. A producer allow-list on `safety-events` turns this into a rejected deploy instead of an incident.
+Enforcement still works, because the pair row and the version decide it, not the topic. The clean-up (removing timeline posts and notifications) would be late for blockers on that partition. The alert for 30 seconds of lag on any partition would call someone within a minute. A list of allowed senders on `safety-events` would stop this at release time, before it becomes an incident.
 
 </details>
 
@@ -745,7 +1002,9 @@ Enforcement still works, because the pair row and the version decide it, not the
 
 <details><summary>Answer</summary>
 
-Lost keys read as missing, which the filter treats as unknown, so it refreshes those users' block sets from `graph-svc` before use. Surviving keys that are one version behind are still covered by the viewer's own token. The result is safe but causes a refresh burst, which a rate limiter and a fall-back to point checks keep from hurting `graph-svc`.
+Lost keys read as missing. The filter treats that as unknown, so it reloads those users' block sets from `graph-svc` before using them. Keys that survive but are one version behind are still covered by the viewer's own token.
+
+The result is safe, but it causes a burst of reloads. A rate limiter and a fall-back to point checks stop this from hurting `graph-svc`.
 
 </details>
 
@@ -753,7 +1012,7 @@ Lost keys read as missing, which the filter treats as unknown, so it refreshes t
 
 <details><summary>Answer</summary>
 
-A point check. At about 7,000 replies a second, one 1 ms primary-key read on `block_pairs` per call is cheap. There is no cache to go stale and no mirror to trust, and this is the path where a mistake delivers harm directly to a person. Versioned caches earn their complexity only at high volume, like the feed filter at 160,000 requests a second.
+A point check. At about 7,000 replies a second, one 1 ms primary-key read on `block_pairs` per reply is cheap. There is no cache that can get old and no copy to trust. This is also the path where a mistake harms a person directly. Versioned caches are worth the extra work only at high traffic, like the feed filter at 160,000 requests a second.
 
 </details>
 
@@ -761,7 +1020,7 @@ A point check. At about 7,000 replies a second, one 1 ms primary-key read on `bl
 
 <details><summary>Answer</summary>
 
-Sketches plus Top-K. The tag space is unbounded and mostly singletons, so an exact map's memory is set by spammers and typos. A count-min sketch is a fixed 761 KB, mergeable across subtasks, and over-counts by at most εN, here 5,400, well under the 20,000 floor. Exact counts would be right for a small, known tag list or anything paid or audited.
+Sketches plus Top-K. There is no limit to the number of different tags, and most are used only once. So the memory of an exact map is decided by spammers and typing mistakes. A count-min sketch is always 761 KB, can be merged across the parts of the job, and counts too high by at most εN, here 5,400. That is well under the 20,000 minimum. Exact counts would be right for a small, known list of tags, or for anything that is paid for or audited.
 
 </details>
 
@@ -769,7 +1028,10 @@ Sketches plus Top-K. The tag space is unbounded and mostly singletons, so an exa
 
 <details><summary>Answer</summary>
 
-Before: one `INCR` per use, **95,000 writes/s** on one key on a single-threaded shard. After: each pod sums its share for a second and sends one `INCRBY`, so at most **600 writes/s**, about 158 times fewer. The cost is up to 1 s of extra staleness and up to 1 s of counts lost if a pod crashes, both fine for trending.
+- Before: one `INCR` per use, so **95,000 writes/s** on one key on one single-threaded shard.
+- After: each server adds up its share for a second and sends one `INCRBY`. So at most **600 writes/s**, about 158 times fewer.
+
+The cost: counts can be up to 1 s older, and up to 1 s of counts is lost if a server crashes. Both are fine for trending.
 
 </details>
 
@@ -777,36 +1039,39 @@ Before: one `INCR` per use, **95,000 writes/s** on one key on a single-threaded 
 
 <details><summary>Answer</summary>
 
-21,000,000 × 500 × 64 B = 672,000,000,000 B = **672 GB**. Over 64 shards: 672 ÷ 64 = **10.5 GB per shard**, before replicas and Redis overhead. One replica per shard doubles that to about 1.34 TB of RAM, which is why only users active in the last 30 days keep a timeline in memory.
+- 21,000,000 × 500 × 64 B = 672,000,000,000 B = **672 GB**.
+- Over 64 shards: 672 ÷ 64 = **10.5 GB per shard**, before replicas and Redis's own extra memory.
+
+One replica per shard doubles this to about 1.34 TB of RAM. That is why only users active in the last 30 days keep a timeline in memory.
 
 </details>
 
 ## Key takeaways
 
-- **A block is a promise to a person, not a row to replicate.** Make it strong at every enforcement point, from the moment you show the word "Blocked".
-- **A partition key is a fairness decision.** Whatever shares a key shares a queue; give bulk work its own rate-limited lane.
-- **Caches on safety paths must prove freshness.** A version token allows false "blocked", never false "allowed".
-- **Choose consistency per decision.** Strong for blocks and privacy, read-your-writes for your own actions, eventual for counts and trending.
-- **Aggregate lag hides one sick partition.** Alert on maximum per-partition lag, and write an SLO for what users care about.
-- **Trending is a streaming problem.** Pre-aggregate, then use per-minute sketches, a sliding window, a floor and a safety filter, with no hot keys.
+- **A block is a promise to a person, not just a row to copy.** Make it strong at every enforcement point, from the moment you show the word "Blocked".
+- **A partition key decides fairness.** Things that share a key share a queue. Give bulk work its own lane with a speed limit.
+- **Caches on safety paths must prove they are fresh.** A version token allows a wrong "blocked", never a wrong "allowed".
+- **Choose consistency for each decision.** Strong for blocks and privacy. Read-your-writes for your own actions. Eventual for counts and trending.
+- **A total lag number hides one sick partition.** Alert on the highest lag of any partition, and write an SLO for what users care about.
+- **Trending is a streaming problem.** Add up counts first. Then use one sketch per minute, a sliding window, a minimum and a safety filter, with no hot keys.
 
 ## What next?
 
-- **Next:** [Chapter 5 · Ninety Million](#sc-s3-c5): a 90-million-follower post on results night, and a push sender that is suddenly too fast.
+- **Next:** [Chapter 5 · Ninety Million](#sc-s3-c5): a post by a star with 90 million followers on results night, and a push sender that is suddenly too fast.
 - **Deep dive:**
   - [How to choose a consistency rule](#sd-consistency/h-how-to-choose-the-rule)
   - [Deletes, edits, privacy and blocks in a news feed](#sd-case-news-feed/h-deep-dive-6-deletes-edits-privacy-and-blocks)
   - [Monitoring Kafka lag the way that actually helps](#messaging-kafka/h-9-monitoring-lag-the-way-that-actually-helps)
   - [A full mock interview: trending hashtags](#sd-interview-framework/h-a-full-mock-interview-pulsestream-s-trending-hashtags)
 - **Challenge the team:**
-  - Sangam's block design fails closed when `graph-svc` is down, so nobody can reply. Which other features in your own system should fail closed, and which would you dare to fail open?
-  - If you had to give `safety-events` a strict priority over every other topic on the same brokers, how would you do it without a second Kafka cluster?
+  - Sangam's block design fails closed when `graph-svc` is down, so nobody can reply. Which other features in your own system should fail closed, and which would you dare to fail open (allow by default)?
+  - If you had to give `safety-events` a strict priority over every other topic on the same brokers (Kafka servers), how would you do it without a second Kafka cluster?
 - **Jump to season:** [Season 1 · Haat](#sc-s1-c1) · [Season 2 · Chitra](#sc-s2-c1) · [Season 4 · Tvara Exchange](#sc-s4-c1) · [Season 5 · Kosh](#sc-s5-c1) · [The series map](#sc-story)
 
 ## Sources
 
 - Apache Kafka, introduction (events with the same key go to the same partition, in order): https://kafka.apache.org/intro
-- Confluent, Kafka consumer (partitions are divided among a group's consumers; extras sit idle): https://docs.confluent.io/platform/current/clients/consumer.html
+- Confluent, Kafka consumer (partitions are divided among a group's consumers; extra consumers do nothing): https://docs.confluent.io/platform/current/clients/consumer.html
 - Google Research, Zanzibar: Google's consistent, global authorization system: https://research.google/pubs/zanzibar-googles-consistent-global-authorization-system/
 - AuthZed, "The new enemy problem" and zookies: https://authzed.com/blog/new-enemies
 - Count-min sketch (width, depth and the εN bound): https://en.wikipedia.org/wiki/Count%E2%80%93min_sketch
