@@ -7,15 +7,21 @@ summary: One page to keep open in design reviews and interviews, with the OAuth 
 
 ## In short
 
-This is the page VaultPay's engineers keep pinned. It doesn't teach. The chapters do that. It **decides**: which OAuth flow, which token lifetime, which identity type, which authorisation model, which header. Every row links to the chapter that explains why.
+VaultPay's engineers keep this page open all the time. It does not teach. The chapters do the teaching. This page **helps you decide**: which OAuth flow, which token lifetime, which identity type, which authorisation model, which header. Every row links to the chapter that explains why.
 
 Three things on this page settle most arguments:
 
-1. **The flow matrix.** Find your client type, ask whether a user is present and whether the client can keep a secret, and the flow falls out. Implicit and password grants are no longer options: RFC 9700 says implicit SHOULD NOT and the password grant MUST NOT be used.
-2. **The JWT validation checklist.** Most token bugs are a missing line from it.
-3. **The rules of thumb.** Thirty-odd sentences VaultPay's design reviews now quote back at each other.
+1. **The flow table.** Find your type of client (app). Ask if a user is present, and if the client can keep a secret. Then the right flow is clear. Implicit and password grants are no longer options: RFC 9700 says implicit SHOULD NOT and the password grant MUST NOT be used.
+2. **The JWT validation checklist.** JWT means JSON Web Token. Most token bugs happen because one line of this list is missing.
+3. **The rules of thumb.** More than thirty short sentences. VaultPay's design reviews now repeat them to each other.
 
-Standards move. RFC 9700 (OAuth 2.0 Security Best Current Practice) was published in January 2025. The browser-based apps guidance became RFC 10017 (BCP 212) in August 2026. OAuth 2.1 is still an Internet-Draft. Entra limits and defaults change too, so the values here are a starting point: check the current docs before you build.
+Standards change:
+
+- RFC 9700 (OAuth 2.0 Security Best Current Practice) was published in January 2025.
+- The browser-based apps guidance became RFC 10017 (BCP 212) in August 2026.
+- OAuth 2.1 is still an Internet-Draft (not final).
+
+Entra limits and defaults change too. So treat the values here as a starting point, and check the current docs before you build.
 
 ## How to use this page
 
@@ -28,18 +34,18 @@ Standards move. RFC 9700 (OAuth 2.0 Security Best Current Practice) was publishe
 | "Roles, attributes or relationships?" | [RBAC, ABAC or ReBAC](#sec-cheatsheet/h-rbac-abac-or-rebac-the-chooser) |
 | "System-assigned or user-assigned?" | [Managed identity chooser](#sec-cheatsheet/h-managed-identity-system-assigned-or-user-assigned) |
 | "What does Zero Trust mean in Azure terms?" | [Zero Trust principles mapped to Azure controls](#sec-cheatsheet/h-zero-trust-principles-mapped-to-azure-controls) |
-| "We ship in three weeks. What could go wrong?" | [STRIDE threat-model template](#sec-cheatsheet/h-stride-threat-model-template) |
+| "We release in three weeks. What could go wrong?" | [STRIDE threat-model template](#sec-cheatsheet/h-stride-threat-model-template) |
 | "What's on the OWASP lists, and what's the fix?" | [The OWASP lists](#sec-cheatsheet/h-the-owasp-lists-one-line-each) |
 | "How do we store passwords?" | [Password storage settings](#sec-cheatsheet/h-password-storage-settings) |
 | "Which headers should every response carry?" | [Security headers checklist](#sec-cheatsheet/h-security-headers-checklist) |
 
 ## The OAuth flow decision matrix
 
-Three questions pick the flow:
+Three questions choose the flow:
 
-1. **What kind of client is it?** A server-side web app, a browser app, a native app, a device with no keyboard, a service.
+1. **What type of client is it?** A web app that runs on a server, a browser app, a native (installed) app, a device with no keyboard, or a service.
 2. **Is a user present?** If yes, the user signs in and the token carries their identity. If no, the client acts as itself.
-3. **Can the client keep a secret?** A server can (a *confidential* client). Code shipped to a browser or a phone can't (a *public* client). And on Azure, the best "secret" is no secret at all: a managed identity or a federated credential.
+3. **Can the client keep a secret?** A server can (a *confidential* client). Code sent to a browser or a phone cannot (a *public* client). On Azure, the best "secret" is no secret at all: a managed identity or a federated credential.
 
 ### The matrix
 
@@ -49,34 +55,34 @@ Three questions pick the flow:
 | **SPA with a backend you control** (VaultPay's Angular app) | Yes | The BFF is | **BFF**: the backend runs auth code with PKCE and keeps tokens; the browser gets an `HttpOnly` session cookie | Confidential app registration for the BFF; web redirect URI on the BFF | Tokens in `localStorage`; implicit |
 | **SPA with no backend** (static site calling third-party APIs) | Yes | No | Authorisation code with PKCE in the browser, tokens in memory, refresh-token rotation | MSAL.js with the SPA redirect URI type; SPA refresh tokens are short-lived in Entra | Implicit; long-lived tokens in storage |
 | **Native mobile or desktop app** (Sonal's iOS and Android apps) | Yes | No | Authorisation code with PKCE through the **system browser** (RFC 8252) | MSAL for iOS and Android, with the broker app where available | ROPC; embedded web views that see the password |
-| **Device with no browser or keyboard** (TV, CLI, kiosk) | Yes, on a second device | No | Device authorisation grant (RFC 8628) | Entra device code flow; restrict it with Conditional Access where you don't need it | Typing a password into the device |
+| **Device with no browser or keyboard** (TV, CLI, kiosk) | Yes, on a second device | No | Device authorisation grant (RFC 8628) | Entra device code flow. Where you do not need it, block or limit it with Conditional Access | Typing a password into the device |
 | **Daemon or job running on Azure** | No | Yes | Client credentials, with a **managed identity** | `ManagedIdentityCredential` in production | Client secrets in config |
 | **Workload outside Azure** (GitHub Actions, another cloud, a Kubernetes cluster) | No | It holds an IdP token | Client credentials with a federated assertion: **workload identity federation** | Federated identity credential on an app registration or user-assigned managed identity | Secrets stored in the pipeline |
 | **API calling another API for the user** | Yes, upstream | Yes | **On-behalf-of** (Entra), or token exchange (RFC 8693) elsewhere | `Microsoft.Identity.Web` downstream API support | Forwarding the user's token unchanged |
 | **API calling another API as itself** | No | Yes | Client credentials with a managed identity; app roles on the target | App roles in the `roles` claim | Reusing a user's token for background work |
-| **Legacy app that only knows passwords** | Yes | Either | Migrate to authorisation code with PKCE. There's no safe interim flow. | Plan the migration; block legacy authentication with Conditional Access | ROPC (RFC 9700: MUST NOT) |
-| **High-assurance API** (open banking, partner payouts) | Either | Yes | Auth code or client credentials with `private_key_jwt` or mutual TLS, PAR and sender-constrained tokens; see FAPI 2.0 | Certificates or federated credentials; check current Entra support for DPoP and PAR | Shared secrets; plain bearer tokens across organisations |
+| **Old app that only knows passwords** | Yes | Either | Move to authorisation code with PKCE. There is no safe temporary flow. | Plan the move. Block old authentication methods with Conditional Access | ROPC (RFC 9700: MUST NOT) |
+| **API that needs very strong security** (open banking, partner payouts) | Either | Yes | Auth code or client credentials with `private_key_jwt` or mutual TLS, PAR and sender-constrained tokens (tied to a key). See FAPI 2.0 | Certificates or federated credentials. Check current Entra support for DPoP and PAR | Shared secrets. Plain bearer tokens (anyone holding one can use it) between organisations |
 
-> **Aha!** Notice what isn't a column: "is it internal?". Internal apps get the same flows. "It's only on the VPN" was the reasoning behind VaultPay's ROPC admin tool, and it's the reasoning behind most token theft.
+> **Aha!** Notice that "is it internal?" is not a column. Internal apps use the same flows. "It is only on the VPN" was the reason given for VaultPay's ROPC admin tool. The same reason is behind most token theft.
 
 ### Flows and practices to retire, per RFC 9700
 
 | Flow or practice | Status | Why | Replace with |
 |---|---|---|---|
-| **Implicit grant** (`response_type=token`) | RFC 9700: **SHOULD NOT** be used | Tokens travel in the URL fragment, leak through history, logs and referrers, and can't be sender-constrained | Auth code with PKCE; in Entra, turn off the implicit-grant token settings on the app registration |
-| **Resource Owner Password Credentials (ROPC)** | RFC 9700: **MUST NOT** be used | The app sees the password; MFA, passkeys and Conditional Access can't work properly; it trains users to type passwords into apps | Auth code with PKCE in the system browser |
-| **Auth code without PKCE** | RFC 9700 recommends PKCE for all clients | A stolen or injected code can be redeemed by someone else | Add PKCE with `S256` everywhere, confidential clients included |
-| **PKCE with `plain`** | Avoid | The challenge equals the verifier, so intercepting it is enough | `code_challenge_method=S256` |
-| **Pattern or wildcard redirect URIs** | RFC 9700 requires exact matching | Open redirects turn into code and token theft | Register exact URIs; one per environment |
-| **Access tokens in query strings** | Discouraged by RFC 6750 and RFC 9700 | URLs are logged everywhere | `Authorization: Bearer` header |
-| **Tokens in browser storage** | RFC 10017 ranks the browser-only client last | Any XSS reads them | BFF, or tokens in memory with strict CSP |
-| **Long-lived client secrets** | Not deprecated by an RFC, but the leading cause of VaultPay's leaks | They get copied, committed and forgotten | Managed identity, federation, certificates or `private_key_jwt` |
+| **Implicit grant** (`response_type=token`) | RFC 9700: **SHOULD NOT** be used | Tokens travel in the URL fragment (the part after `#`). They leak through history, logs and referrers. You cannot sender-constrain them | Auth code with PKCE. In Entra, turn off the implicit-grant token settings on the app registration |
+| **Resource Owner Password Credentials (ROPC)** | RFC 9700: **MUST NOT** be used | The app sees the password. MFA, passkeys and Conditional Access cannot work properly. It teaches users to type passwords into apps | Auth code with PKCE in the system browser |
+| **Auth code without PKCE** | RFC 9700 recommends PKCE for all clients | Someone else can use a stolen or injected code | Add PKCE with `S256` everywhere, also for confidential clients |
+| **PKCE with `plain`** | Avoid | The challenge equals the verifier, so reading it is enough to attack | `code_challenge_method=S256` |
+| **Pattern or wildcard redirect URIs** | RFC 9700 requires exact matching | An open redirect (a link that sends users anywhere) becomes code and token theft | Register exact URIs, one for each environment |
+| **Access tokens in query strings** | RFC 6750 and RFC 9700 advise against it | URLs are written to logs everywhere | `Authorization: Bearer` header |
+| **Tokens in browser storage** | RFC 10017 ranks the browser-only client last | Any XSS (injected script) can read them | BFF, or tokens in memory with strict CSP |
+| **Long-life client secrets** | No RFC has deprecated them, but they are the main cause of VaultPay's leaks | People copy them, commit them and forget them | Managed identity, federation, certificates or `private_key_jwt` |
 
-OAuth 2.1, still a draft, folds most of these rules into the core framework: no implicit, no password grant, PKCE for everyone, exact redirect URIs. Design to it now and you won't have to migrate later.
+OAuth 2.1, still a draft, puts most of these rules into the main standard: no implicit, no password grant, PKCE for everyone, exact redirect URIs. Design this way now, and you will not need to change later.
 
 ### Browser apps: the RFC 10017 ranking
 
-RFC 10017 (BCP 212, August 2026) ranks three architectures for browser-based apps, most secure first:
+RFC 10017 (BCP 212, August 2026) ranks three designs for browser-based apps. The most secure is first:
 
 ```mermaid
 flowchart TB
@@ -93,15 +99,15 @@ flowchart TB
 
 | Architecture | Where the refresh token lives | What XSS can do | Choose it when |
 |---|---|---|---|
-| **BFF** | On the server | Make requests through the BFF while the page is open, but not steal tokens | You own a backend on the same site. VaultPay's default. |
-| **Token-mediating backend** | On the server | Steal the current access token | You can't proxy every call, for example when APIs are on other domains |
-| **Browser-based client** | In the browser, if issued at all | Steal tokens and use them elsewhere | There's genuinely no backend, and the data is low-risk |
+| **BFF** (Backend for Frontend) | On the server | Make requests through the BFF while the page is open, but not steal tokens | You own a backend on the same site. VaultPay's default. |
+| **Token-mediating backend** | On the server | Steal the current access token | You cannot send every call through your backend, for example when APIs are on other domains |
+| **Browser-based client** | In the browser, if one is issued at all | Steal tokens and use them somewhere else | There is really no backend, and the data is low-risk |
 
 > 🔗 **Frontend implementation:** The BFF from the browser's side is in [Angular Ch 9 · Where tokens should live, and the BFF](#ng-http/h-where-tokens-should-live-and-the-bff) and [React Ch 15 · The BFF pattern: tokens never reach the browser](#react-security/h-the-bff-pattern-tokens-never-reach-the-browser).
 
 ### The decision tree
 
-The matrix as one tree. Keep it next to the architecture diagram in every design review.
+This is the same table as one tree. Keep it next to the architecture diagram in every design review.
 
 ```mermaid
 flowchart TD
@@ -128,7 +134,7 @@ flowchart TD
   e -->|"no"| dev
 ```
 
-If an API needs to call another API for the same user, add **on-behalf-of** at that hop. If you land on "the client needs the user's password", go back to the top: that branch doesn't exist any more.
+Sometimes an API needs to call another API for the same user. Then add **on-behalf-of** at that step. If you reach "the client needs the user's password", go back to the top. That path does not exist any more.
 
 ### The three flows you'll use most, on the wire
 
@@ -193,22 +199,22 @@ sequenceDiagram
   LED-->>INV: 200 OK
 ```
 
-> **Watch out!** On-behalf-of carries the *user* to the next hop, so it's only right when the downstream decision depends on the user. For a nightly reconciliation job, there's no user. Use client credentials and app roles, and the audit trail says "the reconciliation service did this", which is the truth.
+> **Watch out!** On-behalf-of carries the *user* to the next service. So it is only right when the next service's decision depends on the user. A nightly job that matches records has no user. Use client credentials and app roles for it. Then the audit log says "the reconciliation service did this", which is true.
 
 ## Token types and lifetimes
 
 | Token | Who reads it | Typical lifetime | Can you revoke it? | VaultPay rule |
 |---|---|---|---|---|
-| **Authorisation code** | The authorisation server only | Minutes, single use | Not needed: one use, then dead | Always bound to PKCE |
-| **ID token** | The client only | About an hour in Entra | No; it isn't a credential for APIs | Never sent to an API, never used as a session after sign-in |
-| **Access token** (Entra) | The resource server named in `aud` | Entra assigns a default of roughly 60 to 90 minutes; check the docs for current values and for configurable lifetime policies | Not directly. It's valid until `exp`, unless the resource supports CAE | Keep short; never log; validate everywhere |
-| **Access token** (CAE-capable client and resource) | The resource server | Up to 28 hours | Yes, in near real time: critical events propagate within about 15 minutes, IP-location changes apply instantly | Only for resources that support CAE; your own APIs need extra work to participate |
-| **Refresh token** | The authorisation server only | Entra: up to 90 days of inactivity for most clients; 24 hours for SPA redirect URIs; check the docs | Yes: revoke the user's sessions, reset the password or disable the account | Server-side in the BFF; rotated on every use where supported |
-| **Managed identity token** | The target Azure resource | Longer than user tokens and cached by the platform; check the current docs | Removing the role assignment may take time to bite because of caching | Request per resource; never cache in your own code longer than `expires_on` |
-| **Federated assertion** (GitHub OIDC token) | Entra, once | Minutes | Not needed | Subject pinned to repository, branch or environment |
-| **BFF session cookie** | The BFF only | VaultPay's choice: 8 hours absolute, 30 minutes idle | Yes: delete the server-side session | `__Host-` prefix, `HttpOnly`, `Secure`, `SameSite=Lax` |
+| **Authorisation code** | The authorisation server only | Minutes, one use only | Not needed: after one use it is dead | Always tied to PKCE |
+| **ID token** | The client only | About an hour in Entra | No. It is not a credential for APIs | Never sent to an API. Never used as a session after sign-in |
+| **Access token** (Entra) | The API named in `aud` (audience) | Entra gives a default of about 60 to 90 minutes. Check the docs for current values and for lifetime policies you can set | Not directly. It is valid until `exp` (expiry time), unless the API supports CAE | Keep it short. Never log it. Validate it everywhere |
+| **Access token** (client and API that support CAE) | The API | Up to 28 hours | Yes, almost at once. Serious events arrive within about 15 minutes. IP-location changes apply immediately | Only for APIs that support CAE. Your own APIs need extra work to join |
+| **Refresh token** | The authorisation server only | Entra: up to 90 days without use for most clients. 24 hours for SPA redirect URIs. Check the docs | Yes: revoke the user's sessions, reset the password or disable the account | Kept on the server in the BFF. Replaced on every use where supported |
+| **Managed identity token** | The target Azure resource | Longer than user tokens, and the platform caches it. Check the current docs | If you remove the role assignment, the change can take time because of caching | Ask for one per resource. In your own code, never cache it longer than `expires_on` |
+| **Federated assertion** (GitHub OIDC token) | Entra, once | Minutes | Not needed | Subject fixed to one repository, branch or environment |
+| **BFF session cookie** | The BFF only | VaultPay's choice: 8 hours at most, 30 minutes without use | Yes: delete the session on the server | `__Host-` prefix, `HttpOnly`, `Secure`, `SameSite=Lax` |
 
-The lifecycle of an access and refresh token pair at VaultPay:
+This is the life of an access and refresh token pair at VaultPay:
 
 ```mermaid
 stateDiagram-v2
@@ -224,23 +230,23 @@ stateDiagram-v2
   Expired --> [*]
 ```
 
-> **Attacker's view:** A stolen *access* token is a short-lived problem. A stolen *refresh* token is a long-lived one. That's why the BFF exists: the refresh token never reaches the browser, so XSS can't take it home.
+> **Attacker's view:** A stolen *access* token is a short problem. A stolen *refresh* token is a long problem. That is why the BFF exists. The refresh token never reaches the browser, so XSS cannot steal it.
 
 ## JWT validation checklist
 
-Every service that accepts a JWT runs every line of this, in this order. Use a library that does it for you, then check its configuration against the list.
+Every service that accepts a JWT runs every line of this list, in this order. Use a library that does the checks for you. Then compare its settings with the list.
 
-1. **Reject what isn't a well-formed JWS.** Three base64url parts. Reject `alg: none` and anything unsigned.
-2. **Allow-list the algorithm.** Entra signs with RS256. Never let the token's header choose the algorithm family: that's how HS256 and RS256 key confusion happens.
-3. **Get keys from the issuer's metadata, never from the token.** Fetch `jwks_uri` from `/.well-known/openid-configuration`; match `kid`; cache the keys and refresh once on an unknown `kid`. Ignore `jku`, `x5u` and embedded `jwk` headers.
+1. **Reject anything that is not a correct JWS** (signed token). It has three base64url parts. Reject `alg: none` and anything not signed.
+2. **Allow only the algorithms you list.** Entra signs with RS256. Never let the token's header choose the type of algorithm. That is how the HS256 and RS256 key confusion attack happens.
+3. **Get keys from the issuer's metadata (published settings), never from the token.** Fetch `jwks_uri` from `/.well-known/openid-configuration`. Match `kid` (key ID). Cache the keys, and refresh once if the `kid` is unknown. Ignore `jku`, `x5u` and `jwk` headers inside the token.
 4. **Verify the signature.**
-5. **Check `iss` exactly.** For a single-tenant app it's one value. For multi-tenant, validate the issuer *pattern* and then check `tid` against your allow-list of customer tenants.
-6. **Check `aud`.** It must be *your* API's client ID or application ID URI. A valid token for another API is an invalid token for yours.
-7. **Check `exp` and `nbf`,** with a small clock skew (five minutes at most).
-8. **Check it's an access token, not an ID token.** ID tokens have your *client* as their audience; they must never authorise an API call. RFC 9068 tokens carry `typ: at+jwt`; Entra has its own claims for this, so check the docs.
-9. **Separate delegated from app-only tokens.** Delegated tokens carry `scp` (scopes); app-only tokens carry `roles` and no user. Endpoints usually accept one kind, not both.
-10. **Check scopes or app roles** for the operation.
-11. **Optionally pin the calling client** (`azp` or `appid`) when only known clients may call.
+5. **Check `iss` (issuer) exactly.** For a single-tenant app it is one value. For multi-tenant, validate the issuer *pattern*. Then check `tid` (tenant ID) against your list of allowed customer tenants.
+6. **Check `aud`.** It must be *your* API's client ID or application ID URI. A valid token for another API is not valid for yours.
+7. **Check `exp` and `nbf` (not before),** and allow a small clock difference (five minutes at most).
+8. **Check that it is an access token, not an ID token.** ID tokens have your *client* as their audience. They must never allow an API call. RFC 9068 tokens have `typ: at+jwt`. Entra uses its own claims for this, so check the docs.
+9. **Keep delegated tokens and app-only tokens separate.** Delegated (for a user) tokens have `scp` (scopes). App-only tokens have `roles` and no user. An endpoint usually accepts one type, not both.
+10. **Check scopes or app roles** for the action.
+11. **If only known clients may call, you can also check the calling client** (`azp` or `appid`).
 12. **Then authorise the object.** Does invoice 10442 belong to this caller's merchant? No library does this for you.
 13. **Never log the token,** and never put it in a URL.
 
@@ -271,7 +277,7 @@ flowchart TD
   o -->|"yes"| ok
 ```
 
-The .NET shape VaultPay's services share (`Microsoft.Identity.Web` 4.x does steps 1 to 8 when it's configured correctly; you own 9 to 13):
+This is the .NET code shape that VaultPay's services share. `Microsoft.Identity.Web` 4.x does steps 1 to 8 when you set it up correctly. You must do 9 to 13 yourself:
 
 ```csharp
 // Program.cs (shape only — check the docs for your version)
@@ -306,33 +312,36 @@ app.MapGet("/api/v1/invoices/{id}", async (string id, ClaimsPrincipal user, Invo
 }
 ```
 
-> **Watch out!** Returning `404` rather than `403` for an object the caller doesn't own is deliberate: it doesn't confirm that invoice 10442 exists. Do it consistently, or the difference becomes an oracle.
+> **Watch out!** We return `404`, not `403`, for an object that the caller does not own. This is on purpose: it does not confirm that invoice 10442 exists. Do it the same way everywhere. If not, the difference tells an attacker which objects exist.
 
 ## Entra ID vs External ID quick table
 
 | Question | Workforce tenant (Microsoft Entra ID) | External tenant (Microsoft Entra External ID) | Azure AD B2C |
 |---|---|---|---|
 | **Who signs in** | Employees, plus partners as B2B guests | Customers and business customers: VaultPay's merchants | Customers, on existing B2C tenants |
-| **Status** | Current | Current; the CIAM successor to B2C | End of sale for new customers on 1 May 2025; supported until at least May 2030, with no new features |
-| **Typical apps** | Admin tools, internal APIs, Microsoft 365 | Merchant web app, mobile apps, the public API | Existing consumer apps not yet migrated |
+| **Status** | Current | Current. It is the CIAM (customer identity) product that replaces B2C | Not sold to new customers since 1 May 2025. Supported until at least May 2030, with no new features |
+| **Typical apps** | Admin tools, internal APIs, Microsoft 365 | Merchant web app, mobile apps, the public API | Existing consumer apps that have not moved yet |
 | **Branding** | Company sign-in page | Fully branded sign-up and sign-in for your product | Fully customisable through custom policies |
 | **Self-service sign-up** | Not the default | Yes, through user flows | Yes, through user flows or custom policies |
 | **Social and other identity providers** | B2B federation | Social and enterprise providers; check the docs for the current list | Many, through custom policies |
 | **Conditional Access** | Full feature set, with the right licence | Supported; check the docs for which conditions apply | Limited |
 | **Pricing model** | Per-user licences | Monthly active users; check current pricing | Monthly active users |
-| **VaultPay uses it for** | 400 staff, React admin tools, auditors as time-boxed guests with access reviews | 95,000 merchant staff, Angular app, mobile apps | Nothing: VaultPay never adopted it |
+| **VaultPay uses it for** | 400 staff, React admin tools. Auditors are guests for a limited time, with access reviews | 95,000 merchant staff, Angular app, mobile apps | Nothing: VaultPay never used it |
 
-Two related retirements worth knowing for interviews: **Entra Permissions Management** (the CIEM product) was retired on 1 November 2025, and its capability moves to Defender for Cloud. And B2C's ID Protection tier may be discontinued earlier than B2C itself, but that's not confirmed on an official page, so check the docs.
+Two related retirements are useful to know for interviews:
 
-> 🔗 **Deep dive:** Federating with partner and customer identity providers as a pattern is in [Design Patterns Ch 12 · Pattern: Federated Identity](#dp-ops-security/h-pattern-federated-identity). [Chapter 3](#sec-entra-authz) covers tenant design, multi-tenant validation and VaultPay's split.
+- **Entra Permissions Management** (the CIEM product, which manages cloud permissions) was retired on 1 November 2025. Its features move to Defender for Cloud.
+- B2C's ID Protection tier may stop earlier than B2C itself. No official page confirms this, so check the docs.
+
+> 🔗 **Deep dive:** [Design Patterns Ch 12 · Pattern: Federated Identity](#dp-ops-security/h-pattern-federated-identity) explains the pattern of trusting partner and customer identity providers. [Chapter 3](#sec-entra-authz) covers tenant design, multi-tenant validation and VaultPay's split.
 
 ## RBAC, ABAC or ReBAC: the chooser
 
 | Model | The question it answers | VaultPay example | Where it lives on Azure | Breaks down when |
 |---|---|---|---|---|
-| **RBAC** (role-based) | "What kind of user are you?" | `Finance.Approver` may approve invoices | App roles in the `roles` claim; Azure RBAC for resources; Entra roles for the directory | Roles multiply per merchant, region and amount: role explosion |
-| **ABAC** (attribute-based) | "Do your attributes, the resource's attributes and the context satisfy a rule?" | Approve if `user.region == invoice.region` and `amount < user.approvalLimit` | Rules in code or a policy engine; Azure ABAC role-assignment conditions for some storage data actions; Conditional Access for sign-in context | Rules become unreadable, or the attributes aren't trustworthy |
-| **ReBAC** (relationship-based) | "How are you related to this object?" | A merchant's accountant may view invoices the merchant has shared with them | A relationship store in your app, or a Zanzibar-style engine such as OpenFGA or SpiceDB | You don't actually have sharing or hierarchy, and you've built a graph you don't need |
+| **RBAC** (role-based) | "What type of user are you?" | `Finance.Approver` may approve invoices | App roles in the `roles` claim. Azure RBAC for resources. Entra roles for the directory | You need new roles for every merchant, region and amount: role explosion (far too many roles) |
+| **ABAC** (attribute-based) | "Do your facts, the object's facts and the situation pass a rule?" | Approve if `user.region == invoice.region` and `amount < user.approvalLimit` | Rules in code or a policy engine. Azure ABAC conditions on role assignments for some storage data actions. Conditional Access for sign-in context | Rules become hard to read, or you cannot trust the attributes |
+| **ReBAC** (relationship-based) | "How are you related to this object?" | A merchant's accountant may view invoices that the merchant has shared with them | A relationship store in your app, or a Zanzibar-style engine such as OpenFGA or SpiceDB | You have no real sharing or hierarchy, so you built a graph that you do not need |
 
 ```mermaid
 flowchart TD
@@ -354,9 +363,15 @@ flowchart TD
   q3 -->|"both"| mix
 ```
 
-VaultPay's answer is the bottom-right box. App roles decide *which endpoints* you may call. A merchant-ownership check (ReBAC-shaped, kept in the query) decides *which rows*. Approval limits are ABAC rules in the payouts service. Details in [Chapter 3](#sec-entra-authz).
+VaultPay's answer is the box at the bottom right:
 
-A filled-in VaultPay role matrix, the shape to copy:
+- App roles decide *which endpoints* you may call.
+- A merchant-ownership check decides *which rows* you see. It works like ReBAC and stays inside the query.
+- Approval limits are ABAC rules in the payouts service.
+
+Details are in [Chapter 3](#sec-entra-authz).
+
+This is a filled-in VaultPay role table. Copy this shape:
 
 | App role | Invoices: read | Invoices: approve | Payouts: create | Payouts: instant | Refunds | Scope rule |
 |---|---|---|---|---|---|---|
@@ -370,13 +385,13 @@ A filled-in VaultPay role matrix, the shape to copy:
 
 | Question | System-assigned | User-assigned |
 |---|---|---|
-| **Lifecycle** | Created and deleted with the resource | Independent Azure resource; outlives what uses it |
+| **Lifecycle** | Created and deleted with the resource | A separate Azure resource. It can live longer than the things that use it |
 | **Sharing** | One resource only | Can be attached to many resources |
-| **Role assignments before deployment** | No: the identity doesn't exist until the resource does | Yes: grant roles first, deploy second, no first-start race |
+| **Role assignments before deployment** | No: the identity does not exist until the resource exists | Yes: give roles first, deploy second, so there is no problem at first start |
 | **Federated identity credentials** | Not supported | Supported: trust GitHub, Kubernetes or another tenant |
-| **Blast radius** | Smallest: one resource | Larger if shared widely |
-| **Clean-up** | Automatic | Yours, or orphaned identities with live roles pile up |
-| **Good for** | A single resource with its own permissions | IaC-driven estates, scale-out, blue-green, workload identity |
+| **Blast radius** (how far damage spreads) | Smallest: one resource | Larger if many resources share it |
+| **Clean-up** | Automatic | You must do it. If not, unused identities with active roles pile up |
+| **Good for** | A single resource with its own permissions | Systems built with IaC (infrastructure as code), scale-out, blue-green, workload identity |
 
 ```mermaid
 flowchart TD
@@ -397,7 +412,7 @@ flowchart TD
   d -->|"yes"| per
 ```
 
-VaultPay's rule: **one user-assigned managed identity per service**, created in the same Bicep deployment as its role assignments, never shared between services. In production code, use `ManagedIdentityCredential` with the identity's client ID, not `DefaultAzureCredential`, so a misconfigured app fails loudly instead of quietly trying another credential.
+VaultPay's rule: **one user-assigned managed identity per service**. Create it in the same Bicep deployment as its role assignments. Never share it between services. In production code, use `ManagedIdentityCredential` with the identity's client ID, not `DefaultAzureCredential`. Then a wrongly configured app fails with a clear error. It does not silently try another credential.
 
 ```csharp
 // Production: explicit, predictable, no fallback chain (shape only — check the Azure.Identity docs)
@@ -406,19 +421,19 @@ var credential = new ManagedIdentityCredential(
 var secrets = new SecretClient(new Uri("https://vaultpay-payouts-kv.vault.azure.net/"), credential);
 ```
 
-New key vaults created with control-plane API version 2026-02-01 or later default to **Azure RBAC** rather than access policies, so `Key Vault Secrets User` on the vault or a single secret is now the normal grant. Existing vaults are unchanged. Details in [Chapter 4](#sec-managed-identity).
+New key vaults made with control-plane API version 2026-02-01 or later use **Azure RBAC** by default, not access policies. So the normal permission is now `Key Vault Secrets User` on the vault or on one secret. Existing vaults do not change. Details are in [Chapter 4](#sec-managed-identity).
 
 ## Zero Trust principles mapped to Azure controls
 
-Microsoft's Zero Trust model has three principles. Each one becomes concrete controls you can point an auditor at.
+Microsoft's Zero Trust model has three principles. Each one becomes real controls that you can show to an auditor.
 
 | Principle | What it means at VaultPay | Azure and Entra controls | Evidence an auditor can test |
 |---|---|---|---|
-| **Verify explicitly** | Every request proves who is calling, from what, and in what context: user, device, workload, location, risk | Conditional Access with MFA and phishing-resistant methods for staff; CAE where supported; token validation in Azure API Management (`validate-jwt`) and in every service; managed identities for workloads | Conditional Access policies and sign-in logs; APIM policy in source control; failed-validation metrics |
-| **Use least privilege** | Just enough access, just in time, for just this object | PIM for Entra and Azure roles; scoped Azure RBAC; app roles; Key Vault RBAC on single secrets; access reviews for guests; object-level checks in code | PIM activation logs; access review results; role assignment exports |
-| **Assume breach** | Design so a stolen credential or a compromised service reaches as little as possible, and you find out fast | Private Endpoints; Azure Firewall egress rules; NSGs and segmentation; WAF on Azure Front Door; encryption; Defender for Cloud; Microsoft Sentinel; immutable logs | Network diagrams that match policy; Defender for Cloud secure score history; incident runbooks and exercise records |
+| **Verify explicitly** | Every request proves who is calling, from what, and in what situation: user, device, workload, location, risk | Conditional Access with MFA and phishing-resistant methods for staff. CAE where supported. Token validation in Azure API Management (`validate-jwt`) and in every service. Managed identities for workloads | Conditional Access policies and sign-in logs. APIM policy kept in source control. Numbers for failed validations |
+| **Use least privilege** | Only the access needed, only when needed, only for this object | PIM (temporary admin roles) for Entra and Azure roles. Limited Azure RBAC. App roles. Key Vault RBAC on single secrets. Access reviews for guests. Object-level checks in code | PIM activation logs. Access review results. Exports of role assignments |
+| **Assume breach** | Design so that a stolen credential or a hacked service reaches as little as possible, and you find out quickly | Private Endpoints. Azure Firewall rules for outgoing traffic. NSGs and segmentation. WAF on Azure Front Door. Encryption. Defender for Cloud. Microsoft Sentinel. Logs that cannot be changed | Network diagrams that match policy. History of the Defender for Cloud secure score. Incident guides and records of practice runs |
 
-The six areas Microsoft's guidance applies those principles to, with VaultPay's main control in each:
+Microsoft's guidance applies these principles to six areas. Here is VaultPay's main control in each:
 
 ```mermaid
 mindmap
@@ -450,28 +465,28 @@ mindmap
 
 | Zero Trust rule | Why |
 |---|---|
-| No service trusts another because of its IP address or subnet | Month 3's flat network: a compromised pod could call the ledger API as if it were trusted |
+| No service trusts another because of its IP address or subnet | Month 3's flat network: a hacked pod could call the ledger API, and the API would trust it |
 | Every PaaS data service has public network access disabled and a private endpoint | Month 3's public SQL endpoint was protected by a firewall rule and a password |
-| Every egress from a workload goes through an allow-list | It turns SSRF into a blocked request instead of a breach |
-| Every human admin role is eligible, not active | Standing access is the prize attackers phish for |
-| Every service has its own identity and its own audience | One compromised service shouldn't be able to impersonate twenty |
+| All traffic going out of a workload must match an allow-list | An SSRF attack then becomes a blocked request, not a breach |
+| Every human admin role is eligible (can be switched on), not always active | Attackers most want to phish permanent access |
+| Every service has its own identity and its own audience | One hacked service must not be able to pretend to be twenty services |
 
 > 🔗 **Deep dive:** The network side is built in [Azure Infrastructure Ch 3 · NSGs and ASGs: segmentation inside the spoke](#az-hub-spoke/h-nsgs-and-asgs-segmentation-inside-the-spoke), [Ch 3 · Azure Firewall: the hub's traffic cop](#az-hub-spoke/h-azure-firewall-the-hub-s-traffic-cop) and [Ch 5 · WAF rule sets: DRS 2.2 and the anomaly score](#az-load-balancing/h-waf-rule-sets-drs-2-2-and-the-anomaly-score). [Chapter 5](#sec-zero-trust) puts the layers together.
 
 ## STRIDE threat-model template
 
-STRIDE names six kinds of threat. Each one is the opposite of a security property you want.
+STRIDE names six types of threat. Each one breaks a security property that you want.
 
 | Letter | Threat | Violates | Typical question | Typical mitigation |
 |---|---|---|---|---|
 | **S** | Spoofing | Authentication | Can someone pretend to be a user, a service or a webhook sender? | Strong authentication, token validation, signed webhooks, managed identities |
 | **T** | Tampering | Integrity | Can someone change data in transit, at rest or in a request body? | TLS, signatures, server-side recalculation, immutable storage |
 | **R** | Repudiation | Non-repudiation | Can someone deny doing something, and can we prove otherwise? | Audit logs with user and client IDs, append-only storage, signed records |
-| **I** | Information disclosure | Confidentiality | Can someone read what they shouldn't? | Object-level authorisation, encryption, minimal responses, error hygiene |
-| **D** | Denial of service | Availability | Can someone exhaust a resource or a business flow? | Rate limits, quotas, timeouts, WAF, autoscale limits |
+| **I** | Information disclosure | Confidentiality | Can someone read what they should not? | Object-level authorisation, encryption, small responses, careful error messages |
+| **D** | Denial of service | Availability | Can someone use up a resource or a business process? | Rate limits, quotas, timeouts, WAF, autoscale limits |
 | **E** | Elevation of privilege | Authorisation | Can someone do something their role shouldn't allow? | Least privilege, function-level checks, no admin by default, PIM |
 
-Which threats apply to which element of a data flow diagram:
+This table shows which threats apply to each part of a data flow diagram (DFD):
 
 | DFD element | S | T | R | I | D | E |
 |---|---|---|---|---|---|---|
@@ -482,7 +497,7 @@ Which threats apply to which element of a data flow diagram:
 
 ### Blank template
 
-Copy this into the design doc for every high-risk change. Chapter 6 shows how to run the 60-minute session that fills it in.
+Copy this into the design document for every high-risk change. Chapter 6 shows how to run the 60-minute session that fills it in.
 
 **Feature:** ___ **Owner:** ___ **Date:** ___ **Reviewers:** ___
 
@@ -496,13 +511,13 @@ Copy this into the design doc for every high-risk change. Chapter 6 shows how to
 | 2 | | | | | | | | | |
 | 3 | | | | | | | | | |
 
-**Accepted risks:** what, why, who accepted it, until when.
+**Accepted risks:** what, why, who accepted it, and until when.
 
-**Open questions:** what we don't know yet, and who will find out.
+**Open questions:** what we do not know yet, and who will find out.
 
 ### VaultPay example: instant payouts (short version)
 
-Month 4. Instant payouts lets a merchant move settled funds to their bank account in seconds, through a partner bank's API. Here's the data flow diagram the session drew:
+Month 4. Instant payouts lets a merchant move settled (cleared) money to their bank account in seconds, through a partner bank's API. Here is the data flow diagram that the session drew:
 
 ```mermaid
 flowchart LR
@@ -543,64 +558,68 @@ flowchart LR
 | 7 | `POST /payouts/instant` | D | Scripted payouts drain balances or hit partner limits | 2 | 2 | Per-merchant rate limit and daily cap in APIM and in code | Revati |
 | 8 | Key Vault | I | The partner signing key is exported by a compromised build | 1 | 3 | Non-exportable key in Key Vault, signing done by the vault; managed identity only | Aniket |
 
-> **Auditor's view:** The SOC 2 auditor doesn't grade the threat model's prose. They pick a row, ask for the evidence in the last column (the test, the policy, the log query) and check it ran during the observation window. A threat model without a "test or evidence" column is a brainstorm.
+> **Auditor's view:** The SOC 2 auditor does not judge how well the threat model is written. They choose a row and ask for the evidence in the last column (the test, the policy, the log query). Then they check that it ran during the observation window. A threat model without a "test or evidence" column is only a list of ideas.
 
 ## The OWASP lists, one line each
 
-Three lists, three different questions. **Top 10:2025** asks what goes wrong in web applications. **API Security Top 10 2023** asks what goes wrong when the client is a program that ignores your UI. **Top 10 for LLM Applications 2025** asks what goes wrong when part of your app takes instructions from text.
+The three lists answer three different questions:
+
+- **Top 10:2025:** what goes wrong in web applications?
+- **API Security Top 10 2023:** what goes wrong when the client is a program that ignores your screens?
+- **Top 10 for LLM Applications 2025:** what goes wrong when part of your app takes instructions from text?
 
 ### OWASP Top 10:2025 (web applications)
 
-The release candidate was presented in November 2025; check owasp.org for the final release date. Two categories are new: A03 and A10.
+The release candidate (near-final version) was shown in November 2025. Check owasp.org for the final release date. Two categories are new: A03 and A10.
 
 | # | Category | One line | The fix | Chapter |
 |---|---|---|---|---|
-| A01 | Broken Access Control | Users act outside their permissions; now includes SSRF | Deny by default; check every object and function server-side; egress allow-lists | [Ch 7](#sec-owasp-web-api) |
-| A02 | Security Misconfiguration | Defaults, verbose errors, open storage, missing headers | Hardened baselines as code; Azure Policy; headers checklist | [Ch 5](#sec-zero-trust), [Ch 7](#sec-owasp-web-api) |
-| A03 | Software Supply Chain Failures | Compromised or vulnerable dependencies, builds and pipelines | SBOM, pinning, signing, provenance, dependency review | [Ch 9](#sec-devsecops) |
+| A01 | Broken Access Control | Users do things outside their permissions. This now includes SSRF | Deny by default. Check every object and function on the server. Allow-lists for outgoing traffic | [Ch 7](#sec-owasp-web-api) |
+| A02 | Security Misconfiguration | Unsafe defaults, detailed error messages, open storage, missing headers | Secure base settings as code. Azure Policy. Headers checklist | [Ch 5](#sec-zero-trust), [Ch 7](#sec-owasp-web-api) |
+| A03 | Software Supply Chain Failures | Hacked or weak dependencies, builds and pipelines | SBOM, fixed versions, signing, provenance (proof of origin), dependency review | [Ch 9](#sec-devsecops) |
 | A04 | Cryptographic Failures | Weak or missing encryption, weak hashing, bad key handling | TLS everywhere; Argon2id for passwords; keys in Key Vault | [Ch 4](#sec-managed-identity), [Ch 7](#sec-owasp-web-api) |
 | A05 | Injection | SQL, command, LDAP and XSS: data treated as code | Parameterised queries; output encoding; CSP | [Ch 7](#sec-owasp-web-api) |
-| A06 | Insecure Design | The flaw is in the design, so no implementation fixes it | Threat modelling before build; abuse cases | [Ch 6](#sec-threat-modeling) |
+| A06 | Insecure Design | The mistake is in the design, so no code can fix it | Threat modelling before you build. Misuse cases | [Ch 6](#sec-threat-modeling) |
 | A07 | Authentication Failures | Weak sign-in, session and credential handling | Use the identity provider; MFA; short sessions; no ROPC | [Ch 1](#sec-tokens), [Ch 2](#sec-oauth-flows) |
-| A08 | Software or Data Integrity Failures | Trusting unsigned updates, data or serialised objects | Signatures; safe deserialisation; protected pipelines | [Ch 9](#sec-devsecops) |
-| A09 | Security Logging and Alerting Failures | Attacks happen and nobody notices or can reconstruct them | Log security events centrally; alert on them; test the alerts | [Ch 9](#sec-devsecops) |
-| A10 | Mishandling of Exceptional Conditions | Errors fail open, leak detail or leave state half-changed | Fail closed; generic errors outward; transactional state changes | [Ch 7](#sec-owasp-web-api) |
+| A08 | Software or Data Integrity Failures | Trusting unsigned updates, data or serialised objects | Signatures. Safe deserialisation (reading objects back). Protected pipelines | [Ch 9](#sec-devsecops) |
+| A09 | Security Logging and Alerting Failures | Attacks happen and nobody sees them, or nobody can work out what happened | Log security events in one place. Alert on them. Test the alerts | [Ch 9](#sec-devsecops) |
+| A10 | Mishandling of Exceptional Conditions | After an error, the system allows access, leaks details or leaves data half-changed | Fail closed (deny on error). General error messages to users. Change data in transactions | [Ch 7](#sec-owasp-web-api) |
 
 ### OWASP API Security Top 10 2023
 
 | # | Category | One line | The fix | Chapter |
 |---|---|---|---|---|
-| API1 | Broken Object Level Authorization (BOLA) | Change the ID, get someone else's object: VaultPay's week-1 invoice leak | Scope every query by the caller's tenant or ownership; non-guessable IDs as a second layer | [Ch 7](#sec-owasp-web-api) |
-| API2 | Broken Authentication | Weak tokens, missing validation, credential stuffing | The JWT checklist; rate-limit sign-in; MFA | [Ch 1](#sec-tokens) |
-| API3 | Broken Object Property Level Authorization | Reading or writing fields you shouldn't: mass assignment and over-exposure | Explicit request and response DTOs; allow-list writable fields | [Ch 7](#sec-owasp-web-api) |
+| API1 | Broken Object Level Authorization (BOLA) | Change the ID and get another person's object: VaultPay's week-1 invoice leak | Limit every query by the caller's tenant or ownership. IDs that are hard to guess, as a second layer | [Ch 7](#sec-owasp-web-api) |
+| API2 | Broken Authentication | Weak tokens, missing validation, credential stuffing (trying leaked passwords) | The JWT checklist. Rate limits on sign-in. MFA | [Ch 1](#sec-tokens) |
+| API3 | Broken Object Property Level Authorization | Reading or writing fields you should not: mass assignment (saving any field sent) and returning too much data | Separate request and response DTOs (data objects). Allow-list of fields that can be written | [Ch 7](#sec-owasp-web-api) |
 | API4 | Unrestricted Resource Consumption | No limits on requests, sizes or costly operations | Rate limits, quotas, size limits, timeouts | [Ch 5](#sec-zero-trust), [Ch 7](#sec-owasp-web-api) |
 | API5 | Broken Function Level Authorization (BFLA) | A normal user calls an admin function | Role checks on every function; separate admin APIs | [Ch 3](#sec-entra-authz), [Ch 7](#sec-owasp-web-api) |
-| API6 | Unrestricted Access to Sensitive Business Flows | Automating a flow at a scale that hurts the business | Per-account caps, step-up checks, bot detection on the flow | [Ch 6](#sec-threat-modeling), [Ch 7](#sec-owasp-web-api) |
+| API6 | Unrestricted Access to Sensitive Business Flows | A script runs a business process so often that it hurts the business | Limits per account, extra checks, detection of bots on that process | [Ch 6](#sec-threat-modeling), [Ch 7](#sec-owasp-web-api) |
 | API7 | Server-Side Request Forgery (SSRF) | The server fetches an attacker's URL: the receipt fetcher reaching IMDS | URL allow-lists; block link-local and private ranges; egress firewall | [Ch 7](#sec-owasp-web-api) |
-| API8 | Security Misconfiguration | CORS wildcards, verbose errors, missing TLS settings | Hardened defaults as code; explicit CORS origins | [Ch 5](#sec-zero-trust), [Ch 7](#sec-owasp-web-api) |
-| API9 | Improper Inventory Management | Forgotten versions and shadow APIs nobody patches | API inventory in APIM; retire old versions on a schedule | [Ch 5](#sec-zero-trust), [Ch 9](#sec-devsecops) |
-| API10 | Unsafe Consumption of APIs | Trusting third-party API responses more than user input | Validate and bound partner responses; TLS; timeouts | [Ch 7](#sec-owasp-web-api) |
+| API8 | Security Misconfiguration | CORS wildcards, detailed error messages, missing TLS settings | Secure defaults as code. A clear list of CORS origins | [Ch 5](#sec-zero-trust), [Ch 7](#sec-owasp-web-api) |
+| API9 | Improper Inventory Management | Old versions and unknown APIs that nobody patches | A list of all APIs in APIM. Remove old versions on a schedule | [Ch 5](#sec-zero-trust), [Ch 9](#sec-devsecops) |
+| API10 | Unsafe Consumption of APIs | Trusting answers from other companies' APIs more than user input | Validate partner responses and limit their size. TLS. Timeouts | [Ch 7](#sec-owasp-web-api) |
 
 ### OWASP Top 10 for LLM Applications 2025
 
-The OWASP GenAI project has also published newer LLM and agentic lists; check genai.owasp.org for their status before quoting them.
+The OWASP GenAI project has also published newer LLM and agent lists. Check genai.owasp.org for their status before you quote them.
 
 | # | Category | One line | The fix | Chapter |
 |---|---|---|---|---|
-| LLM01 | Prompt Injection | Instructions arrive in user input or in data, such as text hidden in a receipt image | Treat all content as data; isolate tools; Prompt Shields; human approval for actions | [Ch 8](#sec-owasp-llm) |
-| LLM02 | Sensitive Information Disclosure | The model reveals personal data, secrets or other tenants' data | Retrieve only what the caller may see; redact; never put secrets in prompts | [Ch 8](#sec-owasp-llm) |
-| LLM03 | Supply Chain | Compromised models, datasets, plugins or MCP servers | Inventory and pin models and tools; provenance; review | [Ch 8](#sec-owasp-llm), [Ch 9](#sec-devsecops) |
-| LLM04 | Data and Model Poisoning | Training or retrieval data is manipulated | Control data sources; validate ingestion; evaluate | [Ch 8](#sec-owasp-llm) |
-| LLM05 | Improper Output Handling | Model output is used as code, HTML, SQL or a URL without checks | Encode, validate and sandbox output like any untrusted input | [Ch 8](#sec-owasp-llm) |
-| LLM06 | Excessive Agency | The assistant has tools and permissions beyond its task: VaultPay's refunding assistant | Minimal tools; scoped identity per tool; human approval for money movement | [Ch 8](#sec-owasp-llm) |
-| LLM07 | System Prompt Leakage | Secrets or rules in the system prompt are extracted | Assume the prompt is public; enforce rules in code | [Ch 8](#sec-owasp-llm) |
-| LLM08 | Vector and Embedding Weaknesses | Retrieval leaks across tenants or is poisoned | Tenant filters enforced in the query, not in the prompt | [Ch 8](#sec-owasp-llm) |
-| LLM09 | Misinformation | Confident, wrong answers that users act on | Grounding, citations, evidence checks, clear limits | [Ch 8](#sec-owasp-llm) |
+| LLM01 | Prompt Injection | Instructions arrive in user input or in data, such as text hidden in a receipt image | Treat all content as data. Keep tools separate. Prompt Shields. Human approval for actions | [Ch 8](#sec-owasp-llm) |
+| LLM02 | Sensitive Information Disclosure | The model shows personal data, secrets or other tenants' data | Fetch only what the caller may see. Remove sensitive parts. Never put secrets in prompts | [Ch 8](#sec-owasp-llm) |
+| LLM03 | Supply Chain | Hacked models, datasets, plugins or MCP servers | Keep a list of models and tools and fix their versions. Check their origin. Review them | [Ch 8](#sec-owasp-llm), [Ch 9](#sec-devsecops) |
+| LLM04 | Data and Model Poisoning | Someone changes the training data or the search data | Control data sources. Check data when you load it. Evaluate the results | [Ch 8](#sec-owasp-llm) |
+| LLM05 | Improper Output Handling | Model output is used as code, HTML, SQL or a URL without checks | Encode, validate and isolate output, like any input you do not trust | [Ch 8](#sec-owasp-llm) |
+| LLM06 | Excessive Agency | The assistant has more tools and permissions than its task needs: VaultPay's refund assistant | As few tools as possible. A limited identity for each tool. Human approval before money moves | [Ch 8](#sec-owasp-llm) |
+| LLM07 | System Prompt Leakage | Someone gets secrets or rules out of the system prompt | Assume the prompt is public. Enforce rules in code | [Ch 8](#sec-owasp-llm) |
+| LLM08 | Vector and Embedding Weaknesses | Search shows one tenant's data to another, or the search data is poisoned | Apply tenant filters in the query, not in the prompt | [Ch 8](#sec-owasp-llm) |
+| LLM09 | Misinformation | The model gives wrong answers that sound sure, and users act on them | Base answers on real sources, show citations, check the evidence, state the limits | [Ch 8](#sec-owasp-llm) |
 | LLM10 | Unbounded Consumption | Unlimited tokens, calls or cost | Quotas and token limits at the gateway; per-user budgets | [Ch 8](#sec-owasp-llm) |
 
-> 🔗 **Deep dive:** The guards themselves, built for an Azure AI app, are in [Azure AI Playbook Ch 6 · Guard 4: Prompt Shields, the injection bouncer](#azure-production/h-guard-4-prompt-shields-the-injection-bouncer) and [Agentic SDLC Ch 11 · Excessive agency](#agentic-security/h-excessive-agency).
+> 🔗 **Deep dive:** The guards, built for an Azure AI app, are in [Azure AI Playbook Ch 6 · Guard 4: Prompt Shields, the injection bouncer](#azure-production/h-guard-4-prompt-shields-the-injection-bouncer) and [Agentic SDLC Ch 11 · Excessive agency](#agentic-security/h-excessive-agency).
 
-The month-5 pen-test findings, plotted the way Mukund presented them to the board:
+These are the month-5 pen-test findings, shown the way Mukund presented them to the board:
 
 ```mermaid
 quadrantChart
@@ -622,23 +641,23 @@ quadrantChart
 
 ## Password storage settings
 
-The best password storage is **not storing passwords**: VaultPay's merchants and staff sign in through Entra and External ID. But the month-5 pen test found MD5 hashes in a legacy table for a reporting portal, so here's the rule set.
+The best way to store passwords is to **not store them**: VaultPay's merchants and staff sign in through Entra and External ID. But the month-5 pen test found MD5 hashes in an old table for a reporting portal. So here are the rules.
 
 | Algorithm | Minimum settings (OWASP Password Storage Cheat Sheet) | Use it when |
 |---|---|---|
 | **Argon2id** | m = 19 MiB, t = 2, p = 1. Equivalent trade-offs: m = 46 MiB with t = 1; 12 MiB with t = 3; 9 MiB with t = 4; 7 MiB with t = 5 (all p = 1) | The default for new systems |
-| **scrypt** | N = 2^17, r = 8, p = 1 | Argon2id isn't available |
-| **bcrypt** | Cost of at least 10; inputs over 72 bytes are truncated | Legacy systems already on bcrypt |
+| **scrypt** | N = 2^17, r = 8, p = 1 | Argon2id is not available |
+| **bcrypt** | Cost of at least 10. Input longer than 72 bytes is cut off | Old systems that already use bcrypt |
 | **PBKDF2-HMAC-SHA256** | 600,000 iterations | FIPS-140 validation is required |
 | **PBKDF2-HMAC-SHA512** | 220,000 iterations | FIPS, with SHA-512 |
 | **PBKDF2-HMAC-SHA1** | 1,400,000 iterations | Legacy only |
-| **MD5, SHA-1, SHA-256 unsalted or single-round** | Never | Never: they're fast, which is the problem |
+| **MD5, SHA-1, SHA-256 without salt or with one round** | Never | Never: they are fast, and that is the problem |
 
-Migrating VaultPay's MD5 table without a mass reset:
+To move VaultPay's MD5 table without resetting everyone's password:
 
-1. Wrap every existing hash now: store `Argon2id(MD5(password))` with a per-user salt and mark the row as "wrapped". The weak hashes are gone today.
+1. Wrap every existing hash now. Store `Argon2id(MD5(password))` with a salt (random value) for each user, and mark the row as "wrapped". The weak hashes are gone today.
 2. On each successful sign-in, compute plain `Argon2id(password)` and replace the wrapped hash.
-3. After a deadline, force a reset for accounts that never signed in, and delete the column.
+3. After a deadline, force a password reset for accounts that never signed in, and delete the column.
 
 **NIST SP 800-63B-4 password rules** (final in 2025; check the NIST site for the exact date):
 
@@ -648,88 +667,88 @@ Migrating VaultPay's MD5 table without a mass reset:
 | Minimum length, password as part of MFA | **8** characters |
 | Maximum length | Allow at least 64 characters |
 | Composition rules (one upper, one digit, one symbol) | **Shall not** be imposed |
-| Periodic forced rotation | **Shall not** be required; force a change only on evidence of compromise |
-| Blocklist | Check new passwords against known-breached, common and context-specific values |
+| Forced password change at regular times | **Shall not** be required. Force a change only if there is evidence that the password is exposed |
+| Blocklist | Check new passwords against known leaked passwords, common words and words from your own context |
 | Characters | Accept ASCII printable characters including spaces, and Unicode |
 | Failed attempts | Limit them (rate limiting or lockout) |
 
-> **Auditor's view:** An auditor will compare your password policy with your own written standard, and increasingly with NIST. A policy that forces 90-day rotation and three character classes is now the finding, not the control.
+> **Auditor's view:** An auditor will compare your password policy with your own written standard, and more and more often with NIST. A policy that forces a change every 90 days and three types of character is now a problem to report, not a good control.
 
 ## Security headers checklist
 
-Set these at the edge or in shared middleware so no service can forget them. Test with a scanner in CI.
+Set these at the edge or in shared middleware, so that no service can forget them. Test with a scanner in CI.
 
 | Header | VaultPay value | Why |
 |---|---|---|
-| `Strict-Transport-Security` | `max-age=63072000; includeSubDomains` (add `preload` once every subdomain is HTTPS) | Forces HTTPS; stops TLS stripping |
-| `Content-Security-Policy` | `default-src 'self'; script-src 'nonce-RANDOM' 'strict-dynamic'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'` plus a reporting endpoint | Limits what injected markup can load or run; blocks framing |
+| `Strict-Transport-Security` | `max-age=63072000; includeSubDomains` (add `preload` once every subdomain uses HTTPS) | Forces HTTPS. Stops TLS stripping (an attacker removing encryption) |
+| `Content-Security-Policy` | `default-src 'self'; script-src 'nonce-RANDOM' 'strict-dynamic'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'` plus a reporting endpoint | Limits what injected HTML can load or run. Blocks framing |
 | `X-Content-Type-Options` | `nosniff` | Stops the browser guessing content types |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` or `no-referrer` | Keeps paths and IDs out of other sites' logs |
 | `Permissions-Policy` | `camera=(), microphone=(), geolocation=()`, except pages that need them | Turns off powerful features by default |
-| `X-Frame-Options` | `DENY` | Legacy clickjacking defence; `frame-ancestors` supersedes it |
+| `X-Frame-Options` | `DENY` | Protects old browsers from clickjacking. `frame-ancestors` replaces it |
 | `Cross-Origin-Opener-Policy` | `same-origin` | Isolates your window from cross-origin pop-ups |
 | `Cross-Origin-Resource-Policy` | `same-origin` on API responses | Stops other sites embedding your responses |
-| `Cache-Control` | `no-store` on authenticated responses | Keeps invoices out of shared caches and the back button |
+| `Cache-Control` | `no-store` on signed-in responses | Keeps invoices out of shared caches and the back button |
 | `Set-Cookie` (session) | `__Host-session=...; Path=/; Secure; HttpOnly; SameSite=Lax` | No JavaScript access, HTTPS only, bound to the host, limited cross-site sending |
 | `Access-Control-Allow-Origin` | An explicit list of VaultPay origins; never `*` on credentialed endpoints | The month-5 CORS wildcard finding |
-| `X-XSS-Protection` | `0`, or leave it out | The legacy filter is gone from modern browsers and could be abused; CSP replaces it |
-| `Server`, `X-Powered-By` | Removed | Free reconnaissance for attackers |
+| `X-XSS-Protection` | `0`, or leave it out | Modern browsers removed this old filter, and it could be abused. CSP replaces it |
+| `Server`, `X-Powered-By` | Removed | They give attackers free information about your system |
 
-> 🔗 **Frontend implementation:** Rolling out CSP without breaking the app is in [React Ch 15 · CSP: the bouncer at the door](#react-security/h-csp-the-bouncer-at-the-door) and [Angular Ch 9 · Content Security Policy and Trusted Types](#ng-http/h-content-security-policy-and-trusted-types). Start in `Content-Security-Policy-Report-Only` mode and read the reports for a week.
+> 🔗 **Frontend implementation:** [React Ch 15 · CSP: the bouncer at the door](#react-security/h-csp-the-bouncer-at-the-door) and [Angular Ch 9 · Content Security Policy and Trusted Types](#ng-http/h-content-security-policy-and-trusted-types) show how to add CSP without breaking the app. Start in `Content-Security-Policy-Report-Only` mode and read the reports for a week.
 
 ## Rules of thumb
 
 **Tokens and flows**
 
-1. Authentication proves who; authorisation decides what, to which object. Most breaches are authorisation bugs behind perfect authentication.
+1. Authentication proves who you are. Authorisation decides what you may do, to which object. Most breaches are authorisation bugs, while authentication works perfectly.
 2. ID tokens are for the client. Access tokens are for the API. Never swap them.
-3. Decoding a JWT isn't validating it. jwt.io shows you claims; only a signature check makes them true.
-4. The audience check is the one most often missing, and the one that stops a token for one API working on another.
-5. Every new client gets auth code with PKCE (S256). The only exceptions are no-user workloads and devices without a browser.
-6. Implicit grant: SHOULD NOT. Password grant: MUST NOT. Both per RFC 9700. Write it in your standards.
+3. Decoding a JWT is not validating it. jwt.io shows you claims. Only a signature check makes them true.
+4. The audience check is the one most often missing. It stops a token for one API from working on another.
+5. Every new client gets auth code with PKCE (S256). The only exceptions are workloads with no user and devices without a browser.
+6. Implicit grant: SHOULD NOT. Password grant: MUST NOT. Both come from RFC 9700. Write it in your standards.
 7. Browser apps: BFF first, token-mediating backend second, browser-only last (RFC 10017).
-8. Moving tokens into cookies trades XSS token theft for CSRF. Add `SameSite` and an anti-CSRF header, and keep both.
-9. Forwarding a user's token to another service is a confused deputy waiting to happen. Use on-behalf-of or client credentials with the right audience.
-10. Short access tokens, rotated refresh tokens, server-side sessions you can delete. Revocation is a design property, not a feature you add later.
-11. Exact redirect URI matching. One URI per environment. No wildcards.
+8. If you move tokens into cookies, XSS can no longer steal them, but CSRF becomes a risk. Add `SameSite` and an anti-CSRF header, and keep both.
+9. Do not pass a user's token on to another service. The next service can be tricked into misusing it (the "confused deputy" problem). Use on-behalf-of or client credentials with the right audience.
+10. Use short access tokens, rotated refresh tokens, and server sessions that you can delete. Design revocation from the start. Do not add it later.
+11. Match redirect URIs exactly. One URI for each environment. No wildcards.
 
 **Identity and authorisation**
 
-12. Separate tenants for staff and customers. Merchants never belong in the workforce directory.
-13. A multi-tenant app that doesn't check `tid` against an allow-list trusts every Entra tenant in the world.
+12. Use separate tenants for staff and customers. Merchants never belong in the staff directory.
+13. A multi-tenant app that does not check `tid` against an allow-list trusts every Entra tenant in the world.
 14. App roles decide which endpoints. Data decides which rows. You need both.
-15. When roles start multiplying by customer, region or amount, you've outgrown RBAC. Add attributes or relationships, not more roles.
-16. Return 404 for objects the caller can't see, consistently.
+15. When roles start to multiply by customer, region or amount, RBAC is no longer enough. Add attributes or relationships, not more roles.
+16. Return 404 for objects that the caller cannot see, the same way everywhere.
 17. Every guest account has an owner, a reason and an expiry date.
-18. Admin roles are eligible through PIM, not standing. Break-glass accounts are the only exception, and they're monitored.
+18. Admin roles are turned on through PIM when needed, not permanent. Break-glass (emergency) accounts are the only exception, and you monitor them.
 
 **Secrets and workloads**
 
-19. If a human can read a credential, assume it will leak. Prefer managed identities and federation to anything with a value.
-20. Use `ManagedIdentityCredential` in production; keep `DefaultAzureCredential` for local development.
-21. One user-assigned managed identity per service. Never share one across services to save effort.
-22. Secrets that must exist live in Key Vault, with an owner, an expiry and a rotation plan.
-23. Deleting a secret from Git doesn't remove it. Rotate first, then clean history.
-24. Push protection beats scanning: block the secret before it leaves the laptop.
+19. If a human can read a credential, assume it will leak. Choose managed identities and federation over anything with a secret value.
+20. Use `ManagedIdentityCredential` in production. Keep `DefaultAzureCredential` for local development.
+21. One user-assigned managed identity per service. Never share one between services to save work.
+22. Secrets that must exist stay in Key Vault, with an owner, an expiry date and a rotation plan.
+23. Deleting a secret from Git does not remove it. Rotate it first, then clean the history.
+24. Push protection is better than scanning: it blocks the secret before it leaves the laptop.
 
 **Network and Zero Trust**
 
 25. No trust by IP address. "Internal" is a location, not an identity.
 26. Every PaaS data service: public access off, private endpoint on.
-27. Egress allow-lists turn SSRF from a breach into a log line.
-28. A WAF stops known patterns. It can't see BOLA, because a BOLA request looks exactly like a legitimate one.
-29. Use mutual TLS where a partner or regulator requires it, or where there's no identity provider. Inside Azure, managed identity and token validation usually do the job with less to run.
+27. With allow-lists for outgoing traffic, an SSRF attack is only a line in a log, not a breach.
+28. A WAF stops known attack patterns. It cannot see BOLA, because a BOLA request looks exactly like a normal one.
+29. Use mutual TLS where a partner or regulator requires it, or where there is no identity provider. Inside Azure, managed identity and token validation usually do the job, with less to operate.
 
 **Threats, OWASP and response**
 
-30. Threat-model anything that moves money, changes identity or crosses a trust boundary, before it's built.
-31. Every threat model row needs an owner and a test. Otherwise it's a wish list.
-32. Treat everything an LLM reads as data, never as instructions, and give it no tool you wouldn't give the least trusted user who can reach it.
-33. Money movement by an AI assistant needs a human approval. Always.
-34. Hash passwords with Argon2id (m = 19 MiB, t = 2, p = 1 minimum), or better, don't store them at all.
-35. Log security events, alert on them and test the alerts. A log nobody reads is an A09 finding.
-36. The first hour of an incident needs a named commander, not more engineers.
-37. Every control should produce evidence on its own. If it needs a spreadsheet before the audit, it isn't a control yet.
+30. Threat-model anything that moves money, changes identity or crosses a trust boundary, before you build it.
+31. Every threat model row needs an owner and a test. Without them it is only a wish list.
+32. Treat everything an LLM reads as data, never as instructions. Do not give it a tool that you would not give to the least trusted user who can reach it.
+33. When an AI assistant moves money, a human must approve it. Always.
+34. Hash passwords with Argon2id (m = 19 MiB, t = 2, p = 1 minimum). Better still, do not store them at all.
+35. Log security events, alert on them and test the alerts. A log that nobody reads is an A09 finding.
+36. The first hour of an incident needs one named leader, not more engineers.
+37. Every control should produce evidence by itself. If you need a spreadsheet before the audit, it is not a control yet.
 
 ## Sources
 
