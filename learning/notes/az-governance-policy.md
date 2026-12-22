@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: After an Owner deletes a production resource group and the security standards turn out to be wiki pages, AetherCorp turns its rules into code, covering RBAC versus Azure Policy, custom roles and PIM, policy definition anatomy, all eleven effects and their evaluation order, managed-identity remediation, initiatives, exemptions, a policy-as-code pipeline, resource locks and their traps, and the move from retiring Azure Blueprints to Template Specs and deployment stacks with deny settings.
 ---
 
+Written rules on a wiki don't stop anyone. This chapter shows how to turn your rules into code that Azure enforces. You learn who may act, and what they're allowed to create.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the difference between RBAC and Azure Policy
+- Choose the right policy effect for a rule
+- Use PIM, locks and deployment stacks to protect resources
+- Roll out a new rule safely before enforcing it
+
 ## In short
 
 For every change you make, Azure asks **two separate questions**:
@@ -50,6 +61,8 @@ The Enterprise Architecture track's [governance chapter](#ea-governance) explain
 | Drift | When real resources no longer match the code |
 
 ## The outage or audit blocker
+
+This section starts with a deleted resource group. It shows which protections were missing.
 
 ### Month 1, Thursday, 16:40: the resource group that vanished
 
@@ -113,6 +126,11 @@ Jitendra Kaul, the CIO, puts it like this: "I asked for a platform where people 
 > **Aha!** The engineer who ran the script followed the ticket. The platform let a support role delete production. It gave no warning and kept no code that described what was deleted. "Be more careful" is not the fix. The fix is that the dangerous action is **impossible by default** and the rebuild is **one pipeline run**.
 
 ## How Azure does it under the hood
+
+Here you follow a change request through Azure's checks. You then learn each tool: roles, policies, locks and deployment stacks.
+
+> [!NOTE]
+> RBAC decides who may act. Policy decides what may exist. An Owner can pass the first and still fail the second.
 
 ### Four gates on every control-plane request
 
@@ -797,6 +815,8 @@ Yes. Azure evaluates `modify` **before** `deny`. The `modify` policy adds `costC
 
 ## Boundaries and the Well-Architected lens
 
+This section says when to use each control and when not to. It also lists the limits.
+
 ### When to use each control
 
 - **Azure Policy `deny`** when a resource form must never exist. Examples: public IPs in Corp, regions outside the UK and EU, public blob access, TLS below 1.2. You get compliance evidence for free.
@@ -864,6 +884,8 @@ quadrantChart
 
 ## AZ-305 decision matrix
 
+Use this when a question asks you to prevent, ensure or audit something. The action word points to the answer.
+
 **How to read it:** look for the action word.
 
 | Word in the question | Answer |
@@ -916,6 +938,11 @@ quadrantChart
 > </details>
 
 ## Infrastructure as code
+
+Now you see governance stored in a repository and deployed by a pipeline. Changes are reviewed like any other code.
+
+> [!TIP]
+> Start a new rule in audit mode or DoNotEnforce. Enforce it after you've seen what it would block.
 
 AetherCorp keeps its governance in one repository, `platform-governance`. Ishwar's team owns it, and Akhil must review anything under `policies/`. Below are **shapes** (outlines). Property names and API versions are **shape only — check the current API version** in the Bicep, AzureRM and Azure CLI docs.
 
@@ -1343,6 +1370,8 @@ resource "azapi_resource" "hub_stack" {
 
 ## War stories
 
+These stories show controls that didn't work as the team expected.
+
 > **War story:** *The DINE that never deployed.* A platform team assigned a "deploy diagnostic settings" initiative in Terraform. For a month the dashboard showed 4,000 non-compliant resources.
 >
 > The assignment had a system-assigned identity, but nobody gave it any roles. The portal would do that automatically, so the team did not know it was needed. Remediation tasks failed with authorisation errors, and no alert told anyone. When the auditor asked for proof that Key Vault logs were central, there was none.
@@ -1371,6 +1400,8 @@ resource "azapi_resource" "hub_stack" {
 - **Month 3:** Corp and Online initiatives change to `Deny`, after a week with no new breaks in audit. Bhuvan, now on the platform guild (volunteer group), writes the non-compliance messages. He knows exactly what a developer needs to read at that moment.
 
 ## Interview corner
+
+Practise the difference between permission and policy. It comes up often.
 
 **Q1. Why can't a subscription Owner create a public IP in a Corp landing zone?**
 RBAC and Policy are separate. Owner passes RBAC, but the `deny` policy checks the resource form, no matter who asked. The assignment is on the `corp` management group, so the subscription Owner has no right to change or exempt it. More in the [Tier 2 interview bank](#az-interview-tier2).

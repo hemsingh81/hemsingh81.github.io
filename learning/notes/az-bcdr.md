@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: When a regional dependency outage turned AetherCorp's "four-hour RTO" into an eleven-hour scramble, you rebuilt resilience from the maths up, with composite SLAs, zones, region pairs, tiered RPO and RTO, Azure Backup and Site Recovery, storage and database failover, and DR drills that prove the numbers.
 ---
 
+Things fail: a server, a building, sometimes a whole region. This chapter shows how to decide how much failure your system must survive. It also shows how to prove that you can recover.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain RPO and RTO and set them for each tier
+- Calculate a composite SLA for a chain and for parallel copies
+- Compare availability zones, region pairs and disaster recovery designs
+- Explain why a backup is not disaster recovery
+
 ## In short
 
 Resilience (the ability to survive failures) on Azure is three separate questions. Teams that mix them up pay for it at 3 a.m.
@@ -42,6 +53,8 @@ This track explains *how*. The *why* is in the Enterprise Architecture track's [
 | Zone-redundant | Spread across zones by the platform |
 
 ## The outage or audit blocker
+
+This section shows a recovery plan that exists only on paper. It sets up the questions this chapter answers.
 
 ### Month 6, Tuesday 06:40: the dashboard that wouldn't go green
 
@@ -97,6 +110,10 @@ timeline
 > **Aha!** The outage did not show a missing technology. Every building block was already there: geo-replication, RA-GRS, a paired region and a template. What was missing was how they **fit together**: listener endpoints, networking prepared in advance, quota, up-to-date IaC (infrastructure as code) and a drill. A drill would have found all six gaps on a quiet Thursday, not on a bad Tuesday.
 
 ## How Azure does it under the hood
+
+Here you learn about zones, regions, service level agreements and recovery designs. An **SLA** is a promise about how often a service works.
+
+**Think of it like this:** a spare tyre protects you from a flat. It doesn't help if the whole car is stolen.
 
 ### Failure domains: rack, datacentre, zone, region, geography
 
@@ -990,6 +1007,11 @@ gantt
 
 ## Boundaries and the Well-Architected lens
 
+This section says how much resilience is worth paying for, and lists the limits.
+
+> [!IMPORTANT]
+> A backup is not disaster recovery, and disaster recovery is not a backup. You need to plan for both.
+
 ### When to use it
 
 - **Zone redundancy:** use it for any production workload in a region with zones, unless the service does not support it. The extra cost is often small (sometimes just more instances, and in some services nothing). Traffic between zones is free. *Reliability, Cost Optimisation.*
@@ -1036,6 +1058,8 @@ Check the current limits for every number, because they change.
 
 ## AZ-305 decision matrix
 
+Use these tables to match a recovery target to a design.
+
 **How to read it:** first find the phrase that names the failure (a datacentre, a region, ransomware). Then find the phrase that names the limit (no data loss, lowest cost, no connection-string change). The first gives the group of answers. The second picks one.
 
 | If the requirement says… | Choose… | Why the alternative fails |
@@ -1067,6 +1091,8 @@ Check the current limits for every number, because they change.
 > </details>
 
 ## Infrastructure as code
+
+Now you set up the resilient resources from code. Deploy the recovery region at every release, so it stays ready.
 
 All code below shows the **shape only — check the current API version and property names** in the Bicep resource reference and the AzureRM provider docs. The AzureRM provider is on **5.x** (GA since 2026-07-28). It no longer registers resource providers by default. So register `Microsoft.RecoveryServices` and `Microsoft.DataProtection` on purpose in your subscription vending ([Chapter 6](#az-iac)).
 
@@ -1402,6 +1428,8 @@ pwsh -Command '
 
 ## War stories
 
+These stories show that a design can look safe on paper and still fail you.
+
 > **War story:** *The failover that worked perfectly and lost the morning.*
 >
 > - A team ran a customer-managed failover on a GRS storage account during a real regional event. The failover itself was quick.
@@ -1427,6 +1455,8 @@ pwsh -Command '
 > **Lesson:** DR and backup are different protections. The backup vault must be out of reach of the admin accounts that run production. That is the purpose of immutability and multi-user authorisation.
 
 ## Interview corner
+
+Practise the SLA sums and say each step out loud.
 
 **1. Two services in series each have an example SLA of 99.9%. What is the composite, and why does it matter?**
 0.999 × 0.999 ≈ 99.8%. The allowed downtime about doubles, from about 44 to about 88 minutes a month. Every hard dependency you add lowers the limit. So architects first remove dependencies from the critical path (with async work, caching and fallbacks) before they pay for higher tiers. More in the [Tier 2 interview bank](#az-interview-tier2).
@@ -1504,6 +1534,11 @@ One drill is only one sample, run in daytime with a healthy primary. Keep a targ
 - **Backup is not DR, and DR is not backup.** Backups that cannot be changed, protected by MUA, are the only defence against logical failure.
 - **Storage geo-replication is asynchronous.** Watch the Last Sync Time, expect data loss on an unplanned failover, and plan to run on LRS after it.
 - **DR is first a data problem, then a networking problem, then a people problem.** Deploy the DR region at every release, and measure RTO in drills.
+
+## Next steps
+
+- [Chapter 8 · Cloud economics and cost optimisation architecture](#az-cost)
+- [Chapter 6 · Bicep vs Terraform and platform automation](#az-iac)
 
 ## Sources
 

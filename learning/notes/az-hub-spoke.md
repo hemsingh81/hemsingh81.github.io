@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: How AetherCorp fixed exhausted and overlapping address space, a "transitive" peering that never was and a VPN that dropped every backup window, by planning IP space properly, building a firewalled hub-and-spoke with explicit routes and egress, and putting ExpressRoute in front of a VPN backup.
 ---
 
+A company's Azure networks need to talk to each other and to the office. This chapter shows how to connect them through one central **hub**. You also learn the choices that are very hard to change later.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Plan an IP address range that won't overlap with your own datacentre
+- Explain why peering doesn't pass traffic on to a third network
+- Predict which route a packet will take
+- Compare hub-and-spoke with Virtual WAN, and VPN with ExpressRoute
+
 ## In short
 
 An Azure virtual network (VNet) is not a cable. It is a **set of rules** that Azure's software-defined network enforces on every physical server where your VMs run. Once you see it this way, most network surprises make sense.
@@ -44,6 +55,8 @@ This chapter is the *how*. The *why*, meaning the governance and cost reasons fo
 | NVA | A network appliance (such as a firewall) running as a VM |
 
 ## The outage or audit blocker
+
+This section shows several network failures in one week. Each one comes from a wrong idea about how Azure networking works.
 
 AetherCorp got through month 1. After the deleted resource group in [Chapter 2](#az-governance-policy), Ishwar Batra's platform team now has a management-group tree and a Connectivity subscription. So far that subscription is empty. The workloads are still in VNets that teams created in the early months with no rules. Whoever needed a VNet made one, with whatever the portal suggested.
 
@@ -143,6 +156,10 @@ A proper fix for the single point of failure (ExpressRoute plus an active-active
 </details>
 
 ## How Azure does it under the hood
+
+Here you learn how Azure networks really behave. You start with addresses and peering, then routes, firewalls and links to your datacentre.
+
+**Think of it like this:** the hub is a central station. Traffic between two branch lines must change there, and someone must show it the way.
 
 ### The VNet is a policy, not a wire
 
@@ -891,6 +908,11 @@ timeline
 
 ## Boundaries and the Well-Architected lens
 
+This section says when this design fits and when it doesn't. It also lists the limits.
+
+> [!CAUTION]
+> An address range that overlaps your datacentre can't be fixed without rebuilding. Plan it first.
+
 ### When to use it
 
 Use a **customer-managed hub-and-spoke** when:
@@ -988,6 +1010,8 @@ quadrantChart
 
 ## AZ-305 decision matrix
 
+Use this table to match a network requirement to a design.
+
 | If the requirement says… | Choose… | Why the alternative fails |
 |---|---|---|
 | "Spokes must communicate, and all traffic between them must be inspected" | Hub-and-spoke with Azure Firewall and UDRs in each spoke | Peering is non-transitive. Direct spoke peering skips inspection. |
@@ -1010,6 +1034,8 @@ quadrantChart
 > **AZ-305 exam tip:** Watch for "minimise administrative effort" next to "many branches" or "global". The exam is pointing you to Virtual WAN. "Full control over routing" or "a third-party NVA in a spoke" points to customer-managed hub-and-spoke.
 
 ## Infrastructure as code
+
+Now you build the hub and spokes from code. The examples show the shape, so check current API versions.
 
 Everything below is a module with parameters. The platform pipeline deploys it into the Connectivity subscription (hub) and into each landing-zone subscription (spokes). **Shape only — check the current API version** and property names against the Bicep and AzureRM docs before use. [Chapter 6](#az-iac) covers the full Bicep and Terraform setup, state handling and pipelines.
 
@@ -1450,6 +1476,8 @@ az network vnet-gateway list-learned-routes \
 
 ## War stories
 
+These stories show network mistakes. Check the real routes and address ranges, not only the drawing.
+
 > **War story:** *The firewall that inspected nothing.* An organisation deployed Azure Firewall Premium in its hub and told the auditors that all internal traffic was inspected. Six months later, a pen tester (hired attacker) moved from a dev spoke to a production spoke with no firewall log line at all.
 >
 > The spokes had been directly peered "temporarily" during a migration. Those peerings gave the spokes system routes more exact than the `0.0.0.0/0` UDR. The firewall was never on the path.
@@ -1467,6 +1495,8 @@ az network vnet-gateway list-learned-routes \
 > The fix was not only ExpressRoute. It was also a speed limit, QoS on the Leeds edge, an active-active VPN kept as backup and a quarterly failover drill. Payal added "network path full" to the backup runbook. The incident became the first DR drill scenario in [Chapter 7](#az-bcdr).
 
 ## Interview corner
+
+Practise explaining peering and routing in simple words.
 
 **Q1. Spoke A and spoke B are both peered to a hub. Why can't they talk, and what are your options?**
 Peering is non-transitive. Each spoke only gets a system route for the hub's range, not the other spoke's. The options are:

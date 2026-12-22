@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Eighteen basic questions on the Azure resource hierarchy, VNets, NSGs, peering, storage redundancy, Bicep, Terraform state, RBAC, locks, zones and regions. Each has a short answer, a full AetherCorp answer, red flags and AZ-305 scenario follow-ups.
 ---
 
+These are the basic interview questions for the Azure Infrastructure track. They cover the resource hierarchy, networking, storage and infrastructure as code. Try to answer each one before you read on.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Describe the Azure hierarchy and what's inherited
+- Plan subscriptions, resource groups and tags
+- Explain VNets, subnets, security rules and peering
+- Choose storage, disk and redundancy options
+- Explain Bicep, Terraform state, RBAC, locks and zones
+
 ## In short
 
 This is part 1 of the Azure Infrastructure interview bank: **Q1–Q18, the foundations** (the basics). Almost every cloud architect interview and the AZ-305 exam start with these questions:
@@ -77,6 +89,8 @@ Keep the [AZ-305 architecture decision cheat sheet](#az-cheatsheet) open beside 
 ## The resource hierarchy and governance scopes
 
 ### Q1. Describe the Azure resource hierarchy. How does inheritance work for RBAC, Policy and tags?
+
+> **The idea:** Azure resources sit in a tree. Access and rules set high in the tree apply to everything below, but tags don't copy down by themselves.
 
 **Short answer:** The order, from top to bottom, is:
 
@@ -169,6 +183,8 @@ Some accounts still allow shared keys (one password for the whole account). Then
 ---
 
 ### Q2. What are management groups for, and how would you design the management-group tree for an enterprise?
+
+> **The idea:** Management groups let you apply one rule to many subscriptions at once. Shape them around different rules, not the company chart.
 
 **Short answer:** Management groups let you apply Policy, RBAC and budgets to **many subscriptions at once**. Design the tree around **differences in rules, not the company org chart**:
 
@@ -264,6 +280,8 @@ Sometimes dev really is different, for example it allows cheaper SKUs (product s
 
 ### Q3. Why is a subscription called a "unit of scale" and a "unit of management"? When do you create a new one?
 
+> **The idea:** A subscription draws a line around money, access and limits. Create a new one when you need a separate line.
+
 **Short answer:** A subscription is three boundaries:
 
 - a **billing boundary**;
@@ -339,6 +357,8 @@ In an interview, mention quota alerts. It shows that you have done this in real 
 
 ### Q4. What is a resource group for? What should and shouldn't share a resource group?
 
+> **The idea:** A resource group holds things that live and die together. Group by shared lifecycle, not by resource type.
+
 **Short answer:** A resource group is a **container for lifecycle and access**. Put things together if you deploy, manage and delete them together. The group has a location for its metadata (data about it), but its resources can be in any region. Do not group by resource type ("all-storage-rg"). Group by part of the workload and lifecycle.
 
 **Full answer:**
@@ -396,6 +416,8 @@ Q16 and [Chapter 2](#az-governance-policy) compare locks and stacks.
 ---
 
 ### Q5. How do you design a tagging strategy, and how do you enforce it?
+
+> **The idea:** A tag is useful only if someone reads it and every resource has it. Policy does the enforcing, because people forget.
 
 **Short answer:**
 
@@ -485,6 +507,8 @@ Tags tell you who owns a resource. Allocation rules decide who pays for a shared
 
 ### Q6. How do you plan a VNet and its subnets? What CIDR mistakes do you see most often?
 
+> **The idea:** An address range is very hard to change later. Plan for growth and for no overlaps before you create anything.
+
 **Short answer:** Start with an **IP plan for the whole company**:
 
 - one block per region, and one for on-premises, with no overlaps;
@@ -571,6 +595,8 @@ Sometimes you cannot avoid overlap, for example after buying another company. Th
 ---
 ### Q7. What's the difference between an NSG and an ASG? How are NSG rules evaluated?
 
+> **The idea:** An NSG decides which traffic passes. An ASG is only a name for a group of network cards that those rules can use.
+
 **Short answer:**
 
 - A **Network Security Group (NSG)** is a list of allow and deny rules at L3/L4 (IP address and port). It is stateful (it remembers connections). You attach it to a subnet or a NIC (network card).
@@ -655,6 +681,8 @@ Use NSGs on NICs only for rare exceptions for one VM. Having both is the most co
 
 ### Q8. How does VNet peering work, and what does "non-transitive" mean in practice?
 
+> **The idea:** Peering connects exactly two networks. It doesn't pass traffic on to a third unless something in the middle forwards it.
+
 **Short answer:** Peering connects two VNets over Microsoft's own network. It has low latency (delay) and uses private IPs. It works in one region (local) or across regions (global).
 
 It is **non-transitive**. Say Spoke A peers with the Hub, and the Hub peers with Spoke B. A cannot reach B through the Hub. It works only if something in the Hub **routes** the traffic (Azure Firewall or an NVA, with UDRs), or if you use Virtual WAN.
@@ -732,6 +760,8 @@ Delete and recreate the missing side, or sync the peering after address changes.
 
 ### Q9. Which storage account types and redundancy options are there, and how do you choose?
 
+> **The idea:** Redundancy means extra copies. Start with the failure you must survive, then choose where the copies need to be.
+
 **Short answer:** Use **general-purpose v2** for almost everything. Use the **Premium** account types (block blob, file shares, page blobs) when you need low and steady latency.
 
 Choose redundancy by the failure you must survive:
@@ -804,6 +834,8 @@ AetherCorp's choices:
 ---
 
 ### Q10. Explain blob access tiers and lifecycle management.
+
+> **The idea:** Data you rarely read can be stored more cheaply, but reading it costs more. Lifecycle rules move it for you.
 
 **Short answer:** A blob can be **Hot, Cool, Cold or Archive** (access tiers).
 
@@ -907,6 +939,8 @@ Check the cost by meter (billing item). Turn on last-access tracking. Choose tie
 
 ### Q11. What are managed disks, and how do you choose between disk types?
 
+> **The idea:** A managed disk is a virtual hard disk that Azure looks after. The disk and the VM size both limit the speed.
+
 **Short answer:** Managed disks are block storage (virtual hard disks) for VMs. Azure manages them, so you do not manage storage accounts for them.
 
 The types are **Standard HDD**, **Standard SSD**, **Premium SSD**, **Premium SSD v2** and **Ultra Disk**. Choose by three needs:
@@ -993,6 +1027,8 @@ Some teams add a policy that audits unattached disks. Automatic deletion is risk
 ## Infrastructure as code foundations
 
 ### Q12. What is Bicep, and how does it relate to ARM templates? Walk through a basic module.
+
+> **The idea:** Bicep is a simpler way to write what Azure Resource Manager deploys. Azure itself keeps the record of what exists.
 
 **Short answer:** Bicep is a **language made only for Azure deployments**. It compiles (converts) to ARM JSON. It deploys through Azure Resource Manager like any template. So it has **no state file**: Azure itself is the record. It gives you:
 
@@ -1110,6 +1146,8 @@ Bicep and ARM JSON use the same deployment engine. So you lose no features by wr
 ---
 ### Q13. What is Terraform state, why does it matter, and how do you store it safely on Azure?
 
+> **The idea:** State is Terraform's memory of what it created. It can hold sensitive details, so protect it and let one run change it at a time.
+
 **Short answer:** State is Terraform's record of **which real resource matches which resource in your code**. It also holds their last known settings. Terraform makes a plan by comparing code, state and reality.
 
 Store state safely:
@@ -1222,6 +1260,8 @@ Bicep gives you no state to protect, and Azure support from day one. [Chapter 6]
 
 ### Q14. What does ARM what-if do, and what are its limits?
 
+> **The idea:** What-if previews a deployment before you make it. It's a helpful estimate, not a guarantee.
+
 **Short answer:** `what-if` asks Azure Resource Manager to **predict the changes** of a Bicep or ARM deployment, without making them. The results include create, modify, delete (in Complete mode), no change and ignore. It is like `terraform plan` for Bicep.
 
 Its limits:
@@ -1308,6 +1348,8 @@ Unexplained changes to networking cause outages.
 
 ### Q15. Explain Azure RBAC: role definitions, assignments, scopes and the built-in roles you'd use.
 
+> **The idea:** Every access grant answers three questions: who, can do what, and where. Grants add up and pass down the tree.
+
 **Short answer:** An **assignment** has three parts:
 
 - a **security principal** (who): user, group, service principal (app identity) or managed identity;
@@ -1369,6 +1411,8 @@ How it works:
 ---
 
 ### Q16. What are resource locks, and when would you use CanNotDelete vs ReadOnly? How do they compare with deployment stacks?
+
+> **The idea:** A lock stops delete, or delete and change, even for Owners, until someone removes it. It guards against accidents.
 
 **Short answer:** A lock stops **control-plane** operations at a scope:
 
@@ -1458,6 +1502,8 @@ Check the current phase dates in the retirement FAQ. There is more in [Chapter 2
 
 ### Q17. What are availability zones, and what's the difference between zonal and zone-redundant deployments?
 
+> **The idea:** Zones are separate locations inside one region. You either place a resource in one zone or let Azure spread it across several.
+
 **Short answer:** Availability zones are **separate groups of datacentres inside one region**. Each has its own power, cooling and network.
 
 - A **zonal** resource stays in one zone that you choose, for example a VM in zone 1.
@@ -1534,6 +1580,8 @@ Draw the request path and the outbound path. Write each part's zone next to it. 
 ---
 
 ### Q18. What are Azure regions and region pairs, and how do they affect your DR design?
+
+> **The idea:** Regions are separate places, and some are paired with another. Pairing decides where geo-copies go, so check it before you design recovery.
 
 **Short answer:** A **region** is a group of datacentres in one geography (area), with fast networks between them. Many regions have a **pair** in the same geography: UK South with UK West, North Europe with West Europe.
 
@@ -1646,6 +1694,14 @@ Answer each in one short breath. If you cannot, go back to the question.
 - [Tier 3](#az-interview-tier3): AZ-305 whiteboard scenarios.
 - [AZ-305 decision cheat sheet](#az-cheatsheet).
 - Chapters: [hierarchy and landing zones](#az-hierarchy-alz), [Policy and stacks](#az-governance-policy), [hub-and-spoke](#az-hub-spoke), [IaC](#az-iac), [BCDR](#az-bcdr).
+
+## Summary
+
+- Rules and access pass down the tree, but tags don't.
+- Use subscriptions to separate billing, access and limits.
+- Plan address space early, and remember that peering isn't transitive.
+- Choose redundancy and recovery by the failure you must survive.
+- Protect state, grant the smallest access that works and lock long-lived resources.
 
 ## Sources
 

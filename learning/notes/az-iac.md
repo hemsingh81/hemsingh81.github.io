@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: How ARM, Bicep and Terraform really work, how to choose between them, and how to run a landing zone as code with modules, environments, drift detection, testing and secretless CI/CD through workload identity federation, with the same spoke module written in both languages.
 ---
 
+Clicking in a portal is easy once, but hard to repeat and check. **Infrastructure as code** means you describe resources in files. This chapter compares the main tools and shows how to run them safely.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Compare Bicep and Terraform
+- Explain state and why you must protect it
+- Design a pipeline that deploys without stored secrets
+- Find drift and decide what to do about it
+
 ## In short
 
 Every Azure tool ends in the same place: a **REST call to Azure Resource Manager (ARM)** (a web request to Azure's management service). This is true for the portal, Bicep and Terraform. They differ in what happens before that call.
@@ -45,6 +56,8 @@ AetherCorp starts with three problems: manual changes in the portal (click-ops),
 | Landing zone | A prepared Azure subscription with rules and networking |
 
 ## The outage or audit blocker
+
+This section shows what goes wrong when the code and the real resources don't match.
 
 ### Month 5: three bad days in one fortnight
 
@@ -114,6 +127,10 @@ Only a process fixes this: add the hotfix to the code, or undo it, through a PR 
 </details>
 
 ## How Azure does it under the hood
+
+Here you see how every tool ends at Azure Resource Manager, the service that handles changes. Then you look at state, modules and pipelines.
+
+**Think of it like this:** a recipe. Anyone can follow it and get the same dish, and you can see what changed.
 
 ### Imperative, declarative and idempotent
 
@@ -428,6 +445,11 @@ mindmap
 *Five groups of concerns. The engine is only one of the five.*
 
 ## Boundaries and the Well-Architected lens
+
+This section says when to use each tool and lists the limits.
+
+> [!CAUTION]
+> Terraform state can hold sensitive data. Protect the store like a secret store, with versioning and soft delete.
 
 ### When to use Bicep
 
@@ -757,6 +779,8 @@ quadrantChart
 
 ## AZ-305 decision matrix
 
+Use these tables to choose a tool or setup for a requirement.
+
 AZ-305 tests the Azure options (ARM, Bicep, Template Specs, Deployment Stacks, Azure Policy) more than Terraform. But you must know when a non-Microsoft tool fits.
 
 ### Choosing the tool and the mechanism
@@ -820,6 +844,8 @@ For the unused cache now: confirm that nothing uses it, then delete it through a
 </details>
 
 ## Infrastructure as code
+
+Now you see working shapes of pipelines, modules and tests. Check current API and provider versions.
 
 All code below shows the **shape only: check the current API version**, the current AVM module versions and the current provider documentation. We write the same **spoke module** twice, so you can compare the two languages on the same requirements:
 
@@ -1537,6 +1563,8 @@ timeline
 
 ## War stories
 
+These stories show how infrastructure code can leak secrets or cause damage.
+
 > **War story:** *The state file that held the keys.*
 >
 > - A team stored Terraform state in a storage account that was also a general "ops" file share.
@@ -1573,6 +1601,8 @@ timeline
 > The auditor then asked, "And what if someone does it in the portal?" There had been one portal change that month, during a Sev-2. Payal Bakshi showed the nightly drift work item for it, and the follow-up PR that added it to code the next morning. The finding was closed in the meeting.
 
 ## Interview corner
+
+Practise giving a reason for your tool choice, not only its name.
 
 **Q1. What is the difference between declarative and idempotent?**
 Declarative means you describe the end result, not the steps. Idempotent means that the same input, applied again, changes nothing more. Bicep and Terraform are declarative and *try* to be idempotent. But a template is not if it uses `utcNow()` in a name or a random value that is not saved. See [Interview bank · Tier 1](#az-interview-tier1).

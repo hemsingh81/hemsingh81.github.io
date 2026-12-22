@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: Every AZ-305 infrastructure decision on one page, as "if the requirement says X, choose Y, and why Z fails" tables, with decision trees, a retirement watchlist, hedged limits, a naming and tagging standard and rules of thumb.
 ---
 
+This page puts the Azure Infrastructure track into short decisions. Use it before the AZ-305 exam or a design review. Read the chapters first if a topic is new to you.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Find the key words in a requirement before looking at service names
+- Choose a service for identity, network, data, compute and recovery needs
+- Explain why the other good-looking option fails
+- Know which limits and dates to check before you rely on them
+
 ## In short
 
 This page puts the whole Azure Infrastructure track into short decisions. Use it the night before AZ-305 (the Azure architect exam) or before a design review. Also use it when someone at AetherCorp asks "which one?" in a meeting and you have thirty seconds.

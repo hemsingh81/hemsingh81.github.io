@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: How to choose between Azure Front Door, Traffic Manager, Application Gateway and Load Balancer, how to chain them without paying for two WAFs, and how health probes, session affinity, end-to-end TLS and DRS 2.2 rule sets fit together, with Bicep and Terraform for each.
 ---
 
+A load balancer shares traffic between servers and moves it away from broken ones. Azure has several, and they're easy to confuse. This chapter shows you how to choose.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Sort load balancers by global or regional, and by traffic type
+- Choose between Front Door, Traffic Manager, Application Gateway and Load Balancer
+- Decide where the web application firewall belongs
+- Protect your origin so users can't go around the edge
+
 ## In short
 
 Azure gives you four load balancers (services that share traffic across many servers). Two questions separate them.
@@ -54,6 +65,8 @@ This chapter is about AetherCorp's customers in the EU. Today their service is s
 | SKU | The product tier you pay for |
 
 ## The outage or audit blocker
+
+This section shows the problems that lead to a redesign. Slow pages and two firewalls are part of the story.
 
 ### Month 4: "The portal is slow in Rotterdam"
 
@@ -140,6 +153,11 @@ The **same** region. Traffic Manager never sees either user. It answers one DNS 
 </details>
 
 ## How Azure does it under the hood
+
+Here you learn what each service does with a request.
+
+> [!TIP]
+> Ask two questions first: is it global or regional, and is it web traffic or plain network traffic?
 
 ### The control plane and the data plane
 
@@ -650,6 +668,8 @@ No flow needs more than two layers.
 
 ## Boundaries and the Well-Architected lens
 
+This section says when to use each service and lists the limits.
+
 ### When to use each one
 
 - **Azure Front Door Premium:** use it for any public HTTP workload with users in more than one part of the world. Also for any app that needs a managed WAF, and any app whose origins must not be public. *(Security, Performance Efficiency, Reliability.)*
@@ -850,6 +870,8 @@ quadrantChart
 
 ## AZ-305 decision matrix
 
+Use this table to go from a requirement to a service.
+
 ### Choosing the entry point
 
 | If the requirement says… | Choose… | Why the alternatives fail |
@@ -896,6 +918,8 @@ The fix: **remove Traffic Manager**. Put both regional origins directly in a Fro
 </details>
 
 ## Infrastructure as code
+
+Now you build the edge and the regional parts from code. The examples show the shape, so check current API versions.
 
 All code below shows the **shape only: check the current API version** and current provider documentation before you use it. The Terraform samples use the **AzureRM 5.x** provider (GA 2026-07-28). That provider no longer registers resource providers by itself. So register `Microsoft.Cdn` and `Microsoft.Network` in your subscription-vending layer (the process that creates new subscriptions, Chapter 6).
 
@@ -1523,6 +1547,8 @@ az network application-gateway show-backend-health -g rg-ops-uks -n agw-ops-uks 
 
 ## War stories
 
+These stories show how a traffic setup can fail. Look at what each check was really testing.
+
 > **War story:** *The health probe that loved the homepage.*
 >
 > - A retailer ran two regions with Traffic Manager Priority routing and an HTTP probe on `/`.
@@ -1548,6 +1574,8 @@ az network application-gateway show-backend-health -g rg-ops-uks -n agw-ops-uks 
 > Now Akhil Dhar owns WAF policy as code in one repository. The regional gateways run Standard_v2 without WAF on the internet path. The cost of checking twice is gone from the bill.
 
 ## Interview corner
+
+Practise comparing two services in one or two sentences.
 
 **Q1. A global HTTP app needs a WAF, the lowest delay for users in Europe and Asia, and origins with no public access. What do you choose?**
 Azure Front Door **Premium**.

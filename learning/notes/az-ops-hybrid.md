@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: How AetherCorp turned patching chaos, ungoverned backups and an invisible Leeds datacentre into one operations baseline, with a central monitoring design, Azure Update Manager, policy-driven Azure Backup, Azure Arc, Defender for Cloud and a clear RACI between the platform and app teams.
 ---
 
+Building a platform is not enough. Someone has to watch it, patch it, back it up and keep it secure. This chapter sets that up for Azure and for your own datacentre.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Design a monitoring setup with agents, rules and a few workspaces
+- Patch machines in safe waves with Azure Update Manager
+- Protect backups from deletion
+- Explain what Azure Arc does and doesn't do
+
 ## In short
 
 By month 8, AetherCorp's landing zone is real. It has management groups, policy as code, a hub with a firewall, private DNS that works, Bicep and Terraform pipelines, tested DR and a regular FinOps routine. Still, in one week, three things go wrong that none of these fixed:
@@ -19,15 +30,6 @@ This chapter builds the **operations baseline**: what every workload gets from t
 - a road team that repairs holes on a schedule (patching);
 - fire insurance that pays when a building burns (backup);
 - an agreement that lets the old town across the river, Leeds, follow the same rules (Azure Arc).
-
-You will learn:
-
-1. **A platform monitoring baseline.** Azure Monitor Agent, data collection rules (DCRs), and how to choose between one central Log Analytics workspace (log store) and one per team. The deeper topic of observability (service goals, tracing, alert design) belongs to the [Observability and SRE track](#sre-story). Here you build the base it will stand on.
-2. **Azure Update Manager.** Checking for updates, maintenance configurations, dynamic scopes and patch rings (groups patched in order) across Azure VMs and Leeds servers.
-3. **Central control of Azure Backup.** Vault design, backup policies, immutability, multi-user authorisation, and Azure Policy that changes "please enable backup" into "backup is automatic".
-4. **Azure Arc.** It registers your own servers and Kubernetes clusters in Azure Resource Manager (ARM), so policy, Defender, Update Manager and monitoring reach Leeds.
-5. **Defender for Cloud (security tool) at platform level.** Which plans the platform turns on everywhere, and which ones teams choose.
-6. **An operations RACI.** A table of who is Responsible, Accountable, Consulted and Informed for each job. Then "I thought you did that" stops causing incidents.
 
 > 🔗 **Workload deep dive:** application telemetry (OpenTelemetry, correlation IDs, KQL queries for incident teams) is in [Services Ch 4 · Observability and correlation IDs](#services-observability/h-the-azure-solution). This chapter is the platform layer under it.
 
@@ -53,6 +55,8 @@ The *why* (who decides the baseline and how it is paid for) is in the Enterprise
 | RACI | Who does, who answers for, who is asked and who is told |
 
 ## The outage or audit blocker
+
+This section shows the gaps that appear when nobody owns daily operations.
 
 ### Month 8, Tuesday 08:40: "How many are unpatched?"
 
@@ -141,6 +145,11 @@ Three patterns stand out:
 You write the goal on the whiteboard in one sentence: **"Every server and cluster that AetherCorp runs, in Azure or in Leeds, gets monitoring, patching, backup and security posture from the platform by default, and we can prove it with one query."**
 
 ## How Azure does it under the hood
+
+Here you learn about monitoring, patching, backup and security checks. Then you see how **Azure Arc** brings them to servers outside Azure.
+
+> [!NOTE]
+> Azure Arc doesn't move or run your servers. It only lets Azure manage them.
 
 ### The operations baseline in one picture
 
@@ -733,6 +742,8 @@ mindmap
 
 ## Boundaries and the Well-Architected lens
 
+This section says when to use each service and lists the limits.
+
 ### When to use it
 
 Build a platform operations baseline when any of these is true:
@@ -850,6 +861,8 @@ The logistics app team is **Responsible** for responding to Defender alerts on t
 
 ## AZ-305 decision matrix
 
+Use these tables to match an operations requirement to a service.
+
 ### Monitoring
 
 | If the requirement says… | Choose… | Why the alternative fails |
@@ -896,6 +909,8 @@ The logistics app team is **Responsible** for responding to Defender alerts on t
 > **AZ-305 exam tip:** AZ-305 often uses the phrase **"minimise administrative effort"**. In operations questions it almost always points to *policy at management-group scope*, *dynamic scopes*, *AMA with DCRs* and *Arc for anything outside Azure*. An answer where a person runs a script on each server is wrong. It is there to trick you.
 
 ## Infrastructure as code
+
+Now you set up the baseline from code and policy, so new resources get it automatically.
 
 Everything in this chapter is a control-plane resource, so everything is code. Ishwar's rule from [chapter 6](#az-iac) applies: **no operations setting is made in the portal**. The baseline is in the platform repository. It is deployed as a deployment stack at the Platform and Landing Zones management groups, with deny settings, so that nobody can quietly delete a DCR or a Resource Guard.
 
@@ -1300,6 +1315,8 @@ A **remediation**. The monitoring module ends with `azurerm_management_group_pol
 
 ## War stories
 
+These stories show how a setup can look safe when it isn't.
+
 > **War story:** *The DINE policy that never did anything.*
 >
 > - A retailer assigned the built-in VM backup policy at the landing-zone management group. It told its board "100% of new VMs are backed up by policy".
@@ -1329,6 +1346,8 @@ A **remediation**. The monitoring module ends with `azurerm_management_group_pol
 > **Lesson:** every redundant pair needs a second tag (`patch-wave`), and a pre-event that checks the other node is healthy before the window starts. Payal added both the next morning. The review after the incident blamed no person: the platform had made the wrong thing easy.
 
 ## Interview corner
+
+Practise saying who does what after an incident.
 
 **Q: A company has 600 Azure VMs and 250 on-premises servers. They want one patching process, one compliance dashboard and minimal administrative effort. What do you propose?**
 Arc-enable the on-premises servers so that they become ARM resources. Then:
@@ -1412,6 +1431,11 @@ Arc manages servers where they are; it moves nothing. Moving them is Azure Catal
 - **Azure Arc extends the Azure control plane to Leeds.** It does not move or run anything. It makes policy, RBAC, Defender, monitoring and patching reach machines outside Azure.
 - **Defender for Cloud is set by policy at management-group scope**, with foundational CSPM everywhere and paid plans chosen on purpose.
 - **A RACI signed by the CIO** removes "I thought you did that" from incident reviews.
+
+## Next steps
+
+- [Chapter 8 · Cloud economics and cost optimisation architecture](#az-cost)
+- [The AetherCorp story and cross-link map](#az-story)
 
 ## Sources
 

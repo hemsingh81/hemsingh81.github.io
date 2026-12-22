@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Eighteen AZ-305 architect scenarios, Q41 to Q58. They start with designing a landing zone from zero and moving a one-subscription estate. They also cover DNS for forty spokes, a failed DR test and a £180K bill. PCI, sovereignty and AI landing zones are included too. Each has model answers, red flags and hard follow-ups.
 ---
 
+These are architect-level scenarios for the AZ-305 exam and senior interviews. Each gives you a situation at AetherCorp with real limits. State your assumptions, choose a design and explain what you give up.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Design and migrate to a landing zone
+- Plan a shared platform that product teams can use safely
+- Design hybrid networking, DNS and a secure edge
+- Plan and test multi-region recovery
+- Meet residency, compliance, cost and AI requirements
+
 ## In short
 
 The earlier tiers checked two things:
@@ -81,6 +93,8 @@ Each question has two extra parts, followed by the interviewer's follow-ups:
 ## Part A · Platform foundations
 
 ### Q41. AetherCorp asks you to design an enterprise landing zone from scratch. Walk us through it.
+
+> **The idea:** A landing zone is the prepared ground that applications are built on. Start from the standard design, then adjust it for the company's real limits.
 
 **Short answer:** Do not start from an empty page. Start from the **Azure Landing Zones (ALZ) conceptual architecture** (a standard design) in the Cloud Adoption Framework.
 
@@ -174,6 +188,8 @@ A truly different set of regulations (a PCI cardholder data environment, where c
 
 ### Q42. AetherCorp's whole estate lives in one subscription. How do you migrate it into the new landing zone without an outage?
 
+> **The idea:** Don't change everything in place. Build the new home beside the old one and move workloads in small groups.
+
 **Short answer:** Do not try to "convert" the old subscription.
 
 1. **Create new subscriptions** for each workload and environment.
@@ -256,6 +272,8 @@ In most companies, a date, help and visibility get people to move. If you force 
 ---
 
 ### Q43. AetherCorp's first governance attempt was built on Azure Blueprints. What do you do, and how urgent is it?
+
+> **The idea:** A service that's being retired can take its protections with it. Move to the replacement before the removal date.
 
 **Short answer:** **Very urgent.** Azure Blueprints retires on **31 January 2027**.
 
@@ -356,6 +374,8 @@ To recover: restore from the database's own point-in-time backup, or from its so
 
 ### Q44. Thirty product teams want to deploy their own infrastructure. Design the IaC platform.
 
+> **The idea:** Thirty teams can't wait for one team to do everything. Give them ready-made building blocks, and let policy catch mistakes.
+
 **Short answer:** Treat it as a **product** that the platform team offers:
 
 - a module registry (Azure Verified Modules plus thin company wrappers);
@@ -454,6 +474,8 @@ Shaming people does not work. A faster way does.
 
 ### Q45. Which platform services should AetherCorp share across teams, and which should each workload get its own copy of?
 
+> **The idea:** Sharing saves money, but a shared failure hurts everyone. Decide for each service which matters more.
+
 **Short answer:**
 
 - **Share** things that are **expensive, hard to run and naturally central**: ExpressRoute, the hub firewall, DNS, Log Analytics, Defender, the module registry.
@@ -538,6 +560,8 @@ If finance needs exact ingestion per team, show them the `_BilledSize` by resour
 ## Part B · Connectivity, DNS and private networking
 
 ### Q46. Design hybrid connectivity between Leeds, UK South and West Europe. Would you use ExpressRoute with Virtual WAN?
+
+> **The idea:** Start with the simplest design that meets today's needs, with resilient links. Name the signs that would make you change it.
 
 **Short answer:** AetherCorp today has one datacentre, two regions and a few dozen spokes. For this, **ExpressRoute into your own hubs** is enough, with a **site-to-site VPN as backup**.
 
@@ -633,6 +657,8 @@ Azure Firewall Premium in the hub, with TLS inspection and URL filtering, usuall
 
 ### Q47. AetherCorp has 40 spokes, two regions and the Leeds datacentre. Design DNS so private endpoints resolve correctly everywhere.
 
+> **The idea:** Keep the private names in one central place and have everyone ask there. Copies in many places drift apart.
+
 **Short answer:**
 
 - **Keep all** `privatelink.*` Private DNS zones **in one place**: the Connectivity subscription, linked to the hub (or a DNS VNet). Never one per spoke.
@@ -712,6 +738,8 @@ A common pattern: spokes point to the firewall's DNS proxy, which forwards to th
 ---
 
 ### Q48. Design the edge for AetherCorp's customer portal: Azure Front Door, Application Gateway and AKS. Where does the WAF go, and how do you stop people bypassing Front Door?
+
+> **The idea:** Put one inspection point at the front door. Then make sure the back door only accepts traffic from it.
 
 **Short answer:**
 
@@ -796,6 +824,8 @@ I would choose it unless a requirement says otherwise.
 
 ### Q49. Jitendra wants "zero public endpoints" for AetherCorp's Corp landing zones. Design it, and tell me what can't be private.
 
+> **The idea:** Private means traffic stays on your network. Some front doors and control services are public by design, so identity must protect them.
+
 **Short answer:**
 
 - Every PaaS service uses **private endpoints**, with **public network access turned off**. A **deny policy** enforces this.
@@ -873,6 +903,8 @@ Two technical traps:
 
 ### Q50. AetherCorp's AKS spokes have run out of IP addresses, and the ranges overlap with Leeds. Recover without a rebuild weekend.
 
+> **The idea:** Fix what's broken first, then the cause. New address space buys time, and a proper IP plan stops it happening again.
+
 **Short answer:**
 
 1. Stop the damage first. **Add address space that does not overlap** to the affected VNets. VNets can take more prefixes, and you must **sync** the peerings afterwards.
@@ -943,6 +975,8 @@ The real answer is a talk with Madhuri and the Leeds network team, written down 
 ## Part C · Resilience, regions and sovereignty
 
 ### Q51. Design multi-region BCDR for AetherCorp's tier-1 logistics portal: RTO 1 hour, RPO 5 minutes.
+
+> **The idea:** Work from the targets: one hour down and five minutes of lost data. Then keep a small copy ready and prove it with drills.
 
 **Short answer:** **Zones first, regions second.**
 
@@ -1023,6 +1057,8 @@ The on-call incident commander (on Payal's rota) has the authority, without waki
 ---
 
 ### Q52. AetherCorp's first full DR test failed: the portal came up in the second region but couldn't serve traffic for 4 hours. Run the post-mortem.
+
+> **The idea:** Recovery fails on small things that were never set up in the second region. Look for every cause, not someone to blame.
 
 **Short answer:** Run a **blameless** review (look for causes, not guilty people).
 
@@ -1118,6 +1154,8 @@ ASR copies the VMs. It does not make the application work correctly unless the r
 
 ### Q53. A new product line needs its own Azure footprint. How do you choose the region or regions?
 
+> **The idea:** First remove the regions you can't use because of law, services or capacity. Then rank the ones that are left.
+
 **Short answer:** Filter first, then rank.
 
 1. **Filter** by hard limits: data residency and compliance, **service and SKU availability** (also availability zones and any AI models you need) and **capacity**.
@@ -1183,6 +1221,8 @@ Then add "capacity" to the risk register (list of risks), so it is no surprise d
 ---
 
 ### Q54. A German manufacturing customer requires that its data stays in the EU, under EU-controlled keys, with no operator access without approval. Design for it.
+
+> **The idea:** Residency is about where data is, and control is about who can reach it. You need an answer for both.
 
 **Short answer:**
 
@@ -1269,6 +1309,8 @@ Export this every month as a pack of proof, not only when the audit asks.
 ## Part D · Compliance, cost and new workloads
 
 ### Q55. AetherCorp will start taking card payments. Use Azure Policy to make PCI DSS compliance continuous, not an annual scramble.
+
+> **The idea:** Make the area that handles card data as small as possible. Then let policy check it every day instead of once a year.
 
 **Short answer:**
 
@@ -1363,6 +1405,8 @@ Sometimes a direct public endpoint really cannot be avoided. Then give a narrow 
 
 ### Q56. Design identity and network for a regulated workload: AetherCorp's new customs-declaration service, which handles government data.
 
+> **The idea:** Check who can get in and where traffic can go. Then keep logs that prove both.
+
 **Short answer:**
 
 **Identity:**
@@ -1446,6 +1490,8 @@ The [Security and Identity track](#sec-story) covers the identity design in dept
 
 ### Q57. Sunanda shows you a £180K bill line labelled "bandwidth" that nobody predicted. Find the cause and stop it happening again.
 
+> **The idea:** A bill line tells you what was charged, not why. Trace it from the meter to the resource to the traffic.
+
 **Short answer:** Investigate it like a detective:
 
 1. **Cost Management by meter:** see exactly which data transfer meters went up.
@@ -1525,6 +1571,8 @@ A one-day jump in inter-region transfer would have raised an alert on day 2.
 ---
 
 ### Q58. Design a landing zone for AI workloads at AetherCorp: five teams want to build on Azure OpenAI and other models.
+
+> **The idea:** Many teams using the same models need one controlled entrance. There you can check identity, limit use and see cost.
 
 **Short answer:** Do not build a separate "AI cloud". AI apps are normal workloads in **Corp or Online landing zones**. Add a small set of **shared AI platform services**:
 

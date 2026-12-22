@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: How AetherCorp went from one "Wild West" subscription with a public storage account to an Azure Landing Zone, covering the four-level resource hierarchy and what really inherits, the current ALZ management-group design with the Security management group, subscriptions as the unit of scale, billing and blast radius, subscription vending, the CAF design areas, the AVM-based accelerators and the Classic ALZ-Bicep archive, plus Bicep and Terraform shapes for a hierarchy and a vending module.
 ---
 
+Everything you build in Azure sits in one tree. Where you put a rule in that tree decides who it affects. This chapter shows you how to design the tree well from the start.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Name the levels of the Azure hierarchy from tenant to resource
+- Explain what is inherited down the tree and what isn't
+- Design management groups around policy differences
+- Explain what an Azure Landing Zone and subscription vending are
+
 ## In short
 
 Everything you build in Azure sits in one tree. From top to bottom it has these levels:
@@ -51,6 +62,8 @@ The Enterprise Architecture track explains *why* we govern (who decides, princip
 | ARM | Azure Resource Manager, the service that handles all create and change requests |
 
 ## The outage or audit blocker
+
+This section starts with a real problem: storage that was open to the public. It shows why adding one rule wasn't enough yet.
 
 ### Week 1: the storage account with a public front door
 
@@ -130,6 +143,10 @@ It is a freeze, not a guardrail. First, turn off anonymous access on `aetherpoc`
 > **Watch out!** The real audit problem is not the public storage account. You can fix that in five minutes. The problem is that you cannot prove it will not happen again. Auditors ask for **preventive controls with evidence**. That means policy assignments at a scope that covers every subscription, including ones that do not exist yet.
 
 ## How Azure does it under the hood
+
+Here you learn the levels of the tree and what passes down them. You then see Microsoft's landing zone design.
+
+**Think of it like this:** a company building. A rule at the front door applies to every floor and room inside.
 
 ### The control plane: one front door for every change
 
@@ -690,6 +707,11 @@ timeline
 
 ## Boundaries and the Well-Architected lens
 
+This section helps you decide how much of a landing zone you need. It also lists the limits.
+
+> [!IMPORTANT]
+> Access, policy and locks pass down the tree. Tags don't. You must enforce or copy them.
+
 ### When to use a full landing zone
 
 Use the full ALZ tree, with platform subscriptions and vending, when any of these is true:
@@ -762,6 +784,8 @@ A pillar is one of the main quality areas of the Well-Architected Framework.
 
 ## AZ-305 decision matrix
 
+Use these tables when an exam question or design review asks "which one?". Read the requirement first, then find the matching row.
+
 ### Organising subscriptions and scopes
 
 | If the requirement says… | Choose… | Why the alternative fails |
@@ -805,6 +829,8 @@ Give them **subscriptions** under the existing `corp` management group. Assign t
 </details>
 
 ## Infrastructure as code
+
+Now you build the tree from code, with Bicep, Terraform and the command line. The examples show the shape, so check current API versions.
 
 The tree and the vending module are the most important code the platform team owns. Below are **shapes** (outlines), not ready-to-use modules. Property names and API versions are **shape only — check the current API version** in the Bicep and AzureRM docs. For a real build, start from the AVM-based accelerators. Use these examples only to understand what the accelerators do.
 
@@ -1182,6 +1208,8 @@ az account management-group show --name aether --expand --recurse -o table
 
 ## War stories
 
+These stories show mistakes with the tree. The first is a subscription that ended up outside the rules.
+
 
 > **War story:** *The subscription that wasn't anywhere.* A shop company had a very good management-group tree with strict Corp policies. Six months later, a security review found 14 subscriptions with public storage, open RDP and no diagnostics.
 >
@@ -1232,6 +1260,8 @@ Switching to deny does not change what already exists. Non-compliant resources s
 Bhuvan also helped write the Sandbox archetype. Nobody knows better what a developer needs from a sandbox than the developer whose trial caused the incident.
 
 ## Interview corner
+
+Practise explaining the hierarchy out loud. Try each question yourself before reading the answer.
 
 **Q1. Walk me through the Azure resource hierarchy and what inherits.**
 The order is: tenant, root management group, management groups (up to six levels), subscriptions, resource groups and resources. RBAC role assignments, policy assignments and locks pass down. Tags do not; you enforce or copy them with policy. Budgets add up spend from below but create nothing in children. More in the [Tier 1 interview bank](#az-interview-tier1).

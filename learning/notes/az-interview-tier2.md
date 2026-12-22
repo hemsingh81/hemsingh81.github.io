@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Twenty-two questions with AetherCorp answers and AZ-305 scenario follow-ups. Topics include private endpoints and the split-horizon DNS trap, DNS Private Resolver and Policy effects. There are also deployment stacks, Front Door vs Application Gateway, composite SLAs and BCDR. They also cover NAT and forced tunnelling. Others are ExpressRoute, Virtual WAN, commitment discounts and OIDC pipelines.
 ---
 
+These interview questions go deeper into Azure design. They cover private access, policy, load balancing, availability, networking and cost. Each one asks you to compare options and give a reason.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain private endpoints and hybrid DNS
+- Describe how policy effects, remediation and exceptions work
+- Choose a load balancer and place the firewall rules
+- Calculate SLAs and design backup and recovery
+- Explain outbound access, hybrid links and cost choices
+
 ## In short
 
 This is part 2 of the Azure Infrastructure interview bank: **Q19–Q40**. Tier 1 asked "do you know the building blocks?" Tier 2 asks "do you know **where they break**?" Every question hides a well-known failure:
@@ -64,6 +76,8 @@ The [AZ-305 decision cheat sheet](#az-cheatsheet) has "if the requirement says X
 ## Private connectivity and DNS
 
 ### Q19. Private endpoint vs service endpoint: what's the difference, and when would you use each?
+
+> **The idea:** Both protect access to an Azure service. A service endpoint keeps its public address, while a private endpoint gives it a private address inside your network.
 
 **Short answer:**
 
@@ -137,6 +151,8 @@ If either is missing, the app gets the public IP, the connection is refused, and
 ---
 
 ### Q20. How do Private DNS zones make private endpoints work, and what is the split-horizon DNS trap?
+
+> **The idea:** The same name must give a private address inside your network and a public one outside. It only works where the private zone can be seen.
 
 **Short answer:** The service's public name (`sttmsdocsprod.blob.core.windows.net`) is a **CNAME** (an alias) to a `privatelink` name.
 
@@ -261,6 +277,8 @@ ALZ includes these as a built-in initiative (a set of policies). Check the curre
 
 ### Q21. What does Azure DNS Private Resolver do, and how do you design hybrid DNS with on-premises?
 
+> **The idea:** On-premises servers and Azure need to ask each other about names. The resolver is the managed meeting point for those questions.
+
 **Short answer:** DNS Private Resolver is a managed DNS service in your VNet. It has two kinds of endpoint:
 
 - **Inbound endpoints:** an IP that on-premises and spokes send queries to. It answers as Azure sees it, including Private DNS zones.
@@ -349,6 +367,8 @@ A common pattern is spokes → firewall DNS proxy → resolver inbound endpoint.
 
 ### Q22. Explain the Azure Policy effects and the order they're evaluated in.
 
+> **The idea:** An effect is what a policy does when it matches. The order matters, because a change can happen before a block is checked.
+
 **Short answer:** There are **11 effects** (what a policy does): `addToNetworkGroup`, `append`, `audit`, `auditIfNotExists`, `deny`, `denyAction`, `deployIfNotExists`, `disabled`, `manual`, `modify` and `mutate`.
 
 During a request, ARM checks them in this order:
@@ -433,6 +453,8 @@ Fix them through IaC. Or, if a `modify` policy exists for that setting, use it w
 ---
 ### Q23. How does deployIfNotExists remediation actually work, and why does it so often "do nothing"?
 
+> **The idea:** Policy can create a missing setting, but it acts with its own identity. That identity needs permission, and old resources need a fix job.
+
 **Short answer:** A DINE policy works **after** a matching resource is created or updated. It checks whether a related resource exists (the `existenceCondition`). If not, ARM runs the policy's template with the **assignment's managed identity**.
 
 Resources that existed before the assignment get nothing until you run a **remediation task** (a fix job). It "does nothing" for three usual reasons:
@@ -512,6 +534,8 @@ Add a test. In a sandbox subscription, create a non-compliant resource on a sche
 
 ### Q24. What are policy initiatives, exclusions and exemptions, and how do you manage exceptions?
 
+> **The idea:** Group related rules to manage them as one. When something must be excused, record why and when the excuse ends.
+
 **Short answer:**
 
 - An **initiative** (policy set definition) is a group of policies. You assign, set parameters and report on them as one unit, for example "AetherCorp Corp baseline" or a benchmark for regulations.
@@ -576,6 +600,8 @@ If you had used exclusions, those scopes would not appear at all. An auditor wil
 ---
 
 ### Q25. What are deployment stacks, and why are they the replacement for Azure Blueprints?
+
+> **The idea:** A deployment stack treats a set of resources as one unit. It knows what it created, so it can protect or remove it.
 
 **Short answer:** A **deployment stack** is an Azure resource. It manages a **group of resources deployed from one template** as one unit.
 
@@ -669,6 +695,8 @@ Protecting the platform must not make incidents impossible to fix.
 
 ### Q26. Front Door vs Application Gateway vs Traffic Manager vs Load Balancer: how do you choose?
 
+> **The idea:** Ask two questions: is the traffic global or regional, and is it web traffic or plain network traffic? Each answer points to a service.
+
 **Short answer:** Ask two questions: **global or regional?** and **HTTP(S) or not?**
 
 - Global HTTP(S) → **Azure Front Door** (global edge, L7, caching, WAF).
@@ -760,6 +788,8 @@ Front Door cannot help, because it only handles HTTP(S). Note that Traffic Manag
 
 ### Q27. When and how do you chain Front Door with Application Gateway, and how do you lock down the origin?
 
+> **The idea:** Use two layers only when each does a job the other can't. Then make sure nobody can reach the back layer directly.
+
 **Short answer:** Chain them (one behind the other) when you need two things:
 
 - **global** routing, caching and WAF at the edge;
@@ -830,6 +860,8 @@ Then keep Front Door for global entry and to absorb DDoS attacks (floods of traf
 ---
 
 ### Q28. How do you design WAF on Azure, and what goes wrong with it?
+
+> **The idea:** A web application firewall inspects web requests for attacks. Watch what it would block before you let it block.
 
 **Short answer:** Choose **one main WAF layer** for each path: Front Door for global apps on the internet, Application Gateway for regional or private ones.
 
@@ -932,6 +964,8 @@ Some companies use no WAF for internal APIs. A principal answer weighs several t
 
 ### Q29. How do you calculate a composite SLA, and how do you raise it?
 
+> **The idea:** If every part must work, the chances multiply and the total drops. Spare copies work the other way and raise it.
+
 **Short answer:**
 
 - For parts **in series** (all must work), **multiply** their availabilities (the share of time each works). The result is lower than the weakest part.
@@ -1010,6 +1044,8 @@ That is why you measure SLOs from the user's side.
 
 ### Q30. Availability zones vs availability sets: what does each protect against?
 
+> **The idea:** Both spread your machines so one failure doesn't take them all. They differ in how far apart the copies are.
+
 **Short answer:**
 
 - An **availability set** spreads VMs across **fault domains** (separate racks with their own power and network). It also uses **update domains** (groups restarted at different times for maintenance). All of this is **inside one datacentre**.
@@ -1084,6 +1120,8 @@ Then accept this: for you, a datacentre failure is a **regional** event. So the 
 
 ### Q31. Azure Backup vs Azure Site Recovery: what's the difference, and when do you need both?
 
+> **The idea:** One keeps past copies you can restore. The other keeps a running copy ready to take over elsewhere.
+
 **Short answer:**
 
 - **Azure Backup** keeps **copies from points in time** that you can restore. It protects against deletion, broken data and ransomware. It keeps them for days to years.
@@ -1152,6 +1190,8 @@ This case proves that you need both tools.
 ---
 
 ### Q32. What are RPO and RTO, and how do they drive the architecture?
+
+> **The idea:** RPO is about lost data and RTO is about lost time. The business sets both, and they decide what you build and pay for.
 
 **Short answer:**
 
@@ -1230,6 +1270,8 @@ Fix them, then practise again. The first drill is expected to fail.
 ## Egress, routing and hybrid connectivity
 
 ### Q33. How does outbound internet access work in Azure, what is SNAT port exhaustion, and why use NAT Gateway?
+
+> **The idea:** Outgoing connections borrow a limited set of ports on a public IP. If they run out, new connections fail.
 
 **Short answer:** Outgoing connections from private IPs use **SNAT** (source address translation): the private address is swapped for a public IP.
 
@@ -1317,6 +1359,8 @@ resource "azurerm_subnet_nat_gateway_association" "fw" {
 ---
 
 ### Q34. What are user-defined routes and forced tunnelling, and what do they break?
+
+> **The idea:** Azure picks routes by itself unless you override them. Sending everything through one place is powerful, but it can break return paths.
 
 **Short answer:**
 
@@ -1413,6 +1457,8 @@ Many companies instead run **Azure Firewall Premium** in the hub (TLS inspection
 ---
 ### Q35. Compare the Azure Firewall SKUs. How do you choose, and how does it compare with an NVA?
 
+> **The idea:** Start from the inspection you need. A basic filter, a standard firewall and deep inspection of encrypted traffic are different levels.
+
 **Short answer:**
 
 - **Basic** (about 250 Mbps, two fixed instances, threat intelligence only alerts) is for small environments.
@@ -1504,6 +1550,8 @@ Do not remove inspection that a control really requires.
 
 ### Q36. VPN Gateway vs ExpressRoute: how do you choose, and how do you make hybrid connectivity resilient?
 
+> **The idea:** A VPN travels over the internet, and ExpressRoute uses a private circuit. Choose by speed and steadiness, then add a second path.
+
 **Short answer:**
 
 - **Site-to-site VPN** runs **IPsec (encryption) over the internet**. It is quick to set up, encrypted and cheaper. Its bandwidth and delay change with the internet.
@@ -1581,6 +1629,8 @@ A plain VPN over the internet fails the delay requirement. Plain ExpressRoute fa
 
 ### Q37. What is Virtual WAN, and when would you choose it over a customer-managed hub-and-spoke?
 
+> **The idea:** Virtual WAN lets Microsoft run the hub routing for you. That pays off with many regions and branches.
+
 **Short answer:** **Virtual WAN** is a networking service that Microsoft manages. Its **hubs** route traffic between all of these:
 
 - VNets;
@@ -1656,6 +1706,8 @@ Check the current routing intent docs before you move an existing hub with custo
 ## Cost and delivery
 
 ### Q38. Where do surprise data-transfer and networking bills come from, and how do you design them out?
+
+> **The idea:** Azure charges for some data movement, and design decides how much moves. Find what talks to what, and how far.
 
 **Short answer:** The usual sources are:
 
@@ -1735,6 +1787,8 @@ For month 7: an anomaly alert on the inter-region meter would have fired in the 
 
 ### Q39. Reservations vs savings plans vs Azure Hybrid Benefit: how do you choose?
 
+> **The idea:** Each option discounts a different kind of promise: a specific machine type, an amount of spend or licences you already own.
+
 **Short answer:**
 
 - A **reservation** is a promise to use a **specific SKU or family in a specific region** for one or three years. It gives the **biggest discount**.
@@ -1797,6 +1851,8 @@ flowchart TB
 ---
 
 ### Q40. How do you authenticate IaC pipelines to Azure without secrets?
+
+> **The idea:** Instead of storing a password, the pipeline proves who it is with a short-lived token that Azure trusts.
 
 **Short answer:** Use **workload identity federation (OIDC)**. It means Azure trusts a sign-in token from your CI system, so no secret is needed.
 
@@ -1925,6 +1981,14 @@ This is least privilege for your most powerful pipeline.
 - [Tier 3](#az-interview-tier3): full AZ-305 architect scenarios.
 - [AZ-305 decision cheat sheet](#az-cheatsheet).
 - Chapters: [private endpoints and DNS](#az-private-endpoints-dns), [Policy and stacks](#az-governance-policy), [load balancing](#az-load-balancing), [hub-and-spoke and hybrid](#az-hub-spoke), [BCDR](#az-bcdr), [cost](#az-cost), [operations and Arc](#az-ops-hybrid).
+
+## Summary
+
+- Private endpoints need correct DNS from every client location.
+- Policy can block, check, change or deploy, and fixes need an identity with roles.
+- Choose load balancers by scope and traffic type.
+- Set RPO and RTO first, then test the design that meets them.
+- Design outbound traffic, hybrid paths and data movement on purpose.
 
 ## Sources
 

@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: The story, the people, the list of problems and the target design for an Azure infrastructure and AZ-305 course, plus an exam map and every link from this track to the application tutorials on this site.
 ---
 
+This page introduces the Azure Infrastructure track and the company used in every chapter. Read it first. It shows you the problems, the people, the target design and where each topic is taught.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Describe what this track covers and what it leaves to other tracks
+- Explain why AetherCorp's single subscription is a problem
+- Explain why the platform should be treated as a product
+- Choose a reading path for your goal
+
 ## In short
 
 This track teaches **Azure core infrastructure and AZ-305 solution design**. The topics are:
@@ -56,6 +67,8 @@ This page is your map. It:
 | RPO and RTO | How much data you may lose, and how long you may be down |
 | SLA | A promise about how often a service is working |
 ## Week 1: the Monday the internet found us
+
+This story shows three problems that arrive on one day: open data, an unexplained bill and an audit deadline.
 
 It is 8:47 a.m. on your first Monday. You have not found the coffee machine yet.
 
@@ -121,6 +134,10 @@ timeline
 By Friday you have checked the whole Azure setup. This whole track fixes what you found.
 
 ## The premise
+
+Here you meet AetherCorp and its starting setup. You also see why locking everything down would fail.
+
+**Think of it like this:** a road with barriers. Drivers still go where they need, but they can't drive off the edge.
 
 ### What AetherCorp is
 
@@ -198,6 +215,8 @@ The landing zone you will build works the opposite way:
 
 ## Meet the cast
 
+These are the people in the story. Each one wants something different from the platform.
+
 | Who | Role | What they want | Where they matter most |
 |---|---|---|---|
 | **Jitendra Kaul** | CIO and sponsor (supporter with the budget) | A platform ready for audit in six months, without slowing delivery | Every chapter: the reviews and the trade-off choices |
@@ -237,6 +256,8 @@ flowchart LR
 > **Try this yourself:** Before you read on, look at your own Azure setup. Write down who owns the network, the security rules, the budgets and the backups. For any of them, is the honest answer "everyone" or "the platform team, through tickets"? If so, start with that chapter.
 
 ## The crisis map
+
+This table links each chapter to the problem that starts it. Some problems must be solved before others.
 
 Each chapter starts with the next thing that goes wrong. The problems build on each other:
 
@@ -294,6 +315,8 @@ stateDiagram-v2
 ```
 
 ## The target architecture
+
+These pictures show the finished design. Don't worry about the detail yet, because each chapter builds one part.
 
 This section shows the finished result. Each chapter builds one part of it.
 
@@ -504,6 +527,8 @@ timeline
 
 ## The 5-step Azure mastery loop
 
+Every chapter has the same five steps. Knowing them helps you jump to what you need.
+
 Every chapter uses the same five steps, in the same order. Once you know them, you can go straight to the step you need:
 
 - the decision table the night before an exam;
@@ -585,6 +610,11 @@ You will see these boxes:
 The code shows the shape first. The Bicep and Terraform examples show how a module with settings is built. Exact property names and API versions are marked "shape only — check the current API version". Azure services change faster than any tutorial. The Terraform examples use the **AzureRM 5.x** provider (GA, generally available, in July 2026). It no longer registers Azure resource providers automatically by default.
 
 ## The cross-link map
+
+This track teaches infrastructure. This section shows where to read about the applications that run on it.
+
+> [!NOTE]
+> The pound amounts and incidents are made-up examples. Check current limits and versions on Microsoft Learn.
 
 This track has one main rule: **infrastructure here, applications there**. The rest of the site already teaches a lot of Azure for applications. For example, it shows how SwiftBite's small services use managed identities (sign-in without passwords), how PulseStream switches between regions, and how NexusCommerce uses deployment stamps (repeatable copies of a system). This track does not repeat them. When a chapter touches one of these topics, it does three things:
 
@@ -678,6 +708,8 @@ The tables below list every topic that this track links to, with the exact secti
 
 ## The AZ-305 exam map
 
+This section shows which chapter covers each part of the exam.
+
 AZ-305, *Designing Microsoft Azure Infrastructure Solutions*, is the design exam for the **Azure Solutions Architect Expert** certificate. You need it together with the AZ-104 administrator exam to earn the Expert certificate. Check Microsoft Learn for the current entry requirements and renewal rules.
 
 The study guide puts the tested skills into four areas. At the time of writing, their weights (share of the exam) were roughly as below. Microsoft changes the study guide often. So **check the current AZ-305 study guide** for the exact percentages and wording before you plan your revision.
@@ -725,6 +757,8 @@ The exam and this track differ on purpose in these ways:
 
 ## Master table of contents
 
+This table lists every page in the track.
+
 | # | Page | One line |
 |---|---|---|
 | — | [The AetherCorp story and cross-link map](#az-story) | The story, people, problem list, target design, exam map and every link out of this track (you are here) |
@@ -743,6 +777,8 @@ The exam and this track differ on purpose in these ways:
 | III | [Interview bank · Tier 3](#az-interview-tier3) | AZ-305 architect scenarios, from the drawing to the decision |
 
 ## Choose your reading path
+
+You don't have to read in number order. Pick the row that matches what you need now.
 
 Start from what you need this month:
 
@@ -838,6 +874,8 @@ flowchart TB
 
 ## A promise before you begin
 
+This section says what kind of honesty to expect from the track.
+
 This track will not say that Azure is simple. Some decisions are really hard. Some limits are surprising. Some default settings were made for an older world (anonymous blob access, public endpoints, Owner for everyone). The track shows you every trap in a story first. Then it explains why the trap exists. Then it gives you code that makes the safe choice the default.
 
 At the end, you will be able to explain the AetherCorp platform to an auditor, a finance controller or in the AZ-305 exam. You can explain it from the tenant root (top level) to the last private DNS record, and why each decision was made.
@@ -845,6 +883,40 @@ At the end, you will be able to explain the AetherCorp platform to an auditor, a
 By the way, Bhuvan becomes the first product engineer to create his own landing zone with vending. It takes eleven minutes, and every guardrail is on by default. That is the goal.
 
 **Next:** [Chapter 1 · Resource hierarchy, management groups and landing zones](#az-hierarchy-alz)
+
+## Check your knowledge
+
+**1. What caused the public data problem in week 1?**
+
+<details><summary>Show answer</summary>
+
+A storage container was made public and then forgotten. The platform allowed it and never warned anyone.
+
+</details>
+
+**2. Why not simply remove everyone's access and make each change a ticket?**
+
+<details><summary>Show answer</summary>
+
+Engineers would be blocked. Teams would soon build in personal subscriptions that the platform team can't see.
+
+</details>
+
+**3. What does the landing zone give teams instead?**
+
+<details><summary>Show answer</summary>
+
+Each team owns its own subscriptions. Guardrails at the management group block, report or fix unsafe settings automatically.
+
+</details>
+
+## Summary
+
+- The track teaches Azure core infrastructure and AZ-305 design through one company, AetherCorp.
+- AetherCorp starts with one unplanned subscription and a datacentre in Leeds.
+- The platform is treated as a product: teams work freely inside automatic guardrails.
+- Each chapter goes from an outage to how Azure works, its limits, a decision table and code.
+- Application topics are taught in other tracks and linked from here.
 
 ## Sources
 

@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: When Sunanda's month-7 invoice landed £180K over forecast, you traced it through cross-region transfer, internet egress, NAT and firewall processing, log ingestion, orphaned resources and oversized SKUs, then designed cost into the platform with commitments, Hybrid Benefit, Spot, scale-to-zero, budgets wired to action groups, tag policy and Resource Graph hygiene queries.
 ---
 
+A cloud bill grows from the design choices you make, often without anyone noticing. This chapter shows where the money goes and how to reduce it.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Find which design choices create data transfer and processing charges
+- Compare reservations, savings plans and Hybrid Benefit
+- Use budgets and anomaly alerts for early warning
+- Make every cost have an owner with tags
+
 ## In short
 
 Most cloud bills are not high because compute (servers) is expensive. They are high because **design decisions have meters (charges) that nobody read**. Some examples:
@@ -45,6 +56,8 @@ The simple rules:
 | ADR | Architecture decision record: a short note of a design choice |
 
 ## The outage or audit blocker
+
+This section starts with a bill far above the forecast. Nobody could say who caused it.
 
 ### Month 7, Thursday 08:15: the email from finance
 
@@ -121,6 +134,13 @@ timeline
 ```
 
 ## How Azure does it under the hood
+
+Here you learn what you pay for and how to pay less.
+
+**Think of it like this:** a home electricity bill. You can buy a better tariff, but first switch off what nobody uses.
+
+> [!WARNING]
+> A budget only warns you. It doesn't stop spending. Connect it to actions if you want something to happen.
 
 ### How a meter becomes a bill
 
@@ -641,6 +661,8 @@ Then only *summed-up results* cross regions. These are small, unlike raw data co
 
 ## Boundaries and the Well-Architected lens
 
+This section says when each saving fits and what its limits are.
+
 ### When to use it
 
 - **Commitments:** use them once you have 60–90 days of stable usage data and the workload's design is not about to change. *Cost Optimisation.*
@@ -683,6 +705,8 @@ Check the current limits for every item.
 
 ## AZ-305 decision matrix
 
+Use these tables to choose a saving for a kind of workload.
+
 **How to read it:** first look for the word that describes the *pattern* of use (steady, flexible, licensed, interruptible, idle at night, uneven). Then look for the word that names the *signal* wanted (a limit, an anomaly, a list of resources). The pattern chooses the discount, and the signal chooses the tool.
 
 | If the requirement says… | Choose… | Why the alternative fails |
@@ -718,6 +742,8 @@ Check the current limits for every item.
 > </details>
 
 ## Infrastructure as code
+
+Now you set up budgets, tag rules and clean-up queries from code.
 
 All code here shows the **shape only — check the current API version and property names**. The Terraform examples use AzureRM **5.x**. It no longer registers resource providers by itself. So register `Microsoft.Consumption`, `Microsoft.CostManagement` and `Microsoft.PolicyInsights` on purpose in your vending module.
 
@@ -1218,6 +1244,8 @@ done
 
 ## War stories
 
+These stories show how costs and cost controls can surprise you.
+
 > **War story:** *The NAT Gateway that paid twice.*
 >
 > - A platform team moved an AKS cluster to private subnets with a NAT Gateway. That was exactly right after default outbound access was retired.
@@ -1244,6 +1272,8 @@ done
 > **Lesson:** a modify or deployIfNotExists policy is only half a protection until remediation has run. Put "run remediation" in the same pipeline as the assignment.
 
 ## Interview corner
+
+Practise linking each cost to a design decision.
 
 **1. Your bill jumped after you enabled zone redundancy. What is the likely cause?**
 Probably not the zones. Since May 2024, data moved between availability zones is not charged, for private or public IPs. Look for:
@@ -1333,6 +1363,11 @@ An anomaly alert. It learns the subscription's normal pattern and reports change
 - **A tag policy is deny plus modify plus remediation.** Without remediation, it tags nothing that already exists.
 - **Resource Graph finds orphans across the tenant in seconds.** Make the weekly clean-up report boring and automatic.
 - **This chapter is the how; [the FinOps chapter](#ea-finops) is the way of working.** Cost per business unit decides whether a bill is "high".
+
+## Next steps
+
+- [Chapter 9 · Operations baseline and hybrid with Azure Arc](#az-ops-hybrid)
+- [Chapter 7 · Availability zones, BCDR and composite SLAs](#az-bcdr)
 
 ## Sources
 

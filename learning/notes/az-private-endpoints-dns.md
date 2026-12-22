@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: Why AetherCorp's first private endpoint for Azure SQL broke the app at 9 a.m. while working perfectly, and how private DNS zones, VNet links, DNS Private Resolver, conditional forwarders from Leeds and Azure Policy turn "one name, two answers" into a design instead of an outage.
 ---
 
+A private endpoint lets your network reach an Azure service through a private IP address. Creating one is easy. Getting the name to point to it from everywhere is the hard part, and this chapter shows how.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what a private endpoint does and how it differs from a service endpoint
+- Describe split-horizon DNS: one name, two answers
+- Choose where to resolve private names for spokes and on-premises
+- Roll out private access in a safe order
+
 ## In short
 
 A **private endpoint** gives a PaaS resource a private IP inside your VNet. PaaS means a service that Azure runs, such as Azure SQL, a storage account or Key Vault. That part is easy and always works. What breaks is the **name**.
@@ -48,6 +59,8 @@ The Enterprise Architecture track's [governance chapter](#ea-governance) explain
 | `/32` route | A route for exactly one IP address |
 
 ## The outage or audit blocker
+
+This section follows a failure where everyone blames the private endpoint. The real cause is somewhere else.
 
 At 09:00:07 on a Monday, the first red square appears on the warehouse operations dashboard: "RoutePlan API, 5xx" (server errors). By 09:10 there are three. Everyone is about to blame the private endpoint. It is healthy and approved. It has been there, unused, for forty-five minutes.
 
@@ -148,6 +161,10 @@ flowchart LR
 ```
 
 ## How Azure does it under the hood
+
+Here you follow a name as it turns into an IP address. You see what changes depending on who asks.
+
+**Think of it like this:** a phone book with two editions. People inside the office get the internal number, and everyone else gets the public one.
 
 ### Three ways to make PaaS private, and why they're not the same thing
 
@@ -815,6 +832,11 @@ mindmap
 
 ## Boundaries and the Well-Architected lens
 
+This section says when to use private endpoints and lists their limits.
+
+> [!IMPORTANT]
+> Set up DNS first, then the endpoint. Test from every client location before you turn off public access.
+
 ### When to use it
 
 Use **private endpoints** when:
@@ -891,6 +913,8 @@ quadrantChart
 
 ## AZ-305 decision matrix
 
+Use these tables to pick the right way to reach a service privately.
+
 | If the requirement says… | Choose… | Why the alternative fails |
 |---|---|---|
 | "On-premises apps must reach Azure SQL privately over ExpressRoute" | A private endpoint, plus conditional forwarders from on-premises DNS to a DNS Private Resolver inbound endpoint | Service endpoints do not work from on-premises. Without forwarders, on-premises gets the public IP. |
@@ -906,6 +930,8 @@ quadrantChart
 > **AZ-305 exam tip:** An answer that says "create a Private DNS zone named `database.windows.net`" is wrong. So is an answer that links the zone only to the VNet with the endpoint, while clients are in other VNets with no central DNS. The right answers use the `privatelink.` zone. They link it where queries start, or send queries to where it is linked.
 
 ## Infrastructure as code
+
+Now you build the DNS zones, endpoints and rules from code. Policy makes sure teams don't have to remember each step.
 
 AetherCorp's platform pipeline deploys the central zones and the resolver into the Connectivity subscription. Workload pipelines deploy private endpoints with zone groups. **Shape only — check the current API version** and argument names before use. [Chapter 6](#az-iac) covers how these modules are versioned and released.
 
@@ -1361,6 +1387,8 @@ A VNet can have auto-registration on for only **one** private DNS zone. With `fo
 
 ## War stories
 
+These stories show how name setup can go wrong.
+
 > **War story:** *The hosts file that outlived the project.* A team could not wait for the network team's DNS change. So it added the private endpoint's IP to the hosts file (local name list) on its application servers "for a week".
 >
 > Eighteen months later, during a regional failover test, the database's failover group switched to the second region. There its private endpoint had a different IP. Every server with the hosts entry kept connecting to the old IP, and the failover "failed". Nobody on the team remembered the entry.
@@ -1380,6 +1408,8 @@ A VNet can have auto-registration on for only **one** private DNS zone. With `fo
 > In month 4, Lalit added private endpoints for storage and Key Vault. Nothing broke, and nobody noticed. That is what success looks like for DNS.
 
 ## Interview corner
+
+Practise explaining how one name can give two answers.
 
 **Q1. A private DNS zone is linked to the hub. A spoke is peered to the hub. A VM in the spoke still resolves the public IP of a private endpoint. Why, and what are the two fixes?**
 DNS does not follow peering. The VM uses Azure's built-in DNS. `168.63.129.16` answers from the view of the VNet the query came from. The spoke has no link to the `privatelink` zone, so the name resolves publicly.
