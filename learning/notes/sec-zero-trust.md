@@ -7,17 +7,17 @@ summary: How VaultPay went from a flat network with a public SQL endpoint and IP
 
 ## In short
 
-Zero Trust is one sentence: **never trust a request because of where it came from; trust it only because of what it can prove.** A packet from `10.0.4.17` proves nothing. A token signed by Microsoft Entra ID, issued to a known workload, for this exact API, with this exact role, that hasn't expired, proves a great deal.
+Zero Trust is one sentence: **never trust a request because of where it came from. Trust it only because of what it can prove.** A packet from `10.0.4.17` proves nothing. Compare a token signed by Microsoft Entra ID. It was given to a known workload, for this exact API, with this exact role, and has not expired. That proves a lot.
 
-The old model was a castle: a hard wall on the outside, and soft trust on the inside. Once you were "in the network", you were a friend. That model fails the moment one thing inside is compromised: a developer laptop on the VPN, a dependency with a backdoor, a VM with RDP open to the internet. The attacker is now a "friend".
+The old model was a castle: a hard wall outside, and easy trust inside. Once you were "in the network", you were a friend. That model fails as soon as one thing inside is taken over. It might be a developer laptop on the VPN, a library with a backdoor (hidden entry), or a VM with RDP (remote desktop) open to the internet. Now the attacker is a "friend".
 
 Zero Trust replaces the wall with three principles:
 
-1. **Verify explicitly.** Authenticate and authorise every request, using every signal you have: user identity, workload identity, device health, location, risk.
-2. **Use least-privilege access.** Give each identity the smallest permission for the shortest time. Just-in-time and just-enough access beat standing access.
-3. **Assume breach.** Design as if the attacker is already inside. Segment so one compromise can't spread, encrypt everything, and log so you can see them.
+1. **Verify explicitly.** Authenticate (check identity) and authorise (check permission) every request. Use every signal you have: user identity, workload identity, device health, location, risk.
+2. **Use least-privilege access.** Give each identity the smallest permission for the shortest time. Access given only when needed, and only as much as needed, is better than permanent access.
+3. **Assume breach.** Design as if the attacker is already inside. Split the system into parts so one break cannot spread. Encrypt everything. Keep logs so you can see the attacker.
 
-On Azure, those principles turn into a stack of concrete controls. Each one does a different job, and none of them replaces the others:
+On Azure, these principles become a stack of real controls. Each one does a different job, and none of them replaces the others:
 
 | Layer | Azure control | Its one job |
 |---|---|---|
@@ -27,29 +27,57 @@ On Azure, those principles turn into a stack of concrete controls. Each one does
 | Network | **Private Endpoint**, VNet integration, **NSGs**, **Azure Firewall** | Take data stores off the internet, segment, and control egress |
 | Humans | **PIM**, Conditional Access, **Azure Bastion**, JIT | No standing admin, no public management ports |
 
-This chapter takes VaultPay from "the network is the security" to "the network is one layer of five". You'll see the exact HTTP requests at each hop, the APIM policies, the Bicep for Private Endpoints, NSGs and a Front Door WAF policy, and an honest answer to the question everyone asks: **do we need mTLS everywhere?** (Usually not.)
+This chapter takes VaultPay from "the network is the security" to "the network is one layer of five". You will see the exact HTTP requests at each step. You will see the APIM policies, and the Bicep for Private Endpoints, NSGs and a Front Door WAF policy. You will also get an honest answer to the question everyone asks: **do we need mTLS everywhere?** (Usually not.)
 
-> 🔗 **Deep dive:** the platform side of networking lives in the Azure Infrastructure track. For DNS for Private Endpoints, see [Azure Infrastructure Chapter 4](#az-private-endpoints-dns). For hub-and-spoke, firewall and NSG mechanics, see [Azure Firewall: the hub's traffic cop](#az-hub-spoke/h-azure-firewall-the-hub-s-traffic-cop) and [NSGs and ASGs: segmentation inside the spoke](#az-hub-spoke/h-nsgs-and-asgs-segmentation-inside-the-spoke). This chapter is the security architect's view: which control stops which attack, and how they fit together.
+> 🔗 **Deep dive:** the platform side of networking is in the Azure Infrastructure track. For DNS for Private Endpoints, see [Azure Infrastructure Chapter 4](#az-private-endpoints-dns). For hub-and-spoke, firewall and NSG details, see [Azure Firewall: the hub's traffic cop](#az-hub-spoke/h-azure-firewall-the-hub-s-traffic-cop) and [NSGs and ASGs: segmentation inside the spoke](#az-hub-spoke/h-nsgs-and-asgs-segmentation-inside-the-spoke). This chapter is the security architect's view: which control stops which attack, and how they fit together.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Zero Trust | Check every request. Never trust it because of where it came from |
+| Token | A signed, short-lived pass that proves who is calling |
+| Workload | A running app, service or job |
+| WAF | Web application firewall. It blocks known bad web requests |
+| APIM | Azure API Management, the gateway in front of APIs |
+| Origin | The real server behind the edge service |
+| Private Endpoint | A private network address for an Azure service |
+| NSG | Network security group. Allow and deny rules for network traffic |
+| Egress | Traffic going out of your network |
+| Segmentation | Splitting a network into parts that cannot freely talk |
+| mTLS | Both sides show a certificate to each other |
+| PIM | Admin rights given only for a short time |
+| Bastion | An Azure service for safe remote login to VMs |
+| DDoS | A flood of traffic meant to take a service down |
+| Penetration test | A hired tester attacks your system and reports what they find |
 
 ## The breach or audit failure
 
 ### Month 3, Monday 08:50: the report nobody wanted
 
-By month 3, VaultPay has fixed a lot. Chapter 2 moved the mobile app off ROPC and the Angular SPA behind a BFF. Chapter 3 split merchants into an Entra External ID tenant. Chapter 4 replaced 140 pipeline secrets with managed identities and workload identity federation. Mukund Saran, the CISO, decides it's time for a readiness penetration test before the SOC 2 Type II window opens.
+By month 3, VaultPay has fixed a lot.
 
-He hires an external penetration tester and gives them one week. The first email arrives on Monday morning, after four hours of work. It has four findings. The subject line is "Interim findings, day 1: please read before your 09:00". The first attachment is a screenshot of a SQL login prompt for VaultPay's payments database, taken from a laptop in a café. Mukund reads it on the train, and is at your desk at 08:50 with his coat still on.
+- Chapter 2 moved the mobile app off ROPC and put the Angular SPA behind a BFF.
+- Chapter 3 moved merchants into their own Entra External ID tenant.
+- Chapter 4 replaced 140 pipeline secrets with managed identities and workload identity federation.
 
-**Finding 1: the payments database is on the internet.** The Azure SQL logical server `vaultpay-sql.database.windows.net` answers on port 1433 from anywhere. Its firewall has two rules: the office IP, and the checkbox **"Allow Azure services and resources to access this server"**. SQL authentication is still enabled, with a login called `payouts_svc`. The tester didn't try to guess the password. They didn't need to: the point was made.
+Mukund Saran, the CISO, decides it is time for a practice penetration test before the SOC 2 Type II audit period opens.
 
-> **Attacker's view:** "Allow Azure services" doesn't mean "allow *your* Azure services". It adds a rule that admits connections from Azure's IP space, which includes every VM anyone can rent with a credit card. I spin up a VM in my own subscription, and I'm now on your allow list.
+He hires an outside penetration tester and gives them one week. The first email arrives on Monday morning, after four hours of work. It has four findings. The subject line is "Interim findings, day 1: please read before your 09:00".
 
-**Finding 2: the "internal" admin API trusts the network.** VaultPay's `payouts-admin` service lets operations staff raise a merchant's payout limit. Revati Dixit's team built it as "internal only". Its App Service access restrictions allow the office IP and the **`AzureCloud` service tag**, so that other VaultPay services can call it. Inside, the code checks one thing: a header called `X-Internal-Caller: true`.
+The first attachment is a screenshot of a SQL login screen for VaultPay's payments database, taken from a laptop in a café. Mukund reads it on the train. He is at your desk at 08:50 with his coat still on.
 
-The tester rents a VM in their own Azure subscription, sends `GET /internal/merchants/m_1042/limits` with that header, and gets `200 OK` with a JSON body. They then send a `PUT`. They stop before it lands, and write: "I could have raised any merchant's payout limit."
+**Finding 1: the payments database is on the internet.** The Azure SQL logical server `vaultpay-sql.database.windows.net` answers on port 1433 from anywhere. Its firewall has two rules: the office IP, and the checkbox **"Allow Azure services and resources to access this server"**. SQL authentication (password login) is still on, with a login called `payouts_svc`. The tester did not try to guess the password. They did not need to: the point was made.
 
-**Finding 3: the origin is reachable without the WAF.** VaultPay has Azure Front Door with a WAF policy, but the policy is in **Detection** mode, still on DRS 1.1, and the App Service origins have public hostnames that accept traffic from anyone. The tester sends a SQL-injection probe straight to `vaultpay-api.azurewebsites.net`. The WAF never sees it.
+> **Attacker's view:** "Allow Azure services" does not mean "allow *your* Azure services". It adds a rule that accepts connections from Azure's IP addresses. That includes every VM that anyone can rent with a credit card. I start a VM in my own subscription, and now I am on your allow list.
 
-**Finding 4: the jump box.** A Windows VM called `vm-jump-01` has a public IP with RDP (TCP 3389) open to `0.0.0.0/0`. It has been there "temporarily" for eleven months. Its local admin password is in a shared password manager vault that 31 people can open.
+**Finding 2: the "internal" admin API trusts the network.** VaultPay's `payouts-admin` service lets operations staff raise a merchant's payout limit. Revati Dixit's team built it as "internal only". Its App Service access restrictions allow the office IP and the **`AzureCloud` service tag** (a named list of Azure's IP addresses), so other VaultPay services can call it. Inside, the code checks one thing: a header called `X-Internal-Caller: true`.
+
+The tester rents a VM in their own Azure subscription. They send `GET /internal/merchants/m_1042/limits` with that header, and get `200 OK` with a JSON body. Then they start a `PUT`. They stop before it is applied, and write: "I could have raised any merchant's payout limit."
+
+**Finding 3: the origin can be reached without the WAF.** VaultPay has Azure Front Door with a WAF policy. But the policy is in **Detection** mode (it only logs), still on DRS 1.1. The App Service origins have public host names that accept traffic from anyone. The tester sends a SQL injection test straight to `vaultpay-api.azurewebsites.net`. The WAF never sees it.
+
+**Finding 4: the jump box** (a VM used to log in to other machines). A Windows VM called `vm-jump-01` has a public IP with RDP (TCP 3389) open to `0.0.0.0/0` (the whole internet). It has been there "temporarily" for eleven months. Its local admin password is in a shared password vault that 31 people can open.
 
 ```mermaid
 flowchart LR
@@ -66,60 +94,71 @@ flowchart LR
 
 ### Tuesday: "but nothing happened"
 
-Shobha Venkat, the CTO, asks the reasonable question first: has anyone actually exploited this? The honest answer is "we can't tell". Diagnostic logs on the SQL server were sent to a storage account with 30-day retention. App Service HTTP logs weren't enabled on `payouts-admin` at all. The jump box has Windows Security events, but nobody has looked at them since it was built.
+Shobha Venkat, the CTO, asks the fair question first: has anyone really used these holes? The honest answer is "we cannot tell". SQL server diagnostic logs went to a storage account that kept them for 30 days. App Service HTTP logs were not on for `payouts-admin` at all. The jump box has Windows Security events, but nobody has looked at them since it was built.
 
-Brijesh Talwar, the CEO, asks the second question: does this stop the enterprise deals? Usha Raman, the compliance and audit manager, answers it with the auditors' lens.
+Brijesh Talwar, the CEO, asks the second question: does this stop the large company deals? Usha Raman, the compliance and audit manager, answers as an auditor would.
 
-> **Auditor's view:** A QSA scoping PCI DSS asks one early question: "Show me how the systems that store, process or transmit cardholder data, or that can affect their security, are segmented from everything else." If the answer is "it's one flat network", everything on it is in scope. PCI DSS v4.0.1 also expects segmentation controls, where you rely on them, to be confirmed by penetration testing (requirement 11.4.5, and more often for service providers; check the current standard). A SOC 2 auditor will ask the same thing in different words: how do you restrict logical access to production data (CC6.1 and CC6.6 in the common criteria)?
+> **Auditor's view:** A QSA (card industry assessor) deciding the scope of PCI DSS asks one early question: "Show me how the systems that store, process or send cardholder data, or can affect their security, are separated from everything else." If the answer is "it is one flat network", everything on it is in scope. PCI DSS v4.0.1 also expects that where you rely on separation controls, penetration testing confirms them (requirement 11.4.5, and more often for service providers; check the current standard). A SOC 2 auditor asks the same thing in other words: how do you limit logical access to production data (CC6.1 and CC6.6 in the common criteria)?
 
-VaultPay uses a payment processor that tokenises card numbers, so its card data environment is small. But payouts move real money to real bank accounts, the ledger holds merchant balances, and the admin API can change payout limits. Those are the crown jewels, and they share a network, a database server and a trust model with everything else.
+VaultPay uses a payment processor that replaces card numbers with tokens, so its card data environment is small. But payouts move real money to real bank accounts. The ledger holds merchant balances. The admin API can change payout limits. These are the most valuable things. They share a network, a database server and a trust model with everything else.
 
 ### Wednesday: what you write on the whiteboard
 
-You get the room: Mukund, Shobha, Revati, Aniket Pawar from identity and Keshav Nanda, who has volunteered to own the network backlog. You write three lines on the whiteboard and leave them there for the rest of the quarter:
+You get the room: Mukund, Shobha, Revati, Aniket Pawar from identity, and Keshav Nanda, who has offered to own the network task list. You write three lines on the whiteboard and leave them there for the rest of the quarter:
 
 1. **No network location is trusted.** An IP address, a VNet or a service tag is a *filter*, never an *identity*.
 2. **Every call carries an identity we verify.** Users carry Entra tokens. Services carry managed identity tokens. Partners carry certificates or tokens, and preferably both.
-3. **Nothing that holds data has a public endpoint.** Data stores are reached through Private Endpoints only, and egress is allow-listed.
+3. **Nothing that holds data has a public endpoint.** Data stores are reached only through Private Endpoints, and outgoing traffic is allowed only to a fixed list.
 
-Then you say the sentence that makes Revati relax: "None of this is about blame. The platform let us build it this way. We're changing the platform so the safe way is the easy way."
+Then you say the sentence that helps Revati relax: "This is not about blame. The platform let us build it this way. We are changing the platform so that the safe way is the easy way."
 
 ## The protocol and mechanism, step by step
 
 ### Never trust, always verify: the hotel keycard
 
-Think of an old office building. You show your badge at reception once, and after that every door inside is open. If someone tailgates you through the front door, they can walk into the server room.
+Think of an old office building. You show your badge at reception once, and after that every door inside is open. If someone follows you through the front door, they can walk into the server room.
 
-Now think of a modern hotel. The lobby is open to anyone. But your keycard is checked at the lift, at your floor and at your door. It opens *your* room, not the one next door. It stops working at checkout. If you lose it, reception cancels it and the next tap fails. Nobody at the door asks "are you in the building?"; the lock asks "is this card valid, for this door, right now?"
+Now think of a modern hotel. Anyone can enter the lobby. But your key card is checked at the lift, at your floor and at your door. It opens *your* room, not the next one. It stops working at checkout. If you lose it, reception cancels it and the next tap fails. No door asks "are you in the building?". The lock asks "is this card valid, for this door, right now?"
 
-That's Zero Trust. Each door is a **policy enforcement point**. The card is a **token**. Reception is the **identity provider**. The rule book behind the desk is the **policy decision point**. NIST SP 800-207 uses exactly those terms.
+That is Zero Trust:
 
-Where the analogy breaks: a hotel has one front desk. VaultPay has two identity providers (workforce and External ID), a payout partner with its own certificates, and 20 services that are both guests and doors. Zero Trust doesn't need one desk; it needs every door to know which desks it trusts.
+- each door is a **policy enforcement point**;
+- the card is a **token**;
+- reception is the **identity provider**;
+- the rule book behind the desk is the **policy decision point**.
+
+NIST SP 800-207 uses exactly these terms.
+
+The picture has a limit. A hotel has one front desk. VaultPay has two identity providers (workforce and External ID), a payout partner with its own certificates, and 20 services that are both guests and doors. Zero Trust does not need one desk. It needs every door to know which desks it trusts.
 
 **A worked example: Finding 2, before and after.** The tester's rented VM sends `PUT /internal/merchants/m_1042/limits` with `X-Internal-Caller: true`.
 
 | Check | Old model | Zero Trust model |
 |---|---|---|
-| Where is the caller? | In Azure's IP range, so allowed | Irrelevant: APIM and the service don't ask |
+| Where is the caller? | In Azure's IP range, so allowed | Does not matter: APIM and the service do not ask |
 | Who is the caller? | Never asked | No token, so 401 at APIM |
 | What may they do? | Anything the header implies | Needs `Payouts.Limits.Write`, recent phishing-resistant MFA and an ops console client ID |
 | Outcome | 200 OK | 401, logged with the source IP |
 
-> **Boundary check:** Zero Trust decides **who** may do **what**. It doesn't make a valid user honest. A phished ops admin with a fresh MFA prompt still gets through every door; that's why PIM, approvals and alerts sit on top. And "never trust" never means "never cache": a verified token is reused for its lifetime, which is the window you accept.
+> **Boundary check:** Zero Trust decides **who** may do **what**. It does not make a valid user honest. A phished ops admin with a fresh MFA approval still gets through every door. That is why PIM, approvals and alerts sit on top. And "never trust" never means "never cache". A checked token is used again for its lifetime, and that is the window you accept.
 
 **Edge cases and exceptions:**
 
-- **Health probes and platform callers.** Load balancer probes and platform agents can't carry user tokens. Give them a separate, unauthenticated endpoint that returns nothing sensitive, rather than an exception on the real API.
-- **Break-glass accounts.** Emergency admin accounts are deliberately excluded from some Conditional Access policies so a misconfiguration can't lock everyone out. Keep two, with long random credentials stored offline, and alert on every sign-in.
-- **Legacy systems that can't present a token.** Put them behind a gateway or adapter that authenticates them another way (a certificate, a private link) and issues nothing more than they need.
+- **Health probes and platform callers.** Load balancer probes and platform agents cannot carry user tokens. Give them a separate endpoint with no sign-in that returns nothing sensitive. Do not make an exception on the real API.
+- **Break-glass accounts.** Emergency admin accounts are left out of some Conditional Access policies on purpose, so that a wrong setting cannot lock everyone out. Keep two, with long random passwords stored offline, and raise an alert on every sign-in.
+- **Old systems that cannot present a token.** Put them behind a gateway or adapter. It checks them in another way (a certificate, a private link) and gives them nothing more than they need.
 
-> **Aha!** Zero Trust doesn't mean "no network controls". It means network controls are **one layer**, not the source of trust. You still use Private Endpoints and NSGs. You just never let them be the *only* thing between an attacker and the data.
+> **Aha!** Zero Trust does not mean "no network controls". It means network controls are **one layer**, not the source of trust. You still use Private Endpoints and NSGs. You just never let them be the *only* thing between an attacker and the data.
 
 ### The three principles, mapped to controls
 
-**In plain English:** the three principles are three habits. Check every request properly. Give everyone the least they need, for the shortest time. And build as if someone bad is already inside, so one break doesn't become a disaster.
+**In plain English:** the three principles are three habits. Check every request properly. Give everyone the least they need, for the shortest time. And build as if someone bad is already inside, so that one break does not become a disaster.
 
-**The everyday analogy:** a bank branch. The cashier checks your ID even though you got through the front door (verify explicitly). Each cashier's drawer opens with their own key and holds only their float (least privilege). The vault is on a time lock, the cameras record everything, and a robber who gets one drawer doesn't get the vault (assume breach).
+**The everyday analogy:** a bank branch.
+
+- The cashier checks your ID even though you came through the front door (verify explicitly).
+- Each cashier's drawer opens with their own key and holds only their cash for the day (least privilege).
+- The vault has a time lock, cameras record everything, and a robber who gets one drawer does not get the vault (assume breach).
 
 ```mermaid
 mindmap
@@ -146,11 +185,11 @@ mindmap
 
 Each principle answers a different attacker move:
 
-- **Verify explicitly** answers "I'll pretend to be someone I'm not." Spoofing.
-- **Least privilege** answers "Once I'm someone, I'll do more than they should." Elevation of privilege.
-- **Assume breach** answers "Once I'm in, I'll move sideways and take the data out." Lateral movement and exfiltration.
+- **Verify explicitly** answers "I will pretend to be someone I am not." This is spoofing.
+- **Least privilege** answers "Once I am someone, I will do more than I should." This is elevation of privilege.
+- **Assume breach** answers "Once I am in, I will move sideways and take the data out." This is lateral movement and exfiltration (stealing data out).
 
-You'll meet these attacker moves again, formally, as STRIDE in [Chapter 6](#sec-threat-modeling).
+You will meet these attacker moves again, as formal STRIDE categories, in [Chapter 6](#sec-threat-modeling).
 
 **A worked example: the four findings, by the principle each broke.**
 
@@ -161,11 +200,11 @@ You'll meet these attacker moves again, formally, as STRIDE in [Chapter 6](#sec-
 | 3. Origin reachable without the WAF | Assume breach | Origin locked to VaultPay's Front Door profile |
 | 4. Public RDP to a shared-password jump box | Least privilege, assume breach | Bastion, PIM, the VM deleted |
 
-> **Boundary check:** the principles are a direction, not a finish line. No estate verifies **every** signal on **every** request; the CISA maturity model exists because organisations move through stages. Pick the crown jewels (payouts, the ledger, admin) and get them to the strict end first.
+> **Boundary check:** the principles give a direction, not a finish line. No company checks **every** signal on **every** request. The CISA maturity model exists because organisations move through stages. Choose your most valuable things (payouts, the ledger, admin) and make them strict first.
 
 ### Identity is the perimeter
 
-In the castle model, the perimeter was the firewall. In Zero Trust, the perimeter is the **identity on each request**, and there are three kinds:
+In the castle model, the perimeter (outer boundary) was the firewall. In Zero Trust, the perimeter is the **identity on each request**. There are three kinds:
 
 | Identity | Who has it | How it's proven at VaultPay | Chapter |
 |---|---|---|---|
@@ -173,23 +212,29 @@ In the castle model, the perimeter was the firewall. In Zero Trust, the perimete
 | **Workload** | The 20 .NET services, pipelines | Managed identity tokens, workload identity federation for GitHub Actions | [Chapter 4](#sec-managed-identity) |
 | **Device** | Staff laptops, admin workstations | Intune compliance, used as a Conditional Access condition | This chapter, for admin access |
 
-The network still matters, but it moves from "the thing that grants trust" to "the thing that limits blast radius". That's a smaller, more honest job.
+The network still matters. But its job changes. It no longer gives trust. It limits the blast radius (how much damage one break can do). That is a smaller and more honest job.
 
-**The everyday analogy:** at an airport, being in the terminal proves nothing. The gate checks your boarding pass and passport, and the crew door needs a crew badge. Being "inside" was never the point; the document is.
+**The everyday analogy:** at an airport, being in the terminal proves nothing. The gate checks your boarding pass and passport, and the crew door needs a crew badge. What matters is the document, not being "inside".
 
-**A worked example: three identities on one action.** When an ops user raises a merchant's payout limit, three identities are checked. The **user** (an ops staff member, workforce tenant, with the `Payouts.Limits.Write` role activated through PIM). The **device** (an Intune-compliant laptop, required by Conditional Access for that authentication context). And the **workload** (the `payouts-admin` service's managed identity, which the Ledger API checks for its own role). Remove any one and the action fails.
+**A worked example: three identities on one action.** When an ops user raises a merchant's payout limit, three identities are checked:
+
+- The **user**: an ops staff member, in the workforce tenant, with the `Payouts.Limits.Write` role turned on through PIM.
+- The **device**: an Intune-compliant laptop, which Conditional Access requires for that authentication context.
+- The **workload**: the managed identity of the `payouts-admin` service. The Ledger API checks it for its own role.
+
+Remove any one of them and the action fails.
 
 **Edge cases and exceptions:**
 
-- **Devices you don't manage.** Merchants use their own phones and laptops, so device compliance isn't available for them. Lean on risk signals, MFA strength and step-up for sensitive actions instead.
-- **Shared accounts.** A login used by three people is no identity at all: you can't tell who did what. Replace it with named accounts, or with a workload identity if it's really a machine.
-- **Identities that outlive their purpose.** An app registration for a retired service still holds roles. Review workload identities in access reviews, not only people.
+- **Devices you do not manage.** Merchants use their own phones and laptops, so you cannot require device compliance. Rely on risk signals, MFA strength and extra checks (step-up) for sensitive actions instead.
+- **Shared accounts.** A login used by three people is not an identity, because you cannot tell who did what. Replace it with named accounts, or with a workload identity if it is really a machine.
+- **Identities that stay after their job ends.** An app registration for a retired service still holds roles. Review workload identities in access reviews, not only people.
 
-> **Boundary check:** if the identity provider is wrong, everything downstream is wrong. A compromised Entra admin can mint access for anyone. Protect identity administration more tightly than anything it guards: PIM, phishing-resistant MFA and a small number of admins.
+> **Boundary check:** if the identity provider is wrong, everything after it is wrong. A taken-over Entra admin can create access for anyone. Protect identity administration more strictly than anything it guards: PIM, phishing-resistant MFA and only a few admins.
 
 ### The request path, hop by hop
 
-Here is what a merchant's "pay out my balance now" request looks like after the redesign. Read it slowly: each hop checks something different, and each check would catch a different attack.
+Here is what a merchant's "pay out my balance now" request looks like after the redesign. Read it slowly. Each step checks something different, and each check would catch a different attack.
 
 ```mermaid
 sequenceDiagram
@@ -217,7 +262,7 @@ sequenceDiagram
   FD-->>B: 202 Accepted
 ```
 
-Why does the Payouts API validate the token again if APIM already did? Because APIM is a **filter**, not a **guarantee**. If someone misconfigures a route, deploys a new API without the policy, or finds a way to reach the service privately, the service must still say no. Defence in depth means each layer is correct on its own.
+Why does the Payouts API check the token again if APIM already did? Because APIM is a **filter**, not a **guarantee**. Someone may set up a route wrongly, deploy a new API without the policy, or find a way to reach the service privately. The service must still say no. Defence in depth means each layer is correct on its own.
 
 **A worked example: which hop stops which attack.**
 
@@ -232,57 +277,80 @@ Why does the Payouts API validate the token again if APIM already did? Because A
 
 **Edge cases and exceptions:**
 
-- **`X-Forwarded-For` is a list, and the left end is the client's say-so.** Anyone can send their own value, which proxies then append to. Trust only the entry your own edge added, or Front Door's `X-Azure-ClientIP`.
-- **Timeouts must nest.** Each hop has its own clock: Front Door, APIM, App Service. If an outer one is shorter, the merchant sees an error while the payout carries on. The idempotency key is what makes a retry safe.
-- **One hop forgets to log.** If APIM logs the caller and the service doesn't, an investigation can't join them. Pass a correlation ID through every hop.
+- **`X-Forwarded-For` is a list, and the client writes the left end.** Anyone can send their own value, and proxies then add to it. Trust only the entry your own edge added, or Front Door's `X-Azure-ClientIP`.
+- **Timeouts must fit inside each other.** Each step has its own clock: Front Door, APIM, App Service. If an outer one is shorter, the merchant sees an error while the payout continues. The idempotency key (which makes repeats safe) is what makes a retry safe.
+- **One step forgets to log.** If APIM logs the caller and the service does not, an investigation cannot join them. Pass a correlation ID (one ID for the whole request) through every step.
 
-> **Boundary check:** more hops means more latency and more places to misconfigure. Each layer must do a **different** job; two layers doing the same check is cost, not depth.
+> **Boundary check:** more steps mean more delay and more places to set up wrongly. Each layer must do a **different** job. Two layers doing the same check add cost, not protection.
 
-> **Watch out!** Forwarding the merchant's token from APIM to the Payouts API is fine: the token's audience *is* the Payouts API. What isn't fine is the Payouts API forwarding that same token on to the Ledger API, whose audience is different. That's the "passing the user's token straight through" problem from [Chapter 2](#sec-oauth-flows). Downstream calls use the service's own managed identity, or On-Behalf-Of when the user's identity genuinely matters.
+> **Watch out!** It is fine for APIM to pass the merchant's token to the Payouts API, because the token's audience *is* the Payouts API. It is not fine for the Payouts API to pass that same token to the Ledger API, which has a different audience. That is the "passing the user's token straight through" problem from [Chapter 2](#sec-oauth-flows). Calls to the next service use the service's own managed identity, or On-Behalf-Of when the user's identity really matters.
 
 ### The edge: Front Door, WAF DRS 2.2 and DDoS Protection
 
 The edge has three jobs, and only three.
 
-**1. Absorb volume.** Azure Front Door is a global edge network. Since May 2026 it uses unicast routing: DNS steers each user to a nearby point of presence, chosen from the client's (or their resolver's) IP. A request from Leeds lands on a Microsoft edge site near Leeds, and a flood from a botnet is spread across the many sites its machines resolve to. Front Door's platform includes infrastructure-level DDoS protection for the traffic it fronts. For public IPs that *aren't* behind Front Door (Azure Firewall's public IPs, a VNet-injected APIM's public IP), you buy **Azure DDoS Protection**: either **DDoS Network Protection** (a plan attached to VNets, covering their public IPs, with rapid-response support and cost protection) or **DDoS IP Protection** (per public IP, cheaper for a handful of IPs). Network Protection carries a fixed monthly fee in the low thousands of pounds, so check the pricing page before you put it in a business case.
+**1. Absorb volume.** Azure Front Door is a global edge network. Since May 2026 it uses unicast routing. DNS sends each user to a nearby point of presence (edge site), chosen from the IP of the client (or their resolver). A request from Leeds arrives at a Microsoft edge site near Leeds. A flood from a botnet is spread over the many sites that its machines resolve to. Front Door's platform includes DDoS protection at infrastructure level for the traffic it fronts.
 
-**2. Block known-bad requests.** The WAF policy runs Microsoft's **Default Rule Set**. **DRS 2.2** is GA on Front Door (since 17 March 2026) and on Application Gateway (February 2026). It's based on OWASP CRS 3.3.4 plus Microsoft Threat Intelligence rules, at paranoia level 1 by default. DRS 2.x uses **anomaly scoring**: each matching rule adds points, and the request is blocked only when the total crosses the threshold. Add **custom rules** for things the managed set can't know: rate limits on sensitive paths, geo restrictions if your licence allows only UK and EU merchants, and blocks on headers your app never uses.
+For public IPs that are *not* behind Front Door (Azure Firewall's public IPs, the public IP of an APIM inside a VNet), you buy **Azure DDoS Protection**. There are two kinds:
 
-**3. Hide the origin.** A WAF you can walk around is decoration. The origin must accept traffic *only* from your Front Door profile:
+- **DDoS Network Protection**: a plan attached to VNets that covers their public IPs, with rapid response support and cost protection.
+- **DDoS IP Protection**: per public IP, cheaper for a few IPs.
+
+Network Protection has a fixed monthly fee in the low thousands of pounds. So check the pricing page before you put it in a business case.
+
+**2. Block known bad requests.** The WAF policy runs Microsoft's **Default Rule Set**. **DRS 2.2** is GA on Front Door (since 17 March 2026) and on Application Gateway (February 2026). It is based on OWASP CRS 3.3.4 plus Microsoft Threat Intelligence rules, at paranoia level 1 (the least strict level) by default.
+
+DRS 2.x uses **anomaly scoring**. Each matching rule adds points. The request is blocked only when the total passes the limit.
+
+Add **custom rules** for things the managed set cannot know:
+
+- rate limits on sensitive paths;
+- limits by country, if your licence allows only UK and EU merchants;
+- blocks on headers your app never uses.
+
+**3. Hide the origin.** A WAF that people can walk around is only for show. The origin must accept traffic *only* from your Front Door profile:
 
 - **Best:** Front Door Premium with a **Private Link origin**. The origin has no public endpoint at all. Check the current list of supported origin types for your backend.
-- **Good:** the origin allows only the `AzureFrontDoor.Backend` service tag **and** checks the `X-Azure-FDID` header against your profile's ID. The service tag alone isn't enough: it covers every Front Door profile in Azure, including an attacker's.
+- **Good:** the origin allows only the `AzureFrontDoor.Backend` service tag **and** checks that the `X-Azure-FDID` header matches your profile's ID. The service tag alone is not enough. It covers every Front Door profile in Azure, including an attacker's.
 
-> **Watch out!** Behind Front Door, the client IP your app sees is Front Door's. If you rate-limit by `context.Request.IpAddress` in APIM, every merchant shares one bucket per edge node. Rate-limit by the token's identity, or by `X-Azure-ClientIP` (which Front Door sets), never by a header a client could set on its own.
+> **Watch out!** Behind Front Door, the client IP your app sees is Front Door's. If you rate-limit by `context.Request.IpAddress` in APIM, all merchants share one limit per edge node. Rate-limit by the identity in the token, or by `X-Azure-ClientIP` (which Front Door sets). Never use a header that a client could set itself.
 
-**The everyday analogy:** a football stadium. Stewards on the approach roads spread the crowd across many gates (absorb volume), the turnstiles search bags for known banned items (block known-bad), and nobody gets in through the players' entrance round the back (hide the origin). Where the analogy breaks: stewards can't check every ticket's seat number. The edge doesn't know who owns which payout; that's the service's job.
+**The everyday analogy:** a football stadium. Stewards on the roads spread the crowd across many gates (absorb volume). The turnstiles search bags for known banned items (block known bad). Nobody gets in through the players' back door (hide the origin). The picture has a limit: stewards cannot check every ticket's seat number. The edge does not know who owns which payout. That is the service's job.
 
-**A worked example: the tester's probe, after the fix.** The tester sends the same SQL-injection probe two ways. Straight to `vaultpay-api.azurewebsites.net`: the origin now has no public endpoint, so the connection fails. Through Front Door: the probe matches several SQL-injection rules, the anomaly score crosses the threshold, and the WAF, now in Prevention mode, returns 403. The WAF log records the rule IDs, which become evidence for Usha.
+**A worked example: the tester's probe, after the fix.** The tester sends the same SQL injection test two ways.
+
+- Straight to `vaultpay-api.azurewebsites.net`: the origin now has no public endpoint, so the connection fails.
+- Through Front Door: the test matches several SQL injection rules. The anomaly score passes the limit, and the WAF, now in Prevention mode, returns 403.
+
+The WAF log records the rule IDs, which become evidence for Usha.
 
 **Edge cases and exceptions:**
 
-- **Many merchants behind one IP.** An accounting firm's office, or a mobile carrier's NAT, puts hundreds of users behind one address. A per-IP rate rule of 60 a minute can block them all. Keep edge limits coarse and put the real per-user limit in APIM.
-- **Very large bodies.** WAF body inspection has size limits, and receipt uploads can exceed them. Check the current limits, and route large uploads straight to storage with a short-lived, narrowly scoped upload URL rather than through the WAF.
-- **An attacker pins one edge address.** With unicast routing, a botnet can aim at one point of presence instead of letting DNS spread it. Front Door's platform protection still applies, but don't assume the spreading is automatic.
+- **Many merchants behind one IP.** An accounting firm's office, or a mobile company's NAT (address sharing), puts hundreds of users behind one address. A rate rule of 60 per minute per IP can block them all. Keep edge limits loose and put the real per-user limit in APIM.
+- **Very large bodies.** The WAF inspects request bodies only up to a size limit, and receipt uploads can be bigger. Check the current limits. Send large uploads straight to storage, with a short-lived, narrow upload URL, not through the WAF.
+- **An attacker aims at one edge address.** With unicast routing, a botnet can aim at one point of presence instead of letting DNS spread it. Front Door's platform protection still applies, but do not assume the spreading happens by itself.
 
-> **Boundary check:** the WAF blocks **known shapes** of attack. It can't see business logic: a perfectly formed request for someone else's payout passes every rule. And a WAF is only as good as its tuning; too many exclusions and it's back to decoration.
+> **Boundary check:** the WAF blocks **known shapes** of attack. It cannot see business logic. A correctly formed request for someone else's payout passes every rule. And a WAF is only as good as its tuning. With too many exclusions, it is only for show again.
 
-> 🔗 **Deep dive:** the rule-set mechanics, anomaly thresholds and exclusion tuning are in [WAF rule sets: DRS 2.2 and the anomaly score](#az-load-balancing/h-waf-rule-sets-drs-2-2-and-the-anomaly-score). The full Front Door Premium Bicep with a Private Link origin is in [Front Door Premium with a WAF policy and a Private Link origin](#az-load-balancing/h-front-door-premium-with-a-waf-policy-and-a-private-link-origin-bicep).
+> 🔗 **Deep dive:** how the rule sets work, anomaly limits and tuning exclusions are in [WAF rule sets: DRS 2.2 and the anomaly score](#az-load-balancing/h-waf-rule-sets-drs-2-2-and-the-anomaly-score). The full Front Door Premium Bicep with a Private Link origin is in [Front Door Premium with a WAF policy and a Private Link origin](#az-load-balancing/h-front-door-premium-with-a-waf-policy-and-a-private-link-origin-bicep).
 
 ### The gateway: APIM as a policy enforcement point
 
-**The everyday analogy:** the reception desk of an office building. The receptionist checks your visitor pass against today's list, sends away anyone without one, and peels off the "VIP" sticker you wrote yourself before you go up.
+**The everyday analogy:** the reception desk of an office building. The receptionist checks your visitor pass against today's list. They send away anyone without one. Before you go up, they remove the "VIP" sticker you wrote yourself.
 
-Azure API Management is the second door. It's where you reject requests that are well-formed HTTP but have no business reaching your code. APIM has two token-validation policies:
+Azure API Management (APIM) is the second door. It is where you reject requests that are correct HTTP but should never reach your code. APIM has two policies for checking tokens:
 
 | Policy | Use it for | Notes |
 |---|---|---|
 | `validate-azure-ad-token` | Tokens from a **Microsoft Entra ID** workforce tenant: staff tools, service-to-service calls | Simpler: you give the tenant ID, audiences, allowed client app IDs and required claims |
 | `validate-jwt` | Tokens from **any** OpenID Connect issuer: Entra External ID, partners, other IdPs | You give the `openid-config` URL, issuers, audiences and claims |
 
-VaultPay uses both: `validate-jwt` for merchant traffic (tokens from the External ID tenant, whose issuer is on a `ciamlogin.com` host) and `validate-azure-ad-token` for the admin API and internal callers (tokens from the workforce tenant).
+VaultPay uses both:
 
-Here's what the gateway does with three bad requests and one good one:
+- `validate-jwt` for merchant traffic (tokens from the External ID tenant, whose issuer is on a `ciamlogin.com` host);
+- `validate-azure-ad-token` for the admin API and internal callers (tokens from the workforce tenant).
+
+Here is what the gateway does with three bad requests and one good one:
 
 ```mermaid
 sequenceDiagram
@@ -303,27 +371,27 @@ sequenceDiagram
   AP-->>C: 202 Accepted
 ```
 
-Notice the last hop: APIM **strips** any header the backend treats as meaningful, such as the old `X-Internal-Caller`. A gateway that passes client-supplied trust headers through is a gateway that lets clients vote on their own trust.
+Notice the last step: APIM **removes** any header the backend treats as meaningful, such as the old `X-Internal-Caller`. A gateway that passes on trust headers from clients lets clients decide how much they are trusted.
 
-> **Aha!** A rate limit isn't only a DoS control. On a payouts API it's a **fraud** control. A stolen session that can request 10 payouts a minute does less damage than one that can request 10,000. Put limits on sensitive business flows (OWASP API6:2023), not just on raw volume.
+> **Aha!** A rate limit is not only a defence against floods (DoS). On a payouts API it is also a control against **fraud**. A stolen session that can ask for 10 payouts a minute does less damage than one that can ask for 10,000. Put limits on sensitive business flows (OWASP API6:2023), not only on raw volume.
 
 **Edge cases and exceptions:**
 
-- **A new API without the policy.** Someone publishes an API and forgets the token fragment. Put the validation in a policy at the product or all-APIs scope, and test every API for "no token gives 401" in the pipeline (ZT-02).
-- **App-only tokens have no user.** Keying a rate limit on `oid` works for merchants; for app-only callers, key on the client ID (`azp` or `appid`) instead, or all apps share one bucket.
-- **The JWKS fetch fails.** APIM caches signing keys. If Entra's metadata is unreachable for a while, cached keys keep working; a brand-new gateway unit without a cache can't validate. Know which behaviour your tier has, and check the docs.
+- **A new API without the policy.** Someone publishes an API and forgets the token policy. Put the check in a policy at the product or all-APIs level. In the pipeline, test that every API returns 401 without a token (ZT-02).
+- **App-only tokens have no user.** A rate limit keyed on `oid` works for merchants. For app-only callers, key on the client ID (`azp` or `appid`) instead. Otherwise all apps share one limit.
+- **Fetching the JWKS (signing keys) fails.** APIM caches signing keys. If Entra's metadata cannot be reached for a while, cached keys keep working. A brand new gateway unit with no cache cannot check tokens. Know which your tier does, and check the docs.
 
-> **Boundary check:** APIM sees the token and the request, not your data. It can enforce "this caller has `Payouts.Request`", never "this merchant owns account 1042". And it's on the hot path for every call, so complex policy logic costs latency for everyone.
+> **Boundary check:** APIM sees the token and the request, not your data. It can enforce "this caller has `Payouts.Request`", never "this merchant owns account 1042". And every call passes through it, so complex policy logic adds delay for everyone.
 
-> 🔗 **Deep dive:** the gateway as an architectural pattern is in Design Patterns: [Pattern: Gatekeeper](#dp-ops-security/h-pattern-gatekeeper). APIM's broader role (routing, versioning, products) is in Services: [Azure API Management: the reception desk](#services-gateways/h-azure-api-management-the-reception-desk) and [Tokens in every service](#services-gateways/h-tokens-in-every-service).
+> 🔗 **Deep dive:** the gateway as a design pattern is in Design Patterns: [Pattern: Gatekeeper](#dp-ops-security/h-pattern-gatekeeper). APIM's wider role (routing, versioning, products) is in Services: [Azure API Management: the reception desk](#services-gateways/h-azure-api-management-the-reception-desk) and [Tokens in every service](#services-gateways/h-tokens-in-every-service).
 
 ### Private Endpoints and VNet integration
 
-**The everyday analogy:** a company's internal phone extension. Outsiders call the public switchboard number; staff dial 4412 and go straight through. Disable the switchboard and only extensions work. But the staff phone book (DNS) must list the extension, or people keep dialling the switchboard and getting no answer.
+**The everyday analogy:** a company's internal phone extension. Outsiders call the public switchboard number. Staff dial 4412 and get straight through. Turn off the switchboard and only extensions work. But the staff phone book (DNS) must list the extension. Otherwise people keep calling the switchboard and get no answer.
 
-A **Private Endpoint** is a network interface in *your* subnet, with a private IP from *your* address space, that connects to one specific PaaS resource (one SQL server, one storage account, one key vault) over **Private Link**. Traffic never touches the public internet, and once you set the resource's **public network access** to Disabled, the public endpoint stops accepting connections at all.
+A **Private Endpoint** is a network interface in *your* subnet, with a private IP from *your* address space. It connects to one specific PaaS (platform service) resource, such as one SQL server, one storage account or one key vault, over **Private Link**. Traffic never goes over the public internet. Once you set the resource's **public network access** to Disabled, the public endpoint stops accepting connections.
 
-The trick is DNS. Your connection string still says `vaultpay-sql.database.windows.net`, and the TLS certificate is still issued for that name. Azure makes it work with a CNAME chain and a **private DNS zone**:
+The key part is DNS. Your connection string still says `vaultpay-sql.database.windows.net`, and the TLS certificate is still issued for that name. Azure makes this work with a CNAME chain (name aliases) and a **private DNS zone**:
 
 ```mermaid
 sequenceDiagram
@@ -342,38 +410,43 @@ sequenceDiagram
   SQL-->>PA: TLS server certificate for database.windows.net names, login proceeds
 ```
 
-If the zone isn't linked, or a custom DNS server doesn't forward to Azure DNS, the name resolves to the **public** IP, the connection hits a disabled public endpoint, and you get a confusing "deny public network access" error. That's the single most common Private Endpoint failure, and it's why the Azure Infrastructure track gives it a whole chapter.
+The zone may not be linked, or a custom DNS server may not forward to Azure DNS. Then the name resolves to the **public** IP. The connection hits a disabled public endpoint, and you get a confusing "deny public network access" error. This is the most common Private Endpoint failure. That is why the Azure Infrastructure track gives it a whole chapter.
 
-> 🔗 **Deep dive:** private DNS zones, the DNS Private Resolver and hybrid name resolution are covered in [Azure Infrastructure Chapter 4](#az-private-endpoints-dns). The Services track walks through the same move for a smaller estate in [Step 4: get the data stores off the internet](#services-security/h-step-4-get-the-data-stores-off-the-internet).
+> 🔗 **Deep dive:** private DNS zones, the DNS Private Resolver and hybrid name resolution are covered in [Azure Infrastructure Chapter 4](#az-private-endpoints-dns). The Services track does the same change for a smaller system in [Step 4: get the data stores off the internet](#services-security/h-step-4-get-the-data-stores-off-the-internet).
 
-**VNet integration** is the other half for App Service and similar platforms. A Private Endpoint gives a resource a private *inbound* address. **VNet integration** gives an App Service a private *outbound* path: its calls leave from a delegated subnet in your VNet, so they can reach Private Endpoints, and (with all outbound traffic routed through the VNet) they hit your UDRs and your firewall. VaultPay's services use both: a Private Endpoint so APIM can reach them privately, and VNet integration so they can reach SQL, Key Vault and Service Bus privately and so their egress is controlled.
+**VNet integration** is the other half for App Service and similar platforms. A Private Endpoint gives a resource a private *incoming* address. **VNet integration** gives an App Service a private *outgoing* path. Its calls leave from a delegated subnet in your VNet. So they can reach Private Endpoints. With all outgoing traffic routed through the VNet, they also go through your UDRs (custom routes) and your firewall.
 
-> **Watch out!** By default, NSGs and UDRs **don't apply** to Private Endpoint traffic. To make them apply, set the subnet's `privateEndpointNetworkPolicies` to `NetworkSecurityGroupEnabled`, `RouteTableEnabled` or `Enabled`. And a UDR must be at least as broad as the VNet prefix to override a Private Endpoint's /32 route; `0.0.0.0/0` won't do it.
+VaultPay's services use both:
 
-**A worked example: the SQL cutover, in the safe order.**
+- a Private Endpoint, so APIM can reach them privately;
+- VNet integration, so they can reach SQL, Key Vault and Service Bus privately, and their outgoing traffic is controlled.
+
+> **Watch out!** By default, NSGs and UDRs **do not apply** to Private Endpoint traffic. To make them apply, set the subnet's `privateEndpointNetworkPolicies` to `NetworkSecurityGroupEnabled`, `RouteTableEnabled` or `Enabled`. Also, a UDR must be at least as broad as the VNet prefix to override a Private Endpoint's /32 route. `0.0.0.0/0` will not do it.
+
+**A worked example: moving SQL over, in the safe order.**
 
 1. Create the Private Endpoint and its DNS zone group. Public access is still on, so nothing changes yet.
 2. From the Payouts API's integration subnet, resolve `vaultpay-sql.database.windows.net`. It must return 10.20.3.4, the private IP.
-3. Watch a day of SQL audit logs: every login should now arrive from the private range.
+3. Watch one day of SQL audit logs. Every login should now come from the private range.
 4. Only then set public network access to Disabled.
 
-Keshav skipped steps 2 and 3 for Key Vault on a Friday afternoon; that's [the war story below](#h-the-private-endpoint-that-resolved-publicly).
+Keshav skipped steps 2 and 3 for Key Vault on a Friday afternoon. That is [the war story below](#h-the-private-endpoint-that-resolved-publicly).
 
 **Edge cases and exceptions:**
 
-- **A Private Endpoint can reach anyone's resource.** Nothing stops a workload creating a Private Endpoint to a storage account in an **attacker's** subscription and copying data to it privately. Restrict who can create Private Endpoints, and use Azure Policy to limit which resources they may target.
-- **One service, several sub-resources.** A storage account has separate endpoints for blob, file, queue, table and Data Lake (`dfs`). A blob Private Endpoint doesn't cover `dfs`. Create one per sub-resource you use.
-- **Two zones with the same name.** If two VNets each link their own `privatelink.database.windows.net` zone, a resource registered in one is invisible from the other. Keep one zone per name, linked from the hub.
+- **A Private Endpoint can reach anyone's resource.** Nothing stops a workload from creating a Private Endpoint to a storage account in an **attacker's** subscription and copying data there privately. Limit who can create Private Endpoints, and use Azure Policy to limit which resources they may target.
+- **One service, several sub-resources.** A storage account has separate endpoints for blob, file, queue, table and Data Lake (`dfs`). A blob Private Endpoint does not cover `dfs`. Create one for each sub-resource you use.
+- **Two zones with the same name.** Say two VNets each link their own `privatelink.database.windows.net` zone. A resource registered in one cannot be seen from the other. Keep one zone per name, linked from the hub.
 
-> **Boundary check:** a Private Endpoint is a network path, not an authentication. Anything that can reach the private IP can still try to log in, which is why Entra-only authentication and least-privilege database roles stay on. It also says nothing about **outbound** data; that's egress control.
+> **Boundary check:** a Private Endpoint is a network path, not a login check. Anything that can reach the private IP can still try to log in. That is why Entra-only authentication and least-privilege database roles stay on. It also says nothing about data going **out**. That is egress control.
 
 ### NSGs, ASGs and segmentation
 
-Segmentation answers "assume breach": if the merchant-portal service is compromised, what can it reach? In a flat network, everything. In a segmented one, only what it needs.
+Segmentation (splitting the network) answers "assume breach". If the merchant portal service is taken over, what can it reach? In a flat network, everything. In a segmented one, only what it needs.
 
-**The everyday analogy:** fire doors in a hospital. A fire in one ward is held there long enough for everyone else to carry on. The doors don't stop the fire starting; they stop it becoming the whole building.
+**The everyday analogy:** fire doors in a hospital. They hold a fire in one ward long enough for everyone else to carry on. The doors do not stop the fire starting. They stop it spreading to the whole building.
 
-VaultPay moves to a hub-and-spoke layout with four spokes, each in its own subscription under the Corp landing zone:
+VaultPay moves to a hub-and-spoke layout (one central network with others connected to it). It has four spokes, each in its own subscription under the Corp landing zone:
 
 ```mermaid
 flowchart TB
@@ -394,35 +467,37 @@ flowchart TB
 
 The rules that make it work:
 
-- **Default deny** inside each NSG, with explicit allows. Azure's default NSG rules allow all traffic *within* the VirtualNetwork tag, which includes peered VNets, so "default deny" means adding your own deny-all rule above the defaults.
-- **Spoke-to-spoke traffic goes through the firewall.** Peering is non-transitive, so spokes can't talk directly unless you peer them. Don't. Route spoke traffic to the hub firewall with UDRs, and allow only named flows.
-- **NSG rules by subnet for App Service.** ASGs attach to NICs, so they're great for VMs but don't apply to App Service VNet integration. Write those rules by the integration subnet's prefix.
-- **Never use `AzureCloud` as a source.** It's every Azure IP in the region or world, including attackers'. It's the service-tag version of "Allow Azure services".
+- **Deny by default** inside each NSG, with named allows. Azure's default NSG rules allow all traffic *inside* the VirtualNetwork tag, which includes peered (connected) VNets. So "deny by default" means adding your own deny-all rule above the defaults.
+- **Spoke-to-spoke traffic goes through the firewall.** Peering does not pass through, so spokes cannot talk directly unless you peer them. Do not peer them. Route spoke traffic to the hub firewall with UDRs, and allow only named flows.
+- **For App Service, write NSG rules by subnet.** ASGs (groups of VMs for rules) attach to network cards (NICs). They are very good for VMs but do not apply to App Service VNet integration. Write those rules using the integration subnet's prefix.
+- **Never use `AzureCloud` as a source.** It means every Azure IP in the region or the world, including attackers'. It is the service tag form of "Allow Azure services".
 
-> **Attacker's view:** In a flat network, my first compromised foothold is my last hard step. I enumerate, I find the database, I find the admin API, I move sideways with whatever credentials are lying around. In a segmented network with identity on every call, my foothold can reach three things, each of which asks me for a token I don't have. I have to start again, noisily.
+> **Attacker's view:** In a flat network, after my first foothold the hard part is over. I look around, find the database and the admin API, and move sideways with any credentials lying around. Now take a segmented network with identity on every call. My foothold can reach three things, and each one asks for a token I do not have. I have to start again, and I make noise.
 
 **A worked example: a compromised merchant portal, before and after.**
 
 | The attacker tries to reach | Flat network in month 3 | Segmented, month 4 |
 |---|---|---|
-| Azure SQL for payouts | Port 1433 open, SQL login available | No route from the merchant spoke; Entra-only auth anyway |
-| The Ledger API | Reachable, trusted by IP | Through the firewall to the read API only, and it wants a role the portal doesn't have |
+| Azure SQL for payouts | Port 1433 open, SQL login available | No route from the merchant spoke. Entra-only auth anyway |
+| The Ledger API | Reachable, trusted by IP | Only through the firewall to the read API, and it wants a role the portal does not have |
 | The payout partner | Outbound internet open | Firewall denies: the FQDN is allowed for the payments spoke only |
 | Other merchants' invoices | Same database | Still reachable through the portal's own API, so object-level checks still matter |
 
 **Edge cases and exceptions:**
 
-- **Peered VNets count as "VirtualNetwork".** The default `AllowVnetInBound` rule admits peered spokes too. Your own deny rule must sit above it.
-- **Platform services need their own rules.** Some Azure services need specific inbound or outbound tags (APIM's management endpoint, for example). A blanket deny-all breaks them; check each service's documented requirements.
-- **Rules by IP drift.** When a subnet is resized or an app moves, IP-based rules quietly go stale. Review the segmentation matrix whenever the address plan changes.
+- **Peered VNets count as "VirtualNetwork".** The default `AllowVnetInBound` rule lets peered spokes in too. Your own deny rule must be above it.
+- **Platform services need their own rules.** Some Azure services need specific tags for traffic in or out (APIM's management endpoint, for example). A deny-all rule for everything breaks them. Check each service's documented needs.
+- **Rules by IP go out of date.** When a subnet changes size or an app moves, IP rules quietly become wrong. Review the segmentation matrix whenever the address plan changes.
 
-> **Boundary check:** segmentation limits **where** an attacker can go, not **what** they can do once there. The last row of the table is the point: the portal's own legitimate path to invoices is still open, so BOLA checks inside the API remain essential.
+> **Boundary check:** segmentation limits **where** an attacker can go, not **what** they can do once there. The last row of the table is the point. The portal's own correct path to invoices is still open. So BOLA checks inside the API are still essential.
 
-> 🔗 **Deep dive:** the packet-level mechanics (system routes, UDRs, effective routes) are in [How a packet really flows](#az-hub-spoke/h-how-a-packet-really-flows-system-routes-udrs-and-effective-routes).
+> 🔗 **Deep dive:** how packets are routed (system routes, UDRs, effective routes) is in [How a packet really flows](#az-hub-spoke/h-how-a-packet-really-flows-system-routes-udrs-and-effective-routes).
 
 ### Azure Firewall and egress control
 
-Most teams think about inbound traffic and forget outbound. But outbound is where data leaves, where malware calls home, and where SSRF bugs reach things they shouldn't. In month 5 (Chapter 7), the penetration tester will find an SSRF bug in VaultPay's receipt-image fetcher. Egress control decides whether that bug can fetch `http://attacker.example/` or not.
+Most teams think about incoming traffic and forget outgoing traffic. But outgoing is where data leaves, where malware (bad software) calls its owner, and where SSRF bugs reach things they should not.
+
+In month 5 (Chapter 7), the penetration tester will find an SSRF bug in VaultPay's receipt image fetcher. Egress control decides whether that bug can fetch `http://attacker.example/` or not.
 
 ```mermaid
 sequenceDiagram
@@ -440,27 +515,27 @@ sequenceDiagram
   FW-->>RF: connection reset
 ```
 
-**The everyday analogy:** a company post room that only sends parcels to addresses on an approved list. A parcel addressed anywhere else comes back, and the post room notes who tried to send it.
+**The everyday analogy:** a company post room that sends parcels only to addresses on an approved list. A parcel to any other address comes back, and the post room notes who tried to send it.
 
-Azure Firewall SKUs, in one line each:
+Azure Firewall SKUs (price levels), one line each:
 
-- **Basic:** about 250 Mbps, fixed two instances, threat intel in alert mode only. Fine for a tiny estate.
-- **Standard:** L3 to L7, FQDN application rules, web categories, autoscale to about 30 Gbps. VaultPay's choice.
-- **Premium:** adds TLS inspection, signature-based IDPS and URL filtering. Worth it when you must inspect payloads (regulated egress, malware hunting). It's not a substitute for token validation.
+- **Basic:** about 250 Mbps, two fixed instances, threat intelligence only raises alerts. Fine for a very small setup.
+- **Standard:** network layers L3 to L7, rules by domain name (FQDN), web categories, scales up automatically to about 30 Gbps. VaultPay's choice.
+- **Premium:** adds TLS inspection, IDPS (attack detection by known patterns) and URL filtering. Worth it when you must inspect content (regulated outgoing traffic, malware hunting). It does not replace token checking.
 
-> **Aha!** Since 31 March 2026, new VNets default to **private subnets** with no implicit outbound internet access. That's a gift for Zero Trust: egress becomes something you design (through a firewall, NAT Gateway or explicit public IP) rather than something you forget. Details are in [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access).
+> **Aha!** Since 31 March 2026, new VNets use **private subnets** by default, with no automatic outgoing internet access. This helps Zero Trust a lot. Outgoing traffic becomes something you design (through a firewall, NAT Gateway or a named public IP), not something you forget. Details are in [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access).
 
 **Edge cases and exceptions:**
 
-- **Wildcards that include strangers.** An application rule for `*.blob.core.windows.net` lets a compromised service upload to **any** storage account in Azure, including an attacker's. Allow the exact account names you use.
-- **Non-HTTP traffic.** Application rules work on HTTP and TLS host names. For other protocols, FQDN network rules need the firewall's DNS proxy, so the firewall and the client resolve names the same way.
-- **Shared partner addresses.** A partner behind a CDN shares IPs with thousands of other sites, so an IP rule admits them all. Use FQDN rules for anything behind a CDN.
+- **Wildcards that include strangers.** A rule for `*.blob.core.windows.net` lets a taken-over service upload to **any** storage account in Azure, including an attacker's. Allow only the exact account names you use.
+- **Traffic that is not HTTP.** Application rules work on HTTP and TLS host names. For other protocols, FQDN network rules need the firewall's DNS proxy, so the firewall and the client look up names the same way.
+- **Shared partner addresses.** A partner behind a CDN shares IPs with thousands of other sites, so an IP rule lets them all in. Use FQDN rules for anything behind a CDN.
 
-> **Boundary check:** an egress allow list stops traffic to **unknown** places. It can't stop data leaving to an **allowed** place: if the receipt fetcher may reach a storage account, a bug can still copy data into it. Keep each spoke's list short and owned.
+> **Boundary check:** an egress allow list stops traffic to **unknown** places. It cannot stop data going to an **allowed** place. If the receipt fetcher may reach a storage account, a bug can still copy data into it. Keep each spoke's list short, with a named owner.
 
 ### Service-to-service authentication
 
-Inside the estate, how does the Ledger API know a call really came from the Payouts API? Not by IP. By token. The Payouts API's managed identity gets an Entra token for the Ledger API's audience, with an **app role** the Ledger API defined, and the Ledger API validates it exactly as it would a user token.
+Inside your own system, how does the Ledger API know that a call really came from the Payouts API? Not by IP. By token. The Payouts API's managed identity gets an Entra token for the Ledger API's audience. It carries an **app role** that the Ledger API defined. The Ledger API checks it exactly as it would check a user token.
 
 ```mermaid
 sequenceDiagram
@@ -477,27 +552,27 @@ sequenceDiagram
   LG-->>PA: 201 Created, Location /reservations/r_552
 ```
 
-Three details make this secure rather than decorative:
+Three details make this really secure, not just for show:
 
-1. **The Ledger API defines app roles** (`Ledger.Reserve`, `Ledger.Read`) and has **assignment required** turned on. Only identities an admin has assigned can get a token with those roles. A token with no roles, from some other identity in the tenant, is refused.
-2. **The Ledger API checks `roles`, not just "is it a valid token".** A valid token proves who's calling. It doesn't prove they're allowed.
-3. **The audience is exact.** A token for `api://vaultpay-payouts` must not work at the Ledger API. That stops confused-deputy attacks where a service replays a token it received.
+1. **The Ledger API defines app roles** (`Ledger.Reserve`, `Ledger.Read`) and has **assignment required** turned on. Only identities an admin has assigned can get a token with those roles. A token with no roles, from another identity in the tenant, is refused.
+2. **The Ledger API checks `roles`, not only "is it a valid token".** A valid token proves who is calling. It does not prove they are allowed.
+3. **The audience is exact.** A token for `api://vaultpay-payouts` must not work at the Ledger API. That stops confused deputy attacks, where a service sends on a token it received.
 
-**The everyday analogy:** a staff ID badge that opens only the doors on your list. The badge proves who you are; the door's list decides whether you're allowed in. A badge with no list entry is a nice photo and nothing more.
+**The everyday analogy:** a staff ID badge that opens only the doors on your list. The badge proves who you are. The door's list decides if you may enter. A badge with no list entry is just a nice photo.
 
 **Edge cases and exceptions:**
 
-- **Role changes aren't instant.** Managed identity tokens are cached by the platform, and a removed role can linger until the cached token expires, which can take hours. Check the current docs, and for an urgent cut-off, block at the network or disable the identity's assignment and restart.
-- **A system-assigned identity is recreated.** Delete and redeploy an app, and its system-assigned identity gets a new object ID, so role assignments silently stop matching. Prefer user-assigned identities for anything with assignments elsewhere.
-- **Several apps share one user-assigned identity.** Convenient, but every app now holds every role. Use one identity per workload that needs different permissions.
+- **Role changes are not instant.** The platform caches managed identity tokens. A removed role can stay until the cached token expires, which can take hours. Check the current docs. To cut off access urgently, block at the network, or disable the identity's assignment and restart.
+- **A system-assigned identity is created again.** Delete and redeploy an app, and its system-assigned identity gets a new object ID. So role assignments silently stop matching. Prefer user-assigned identities for anything that has assignments elsewhere.
+- **Several apps share one user-assigned identity.** It is easy, but every app now has every role. Use one identity for each workload that needs different permissions.
 
-> **Boundary check:** a valid workload token proves **which service** is calling, not that the service is behaving. A compromised Payouts API still holds `Ledger.Reserve`. Keep each role as narrow as the operation, and log calls by `appid` so misuse is visible.
+> **Boundary check:** a valid workload token proves **which service** is calling, not that the service behaves well. A taken-over Payouts API still has `Ledger.Reserve`. Keep each role as narrow as the action, and log calls by `appid`, so you can see misuse.
 
 > 🔗 **Deep dive:** creating the identities, assigning app roles and removing secrets are covered in [Chapter 4](#sec-managed-identity). The SwiftBite version of the same pattern is in [Step 5: services prove who they are to each other](#services-security/h-step-5-services-prove-who-they-are-to-each-other).
 
 ### mTLS: when it beats managed identity, and when it's overkill
 
-**Mutual TLS** means both sides present a certificate during the TLS handshake. The server proves its name to the client (normal TLS), and the client proves its identity to the server.
+**Mutual TLS (mTLS)** means both sides show a certificate when the TLS connection starts. The server proves its name to the client (normal TLS), and the client proves its identity to the server.
 
 ```mermaid
 sequenceDiagram
@@ -514,9 +589,9 @@ sequenceDiagram
   BK-->>PO: 201 Created
 ```
 
-**The everyday analogy:** at a border, both travellers show passports to each other before talking business. Normal TLS is only the border guard showing a badge to you; mTLS is you showing yours back.
+**The everyday analogy:** at a border, two travellers show passports to each other before they talk business. Normal TLS is only the border guard showing a badge to you. mTLS is you showing yours back.
 
-mTLS is strong. It's also operationally heavy: you run (or rent) a CA, issue certificates, rotate them before expiry, handle revocation, and debug handshakes that fail with unhelpful errors at 02:00. So the question isn't "is mTLS secure?". It's "what does it add over what I already have?"
+mTLS is strong. It is also a lot of work to run. You run (or rent) a CA (certificate authority), issue certificates, and renew them before they expire. You handle revocation (cancelling certificates). You also debug failed connections with unclear errors at 02:00. So the question is not "is mTLS secure?". It is "what does it add to what I already have?"
 
 ```mermaid
 flowchart TD
@@ -538,40 +613,40 @@ flowchart TD
   Q4 -->|"Yes"| DP
 ```
 
-**mTLS beats managed identity when:**
+**mTLS is better than managed identity when:**
 
-- **The other side isn't in your Entra tenant**, and can't use workload identity federation: a bank's payout rail, a card network, an on-premises HSM. VaultPay's payout partner requires mTLS. That's not a choice; it's the contract.
-- **A standard requires it.** Open-banking style profiles (FAPI) require sender-constrained tokens, and RFC 8705 defines how to bind an access token to a client certificate so a stolen token is useless without the private key.
-- **The client can't do OAuth.** Some devices and legacy systems can hold a certificate but can't run a token flow.
-- **You receive webhooks.** VaultPay's partner calls *back* with status updates. mTLS on the webhook endpoint (plus a signature on the payload) proves the caller is the partner, not someone who guessed the URL.
+- **The other side is not in your Entra tenant**, and cannot use workload identity federation: a bank's payout system, a card network, an on-premises HSM. VaultPay's payout partner requires mTLS. That is not a choice; it is in the contract.
+- **A standard requires it.** Open-banking style profiles (FAPI) require sender-constrained tokens (usable only by the intended sender). RFC 8705 defines how to tie an access token to a client certificate, so a stolen token is useless without the private key.
+- **The client cannot do OAuth.** Some devices and old systems can hold a certificate but cannot run a token flow.
+- **You receive webhooks** (calls that a partner sends to you). VaultPay's partner calls *back* with status updates. mTLS on the webhook endpoint (plus a signature on the content) proves the caller is the partner, not someone who guessed the URL.
 
-**mTLS is overkill when:**
+**mTLS is too much when:**
 
-- **Both ends are your own services in Azure.** A managed identity token over TLS already gives you strong workload identity, short-lived credentials (rotated by the platform), per-API audiences and per-operation roles. mTLS on top adds a certificate lifecycle and gives you very little extra.
-- **You're adopting a service mesh *only* to get mTLS.** A mesh is a big platform decision. If your real need is "services authenticate each other", tokens do it with less machinery. (Meshes earn their place for traffic policy and observability; that's a story for the Kubernetes track.)
-- **TLS is terminated before your code sees it.** On App Service, the platform terminates TLS and forwards the client certificate in the `X-ARR-ClientCert` header. That's fine, but if anyone can reach your app another way and set that header, your "mTLS" is a header check. Make sure the only path in is the platform front end.
+- **Both ends are your own services in Azure.** A managed identity token over TLS already gives you strong workload identity, short-lived credentials (rotated by the platform), an audience per API and roles per action. Adding mTLS adds certificate work and gives very little more.
+- **You are adopting a service mesh *only* to get mTLS.** A mesh is a big platform decision. If your real need is "services authenticate each other", tokens do it with less machinery. (Meshes are worth it for traffic rules and monitoring. That is a topic for the Kubernetes track.)
+- **TLS ends before your code sees it.** On App Service, the platform ends TLS and passes the client certificate in the `X-ARR-ClientCert` header. That is fine. But if anyone can reach your app another way and set that header, your "mTLS" is only a header check. Make sure the only way in is the platform front end.
 
-> **Aha!** mTLS proves which *machine* is calling. A token proves which *workload* is calling, with which *permissions*, for which *API*. For your own services, the token is the richer proof. For partners outside your trust domain, mTLS is often the only proof you can share.
+> **Aha!** mTLS proves which *machine* is calling. A token proves which *workload* is calling, with which *permissions*, for which *API*. For your own services, the token is the better proof. For partners outside your trust area, mTLS is often the only proof you can share.
 
 **Edge cases and exceptions:**
 
-- **The certificate expires on a bank holiday.** The most common mTLS outage. Alert at 30 and 7 days before expiry, keep the next certificate pinned alongside the current one, and rehearse rotation with the partner.
-- **Revocation checks fail.** With online revocation checking, an unreachable revocation server can make every handshake fail, or be silently skipped. Decide which, and test it.
-- **TLS ends before your code.** Wherever TLS terminates (Application Gateway, App Service), the certificate arrives as a header. The header is only trustworthy if that front end is the **only** way in.
+- **The certificate expires on a bank holiday.** This is the most common mTLS outage. Raise alerts 30 and 7 days before expiry. Keep the next certificate trusted along with the current one, and practise rotation with the partner.
+- **Revocation checks fail.** With online revocation checking, a revocation server you cannot reach can make every connection fail, or the check can be silently skipped. Decide which, and test it.
+- **TLS ends before your code.** Wherever TLS ends (Application Gateway, App Service), the certificate arrives as a header. You can trust the header only if that front end is the **only** way in.
 
-> **Mini-challenge:** the payout partner offers VaultPay a choice for webhooks: mTLS only, or a signed payload (HMAC) only. Which do you pick, and why isn't either enough on its own?
+> **Mini-challenge:** the payout partner offers VaultPay a choice for webhooks: only mTLS, or only a signed payload (HMAC). Which do you choose, and why is neither enough alone?
 >
 > <details><summary>Answer</summary>
 >
-> Ask for both, and if you must choose one, take the signed payload: it protects the content even through proxies and is easier to rotate, while mTLS alone proves the caller but not that the body arrived unchanged after TLS ended. Neither stops a **replay** of a genuine message, or a genuine but wrong status. That's why VaultPay adds a timestamp, event-ID dedupe and a re-fetch from the partner's API ([Chapter 6](#sec-threat-modeling/h-mitigation-t02-verifying-the-partner-webhook)).
+> Ask for both. If you must choose one, take the signed payload. It protects the content even through proxies, and it is easier to rotate. mTLS alone proves the caller, but not that the body arrived unchanged after TLS ended. Neither one stops a **replay** (sending a real message again), or a real message with a wrong status. That is why VaultPay adds a timestamp, removal of repeated event IDs and a fresh read from the partner's API ([Chapter 6](#sec-threat-modeling/h-mitigation-t02-verifying-the-partner-webhook)).
 >
 > </details>
 
 ### Just-in-time access and PIM
 
-The last layer is humans. In month 3, 14 people have the Owner role on the production subscription, permanently. Every one of those accounts is a way in, and every one is a password-plus-phone away from being phished.
+The last layer is people. In month 3, 14 people have the Owner role on the production subscription, all the time. Each of those accounts is a way in. Each one is only a password and a phone away from being phished.
 
-**Privileged Identity Management (PIM)** changes "Owner on payroll" into "Owner on request". People are **eligible** for a role, not **active** in it. To use it, they activate: with MFA, a justification, sometimes an approval, for a limited time. Then it lapses.
+**Privileged Identity Management (PIM)** changes "always Owner" into "Owner when asked". People are **eligible** for a role, not **active** in it. To use it, they activate it: with MFA, a reason, sometimes an approval, for a limited time. Then it ends.
 
 ```mermaid
 stateDiagram-v2
@@ -586,23 +661,25 @@ stateDiagram-v2
   Removed --> [*]
 ```
 
-PIM covers Entra roles, Azure resource roles and group membership (PIM for Groups, useful when access is granted through a group). It needs Entra ID P2 or Entra ID Governance licences for the people who use it. Think of a hotel safe-deposit box: the key is handed over at the desk with a signature, for the time you need it, and then it goes back on the hook. Pair it with:
+PIM covers Entra roles, Azure resource roles and group membership (PIM for Groups, useful when access comes through a group). The people who use it need Entra ID P2 or Entra ID Governance licences.
 
-- **Conditional Access authentication context**, so activating a sensitive role demands phishing-resistant MFA from a compliant device;
+Think of a safe key at a hotel desk. You sign for it, keep it only as long as you need it, and then it goes back on the hook. Use PIM together with:
+
+- **Conditional Access authentication context**, so that activating a sensitive role requires phishing-resistant MFA from a compliant device;
 - **Azure Bastion**, so nobody needs a public IP or an open RDP or SSH port to reach a VM;
-- **JIT VM access** in Defender for Cloud (a Defender for Servers feature; check which plan includes it), which opens a management port for one source IP for a few hours, if you can't remove the port entirely.
+- **JIT (just-in-time) VM access** in Defender for Cloud (a Defender for Servers feature; check which plan includes it). It opens a management port for one source IP for a few hours, if you cannot remove the port completely.
 
-**A worked example: Keshav's Friday fix, under PIM.** At 16:40 Keshav needs to change the hub's DNS forwarding. He opens PIM, activates Network Contributor on the connectivity subscription for two hours, writes "Private DNS forwarding for the Key Vault zone", and completes phishing-resistant MFA on his compliant laptop. The activation is logged with his justification. At 18:40 the role lapses on its own. An auditor sampling the change later finds a named person, a reason, a time window and the change itself.
+**A worked example: Keshav's Friday fix, with PIM.** At 16:40 Keshav needs to change the hub's DNS forwarding. He opens PIM and activates Network Contributor on the connectivity subscription for two hours. He writes "Private DNS forwarding for the Key Vault zone" and completes phishing-resistant MFA on his compliant laptop. The activation is logged with his reason. At 18:40 the role ends by itself. Later, an auditor who samples the change finds a named person, a reason, a time window and the change itself.
 
 **Edge cases and exceptions:**
 
-- **Access through a group.** If a group is permanently assigned Owner, PIM on the role does nothing for its members. Put the **group membership** under PIM for Groups, or assign the role to the group as eligible.
-- **The approver is on holiday.** A single approver turns an emergency into an outage. Name at least two approvers per sensitive role.
-- **Break-glass accounts.** Keep two permanently active emergency accounts outside PIM, monitored by an alert on every sign-in. They're the exception that makes the rule safe.
+- **Access through a group.** If a group is permanently Owner, PIM on the role does nothing for its members. Put the **group membership** under PIM for Groups, or make the group eligible for the role.
+- **The approver is on holiday.** One single approver turns an emergency into an outage. Name at least two approvers per sensitive role.
+- **Break-glass accounts.** Keep two emergency accounts that are always active, outside PIM, with an alert on every sign-in. They are the exception that keeps the rule safe.
 
-> **Boundary check:** PIM shortens **how long** privilege exists, not **what** an admin can do while it's active. A phished admin who activates a role is still an admin for those two hours. Pair it with phishing-resistant MFA and alerts on sensitive activations.
+> **Boundary check:** PIM shortens **how long** the extra rights exist, not **what** an admin can do while they are active. A phished admin who activates a role is still an admin for those two hours. Use it with phishing-resistant MFA and alerts on sensitive activations.
 
-> 🔗 **Deep dive:** the governance side of PIM (role settings, approval chains, access reviews) is in [PIM: Owner on request, not on payroll](#az-governance-policy/h-pim-owner-on-request-not-on-payroll). Bastion's design is in [Bastion: nobody needs a public IP to log in](#az-hub-spoke/h-bastion-nobody-needs-a-public-ip-to-log-in).
+> 🔗 **Deep dive:** the governance side of PIM (role settings, approval chains, access reviews) is in [PIM: Owner on request, not on payroll](#az-governance-policy/h-pim-owner-on-request-not-on-payroll). How Bastion is designed is in [Bastion: nobody needs a public IP to log in](#az-hub-spoke/h-bastion-nobody-needs-a-public-ip-to-log-in).
 
 ### VaultPay after: the whole picture
 
@@ -622,7 +699,7 @@ flowchart LR
   Def["Defender for Cloud"] -.->|"posture and alerts"| App
 ```
 
-And the order you did it in, because Zero Trust is a journey, not a big-bang release:
+And this is the order you did it in, because Zero Trust is built step by step, not released all at once:
 
 ```mermaid
 timeline
@@ -640,34 +717,34 @@ timeline
 ### When to use it
 
 - **Client type: anything that calls an API.** Every browser, mobile app, service and partner gets an identity and a token. There are no exceptions for "internal".
-- **Trust boundary: every hop that crosses one.** Internet to edge, edge to gateway, gateway to service, service to service, service to data, and service to the outside world (egress). Each crossing gets a check.
-- **Compliance trigger: PCI DSS, SOC 2, ISO 27001, or any regulator that asks about segmentation.** Segmenting the systems that touch money or card data shrinks your audit scope. It's cheaper to defend a small, well-segmented zone than a large flat one.
+- **Trust boundary: every step that crosses one.** Internet to edge, edge to gateway, gateway to service, service to service, service to data, and service to the outside world (egress). Each crossing gets a check.
+- **Compliance reason: PCI DSS, SOC 2, ISO 27001, or any regulator who asks about segmentation.** Separating the systems that touch money or card data makes your audit scope smaller. A small, well-separated area is cheaper to defend than a large flat one.
 - **Data stores: always.** Private Endpoints and disabled public access for SQL, Storage, Key Vault, Cosmos DB, Service Bus and AI services handling sensitive data.
 - **Privileged humans: always.** PIM for every role that can change production or read sensitive data.
 
 ### When NOT to use it (or not yet)
 
-- **Don't use IP allow lists as authentication.** Use them as a *filter* in addition to identity, never as the identity. "Only from our office IP" is how Finding 2 happened.
-- **Don't put mTLS everywhere "for Zero Trust".** For your own Azure services, managed identity tokens already give you workload identity. mTLS everywhere adds a certificate estate and outages from expired certificates, for little extra protection. Use mTLS at boundaries where tokens can't reach.
-- **Don't double-WAF.** One WAF at the edge, tuned and in Prevention mode, beats two WAFs in Detection mode tuned by two people. Add a regional Application Gateway WAF only when traffic reaches the region *without* going through Front Door.
-- **Don't buy DDoS Network Protection for an estate whose only public entry point is Front Door.** Front Door already absorbs volumetric attacks for the traffic it fronts. Buy it when you have other public IPs that matter.
-- **Don't run Azure Firewall Premium TLS inspection on traffic you already authenticate end to end** unless a requirement needs payload inspection. It adds latency, certificate management and a place where plaintext exists.
-- **Don't move a three-service startup to four spokes and a hub on day one.** Start with Private Endpoints, token validation and PIM. Add spokes when the estate and the audit scope justify them.
+- **Do not use IP allow lists as authentication.** Use them as a *filter* in addition to identity, never instead of identity. "Only from our office IP" is how Finding 2 happened.
+- **Do not put mTLS everywhere "for Zero Trust".** For your own Azure services, managed identity tokens already give you workload identity. mTLS everywhere adds many certificates to manage, and outages when they expire, for little extra protection. Use mTLS at boundaries where tokens cannot reach.
+- **Do not use two WAFs.** One WAF at the edge, tuned and in Prevention mode, is better than two WAFs in Detection mode tuned by two people. Add a regional Application Gateway WAF only when traffic reaches the region *without* going through Front Door.
+- **Do not buy DDoS Network Protection when your only public entry point is Front Door.** Front Door already absorbs large floods for the traffic it fronts. Buy it when you have other public IPs that matter.
+- **Do not run Azure Firewall Premium TLS inspection on traffic you already authenticate end to end**, unless a requirement needs content inspection. It adds delay, certificate work and a place where data is in plain text.
+- **Do not move a startup with three services to a hub and four spokes on day one.** Start with Private Endpoints, token checking and PIM. Add spokes when the system and the audit scope need them.
 
 ### Hard boundaries and security traps
 
-- **"Allow Azure services and resources to access this server".** Admits any Azure customer's IPs. Turn it off. Use Private Endpoints and disable public network access.
-- **The `AzureCloud` service tag as a source.** Same problem at the NSG or access-restriction level.
-- **The `AzureFrontDoor.Backend` tag without the FDID check.** Admits *every* Front Door profile in Azure, including one an attacker can create cheaply on their own subscription.
-- **Trust headers from clients.** `X-Internal-Caller`, `X-Forwarded-For`, `X-ARR-ClientCert`, `X-User-Id`. If a client can set it, a client can lie with it. Strip them at the gateway and only trust values your platform sets.
-- **Private Endpoint without DNS.** The name resolves publicly, the app fails, someone re-enables public access "just for now". Fix the DNS instead.
-- **`validate-jwt` without an audience.** It accepts any valid token from your tenant, for any API, including tokens issued to other apps. Always pin the audience, the issuer and, for internal APIs, the allowed client app IDs.
-- **Token replay.** A bearer token works for whoever holds it until it expires. Short lifetimes, exact audiences and (for the highest-risk flows) sender-constrained tokens with DPoP or mTLS binding limit the damage.
-- **Broad RBAC on managed identities.** A service with Contributor on its subscription is one SSRF away from deleting it. Give data-plane roles on the specific resource: "Key Vault Secrets User" on one vault, "Azure Service Bus Data Sender" on one queue.
-- **Token bloat.** Putting every group in the token makes headers huge (some proxies reject large headers) and leaks your org chart. Use app roles per API, and the groups overage mechanism if you must use groups.
-- **Rate-limiting by IP behind a proxy.** Covered above: you're limiting Front Door, not the attacker.
-- **NSGs that apply to nothing.** An NSG on a Private Endpoint subnet does nothing unless network policies are enabled for that subnet.
-- **Detection mode forever.** A WAF in Detection mode is a log generator. Set a date to switch to Prevention, tune exclusions narrowly, and go.
+- **"Allow Azure services and resources to access this server".** It accepts the IPs of any Azure customer. Turn it off. Use Private Endpoints and disable public network access.
+- **The `AzureCloud` service tag as a source.** The same problem, at the NSG or access restriction level.
+- **The `AzureFrontDoor.Backend` tag without the FDID check.** It accepts *every* Front Door profile in Azure, including one that an attacker can make cheaply in their own subscription.
+- **Trust headers from clients.** `X-Internal-Caller`, `X-Forwarded-For`, `X-ARR-ClientCert`, `X-User-Id`. If a client can set it, a client can lie with it. Remove them at the gateway, and trust only values your platform sets.
+- **Private Endpoint without DNS.** The name resolves to the public address, the app fails, and someone turns public access back on "just for now". Fix the DNS instead.
+- **`validate-jwt` without an audience.** It accepts any valid token from your tenant, for any API, including tokens made for other apps. Always fix the audience, the issuer and, for internal APIs, the allowed client app IDs.
+- **Token replay.** A bearer token works for whoever holds it until it expires. Short lifetimes, exact audiences and (for the riskiest flows) sender-constrained tokens with DPoP or mTLS binding limit the damage.
+- **Broad RBAC on managed identities.** A service with Contributor on its subscription is only one SSRF away from deleting it. Give data-plane roles on the specific resource: "Key Vault Secrets User" on one vault, "Azure Service Bus Data Sender" on one queue.
+- **Token bloat.** Putting every group in the token makes headers very large (some proxies reject large headers) and shows your company structure. Use app roles per API, and the groups overage method if you must use groups.
+- **Rate limiting by IP behind a proxy.** Covered above: you limit Front Door, not the attacker.
+- **NSGs that apply to nothing.** An NSG on a Private Endpoint subnet does nothing unless network policies are turned on for that subnet.
+- **Detection mode for ever.** A WAF in Detection mode only writes logs. Set a date to switch to Prevention, tune exclusions narrowly, and switch.
 
 ```mermaid
 quadrantChart
@@ -692,13 +769,13 @@ quadrantChart
 
 ### How to choose: one rule
 
-**Put an identity check at every trust boundary and a network control behind it; if you can only afford one, pick the identity check.** Network controls limit where an attacker can go. Identity checks decide what they can do when they get there. You need both, but a perfect network with no identity is a castle, and a perfect identity layer with a flat network is still defensible.
+**Put an identity check at every trust boundary and a network control behind it. If you can afford only one, choose the identity check.** Network controls limit where an attacker can go. Identity checks decide what they can do when they get there. You need both. But a perfect network with no identity is a castle, and a perfect identity layer with a flat network can still be defended.
 
-> **Mini-challenge:** Brijesh asks for the one thing to do this week, with two days of engineering time. Options: (a) DDoS Network Protection, (b) disabling public access on the payments SQL server, (c) mTLS between the 20 internal services. Which, and why not the others?
+> **Mini-challenge:** Brijesh asks for the one thing to do this week, with two days of engineering time. The options: (a) DDoS Network Protection, (b) disabling public access on the payments SQL server, (c) mTLS between the 20 internal services. Which one, and why not the others?
 >
 > <details><summary>Answer</summary>
 >
-> (b). It removes Finding 1, the highest-impact, lowest-effort item on the quadrant chart, and Entra-only authentication comes with it. (a) protects public IPs VaultPay mostly doesn't expose outside Front Door, which already absorbs volume. (c) adds a certificate estate for little gain over the managed identity tokens the services already use. The two days also need a slice for the DNS proof first, or (b) becomes the Friday war story.
+> (b). It removes Finding 1, which has the biggest effect for the least work on the quadrant chart, and Entra-only authentication comes with it. (a) protects public IPs that VaultPay mostly does not have outside Front Door, which already absorbs large floods. (c) adds many certificates for little gain over the managed identity tokens the services already use. Some of the two days must also go to proving DNS works first. If not, (b) becomes the Friday war story.
 >
 > </details>
 
@@ -706,7 +783,7 @@ quadrantChart
 
 ### Template 1: VaultPay's Zero Trust rulebook
 
-Copy this into your architecture standards. Each rule has a test, so it can be checked by a pipeline or a policy, not just by a reviewer's memory.
+Copy this into your architecture standards. Each rule has a test. So a pipeline or a policy can check it, not only a reviewer's memory.
 
 | # | Rule | How it's enforced | How it's tested |
 |---|---|---|---|
@@ -723,7 +800,7 @@ Copy this into your architecture standards. Each rule has a test, so it can be c
 
 ### Template 2: segmentation matrix
 
-Fill in one row per allowed flow. If a flow isn't in this table, it's denied.
+Fill in one row per allowed flow. If a flow is not in this table, it is denied.
 
 | Source | Destination | Port | Path | Identity proof | Owner |
 |---|---|---|---|---|---|
@@ -740,7 +817,7 @@ Fill in one row per allowed flow. If a flow isn't in this table, it's denied.
 
 ### Template 3: STRIDE at the edge, filled in
 
-A quick STRIDE pass on just the edge and gateway. [Chapter 6](#sec-threat-modeling) shows how to do this properly for a whole feature.
+A quick STRIDE pass (a way to list threats) on only the edge and gateway. [Chapter 6](#sec-threat-modeling) shows how to do this properly for a whole feature.
 
 | Element | STRIDE | Threat | Control | Status |
 |---|---|---|---|---|
@@ -770,7 +847,7 @@ A quick STRIDE pass on just the edge and gateway. [Chapter 6](#sec-threat-modeli
 
 ### APIM: merchant API with `validate-jwt`
 
-This policy sits on the Payouts API product. Merchant tokens come from VaultPay's External ID tenant. Named values (in double braces) hold the IDs so the policy has no hard-coded secrets. Shape only: check the docs for the exact External ID issuer format for your tenant.
+This policy is on the Payouts API product. Merchant tokens come from VaultPay's External ID tenant. Named values (in double braces) hold the IDs, so the policy has no secrets written into it. Shape only: check the docs for the exact External ID issuer format for your tenant.
 
 ```xml
 <policies>
@@ -833,12 +910,12 @@ This policy sits on the Payouts API product. Merchant tokens come from VaultPay'
 
 **Edge cases and exceptions:**
 
-- **The `anonymous` bucket.** If a token reached step 4 without an `oid`, every such caller would share one counter. Here `scp` is required, so only user tokens pass, and they always carry `oid`. If you ever relax the claim check, key on `azp` for app tokens.
-- **Rate limits count per gateway.** In a multi-region APIM deployment, check whether counters are shared across regions or per region, so a limit of 10 isn't really 20. Check the current docs for your tier.
+- **The `anonymous` bucket.** If a token reached step 4 without an `oid`, all such callers would share one counter. Here `scp` is required, so only user tokens pass, and they always have `oid`. If you ever loosen the claim check, key on `azp` for app tokens.
+- **Rate limits count per gateway.** In an APIM deployment in several regions, check whether counters are shared across regions or per region. Otherwise a limit of 10 may really be 20. Check the current docs for your tier.
 
 ### APIM: internal and admin APIs with `validate-azure-ad-token`
 
-The admin API (staff, workforce tenant) and internal service routes use the simpler policy. Allowed client application IDs stop a token issued to some other app in the tenant from working here.
+The admin API (staff, workforce tenant) and internal service routes use the simpler policy. The list of allowed client application IDs stops a token made for another app in the tenant from working here.
 
 ```xml
 <inbound>
@@ -867,11 +944,18 @@ The admin API (staff, workforce tenant) and internal service routes use the simp
 </inbound>
 ```
 
-> **Try this yourself:** In a test APIM instance, put this policy on an echo API. Get a token for a *different* API in the same tenant (for example with `az account get-access-token --resource api://some-other-app`) and call the echo API with it. You should get `401`. Then remove the `audiences` block and try again. Watching it succeed is the fastest way to remember why the audience matters.
+> **Try this yourself:** In a test APIM instance, put this policy on an echo API (one that returns what you send). Get a token for a *different* API in the same tenant, for example with `az account get-access-token --resource api://some-other-app`. Call the echo API with it. You should get `401`. Then remove the `audiences` block and try again. Seeing it succeed is the fastest way to remember why the audience matters.
 
 ### Bicep: spoke subnet, NSG and a Private Endpoint for Azure SQL
 
-This module creates the data subnet with NSG enforcement on Private Endpoints, a default-deny NSG, an Entra-only SQL server with public access disabled, and the Private Endpoint with its DNS zone group. The private DNS zone lives in the connectivity subscription and is passed in by ID. API versions are ones known to work at the time of writing; check the docs for the current ones.
+This module creates:
+
+- the data subnet, with NSG rules enforced on Private Endpoints;
+- a deny-by-default NSG;
+- an Entra-only SQL server with public access turned off;
+- the Private Endpoint with its DNS zone group.
+
+The private DNS zone is in the connectivity subscription and is passed in by ID. The API versions are ones known to work at the time of writing; check the docs for current ones.
 
 ```bicep
 @description('Name prefix, for example pay-prod')
@@ -987,11 +1071,11 @@ resource peSqlDns 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-
 output sqlFqdn string = sql.properties.fullyQualifiedDomainName
 ```
 
-> **Watch out!** Setting `publicNetworkAccess: 'Disabled'` before the Private Endpoint and DNS are working will break every app at once. Deploy the Private Endpoint first, prove resolution from the app's subnet returns the private IP, *then* disable public access. Keshav learned this in month 3, week 2, at 16:55 on a Friday, which is why the rollout timeline says "week 2" for Private Endpoints and "week 1" only for the servers nobody used.
+> **Watch out!** If you set `publicNetworkAccess: 'Disabled'` before the Private Endpoint and DNS work, every app breaks at once. Deploy the Private Endpoint first. Prove that the app's subnet resolves the name to the private IP. *Only then* turn public access off. Keshav learned this in month 3, week 2, at 16:55 on a Friday. That is why the rollout timeline says "week 2" for Private Endpoints and "week 1" only for the servers nobody used.
 
 ### Bicep: Front Door WAF policy on DRS 2.2 with a payouts rate rule
 
-Custom rules run before managed rules. This one caps payout calls per client IP at the edge, as a coarse first layer; APIM's per-user limit is the fine one. The `groupBy` shape for rate-limit grouping varies by API version, so it's left out here; check the docs.
+Custom rules run before managed rules. This one limits payout calls per client IP at the edge, as a rough first layer. APIM's limit per user is the exact one. The `groupBy` format for grouping rate limits differs by API version, so it is left out here; check the docs.
 
 ```bicep
 param wafName string
@@ -1065,11 +1149,11 @@ resource waf 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-02-
 }
 ```
 
-> **Boundary check:** this per-IP rule is coarse on purpose. Behind a busy office or mobile network, one IP is many merchants, so the threshold is set high and the per-user limit lives in APIM. It slows a crude flood; it doesn't identify anyone.
+> **Boundary check:** this limit per IP is rough on purpose. Behind a busy office or mobile network, one IP means many merchants. So the limit is high, and the per-user limit is in APIM. It slows a simple flood. It does not identify anyone.
 
 ### ASP.NET Core: the Ledger API checks the service's role
 
-The receiving side of service-to-service calls. `Microsoft.Identity.Web` 4.x validates issuer, signature, lifetime and audience. The policy checks the role.
+This is the receiving side of calls between services. `Microsoft.Identity.Web` 4.x checks issuer, signature, lifetime and audience. The policy checks the role.
 
 ```json
 {
@@ -1108,7 +1192,7 @@ app.Run();
 record ReservationRequest(string MerchantId, decimal Amount, string Currency);
 ```
 
-The `idtyp` claim only appears in app-only tokens if the API's app registration requests it as an optional claim; if you don't configure it, check for the absence of `scp` instead. Shape only: check the docs.
+The `idtyp` claim appears in app-only tokens only if the API's app registration asks for it as an optional claim. If you do not set it up, check that `scp` is missing instead. Shape only: check the docs.
 
 ### ASP.NET Core: the Payouts API calls the Ledger API with its managed identity
 
@@ -1146,13 +1230,19 @@ sealed class LedgerTokenHandler(TokenCredential credential) : DelegatingHandler
 }
 ```
 
-`ManagedIdentityId` is in recent `Azure.Identity` versions; older versions take the client ID as a constructor string. Check your package version.
+`ManagedIdentityId` is in recent `Azure.Identity` versions. Older versions take the client ID as a text value in the constructor. Check your package version.
 
 ### ASP.NET Core: an mTLS sketch for the partner webhook
 
-VaultPay's payout partner calls a webhook with status updates. The endpoint requires a client certificate that chains to the partner's CA, maps the certificate to a known partner, and *still* verifies the payload signature (covered in [Chapter 6](#sec-threat-modeling)). This sketch runs on Kestrel directly (for example in a container); on App Service, see the note after it.
+VaultPay's payout partner calls a webhook with status updates. The endpoint:
 
-> **Watch out!** Front Door terminates TLS at the edge, so a client certificate never reaches your origin through it. For partner mTLS, terminate on something that validates client certificates: Application Gateway v2's **mutual authentication** (it checks the chain against a trusted client CA and can pass certificate details to the backend in a header), or the app itself behind a Layer 4 path. Check the current Front Door docs before assuming otherwise. VaultPay sends partner webhooks to a small Application Gateway with WAF and mutual authentication, and keeps Front Door for merchants.
+- requires a client certificate that leads back to the partner's CA;
+- matches the certificate to a known partner;
+- *still* checks the signature on the content (covered in [Chapter 6](#sec-threat-modeling)).
+
+This sketch runs on Kestrel (the .NET web server) directly, for example in a container. For App Service, see the note after it.
+
+> **Watch out!** Front Door ends TLS at the edge, so a client certificate never reaches your origin through it. For partner mTLS, end TLS on something that checks client certificates. That can be Application Gateway v2's **mutual authentication**, which checks the chain against a trusted client CA and can pass certificate details to the backend in a header. Or it can be the app itself behind a Layer 4 (network level) path. Check the current Front Door docs before you assume something else. VaultPay sends partner webhooks to a small Application Gateway with WAF and mutual authentication. It keeps Front Door for merchants.
 
 ```csharp
 using System.Security.Claims;
@@ -1227,9 +1317,9 @@ public sealed class PartnerRegistry : IPartnerRegistry
 }
 ```
 
-**On App Service**, the platform terminates TLS. Turn on client certificates for the app (`clientCertEnabled: true`, `clientCertMode: 'Required'`), then add `builder.Services.AddCertificateForwarding(o => o.CertificateHeader = "X-ARR-ClientCert")` and `app.UseCertificateForwarding()` before authentication. Only do this if the app is reachable *solely* through the App Service front end; otherwise anyone can send that header.
+**On App Service**, the platform ends TLS. Turn on client certificates for the app (`clientCertEnabled: true`, `clientCertMode: 'Required'`). Then add `builder.Services.AddCertificateForwarding(o => o.CertificateHeader = "X-ARR-ClientCert")`, and `app.UseCertificateForwarding()` before authentication. Do this only if the app can be reached *only* through the App Service front end. Otherwise anyone can send that header.
 
-The outbound side (the adapter presenting VaultPay's certificate to the partner) loads the certificate from Key Vault with the service's managed identity and attaches it to a `SocketsHttpHandler`:
+The outgoing side (the adapter that shows VaultPay's certificate to the partner) loads the certificate from Key Vault with the service's managed identity. It attaches it to a `SocketsHttpHandler`:
 
 ```csharp
 using Azure.Security.KeyVault.Certificates;
@@ -1245,7 +1335,7 @@ builder.Services.AddHttpClient("partner")
     });
 ```
 
-The managed identity needs **Key Vault Secrets User** on the vault (downloading a certificate with its private key reads the backing secret), and the vault needs **Key Vault Certificates Officer** only for whoever renews it. Check the docs for the exact roles for your rotation flow.
+The managed identity needs **Key Vault Secrets User** on the vault, because downloading a certificate with its private key reads the backing secret. The vault needs **Key Vault Certificates Officer** only for whoever renews it. Check the docs for the exact roles for your rotation flow.
 
 ### az CLI: find and close the gaps
 
@@ -1281,18 +1371,25 @@ az graph query -q "resources
   | project nsg = name, rule = r.name, resourceGroup" -o table
 ```
 
-Turn the first and last queries into Azure Policy assignments with **deny** effects (built-in definitions exist for "public network access should be disabled" on most PaaS services) so the gap can't reopen. The mechanics are in [Azure Infrastructure Chapter 2](#az-governance-policy).
+Turn the first and last queries into Azure Policy assignments with **deny** effects, so the gap cannot open again. Most PaaS services have built-in "public network access should be disabled" definitions. How this works is in [Azure Infrastructure Chapter 2](#az-governance-policy).
 
 **Edge cases and exceptions:**
 
-- **Query 1 misses resources where the property is empty.** Some resource types leave `publicNetworkAccess` unset, which often means enabled. Add `or isnull(properties.publicNetworkAccess)` and check each type's default.
-- **Query 7 misses port ranges and lists.** A rule allowing `3000-4000` or using `destinationPortRanges` slips past an exact match. Treat the query as a first sweep, and let Defender for Cloud's recommendations catch the rest.
+- **Query 1 misses resources where the property is empty.** Some resource types leave `publicNetworkAccess` unset, which often means on. Add `or isnull(properties.publicNetworkAccess)` and check each type's default.
+- **Query 7 misses port ranges and lists.** A rule that allows `3000-4000`, or uses `destinationPortRanges`, gets past an exact match. Treat the query as a first pass, and let Defender for Cloud's recommendations catch the rest.
 
-> **Mini-challenge:** VaultPay's reporting service runs in the data spoke and reads from a read replica in the payments spoke. Someone proposes allowing the whole data spoke CIDR to reach the payments spoke on 1433 "because it's simpler". What do you propose instead, and what two controls make it safe?
+> **Mini-challenge:** VaultPay's reporting service runs in the data spoke and reads from a read replica in the payments spoke. Someone suggests allowing the whole data spoke address range (CIDR) to reach the payments spoke on 1433 "because it is simpler". What do you suggest instead, and which two controls make it safe?
 >
 > <details><summary>Answer</summary>
 >
-> Give the reporting service its own managed identity with a read-only database role on the replica only, and allow only the reporting service's integration subnet (not the whole spoke) to the replica's Private Endpoint on 1433, via the hub firewall with a logged network rule. The two controls are identity (Entra-only auth with a least-privilege role, so even a reachable database refuses other identities) and segmentation (a narrow network rule, so other services in the data spoke can't even attempt a connection). Better still, publish a reporting extract to the data spoke so it never touches the payments database at all.
+> Give the reporting service its own managed identity with a read-only database role on the replica only. Allow only the reporting service's integration subnet (not the whole spoke) to reach the replica's Private Endpoint on 1433, through the hub firewall with a logged network rule.
+>
+> The two controls:
+>
+> - **Identity:** Entra-only auth with a least-privilege role, so even a reachable database refuses other identities.
+> - **Segmentation:** a narrow network rule, so other services in the data spoke cannot even try to connect.
+>
+> Better still, publish a reporting copy of the data to the data spoke, so it never touches the payments database at all.
 >
 > </details>
 
@@ -1303,63 +1400,82 @@ Turn the first and last queries into Azure Policy assignments with **deny** effe
 - [ ] No NSG or access restriction uses `AzureCloud` or `0.0.0.0/0` as an allowed source for management or data ports.
 - [ ] Every origin is reachable only through Front Door: Private Link origin, or service tag plus FDID check.
 - [ ] Front Door WAF is in Prevention mode on DRS 2.2, with every exclusion ticketed.
-- [ ] Public IPs outside Front Door are covered by DDoS Network or IP Protection, or there's a written decision not to.
-- [ ] APIM validates issuer, audience, signature, lifetime and scope or role on every API, and strips client-supplied trust headers.
-- [ ] Each service validates tokens again in code and checks object-level access.
+- [ ] Public IPs outside Front Door have DDoS Network or IP Protection, or there is a written decision not to.
+- [ ] APIM checks issuer, audience, signature, lifetime and scope or role on every API, and removes trust headers sent by clients.
+- [ ] Each service checks tokens again in code and checks object-level access.
 - [ ] Service-to-service calls use managed identity tokens with app roles and assignment required.
 - [ ] mTLS is used at partner boundaries and webhook receivers, with certificate rotation tested.
 - [ ] Every Private Endpoint name resolves to a private IP from every consuming subnet.
 - [ ] Private Endpoint subnets have network policies enabled where NSGs must apply.
-- [ ] Egress from every spoke goes through Azure Firewall with an FQDN allow list; denies are logged and reviewed.
+- [ ] All outgoing traffic from every spoke goes through Azure Firewall with an FQDN allow list. Denies are logged and reviewed.
 - [ ] No standing Owner, Contributor or User Access Administrator; PIM with MFA and justification.
 - [ ] No public management ports; Bastion for VM access.
-- [ ] WAF, firewall, APIM and Entra sign-in logs flow to Microsoft Sentinel with at least the retention the audit requires.
+- [ ] WAF, firewall, APIM and Entra sign-in logs go to Microsoft Sentinel, kept at least as long as the audit requires.
 
 ## War stories
 
 ### The Private Endpoint that resolved publicly
 
-In month 3, week 2, Keshav adds a Private Endpoint for the Key Vault and disables its public access. Ten minutes later, every service in the payments spoke fails to start: "Public network access is disabled and request is not from a trusted service nor via an approved private link."
+In month 3, week 2, Keshav adds a Private Endpoint for the Key Vault and turns off its public access. Ten minutes later, every service in the payments spoke fails to start: "Public network access is disabled and request is not from a trusted service nor via an approved private link."
 
-The Private Endpoint was fine. The **private DNS zone** `privatelink.vaultcore.azure.net` had been created in the payments subscription and linked to the payments VNet. But the payments VNet used custom DNS servers in the hub (for on-premises name resolution), and those servers forwarded Azure names to a public resolver rather than to Azure DNS through the DNS Private Resolver. So the name resolved publicly, the connection went to the public endpoint, and the vault refused it, exactly as configured.
+The Private Endpoint was fine. The **private DNS zone** `privatelink.vaultcore.azure.net` had been created in the payments subscription and linked to the payments VNet. But the payments VNet used custom DNS servers in the hub (to look up on-premises names). Those servers sent Azure names to a public resolver, not to Azure DNS through the DNS Private Resolver. So the name resolved to the public address. The connection went to the public endpoint, and the vault refused it, exactly as set up.
 
-Keshav re-enabled public access to stop the outage, which was the right call at 16:55 on a Friday. On Monday, the zone moved to the connectivity subscription, linked to the hub, and the hub's DNS forwarded `privatelink.*` zones through the DNS Private Resolver. The lesson VaultPay wrote into its runbook: **prove resolution from the consuming subnet before you disable public access.** The full story of why this happens is in [Azure Infrastructure Chapter 4](#az-private-endpoints-dns).
+Keshav turned public access back on to stop the outage. That was the right choice at 16:55 on a Friday. On Monday, the zone moved to the connectivity subscription and was linked to the hub. The hub's DNS sent `privatelink.*` zones through the DNS Private Resolver. VaultPay wrote the lesson into its runbook: **prove the name resolves from the calling subnet before you turn off public access.** The full story of why this happens is in [Azure Infrastructure Chapter 4](#az-private-endpoints-dns).
 
 ### The WAF that blocked the payouts it was meant to protect
 
-In month 3, week 3, the Front Door WAF moves from Detection to Prevention on DRS 2.2. Within an hour, Sonal Gokhale's mobile team reports that payout requests from Android fail with 403. The WAF log shows an SQL-injection rule matching the `reference` field in the JSON body: merchants were typing payment references like `INV-0042 OR 0043`.
+In month 3, week 3, the Front Door WAF moves from Detection to Prevention on DRS 2.2. Within an hour, Sonal Gokhale's mobile team reports that payout requests from Android fail with 403. The WAF log shows an SQL injection rule matching the `reference` field in the JSON body. Merchants were typing payment references like `INV-0042 OR 0043`.
 
-The tempting fix is to disable the rule. The right fix is a **narrow exclusion**: exclude the JSON body field `reference` from that one rule, on that one path, with a ticket that names Revati as owner. The Payouts API already uses parameterised queries, so the field was never injectable; the WAF was the second line, not the first. VaultPay also changed the rollout procedure: run Prevention mode for one route at a time, starting with the least critical, and review a week of Detection logs first.
+The easy fix is to turn the rule off. The right fix is a **narrow exclusion**. Exclude the JSON body field `reference` from that one rule, on that one path, with a ticket that names Revati as owner. The Payouts API already uses parameterised queries (input is kept apart from the SQL), so the field was never open to injection. The WAF was the second line of defence, not the first. VaultPay also changed how it rolls out rules. Run Prevention mode for one route at a time, starting with the least important, and review a week of Detection logs first.
 
-> **War story:** A team elsewhere "fixed" a similar false positive by switching the whole policy back to Detection "for a few days". It stayed there for fourteen months, until a penetration tester noticed. A WAF switch-back needs an expiry date, just like a risk exception.
+> **War story:** A team in another company "fixed" a similar false alarm by switching the whole policy back to Detection "for a few days". It stayed there for fourteen months, until a penetration tester noticed. A switch back needs an end date, just like a risk exception.
 
 ### The service mesh that wasn't needed
 
-In month 4, a well-meaning proposal arrives: put all 20 services on a service mesh to get mTLS between them, "because Zero Trust requires mTLS". You ask one question: what attack does it stop that managed identity tokens with app roles don't?
+In month 4, a well-meant proposal arrives. It says to put all 20 services on a service mesh to get mTLS between them, "because Zero Trust requires mTLS". You ask one question: what attack does it stop that managed identity tokens with app roles do not?
 
-The honest answer is "an attacker on the network reading traffic between services", and that's already handled: every call is TLS to a Private Endpoint, and the network is segmented. The mesh would add a control plane, sidecars, certificate rotation and a new outage mode. VaultPay put the time into egress control and PIM instead, which closed two real findings. The mesh conversation will come back when the platform moves to containers at scale, for traffic management and observability reasons, and that's the right time to have it.
+The honest answer is "an attacker on the network reading traffic between services". That is already handled. Every call is TLS to a Private Endpoint, and the network is segmented. The mesh would add a control plane, sidecars, certificate rotation and a new way to fail.
+
+VaultPay spent the time on egress control and PIM instead, which closed two real findings. The mesh talk will return when the platform moves to containers at large scale, for traffic management and monitoring. That is the right time to have it.
 
 ## Interview corner
 
 **Q1. What is Zero Trust, in one sentence, and what are its three principles?**
 
-Never grant trust based on network location; authenticate and authorise every request using all available signals. The three principles are verify explicitly (identity, device, location, risk on every request), use least-privilege access (just-in-time and just-enough), and assume breach (segment, encrypt, monitor, minimise blast radius). A strong answer adds that network controls don't disappear; they become one layer instead of the source of trust.
+Never give trust because of network location. Authenticate and authorise every request using all available signals. The three principles:
+
+- verify explicitly (identity, device, location and risk on every request);
+- use least-privilege access (only when needed and only what is needed);
+- assume breach (segment, encrypt, monitor, keep the blast radius small).
+
+A strong answer adds that network controls do not disappear. They become one layer instead of the source of trust.
 
 **Q2. Your APIM gateway validates JWTs. Why should the backend API validate them again?**
 
-Because the gateway is a filter, not a guarantee. Routes get added without policies, APIs get reached by other paths (a Private Endpoint, a misconfigured origin, another internal caller), and the gateway can't know object-level rules like "this merchant owns this payout". The service validates the token (issuer, audience, signature, lifetime) and then does the authorisation that only it can do. Defence in depth means each layer is correct on its own.
+Because the gateway is a filter, not a guarantee. Routes get added without policies. APIs get reached by other paths (a Private Endpoint, a wrongly set origin, another internal caller). And the gateway cannot know object-level rules like "this merchant owns this payout".
+
+The service checks the token (issuer, audience, signature, lifetime) and then does the authorisation that only it can do. Defence in depth means each layer is correct on its own.
 
 **Q3. When would you choose mTLS over managed identity for service-to-service authentication?**
 
-When the other side isn't in your Entra trust domain and can't use workload identity federation (a bank or payment partner), when a standard or contract requires certificate-based auth or certificate-bound tokens (RFC 8705, FAPI-style profiles), when the client can't run an OAuth flow, or for inbound webhooks from partners. Inside your own Azure estate, managed identity tokens with app roles give stronger, richer proof (audience, role, short lifetime, platform-rotated credentials) with far less operational cost. mTLS everywhere is usually overkill.
+Choose mTLS:
+
+- when the other side is not in your Entra trust area and cannot use workload identity federation (a bank or payment partner);
+- when a standard or contract requires certificate sign-in or certificate-bound tokens (RFC 8705, FAPI-style profiles);
+- when the client cannot run an OAuth flow;
+- for incoming webhooks from partners.
+
+Inside your own Azure system, managed identity tokens with app roles give stronger and richer proof (audience, role, short lifetime, credentials rotated by the platform), with much less running cost. mTLS everywhere is usually too much.
 
 **Q4. A Private Endpoint is configured, but the app still connects to the public IP. What's wrong, and how do you prove it?**
 
-DNS. Either the private DNS zone isn't linked to the VNet the app resolves from, or a custom DNS server isn't forwarding the `privatelink` zone to Azure DNS (directly or through a DNS Private Resolver). Prove it by resolving the resource's normal FQDN from the app's subnet (from a VM there, or the App Service console) and checking whether you get the private IP. Fix DNS before disabling public access, and never "fix" it by re-enabling public access permanently.
+DNS. Either the private DNS zone is not linked to the VNet the app resolves from, or a custom DNS server does not forward the `privatelink` zone to Azure DNS (directly or through a DNS Private Resolver).
+
+Prove it by resolving the resource's normal FQDN from the app's subnet (from a VM there, or the App Service console). Check whether you get the private IP. Fix DNS before you turn off public access. Never "fix" it by turning public access back on for good.
 
 **Q5. Front Door sits in front of your App Service with a WAF. A penetration tester still reaches the App Service directly. How do you close it, and what's the trap?**
 
-Best: use a Front Door Premium Private Link origin and disable the App Service's public access, so there's no public path. Otherwise: restrict access to the `AzureFrontDoor.Backend` service tag **and** check the `X-Azure-FDID` header equals your profile's ID. The trap is using the service tag alone: it covers every Front Door profile in Azure, so an attacker can create their own profile and point it at your origin.
+Best: use a Front Door Premium Private Link origin and turn off the App Service's public access, so there is no public path. Otherwise: limit access to the `AzureFrontDoor.Backend` service tag **and** check that the `X-Azure-FDID` header equals your profile's ID. The trap is using the service tag alone. It covers every Front Door profile in Azure, so an attacker can make their own profile and point it at your origin.
 
 ## Check your understanding
 
@@ -1375,7 +1491,7 @@ It covers every Front Door profile in Azure, including one an attacker creates. 
 
 <details><summary>Answer</summary>
 
-Because APIM is a filter, not a guarantee. A route without the policy, a private path or a second gateway would bypass it, and only the service can check that the merchant owns the account.
+Because APIM is a filter, not a guarantee. A route without the policy, a private path or a second gateway would get round it. Also, only the service can check that the merchant owns the account.
 
 </details>
 
@@ -1383,7 +1499,7 @@ Because APIM is a filter, not a guarantee. A route without the policy, a private
 
 <details><summary>Answer</summary>
 
-The name resolves to the public IP, the connection hits a disabled public endpoint, and every service that needs the vault fails. Prove private resolution first.
+The name resolves to the public IP. The connection hits a disabled public endpoint, and every service that needs the vault fails. Prove private resolution first.
 
 </details>
 
@@ -1391,7 +1507,7 @@ The name resolves to the public IP, the connection hits a disabled public endpoi
 
 <details><summary>Answer</summary>
 
-Managed identity tokens with app roles and exact audiences. They prove the workload and its permissions, rotate automatically, and need no certificate estate. Keep mTLS for partners outside the tenant.
+Managed identity tokens with app roles and exact audiences. They prove the workload and its permissions, rotate automatically, and need no certificates to manage. Keep mTLS for partners outside the tenant.
 
 </details>
 
@@ -1399,7 +1515,7 @@ Managed identity tokens with app roles and exact audiences. They prove the workl
 
 <details><summary>Answer</summary>
 
-A compromised service can copy data to any storage account in Azure, including an attacker's. Allow only the exact account names you use.
+A taken-over service can copy data to any storage account in Azure, including an attacker's. Allow only the exact account names you use.
 
 </details>
 
@@ -1407,21 +1523,21 @@ A compromised service can copy data to any storage account in Azure, including a
 
 <details><summary>Answer</summary>
 
-Least privilege: privilege exists only when activated, for a short time. It doesn't stop a phished admin from abusing a role during an activation, so pair it with phishing-resistant MFA and alerts.
+Least privilege: the extra rights exist only when activated, for a short time. It does not stop a phished admin from misusing a role during an activation. So use it with phishing-resistant MFA and alerts.
 
 </details>
 
 ## Key takeaways
 
-- **An IP address is a filter, not an identity.** Every request carries a token you verify; network rules limit blast radius.
+- **An IP address is a filter, not an identity.** Every request carries a token you check. Network rules limit the blast radius.
 - **Verify explicitly, use least privilege, assume breach.** Each principle answers a different attacker move: spoofing, elevation and lateral movement.
-- **Each layer does one job.** Front Door absorbs and filters, APIM rejects the unauthenticated and abusive, the service authorises objects, the network segments and controls egress, PIM controls humans.
-- **Private Endpoints are a DNS project.** Prove private resolution from the consuming subnet before disabling public access.
+- **Each layer does one job.** Front Door absorbs and filters. APIM rejects callers with no sign-in and abusive calls. The service checks access to objects. The network segments and controls egress. PIM controls people.
+- **Private Endpoints are a DNS project.** Prove the name resolves privately from the calling subnet before you turn off public access.
 - **Lock the origin to your Front Door.** Private Link origin, or the service tag plus the FDID header; never the tag alone.
-- **Pin the audience everywhere.** In APIM and in code. A token for another API must fail.
-- **Use managed identity tokens with app roles inside, mTLS at partner boundaries.** mTLS everywhere is cost without matching benefit.
-- **Egress control turns an SSRF bug from a breach into a log line.**
-- **No standing admin.** PIM, phishing-resistant MFA and Bastion close the doors attackers use most.
+- **Fix the audience everywhere.** In APIM and in code. A token for another API must fail.
+- **Inside, use managed identity tokens with app roles. At partner boundaries, use mTLS.** mTLS everywhere costs a lot and gives little back.
+- **Egress control turns an SSRF bug from a data breach into a line in a log.**
+- **No permanent admin.** PIM, phishing-resistant MFA and Bastion close the doors that attackers use most.
 
 ## Sources
 

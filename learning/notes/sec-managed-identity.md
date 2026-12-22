@@ -7,31 +7,55 @@ summary: Why the safest secret is the one that doesn't exist, how managed identi
 
 ## In short
 
-A **secret** is a string that grants power to whoever holds it. It doesn't care who you are, where you are or why you want it. It can be copied, pasted, logged, committed, screenshotted and emailed, and every copy is as powerful as the original. That's why secrets leak, and why "be more careful" never fixes the problem.
+A **secret** is a string that gives power to whoever holds it. It does not care who you are, where you are or why you want it. It can be copied, pasted, logged, committed, screenshotted and emailed. Every copy is as powerful as the first one. That is why secrets leak, and why "be more careful" never fixes the problem.
 
-The fix is architectural, and it has an order of preference:
+The fix is a change of design. Try these in this order:
 
-1. **Eliminate** the secret. Give each workload a **managed identity**: an Entra identity whose credential Azure holds and rotates for you. The code asks the platform for a short-lived token and never sees a password. Azure SQL, Storage, Service Bus, Cosmos DB, Key Vault and most Azure data services accept Entra tokens, so the connection string becomes a host name.
-2. **Federate** where the workload runs outside Azure's managed-identity reach: GitHub Actions, Azure Pipelines, AKS pods, other clouds. **Workload identity federation** lets Entra trust a short-lived OIDC token from that platform instead of a stored client secret.
-3. **Vault** the secrets you truly can't remove (a card processor's API key, a webhook signing secret, a partner's SFTP password). Put them in **Key Vault** with RBAC, soft delete, purge protection, private networking, expiry dates, rotation and alerts.
-4. **Detect** the ones that escape anyway: secret scanning with **push protection** in every repository, plus scanning of pipeline logs and container images.
+1. **Remove** the secret. Give each workload (running app or service) a **managed identity**. This is an Entra identity whose password or key Azure holds and changes for you. The code asks the platform for a short-lived token (a temporary pass) and never sees a password. Azure SQL, Storage, Service Bus, Cosmos DB, Key Vault and most Azure data services accept Entra tokens. So the connection string becomes just a host name.
+2. **Federate** (trust another platform's token) where the workload runs outside the reach of Azure managed identities. Examples: GitHub Actions, Azure Pipelines, AKS pods, other clouds. With **workload identity federation**, Entra trusts a short-lived OIDC token from that platform instead of a stored client secret.
+3. **Vault** the secrets you really cannot remove. Examples: a card processor's API key, a webhook signing secret, a partner's SFTP password. Put them in **Key Vault** with RBAC, soft delete, purge protection, private networking, expiry dates, rotation (regular change) and alerts.
+4. **Detect** the ones that escape anyway. Use secret scanning with **push protection** (it blocks the push) in every repository. Also scan pipeline logs and container images.
 
-Key facts to anchor on:
+Key facts to remember:
 
-- **New key vaults default to Azure RBAC** for data-plane access when created with control-plane **API version 2026-02-01 or later**. Existing vaults are unchanged, and all control-plane API versions **before 2026-02-01 retire on 27 February 2027**.
+- **New key vaults use Azure RBAC by default** for data-plane access (reading the secrets themselves). This applies when they are created with control-plane (management) **API version 2026-02-01 or later**. Existing vaults do not change. All control-plane API versions **before 2026-02-01 retire on 27 February 2027**.
 - **Managed identities as federated identity credentials** are GA (May 2025), including cross-tenant access without secrets.
-- On a VM, a managed identity token comes from **IMDS** at `169.254.169.254`, which demands a `Metadata: true` header and rejects requests carrying `X-Forwarded-For`, which is a deliberate anti-SSRF control.
-- In production, prefer an explicit **`ManagedIdentityCredential`** over `DefaultAzureCredential`, so the code can only ever authenticate one way.
+- On a VM, a managed identity token comes from **IMDS** (a local token service) at `169.254.169.254`. IMDS requires a `Metadata: true` header. It rejects requests that carry `X-Forwarded-For`. This is a deliberate defence against SSRF (tricking a server into making requests).
+- In production, choose an explicit **`ManagedIdentityCredential`** over `DefaultAzureCredential`. Then the code can only ever sign in one way.
 
-> 🔗 **Deep dive:** this chapter is the central reference for workload identity on the site. The Services track applies it to one app team in [Step 1: a managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service), [Step 2: no secrets in pipelines or Kubernetes either](#services-security/h-step-2-no-secrets-in-pipelines-or-kubernetes-either) and [Step 3: Key Vault for the secrets that still must exist](#services-security/h-step-3-key-vault-for-the-secrets-that-still-must-exist). The platform pipeline side is in [Secretless CI/CD with workload identity federation](#az-iac/h-secretless-ci-cd-with-workload-identity-federation) in the Azure Infrastructure track.
+> 🔗 **Deep dive:** this chapter is the main reference for workload identity on the site. The Services track applies it to one app team in [Step 1: a managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service), [Step 2: no secrets in pipelines or Kubernetes either](#services-security/h-step-2-no-secrets-in-pipelines-or-kubernetes-either) and [Step 3: Key Vault for the secrets that still must exist](#services-security/h-step-3-key-vault-for-the-secrets-that-still-must-exist). The platform pipeline side is in [Secretless CI/CD with workload identity federation](#az-iac/h-secretless-ci-cd-with-workload-identity-federation) in the Azure Infrastructure track.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Secret | A password, key or string that gives access to whoever holds it |
+| Workload | A running app, service or job |
+| Managed identity | A login for software where Azure keeps the password |
+| Service principal | An identity in Entra that stands for an app |
+| Token | A short-lived pass that proves who is calling |
+| RBAC | Access decided by the role you are given |
+| Role assignment | Giving one role to one identity on one resource |
+| Least privilege | Give only the access that is needed |
+| Federation | Trusting a token from another platform |
+| Key Vault | The Azure service that stores secrets safely |
+| Rotation | Changing a secret on a regular plan |
+| IMDS | A local service on a VM that hands out tokens |
+| SSRF | Tricking a server into making a request for you |
+| Push protection | Blocking a `git push` that contains a secret |
+| Data plane | Using the data itself, not managing the resource |
 
 ## The breach or audit failure
 
 ### Month 2, Tuesday 10:12: the push
 
-**Keshav Nanda** is a careful backend developer. On Tuesday morning he's chasing a bug in the way VaultPay's settlement service serialises currency amounts, and he suspects the open-source library underneath. The library's maintainers ask for a minimal reproduction. Keshav copies the settlement service's project folder into a new repository, strips out the business code, keeps the bits that reproduce the bug, and pushes it to a **public** GitHub repository so the maintainers can see it.
+**Keshav Nanda** is a careful backend developer. On Tuesday morning he is chasing a bug in how VaultPay's settlement service writes currency amounts. He thinks the open-source library underneath is the cause. The library's maintainers ask for a small example that shows the bug.
 
-The folder includes `appsettings.Development.json`. It has always included it. The service template VaultPay's teams have copied for four years ships with a "real" development connection string so new developers can run the service on day one. Over time, "development" quietly came to point at the shared **production-like** settlement database, because the dev database kept falling behind on migrations. The file contains:
+Keshav copies the settlement service's project folder into a new repository. He removes the business code and keeps the parts that show the bug. Then he pushes it to a **public** GitHub repository so the maintainers can see it.
+
+The folder includes `appsettings.Development.json`. It has always included it. VaultPay's teams have copied the same service template for four years. It ships with a "real" development connection string, so new developers can run the service on day one.
+
+Over time, "development" slowly came to point at the shared settlement database, which is close to **production**. This happened because the dev database kept falling behind on migrations (schema changes). The file contains:
 
 ```json
 {
@@ -41,15 +65,15 @@ The folder includes `appsettings.Development.json`. It has always included it. T
 }
 ```
 
-(The password above is invented for this story. The shape is not.)
+(The password above is made up for this story. The pattern is real.)
 
-At 10:12 Keshav types `git push -u origin main`, watches `* [new branch] main -> main` scroll past, and goes to make tea. He's pleased: the maintainers will have their reproduction before lunch. By the time the kettle boils, a scanner somewhere has already read his file.
+At 10:12 Keshav types `git push -u origin main`. He watches `* [new branch] main -> main` scroll past and goes to make tea. He is pleased: the maintainers will have their example before lunch. By the time the kettle boils, a scanner somewhere has already read his file.
 
 ### 10:19: the alert nobody owned
 
-Seven minutes later, VaultPay's shared security mailbox gets an automated notice from GitHub's secret scanning: a potential secret pattern was found in a public repository associated with an organisation member. The mailbox has 3,400 unread messages. Nobody sees it until Thursday.
+Seven minutes later, VaultPay's shared security mailbox gets an automatic notice from GitHub's secret scanning. It says a possible secret was found in a public repository linked to a member of the organisation. The mailbox has 3,400 unread messages. Nobody sees it until Thursday.
 
-Automated scanners that watch public GitHub pushes are faster than people. Here is what the later investigation reconstructs:
+Automatic scanners that watch public GitHub pushes are faster than people. The later investigation rebuilds what happened:
 
 ```mermaid
 timeline
@@ -70,15 +94,17 @@ timeline
     16.00 : Scope confirmed, schema read and about 2,000 merchant contact rows
 ```
 
-*Every step after 10.12 was the system working as designed. That's the problem.*
+*Every step after 10.12 was the system working as designed. That is the problem.*
 
-The attacker read the schema and roughly 2,000 rows of merchant contact data (names, business emails, phone numbers) before the password was rotated. No card data: VaultPay never holds full card numbers, which sit with its payment processor, so PCI scope held. But merchant contact data is personal data, so Usha Raman starts the breach-notification assessment, and Brijesh Talwar spends Friday on calls with VaultPay's three largest enterprise prospects.
+The attacker read the database schema and roughly 2,000 rows of merchant contact data (names, business emails, phone numbers) before the password was changed. No card data was involved. VaultPay never holds full card numbers, which stay with its payment processor, so the PCI scope held.
+
+But merchant contact data is personal data. So Usha Raman starts the assessment for breach notification. Brijesh Talwar spends Friday on calls with VaultPay's three largest enterprise prospects.
 
 ### What the incident review found
 
-Mukund Saran runs a blameless review. He opens it by saying, before anyone else can: "Keshav did what the template taught him to do. The system allowed it. We're here to fix the system."
+Mukund Saran runs a blameless review (one that looks for causes, not people to blame). He opens it before anyone else can speak: "Keshav did what the template taught him to do. The system allowed it. We are here to fix the system."
 
-The review finds that the leak was the visible tip of something larger. **You** ask the platform team to inventory every secret in VaultPay's pipelines, Kubernetes manifests, app settings and variable groups. The count is **140**:
+The review finds that the leak was only the visible part of something bigger. **You** ask the platform team to list every secret in VaultPay's pipelines, Kubernetes manifests, app settings and variable groups. The count is **140**:
 
 ```mermaid
 pie title The 140 secrets found in month 2, by kind
@@ -97,28 +123,30 @@ pie title The 140 secrets found in month 2, by kind
 
 The deeper findings:
 
-- **Shared logins.** `svc_settlement` was used by nine services. Rotating it was an outage, which is why it hadn't been rotated in three years.
-- **No owner, no expiry.** None of the 140 had an expiry date or a named owner. Fifteen weren't used by anything anyone could find.
-- **Secrets in five places at once.** The same Storage key appeared in an Azure DevOps variable group, two GitHub repository secrets, a Kubernetes Secret (base64, which isn't encryption) and a developer's `.env` file.
+- **Shared logins.** Nine services used `svc_settlement`. Changing its password caused an outage, so nobody had changed it in three years.
+- **No owner, no expiry.** None of the 140 had an expiry date or a named owner. Nobody could find anything that used fifteen of them.
+- **Secrets in five places at once.** The same Storage key was in an Azure DevOps variable group, two GitHub repository secrets, a Kubernetes Secret (base64, which is not encryption) and a developer's `.env` file.
 - **Pipelines used client secrets.** Fourteen service principals deployed to Azure with client secrets, two of which had been printed in debug logs.
-- **No push protection.** Secret scanning alerts went to an unowned mailbox; nothing *blocked* a push.
+- **No push protection.** Secret scanning alerts went to a mailbox with no owner. Nothing *blocked* a push.
 - **SQL authentication was on**, and the SQL server had a public endpoint (that part is [Chapter 5](#sec-zero-trust)'s problem).
 
-> **Mini-challenge:** Rotating one password on Wednesday took three and a half hours and broke nine services. Which single design choice turned a routine rotation into an outage, and what would rotation have looked like without it?
+> **Mini-challenge:** Changing one password on Wednesday took three and a half hours and broke nine services. Which one design choice turned a normal rotation into an outage? What would rotation look like without it?
 
 <details><summary>Answer</summary>
 
-The shared login. Nine services used `svc_settlement`, so changing its password meant editing nine configurations at once, and every service down until its file was fixed. With one identity per service, a leaked credential affects one service, and you rotate (or, better, simply don't have) one credential at a time. With managed identities there's no password to rotate at all.
+The shared login. Nine services used `svc_settlement`. So changing its password meant editing nine settings at once, and each service was down until its file was fixed.
+
+With one identity per service, a leaked credential affects one service. You rotate (or better, simply do not have) one credential at a time. With managed identities there is no password to rotate at all.
 
 </details>
 
 ### Why "be more careful" is the wrong fix
 
-The first instinct in the room was a policy: "Developers must not commit secrets." Mukund vetoed it. A rule that relies on 60 people never making a mistake across thousands of commits a month will fail, and when it does, the person who made the mistake gets blamed for a system design flaw.
+The first idea in the room was a rule: "Developers must not commit secrets." Mukund rejected it. Such a rule needs 60 people to never make a mistake, across thousands of commits a month. It will fail. Then the person who made the mistake gets blamed for a flaw in the system design.
 
-The right question is: **why did a string that can read the settlement database exist in a file a developer could copy?** The answer is that nothing forced it to exist. Azure SQL has accepted Entra tokens for years. The design goal for month 2 becomes:
+The right question is: **why did a string that can read the settlement database exist in a file a developer could copy?** The answer: nothing forced it to exist. Azure SQL has accepted Entra tokens for years. The design goal for month 2 becomes:
 
-> **Auditor's view:** for SOC 2 (CC6.1, logical access) and PCI DSS (requirement 8, identification and authentication, and requirement 3/4 for protecting stored and transmitted secrets), the strongest evidence isn't "we rotate secrets every 90 days". It's "this class of secret doesn't exist; here's the policy that prevents it from being created, and here's the compliance report". Usha wants that sentence in the evidence pack.
+> **Auditor's view:** think of SOC 2 (CC6.1, logical access) and PCI DSS (requirement 8, identification and authentication, and requirement 3/4 for protecting stored and sent secrets). "We change secrets every 90 days" is not the strongest evidence. This is stronger: "this kind of secret does not exist; here is the policy that stops it being created, and here is the compliance report". Usha wants that sentence in the evidence pack.
 
 ```mermaid
 flowchart LR
@@ -135,58 +163,65 @@ flowchart LR
   Off --> Scan
 ```
 
-*The disposition order: eliminate, federate, delete, vault. Detection wraps all of them, because something will always slip through.*
+*The order of choice: remove, federate, delete, vault. Detection covers all of them, because something will always get through.*
 
 ## The protocol and mechanism, step by step
 
 ### What a managed identity really is
 
-**In plain English:** a managed identity is a login for a piece of software, where Azure keeps the password and nobody, not even you, ever sees it. Your code asks the platform "who am I?" and gets back a short-lived pass, valid for an hour or so.
+**In plain English:** a managed identity is a login for a piece of software. Azure keeps the password, and nobody, not even you, ever sees it. Your code asks the platform "who am I?" and gets back a short-lived pass, valid for about an hour.
 
-A **managed identity** is a **service principal in Microsoft Entra ID whose credential Azure manages**. It's a real identity: it has an object ID, it can be given Azure RBAC roles, it appears in sign-in logs. What makes it "managed" is that nobody, not you, not your developers, not your pipeline, ever sees its credential. Azure stores it, rotates it, and only hands out **access tokens** to code running on the resource the identity is attached to.
+A **managed identity** is a **service principal in Microsoft Entra ID whose credential Azure manages**. It is a real identity. It has an object ID, you can give it Azure RBAC roles, and it appears in sign-in logs.
 
-The analogy is a hotel key card system. A connection string with a password is a **brass key**: anyone holding it can open the door, it can be copied at any key-cutter, and changing the lock means finding every copy. A managed identity is a **key card issued at reception to the guest in room 412**: it opens only the doors that guest is allowed through, it expires at checkout, it's reissued automatically, and if someone steals it they get a card that stops working tomorrow. The guest never sees how the card is encoded. Where the analogy breaks: a stolen key card is a physical object someone must carry away. A managed identity can't be carried away at all, but anyone who can run code *inside room 412* can keep asking reception for fresh cards. The threat moves from "someone copies the key" to "someone gets into the room".
+It is "managed" because nobody ever sees its credential: not you, not your developers, not your pipeline. Azure stores it and rotates it. It gives **access tokens** only to code running on the resource the identity is attached to.
+
+Think of a hotel.
+
+- A connection string with a password is a **metal key**. Anyone holding it can open the door. Any key shop can copy it. Changing the lock means finding every copy.
+- A managed identity is a **key card from reception for the guest in room 412**. It opens only that guest's doors. It stops working at checkout. It is issued again automatically. A thief gets a card that stops working tomorrow. The guest never sees how the card is coded.
+
+The picture has one limit. Someone must physically carry a stolen key card away. A managed identity cannot be carried away at all. But anyone who can run code *inside room 412* can keep asking reception for new cards. So the threat changes from "someone copies the key" to "someone gets into the room".
 
 What a managed identity is **not**:
 
-- It isn't a network control. It proves *who* is calling, not *from where*. You still need private networking ([Chapter 5](#sec-zero-trust)).
-- It isn't authorisation by itself. An identity with no role assignments can get a token and do nothing with it. The **role assignments** are the policy.
-- It doesn't make an over-privileged service safe. A managed identity with Contributor on a subscription is a very convenient way to lose a subscription.
+- It is not a network control. It proves *who* is calling, not *from where*. You still need private networking ([Chapter 5](#sec-zero-trust)).
+- It is not authorisation (permission to act) by itself. An identity with no role assignments can get a token but can do nothing with it. The **role assignments** are the policy.
+- It does not make an over-powerful service safe. A managed identity with Contributor on a subscription is a very easy way to lose a subscription.
 
 #### Worked example: the same leak, before and after
 
 | | Tuesday 10:12, `svc_settlement` | After the move to `id-settlement-prod` |
 |---|---|---|
-| What's in `appsettings.Development.json` | Server, database, user name and password | Server and database names only |
-| What an attacker can do with the file | Log in from anywhere on the internet | Nothing: there's no credential in it |
-| What it takes to impersonate the service | Read one file | Run code on the settlement service's own compute |
+| What is in `appsettings.Development.json` | Server, database, user name and password | Server and database names only |
+| What an attacker can do with the file | Log in from anywhere on the internet | Nothing: there is no credential in it |
+| What it takes to pretend to be the service | Read one file | Run code on the settlement service's own compute |
 | What rotation looks like | Edit nine configs, outage | Nothing to rotate; Azure handles the credential |
 
-> **Boundary check:** a managed identity removes the stored credential, not the need for least privilege or network controls. It works only with services that accept Entra tokens, and only for code running on the resource it's attached to. A developer's laptop, a partner's server or a GitHub runner needs a different answer (federation or, last resort, a vaulted secret).
+> **Boundary check:** a managed identity removes the stored credential. You still need least privilege (only the access needed) and network controls. It works only with services that accept Entra tokens, and only for code running on the resource it is attached to. A developer's laptop, a partner's server or a GitHub runner needs a different answer: federation or, as a last choice, a secret in a vault.
 
 **Edge cases and exceptions:**
 
-- **Several identities on one resource.** Attach more than one user-assigned identity and the SDK can't guess which you meant. Always pass the client ID explicitly.
-- **Everything in the process shares the identity.** A third-party library, a plug-in or a script your service launches can request tokens too. Treat "runs inside the service" as "holds its permissions".
+- **Several identities on one resource.** If you attach more than one user-assigned identity, the SDK cannot guess which one you mean. Always pass the client ID clearly.
+- **Everything in the process shares the identity.** A third-party library, a plug-in or a script your service starts can also ask for tokens. Treat "runs inside the service" as "has its permissions".
 
-> **Mini-challenge:** Keshav asks: "If an attacker gets remote code execution on the settlement service, does the managed identity help at all?"
+> **Mini-challenge:** Keshav asks: "If an attacker gets remote code execution (runs their own code) on the settlement service, does the managed identity help at all?"
 
 <details><summary>Answer</summary>
 
-Less than you'd like, but yes. The attacker can request tokens and use every role `id-settlement-prod` holds, for as long as they keep code running there. What they can't do is take a credential away and keep using it after you've evicted them, or use it from their own machine, because there's nothing to copy, and tokens are short-lived. Narrow roles and private networking limit what they can reach in the meantime.
+Less than you would like, but yes. The attacker can ask for tokens and use every role of `id-settlement-prod`, for as long as their code keeps running there. They cannot take a credential away and keep using it after you remove them. They cannot use it from their own machine. There is nothing to copy, and tokens are short-lived. Narrow roles and private networking limit what they can reach in the meantime.
 
 </details>
 
 ### System-assigned vs user-assigned
 
-**In plain English:** a system-assigned identity is born and dies with one resource. A user-assigned identity is its own resource that you attach to things, so it survives when they're replaced.
+**In plain English:** a system-assigned identity is created and deleted together with one resource. A user-assigned identity is its own resource that you attach to things. So it stays when those things are replaced.
 
-**The everyday analogy:** a system-assigned identity is a name plate screwed to one office desk: replace the desk and the plate goes in the skip. A user-assigned identity is the staff badge of the person who sits there: move them to a new desk and every door still opens.
+**The everyday analogy:** a system-assigned identity is a name plate fixed to one office desk. Replace the desk and the plate is thrown away. A user-assigned identity is the staff badge of the person who sits there. Move them to a new desk and every door still opens.
 
 | | System-assigned | User-assigned |
 |---|---|---|
 | Created by | Turning it on for a resource | Creating a `Microsoft.ManagedIdentity/userAssignedIdentities` resource |
-| Lifecycle | Tied to the resource: deleted when the resource is deleted | Independent: lives until you delete it |
+| Lifecycle | Tied to the resource: deleted when the resource is deleted | Separate: lives until you delete it |
 | Sharing | One resource only | Can be attached to many resources |
 | Per resource | One | Several (check the current limit per resource type in the docs) |
 | Role assignments survive a redeploy that recreates the resource? | No, the new resource gets a new identity | Yes, the identity is unchanged |
@@ -211,31 +246,35 @@ stateDiagram-v2
   }
 ```
 
-*A system-assigned identity dies with its resource. A user-assigned identity outlives any single resource, which is what you want when resources are cattle.*
+*A system-assigned identity is deleted with its resource. A user-assigned identity lives longer than any one resource. You want this when resources are often deleted and recreated.*
 
-**VaultPay's rule:** user-assigned by default, **one identity per service per environment** (`id-settlement-prod`, `id-settlement-test`), never shared between services. Sharing an identity across services recreates the `svc_settlement` problem in a new form: you can't tell from the logs which service did what, and you can't narrow one service's access without affecting the others. System-assigned is allowed for simple, single-resource cases (a Function that writes to one queue).
+**VaultPay's rule:** user-assigned by default, with **one identity per service per environment** (`id-settlement-prod`, `id-settlement-test`). Services never share one.
+
+Sharing an identity recreates the `svc_settlement` problem in a new form. You cannot tell from the logs which service did what. You cannot narrow one service's access without affecting the others.
+
+System-assigned is allowed for simple cases with one resource (a Function that writes to one queue).
 
 #### Worked example: rebuilding the settlement Function app
 
-Suppose a platform rebuild deletes and recreates the settlement Function app from IaC.
+Suppose a platform rebuild deletes and recreates the settlement Function app from IaC (infrastructure written as code).
 
-- **With a system-assigned identity:** the new app gets a brand-new identity with a new object ID and client ID. The old role assignments now point at a deleted principal (the portal shows them as "Identity not found"). The SQL contained user was created for the old identity, so logins fail. Someone has to re-grant everything by hand, during the outage.
+- **With a system-assigned identity:** the new app gets a new identity with a new object ID and client ID. The old role assignments now point at a deleted principal (the portal shows "Identity not found"). The SQL contained user was made for the old identity, so logins fail. Someone must grant everything again by hand, during the outage.
 - **With `id-settlement-prod` (user-assigned):** the new app is attached to the existing identity. Same object ID, same roles, same SQL user. The first request works.
 
-> **Boundary check:** user-assigned identities trade convenience for lifecycle work. Nobody deletes them automatically, so an identity whose last app was retired keeps its roles until someone notices. Review identities with no attached resources the way you review leavers.
+> **Boundary check:** user-assigned identities are less convenient, because you manage their life yourself. Nobody deletes them automatically. An identity whose last app was retired keeps its roles until someone notices. Review identities with no attached resources, the same way you review people who leave.
 
 **Edge cases and exceptions:**
 
-- **Recreated with the same name isn't the same identity.** Delete `id-settlement-prod` and create it again, and it has new IDs. Every role assignment, SQL user and federated credential must be recreated.
-- **Slots and scale sets share by design.** A deployment slot or every instance in a scale set using the same user-assigned identity is fine: it's the same service. The rule is one identity per *service*, not per instance.
+- **A new one with the same name is not the same identity.** Delete `id-settlement-prod` and create it again, and it has new IDs. Every role assignment, SQL user and federated credential must be created again.
+- **Slots and scale sets share on purpose.** A deployment slot, or every instance in a scale set, may use the same user-assigned identity. That is fine, because it is the same service. The rule is one identity per *service*, not per instance.
 
-> **Watch out!** "One user-assigned identity for the whole platform, it's easier" is the most common way teams undo the benefit. The blast radius of that identity is the union of every service's permissions. Keep the count of identities equal to the count of services, and let IaC create them.
+> **Watch out!** "One user-assigned identity for the whole platform, it is easier" is the most common way teams lose the benefit. That identity can do everything any service can do. So the possible damage is very large. Have as many identities as services, and let IaC create them.
 
 ### How a managed identity gets a token: IMDS on a VM
 
-**The everyday analogy:** a hotel room phone with a button marked "Reception". It only works from inside the room, and reception asks "which room is this?" before answering. Nobody outside the hotel can dial it, which is exactly why an attacker wants to trick a guest's phone into making the call.
+**The everyday analogy:** a hotel room phone with a button marked "Reception". It works only from inside the room. Reception asks "which room is this?" before answering. Nobody outside the hotel can dial it. That is exactly why an attacker wants to trick a guest's phone into making the call.
 
-On a virtual machine (and VM scale sets), the token comes from the **Azure Instance Metadata Service (IMDS)**, a REST endpoint at the link-local address **`169.254.169.254`**. It's non-routable: only code running *on that VM* can reach it. The platform intercepts the request on the host and asks Entra for a token on behalf of the VM's identity.
+On a virtual machine (and VM scale sets), the token comes from the **Azure Instance Metadata Service (IMDS)**. It is a REST endpoint at the link-local address (reachable only from that machine) **`169.254.169.254`**. It cannot be routed, so only code running *on that VM* can reach it. The platform catches the request on the host and asks Entra for a token for the VM's identity.
 
 ```mermaid
 sequenceDiagram
@@ -256,13 +295,15 @@ sequenceDiagram
   SQL-->>App: session established
 ```
 
-*The `Metadata: true` header and the `X-Forwarded-For` rejection exist for one reason: to stop a server-side request forgery bug from fetching the VM's tokens.*
+*The `Metadata: true` header and the refusal of `X-Forwarded-For` exist for one reason. They stop a server-side request forgery (SSRF) bug from fetching the VM's tokens.*
 
-That anti-SSRF design matters to VaultPay specifically. In month 5, an external penetration tester will find that the receipt-image fetcher can be pointed at arbitrary URLs ([Chapter 7](#sec-owasp-web-api)). On a VM, a plain `GET http://169.254.169.254/...` from that fetcher fails because the fetcher doesn't add `Metadata: true`. If the fetcher let users control headers, or ran through a proxy that stripped `X-Forwarded-For`, that protection could fail. Defence in depth: the fetcher must block link-local and private address ranges itself, and the identity must have only the roles it needs.
+This defence matters to VaultPay in particular. In month 5, an outside penetration tester will find that the receipt image fetcher can be pointed at any URL ([Chapter 7](#sec-owasp-web-api)). On a VM, a plain `GET http://169.254.169.254/...` from that fetcher fails, because the fetcher does not add `Metadata: true`.
+
+The protection could fail if the fetcher let users control headers, or ran through a proxy that removed `X-Forwarded-For`. So add a second layer. The fetcher must block link-local and private address ranges itself. The identity must have only the roles it needs.
 
 #### Worked example: three requests from the receipt fetcher
 
-The pen tester submits receipt URLs and watches what comes back (illustrative):
+The pen tester sends receipt URLs and watches what comes back (example only):
 
 | URL submitted | What the fetcher sends | IMDS answer |
 |---|---|---|
@@ -270,31 +311,38 @@ The pen tester submits receipt URLs and watches what comes back (illustrative):
 | The same URL, plus a "custom headers" field the fetcher forwards | GET with `Metadata: true` | **Token issued**: the protection is gone |
 | The same URL after the fix | Nothing: link-local range blocked before connecting | Never reached |
 
-The middle row is the lesson. The platform's header check only works while the attacker can't choose headers.
+The middle row is the lesson. The platform's header check works only while the attacker cannot choose headers.
 
-> **Boundary check:** IMDS protections assume the attacker controls only the URL. They don't help against code execution on the VM, and they can be undone by a feature that forwards headers or by a misconfigured proxy. Blocking link-local and private ranges in your own fetch code is the real control.
+> **Boundary check:** IMDS protections assume the attacker controls only the URL. They do not help if someone runs code on the VM. A feature that forwards headers, or a wrongly set proxy, can also undo them. The real control is blocking link-local and private ranges in your own fetch code.
 
 **Edge cases and exceptions:**
 
-- **Redirects and DNS tricks.** A fetcher that checks the URL's host and then follows a redirect, or resolves a hostname that later points to `169.254.169.254`, can still land on IMDS. Check the resolved IP of every hop, after redirects.
-- **Containers on a VM can reach the host's IMDS.** On VMs and AKS nodes, code in a container may be able to call the node's IMDS and get the node's identity tokens. Restrict pod egress to link-local addresses with network policy, and check the current AKS guidance.
-- **IMDS has request limits.** Calling it on every request can be throttled. `Azure.Identity` caches tokens; hand-rolled code often doesn't.
+- **Redirects and DNS tricks.** A fetcher may check the URL's host and then follow a redirect. Or a host name may later point to `169.254.169.254`. Either way it can still reach IMDS. Check the resolved IP address of every step, after redirects.
+- **Containers on a VM can reach the host's IMDS.** On VMs and AKS nodes, code in a container may be able to call the node's IMDS and get the node's identity tokens. Use network policy to block pods from link-local addresses, and check the current AKS guidance.
+- **IMDS limits the number of requests.** If you call it on every request, it may throttle (slow or refuse) you. `Azure.Identity` caches tokens. Code you write yourself often does not.
 
-> **Mini-challenge:** A developer proposes moving the receipt fetcher from a VM to Container Apps "so IMDS can't be reached". Does that close the SSRF risk?
+> **Mini-challenge:** A developer suggests moving the receipt fetcher from a VM to Container Apps "so IMDS cannot be reached". Does that remove the SSRF risk?
 
 <details><summary>Answer</summary>
 
-It changes the target, not the risk. Container Apps has its own local identity endpoint, protected by a header from the environment, and the fetcher can still reach anything else on the network: other internal services, private endpoints, the cluster's metadata. The fix is in the fetcher: allow only the schemes and public destinations it needs, check the resolved IP of every hop, never forward user headers, and give the identity only the roles it needs.
+No. It changes the target, not the risk. Container Apps has its own local identity endpoint, protected by a header from the environment. The fetcher can still reach everything else on the network: other internal services, private endpoints, the cluster's metadata.
+
+Fix the fetcher instead:
+
+- allow only the URL types and public destinations it needs;
+- check the resolved IP address of every step;
+- never forward user headers;
+- give the identity only the roles it needs.
 
 </details>
 
-> **Attacker's view:** IMDS is a famous SSRF target across clouds because it turns "I can make the server fetch a URL" into "I have the server's cloud credentials". Azure's header requirement raises the bar, but a fetcher that forwards attacker-controlled headers lowers it again. Treat any outbound fetch of a user-supplied URL as a request that could reach your identity endpoint.
+> **Attacker's view:** IMDS is a famous SSRF target in all clouds. It turns "I can make the server fetch a URL" into "I have the server's cloud credentials". Azure's header requirement makes this harder. A fetcher that forwards headers chosen by the attacker makes it easy again. Treat any fetch of a user-supplied URL as a request that could reach your identity endpoint.
 
 ### App Service, Functions and Container Apps: the identity endpoint
 
-**In plain English:** on App Service, Functions and Container Apps the idea is identical to IMDS, only the address differs: the platform gives your app a private local URL and a one-off password-like header, and your SDK uses both to fetch tokens.
+**In plain English:** on App Service, Functions and Container Apps the idea is the same as IMDS. Only the address is different. The platform gives your app a private local URL and a special header that works like a password. Your SDK uses both to fetch tokens.
 
-Platform-as-a-service hosts don't expose IMDS to your code. Instead, the platform injects two environment variables into the app: **`IDENTITY_ENDPOINT`** (a local URL) and **`IDENTITY_HEADER`** (a per-instance value that must be sent back as a header, which plays the same anti-SSRF role as `Metadata: true`). Shape only — the variable names, the header name and the supported API version are documented per service; check the current docs.
+Platform-as-a-service hosts do not let your code reach IMDS. Instead, the platform puts two environment variables into the app: **`IDENTITY_ENDPOINT`** (a local URL) and **`IDENTITY_HEADER`** (a value for this instance that must be sent back as a header). The header does the same anti-SSRF job as `Metadata: true`. Shape only — the variable names, the header name and the supported API version are documented per service; check the current docs.
 
 ```mermaid
 sequenceDiagram
@@ -313,36 +361,43 @@ sequenceDiagram
   SB-->>App: link attached
 ```
 
-*You never write this HTTP call yourself. `Azure.Identity` detects the environment and does it, and caches the token until shortly before expiry.*
+*You never write this HTTP call yourself. `Azure.Identity` detects the environment, makes the call, and caches the token until shortly before it expires.*
 
-> **Boundary check:** the identity header stops a naive SSRF, but any code running inside the app, including a child process or a sidecar that inherits the environment, can read `IDENTITY_HEADER` and use it. The endpoint protects against requests from outside the process, not from inside.
+> **Boundary check:** the identity header stops a simple SSRF. But any code running inside the app can read `IDENTITY_HEADER` and use it. This includes a child process or a sidecar (helper container) that gets the environment. The endpoint protects against requests from outside the process, not from inside.
 
 ### Tokens are cached: what that means for role changes
 
-**The everyday analogy:** a festival wristband. Changing the rules at the gate doesn't change the wristbands already on people's arms. A role removed at 14:00 is a rule change at the gate; tokens issued at 13:55 are wristbands.
+**The everyday analogy:** a festival wristband. Changing the rules at the gate does not change the wristbands already on people's arms. A role removed at 14:00 is a rule change at the gate. Tokens issued at 13:55 are wristbands.
 
-Managed identity tokens are cached at two levels: by `Azure.Identity` in your process (until near expiry), and by the Azure platform's managed identity infrastructure. Microsoft documents that changes to a managed identity's **group memberships or role assignments can take hours to take effect** because of this caching. Check the current docs for the exact figures.
+Managed identity tokens are cached in two places: by `Azure.Identity` in your process (until near expiry), and by Azure's own managed identity systems. Microsoft documents that changes to a managed identity's **group memberships or role assignments can take hours to take effect** because of this cache. Check the current docs for exact figures.
 
-Two practical consequences:
+Two practical results:
 
-- **Grant before you deploy.** Create the user-assigned identity and its role assignments in IaC *before* the app that uses it starts. Otherwise the first token may be cached without the role, and you'll spend an afternoon debugging a 403 that fixes itself.
-- **Revocation isn't instant.** Removing a role assignment from a compromised identity may not stop it immediately. In an incident, also isolate the workload: stop it, cut its network path, or remove the identity from the resource.
+- **Grant before you deploy.** Create the user-assigned identity and its role assignments in IaC *before* the app that uses it starts. Otherwise the first token may be cached without the role. Then you spend an afternoon on a 403 error that fixes itself.
+- **Removing access is not instant.** Removing a role from a stolen or misused identity may not stop it at once. In an incident, also isolate the workload: stop it, cut its network path, or remove the identity from the resource.
 
 #### Worked example: a compromised identity at 14:00
 
-Suppose `id-receipts-prod` is suspected of misuse at 14:00 (illustrative).
+Suppose someone may be misusing `id-receipts-prod` at 14:00 (example only).
 
-1. 14:02: Revati removes its Storage Blob Data Contributor assignment. Tokens already issued still carry no role claim to revoke; Storage checks RBAC per request, but cached authorisation and propagation mean access may continue for a while.
-2. 14:04: she also detaches the identity from the receipts app and stops the app. No new tokens can be requested from that compute.
-3. 14:10: Storage's network rules block the app's subnet. Anything still holding a token now has no path to the account.
+1. 14:02: Revati removes its Storage Blob Data Contributor assignment. Tokens already issued carry no role claim to cancel. Storage checks RBAC on each request, but because of caching and delay, access may continue for a while.
+2. 14:04: she also removes the identity from the receipts app and stops the app. That compute can now ask for no new tokens.
+3. 14:10: Storage's network rules block the app's subnet. Anyone still holding a token now has no path to the account.
 
-Belt, braces and a second belt: removing the role is necessary, but it isn't the fast control.
+Use several protections together. Removing the role is needed, but it is not the fast control.
 
-> **Boundary check:** "hours" in the docs is a worst case for propagation, not a guarantee of how long an attacker keeps access. Don't design an incident plan on either the best or the worst case. Plan for "not immediate", and use isolation for speed.
+> **Boundary check:** "hours" in the docs is the worst case for the change to spread. It does not promise how long an attacker keeps access. Do not plan an incident on the best case or the worst case. Plan for "not immediate", and use isolation for speed.
 
 ### DefaultAzureCredential vs ManagedIdentityCredential
 
-`Azure.Identity` offers `DefaultAzureCredential`, which tries a **chain** of credential types in order until one works: environment variables, workload identity, managed identity, then developer tools (Visual Studio, Azure CLI, Azure PowerShell, Azure Developer CLI and others; the exact order varies by version, so check the docs).
+`Azure.Identity` offers `DefaultAzureCredential`. It tries a **chain** of credential types in order until one works:
+
+- environment variables;
+- workload identity;
+- managed identity;
+- then developer tools (Visual Studio, Azure CLI, Azure PowerShell, Azure Developer CLI and others).
+
+The exact order differs between versions, so check the docs.
 
 ```mermaid
 sequenceDiagram
@@ -368,44 +423,48 @@ sequenceDiagram
   Note over D,Tools: if MI were unavailable, the chain would continue to developer tools
 ```
 
-*Convenient on a laptop, surprising in production: the credential that wins depends on what happens to be in the environment.*
+*Easy on a laptop, surprising in production: which credential wins depends on what is in the environment.*
 
-**The everyday analogy:** a house with spare keys under five different flowerpots. Whoever checks the flowerpots in order gets in with the first key they find, and if a stranger has added a key under the first pot, that's the one that gets used.
+**The everyday analogy:** a house with spare keys under five flowerpots. Someone checks the pots in order and uses the first key they find. If a stranger added a key under the first pot, that key gets used.
 
-It's great for local development: the same code runs on your laptop (using your `az login`) and in Azure (using the managed identity). In production it has three problems:
+It is very good for local development. The same code runs on your laptop (using your `az login`) and in Azure (using the managed identity). In production it has three problems:
 
-1. **Ambiguity.** A stray `AZURE_CLIENT_SECRET` environment variable, left over from a migration, makes the app authenticate as a different, probably over-privileged service principal, and nothing tells you.
-2. **Latency and noise.** Probing credentials that aren't there adds start-up latency and confusing log lines, especially when the managed identity endpoint is slow on cold start.
-3. **Auditability.** "How does this service authenticate?" should have one answer you can read in the code.
+1. **It is unclear.** An old `AZURE_CLIENT_SECRET` environment variable, left from a migration, makes the app sign in as a different service principal. That one is probably too powerful, and nothing tells you.
+2. **Delay and noise.** Trying credentials that are not there slows start-up and fills logs with confusing lines, especially when the managed identity endpoint is slow on cold start.
+3. **Hard to audit.** "How does this service sign in?" should have one answer you can read in the code.
 
-VaultPay's rule: **production code uses an explicit `ManagedIdentityCredential` with the user-assigned identity's client ID**; local development uses `AzureCliCredential` or `VisualStudioCredential`; the choice is made once, at start-up, by environment. Newer versions of `Azure.Identity` also let you restrict `DefaultAzureCredential` to a subset via an environment variable (`AZURE_TOKEN_CREDENTIALS`); check the current docs if you prefer that route. The code is in the implementation section.
+VaultPay's rule: **production code uses an explicit `ManagedIdentityCredential` with the client ID of the user-assigned identity**. Local development uses `AzureCliCredential` or `VisualStudioCredential`. The choice is made once, at start-up, by environment. Newer versions of `Azure.Identity` also let you limit `DefaultAzureCredential` to some types with an environment variable (`AZURE_TOKEN_CREDENTIALS`); check the current docs if you prefer that way. The code is in the implementation section.
 
 #### Worked example: the leftover secret
 
-During the migration, the settlement container still had `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_CLIENT_SECRET` set from the old service principal, `sp-settlement-legacy`, which held Contributor on the resource group. With `DefaultAzureCredential`, the environment credential is tried first, so the app quietly kept using the old, over-privileged principal. The managed identity was attached, granted and never used. Logs showed successful calls, so nobody noticed. With `ManagedIdentityCredential`, the leftover variables would have been ignored, and the over-privileged principal would never have signed in again.
+During the migration, the settlement container still had `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_CLIENT_SECRET` set from the old service principal, `sp-settlement-legacy`. That principal held Contributor on the resource group.
 
-> **Boundary check:** an explicit credential makes behaviour predictable; it doesn't fix the identity's roles. And it moves a decision to start-up: if the configuration is wrong (a missing client ID), the app must fail fast and loudly, not fall back to something that works.
+`DefaultAzureCredential` tries the environment credential first. So the app quietly kept using the old, too-powerful principal. The managed identity was attached and granted, but never used. Logs showed successful calls, so nobody noticed.
+
+With `ManagedIdentityCredential`, the app would have ignored the old variables. The too-powerful principal would never have signed in again.
+
+> **Boundary check:** an explicit credential makes behaviour predictable. It does not fix the identity's roles. It also moves a decision to start-up. If the configuration is wrong (a missing client ID), the app must fail fast and loudly. It must not fall back to something that works.
 
 **Edge cases and exceptions:**
 
-- **No client ID means system-assigned.** `ManagedIdentityCredential` without a client ID asks for the system-assigned identity. If the resource has none, it fails; if it has one you forgot about, it silently uses that instead.
-- **On AKS, it's the other credential.** Workload ID pods use `WorkloadIdentityCredential`. A `ManagedIdentityCredential` there may reach the node's identity instead, which is the wrong principal.
+- **No client ID means system-assigned.** `ManagedIdentityCredential` without a client ID asks for the system-assigned identity. If the resource has none, it fails. If it has one you forgot about, it silently uses that one.
+- **On AKS, use the other credential.** Workload ID pods use `WorkloadIdentityCredential`. A `ManagedIdentityCredential` there may reach the node's identity instead, which is the wrong principal.
 
 > **Mini-challenge:** A service works in staging with `DefaultAzureCredential`, then fails in production with 403 from Key Vault. Nobody changed the code. Where do you look first?
 
 <details><summary>Answer</summary>
 
-At which credential actually won in each environment. Staging may have had a leftover environment variable or a different identity attached, so the chain picked a principal with Key Vault access; production picked the managed identity, which lacks the role. `Azure.Identity` logs which credential succeeded when you enable its logging. Then make the credential explicit so both environments behave the same way.
+Find which credential actually won in each environment. Staging may have had an old environment variable or a different identity attached. So the chain picked a principal with Key Vault access. Production picked the managed identity, which lacks the role. `Azure.Identity` logs which credential worked when you turn on its logging. Then set the credential explicitly, so both environments behave the same way.
 
 </details>
 
 ### Entra auth to data services: no connection strings
 
-**In plain English:** most Azure data services can check an Entra token instead of a password or key. Once every caller uses a token, you switch the password door off entirely, and a leaked key stops working anywhere.
+**In plain English:** most Azure data services can check an Entra token instead of a password or key. Once every caller uses a token, you turn the password door off completely. A leaked key then stops working everywhere.
 
-**The everyday analogy:** an office moving from a shared door code to badge readers. While the keypad stays on the wall, the code still opens the door for anyone who learned it. "Turn off local auth" is unscrewing the keypad.
+**The everyday analogy:** an office moves from a shared door code to badge readers. While the keypad stays on the wall, the code still opens the door for anyone who learned it. "Turn off local auth" means removing the keypad.
 
-Here is the core of "eliminate". Each major Azure data service accepts Entra tokens, and each can then have its **key- or password-based "local" authentication switched off**, which is what turns "we use managed identity" into "a leaked key is worthless".
+This is the heart of "remove". Each major Azure data service accepts Entra tokens. Each can also have its **"local" sign-in with keys or passwords turned off**. That is what turns "we use managed identity" into "a leaked key is useless".
 
 | Service | Token audience | Data-plane authorisation | Turn off local auth | Gotcha |
 |---|---|---|---|---|
@@ -418,7 +477,7 @@ Here is the core of "eliminate". Each major Azure data service accepts Entra tok
 
 Property names above are shape only; check each resource provider's current API reference.
 
-A connection string **without** a password isn't a secret. `Server=tcp:sql-vaultpay-settle.database.windows.net;Database=settlement;Authentication=Active Directory Managed Identity;User Id=<client-id>` is configuration: you can commit it, print it, put it in a ticket. That's the moment the leak class disappears.
+A connection string **without** a password is not a secret. For example, `Server=tcp:sql-vaultpay-settle.database.windows.net;Database=settlement;Authentication=Active Directory Managed Identity;User Id=<client-id>` is just configuration. You can commit it, print it or put it in a ticket. That is when this kind of leak disappears.
 
 ```mermaid
 sequenceDiagram
@@ -437,45 +496,49 @@ sequenceDiagram
   Note over SQL: Entra-only authentication is on, so a SQL login with a password would be refused
 ```
 
-*With Entra-only authentication on, Keshav's leaked string would fail at the Login7 step, from anywhere.*
+*With Entra-only authentication on, Keshav's leaked string would fail at the Login7 step (SQL sign-in), from anywhere.*
 
 #### Worked example: Keshav's string, replayed in month 3
 
-An attacker tries the leaked connection string again after the migration (illustrative):
+An attacker tries the leaked connection string again after the migration (example only):
 
-1. The public endpoint is gone ([Chapter 5](#sec-zero-trust)), so the connection fails before TLS. Suppose it hadn't been:
-2. The SQL login `svc_settlement` was dropped, so the password authenticates nothing. Suppose it hadn't been:
-3. Entra-only authentication is on, so SQL refuses any password login, whatever the user name.
+1. The public endpoint is gone ([Chapter 5](#sec-zero-trust)), so the connection fails before TLS. Suppose it had not been gone:
+2. The SQL login `svc_settlement` was deleted, so the password signs in nothing. Suppose it had not been deleted:
+3. Entra-only authentication is on, so SQL refuses every password login, with any user name.
 
-Three independent controls, each sufficient on its own. That's the difference between "we rotated the password" and "the class of attack no longer exists".
+There are three separate controls, and each one is enough alone. "We changed the password" is different from "this kind of attack cannot happen any more".
 
-> **Boundary check:** turning off local auth breaks everything that still uses keys, and the breakage is immediate. Inventory callers first (diagnostic logs show which requests used keys or SAS), migrate them, then switch off. It also doesn't cover services or SKUs that don't support Entra auth: those secrets stay in Key Vault.
+> **Boundary check:** turning off local auth breaks everything that still uses keys, at once. List the callers first (diagnostic logs show which requests used keys or SAS). Move them, then turn it off. It also does not cover services or pricing tiers (SKUs) without Entra auth. Those secrets stay in Key Vault.
 
 **Edge cases and exceptions:**
 
-- **Platform-owned connections.** The Functions host's own storage connection (`AzureWebJobsStorage`) and some triggers and bindings use keys unless configured for identity-based connections. Check each binding before setting `allowSharedKeyAccess: false`, or the Function stops starting.
-- **Tools your people use.** Storage Explorer, scripts and BI tools often default to account keys. Switch them to Entra sign-in before the cut-over, or the first complaint will be from finance at month-end.
-- **SAS tokens.** Account and service SAS are signed with the account key, so shared key off kills them. User delegation SAS, signed with Entra credentials, still works.
+- **Connections owned by the platform.** The Functions host uses its own storage connection (`AzureWebJobsStorage`). It and some triggers and bindings use keys unless you set identity-based connections. Check each binding before setting `allowSharedKeyAccess: false`, or the Function stops starting.
+- **Tools your people use.** Storage Explorer, scripts and BI tools often use account keys by default. Change them to Entra sign-in before the switch. Otherwise finance will complain first, at month end.
+- **SAS tokens** (signed access links). Account and service SAS are signed with the account key, so turning shared key off stops them. User delegation SAS, signed with Entra credentials, still works.
 
-> **Mini-challenge:** Revati's team switches the receipts service to managed identity but leaves `allowSharedKeyAccess` on "until next sprint". Is S-014 closed?
+> **Mini-challenge:** Revati's team moves the receipts service to managed identity but leaves `allowSharedKeyAccess` on "until next sprint". Is finding S-014 closed?
 
 <details><summary>Answer</summary>
 
-No. The code no longer uses the key, but the key still works for anyone who has it, including whoever copied it from any of the five places it lived. The finding closes when shared key access is off (and Azure Policy denies turning it back on), not when the code changes.
+No. The code no longer uses the key, but the key still works for anyone who has it. That includes whoever copied it from any of the five places it was kept. The finding closes when shared key access is off, and Azure Policy stops it being turned on again. It does not close when the code changes.
 
 </details>
 
-> 🔗 **Deep dive:** the messaging track shows Entra auth for Kafka clients on Event Hubs in [Kafka clients on the Event Hubs Kafka endpoint, with Entra ID](#messaging-kafka/h-5-kafka-clients-on-the-event-hubs-kafka-endpoint-with-entra-id), and the Service Bus topology with role assignments in [Topology as code: Bicep for the namespace, entities, rules and roles](#messaging-service-bus/h-2-topology-as-code-bicep-for-the-namespace-entities-rules-and-roles). The AI services equivalent (Foundry and Azure OpenAI with managed identity, keys off) is in [Identity: Microsoft Entra ID and managed identity](#azure-production/h-identity-microsoft-entra-id-and-managed-identity) in the Azure AI Playbook.
+> 🔗 **Deep dive:** the messaging track shows Entra auth for Kafka clients on Event Hubs in [Kafka clients on the Event Hubs Kafka endpoint, with Entra ID](#messaging-kafka/h-5-kafka-clients-on-the-event-hubs-kafka-endpoint-with-entra-id). It shows the Service Bus design with role assignments in [Topology as code: Bicep for the namespace, entities, rules and roles](#messaging-service-bus/h-2-topology-as-code-bicep-for-the-namespace-entities-rules-and-roles). For AI services (Foundry and Azure OpenAI with managed identity, keys off), see [Identity: Microsoft Entra ID and managed identity](#azure-production/h-identity-microsoft-entra-id-and-managed-identity) in the Azure AI Playbook.
 
 ### Workload identity federation: trust a token from somewhere else
 
-Managed identities only work for code running *on Azure compute that supports them*. A GitHub Actions runner, an Azure Pipelines agent, a pod in Kubernetes, or a job in another cloud can't ask IMDS for a token. The old answer was a **service principal with a client secret** stored in the CI system. That's where 14 of VaultPay's 140 secrets came from.
+Managed identities work only for code running *on Azure compute that supports them*. These cannot ask IMDS for a token: a GitHub Actions runner, an Azure Pipelines agent, a Kubernetes pod, or a job in another cloud. The old answer was a **service principal with a client secret** stored in the CI system. That is where 14 of VaultPay's 140 secrets came from.
 
-**Workload identity federation** replaces the stored secret with **trust in another identity provider's short-lived token**. The external platform (GitHub, Azure DevOps, the Kubernetes cluster) already issues signed OIDC tokens that say who the workload is. You configure a **federated identity credential (FIC)** on an Entra app registration or a **user-assigned managed identity** that says: "trust tokens from *this issuer*, with *this subject*, for *this audience*". The workload then presents its platform token to Entra as a **client assertion** and receives an Entra access token in return. That's the OAuth 2.0 client credentials grant with a JWT assertion instead of a secret.
+**Workload identity federation** replaces the stored secret with **trust in another identity provider's short-lived token**. The outside platform (GitHub, Azure DevOps, the Kubernetes cluster) already issues signed OIDC tokens that say who the workload is.
 
-The analogy: instead of giving the courier a copy of your office key (a secret), you tell your receptionist "let in anyone wearing a badge from *this* courier company, with *this* name printed on it, today". The courier company issues fresh badges each morning. There's nothing for you to store, rotate or leak.
+You set up a **federated identity credential (FIC)** on an Entra app registration or a **user-assigned managed identity**. It says: "trust tokens from *this issuer*, with *this subject*, for *this audience*".
 
-Where the courier analogy breaks: your receptionist can glance at a badge and spot a fake. Entra can only compare strings. If the rule says "any badge from this company", it will admit any badge from that company, including one issued to a stranger's job in a fork. The precision of the subject is the whole security.
+The workload then gives its platform token to Entra as a **client assertion** (proof of who it is). It gets an Entra access token back. This is the OAuth 2.0 client credentials grant, with a JWT instead of a secret.
+
+An analogy: you do not give the courier a copy of your office key (a secret). Instead you tell your receptionist: "today, let in anyone wearing a badge from *this* courier company, with *this* name on it". The courier company gives out new badges each morning. You have nothing to store, rotate or leak.
+
+The courier picture has a limit. Your receptionist can look at a badge and see a fake. Entra can only compare text. If the rule says "any badge from this company", it lets in every badge from that company. That includes one given to a stranger's job in a fork (a copy of your repository). How exact the subject is decides all the security.
 
 A federated credential has three matching fields:
 
@@ -485,7 +548,11 @@ A federated credential has three matching fields:
 | **Subject** | Which workload, exactly | `repo:vaultpay/settlement:environment:production` | `system:serviceaccount:settlement:settlement-api` |
 | **Audience** | Who the external token is for | `api://AzureADTokenExchange` | `api://AzureADTokenExchange` |
 
-Matching is **exact** for standard FICs. A subject for `environment:production` won't match a job on a feature branch. **Flexible federated identity credentials** (wildcard-style claim matching for GitHub, GitLab and Terraform Cloud) exist, but they are still in **preview** per the Learn page (updated September 2026), so keep production trust on exact-match subjects. There's also a limit on how many FICs one identity can hold (documented as 20 at the time of writing; check the docs), which is one reason to have one identity per service and environment rather than one identity with dozens of subjects.
+For standard FICs, matching is **exact**. A subject for `environment:production` will not match a job on a feature branch.
+
+**Flexible federated identity credentials** (wildcard-style claim matching for GitHub, GitLab and Terraform Cloud) exist. But they are still in **preview** according to the Learn page (updated September 2026). So keep production trust on exact-match subjects.
+
+One identity can hold only a limited number of FICs (documented as 20 at the time of writing; check the docs). This is one reason to have one identity per service and environment, not one identity with dozens of subjects.
 
 #### Worked example: three jobs knock on the same door
 
@@ -497,12 +564,12 @@ The FIC on `id-deploy-settlement-prod` trusts `repo:vaultpay/settlement:environm
 | A feature-branch build with no environment | `repo:vaultpay/settlement:ref:refs/heads/feature/x` | Rejected: no matching federated identity record |
 | A job in a copied repository | `repo:someone-else/settlement:...` | Rejected |
 
-> **Boundary check:** federation removes the stored secret, not the trust. Whoever can run a job that produces a matching token *is* the identity: environment protection rules, branch rules and who can edit workflow files are now part of your Azure security. It also depends on the external issuer staying trustworthy and reachable.
+> **Boundary check:** federation removes the stored secret, not the trust. Whoever can run a job that produces a matching token *is* the identity. So environment protection rules, branch rules and who can edit workflow files are now part of your Azure security. It also depends on the outside issuer staying trustworthy and reachable.
 
 **Edge cases and exceptions:**
 
-- **Changing the subject format breaks sign-in.** Customising GitHub's subject claim, or renaming a repository or environment, changes the `sub` value, and every FIC that expected the old value stops matching. Change the FIC in the same release.
-- **Pull-request jobs need their own identity.** A read-only identity for plan or validation jobs, never the production one.
+- **Changing the subject format breaks sign-in.** Customising GitHub's subject claim, or renaming a repository or environment, changes the `sub` value. Every FIC that expected the old value stops matching. Change the FIC in the same release.
+- **Pull request jobs need their own identity.** Use a read-only identity for plan or check jobs, never the production one.
 
 #### GitHub Actions
 
@@ -524,26 +591,38 @@ sequenceDiagram
   ARM-->>J: RBAC check against id-deploy-settlement-prod role assignments
 ```
 
-*The job needs `id-token: write` permission to ask GitHub for the JWT. Nothing about Azure is stored in GitHub except three non-secret IDs: client, tenant and subscription.*
+*The job needs the `id-token: write` permission to ask GitHub for the JWT. GitHub stores nothing about Azure except three IDs that are not secret: client, tenant and subscription.*
 
 The design rules for VaultPay's pipelines:
 
-- **Bind the subject to a GitHub environment, not a branch.** `environment:production` only matches jobs that passed the environment's protection rules (required reviewers, branch restrictions). A branch-based subject can be satisfied by anyone who can push that branch.
+- **Tie the subject to a GitHub environment, not a branch.** `environment:production` matches only jobs that passed the environment's protection rules (required reviewers, branch limits). Anyone who can push to a branch can meet a subject based on that branch.
 - **Separate identities for plan and apply**, or for build and deploy. The identity used by pull-request jobs should be read-only.
-- **Customise the subject claim** if you need more precision (GitHub lets an organisation or repository include more claims in `sub`, such as the workflow file). Check GitHub's docs for the current options.
-- **Three IDs aren't secrets.** Client ID, tenant ID and subscription ID can live in repository variables. They don't grant anything without a matching token from GitHub.
+- **Customise the subject claim** if you need to be more exact. GitHub lets an organisation or repository add more claims to `sub`, such as the workflow file. Check GitHub's docs for the current options.
+- **The three IDs are not secrets.** Client ID, tenant ID and subscription ID can be stored in repository variables. They give no access without a matching token from GitHub.
 
-> 🔗 **Deep dive:** the full GitHub Actions pipeline for Terraform with OIDC, plan, approval and apply is in [GitHub Actions: Terraform with OIDC, plan, approval, apply](#az-iac/h-github-actions-terraform-with-oidc-plan-approval-apply), and the bootstrap commands for the platform's identities in [az CLI: bootstrapping the federated identities](#az-iac/h-az-cli-bootstrapping-the-federated-identities). This chapter gives the application team's version.
+> 🔗 **Deep dive:** the full GitHub Actions pipeline for Terraform with OIDC, plan, approval and apply is in [GitHub Actions: Terraform with OIDC, plan, approval, apply](#az-iac/h-github-actions-terraform-with-oidc-plan-approval-apply). The setup commands for the platform's identities are in [az CLI: bootstrapping the federated identities](#az-iac/h-az-cli-bootstrapping-the-federated-identities). This chapter gives the application team's version.
 
 #### Azure Pipelines
 
-Azure DevOps supports **workload identity federation for Azure Resource Manager service connections**. The service connection's identity (an app registration or a user-assigned managed identity) gets a federated credential whose issuer is Azure DevOps's token issuer for your organisation and whose subject names the service connection. Shape only — the issuer and subject formats look like `https://vstoken.dev.azure.com/{organization-id}` and `sc://{organization}/{project}/{service-connection-name}`; check the current docs. Azure DevOps can **convert** existing secret-based service connections to federation in place, which is how VaultPay retired eight of its fourteen pipeline secrets in an afternoon. Conversion swaps the credential, not the permissions: a service connection that had Contributor on a subscription still has it afterwards. Aniket's team reviewed each connection's role assignments in the same change.
+Azure DevOps supports **workload identity federation for Azure Resource Manager service connections**. The service connection's identity is an app registration or a user-assigned managed identity. It gets a federated credential. The issuer is Azure DevOps's token issuer for your organisation, and the subject names the service connection. Shape only — the issuer and subject look like `https://vstoken.dev.azure.com/{organization-id}` and `sc://{organization}/{project}/{service-connection-name}`; check the current docs.
 
-Protect federated service connections the same way as secrets were protected, because whoever can *use* the service connection can act as its identity: restrict which pipelines may use it, require approvals and checks on the production connection, and require a specific YAML template (the "required template" check) so a pull request can't run arbitrary steps with production credentials.
+Azure DevOps can **convert** existing secret-based service connections to federation in place. That is how VaultPay removed eight of its fourteen pipeline secrets in one afternoon. Conversion changes the credential, not the permissions. A service connection with Contributor on a subscription still has it afterwards. Aniket's team reviewed each connection's role assignments in the same change.
+
+Protect federated service connections as carefully as you protected secrets. Whoever can *use* the service connection can act as its identity. So:
+
+- limit which pipelines may use it;
+- require approvals and checks on the production connection;
+- require a specific YAML template (the "required template" check), so that a pull request cannot run any steps it likes with production credentials.
 
 #### AKS workload identity
 
-On AKS, **Microsoft Entra Workload ID** (GA since April 2023) uses the same mechanism with the cluster as the issuer. The cluster's **OIDC issuer** signs **projected service account tokens**; a mutating webhook injects the environment variables and token file into pods that opt in; `Azure.Identity`'s `WorkloadIdentityCredential` exchanges the token. It replaces the deprecated **pod-managed identity** (the open-source project was deprecated in October 2022 and archived in 2023; the AKS add-on's support ended in September 2025 per Microsoft's migration guidance; check the docs for removal dates).
+On AKS, **Microsoft Entra Workload ID** (GA since April 2023) works the same way, with the cluster as the issuer:
+
+- the cluster's **OIDC issuer** signs **projected service account tokens** (short-lived tokens placed in the pod);
+- a mutating webhook (a hook that edits new pods) adds the environment variables and token file to pods that opt in;
+- `Azure.Identity`'s `WorkloadIdentityCredential` exchanges the token.
+
+It replaces **pod-managed identity**, which is deprecated (being retired). The open-source project was deprecated in October 2022 and archived in 2023. Support for the AKS add-on ended in September 2025, according to Microsoft's migration guide. Check the docs for removal dates.
 
 ```mermaid
 sequenceDiagram
@@ -564,59 +643,65 @@ sequenceDiagram
   KV-->>P: 200 secret value, RBAC Key Vault Secrets User
 ```
 
-*The pod never holds a long-lived credential. The projected token is short-lived and refreshed by the kubelet; the FIC binds it to one namespace and one service account.*
+*The pod never holds a long-lived credential. The projected token is short-lived, and the kubelet (the node agent) refreshes it. The FIC ties it to one namespace and one service account.*
 
 **Edge cases and exceptions:**
 
-- **Forget the label, lose the identity.** A pod without `azure.workload.identity/use: "true"` gets no injected variables or token file, and the SDK may fall back to something else, such as the node's IMDS. Fail fast when `AZURE_FEDERATED_TOKEN_FILE` is missing in production.
-- **The token file changes.** The kubelet rotates the projected token. `Azure.Identity` re-reads the file; hand-written code that reads it once at start-up fails a few hours later.
-- **One identity, many clusters.** A blue/green cluster pair has two OIDC issuers, so the identity needs one FIC per cluster, and those count towards the per-identity FIC limit.
+- **Forget the label, lose the identity.** A pod without `azure.workload.identity/use: "true"` gets no variables or token file. The SDK may then use something else, such as the node's IMDS. In production, fail fast when `AZURE_FEDERATED_TOKEN_FILE` is missing.
+- **The token file changes.** The kubelet rotates the projected token. `Azure.Identity` reads the file again. Code you write yourself that reads it once at start-up fails a few hours later.
+- **One identity, many clusters.** A blue/green pair of clusters has two OIDC issuers. So the identity needs one FIC per cluster, and these count towards the FIC limit per identity.
 
-The subject is **namespace plus service account**, so the Kubernetes RBAC that controls who can create pods with a given service account in a given namespace is now part of your Azure security boundary. Anyone who can run a pod as `settlement/settlement-api` can act as `id-settlement-prod`. On AKS, that means "who may create pods in the `settlement` namespace" is now an Azure security question: lock it down with Kubernetes RBAC and admission policy, and alert on new pods using that service account outside the expected deployment.
+The subject is **namespace plus service account**. So the Kubernetes RBAC that controls who can create pods with a given service account in a namespace is now part of your Azure security boundary. Anyone who can run a pod as `settlement/settlement-api` can act as `id-settlement-prod`.
 
-> 🔗 **Deep dive:** KEDA scaling on AKS with workload identity (no connection strings for the scaler either) is in [KEDA on AKS, with workload identity](#messaging-dapr-keda/h-9-keda-on-aks-with-workload-identity). The Kubernetes track, coming later, will go deeper into AKS cluster security.
+On AKS, "who may create pods in the `settlement` namespace" is now an Azure security question. Lock it down with Kubernetes RBAC and admission policy (rules checked before a pod is created). Raise an alert on new pods that use that service account outside the expected deployment.
+
+> 🔗 **Deep dive:** KEDA scaling on AKS with workload identity (the scaler needs no connection strings either) is in [KEDA on AKS, with workload identity](#messaging-dapr-keda/h-9-keda-on-aks-with-workload-identity). The Kubernetes track, coming later, will go deeper into AKS cluster security.
 
 #### Cross-tenant without secrets
 
-Managed identities can themselves be used as **federated credentials on an app registration** (GA since May 2025). This solves a common SaaS problem: VaultPay's reconciliation service, running with a managed identity in VaultPay's tenant, needs to call an API in an enterprise customer's tenant through a multi-tenant app. Previously that app needed a client secret or certificate. Now the managed identity's token is the assertion, and there's no secret anywhere. Check the current docs for the exact configuration steps.
+Managed identities can also be used as **federated credentials on an app registration** (GA since May 2025). This solves a common SaaS problem. VaultPay's reconciliation service runs with a managed identity in VaultPay's tenant. It needs to call an API in a large customer's tenant through a multi-tenant app. Before, that app needed a client secret or certificate. Now the managed identity's token is the proof, and there is no secret anywhere. Check the current docs for the exact setup steps.
 
-> **Boundary check:** cross-tenant federation removes VaultPay's secret, not the customer's control. The customer's admin still consents to the multi-tenant app in their tenant and decides what it may reach there, and can switch it off at any time. Design the reconciliation job to fail clearly when that happens.
+> **Boundary check:** federation across tenants removes VaultPay's secret, not the customer's control. The customer's admin still consents to the multi-tenant app in their tenant. They decide what it may reach there, and they can turn it off at any time. Design the reconciliation job to fail clearly when that happens.
 
 ### Key Vault: for the secrets that must exist
 
-**In plain English:** Key Vault is a locked, audited cabinet for the few secrets you can't get rid of. It doesn't make a secret less powerful; it controls who can take it out, records every time they do, and helps you replace it on schedule.
+**In plain English:** Key Vault is a locked cabinet with a record of every visit. It is for the few secrets you cannot remove. It does not make a secret less powerful. It controls who can take it out, records each time they do, and helps you replace it on time.
 
-**The everyday analogy:** a bank's safe deposit box. The bank checks your identity every visit, writes down when you came, and won't let anyone drill the box open early. What you take out of the box and leave on the bus is still your problem.
+**The everyday analogy:** a bank's safe deposit box. The bank checks your identity at each visit and writes down when you came. It will not let anyone force the box open early. If you take something out and leave it on the bus, that is still your problem.
 
-After eliminating and federating, VaultPay is left with **31 secrets** that really exist: the card processor's API key, SMS and email provider keys, partner webhook signing secrets, a handful of TLS certificates, and some vendor credentials nobody can yet replace. They go into **Azure Key Vault**.
+After removing and federating, VaultPay is left with **31 secrets** that must really exist. They include the card processor's API key, SMS and email provider keys, and partner webhook signing secrets. There are also a few TLS certificates and some vendor credentials that nobody can yet replace. They go into **Azure Key Vault**.
 
 #### Secrets, keys and certificates
 
-Key Vault stores three kinds of object, and they're different:
+Key Vault stores three kinds of object, and they are different:
 
-- **Secrets**: arbitrary strings up to a size limit (API keys, passwords, connection strings for non-Azure systems). You put them in and get them out; Key Vault doesn't understand them.
-- **Keys**: cryptographic keys (RSA, EC) that **never leave the vault** in plaintext for HSM-protected keys. You send data to Key Vault to sign, verify, wrap or unwrap. Used for customer-managed keys (CMK) on Storage, SQL TDE and Cosmos DB, and for application signing.
-- **Certificates**: X.509 certificates with lifecycle management. A certificate object has an associated key and secret (the private key, retrievable as a PFX if the policy allows export). Key Vault can **auto-renew** certificates from integrated public CAs or self-signed, at a set percentage of lifetime.
+- **Secrets**: any text up to a size limit (API keys, passwords, connection strings for systems outside Azure). You put them in and take them out. Key Vault does not understand them.
+- **Keys**: cryptographic keys (RSA, EC). HSM-protected keys (kept in special hardware) **never leave the vault** as plain text. You send data to Key Vault to sign, verify, wrap or unwrap. They are used for customer-managed keys (CMK) on Storage, SQL TDE and Cosmos DB, and for application signing.
+- **Certificates**: X.509 certificates with management of their whole life. A certificate object has a linked key and secret (the private key, which you can get as a PFX file if the policy allows export). Key Vault can **renew certificates automatically** from connected public CAs or self-signed, at a set percentage of their lifetime.
 
 #### Access model: Azure RBAC by default
 
 Key Vault has two data-plane permission models:
 
-- **Vault access policies**: the original model. Per-vault lists of principals with permissions per object type. Anyone with Contributor on the vault (a control-plane role) can edit its access policies and therefore grant themselves data access, which is a well-known escalation path.
-- **Azure RBAC**: data-plane roles like **Key Vault Secrets User** (read secret values), **Key Vault Secrets Officer** (manage secrets), **Key Vault Crypto User**, **Key Vault Certificates Officer** and **Key Vault Administrator**, assignable at vault scope or on an individual secret, key or certificate. Managed through the same PIM, access reviews and Azure Policy as everything else.
+- **Vault access policies**: the first model. Each vault has a list of principals with permissions per object type. Anyone with Contributor on the vault (a control-plane role) can edit these policies. So they can give themselves access to the data. This is a well-known way to gain extra rights.
+- **Azure RBAC**: data-plane roles such as **Key Vault Secrets User** (read secret values), **Key Vault Secrets Officer** (manage secrets), **Key Vault Crypto User**, **Key Vault Certificates Officer** and **Key Vault Administrator**. You can assign them on a whole vault or on one secret, key or certificate. They use the same PIM, access reviews and Azure Policy as everything else.
 
-From control-plane **API version 2026-02-01**, **new vaults default to Azure RBAC** (`enableRbacAuthorization` defaults to `true`); to use access policies you must explicitly set it to `false`. **Existing vaults are unchanged.** All control-plane API versions **before 2026-02-01 retire on 27 February 2027** (the data plane is unaffected), and the tooling that uses the new default is Azure CLI 2.90+ and Az PowerShell 16.3+. If your Bicep pins an older API version, it still creates access-policy vaults until you update it, and it stops working after the retirement date.
+From control-plane **API version 2026-02-01**, **new vaults use Azure RBAC by default** (`enableRbacAuthorization` defaults to `true`). To use access policies you must set it to `false` yourself. **Existing vaults do not change.**
 
-VaultPay's rule: **RBAC only**, a vault per application per environment (so a service's identity can read its own secrets and nobody else's), and Azure Policy denying `enableRbacAuthorization: false`.
+All control-plane API versions **before 2026-02-01 retire on 27 February 2027** (the data plane is not affected). The tools that use the new default are Azure CLI 2.90+ and Az PowerShell 16.3+. If your Bicep uses a fixed older API version, it still creates access policy vaults until you update it. It stops working after the retirement date.
 
-The escalation path, concretely: under access policies, a platform engineer with Contributor on `kv-payments-prod` can't read the processor key directly, but can add an access policy granting themselves "get secret", then read it. Under RBAC, Contributor manages the vault but grants no data access, and granting yourself Key Vault Secrets User needs a role that can write role assignments (Owner, User Access Administrator and a few others), which VaultPay hands out only through PIM, with approval.
+VaultPay's rule: **RBAC only**, and one vault per application per environment. So a service's identity reads its own secrets and nobody else's. Azure Policy blocks `enableRbacAuthorization: false`.
+
+Here is the escalation path (way to gain more rights). Under access policies, a platform engineer with Contributor on `kv-payments-prod` cannot read the processor key directly. But they can add a policy that gives themselves "get secret", and then read it.
+
+Under RBAC, Contributor manages the vault but gives no data access. To give yourself Key Vault Secrets User, you need a role that can write role assignments (Owner, User Access Administrator and a few others). VaultPay gives those out only through PIM, with approval.
 
 #### Soft delete and purge protection
 
-- **Soft delete** keeps deleted vaults and objects recoverable for a retention period (7 to 90 days, default 90). It's on for all vaults and can't be turned off for new ones.
-- **Purge protection** stops anyone, including an Owner, from permanently purging a soft-deleted vault or object before the retention period ends. **Once on, it can't be turned off.** It's required by several Azure services before they'll use your vault for customer-managed keys.
+- **Soft delete** keeps deleted vaults and objects recoverable for a set time (7 to 90 days, default 90). It is on for all vaults and cannot be turned off for new ones.
+- **Purge protection** stops anyone, even an Owner, from permanently deleting a soft-deleted vault or object before that time ends. **Once on, it cannot be turned off.** Several Azure services require it before they use your vault for customer-managed keys.
 
-Together they defend against a nasty scenario: an attacker (or a bad script) deletes your vault and purges it, and every database encrypted with a CMK from that vault becomes unreadable. With purge protection, the vault can be recovered.
+Together they protect against a bad case. An attacker (or a bad script) deletes your vault and purges it. Then every database encrypted with a CMK from that vault cannot be read. With purge protection, you can recover the vault.
 
 ```mermaid
 stateDiagram-v2
@@ -634,15 +719,15 @@ stateDiagram-v2
   Purged --> [*]
 ```
 
-*Every secret version has a lifecycle. Expiry dates and near-expiry events turn "it expired on a Friday" into a ticket three weeks earlier.*
+*Every secret version has a life cycle. Expiry dates and near-expiry events turn "it expired on a Friday" into a ticket three weeks earlier.*
 
 #### Rotation and near-expiry events
 
-Rotation is where vaulted secrets usually fail. Key Vault helps in three ways:
+Rotation is where vault secrets usually fail. Key Vault helps in three ways:
 
-- **Keys** support an **automatic rotation policy**: Key Vault generates a new key version on a schedule, and services using a versionless key URI (for CMK) pick it up.
-- **Certificates** auto-renew from integrated CAs before expiry, by policy.
-- **Secrets** can't rotate themselves, because Key Vault doesn't know how to create a new card-processor API key. Instead, Key Vault publishes **Event Grid events**, including `Microsoft.KeyVault.SecretNearExpiry` (raised ahead of the expiry date; documented as 30 days at the time of writing), `SecretExpired` and `SecretNewVersionCreated`. You subscribe a Function (or Logic App) that calls the third party's API to create a new credential, stores it as a new version, and later revokes the old one.
+- **Keys** support an **automatic rotation policy**. Key Vault makes a new key version on a schedule. Services that use a key URI without a version (for CMK) pick it up.
+- **Certificates** renew automatically from connected CAs before expiry, by policy.
+- **Secrets** cannot rotate themselves, because Key Vault does not know how to create a new card processor API key. Instead, Key Vault publishes **Event Grid events**. They include `Microsoft.KeyVault.SecretNearExpiry` (raised before the expiry date; documented as 30 days at the time of writing), `SecretExpired` and `SecretNewVersionCreated`. You subscribe a Function (or Logic App). It calls the other company's API to create a new credential, saves it as a new version, and later cancels the old one.
 
 ```mermaid
 flowchart LR
@@ -656,47 +741,47 @@ flowchart LR
   KV --> Logs["Diagnostic logs<br/>to Log Analytics"]
 ```
 
-*Rotation runs in two phases (add the new credential, then revoke the old one after a grace period), so apps that cached the old value keep working until they refresh.*
+*Rotation runs in two steps: add the new credential, then cancel the old one after a waiting time. So apps that cached the old value keep working until they refresh.*
 
-The **dual-credential pattern** matters here. If the vendor allows two active keys, rotation is: create key B, store it, wait for all apps to pick it up, then revoke key A. If the vendor allows only one, rotation is an outage window, and that's a vendor risk to write down.
+The **two-credential pattern** matters here. Suppose the vendor allows two active keys. Then rotation is: create key B, store it, wait for all apps to pick it up, then cancel key A. If the vendor allows only one key, rotation causes an outage window. Write that down as a vendor risk.
 
 #### Worked example: the processor key's first automated rotation
 
 1. Day 0: the key is stored with `exp` set 90 days ahead.
 2. Day 60: `SecretNearExpiry` fires (documented as 30 days before expiry). The rotation Function asks the processor for key B and stores it as a new version.
-3. Days 60 to 61: payments instances refresh their cached value within five minutes. Both keys work at the processor.
-4. Day 61: the scheduled second phase revokes key A. Any instance still using A would now fail, so the grace period must exceed the longest cache.
+3. Days 60 to 61: payment instances refresh their cached value within five minutes. Both keys work at the processor.
+4. Day 61: the second step, already scheduled, cancels key A. Any instance still using A would now fail. So the waiting time must be longer than the longest cache.
 5. Day 150: the cycle repeats for key B.
 
-> **Boundary check:** Key Vault protects a secret at rest and controls who can fetch it. Once an app has read it, it's an ordinary string in memory, able to reach logs, crash dumps and error messages. Purge protection stops deletion, not a wrong value written as a new version (older versions stay retrievable for that reason).
+> **Boundary check:** Key Vault protects a secret while it is stored, and controls who can fetch it. Once an app has read it, it is normal text in memory. It can reach logs, crash dumps and error messages. Purge protection stops deletion. It does not stop someone writing a wrong value as a new version (that is why old versions can still be read).
 
 **Edge cases and exceptions:**
 
-- **Events arrive at least once.** Event Grid can deliver `SecretNearExpiry` twice. Without a check, the Function creates two vendor keys and stores both. Make rotation idempotent: skip if a version newer than the event already exists.
-- **A deleted vault keeps its name.** With soft delete, a recreated vault with the same name fails until the old one is purged or recovered. Ephemeral environments need unique vault names.
+- **Events arrive at least once.** Event Grid can deliver `SecretNearExpiry` twice. Without a check, the Function creates two vendor keys and stores both. Make rotation safe to repeat (idempotent). Skip it if a version newer than the event already exists.
+- **A deleted vault keeps its name.** With soft delete, a new vault with the same name fails until the old one is purged or recovered. Short-lived environments need unique vault names.
 - **Copies defeat rotation.** A secret pasted into an app setting at deploy time is a second copy that never rotates. Key Vault references or the configuration provider keep one source of truth.
 
-> **Mini-challenge:** The card processor allows only one active key at a time. What does that do to the rotation design, and what do you tell Mukund?
+> **Mini-challenge:** The card processor allows only one active key at a time. How does that change the rotation design, and what do you tell Mukund?
 
 <details><summary>Answer</summary>
 
-Rotation becomes a short, planned outage: create the new key (which invalidates the old one), store it, and wait for every instance to refresh. Shorten the cache before the window, schedule it for low traffic, and have a rollback plan. Tell Mukund it's a vendor risk for the register, with a request to the processor for dual-key support, because the single-key design is theirs, not VaultPay's.
+Rotation becomes a short, planned outage. Create the new key (this cancels the old one), store it, and wait for every instance to refresh. Make the cache shorter before the window. Schedule it for low traffic, and have a rollback plan (a way back). Tell Mukund it is a vendor risk for the risk register. Also ask the processor to support two keys, because the one-key design is theirs, not VaultPay's.
 
 </details>
 
-Apps should **read secrets by name without a version** (to get the latest) and **cache with a short TTL** (minutes), or use the Key Vault configuration provider with reload. Never copy a secret into an app setting at deploy time; that's a second copy with no rotation. App Service and Functions support **Key Vault references** in app settings, which resolve at runtime through the app's managed identity.
+Apps should **read secrets by name without a version** (to get the latest), and **cache them for a short time** (minutes). Or use the Key Vault configuration provider with reload. Never copy a secret into an app setting at deploy time. That is a second copy with no rotation. App Service and Functions support **Key Vault references** in app settings. They are read at run time through the app's managed identity.
 
 #### Network and monitoring
 
-- **Private Endpoint** for every vault, with public network access disabled. Trusted Microsoft services bypass is needed only for specific scenarios (some CMK integrations); check the docs and keep it off otherwise. The network design is in [Chapter 5](#sec-zero-trust).
-- **Diagnostic settings** sending `AuditEvent` logs to Log Analytics, with alerts on unusual volumes of `SecretGet`, on access from unexpected identities, and on any purge attempt.
-- **Defender for Key Vault** (part of Defender for Cloud) for anomaly detection on access patterns; check the current plan names and pricing.
+- **Private Endpoint** for every vault, with public network access turned off. The bypass for trusted Microsoft services is needed only for some cases (some CMK integrations); check the docs and keep it off otherwise. The network design is in [Chapter 5](#sec-zero-trust).
+- **Diagnostic settings** that send `AuditEvent` logs to Log Analytics. Raise alerts on unusual numbers of `SecretGet`, on access from unexpected identities, and on any purge attempt.
+- **Defender for Key Vault** (part of Defender for Cloud) to spot unusual access patterns; check the current plan names and pricing.
 
 #### Managed HSM and Premium
 
 - **Standard** vaults protect keys with software.
 - **Premium** vaults can hold **HSM-protected keys** (FIPS 140 Level 3 validated hardware; check the docs for the current certificate level).
-- **Managed HSM** is a separate, **single-tenant**, fully HSM-backed service with its own local RBAC and a **security domain** you hold, so Microsoft can't access the keys. It's for regulatory requirements that demand exclusive key control, and for high-volume cryptographic operations. It's considerably more expensive and operationally heavier (you must back up the security domain and its quorum of keys). VaultPay doesn't need it today; card data never touches its systems. If a QSA's scope ever pulled card data in, the conversation would start here.
+- **Managed HSM** is a separate service for **one tenant** only, fully backed by HSMs. It has its own local RBAC and a **security domain** that you hold, so Microsoft cannot reach the keys. It is for rules that require you alone to control the keys, and for very many crypto operations. It costs much more and is harder to run (you must back up the security domain and its set of recovery keys). VaultPay does not need it today, because card data never touches its systems. If a QSA (card industry assessor) ever brought card data into scope, the discussion would start here.
 
 ```mermaid
 flowchart TB
@@ -712,22 +797,22 @@ flowchart TB
 
 *Most workloads stop at Standard. Premium is for HSM-backed CMK. Managed HSM is a compliance decision, not a default.*
 
-> **Boundary check:** an HSM guarantees the key can't be exported, not that it can't be *used*. Any identity with the crypto role can still ask the HSM to decrypt or sign. The access control on who may call the key matters as much as the hardware it lives in.
+> **Boundary check:** an HSM guarantees the key cannot be exported. It does not guarantee the key cannot be *used*. Any identity with the crypto role can still ask the HSM to decrypt or sign. Who may call the key matters as much as the hardware it is in.
 
 ### Secret scanning and push protection
 
-Eliminating secrets reduces what can leak. Scanning catches what still does.
+Removing secrets means fewer things can leak. Scanning catches what still does.
 
-- **GitHub secret scanning** detects known secret formats from many providers (including Azure storage keys, service principal secrets and many SaaS tokens) in repository history, issues and pull requests. For public repositories, GitHub's **partner programme** also notifies the provider, which may revoke the token automatically; check which Azure secret types participate.
-- **Push protection** blocks a push that contains a detected secret *before it lands*, showing the developer what was found. Developers can bypass with a reason, and bypasses are audited. This is the control that would have stopped Keshav's push at his terminal.
-- For private repositories, these features are part of GitHub's paid security offering (sold as **GitHub Secret Protection** since 2025; check current packaging and pricing). For Azure Repos, **GitHub Advanced Security for Azure DevOps** offers secret scanning with push protection.
+- **GitHub secret scanning** finds known secret formats from many providers in repository history, issues and pull requests. These include Azure storage keys, service principal secrets and many SaaS tokens. For public repositories, GitHub's **partner programme** also tells the provider, which may cancel the token automatically; check which Azure secret types take part.
+- **Push protection** blocks a push that contains a detected secret *before it arrives*, and shows the developer what was found. Developers can skip the block if they give a reason, and each skip is recorded. This control would have stopped Keshav's push at his terminal.
+- For private repositories, these features are part of GitHub's paid security product (sold as **GitHub Secret Protection** since 2025; check current packaging and pricing). For Azure Repos, **GitHub Advanced Security for Azure DevOps** offers secret scanning with push protection.
 - **Custom patterns** catch VaultPay-specific formats, such as an internal API key prefix.
-- **Pre-commit hooks** (for example gitleaks) catch secrets even earlier, but they run on developer machines and can be skipped, so treat them as a convenience, not a control.
-- **Defender for Cloud DevOps security** can surface secret-scanning and code-scanning findings from GitHub and Azure DevOps in one place (check the current feature set; it has changed several times). The supply-chain side of this is in [Chapter 9](#sec-devsecops).
+- **Pre-commit hooks** (for example gitleaks) catch secrets even earlier. But they run on developer machines and can be skipped. So treat them as a help, not a control.
+- **Defender for Cloud DevOps security** can show secret scanning and code scanning results from GitHub and Azure DevOps in one place (check the current features; they have changed several times). The supply chain side is in [Chapter 9](#sec-devsecops).
 
-When a secret leaks, the order matters: **revoke first, then clean up**. Rewriting Git history to remove the secret is worth doing, but it doesn't un-leak anything: clones, forks, caches and scanners already have it.
+When a secret leaks, the order matters: **cancel it first, then clean up**. Rewriting Git history to remove the secret is worth doing, but it does not undo the leak. Clones, forks, caches and scanners already have it.
 
-> **Boundary check:** scanning only finds formats it recognises, and only where it looks: repositories, not wikis, chat or screenshots. Month 2's alert also proves the other half: a detection that reaches an unowned mailbox is the same as no detection. Route alerts to an on-call queue. The pipeline side of push protection, and the replayed week-1 push, are in [Chapter 9's secret scanning section](#sec-devsecops/h-secret-scanning-and-push-protection).
+> **Boundary check:** scanning finds only formats it knows, and only where it looks: repositories, not wikis, chat or screenshots. Month 2's alert shows one more thing. An alert that goes to a mailbox with no owner is the same as no alert. Send alerts to an on-call queue. The pipeline side of push protection, and a replay of the week-1 push, are in [Chapter 9's secret scanning section](#sec-devsecops/h-secret-scanning-and-push-protection).
 
 ```mermaid
 quadrantChart
@@ -748,9 +833,9 @@ quadrantChart
   SMS provider key: [0.45, 0.25]
 ```
 
-*The top-right quadrant was VaultPay's month-2 plan: every secret there was eliminated or federated within six weeks.*
+*The top-right area was VaultPay's month-2 plan. Every secret there was removed or federated within six weeks.*
 
-> 🔗 **Deep dive:** AI coding agents are a new source of leaked secrets (they read `.env` files and paste values into prompts or commits). The controls are in [Secrets exposure: where agents find keys](#agentic-security/h-secrets-exposure-where-agents-find-keys) and [Security and secret scanning in the loop](#agentic-testing-review/h-security-and-secret-scanning-in-the-loop) in the Agentic SDLC track.
+> 🔗 **Deep dive:** AI coding agents are a new source of leaked secrets. They read `.env` files and paste values into prompts or commits. The controls are in [Secrets exposure: where agents find keys](#agentic-security/h-secrets-exposure-where-agents-find-keys) and [Security and secret scanning in the loop](#agentic-testing-review/h-security-and-secret-scanning-in-the-loop) in the Agentic SDLC track.
 
 ```mermaid
 mindmap
@@ -777,46 +862,55 @@ mindmap
       Revoke first
 ```
 
-*Four verbs, in this order.*
+*Four actions, in this order.*
 
 ## Boundaries, trade-offs and traps
 
 ### When to use it
 
-- **Managed identity** for every Azure-hosted workload calling any Azure service that accepts Entra tokens. Trust boundary: workload to Azure control or data plane. Compliance trigger: SOC 2 CC6.1 and CC6.6, PCI DSS requirement 8 (unique IDs for system components) and requirement 3/4 (protection of authentication data).
-- **User-assigned** when the resource is recreated often, when you need roles in place before deployment, when you need a federated credential, or when several instances of the *same* service share an identity (scale set, slots).
-- **Workload identity federation** for CI/CD (GitHub Actions, Azure Pipelines), AKS pods, workloads in other clouds, and cross-tenant calls.
-- **Key Vault** for third-party secrets, certificates and customer-managed keys. **Managed HSM** only when a regulator or contract requires single-tenant HSM control.
+- **Managed identity** for every workload hosted in Azure that calls an Azure service that accepts Entra tokens. Trust boundary: from workload to Azure's control or data plane. Compliance reasons: SOC 2 CC6.1 and CC6.6, PCI DSS requirement 8 (unique IDs for system parts) and requirement 3/4 (protecting authentication data).
+- **User-assigned** when the resource is often recreated, or you need roles in place before deployment. Also when you need a federated credential, or several instances of the *same* service share an identity (scale set, slots).
+- **Workload identity federation** for CI/CD (GitHub Actions, Azure Pipelines), AKS pods, workloads in other clouds, and calls across tenants.
+- **Key Vault** for other companies' secrets, certificates and customer-managed keys. **Managed HSM** only when a regulator or contract requires HSM control for one tenant.
 - **Push protection** on every repository, public or private, from day one.
 
 ### When NOT to use it
 
-- **Don't vault what you can eliminate.** Moving an Azure Storage key into Key Vault is better than leaving it in a pipeline, but it's still a key. Turn on RBAC and switch shared-key access off.
-- **Don't build mTLS between services where managed identity suffices.** Running your own internal CA and certificate distribution to authenticate service-to-Azure-service calls is over-engineering when the Azure service accepts Entra tokens. mTLS has a place (service mesh traffic encryption, some partner connections), but not as a substitute for a token the platform already issues.
-- **Don't share one identity across services** to save effort. It recreates the shared-login problem.
-- **Don't use `DefaultAzureCredential` in production** without restricting it. Its strength (it works everywhere) is its weakness (you can't tell which credential it used).
-- **Don't use the deprecated AKS pod-managed identity.** Use Workload ID.
-- **Don't keep using a Key Vault access-policy template** after the 2026-02-01 API change; and plan for older control-plane API versions retiring on 27 February 2027.
+- **Do not vault what you can remove.** Putting an Azure Storage key in Key Vault is better than leaving it in a pipeline, but it is still a key. Turn on RBAC and switch shared key access off.
+- **Do not build mTLS (two-way TLS) between services where managed identity is enough.** Running your own certificate authority and handing out certificates just to call Azure services is too much work when the service accepts Entra tokens. mTLS has a use (encrypting service mesh traffic, some partner links), but it does not replace a token the platform already gives.
+- **Do not share one identity across services** to save work. It brings back the shared login problem.
+- **Do not use `DefaultAzureCredential` in production** without limiting it. Its strength (it works everywhere) is its weakness (you cannot tell which credential it used).
+- **Do not use the deprecated AKS pod-managed identity.** Use Workload ID.
+- **Do not keep using a Key Vault access policy template** after the 2026-02-01 API change. Also plan for older control-plane API versions retiring on 27 February 2027.
 
 ### Hard boundaries and security traps
 
-- **A managed identity is only as safe as its roles.** Contributor at subscription scope on a web app's identity means any code execution bug in that app is a subscription compromise. Scope roles to the specific resource (the queue, the container, the database) with data-plane roles.
-- **Anyone who can deploy code to the resource can use its identity.** Deployment rights (to App Service, to a Function, to an AKS namespace) are now effectively credential rights. Protect them accordingly.
-- **SSRF reaches identity endpoints.** IMDS's `Metadata` header and the App Service identity header are mitigations, not guarantees. Validate and restrict outbound fetches of user-supplied URLs.
-- **Role assignment propagation is slow and token caching is long.** Grant before deploy; isolate the workload in an incident rather than relying on role removal alone.
-- **Federated subjects that are too broad.** A subject for a branch anyone can push, or a Kubernetes service account anyone can bind, gives away the identity. Bind to protected environments and locked-down namespaces.
-- **Kubernetes Secrets are base64, not encryption.** Use the Secrets Store CSI driver with Key Vault (with rotation via `--enable-secret-rotation`, default poll every 2 minutes), or better, have the pod call Key Vault directly with workload identity.
-- **Local auth left on.** Managed identity in the code with shared keys still enabled on the service means a leaked key still works. The control is `disableLocalAuth`, `allowSharedKeyAccess: false` and Entra-only SQL, enforced by Azure Policy.
-- **Purge protection is one-way.** Turn it on deliberately; you can't undo it, and soft-deleted vault names stay reserved for the retention period.
-- **Secrets in logs.** Debug logging of HTTP headers or environment variables prints tokens and secrets. Scrub logs, and never echo variables in pipelines.
+- **A managed identity is only as safe as its roles.** Say a web app's identity has Contributor on a subscription. Then any code execution bug in that app takes over the subscription. Limit roles to the one resource (the queue, the container, the database) with data-plane roles.
+- **Anyone who can deploy code to the resource can use its identity.** So the right to deploy (to App Service, to a Function, to an AKS namespace) is now as powerful as holding a credential. Protect it that way.
+- **SSRF can reach identity endpoints.** IMDS's `Metadata` header and the App Service identity header reduce the risk but do not remove it. Check and limit outgoing fetches of user-supplied URLs.
+- **Role changes spread slowly, and tokens are cached for a long time.** Grant before you deploy. In an incident, isolate the workload; do not rely only on removing the role.
+- **Federated subjects that are too broad.** A subject for a branch anyone can push to, or a Kubernetes service account anyone can use, gives away the identity. Tie it to protected environments and locked-down namespaces.
+- **Kubernetes Secrets are base64, not encryption.** Use the Secrets Store CSI driver with Key Vault (with rotation through `--enable-secret-rotation`, default check every 2 minutes). Better still, let the pod call Key Vault itself with workload identity.
+- **Local auth left on.** The code may use managed identity while shared keys are still on. Then a leaked key still works. The controls are `disableLocalAuth`, `allowSharedKeyAccess: false` and Entra-only SQL, enforced by Azure Policy.
+- **Purge protection cannot be undone.** Turn it on on purpose. Names of soft-deleted vaults stay reserved for the retention period.
+- **Secrets in logs.** Debug logging of HTTP headers or environment variables prints tokens and secrets. Clean your logs, and never print variables in pipelines.
 
-> **How to choose:** for every credential, ask "does the target accept an Entra token?" If yes, use a managed identity (user-assigned, one per service per environment) and turn off local auth. If the caller runs outside Azure but speaks OIDC, federate. Only what's left goes into Key Vault, with an owner, an expiry and a rotation path. And put push protection in front of every repository, because the last secret always finds a way out.
+> **How to choose:** for every credential, ask "does the target accept an Entra token?"
+>
+> - If yes, use a managed identity (user-assigned, one per service per environment) and turn off local auth.
+> - If the caller runs outside Azure but speaks OIDC, federate.
+> - Only what is left goes into Key Vault, with an owner, an expiry date and a way to rotate.
+>
+> Also put push protection on every repository, because the last secret always finds a way out.
 
-> **Mini-challenge:** For each, choose eliminate, federate, vault or delete: (a) a Service Bus SAS string in the ledger service, (b) a client secret used by Azure Pipelines to deploy, (c) a partner's SFTP password, (d) a Storage key nobody can link to any caller.
+> **Mini-challenge:** For each one, choose remove, federate, vault or delete: (a) a Service Bus SAS string in the ledger service, (b) a client secret that Azure Pipelines uses to deploy, (c) a partner's SFTP password, (d) a Storage key that nobody can link to any caller.
 
 <details><summary>Answer</summary>
 
-(a) Eliminate: managed identity with Data Sender or Receiver on the topic, then local auth off. (b) Federate: convert the service connection to workload identity federation. (c) Vault: SFTP to a partner can't take an Entra token, so it goes in Key Vault with an owner, an expiry and a rotation path agreed with the partner. (d) Delete, after a scream test, and switch shared key access off so it can't be revived.
+- (a) Remove: managed identity with Data Sender or Receiver on the topic, then local auth off.
+- (b) Federate: change the service connection to workload identity federation.
+- (c) Vault: SFTP to a partner cannot take an Entra token. So it goes in Key Vault with an owner, an expiry date and a rotation plan agreed with the partner.
+- (d) Delete, after a scream test (turn it off and see who complains). Switch shared key access off so it cannot come back.
 
 </details>
 
@@ -824,7 +918,7 @@ mindmap
 
 ### Template 1: the secret inventory and disposition register
 
-Every secret gets one row. "Disposition" is one of **eliminate**, **federate**, **vault** or **delete**. VaultPay's register had 140 rows; a sample:
+Every secret gets one row. "Disposition" (what we will do) is one of **eliminate**, **federate**, **vault** or **delete**. VaultPay's register had 140 rows. Here is a sample:
 
 | ID | Secret | Where found | Used by | Owner | Disposition | Replacement | Target date | Status |
 |---|---|---|---|---|---|---|---|---|
@@ -837,7 +931,7 @@ Every secret gets one row. "Disposition" is one of **eliminate**, **federate**, 
 | S-118 | Partner webhook signing secret | App settings | Webhooks | Revati Dixit | Vault | `kv-webhooks-prod`, dual-secret verification during rotation | Week 5 | Done |
 | S-131 | Old reporting tool password | Variable group | Nothing found | Unknown | Delete | Revoked at source after 14-day scream test | Week 2 | Done |
 
-The disposition summary Usha put in the SOC 2 evidence pack:
+Usha put this summary of dispositions in the SOC 2 evidence pack:
 
 | Disposition | Count | Evidence |
 |---|---|---|
@@ -860,7 +954,13 @@ The disposition summary Usha put in the SOC 2 evidence pack:
 | `id-deploy-settlement-prod` | Container App `ca-settlement-prod` | Custom role: update revisions only | Resource | Deploys from the `production` environment only |
 | Humans (on-call) | Key Vault `kv-payments-prod` | Key Vault Secrets Officer via PIM | Vault, 2 hours, approval | Break-glass rotation |
 
-Rules: no **Owner**, **Contributor** or **User Access Administrator** on any workload identity; data roles at the narrowest scope the service supports; humans only through PIM. The Azure RBAC mechanics are in [RBAC in one page](#az-governance-policy/h-rbac-in-one-page).
+Rules:
+
+- no **Owner**, **Contributor** or **User Access Administrator** on any workload identity;
+- data roles at the narrowest scope the service supports;
+- humans only through PIM.
+
+How Azure RBAC works is in [RBAC in one page](#az-governance-policy/h-rbac-in-one-page).
 
 ### Template 3: Key Vault standard
 
@@ -895,20 +995,20 @@ Rules: no **Owner**, **Contributor** or **User Access Administrator** on any wor
 
 ### Template 5: leaked-secret runbook
 
-1. **Revoke or rotate at the source, now.** Don't wait to confirm exploitation. If rotation breaks consumers, that's the cost of the shared credential; take it.
-2. **Find every place the secret worked.** Check sign-in logs, SQL audit, Storage logs and Key Vault logs from the moment of exposure (not from the moment of discovery).
-3. **Contain.** Block the source IPs if known, disable the identity or login, isolate affected workloads.
-4. **Scope the data.** What could the secret reach, and what did it reach? Preserve logs as evidence.
-5. **Notify.** Mukund decides on security incident status; Usha runs the regulatory and contractual notification assessment. The breach-communication process is in [Chapter 9](#sec-devsecops).
-6. **Clean up the repository** (history rewrite, cache purge requests) *after* revocation.
-7. **Fix the class, not the instance.** Which disposition (eliminate, federate, vault) applies? Add the pattern to push protection's custom patterns. Write it into the register.
+1. **Cancel or change the secret at its source, now.** Do not wait to confirm someone used it. If changing it breaks the services that use it, that is the price of a shared credential. Accept it.
+2. **Find every place the secret worked.** Check sign-in logs, SQL audit, Storage logs and Key Vault logs from the moment it was exposed (not from when you found out).
+3. **Contain.** Block the source IPs if you know them, turn off the identity or login, and isolate affected workloads.
+4. **Scope the data.** What could the secret reach, and what did it reach? Keep the logs as evidence.
+5. **Tell people.** Mukund decides if it is a security incident. Usha checks what regulators and contracts require you to report. The breach communication process is in [Chapter 9](#sec-devsecops).
+6. **Clean up the repository** (rewrite history, ask for caches to be cleared) *after* cancelling the secret.
+7. **Fix the whole kind of problem, not just this case.** Which disposition (eliminate, federate, vault) applies? Add the pattern to push protection's custom patterns. Write it in the register.
 8. **Blameless review** within five working days.
 
 ## Microsoft Entra and Azure implementation
 
 ### 1. C#: one credential, every data service
 
-The service chooses its credential once, at start-up. Production uses the user-assigned identity explicitly; development uses the developer's Azure CLI login. Shape notes: `ManagedIdentityId` is available in recent `Azure.Identity` versions; older versions take the client ID as a string (`new ManagedIdentityCredential(clientId)`).
+The service chooses its credential once, at start-up. Production uses the user-assigned identity by name. Development uses the developer's Azure CLI login. Shape notes: `ManagedIdentityId` is available in recent `Azure.Identity` versions; older versions take the client ID as a string (`new ManagedIdentityCredential(clientId)`).
 
 ```csharp
 using Azure.Core;
@@ -965,7 +1065,7 @@ var app = builder.Build();
 app.Run();
 ```
 
-The configuration file now contains **no secrets**, and it's safe to commit:
+The configuration file now has **no secrets**, so it is safe to commit:
 
 ```json
 {
@@ -980,7 +1080,7 @@ The configuration file now contains **no secrets**, and it's safe to commit:
 }
 ```
 
-If you use EF Core and prefer connection-string-only configuration, `Authentication=Active Directory Managed Identity;User Id=<client-id>` in the connection string does the same thing through the driver's own managed identity support. The callback version keeps one credential object for the whole service, which makes "how does this service authenticate?" a one-line answer.
+You may use EF Core and want configuration with only a connection string. Then `Authentication=Active Directory Managed Identity;User Id=<client-id>` in the connection string does the same job, using the driver's own managed identity support. The callback version keeps one credential object for the whole service. Then "how does this service sign in?" has a one-line answer.
 
 Using the clients:
 
@@ -1010,7 +1110,7 @@ public sealed class SettlementPublisher(ServiceBusClient bus, BlobServiceClient 
 
 ### 2. Azure SQL: contained users for each identity
 
-Run once per database by an Entra admin (a PIM-activated member of the SQL admin group), ideally from a deployment script:
+An Entra admin runs this once per database (a member of the SQL admin group, activated in PIM), ideally from a deployment script:
 
 ```sql
 -- The name is the managed identity's display name. Entra resolves it to the oid.
@@ -1024,7 +1124,7 @@ GRANT EXECUTE ON SCHEMA::settle TO [id-settlement-prod];
 DROP USER IF EXISTS [svc_settlement];
 ```
 
-Then turn on **Microsoft Entra-only authentication** on the server (in Bicep below), which disables SQL logins entirely.
+Then turn on **Microsoft Entra-only authentication** on the server (in the Bicep below). This turns SQL logins off completely.
 
 ### 3. Bicep: user-assigned identity, role assignments and local auth off
 
@@ -1107,7 +1207,7 @@ output clientId string = identity.properties.clientId
 output principalId string = identity.properties.principalId
 ```
 
-The namespaces, accounts and servers themselves are created by the platform module with local auth off. The relevant properties (shape only — check each provider's API reference):
+The platform module creates the namespaces, accounts and servers with local auth off. The important properties (shape only — check each provider's API reference):
 
 ```bicep
 // Service Bus namespace
@@ -1147,7 +1247,7 @@ properties: {
 }
 ```
 
-Cosmos DB data access uses its **own** role assignments (`Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments`), with built-in data roles such as "Cosmos DB Built-in Data Contributor"; an Azure RBAC role assignment on the account doesn't grant data access. Check the Cosmos DB RBAC docs for the role IDs and scopes.
+Cosmos DB data access uses its **own** role assignments (`Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments`), with built-in data roles such as "Cosmos DB Built-in Data Contributor". An Azure RBAC role assignment on the account does not give data access. Check the Cosmos DB RBAC docs for the role IDs and scopes.
 
 ### 4. Bicep: the Key Vault itself
 
@@ -1221,7 +1321,7 @@ resource noDelete 'Microsoft.Authorization/locks@2020-05-01' = {
 output uri string = kv.properties.vaultUri
 ```
 
-If your Bicep CLI doesn't yet know the `2026-02-01` type, it warns and still deploys; the important part is setting `enableRbacAuthorization: true` explicitly so behaviour doesn't depend on the API version's default. Private DNS zone placement (hub vs spoke) is covered in [Private endpoints and DNS](#az-private-endpoints-dns) in the Azure Infrastructure track, summarised in [Private endpoints vs service endpoints](#az-cheatsheet/h-private-endpoints-vs-service-endpoints).
+If your Bicep CLI does not yet know the `2026-02-01` type, it warns and still deploys. The important part is setting `enableRbacAuthorization: true` yourself, so behaviour does not depend on the API version's default. Where to place the private DNS zone (hub or spoke) is covered in [Private endpoints and DNS](#az-private-endpoints-dns) in the Azure Infrastructure track. It is summarised in [Private endpoints vs service endpoints](#az-cheatsheet/h-private-endpoints-vs-service-endpoints).
 
 ### 5. Near-expiry events to a rotation Function
 
@@ -1289,11 +1389,13 @@ public sealed class RotateProcessorKey(SecretClient secrets, IProcessorKeyApi pr
 }
 ```
 
-Never log the secret value. The log line records the vendor's key ID, not the key. The Function above assumes one event per rotation. Event Grid delivers at least once, so in production check the secret's current version and tags first, and skip if a key newer than the event's version already exists.
+Never log the secret value. The log line records the vendor's key ID, not the key.
+
+The Function above assumes one event per rotation. But Event Grid delivers at least once. So in production, check the secret's current version and tags first. Skip the work if a key newer than the event's version already exists.
 
 ### 6. GitHub Actions: federated credential setup
 
-Bootstrap, run once by the platform team (shape only — check `az identity federated-credential` flags for your CLI version):
+The platform team runs this setup once (shape only — check `az identity federated-credential` flags for your CLI version):
 
 ```bash
 RG=rg-settlement-prod
@@ -1359,7 +1461,7 @@ jobs:
             --image acrvaultpay.azurecr.io/settlement:${{ github.sha }}
 ```
 
-There's no `AZURE_CREDENTIALS` secret, no `client-secret`, nothing to expire. Pin third-party actions to a full commit SHA in production workflows (supply-chain hygiene is in [Chapter 9](#sec-devsecops)).
+There is no `AZURE_CREDENTIALS` secret, no `client-secret` and nothing to expire. In production workflows, pin third-party actions to a full commit SHA (a safety habit for your supply chain, covered in [Chapter 9](#sec-devsecops)).
 
 ### 7. AKS: Workload ID for a pod
 
@@ -1411,11 +1513,11 @@ spec:
             readOnlyRootFilesystem: true
 ```
 
-In the pod, the C# code uses `new WorkloadIdentityCredential()` (it reads the injected `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_FEDERATED_TOKEN_FILE`), in place of `ManagedIdentityCredential`. Check the docs for whether `automountServiceAccountToken: false` interacts with your workload identity version; the projected token is mounted separately by the webhook.
+In the pod, the C# code uses `new WorkloadIdentityCredential()` instead of `ManagedIdentityCredential`. It reads the injected `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_FEDERATED_TOKEN_FILE`. Check the docs for how `automountServiceAccountToken: false` works with your workload identity version; the webhook mounts the projected token separately.
 
 ### 8. Azure Policy: keep it secretless
 
-Assign built-in policies at the landing-zone management group, with **deny** for new resources. The display names below are approximate; search the built-in definitions for the current names and IDs.
+Assign built-in policies at the landing zone management group, with **deny** for new resources. The display names below are approximate. Search the built-in definitions for the current names and IDs.
 
 | Policy (approximate display name) | Effect |
 |---|---|
@@ -1429,7 +1531,7 @@ Assign built-in policies at the landing-zone management group, with **deny** for
 | Azure Key Vault should disable public network access | Deny |
 | Key Vault secrets should have an expiration date | Audit |
 
-The policy-as-code mechanics, including remediation with a managed identity, are in [deployIfNotExists and modify: remediation with a managed identity](#az-governance-policy/h-deployifnotexists-and-modify-remediation-with-a-managed-identity), and the governance operating model in [Policy as code: rules in a repository, with a pipeline](#ea-governance/h-policy-as-code-rules-in-a-repository-with-a-pipeline).
+How policy as code works, including fixing resources with a managed identity, is in [deployIfNotExists and modify: remediation with a managed identity](#az-governance-policy/h-deployifnotexists-and-modify-remediation-with-a-managed-identity). How the team runs governance is in [Policy as code: rules in a repository, with a pipeline](#ea-governance/h-policy-as-code-rules-in-a-repository-with-a-pipeline).
 
 ### Security checklist
 
@@ -1450,33 +1552,60 @@ The policy-as-code mechanics, including remediation with a managed identity, are
 
 ## War stories
 
-> **War story:** *The 403 that fixed itself.* A team deployed a new Function with a system-assigned identity, then added its Storage role assignment in the next pipeline stage. The first requests failed with 403; an engineer spent two hours checking firewall rules and SAS settings. By the time they'd opened a support ticket, it worked. The first token had been issued and cached before the role assignment existed and had propagated. **Lesson:** create user-assigned identities and their role assignments first, deploy the app second, and don't debug a fresh 403 for an hour before waiting ten minutes.
+> **War story:** *The 403 that fixed itself.* A team deployed a new Function with a system-assigned identity. They added its Storage role assignment in the next pipeline stage. The first requests failed with 403. An engineer spent two hours checking firewall rules and SAS settings. By the time they had opened a support ticket, it worked. The first token had been issued and cached before the role assignment existed and had spread. **Lesson:** create user-assigned identities and their roles first, then deploy the app. Wait ten minutes before you spend an hour debugging a new 403.
 
-> **War story:** *One identity to rule them all.* A company created a single user-assigned identity, `id-platform`, and attached it to 30 Function apps "to keep it simple". It had Contributor on two subscriptions because one app needed to restart VMs. A dependency vulnerability gave an attacker code execution in a low-value webhook Function; with `id-platform`'s token, they listed storage account keys and read everything. **Lesson:** an identity's blast radius is the union of every permission anyone ever needed. One identity per service, data-plane roles only, and nothing that can list keys.
+> **War story:** *One identity for everything.* A company created one user-assigned identity, `id-platform`, and attached it to 30 Function apps "to keep it simple". It had Contributor on two subscriptions, because one app needed to restart VMs. A flaw in a dependency let an attacker run code in an unimportant webhook Function. With `id-platform`'s token, they listed storage account keys and read everything. **Lesson:** an identity can do everything anyone ever needed it to do. Use one identity per service, data-plane roles only, and nothing that can list keys.
 
-> **War story:** *The vault that was deleted twice.* During a cost clean-up, an engineer's script deleted an "unused" resource group that contained the Key Vault holding customer-managed keys for three Storage accounts. Soft delete was on; purge protection was on. The vault was recovered within the hour and the Storage accounts never noticed. A week later, a test environment without purge protection suffered the same script, and its vault was purged by a follow-up step: the test data was gone for good. **Lesson:** purge protection and delete locks cost nothing until the day they're priceless.
+> **War story:** *The vault that was deleted twice.* During a cost clean-up, an engineer's script deleted an "unused" resource group. It held the Key Vault with the customer-managed keys for three Storage accounts. Soft delete and purge protection were on. The vault was recovered within the hour, and the Storage accounts never noticed. A week later, the same script hit a test environment without purge protection. A follow-up step purged its vault, and the test data was lost for ever. **Lesson:** purge protection and delete locks cost nothing, until the day they save everything.
 
 ## Interview corner
 
 **Q1. System-assigned vs user-assigned managed identity: which do you choose, and why?**
 
-System-assigned is tied to one resource's lifecycle: created with it, deleted with it, can't be shared, can't hold federated credentials. User-assigned is a standalone resource: you can create it and grant its roles before the app exists, it survives redeployments, it can be attached to several instances of the same service, and it can carry federated credentials for AKS or CI. I default to user-assigned, one per service per environment, created in IaC with its role assignments, and allow system-assigned for simple single-resource cases. I never share one identity across different services, because its blast radius becomes the union of all their permissions.
+A system-assigned identity is tied to the life of one resource. It is created and deleted with it, cannot be shared, and cannot hold federated credentials.
+
+A user-assigned identity is a resource of its own. You can create it and give it roles before the app exists. It stays through redeployments. It can be attached to several instances of the same service. It can carry federated credentials for AKS or CI.
+
+I choose user-assigned by default, one per service per environment, created in IaC with its role assignments. I allow system-assigned for simple cases with one resource. I never share one identity across different services, because it can then do everything all of them can do.
 
 **Q2. How does code on a VM get a managed identity token, and why does that matter for SSRF?**
 
-The code calls the Instance Metadata Service at `169.254.169.254`, path `/metadata/identity/oauth2/token`, with the target resource and, for a user-assigned identity, its client ID. IMDS requires the `Metadata: true` header and rejects requests with `X-Forwarded-For`, which stops naive SSRF (where an attacker makes your server fetch a URL) from retrieving the token. On App Service, Functions and Container Apps the equivalent is a local identity endpoint plus a secret header from environment variables. Mitigations aren't guarantees, so any feature fetching user-supplied URLs must block link-local and private ranges, and the identity must have least-privilege roles.
+The code calls the Instance Metadata Service at `169.254.169.254`, path `/metadata/identity/oauth2/token`. It sends the target resource and, for a user-assigned identity, its client ID.
+
+IMDS requires the `Metadata: true` header and rejects requests with `X-Forwarded-For`. This stops a simple SSRF (where an attacker makes your server fetch a URL) from getting the token. On App Service, Functions and Container Apps, the same job is done by a local identity endpoint plus a secret header from environment variables.
+
+These protections are not guarantees. So any feature that fetches user-supplied URLs must block link-local and private ranges, and the identity must have least-privilege roles.
 
 **Q3. Why not just use DefaultAzureCredential everywhere?**
 
-It's ideal for development because the same code works with a developer login and in Azure. In production it's a chain that tries several credential types in order, so a leftover environment variable (say, a client secret) can silently make the app authenticate as a different, more privileged principal; the probing adds latency; and "how does this service authenticate?" has no single answer. I use an explicit `ManagedIdentityCredential` with the user-assigned client ID in production (or `WorkloadIdentityCredential` on AKS), and a developer credential locally, chosen at start-up by environment.
+It is ideal for development, because the same code works with a developer login and in Azure.
+
+In production it is a chain that tries several credential types in order. So an old environment variable (say, a client secret) can silently make the app sign in as a different, more powerful principal. The extra checks add delay. And "how does this service sign in?" has no single answer.
+
+In production I use an explicit `ManagedIdentityCredential` with the user-assigned client ID (or `WorkloadIdentityCredential` on AKS). Locally I use a developer credential. The choice is made at start-up by environment.
 
 **Q4. Explain workload identity federation for GitHub Actions to someone who's used client secrets.**
 
-Instead of storing a client secret in GitHub, you put a federated identity credential on a user-assigned managed identity (or an app registration) that says "trust tokens issued by `token.actions.githubusercontent.com` with subject `repo:org/repo:environment:production` and audience `api://AzureADTokenExchange`". The job, with `id-token: write`, asks GitHub for a short-lived signed JWT, then exchanges it at Entra's token endpoint as a client assertion in a client credentials grant. Entra checks the issuer's signature and the exact subject, and returns a short-lived Azure token. Nothing is stored in GitHub except non-secret IDs, nothing expires on a Friday, and binding to a protected environment means only approved jobs match.
+You do not store a client secret in GitHub. Instead, you put a federated identity credential on a user-assigned managed identity (or an app registration). It says: "trust tokens issued by `token.actions.githubusercontent.com` with subject `repo:org/repo:environment:production` and audience `api://AzureADTokenExchange`".
+
+The job, with `id-token: write`, asks GitHub for a short-lived signed JWT. It then exchanges it at Entra's token endpoint as a client assertion, in a client credentials grant. Entra checks the issuer's signature and the exact subject. Then it returns a short-lived Azure token.
+
+GitHub stores nothing except IDs that are not secret. Nothing expires on a Friday. And because it is tied to a protected environment, only approved jobs match.
 
 **Q5. A developer pushes a storage account key to a public repo. Walk me through the first hour, and the fix.**
 
-First, rotate the key immediately, before investigating; I accept the outage that may cause. Then check Storage logs from the moment of the push for access by unknown callers, contain (disable public access, block IPs), and scope what data was reachable. Open an incident so compliance can assess notification duties. Only then clean up the repository history. The real fix is the class: switch the app to a managed identity with a data-plane role on one container, set `allowSharedKeyAccess: false` so keys stop working entirely, enforce it with Azure Policy, and turn on push protection so the next one is blocked at `git push`. And the review is blameless: the system let a key exist where a developer could copy it.
+First, change the key at once, before you investigate. I accept any outage that causes.
+
+Then check Storage logs from the moment of the push for access by unknown callers. Contain it (turn off public access, block IPs). Work out what data could be reached. Open an incident, so compliance can check whether you must report it. Only then clean up the repository history.
+
+The real fix removes the whole kind of problem:
+
+- move the app to a managed identity with a data-plane role on one container;
+- set `allowSharedKeyAccess: false`, so keys stop working completely;
+- enforce it with Azure Policy;
+- turn on push protection, so the next one is blocked at `git push`.
+
+The review is blameless: the system let a key exist where a developer could copy it.
 
 ## Check your understanding
 
@@ -1484,7 +1613,7 @@ First, rotate the key immediately, before investigating; I accept the outage tha
 
 <details><summary>Answer</summary>
 
-While keys still work, every leaked copy is still a way in. Local auth off makes leaked keys worthless.
+While keys still work, every leaked copy is still a way in. With local auth off, leaked keys are useless.
 
 </details>
 
@@ -1492,7 +1621,7 @@ While keys still work, every leaked copy is still a way in. Local auth off makes
 
 <details><summary>Answer</summary>
 
-The new resource gets a new identity. Old assignments point at a deleted principal and must be recreated, along with SQL users.
+The new resource gets a new identity. Old assignments point at a deleted principal. They must be created again, and so must SQL users.
 
 </details>
 
@@ -1500,7 +1629,7 @@ The new resource gets a new identity. Old assignments point at a deleted princip
 
 <details><summary>Answer</summary>
 
-Entra finds no matching federated credential and refuses the token. Matching is exact.
+Entra finds no matching federated credential and refuses to give a token. Matching is exact.
 
 </details>
 
@@ -1508,7 +1637,7 @@ Entra finds no matching federated credential and refuses the token. Matching is 
 
 <details><summary>Answer</summary>
 
-One predictable way to authenticate. The chain can silently pick up a leftover client secret and act as a different principal.
+It gives one predictable way to sign in. The chain can silently pick up an old client secret and act as a different principal.
 
 </details>
 
@@ -1516,7 +1645,7 @@ One predictable way to authenticate. The chain can silently pick up a leftover c
 
 <details><summary>Answer</summary>
 
-Not necessarily: caching and propagation delay it. Also detach the identity, stop the workload or cut its network path.
+Not always. Caching and delay can slow it down. Also remove the identity from the resource, stop the workload or cut its network path.
 
 </details>
 
@@ -1524,19 +1653,19 @@ Not necessarily: caching and propagation delay it. Also detach the identity, sto
 
 <details><summary>Answer</summary>
 
-Key Vault, with an owner, an expiry and dual-secret verification during rotation. The partner can't accept an Entra token for it.
+Key Vault, with an owner, an expiry date and two-secret checking during rotation. The partner cannot accept an Entra token for it.
 
 </details>
 
 ## Key takeaways
 
-1. **The safest secret is the one that doesn't exist.** Eliminate, then federate, then vault, then detect, in that order.
-2. **Managed identity plus local auth off** is what makes leaked keys worthless. Code changes alone don't.
+1. **The safest secret is the one that does not exist.** Remove, then federate, then vault, then detect, in that order.
+2. **Managed identity plus local auth off** is what makes leaked keys useless. Changing only the code does not.
 3. **User-assigned, one per service per environment**, roles granted in IaC before deployment, data-plane roles at the narrowest scope.
 4. **Explicit credentials in production.** `ManagedIdentityCredential` or `WorkloadIdentityCredential`, not an unrestricted `DefaultAzureCredential` chain.
-5. **Federate every pipeline and pod.** GitHub Actions, Azure Pipelines and AKS all support it; bind subjects to protected environments and locked-down namespaces.
+5. **Federate every pipeline and pod.** GitHub Actions, Azure Pipelines and AKS all support it. Tie subjects to protected environments and locked-down namespaces.
 6. **Key Vault: RBAC (the default for new vaults from API 2026-02-01), purge protection, private endpoint, expiry dates and near-expiry events.** Rotate in two phases.
-7. **Push protection is the net under everything.** And when something leaks, revoke first.
+7. **Push protection is the safety net under everything.** When something does leak, cancel it first.
 
 ## Sources
 

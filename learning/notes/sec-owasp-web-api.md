@@ -7,39 +7,69 @@ summary: How VaultPay worked through a month-5 penetration test (BOLA, BFLA, SQL
 
 ## In short
 
-A penetration test report reads like a list of unrelated bugs. It isn't. Almost every finding on it is the same mistake in a different costume: **the server trusted something it should have checked.**
+A penetration test report (a report from hired attackers) looks like a list of unrelated bugs. It is not. Almost every finding on it is the same mistake in a different form: **the server trusted something it should have checked.**
 
 - It trusted an **ID in the URL**, so one merchant could read another merchant's invoices (BOLA).
-- It trusted the **user's role was checked somewhere else**, so a merchant could call an admin endpoint (BFLA).
+- It trusted that the **user's role was checked somewhere else**, so a merchant could call an admin endpoint (BFLA).
 - It trusted **text to stay text**, so a search box became SQL and a note became JavaScript (injection and XSS).
 - It trusted **the browser to only send requests the user meant**, so another site could change a setting (CSRF).
 - It trusted **any website that asked**, so the CORS policy reflected every origin with credentials.
-- It trusted **a URL a user typed**, so the receipt fetcher called the instance metadata service at `169.254.169.254` (SSRF).
-- It trusted **a 1990s hash function**, so a legacy table of MD5 password hashes was one GPU-weekend from plain text.
+- It trusted **a URL that a user typed**, so the receipt fetcher called the instance metadata service at `169.254.169.254` (SSRF).
+- It trusted **a hash function from the 1990s**. So an old table of MD5 password hashes could become plain text in one weekend of GPU (graphics card) work.
 
-This chapter takes the month-5 VaultPay pen test finding by finding. For each one you'll see the mechanism as exact HTTP, the vulnerable .NET code next to the fixed code, the Azure control that adds a second layer, and where it sits on **OWASP Top 10:2025** and the **OWASP API Security Top 10 2023**.
+This chapter takes the month-5 VaultPay pen test one finding at a time. For each one you will see:
+
+- how it works, as exact HTTP;
+- the unsafe .NET code next to the fixed code;
+- the Azure control that adds a second layer;
+- where it sits on **OWASP Top 10:2025** and the **OWASP API Security Top 10 2023**.
 
 Three rules carry the whole chapter:
 
-1. **Authorise every object and every function on the server, on every request.** The gateway can check *who* you are. Only the service that owns the data can check whether *this* invoice is *yours*.
-2. **Keep data and code in separate channels.** Parameterise queries, pass arguments as arrays, encode output for the context it lands in, and add a Content Security Policy for the bug you missed.
-3. **Shrink what the server can reach and what it reveals.** Allow-list outbound calls, block the metadata service, cap every resource, and fail closed with boring error messages.
+1. **Authorise every object and every function on the server, on every request.** The gateway can check *who* you are. Only the service that owns the data can check if *this* invoice is *yours*.
+2. **Keep data and code apart.** Parameterise queries (send values separately from the command). Pass arguments as lists. Encode output (make it safe for where it lands). Add a Content Security Policy for the bug you missed.
+3. **Reduce what the server can reach and what it shows.** Allow only listed outgoing calls, block the metadata service, limit every resource, and fail closed with plain error messages.
 
-The frontend halves of XSS, CSRF and CSP live in the framework tracks. This chapter is the source of truth for *why*. They show the framework code.
+The frontend parts of XSS, CSRF and CSP are in the framework tracks. This chapter is the main source for *why*. Those tracks show the framework code.
 
-> 🔗 **Frontend implementation:** the Angular track's [HTTP, interceptors and security chapter](#ng-http/h-the-production-code) shows the XSRF interceptor and CSP setup, and the React track's [frontend security chapter](#react-security/h-the-production-code) shows sanitising, the BFF cookie pattern and the React2Shell lessons.
+> 🔗 **Frontend implementation:** the Angular track's [HTTP, interceptors and security chapter](#ng-http/h-the-production-code) shows the XSRF interceptor and CSP setup. The React track's [frontend security chapter](#react-security/h-the-production-code) shows sanitising (cleaning unsafe content), the BFF cookie pattern and the lessons from React2Shell.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Vulnerability | A weakness an attacker can use |
+| Authorisation | Checking what a caller may do |
+| BOLA | Reading or changing someone else's object by changing its ID |
+| BFLA | Calling a function that your role should not reach |
+| Injection | User input is run as part of a command |
+| XSS | An attacker's script runs in another user's browser |
+| CSRF | Another website makes your browser send a request you did not mean |
+| CORS | Browser rules on which websites may read a response |
+| SSRF | Tricking a server into making a request for you |
+| Hash | A one-way fingerprint of data, used to store passwords |
+| Parameterised query | A database query where values are sent apart from the command |
+| DTO | A small class that holds only the fields allowed in or out |
+| Allow list | A list of the only things that are permitted |
+| Rate limit | A maximum number of requests in a time window |
+| WAF | Web application firewall. It blocks known bad web requests |
 
 ## The breach or audit failure
 
-The report arrives at 07:12 on a Monday: 64 pages, eleven findings, two marked **Critical** in red. Revati opens it on the train, reaches page 3, reads the word "export", and misses her stop.
+The report arrives at 07:12 on a Monday: 64 pages and eleven findings, two marked **Critical** in red. Revati opens it on the train. She reaches page 3, reads the word "export", and misses her stop.
 
-Month 5. Four months ago, VaultPay discovered that one merchant could read another merchant's invoices by changing an ID in the URL. Revati Dixit's team patched that endpoint within a day. Since then, Aniket Pawar has rebuilt the identity setup ([Chapter 3](#sec-entra-authz)), Keshav Nanda's leaked connection string has been rotated and secrets moved into Key Vault ([Chapter 4](#sec-managed-identity)), the network has been segmented ([Chapter 5](#sec-zero-trust)), and the instant-payouts feature now has a threat model ([Chapter 6](#sec-threat-modeling)).
+It is month 5. Four months ago, VaultPay found that one merchant could read another merchant's invoices by changing an ID in the URL. Revati Dixit's team fixed that endpoint within a day. Since then:
 
-Mukund Saran, the CISO, wants proof before the SOC 2 Type II observation window and the PCI DSS assessment. He books an external penetration test of the merchant web app, the React admin tools, the mobile API and the public partner API. Two testers, ten working days, grey-box: they get two merchant accounts, one support-staff account and the OpenAPI documents.
+- Aniket Pawar has rebuilt the identity setup ([Chapter 3](#sec-entra-authz));
+- Keshav Nanda's leaked connection string has been changed and secrets moved into Key Vault ([Chapter 4](#sec-managed-identity));
+- the network has been split into segments ([Chapter 5](#sec-zero-trust));
+- the instant payouts feature now has a threat model ([Chapter 6](#sec-threat-modeling)).
+
+Mukund Saran, the CISO, wants proof before the SOC 2 Type II audit period and the PCI DSS assessment. He books an outside penetration test of the merchant web app, the React admin tools, the mobile API and the public partner API. There are two testers for ten working days. It is grey-box (they get some inside information): two merchant accounts, one support staff account and the OpenAPI documents.
 
 ### Monday, 10:00: the readout
 
-The external penetration tester shares a screen with eleven findings. Usha Raman, the compliance and audit manager, is taking notes for the auditors. Brijesh Talwar, the CEO, has joined "for ten minutes" because two enterprise deals depend on a clean report. He stays for ninety.
+The penetration tester shares a screen with eleven findings. Usha Raman, the compliance and audit manager, takes notes for the auditors. Brijesh Talwar, the CEO, has joined "for ten minutes", because two large company deals depend on a clean report. He stays for ninety.
 
 | ID | Finding | Severity | OWASP Top 10:2025 | API Security Top 10 2023 |
 |---|---|---|---|---|
@@ -55,29 +85,35 @@ The external penetration tester shares a screen with eleven findings. Usha Raman
 | F10 | No rate limit on `POST /api/auth/otp/verify` or the CSV export | Medium | A07 Authentication Failures / A06 Insecure Design | API4 Unrestricted Resource Consumption, API6 Sensitive Business Flows |
 | F11 | Stack traces and SQL text in 500 responses; Swagger UI live in production | Medium | A02 Security Misconfiguration, A10 Mishandling of Exceptional Conditions | API8, API9 Improper Inventory Management |
 
-Revati goes quiet at F1. Her team fixed the BOLA bug on `GET /api/invoices/{id}` four months ago. F1 is the same bug on a *different* endpoint, the PDF export, written by a different developer six weeks before the original fix. Nobody had gone looking for its siblings.
+Revati goes quiet at F1. Her team fixed the BOLA bug on `GET /api/invoices/{id}` four months ago. F1 is the same bug on a *different* endpoint, the PDF export. A different developer wrote it six weeks before the first fix. Nobody had gone looking for similar places.
 
-> **War story:** This is the most common pattern in BOLA remediation. The team fixes the endpoint in the incident ticket. The bug lives in a *habit*, so it's in every endpoint written the same way. The fix has to be structural (a shared authorisation handler and a test that runs against every route), not a patch.
+> **War story:** This is the most common pattern when teams fix BOLA. The team fixes the endpoint named in the incident ticket. But the bug comes from a *habit*, so it is in every endpoint written the same way. The fix must change the design (a shared authorisation handler, and a test that runs against every route), not patch one place.
 
 ### Monday, 11:30: the finding that scares everyone
 
-F3 is the one that makes Shobha Venkat, the CTO, lean forward. VaultPay lets merchants add a receipt by pasting an image URL. A worker on a VM scale set downloads it, runs OCR and attaches the result. The tester pasted `http://169.254.169.254/metadata/instance?api-version=2021-02-01`. The fetcher dutifully called it.
+F3 is the one that makes Shobha Venkat, the CTO, lean forward. VaultPay lets merchants add a receipt by pasting an image URL. A worker on a VM scale set downloads it, runs OCR (reads the text in the image) and attaches the result. The tester pasted `http://169.254.169.254/metadata/instance?api-version=2021-02-01`. The fetcher obeyed and called it.
 
-What came back was not a token. It was an error: **"Required metadata header not specified"**, which the receipt preview page displayed in full. Azure's Instance Metadata Service (IMDS) refuses any request without the `Metadata: true` header, and the fetcher didn't add custom headers. So the managed-identity token endpoint was not reachable *this time*.
+What came back was not a token. It was an error, **"Required metadata header not specified"**, which the receipt preview page showed in full. Azure's Instance Metadata Service (IMDS) refuses any request without the `Metadata: true` header, and the fetcher did not add custom headers. So the managed identity token endpoint could not be reached *this time*.
 
 "So we're fine?" asks Brijesh.
 
 "We were lucky," says Mukund. "The tester also reached `http://payouts-internal.vaultpay.local/health` and the internal Elasticsearch on port 9200. And the error message told them exactly what to try next."
 
-> **Attacker's view:** SSRF turns your server into my browser *inside your network*. I don't need your firewall rules to allow me. I need your server to make one request for me. Metadata services, internal admin panels and anything that "only trusts the VNet" are the prizes.
+> **Attacker's view:** SSRF turns your server into my browser *inside your network*. I do not need your firewall rules to let me in. I need your server to make one request for me. The prizes are metadata services, internal admin panels and anything that "only trusts the VNet".
 
 ### Monday, 14:00: the auditors' question
 
-Usha writes the question the QSA will ask on the first day: *"Show me how you prevent these classes of bug in all your software, not how you fixed these eleven."*
+Usha writes down the question that the QSA (card industry assessor) will ask on the first day: *"Show me how you prevent these kinds of bug in all your software, not how you fixed these eleven."*
 
-PCI DSS v4.0.1 expects documented secure-coding techniques that prevent common attacks in bespoke software, protection for public-facing web applications (an automated technical solution such as a WAF), and regular penetration testing. Several of these were future-dated requirements that took effect on 31 March 2025, so they're no longer "best practice". Check the standard's text for the exact requirement numbers in your assessment. SOC 2's common criteria ask the same thing in different words: change management, vulnerability management and monitoring that *operate effectively over the period*.
+PCI DSS v4.0.1 expects:
 
-> **Auditor's view:** I don't fail you for having bugs. Everybody has bugs. I fail you when there's no *system* that would have found them: no secure-coding standard, no authorisation tests, no WAF on the payment-facing surface, no re-test evidence, and no owner for each finding.
+- written secure coding methods that prevent common attacks in your own software;
+- protection for public web applications (an automatic technical tool such as a WAF);
+- regular penetration testing.
+
+Several of these were requirements with a future start date, and they took effect on 31 March 2025. So they are no longer just "best practice". Check the standard's text for the exact requirement numbers in your assessment. SOC 2's common criteria ask the same thing in other words. They want change management, vulnerability management and monitoring that *work effectively over the whole period*.
+
+> **Auditor's view:** I do not fail you for having bugs. Everybody has bugs. I fail you when there is no *system* that would have found them: no secure coding standard, no authorisation tests, no WAF on the payment side, no proof of re-testing and no owner for each finding.
 
 ### What you write on the whiteboard
 
@@ -85,9 +121,9 @@ You stand up and draw three columns.
 
 | Trust mistake | Findings | Structural fix |
 |---|---|---|
-| Trusted the caller's claim about *which object* or *which function* | F1, F2, F6, F8 | Central authorisation: resource-based handlers, deny-by-default policies, DTOs, anti-forgery, and a BOLA test matrix in CI |
+| Trusted what the caller said about *which object* or *which function* | F1, F2, F6, F8 | Central authorisation: resource-based handlers, deny-by-default policies, DTOs, anti-forgery, and a BOLA test matrix in CI |
 | Trusted *data to stay data* | F4, F5 | Parameterised queries, contextual encoding, sanitiser for rich text, strict CSP with nonces, Trusted Types |
-| Trusted the *environment* | F3, F7, F9, F10, F11 | Egress allow-list, IMDS block, exact CORS allow-list, Argon2id with migration, rate limits, ProblemDetails without internals, inventory |
+| Trusted the *environment* | F3, F7, F9, F10, F11 | Outgoing allow list, IMDS block, exact CORS allow list, Argon2id with migration, rate limits, ProblemDetails with no internal details, an inventory |
 
 "Eleven findings, three habits," you say. "We fix the habits, then we fix the eleven, then we write the tests that stop the twelfth."
 
@@ -95,14 +131,14 @@ You stand up and draw three columns.
 
 ### The two OWASP lists, and how they fit together
 
-**In plain English:** OWASP's lists are ranked catalogues of the mistakes attackers exploit most. One covers web apps in general; the other zooms in on APIs.
+**In plain English:** OWASP's lists are ranked catalogues of the mistakes attackers use most. One covers web apps in general. The other looks closely at APIs.
 
-**The everyday analogy:** a city's tourist map and its cycling map. Same streets, different detail. The tourist map tells you the dangerous districts; the cycling map shows every junction where riders get hurt. You need both to plan a safe route.
+**The everyday analogy:** a city's tourist map and its cycling map. The streets are the same, but the detail differs. The tourist map shows the dangerous areas. The cycling map shows every junction where riders get hurt. You need both to plan a safe route.
 
 OWASP publishes several Top 10 lists. Two matter for VaultPay's web and API estate.
 
-- **OWASP Top 10:2025** is the general web application list. The 2025 edition moved SSRF *into* A01 Broken Access Control and added two new categories: **A03 Software Supply Chain Failures** and **A10 Mishandling of Exceptional Conditions**. The release candidate was presented in November 2025. The final publication date isn't confirmed on owasp.org, so check the current docs before you quote one.
-- **OWASP API Security Top 10 2023** is specific to APIs. It splits authorisation into three levels (object, property and function) because APIs expose those levels directly in their URLs and JSON bodies.
+- **OWASP Top 10:2025** is the general list for web applications. The 2025 edition moved SSRF *into* A01 Broken Access Control. It added two new categories: **A03 Software Supply Chain Failures** and **A10 Mishandling of Exceptional Conditions**. The release candidate (a near-final draft) was shown in November 2025. The final publication date is not confirmed on owasp.org, so check the current docs before you quote one.
+- **OWASP API Security Top 10 2023** is only for APIs. It splits authorisation into three levels (object, property and function), because APIs show those levels directly in their URLs and JSON bodies.
 
 ```mermaid
 mindmap
@@ -137,17 +173,19 @@ mindmap
       API9 Inventory
 ```
 
-> **Aha!** The API list exists because APIs make authorisation *visible*. A server-rendered page hides the invoice ID in a session. An API puts it in the URL, the object's fields in a JSON body and the function in the HTTP verb. Each one is a place an attacker can change a value. That's why the API list has three separate authorisation categories.
+> **Aha!** The API list exists because APIs make authorisation *visible*. A page built on the server keeps the invoice ID in a session. An API puts the ID in the URL, the object's fields in a JSON body and the function in the HTTP verb. An attacker can try to change each one. That is why the API list has three separate authorisation categories.
 
-Supply chain (A03) has its own chapter. [Chapter 9](#sec-devsecops) covers SBOMs, signing and the compromised npm package. Logging and alerting (A09) runs through Chapters 4, 5 and 9.
+Supply chain (A03) has its own chapter. [Chapter 9](#sec-devsecops) covers SBOMs (lists of parts in your software), signing and the taken-over npm package. Logging and alerting (A09) appears across Chapters 4, 5 and 9.
 
-> **Boundary check:** the lists are awareness documents, not standards. "We've covered the Top 10" doesn't mean secure, and an auditor won't accept it as a secure-coding standard on its own. Use them to organise findings and training; use a standard such as OWASP ASVS, plus your own threat models, to define what "done" means.
+> **Boundary check:** the lists are for awareness. They are not standards. "We covered the Top 10" does not mean you are secure. An auditor will not accept it alone as a secure coding standard. Use the lists to organise findings and training. Use a standard such as OWASP ASVS, plus your own threat models, to define what "done" means.
 
-> **Mini-challenge:** Usha asks why F3, the SSRF, is filed under A01 Broken Access Control rather than "its own thing". What's the reasoning, and does it change the fix?
+> **Mini-challenge:** Usha asks why F3, the SSRF, is filed under A01 Broken Access Control and not as "its own thing". What is the reason, and does it change the fix?
 
 <details><summary>Answer</summary>
 
-SSRF lets an attacker reach places their own access doesn't allow (the metadata service, internal hosts) by borrowing the server's network position and identity. That's an access-control failure, so the 2025 list folded it into A01; the API list still names it separately as API7. The fix doesn't change: no user-supplied URLs, connect-time checks, no identity on the fetcher and egress control. The mapping matters for the auditors' evidence table, not for the code.
+SSRF lets an attacker reach places their own access does not allow (the metadata service, internal hosts). They borrow the server's place in the network and its identity. That is a failure of access control, so the 2025 list put it into A01. The API list still names it separately as API7.
+
+The fix does not change: no URLs supplied by users, checks at connection time, no identity on the fetcher, and egress control (limits on outgoing traffic). The mapping matters for the auditors' evidence table, not for the code.
 
 </details>
 
@@ -155,11 +193,17 @@ SSRF lets an attacker reach places their own access doesn't allow (the metadata 
 
 **In plain English:** the API lets you ask for a thing by its ID, and forgets to check that the thing is yours.
 
-**Broken Object Level Authorization** (BOLA, API1) is the API name for what web testers call **Insecure Direct Object Reference** (IDOR). The API takes an object identifier from the client, loads the object, and returns it without checking that the caller is allowed to see *that particular object*.
+**Broken Object Level Authorization** (BOLA, API1) is the API name for what web testers call **Insecure Direct Object Reference** (IDOR). The API takes an object ID from the client, loads the object and returns it. It never checks that the caller may see *that particular object*.
 
-The analogy is a hotel. The key card proves you're a guest (authentication). It opens the gym because guests may use the gym (function-level authorisation). It must *not* open room 412 just because you're a guest and you typed 412 (object-level authorisation). BOLA is a hotel where every key opens every room. Where the analogy breaks: hotel rooms are numbered in order, so guessing is easy; VaultPay's IDs are random. That makes BOLA slower to find, not any less real, because IDs leak.
+Think of a hotel.
 
-Here's F1 as the tester ran it. Merchant A is Chai Corner Ltd. Merchant B is Brightline Studios. The tester logged in as a user of merchant A.
+- The key card proves you are a guest (authentication).
+- It opens the gym, because guests may use the gym (function-level authorisation).
+- It must *not* open room 412 just because you are a guest and typed 412 (object-level authorisation).
+
+BOLA is a hotel where every key opens every room. The picture has a limit. Hotel rooms are numbered in order, so guessing is easy. VaultPay's IDs are random. That makes BOLA slower to find, but just as real, because IDs leak.
+
+Here is F1 as the tester ran it. Merchant A is Chai Corner Ltd. Merchant B is Brightline Studios. The tester was signed in as a user of merchant A.
 
 ```mermaid
 sequenceDiagram
@@ -179,13 +223,13 @@ sequenceDiagram
     Note over T,INV: Every layer did its job. No layer asked whose invoice this is.
 ```
 
-Notice that nothing failed. The token was valid. The WAF had no reason to block a well-formed GET. APIM correctly validated the JWT. The bug is a **missing question**, and the only component that can ask it is the one that has loaded the invoice and knows its owner.
+Notice that nothing failed. The token was valid. The WAF had no reason to block a correct GET. APIM checked the JWT correctly. The bug is a **missing question**. Only the part that has loaded the invoice and knows its owner can ask it.
 
 Three myths keep BOLA alive:
 
-- **"Our IDs are GUIDs, so they can't be guessed."** IDs leak. They appear in emails, logs, CSV exports, browser history, referer headers and support tickets. Unguessable IDs slow enumeration. They are not authorisation.
-- **"The gateway checks the token."** The gateway checks *authentication* and coarse scopes. It doesn't know which merchant owns `inv_7Hq2`.
-- **"The frontend only shows the user's own invoices."** The attacker isn't using your frontend.
+- **"Our IDs are GUIDs, so nobody can guess them."** IDs leak. They appear in emails, logs, CSV exports, browser history, referer headers and support tickets. IDs that are hard to guess only slow down searching. They are not authorisation.
+- **"The gateway checks the token."** The gateway checks *authentication* and broad scopes. It does not know which merchant owns `inv_7Hq2`.
+- **"The frontend only shows the user's own invoices."** The attacker is not using your frontend.
 
 #### The vulnerable code
 
@@ -210,11 +254,11 @@ public async Task<IActionResult> ExportPdf(string invoiceId, CancellationToken c
 
 #### The fixed code: scope the query, then authorise the object
 
-There are two complementary fixes. Use both.
+There are two fixes that work together. Use both.
 
-**Fix 1: scope every query to the caller's tenant.** The merchant ID comes from the server's own membership record for the signed-in user, never from the URL or body. If the row belongs to someone else, the query simply doesn't find it.
+**Fix 1: limit every query to the caller's tenant.** The merchant ID comes from the server's own membership record for the signed-in user, never from the URL or body. If the row belongs to someone else, the query simply does not find it.
 
-**Fix 2: a resource-based authorisation handler** for decisions that are richer than "same merchant", such as "accountants can read but not void", or "support staff can read when a ticket grants temporary access".
+**Fix 2: a resource-based authorisation handler** for decisions that are more detailed than "same merchant". Examples: "accountants can read but not void", or "support staff can read when a ticket gives temporary access".
 
 ```csharp
 // FIXED: the merchant comes from the server, not the request
@@ -274,11 +318,11 @@ public sealed class InvoiceAuthorizationHandler
 }
 ```
 
-Register it once with `builder.Services.AddScoped<IAuthorizationHandler, InvoiceAuthorizationHandler>();`. Every endpoint that touches an invoice now calls the same handler, so the next developer can't forget the merchant check without also deleting a visible line.
+Register it once with `builder.Services.AddScoped<IAuthorizationHandler, InvoiceAuthorizationHandler>();`. Every endpoint that touches an invoice now calls the same handler. So the next developer cannot forget the merchant check without deleting a line that people can see.
 
-> **Aha!** Returning **404 instead of 403** for another tenant's object is deliberate. A 403 tells the attacker "this ID exists, it just isn't yours", which turns your API into an enumeration oracle. A 404 is indistinguishable from a typo.
+> **Aha!** Returning **404 instead of 403** for another tenant's object is on purpose. A 403 tells the attacker "this ID exists, but it is not yours". That lets them use your API to find which IDs exist. A 404 looks the same as a typing mistake.
 
-The membership model behind `GetMerchantIdAsync` is small but it's where the truth lives. [Chapter 3](#sec-entra-authz) explains why VaultPay keeps it in its own database rather than in token claims.
+The membership model behind `GetMerchantIdAsync` is small, but it holds the truth. [Chapter 3](#sec-entra-authz) explains why VaultPay keeps it in its own database and not in token claims.
 
 ```mermaid
 erDiagram
@@ -307,11 +351,11 @@ erDiagram
     }
 ```
 
-The key is `(tid, oid)`, not email. Emails change and can be re-assigned. The object ID of a user in a given tenant doesn't.
+The key is `(tid, oid)`, not email. Emails change and can be given to someone else. The object ID of a user in one tenant does not change.
 
 #### Belt and braces: row-level security in Azure SQL
 
-For the invoices database, you add a second, independent check at the data tier with SQL Server **row-level security**. The API sets the merchant in the session context. A security policy filters every query, so even a future developer's raw SQL can't cross tenants.
+For the invoices database, you add a second, separate check in the database with SQL Server **row-level security**. The API puts the merchant in the session context. A security policy filters every query. So even a future developer's raw SQL cannot cross tenants.
 
 ```sql
 CREATE SCHEMA sec;
@@ -335,36 +379,36 @@ cmd.Parameters.Add(new SqlParameter("@m", merchantId));
 await cmd.ExecuteNonQueryAsync(ct);
 ```
 
-`@read_only = 1` stops later code on the same connection from changing it. Watch connection pooling: set the context on every open, which EF Core can do with a connection interceptor.
+`@read_only = 1` stops later code on the same connection from changing it. Be careful with connection pooling (reusing connections): set the context every time a connection opens. EF Core can do this with a connection interceptor.
 
-> **Watch out!** Row-level security is a *second* layer, not a replacement. It can't express "accountants may export but not void". Keep the resource-based handler in the API and treat RLS as the seatbelt for the day someone forgets.
+> **Watch out!** Row-level security is a *second* layer, not a replacement. It cannot say "accountants may export but not void". Keep the resource-based handler in the API. Treat row-level security as the seat belt for the day someone forgets.
 
-> **Boundary check:** a tenant-scoped query answers "same merchant?", nothing finer. It can't express "accountants may export but not void", or an invoice shared with an outside auditor for 30 days. Those need the resource handler, and relationship-based rules need the model from [Chapter 3](#sec-entra-authz/h-authorisation-models-rbac-abac-and-rebac).
+> **Boundary check:** a query limited by tenant answers only "same merchant?", nothing more detailed. It cannot say "accountants may export but not void", or handle an invoice shared with an outside auditor for 30 days. Those need the resource handler. Rules based on relationships need the model from [Chapter 3](#sec-entra-authz/h-authorisation-models-rbac-abac-and-rebac).
 
 **Edge cases and exceptions:**
 
-- **Batch endpoints.** `GET /api/invoices?ids=a,b,c` with one foreign ID. Filter by tenant and return only the caller's rows; don't fail the whole batch in a way that reveals which ID exists.
-- **Jobs are objects too.** `POST /api/exports` returns `job_51`; `GET /api/exports/job_51/download` must check the job's merchant, not just that the job exists. Async results are the most-forgotten BOLA.
-- **Caches keyed by ID alone.** A rendered PDF cached under `inv_7Hq2` is served to whoever asks next. Include the tenant in every cache key, or authorise before reading the cache.
-- **Nested routes.** `/api/merchants/{m}/invoices/{i}` must check that the caller belongs to `m` **and** that `i` belongs to `m`. Checking one isn't checking both.
+- **Batch endpoints.** `GET /api/invoices?ids=a,b,c` with one ID that belongs to someone else. Filter by tenant and return only the caller's rows. Do not fail the whole batch in a way that shows which ID exists.
+- **Jobs are objects too.** `POST /api/exports` returns `job_51`. `GET /api/exports/job_51/download` must check the job's merchant, not only that the job exists. Results made in the background are the most often forgotten BOLA.
+- **Caches keyed by ID only.** A PDF cached under `inv_7Hq2` is served to whoever asks next. Put the tenant in every cache key, or authorise before reading the cache.
+- **Nested routes.** `/api/merchants/{m}/invoices/{i}` must check that the caller belongs to `m` **and** that `i` belongs to `m`. Checking one is not checking both.
 
-> **Mini-challenge:** After the fix, a developer adds `GET /api/exports/{jobId}/download`. The export job row stores `RequestedByOid`, and the endpoint checks that the job exists and has finished. Merchant B's owner guesses a job ID. What happens, and what's the fix?
+> **Mini-challenge:** After the fix, a developer adds `GET /api/exports/{jobId}/download`. The export job row stores `RequestedByOid`, and the endpoint checks that the job exists and has finished. Merchant B's owner guesses a job ID. What happens, and what is the fix?
 
 <details><summary>Answer</summary>
 
-Merchant B downloads merchant A's export: the endpoint checks existence and status, not ownership. Store the job's `MerchantId`, scope the lookup by the caller's server-derived merchant, and return 404 for anything else. The route-generated test in Template 3 would fail on the day the route was added, because `FillRoute` needs to know who owns a job.
+Merchant B downloads merchant A's export. The endpoint checks that the job exists and its status, not who owns it. Store the job's `MerchantId`, limit the lookup to the caller's merchant (worked out by the server), and return 404 for anything else. The test in Template 3 is built from the route list. It would fail on the day the route was added, because `FillRoute` needs to know who owns a job.
 
 </details>
 
 ### 2. BFLA: "may you call this function at all?"
 
-**In plain English:** an ordinary user reaches a button meant only for staff, because the server never checked their role, only the screen hid the button.
+**In plain English:** an ordinary user reaches a button meant only for staff. The server never checked their role. Only the screen hid the button.
 
-**The everyday analogy:** a supermarket's "Staff only" door with a sign but no lock. Customers don't usually push it. The one who does finds the stockroom, and the till float.
+**The everyday analogy:** a supermarket "Staff only" door with a sign but no lock. Customers do not usually push it. The one who does finds the stockroom and the cash.
 
-**Broken Function Level Authorization** (BFLA, API5) is the vertical version of BOLA. Instead of reaching *another tenant's object*, the caller reaches a *more privileged function*. F2 was a merchant user calling an admin endpoint that sets payout limits.
+**Broken Function Level Authorization** (BFLA, API5) is the upward form of BOLA. The caller does not reach *another tenant's object*. They reach a *more powerful function*. F2 was a merchant user calling an admin endpoint that sets payout limits.
 
-The cause was a familiar one. The admin endpoints lived in the same service as merchant endpoints. The React admin console only showed the "payout limit" screen to staff, and the controller had `[Authorize]` (any signed-in user) instead of `[Authorize(Policy = "PlatformAdmin")]`. The OpenAPI document listed the route, so the tester didn't even need to guess.
+The cause was a common one. The admin endpoints were in the same service as the merchant endpoints. The React admin console showed the "payout limit" screen only to staff. But the controller had `[Authorize]` (any signed-in user), not `[Authorize(Policy = "PlatformAdmin")]`. The OpenAPI document listed the route, so the tester did not even need to guess.
 
 ```mermaid
 flowchart TD
@@ -379,11 +423,11 @@ flowchart TD
     E -- "Yes" --> OK["200 OK with filtered fields"]
 ```
 
-That flowchart is the whole of API authorisation. API2 lives in the first diamond, API5 BFLA in the second, API1 BOLA in the third and API3 BOPLA in the fourth. Every request in every VaultPay service must walk all four.
+That flowchart is all of API authorisation. API2 is in the first diamond, API5 BFLA in the second, API1 BOLA in the third and API3 BOPLA in the fourth. Every request in every VaultPay service must pass all four.
 
 #### Deny by default
 
-The single most effective BFLA control in ASP.NET Core is a **fallback policy**. Without it, an endpoint with no attribute is anonymous. With it, an endpoint with no attribute requires an authenticated user, and you add explicit, named policies for anything more.
+The most effective BFLA control in ASP.NET Core is a **fallback policy**. Without it, an endpoint with no attribute is open to anyone. With it, an endpoint with no attribute needs a signed-in user. You add clear, named policies for anything more.
 
 ```csharp
 builder.Services.AddAuthorization(options =>
@@ -403,9 +447,9 @@ builder.Services.AddAuthorization(options =>
 });
 ```
 
-Then move admin functions to a **separate API with a separate app registration and audience**. A merchant's token for `api://vaultpay-merchant-api` cannot be presented to `api://vaultpay-admin-api` because the audience check fails at APIM *and* at the service. That's BFLA prevention by architecture, not by remembering an attribute.
+Then move admin functions to a **separate API with its own app registration and audience**. A merchant's token for `api://vaultpay-merchant-api` cannot be used on `api://vaultpay-admin-api`, because the audience check fails at APIM *and* at the service. That prevents BFLA by design, not by remembering an attribute.
 
-**A real-life example: what the route catalogue test printed.** In week 2, Revati's team adds a test that lists every endpoint and its authorisation metadata. Its first run on the merchant API, before the fixes:
+**A real-life example: what the route list test printed.** In week 2, Revati's team adds a test that lists every endpoint and its authorisation settings. Its first run on the merchant API, before the fixes:
 
 | Route | Policy found | Test result |
 |---|---|---|
@@ -413,33 +457,39 @@ Then move admin functions to a **separate API with a separate app registration a
 | `PUT /api/admin/merchants/{id}/payout-limit` | None (plain `[Authorize]`) | Fail: admin route without `PlatformAdmin` |
 | `GET /api/reports/legacy-summary` | None, and `[AllowAnonymous]` on the base controller | Fail: anonymous route not on the approved list |
 
-Two failures, one of them nobody had noticed. Both routes now live in the admin API, and the test runs on every pull request.
+There were two failures, and nobody had noticed one of them. Both routes are now in the admin API, and the test runs on every pull request.
 
-> **Boundary check:** the fallback policy only guarantees **someone** is signed in. It doesn't decide **who** may call an admin function; a named policy does. And it never applies to an endpoint marked anonymous.
+> **Boundary check:** the fallback policy only makes sure **someone** is signed in. It does not decide **who** may call an admin function. A named policy does. And it never applies to an endpoint marked anonymous.
 
 **Edge cases and exceptions:**
 
-- **`[AllowAnonymous]` wins.** In ASP.NET Core it bypasses every authorisation attribute on the same endpoint, including `[Authorize(Policy = "PlatformAdmin")]`. One on a base controller opens every action that inherits it. Flag it in code review like an escape hatch.
-- **The old version is still running.** `/api/v1/admin/...` without the policy, alongside `/api/v2/admin/...` with it. Authorisation fixes must reach every version and hostname, which is where API9 meets API5.
-- **Method overrides.** Middleware that honours `X-HTTP-Method-Override` can turn a permitted `POST` into a `DELETE` that the policy never saw. Leave it off unless you need it.
+- **`[AllowAnonymous]` wins.** In ASP.NET Core it skips every authorisation attribute on the same endpoint, including `[Authorize(Policy = "PlatformAdmin")]`. One on a base controller opens every action that inherits it. In code review, treat it as a special exit that needs a reason.
+- **The old version is still running.** `/api/v1/admin/...` without the policy, next to `/api/v2/admin/...` with it. Authorisation fixes must reach every version and host name. This is where API9 meets API5.
+- **Method overrides.** Middleware that obeys `X-HTTP-Method-Override` can turn an allowed `POST` into a `DELETE` that the policy never saw. Leave it off unless you need it.
 
 > **Mini-challenge:** Revati suggests hiding admin routes from the public OpenAPI document as the fix for F2. Is that enough?
 
 <details><summary>Answer</summary>
 
-No. Hiding a route is obscurity, and the tester could have found it from the React admin bundle, an old Postman collection or simple guessing (`/api/admin/...` is the first thing anyone tries). Hiding it from public docs is still good hygiene, and the API inventory work under API9 should do it. The *fix* is a deny-by-default fallback policy, an explicit `PlatformAdmin` policy on the endpoint, and ideally a separate admin API with its own audience so a merchant token is rejected before the route is even matched.
+No. Hiding a route only makes it harder to find. The tester could have found it in the React admin code bundle or an old Postman collection. They could also guess it (`/api/admin/...` is the first thing anyone tries). Hiding it from public docs is still a good habit, and the API inventory work under API9 should do it.
+
+The *fix* is:
+
+- a deny-by-default fallback policy;
+- an explicit `PlatformAdmin` policy on the endpoint;
+- ideally, a separate admin API with its own audience, so a merchant token is rejected before the route is even matched.
 
 </details>
 
 ### 3. Mass assignment and property-level authorisation
 
-**In plain English:** the API lets you send, or receive, more fields than you should. Send `plan: enterprise` and you've upgraded yourself; receive `riskScore` and you've learnt something private.
+**In plain English:** the API lets you send, or receive, more fields than you should. Send `plan: enterprise` and you have upgraded yourself. Receive `riskScore` and you have learnt something private.
 
-**The everyday analogy:** a bank change-of-address form that also happens to have a box labelled "credit limit", and a clerk who types in every box that's filled. Nobody meant to offer that box. The clerk just copies the form.
+**The everyday analogy:** a bank change of address form that also has a box labelled "credit limit", and a clerk who types in every filled box. Nobody meant to offer that box. The clerk just copies the form.
 
-**Broken Object Property Level Authorization** (API3) merges two older categories: *mass assignment* (writing fields you shouldn't) and *excessive data exposure* (reading fields you shouldn't).
+**Broken Object Property Level Authorization** (API3) joins two older categories: *mass assignment* (writing fields you should not) and *excessive data exposure* (reading fields you should not).
 
-F8 was the write side. The merchant settings endpoint bound the request body straight onto the Entity Framework entity.
+F8 was the writing side. The merchant settings endpoint put the request body straight onto the Entity Framework entity (database object).
 
 ```csharp
 // VULNERABLE: the client controls every property of the entity
@@ -453,7 +503,7 @@ public async Task<IActionResult> UpdateMe([FromBody] Merchant changes, Cancellat
 }
 ```
 
-The tester's request body was ordinary JSON with two extra fields.
+The tester's request body was normal JSON with two extra fields.
 
 ```http
 PATCH /api/merchants/me HTTP/1.1
@@ -464,9 +514,9 @@ Content-Type: application/json
 { "displayName": "Chai Corner", "plan": "enterprise", "kycStatus": "Verified" }
 ```
 
-The response was `204 No Content`, and the merchant was now an enterprise customer with verified KYC.
+The response was `204 No Content`, and the merchant was now an enterprise customer with verified KYC (identity check).
 
-The fix is a **request DTO that contains only the fields the caller may change**, plus a response DTO that contains only the fields the caller may see.
+The fix is a **request DTO that has only the fields the caller may change**. Add a response DTO that has only the fields the caller may see.
 
 ```csharp
 public sealed record UpdateMerchantProfile(
@@ -487,11 +537,11 @@ public async Task<IActionResult> UpdateMe([FromBody] UpdateMerchantProfile body,
 }
 ```
 
-`Plan` changes through the billing service after a payment. `KycStatus` changes only through the KYC provider's signed webhook. Neither has a public write path at all.
+`Plan` changes through the billing service after a payment. `KycStatus` changes only through the KYC provider's signed webhook. Neither has any public way to write it.
 
-On the read side, the same rule applies. The support console's merchant view used to serialise the whole entity, including the bank account's last digits and the internal risk score. Now each audience gets its own response record. To make unknown fields a loud failure rather than a silent one, turn on strict JSON handling so a request with `plan` in it gets a 400 rather than being quietly ignored.
+The same rule applies to reading. The support console's merchant view used to send the whole entity, including the last digits of the bank account and the internal risk score. Now each audience gets its own response record. To make unknown fields fail loudly and not be silently ignored, turn on strict JSON handling. Then a request with `plan` in it gets a 400.
 
-At the re-test, the tester's same request body gets something like this back (the exact message text varies by version), and the attempt is visible in the logs:
+At the re-test, the tester's same request body gets something like this back (the exact message text differs between versions). The attempt can be seen in the logs:
 
 ```http
 HTTP/1.1 400 Bad Request
@@ -512,33 +562,33 @@ builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow);
 ```
 
-> **Watch out!** AutoMapper-style "map everything with the same name" configurations reintroduce mass assignment the moment someone adds a property to the entity. If you use a mapper for requests, use explicit member lists, and add a unit test that fails when the entity gains a property that the DTO mapping doesn't mention.
+> **Watch out!** Some mappers, such as AutoMapper, can "copy everything with the same name". That brings mass assignment back as soon as someone adds a property to the entity. If you use a mapper for requests, list the members explicitly. Add a unit test that fails when the entity gets a property that the DTO mapping does not mention.
 
-> **Boundary check:** DTOs control **which** fields can be written, not **what values** are allowed. `DisplayName` can still be 80 characters of script for the support console to render, which is why output encoding (section 5) still applies.
+> **Boundary check:** DTOs control **which** fields can be written, not **which values** are allowed. `DisplayName` can still be 80 characters of script for the support console to show. That is why output encoding (section 5) is still needed.
 
 **Edge cases and exceptions:**
 
-- **JSON Patch.** A `JsonPatchDocument<Merchant>` endpoint accepts `{"op": "replace", "path": "/plan", "value": "enterprise"}`. Bind patches to the DTO type, never the entity, and allow-list the paths.
-- **Nested objects.** A DTO with an `Owner` property of type `User` reopens mass assignment one level down. Nested DTOs must be DTOs all the way down.
-- **Query-driven reads.** OData `$select` and `$expand`, or GraphQL, let the client choose fields. Expose a view model, not the entity set, or the client can select `riskScore` itself.
+- **JSON Patch.** A `JsonPatchDocument<Merchant>` endpoint accepts `{"op": "replace", "path": "/plan", "value": "enterprise"}`. Bind patches to the DTO type, never the entity, and allow only listed paths.
+- **Nested objects.** A DTO with an `Owner` property of type `User` opens mass assignment again one level down. Nested DTOs must be DTOs all the way down.
+- **Reads driven by the query.** OData `$select` and `$expand`, or GraphQL, let the client choose fields. Expose a view model (a class made for display), not the entity set. Otherwise the client can select `riskScore` itself.
 
 > **Mini-challenge:** A developer adds a `[JsonIgnore]` attribute to `Merchant.Plan` and keeps binding the entity, "so `plan` can never be set". Is F8 fixed?
 
 <details><summary>Answer</summary>
 
-Only for `Plan`, and only until the next property. `KycStatus`, `PayoutLimit` and whatever is added next month are still writable, and the read side still leaks every field without the attribute. It also hides `Plan` from responses that legitimately need it. The fix is a request DTO containing only the writable fields, so new entity properties are safe by default.
+Only for `Plan`, and only until the next property. `KycStatus`, `PayoutLimit` and anything added next month can still be written. And reading still leaks every field without the attribute. It also hides `Plan` from responses that really need it. The fix is a request DTO with only the writable fields, so new entity properties are safe by default.
 
 </details>
 
 ### 4. Injection: when data becomes code
 
-**In plain English:** if you build a command by gluing user text into it, the user can rewrite the command. Send the command and the user's values separately, and the user can only ever be a value.
+**In plain English:** if you build a command by joining user text into it, the user can rewrite the command. Send the command and the user's values separately. Then the user's input can only ever be a value.
 
-**The everyday analogy:** dictating a letter to a typist who types every word you say, including "full stop, new paragraph, and also cancel my standing orders". A form with separate boxes for "name" and "amount" can't be talked into anything; whatever you write in the name box stays a name.
+**The everyday analogy:** you dictate a letter to a typist who types every word, including "full stop, new paragraph, and also cancel my standing orders". A form with separate boxes for "name" and "amount" cannot be talked into anything. Whatever you write in the name box stays a name.
 
-Injection is one idea applied to many interpreters. Your code builds a string that some interpreter will parse: SQL, a NoSQL query, a shell command, LDAP, HTML or a template. If user input is pasted into that string, the user can change its *structure*, not just its values.
+Injection is one idea applied to many interpreters (programs that read and run text). Your code builds a text that some interpreter will read: SQL, a NoSQL query, a shell command, LDAP, HTML or a template. If user input is pasted into that text, the user can change its *structure*, not only its values.
 
-The cure is always the same: **send code and data through separate channels**. A parameterised SQL query sends the statement text and the parameter values separately, so the database never parses the value as SQL. An argument array sends each argument separately, so the shell never parses it.
+The cure is always the same: **send code and data by separate routes**. A parameterised SQL query sends the command text and the values separately, so the database never reads the value as SQL. An argument list sends each argument separately, so the shell never reads it as a command.
 
 ```mermaid
 flowchart LR
@@ -553,7 +603,7 @@ flowchart LR
 
 #### SQL injection (F5)
 
-Invoice search let users sort by a column. The developer had parameterised the search text correctly and then concatenated the sort column, because you can't pass an identifier as a parameter.
+Invoice search let users sort by a column. The developer had correctly parameterised the search text. But then they joined the sort column into the SQL text, because you cannot pass a column name as a parameter.
 
 ```csharp
 // VULNERABLE: sort is concatenated into the SQL text
@@ -565,9 +615,9 @@ public Task<IEnumerable<InvoiceRow>> Search(string merchantId, string text, stri
         new { merchantId, text = $"%{text}%" });
 ```
 
-The tester's payload was a boolean probe shape in the `sort` parameter, something like `(CASE WHEN 1=1 THEN Number ELSE Amount END)`, and watched the ordering change. That's enough to read the database one bit at a time. Nothing about this needed a quote character, which is why "escape single quotes" isn't a defence.
+The tester sent a true/false test in the `sort` parameter, something like `(CASE WHEN 1=1 THEN Number ELSE Amount END)`, and watched the order change. That is enough to read the database one bit (one yes/no answer) at a time. No quote character was needed. That is why "escape single quotes" is not a defence.
 
-The fix has two parts: parameters for values, and an **allow-list** for identifiers.
+The fix has two parts: parameters for values, and an **allow list** for names such as columns.
 
 ```csharp
 private static readonly IReadOnlyDictionary<string, string> SortColumns =
@@ -594,7 +644,7 @@ public Task<IEnumerable<InvoiceRow>> Search(string merchantId, string text, stri
 }
 ```
 
-With Entity Framework Core, the trap is the difference between two methods that look identical.
+With Entity Framework Core, the trap is two methods that look the same but are not.
 
 ```csharp
 // VULNERABLE: FromSqlRaw with an interpolated string concatenates the value
@@ -604,31 +654,31 @@ var rows = _db.Invoices.FromSqlRaw($"SELECT * FROM dbo.Invoices WHERE Customer =
 var rows = _db.Invoices.FromSql($"SELECT * FROM dbo.Invoices WHERE Customer = {name}");
 ```
 
-LINQ queries are parameterised by EF Core automatically, which is the best reason to prefer them.
+EF Core parameterises LINQ queries automatically. This is the best reason to prefer them.
 
-> **Boundary check:** parameters protect values in **this** statement. They don't protect identifiers, `LIKE` wildcards or SQL that someone else builds later with the stored value. A `%` typed into the search box is still a valid parameter that can make the query scan every row; escape wildcards if that matters.
+> **Boundary check:** parameters protect values in **this** statement. They do not protect column names, `LIKE` wildcards or SQL that someone else builds later with the stored value. A `%` typed in the search box is still a valid parameter, and it can make the query read every row. Escape wildcards if that matters.
 
 **Edge cases and exceptions:**
 
-- **Second-order injection.** A customer name is saved safely through a parameter. A month later, a nightly report concatenates it into dynamic SQL. The input was safe; the reuse wasn't. Every query, including batch jobs, parameterises.
-- **Dynamic SQL inside stored procedures.** Calling a procedure with parameters is safe only if the procedure doesn't glue them into a string and run it with `EXEC`. Inside it, use `sp_executesql` with parameters too.
-- **Logs as an interpreter.** A value with line breaks can forge log entries. Structured logging with typed fields keeps values as values.
+- **Second-order injection** (the attack happens later). A customer name is saved safely with a parameter. A month later, a nightly report joins it into SQL text. Saving was safe; using it again was not. Every query, including batch jobs, must use parameters.
+- **SQL built inside stored procedures.** Calling a procedure with parameters is safe only if the procedure does not join them into a text and run it with `EXEC`. Inside it, use `sp_executesql` with parameters too.
+- **Logs as an interpreter.** A value with line breaks can create fake log lines. Structured logging with typed fields keeps values as values.
 
-Finally, the database identity should be unable to do damage even if injection slips through. The invoices API's managed identity gets `db_datareader` and `db_datawriter` on its own schema only, never `db_owner`, and connects with Entra authentication rather than a SQL password ([Chapter 4](#sec-managed-identity)).
+Finally, the database identity should not be able to do damage even if injection gets through. The invoices API's managed identity gets `db_datareader` and `db_datawriter` on its own schema only, never `db_owner`. It connects with Entra authentication, not a SQL password ([Chapter 4](#sec-managed-identity)).
 
 > **Mini-challenge:** The reports team moves invoice search into a stored procedure, `dbo.SearchInvoices @merchantId, @text, @sort`, called with parameters from C#. Inside, it builds `'... ORDER BY ' + @sort` and runs it with `EXEC`. Is F5 fixed?
 
 <details><summary>Answer</summary>
 
-No. The concatenation moved from C# into T-SQL, and `@sort` still becomes part of the statement text. Map `@sort` to a known column with a `CASE` expression or an allow-list inside the procedure, or keep the allow-list in C# and pass only known column names.
+No. The text joining moved from C# into T-SQL, and `@sort` still becomes part of the command text. Inside the procedure, map `@sort` to a known column with a `CASE` expression or an allow list. Or keep the allow list in C# and pass only known column names.
 
 </details>
 
 #### NoSQL injection
 
-NoSQL databases have query languages too, and they inject too. Two shapes matter for VaultPay.
+NoSQL databases have query languages too, and they can be injected too. Two forms matter for VaultPay.
 
-**Azure Cosmos DB for NoSQL** uses a SQL-like dialect. Concatenating into it is SQL injection with a different hat. Use `QueryDefinition` with parameters.
+**Azure Cosmos DB for NoSQL** uses a query language like SQL. Joining user text into it is just SQL injection in another form. Use `QueryDefinition` with parameters.
 
 ```csharp
 // VULNERABLE
@@ -642,24 +692,28 @@ var it = container.GetItemQueryIterator<ReceiptDoc>(q,
     requestOptions: new QueryRequestOptions { PartitionKey = new PartitionKey(merchantId) });
 ```
 
-Using the merchant as the partition key is a nice bonus: a query scoped to one partition physically can't return another merchant's documents.
+Using the merchant as the partition key is an extra benefit. A query limited to one partition cannot return another merchant's documents at all.
 
-**MongoDB-style operator injection** happens when a JSON body is bound to a loosely typed filter. The reseller portal's old login endpoint accepted the body as a `BsonDocument` and passed it to `Find`. The payload shape is a JSON object where a string was expected, such as `{"email": "a@example.com", "password": {"$ne": null}}`, meaning "password is not null", which is true for everyone. The fix is to bind to a typed DTO with `string` properties and build filters with the driver's typed builders, so an object can never arrive where a string should be. (The bigger fix for that endpoint is in section 9: VaultPay shouldn't be checking passwords there at all.)
+**MongoDB-style operator injection** happens when a JSON body goes into a filter with no strict types. The reseller portal's old login endpoint accepted the body as a `BsonDocument` and passed it to `Find`.
+
+The attack sends a JSON object where a text value was expected, such as `{"email": "a@example.com", "password": {"$ne": null}}`. It means "password is not null", which is true for everyone.
+
+The fix is to bind to a typed DTO with `string` properties, and build filters with the driver's typed builders. Then an object can never arrive where a string should be. (The bigger fix for that endpoint is in section 9: VaultPay should not check passwords there at all.)
 
 #### Command injection
 
-The receipt worker originally shelled out to an image tool to normalise uploads.
+The receipt worker first called an outside image tool to convert uploads.
 
 ```csharp
 // VULNERABLE: a shell parses the whole string, including the user-supplied file name
 Process.Start("/bin/sh", $"-c \"convert {originalFileName} -resize 2000x2000 /tmp/out.png\"");
 ```
 
-A file name containing shell metacharacters (a semicolon followed by another command) becomes a second command. The fixes, in order of strength:
+A file name with shell special characters (a semicolon followed by another command) becomes a second command. The fixes, strongest first:
 
-1. **Don't run a process.** Use an in-process image library.
-2. If you must, **don't use a shell**. Set `UseShellExecute = false`, pass each argument through `ArgumentList` (which is never parsed by a shell), and never use user-supplied file names. Generate a GUID name.
-3. Run the worker with **no network egress it doesn't need** and a read-only file system except a scratch directory, so a missed bug can't go far.
+1. **Do not start a process.** Use an image library inside your app.
+2. If you must, **do not use a shell**. Set `UseShellExecute = false`. Pass each argument through `ArgumentList` (a shell never reads it). Never use file names supplied by users; create a GUID name.
+3. Run the worker with **no outgoing network access it does not need**, and a read-only file system except one temporary folder. Then a missed bug cannot go far.
 
 ```csharp
 var psi = new ProcessStartInfo("/usr/bin/convert") { UseShellExecute = false, RedirectStandardError = true };
@@ -671,17 +725,17 @@ using var p = Process.Start(psi)!;
 await p.WaitForExitAsync(ct);
 ```
 
-> **Aha!** Every injection fix in this section has the same shape: *the interpreter receives your code and the user's data in separate containers*. Remember that shape. In [Chapter 8](#sec-owasp-llm) you'll meet an interpreter, the language model, that has **no** separate container for data, which is why prompt injection can't be fixed the same way.
+> **Aha!** Every injection fix in this section has the same shape: *the interpreter gets your code and the user's data in separate containers*. Remember that shape. In [Chapter 8](#sec-owasp-llm) you will meet an interpreter, the language model, that has **no** separate container for data. That is why prompt injection cannot be fixed the same way.
 
 ### 5. Cross-site scripting: when a note becomes a program
 
-**In plain English:** an attacker gets text onto your page that the browser runs as a program, and that program acts as whoever is looking at the page.
+**In plain English:** an attacker gets text onto your page that the browser runs as a program. That program acts as whoever is looking at the page.
 
-**The everyday analogy:** a shop window where customers may pin up small cards. One "card" is actually a tiny loudspeaker that tells every passer-by, in the shop owner's voice, to hand their keys to the man at the door. People trust it because it's in **your** window.
+**The everyday analogy:** a shop window where customers may pin up small cards. One "card" is really a tiny speaker. In the shop owner's voice, it tells everyone passing to give their keys to the man at the door. People trust it because it is in **your** window.
 
-**Cross-site scripting** (XSS) is injection into a web page. The interpreter is the browser, and the "query language" is HTML and JavaScript. If attacker-controlled text reaches the page in a way the browser parses as markup or script, the attacker's code runs **with your origin's privileges**: it can read the page, call your APIs as the signed-in user and change what the user sees.
+**Cross-site scripting** (XSS) is injection into a web page. The interpreter is the browser, and its "query language" is HTML and JavaScript. Sometimes text controlled by an attacker reaches the page in a way the browser reads as markup or script. Then the attacker's code runs **with your site's rights**. It can read the page, call your APIs as the signed-in user and change what the user sees.
 
-There are three flavours, and they differ only in *where the payload travels*.
+There are three types. They differ only in *how the harmful text travels*.
 
 | Type | Where the payload lives | VaultPay example |
 |---|---|---|
@@ -689,7 +743,7 @@ There are three flavours, and they differ only in *where the payload travels*.
 | **Reflected** | In the request, echoed straight back in the response | The legacy settings page echoing a `message` query parameter through `@Html.Raw` |
 | **DOM-based** | Never reaches the server; client-side code moves it from a source (URL, `postMessage`, storage) to a sink (`innerHTML`, `eval`, `href`) | An admin-tool tab reading `location.hash` into `innerHTML` |
 
-F4 was stored XSS, the most dangerous kind because the victim does nothing unusual. Merchants can add internal notes to their profile ("closed on Sundays", "ask for the finance team"). The React support console showed notes as "rich text" so support staff could see bold and links. The developer used `dangerouslySetInnerHTML`. The name was a warning. It wasn't heeded.
+F4 was stored XSS. This is the most dangerous type, because the victim does nothing unusual. Merchants can add internal notes to their profile ("closed on Sundays", "ask for the finance team"). The React support console showed notes as "rich text", so support staff could see bold text and links. The developer used `dangerouslySetInnerHTML`. The name was a warning, and nobody listened.
 
 ```mermaid
 sequenceDiagram
@@ -711,46 +765,50 @@ sequenceDiagram
     Note over S,ADM: The script acts as the support agent. HttpOnly stops cookie theft, not cookie use.
 ```
 
-The payload shape was the classic one, shown here only so you recognise it in a log:
+The attack text had the classic form, shown here only so you recognise it in a log:
 
 ```html
 <img src="x" onerror="alert(document.domain)">
 ```
 
-The tester's proof of concept went one step further and called an admin endpoint from inside the support agent's browser. That's the key lesson in step 9 of the diagram: **an `HttpOnly` cookie can't be *read* by script, but script running on your origin can still *use* it**, because the browser attaches it to same-origin requests. HttpOnly limits token *theft*. It doesn't stop XSS from acting as the user while the page is open.
+The tester's proof went one step further. It called an admin endpoint from inside the support agent's browser. This is the key lesson in step 9 of the diagram: **script cannot *read* an `HttpOnly` cookie, but script running on your site can still *use* it**, because the browser attaches it to requests to the same site. HttpOnly limits token *theft*. It does not stop XSS from acting as the user while the page is open.
 
 #### The fixes, layered
 
-1. **Encode on output, for the context.** This is the primary fix. HTML body, HTML attribute, URL and JavaScript string each need different encoding. Every modern framework does the HTML-body case for you:
+1. **Encode on output, for where it lands.** This is the main fix. HTML body, HTML attribute, URL and JavaScript string each need different encoding. Every modern framework does the HTML body case for you:
    - Razor encodes `@value` automatically. `@Html.Raw(value)` turns that off.
    - React escapes `{value}` in JSX. `dangerouslySetInnerHTML` turns that off.
    - Angular sanitises bound values. `bypassSecurityTrustHtml` turns that off.
 
-   So the rule becomes simple and greppable: **every escape hatch needs a security review**, and your static analysis should flag `Html.Raw`, `dangerouslySetInnerHTML`, `bypassSecurityTrust*`, `innerHTML` and `eval`.
+   So the rule is simple and easy to search for: **every way round the protection needs a security review**. Your code scanner should flag `Html.Raw`, `dangerouslySetInnerHTML`, `bypassSecurityTrust*`, `innerHTML` and `eval`.
 
-2. **If you need rich text, sanitise with an allow-list, on the way out.** Render notes as Markdown with raw HTML disabled, or run the HTML through a maintained sanitiser (DOMPurify in the browser, or a server-side equivalent) that allows a short list of tags such as `b`, `i`, `a` and `p`, strips every `on*` attribute and only permits `https:` links. Sanitising on output means a sanitiser upgrade protects old data too.
+2. **If you need rich text, clean it with an allow list, on the way out.** Show notes as Markdown with raw HTML turned off. Or run the HTML through a maintained sanitiser (DOMPurify in the browser, or a similar server tool). It allows a short list of tags such as `b`, `i`, `a` and `p`, removes every `on*` attribute and allows only `https:` links. Because you clean on output, a sanitiser upgrade also protects old data.
 
-3. **Validate URL schemes.** A link whose `href` is `javascript:...` is script. Allow `https:` and `mailto:` only. Recent React versions block `javascript:` URLs, but validate the scheme server-side anyway, because other clients render the same data.
+3. **Check URL types.** A link with `href` set to `javascript:...` is script. Allow only `https:` and `mailto:`. Recent React versions block `javascript:` URLs, but check the type on the server anyway, because other clients show the same data.
 
-4. **Add a strict Content Security Policy** so the bug you missed can't run. This is defence in depth, not the fix.
+4. **Add a strict Content Security Policy (CSP)**, so the bug you missed cannot run. This is a second layer, not the fix.
 
-5. **Turn on Trusted Types** where supported, so DOM sinks such as `innerHTML` only accept values produced by a reviewed policy. This kills most DOM XSS at the source.
+5. **Turn on Trusted Types** where supported. Then risky DOM places such as `innerHTML` accept only values made by a reviewed policy. This stops most DOM XSS at the source.
 
 #### Content Security Policy with nonces
 
-A CSP is a response header that tells the browser which scripts it may run. The old approach was a domain allow-list (`script-src 'self' cdn.example.com`), which is routinely bypassed through JSONP endpoints and script gadgets on allowed hosts. The modern approach is a **nonce-based strict CSP**: each response carries a random nonce, only `<script>` elements with that nonce run, and `'strict-dynamic'` lets those trusted scripts load their own dependencies.
+A CSP is a response header that tells the browser which scripts it may run.
+
+The old way was a list of allowed domains (`script-src 'self' cdn.example.com`). Attackers often get round it through JSONP endpoints and script gadgets on allowed hosts.
+
+The modern way is a strict CSP based on **nonces** (random one-time values). Each response carries a new nonce. Only `<script>` elements with that nonce run. `'strict-dynamic'` lets those trusted scripts load their own dependencies.
 
 ```http
 Content-Security-Policy: default-src 'self'; script-src 'nonce-r4nd0mBase64==' 'strict-dynamic'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; require-trusted-types-for 'script'; report-to csp
 Reporting-Endpoints: csp="https://csp-reports.vaultpay.example/r"
 ```
 
-An injected `<img onerror=...>` doesn't run under this policy, because inline event handlers aren't allowed without `'unsafe-inline'`, and an injected `<script>` has no nonce.
+An injected `<img onerror=...>` does not run under this policy, because inline event handlers are not allowed without `'unsafe-inline'`. An injected `<script>` has no nonce.
 
-The nonce must be **fresh per response and unpredictable**. That has an architectural consequence: a purely static SPA served from a CDN can't put a per-response nonce into `index.html`. VaultPay's options:
+The nonce must be **new for every response and impossible to guess**. That affects the design. A fully static SPA served from a CDN cannot put a new nonce into `index.html` for each response. VaultPay's options:
 
-- Serve `index.html` from the **BFF**, which generates the nonce, sets the header and stamps it on the script tags. The JavaScript bundles themselves can stay on the CDN, because `'strict-dynamic'` trusts what the nonced loader loads.
-- Or use a **hash-based** CSP (`'sha256-...'`) for the fixed bootstrap script, computed at build time.
+- Serve `index.html` from the **BFF**. The BFF makes the nonce, sets the header and puts the nonce on the script tags. The JavaScript files can stay on the CDN, because `'strict-dynamic'` trusts what the nonced loader loads.
+- Or use a CSP based on a **hash** (`'sha256-...'`) for the fixed start-up script, calculated at build time.
 
 ```csharp
 // BFF middleware: a fresh nonce per response, shared with the page renderer through HttpContext.Items
@@ -769,37 +827,37 @@ app.Use(async (ctx, next) =>
 });
 ```
 
-Roll it out with `Content-Security-Policy-Report-Only` first, read the reports for two weeks, fix what breaks, then enforce.
+Start with `Content-Security-Policy-Report-Only`. Read the reports for two weeks, fix what breaks, then enforce.
 
-> 🔗 **Frontend implementation:** the framework halves are in the [Angular HTTP and security chapter](#ng-http/h-how-it-works-in-plain-english) (Angular's built-in sanitiser, `ngCspNonce` and the XSRF interceptor) and the [React frontend security chapter](#react-security/h-how-it-works-in-plain-english) (escaping, `dangerouslySetInnerHTML` with DOMPurify, Trusted Types and the BFF cookie pattern).
+> 🔗 **Frontend implementation:** the framework parts are in the [Angular HTTP and security chapter](#ng-http/h-how-it-works-in-plain-english) (Angular's built-in sanitiser, `ngCspNonce` and the XSRF interceptor). They are also in the [React frontend security chapter](#react-security/h-how-it-works-in-plain-english) (escaping, `dangerouslySetInnerHTML` with DOMPurify, Trusted Types and the BFF cookie pattern).
 
-> **Watch out!** A CSP that contains `'unsafe-inline'` for scripts is mostly decoration. Many teams add it "temporarily" to get a legacy widget working and never remove it. Track it as a risk-register item with an owner and an expiry date.
+> **Watch out!** A CSP with `'unsafe-inline'` for scripts is mostly for show. Many teams add it "for now" to make an old widget work, and never remove it. Put it in the risk register with an owner and an expiry date.
 
-> **Boundary check:** a strict CSP stops injected **script**. It doesn't stop injected **HTML**: a fake "session expired, sign in again" form or a misleading link can still appear. `form-action 'self'` and output encoding handle those; CSP is the seatbelt, not the brakes.
+> **Boundary check:** a strict CSP stops injected **script**. It does not stop injected **HTML**. A fake "session expired, sign in again" form or a misleading link can still appear. `form-action 'self'` and output encoding handle those. CSP is the seat belt, not the brakes.
 
 **Edge cases and exceptions:**
 
-- **Uploaded SVG logos.** An SVG is an XML document that can carry script. Served from VaultPay's own origin and opened directly, it runs there. Serve user uploads from a separate domain, with `Content-Disposition: attachment` where you can.
-- **Sanitise, then change.** Sanitising HTML and then editing it (adding classes, rewriting links) can create markup the sanitiser never saw. Sanitise last, immediately before rendering.
-- **Data that leaves the page.** The same note text in a CSV export can start with `=` and become a spreadsheet formula. Each destination needs its own encoding.
+- **Uploaded SVG logos.** An SVG is an XML document that can carry script. If it is served from VaultPay's own site and opened directly, the script runs there. Serve user uploads from a separate domain, with `Content-Disposition: attachment` where you can.
+- **Cleaning, then changing.** If you sanitise HTML and then edit it (add classes, rewrite links), you can create markup the sanitiser never saw. Sanitise last, just before showing it.
+- **Data that leaves the page.** The same note text in a CSV export can start with `=` and become a spreadsheet formula. Each place it goes needs its own encoding.
 
-> **Mini-challenge:** The notes fix renders plain text, and the CSP is enforced. A merchant uploads an SVG as their profile logo, and the support console shows it with an image tag. Is there still an XSS risk?
+> **Mini-challenge:** The notes fix shows plain text, and the CSP is enforced. A merchant uploads an SVG as their profile logo, and the support console shows it with an image tag. Is there still an XSS risk?
 
 <details><summary>Answer</summary>
 
-Not through the image tag: browsers don't run scripts in SVGs loaded as images. The risk is a support agent opening the logo URL directly, or a page embedding it as an object, which renders it as a document on VaultPay's origin, where its script can run. Serve uploads from a separate, cookie-less domain, set `Content-Disposition: attachment`, and add a CSP on the upload domain too.
+Not through the image tag, because browsers do not run scripts in SVGs loaded as images. The risk is a support agent opening the logo URL directly, or a page embedding it as an object. Then it is shown as a document on VaultPay's site, where its script can run. Serve uploads from a separate domain with no cookies, set `Content-Disposition: attachment`, and add a CSP on the upload domain too.
 
 </details>
 
 ### 6. CSRF and SameSite: requests the user never meant
 
-**In plain English:** another website makes your browser send a request to VaultPay, and the browser helpfully attaches your VaultPay cookie, so VaultPay thinks you meant it.
+**In plain English:** another website makes your browser send a request to VaultPay. The browser helpfully adds your VaultPay cookie, so VaultPay thinks you meant it.
 
-**The everyday analogy:** a forged letter on your own headed paper asking the bank to change your address. A bank that only checks the letterhead (the cookie) is fooled. A bank that also checks a signature only you can produce (the anti-forgery token) isn't. Where the analogy breaks: the forger never sees the bank's reply, and doesn't need to; the address change was the goal.
+**The everyday analogy:** a fake letter on your own letter paper asks the bank to change your address. A bank that checks only the letterhead (the cookie) is fooled. A bank that also checks a signature only you can make (the anti-forgery token) is not. The picture has a limit: the forger never sees the bank's reply, and does not need to. The address change was the goal.
 
-**Cross-site request forgery** (CSRF) is the mirror image of XSS. XSS runs attacker code *on your origin*. CSRF runs no code on your origin at all. It makes the **user's browser** send a request *to* your origin from somewhere else, and relies on the browser **automatically attaching your cookies**.
+**Cross-site request forgery** (CSRF) is the mirror image of XSS. XSS runs attacker code *on your site*. CSRF runs no code on your site at all. It makes the **user's browser** send a request *to* your site from somewhere else. It relies on the browser **adding your cookies automatically**.
 
-F6 was on the one part of VaultPay that still used classic cookie sessions: the legacy MVC settings pages that let a merchant change the email address that receives payout notifications. Years ago, the session cookie was set to `SameSite=None` so that an embedded partner widget could work. That decision quietly turned off the browser's best CSRF protection.
+F6 was on the one part of VaultPay that still used old cookie sessions. These were the legacy MVC settings pages. There a merchant could change the email address that receives payout notices. Years ago, the session cookie was set to `SameSite=None` so that an embedded partner widget would work. That choice quietly turned off the browser's best CSRF protection.
 
 ```mermaid
 sequenceDiagram
@@ -817,33 +875,37 @@ sequenceDiagram
     Note over V,S: The browser attached the cookie because SameSite None allows cross-site POSTs
 ```
 
-The attacker never sees the response, and doesn't need to. The state change *is* the attack: payout notifications, and with them the password-reset path for the payout portal, now go to the attacker.
+The attacker never sees the response, and does not need to. The change *is* the attack. Payout notices, and with them the password reset route for the payout portal, now go to the attacker.
 
 #### Why bearer tokens are mostly CSRF-proof, and what that costs
 
-Browsers attach **cookies** automatically. They never attach an `Authorization: Bearer` header automatically. So an API that *only* accepts bearer tokens in a header can't be CSRF'd. That's why the Angular SPA's API calls weren't vulnerable.
+Browsers add **cookies** automatically. They never add an `Authorization: Bearer` header automatically. So an API that accepts *only* bearer tokens in a header cannot suffer CSRF. That is why the Angular SPA's API calls were safe from it.
 
-But this is exactly the trade-off at the heart of [Chapter 2](#sec-oauth-flows). A token that JavaScript can attach is a token JavaScript can **read**, so any XSS can steal it. The current guidance (RFC 10017, OAuth 2.0 for Browser-Based Applications) ranks a **backend for frontend** (BFF) first: tokens stay on the server and the browser holds only an `HttpOnly` session cookie. That brings back cookies, and with them CSRF. So a BFF **must** add CSRF defences. That's a good trade. CSRF is easy to defend completely. Token theft through XSS is not.
+But this is exactly the trade-off in [Chapter 2](#sec-oauth-flows). A token that JavaScript can attach is a token JavaScript can **read**, so any XSS can steal it.
+
+The current guidance (RFC 10017, OAuth 2.0 for Browser-Based Applications) puts a **backend for frontend** (BFF) first. Tokens stay on the server, and the browser holds only an `HttpOnly` session cookie. That brings cookies back, and with them CSRF. So a BFF **must** add CSRF defences.
+
+That is a good trade. CSRF is easy to block completely. Token theft through XSS is not.
 
 | | XSS | CSRF |
 |---|---|---|
-| Who runs code | The attacker, on **your** origin | Nobody on your origin; the browser sends a request from **another** origin |
-| What it needs | An injection point that reaches a page | Ambient credentials (cookies) and a state-changing endpoint without a token check |
+| Who runs code | The attacker, on **your** site | Nobody on your site; the browser sends a request from **another** site |
+| What it needs | A place to inject that reaches a page | Cookies sent automatically, and a change endpoint with no token check |
 | Can it read responses? | Yes | No (the same-origin policy blocks reading) |
 | Does `HttpOnly` help? | Stops cookie *theft*, not cookie *use* | No |
 | Does `SameSite` help? | No | Yes, a lot |
 | Do anti-forgery tokens help? | No (XSS can read the token) | Yes |
 | Primary fix | Output encoding, sanitising, CSP | SameSite cookies, anti-forgery tokens, Origin checks |
 
-> **Aha!** XSS beats every CSRF defence, because script on your origin can read the anti-forgery token and send a perfectly valid request. That's why you fix XSS first and why CSP matters even after you've added CSRF tokens.
+> **Aha!** XSS beats every CSRF defence, because script on your site can read the anti-forgery token and send a fully valid request. That is why you fix XSS first, and why CSP still matters after you add CSRF tokens.
 
 #### The fixes
 
-1. **SameSite cookies.** `SameSite=Lax` stops cookies on cross-site POSTs, iframes and fetches, while still sending them on top-level GET navigations so links into your app keep working. `SameSite=Strict` stops them on every cross-site request, including links. Use `Lax` for the session cookie and `Strict` for anything more sensitive. Never use `None` for a session cookie. If a partner widget needs it, give the widget its own token-based integration.
-2. **Anti-forgery tokens** (the synchroniser token pattern) for every state-changing request. ASP.NET Core does this for you when you turn it on globally.
-3. **Check `Origin`** (or `Sec-Fetch-Site`) on state-changing requests at the BFF, and reject anything that isn't your own origin.
-4. **Make GET safe.** No state changes on GET, ever, because `Lax` cookies still travel on top-level GETs.
-5. **Step-up for dangerous changes.** Changing a payout email or bank account requires re-authentication with MFA, and notifies the *old* address. That turns a silent takeover into a noisy, reversible one.
+1. **SameSite cookies.** `SameSite=Lax` stops cookies on POSTs, iframes and fetches from other sites. It still sends them on GETs that move the whole page, so links into your app keep working. `SameSite=Strict` stops them on every request from another site, including links. Use `Lax` for the session cookie and `Strict` for anything more sensitive. Never use `None` for a session cookie. If a partner widget needs it, give the widget its own connection based on tokens.
+2. **Anti-forgery tokens** (the synchroniser token pattern) for every request that changes something. ASP.NET Core does this for you when you turn it on for the whole app.
+3. **Check `Origin`** (or `Sec-Fetch-Site`) on change requests at the BFF, and reject anything that is not your own site.
+4. **Make GET safe.** Never change anything on GET, because `Lax` cookies still travel on top-level GETs.
+5. **Step-up for risky changes.** Changing a payout email or bank account needs signing in again with MFA, and sends a notice to the *old* address. That turns a silent takeover into a loud one that can be undone.
 
 ```csharp
 // Legacy MVC settings app
@@ -867,9 +929,9 @@ builder.Services.ConfigureApplicationCookie(o =>
 });
 ```
 
-In minimal APIs on .NET 8 and later, `app.UseAntiforgery()` validates form posts, and you call `IAntiforgery.ValidateRequestAsync` yourself for JSON endpoints that rely on cookies. Angular's `HttpClient` reads a cookie called `XSRF-TOKEN` and echoes it in the `X-XSRF-TOKEN` header automatically for same-origin mutating requests, which is why the header name above matches.
+In minimal APIs on .NET 8 and later, `app.UseAntiforgery()` checks form posts. For JSON endpoints that rely on cookies, you call `IAntiforgery.ValidateRequestAsync` yourself. Angular's `HttpClient` reads a cookie called `XSRF-TOKEN`. It sends it back in the `X-XSRF-TOKEN` header automatically for change requests to the same site. That is why the header name above matches.
 
-**A real-life example: the same forged form, three configurations.** The phishing page auto-submits its hidden form to `/settings/payout-email`.
+**A real-life example: the same fake form, three settings.** The phishing page sends its hidden form to `/settings/payout-email` automatically.
 
 | Configuration | Cookie sent? | Anti-forgery token? | Result |
 |---|---|---|---|
@@ -877,31 +939,31 @@ In minimal APIs on .NET 8 and later, `app.UseAntiforgery()` validates form posts
 | `SameSite=Lax` only | No, cross-site POST | Not checked | Arrives signed out: redirected to sign-in |
 | `SameSite=Lax` and anti-forgery | No | Missing anyway | 400, logged as a CSRF attempt |
 
-> **Boundary check:** anti-forgery tokens and `SameSite` prove a request came from **your** pages. They say nothing about whether the user meant it if your own page has XSS, and they don't protect GET endpoints that change state. That's why step 4, "make GET safe", isn't optional.
+> **Boundary check:** anti-forgery tokens and `SameSite` prove that a request came from **your** pages. They say nothing about whether the user meant it, if your own page has XSS. They also do not protect GET endpoints that change things. That is why step 4, "make GET safe", is required.
 
 **Edge cases and exceptions:**
 
-- **Cookies with no `SameSite` attribute.** Browsers now treat them as `Lax` by default, but Chrome has allowed cross-site top-level POSTs for a short window after such a cookie is set; check current browser behaviour. Always set the attribute explicitly.
-- **"Our API only takes JSON."** A cross-site form can send `enctype="text/plain"` with a body that looks like JSON, with no preflight. If the server parses it regardless of `Content-Type`, it's CSRF-able. Reject anything that isn't `application/json`, and keep the token check.
+- **Cookies with no `SameSite` attribute.** Browsers now treat them as `Lax` by default. But Chrome has allowed cross-site top-level POSTs for a short time after such a cookie is set; check current browser behaviour. Always set the attribute yourself.
+- **"Our API only takes JSON."** A form on another site can send `enctype="text/plain"` with a body that looks like JSON, with no preflight (advance check). If the server reads it without checking `Content-Type`, CSRF works. Reject anything that is not `application/json`, and keep the token check.
 - **Login CSRF.** An attacker signs the victim into the **attacker's** account, then watches what the victim saves there. Protect the sign-in form with anti-forgery too.
 
-> **Mini-challenge:** The legacy settings app is fixed with `SameSite=Lax` and anti-forgery tokens. A developer then adds `GET /settings/unsubscribe-payout-alerts?confirm=true` for a one-click link in emails. What's the risk?
+> **Mini-challenge:** The legacy settings app is fixed with `SameSite=Lax` and anti-forgery tokens. Then a developer adds `GET /settings/unsubscribe-payout-alerts?confirm=true` for a one-click link in emails. What is the risk?
 
 <details><summary>Answer</summary>
 
-`Lax` cookies are sent on top-level cross-site GET navigations, so any site can link the merchant to that URL and switch off payout alerts, exactly the alerts that would reveal a payout takeover. State changes never go on GET. Make the email link open a page with a POST button, or use a signed, single-use token in the link that is only valid for that one action.
+`Lax` cookies are sent on top-level GETs from other sites. So any site can link the merchant to that URL and turn off payout alerts. These are exactly the alerts that would show a payout takeover. Never change things on GET. Make the email link open a page with a POST button. Or use a signed, single-use token in the link that is valid only for that one action.
 
 </details>
 
 ### 7. CORS misconfigurations: the policy that let everyone in
 
-The **same-origin policy** stops a page on `evil.example` from *reading* responses from `api.vaultpay.example`. **Cross-Origin Resource Sharing** (CORS) is how a server *relaxes* that rule for origins it trusts. It is an opt-in hole in a wall, so a misconfigured CORS policy makes your API *less* secure than having no CORS at all.
+The **same-origin policy** stops a page on `evil.example` from *reading* responses from `api.vaultpay.example`. **Cross-Origin Resource Sharing** (CORS) is how a server *loosens* that rule for sites it trusts. It is a hole in a wall that you choose to make. So a wrong CORS policy makes your API *less* safe than having no CORS at all.
 
-**In plain English:** browsers stop one website reading another's data. CORS is the server saying "these particular websites may read my responses". Get the list wrong and you've invited everyone.
+**In plain English:** browsers stop one website reading another's data. CORS is the server saying "these websites may read my responses". Get the list wrong and you have invited everyone.
 
-**The everyday analogy:** a block of flats where the post room only hands parcels to residents. CORS is a note on the post-room door: "Also hand flat 4's parcels to these named friends." F7 was a note saying "hand them to whoever says they're a friend".
+**The everyday analogy:** a block of flats where the post room gives parcels only to residents. CORS is a note on the post room door: "Also give flat 4's parcels to these named friends." F7 was a note saying "give them to anyone who says they are a friend".
 
-For "non-simple" requests (a `PATCH`, a JSON content type or a custom header), the browser first sends a **preflight**.
+For requests that are not "simple" (a `PATCH`, a JSON content type or a custom header), the browser first sends a **preflight** (a check request).
 
 ```mermaid
 sequenceDiagram
@@ -916,7 +978,7 @@ sequenceDiagram
     Note over B,API: F7 - the API echoed ANY Origin back, so evil.example got the same 200 and could read it
 ```
 
-F7 was on the legacy reseller API, which used cookies. Someone had hit the classic wall: browsers refuse `Access-Control-Allow-Origin: *` together with `Access-Control-Allow-Credentials: true`. So they "fixed" it by echoing back whatever `Origin` arrived. Now any website a reseller visited could read that reseller's data with `fetch(url, { credentials: "include" })`.
+F7 was on the old reseller API, which used cookies. Someone had hit the usual wall: browsers refuse `Access-Control-Allow-Origin: *` together with `Access-Control-Allow-Credentials: true`. So they "fixed" it by sending back whatever `Origin` arrived. Then any website a reseller visited could read that reseller's data with `fetch(url, { credentials: "include" })`.
 
 ```csharp
 // VULNERABLE: reflects every origin, with credentials
@@ -927,13 +989,13 @@ builder.Services.AddCors(o => o.AddPolicy("legacy", p => p
     .AllowAnyMethod()));
 ```
 
-The usual CORS mistakes, all of which VaultPay found in one place or another:
+The common CORS mistakes. VaultPay found all of them somewhere:
 
-- **Reflecting the `Origin`**, as above.
-- **Allowing `null`**. Sandboxed iframes and `file:` pages send `Origin: null`, so allowing it allows anyone who can build a sandboxed iframe.
-- **Suffix or regex bugs.** `origin.EndsWith("vaultpay.example")` matches `evilvaultpay.example`. A regex without anchors or with an unescaped dot matches more than you think.
-- **Allowing `http://` origins**, so anyone on the coffee-shop Wi-Fi can inject into the plain-HTTP page and inherit its trust.
-- **Treating CORS as authorisation.** CORS only governs what *browsers* let pages read. `curl` ignores it entirely. It's never an access control for the API itself.
+- **Reflecting the `Origin`** (sending back whatever came in), as above.
+- **Allowing `null`**. Sandboxed iframes and `file:` pages send `Origin: null`. Allowing it allows anyone who can build a sandboxed iframe.
+- **Suffix or regex bugs.** `origin.EndsWith("vaultpay.example")` matches `evilvaultpay.example`. A regex without anchors, or with a dot that is not escaped, matches more than you think.
+- **Allowing `http://` origins.** Then anyone on the café Wi-Fi can inject into the plain HTTP page and get its trust.
+- **Treating CORS as authorisation.** CORS controls only what *browsers* let pages read. `curl` ignores it completely. It is never access control for the API itself.
 
 ```csharp
 // FIXED: an exact allow-list from configuration
@@ -948,9 +1010,9 @@ builder.Services.AddCors(o => o.AddPolicy("spa", p => p
     .SetPreflightMaxAge(TimeSpan.FromMinutes(10))));
 ```
 
-The best fix of all is architectural. With a BFF on the **same origin** as the SPA, the browser never makes a cross-origin call, and you need no CORS policy at all. Each policy you delete is one you can't misconfigure.
+The best fix of all is a design change. Put a BFF on the **same origin** (site) as the SPA. Then the browser never makes a cross-origin call, and you need no CORS policy at all. A policy you delete is one you cannot set wrongly.
 
-> **Try this yourself:** Against a test API you own, send a preflight with a foreign origin: `curl -i -X OPTIONS https://your-test-api.example/api/items -H "Origin: https://evil.example" -H "Access-Control-Request-Method: PATCH"`. If the response contains `Access-Control-Allow-Origin: https://evil.example`, your policy reflects origins. Then repeat with `Origin: null` and with `https://evilyour-test-api.example` to test for the suffix bug.
+> **Try this yourself:** Against a test API you own, send a preflight with a foreign origin: `curl -i -X OPTIONS https://your-test-api.example/api/items -H "Origin: https://evil.example" -H "Access-Control-Request-Method: PATCH"`. If the response has `Access-Control-Allow-Origin: https://evil.example`, your policy reflects origins. Then repeat with `Origin: null`, and with `https://evilyour-test-api.example` to test for the suffix bug.
 
 **A real-life example: the re-test, three probes.**
 
@@ -961,30 +1023,30 @@ The best fix of all is architectural. With a BFF on the **same origin** as the S
 | `https://evilvaultpay.example` | Reflected | No CORS headers |
 | `https://app.vaultpay.example` | Reflected | Allowed, with `Vary: Origin` |
 
-> **Boundary check:** CORS only decides what a **browser** lets a page read. It doesn't stop requests being sent (a cross-site POST still arrives, which is CSRF's territory), and it means nothing to scripts, servers or `curl`.
+> **Boundary check:** CORS only decides what a **browser** lets a page read. It does not stop requests being sent (a POST from another site still arrives, which is CSRF's area). It means nothing to scripts, servers or `curl`.
 
 **Edge cases and exceptions:**
 
-- **Missing `Vary: Origin`.** If a CDN caches a response that allowed one origin, it may serve the same headers to another. Any policy that varies by origin must send `Vary: Origin`; ASP.NET Core's middleware does.
-- **Two layers, two policies.** APIM and the service both adding CORS headers can produce duplicates that browsers reject, or a permissive layer that hides a strict one. Pick one owner; VaultPay chose APIM.
+- **Missing `Vary: Origin`.** If a CDN caches a response that allowed one origin, it may give the same headers to another. Any policy that differs by origin must send `Vary: Origin`. ASP.NET Core's middleware does.
+- **Two layers, two policies.** If APIM and the service both add CORS headers, you can get duplicates that browsers reject, or a loose layer that hides a strict one. Choose one owner. VaultPay chose APIM.
 
-> **Mini-challenge:** A developer "fixes" F7 with `SetIsOriginAllowed(o => o.Contains("vaultpay"))`. Name two origins that defeat it.
+> **Mini-challenge:** A developer "fixes" F7 with `SetIsOriginAllowed(o => o.Contains("vaultpay"))`. Name two origins that beat it.
 
 <details><summary>Answer</summary>
 
-`https://vaultpay.evil.example` and `https://evilvaultpay.example`, or even `http://app.vaultpay.example` over plain HTTP. Substring and suffix checks match far more than intended. Use `WithOrigins` with an exact list of scheme, host and port.
+`https://vaultpay.evil.example` and `https://evilvaultpay.example`, or even `http://app.vaultpay.example` over plain HTTP. Checks on part of the text or its ending match far more than you meant. Use `WithOrigins` with an exact list of scheme, host and port.
 
 </details>
 
 ### 8. SSRF: the receipt fetcher that knocked on the metadata door
 
-**Server-side request forgery** (SSRF) happens when your server fetches a URL that an attacker controls or influences. The server sits inside your network, has your network's routes and firewall exceptions, and may hold a managed identity. SSRF lends all of that to the attacker. It's API7 in the API list, and in Top 10:2025 it's part of A01 Broken Access Control.
+**Server-side request forgery** (SSRF) happens when your server fetches a URL that an attacker controls or can influence. The server is inside your network. It has your network's routes and firewall exceptions, and may have a managed identity. SSRF lends all of that to the attacker. It is API7 in the API list, and in Top 10:2025 it is part of A01 Broken Access Control.
 
-**In plain English:** your server fetches a web address on a user's behalf, and the user picks an address only your server can reach, such as the cloud's metadata service or an internal admin page.
+**In plain English:** your server fetches a web address for a user. The user picks an address that only your server can reach, such as the cloud's metadata service or an internal admin page.
 
-**The everyday analogy:** a hotel concierge who'll fetch anything from any address you write down. Most guests ask for theatre tickets. One writes "the safe in the manager's office, please", and the concierge has the keys and the staff pass to get there.
+**The everyday analogy:** a hotel helper who will fetch anything from any address you write down. Most guests ask for theatre tickets. One writes "the safe in the manager's office, please". The helper has the keys and the staff pass to get there.
 
-Here's F3 as exact traffic.
+Here is F3 as exact traffic.
 
 ```mermaid
 sequenceDiagram
@@ -1009,24 +1071,24 @@ sequenceDiagram
     Note over T,P: The header requirement stopped token theft. Nothing stopped the internal reach.
 ```
 
-Two things saved VaultPay from the worst outcome:
+Two things saved VaultPay from the worst result:
 
-- **IMDS requires `Metadata: true`** on every request and **rejects requests that carry an `X-Forwarded-For` header**. Most SSRF bugs let the attacker control the URL but not the headers, and a proxy that forwards a request usually adds `X-Forwarded-For`. Those two rules exist precisely to blunt SSRF. If the fetcher had a "custom headers" feature for partner integrations, they'd have been bypassed.
-- **The managed-identity token endpoint** (`/metadata/identity/oauth2/token`) is behind the same header rule. A token from there would have carried whatever roles the fetcher's identity had, which turned out to be `Storage Blob Data Contributor` on the whole receipts storage account and `Key Vault Secrets User` on a shared vault.
+- **IMDS requires `Metadata: true`** on every request and **rejects requests with an `X-Forwarded-For` header**. Most SSRF bugs let the attacker control the URL but not the headers. A proxy that passes on a request usually adds `X-Forwarded-For`. These two rules exist to weaken SSRF. If the fetcher had a "custom headers" feature for partners, the rules would have been beaten.
+- **The managed identity token endpoint** (`/metadata/identity/oauth2/token`) is behind the same header rule. A token from there would have had the roles of the fetcher's identity. These turned out to be `Storage Blob Data Contributor` on the whole receipts storage account, and `Key Vault Secrets User` on a shared vault.
 
-Other hosting platforms put their identity endpoint somewhere else (App Service and Functions use a local endpoint guarded by a secret header taken from an environment variable, and AKS pods can reach the node's IMDS unless a network policy blocks it). Check the docs for each platform you run on. The principle is the same everywhere: **a workload that fetches attacker-supplied URLs must not be able to reach the place where its own credentials live.**
+Other hosting platforms put their identity endpoint somewhere else. App Service and Functions use a local endpoint protected by a secret header taken from an environment variable. AKS pods can reach the node's IMDS unless a network policy blocks it. Check the docs for each platform you use. The rule is the same everywhere: **a workload that fetches URLs supplied by attackers must not be able to reach the place where its own credentials are.**
 
-> **Attacker's view:** Allow-lists that check the URL string are fun. I give you `https://receipts.partner.example` and it redirects to `http://169.254.169.254`. Or I register a domain that resolves to a public IP when you check it and a private IP when you connect (DNS rebinding). Or I use a decimal or IPv6 spelling of the address. Validate the *connection*, not the *string*.
+> **Attacker's view:** Allow lists that check only the URL text are fun. I give you `https://receipts.partner.example` and it redirects to `http://169.254.169.254`. Or I register a domain that points to a public IP when you check it and a private IP when you connect (DNS rebinding). Or I write the address in decimal or IPv6 form. Check the *connection*, not the *text*.
 
 #### The fixes, strongest first
 
-1. **Remove the feature.** Does VaultPay need to fetch arbitrary URLs? No. Merchants upload receipt images. The BFF issues a short-lived, write-only **user delegation SAS** for one blob path, the browser uploads directly to Blob Storage, and the OCR worker reads from Blob. No user-supplied URL ever reaches a server. VaultPay kept URL fetching only for three named partner integrations, with fixed hostnames in configuration.
-2. **Allow-list destinations** by exact hostname and scheme (`https` only, port 443 only) for the cases that remain.
-3. **Validate the resolved IP at connect time**, and block private, loopback, link-local, carrier-grade NAT and Azure platform addresses (`169.254.169.254` and `168.63.129.16`). Do it *in the connect step*, so redirects and DNS rebinding can't slip past.
-4. **Disable redirects**, or re-validate each hop.
-5. **Cap time and size.** A short connect timeout, an overall timeout and a maximum response size. Check the content type is an image.
-6. **Return generic errors.** "We couldn't fetch that image." Never echo the upstream response.
-7. **Isolate and starve the fetcher.** Run it in its own subnet with no managed identity, or one with only the narrowest role it needs, and force its egress through **Azure Firewall** with an FQDN allow-list. Even if the code is bypassed, the network says no.
+1. **Remove the feature.** Does VaultPay need to fetch any URL at all? No. Merchants upload receipt images. The BFF gives a short-lived, write-only **user delegation SAS** (upload link) for one blob path. The browser uploads straight to Blob Storage, and the OCR worker reads from Blob. No URL from a user ever reaches a server. VaultPay kept URL fetching only for three named partner connections, with fixed host names in configuration.
+2. **Allow only listed destinations**, by exact host name and scheme (`https` only, port 443 only), for the cases that remain.
+3. **Check the resolved IP address at connection time.** Block private, loopback, link-local, carrier-grade NAT and Azure platform addresses (`169.254.169.254` and `168.63.129.16`). Do it *in the connect step*, so redirects and DNS rebinding cannot get past.
+4. **Turn off redirects**, or check each step again.
+5. **Limit time and size.** A short connect timeout, an overall timeout and a maximum response size. Check that the content type is an image.
+6. **Return general errors.** "We couldn't fetch that image." Never send back the other server's response.
+7. **Separate the fetcher and give it very little.** Run it in its own subnet with no managed identity, or one with only the smallest role it needs. Force its outgoing traffic through **Azure Firewall** with an FQDN allow list. Even if someone gets round the code, the network says no.
 
 ```csharp
 public static class OutboundIpPolicy
@@ -1082,7 +1144,7 @@ builder.Services.AddHttpClient("partner-receipts", c =>
 }).ConfigurePrimaryHttpMessageHandler(() => CreateFetcherHandler());
 ```
 
-Call it only after checking the URI against the configured host allow-list (`uri.Scheme == Uri.UriSchemeHttps`, `uri.Port == 443` and an exact host match).
+Call it only after checking the URI against the configured list of allowed hosts (`uri.Scheme == Uri.UriSchemeHttps`, `uri.Port == 443` and an exact host match).
 
 ```mermaid
 flowchart LR
@@ -1096,41 +1158,45 @@ flowchart LR
     OCR --> KV["Key Vault<br/>not reachable from fetcher"]
 ```
 
-> **Boundary check:** the connect-time IP check stops the fetcher reaching **private** places. It doesn't stop it reaching an attacker's **public** server, which can serve a 10 GB file or a malicious image. The host allow-list and the firewall do that. And the check only protects code that goes through this handler; another `HttpClient` in the same worker has none of it.
+> **Boundary check:** the IP check at connect time stops the fetcher reaching **private** places. It does not stop it reaching an attacker's **public** server, which can send a 10 GB file or a harmful image. The host allow list and the firewall do that. Also, the check protects only code that uses this handler. Another `HttpClient` in the same worker has none of it.
 
 **Edge cases and exceptions:**
 
-- **A proxy changes what you validate.** If the handler uses a proxy, `ConnectCallback` sees the proxy's address, not the target's, so the IP check passes for everything. Set `UseProxy = false` on the fetcher's handler, as the code above does.
-- **URLs with user info.** In `https://receipts.partner-one.example@169.254.169.254/`, the part before `@` is a user name and the host is the IP. Compare `Uri.Host` exactly against the allow-list; never use `StartsWith` on the URL string.
-- **One check, many addresses.** A host that resolves to one public and one private address passes a check that only looks at the first. The policy above blocks if **any** resolved address is blocked, then connects to an address it checked.
+- **A proxy changes what you check.** If the handler uses a proxy, `ConnectCallback` sees the proxy's address, not the target's, so the IP check passes for everything. Set `UseProxy = false` on the fetcher's handler, as the code above does.
+- **URLs with user info.** In `https://receipts.partner-one.example@169.254.169.254/`, the part before `@` is a user name and the host is the IP. Compare `Uri.Host` exactly with the allow list. Never use `StartsWith` on the URL text.
+- **One check, many addresses.** A host that resolves to one public and one private address passes a check that looks only at the first. The policy above blocks if **any** resolved address is blocked, then connects to an address it checked.
 
-> **Mini-challenge:** A partner asks to send receipts from `https://cdn.partner-four.example`, which is served by a big shared CDN. Shobha's team adds the hostname to the code allow-list and the firewall FQDN rule. What's the residual risk?
+> **Mini-challenge:** A partner asks to send receipts from `https://cdn.partner-four.example`, which is served by a large shared CDN. Shobha's team adds the host name to the allow list in code and the FQDN rule in the firewall. What risk is left?
 
 <details><summary>Answer</summary>
 
-The hostname is safe; what it serves isn't fully under the partner's control. A shared CDN host may serve other content, and a compromised partner account could serve a hostile file. The fetcher's size cap, content-type check, short timeouts and lack of identity keep that to a nuisance. Prefer the partner pushing files to a SAS-scoped Blob path, so VaultPay fetches nothing at all.
+The host name is safe, but what it serves is not fully under the partner's control. A shared CDN host may serve other content, and a taken-over partner account could serve a harmful file. The fetcher's size limit, content type check, short timeouts and lack of identity keep that to a small problem. Better: the partner pushes files to a SAS-limited Blob path, so VaultPay fetches nothing at all.
 
 </details>
 
-> 🔗 **Deep dive:** the egress design (Azure Firewall in the hub, UDRs forcing spoke traffic through it, and FQDN rules) is built step by step in the Azure Infrastructure track's [hub-and-spoke chapter](#az-hub-spoke/h-azure-firewall-the-hub-s-traffic-cop), with the egress options in [NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access).
+> 🔗 **Deep dive:** the egress design uses Azure Firewall in the hub, UDRs that force spoke traffic through it, and FQDN rules. It is built step by step in the Azure Infrastructure track's [hub-and-spoke chapter](#az-hub-spoke/h-azure-firewall-the-hub-s-traffic-cop). The egress options are in [NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access).
 
-> **Watch out!** Don't count on an NSG rule to block `169.254.169.254` or `168.63.129.16`. Those are platform addresses that the Azure host handles specially, so check the docs before assuming any rule applies to them. Block them in code, keep the fetcher identity-less, and on AKS use a network policy.
+> **Watch out!** Do not rely on an NSG rule to block `169.254.169.254` or `168.63.129.16`. The Azure host handles these platform addresses in a special way, so check the docs before you assume any rule applies to them. Block them in code, give the fetcher no identity, and on AKS use a network policy.
 
 ### 9. Cryptographic failures: MD5, and the difference between hashing, encryption and encoding
 
-**In plain English:** a password store should keep a fingerprint that is slow and expensive to make, so checking one login is quick but guessing billions is hopeless. MD5 is a fingerprint that's cheap to make.
+**In plain English:** a password store should keep a fingerprint that is slow and costly to make. Then checking one login is quick, but guessing billions of passwords is hopeless. MD5 is a fingerprint that is cheap to make.
 
-**The everyday analogy:** encoding is writing in Morse code: anyone with the chart can read it. Encryption is a locked box: anyone with the key can open it. Password hashing is a wax seal made by a slow, heavy machine: you can check a seal matches by making another, but you can't turn a seal back into the letter, and nobody can make a billion seals a second.
+**The everyday analogy:**
 
-F9 was a table called `ResellerUsers` in a database nobody had thought about for three years. It held 31,000 rows of email addresses and **unsalted MD5** password hashes. The reseller portal still used it to sign people in.
+- Encoding is writing in Morse code: anyone with the chart can read it.
+- Encryption is a locked box: anyone with the key can open it.
+- Password hashing is a wax seal made by a slow, heavy machine. You can check that a seal matches by making another. You cannot turn a seal back into the letter, and nobody can make a billion seals a second.
 
-MD5 fails here for three independent reasons:
+F9 was a table called `ResellerUsers` in a database that nobody had thought about for three years. It held 31,000 rows of email addresses and **unsalted MD5** password hashes. (A salt is random data added to each password before hashing.) The reseller portal still used it to sign people in.
 
-- It's **fast**. A single modern GPU computes billions of MD5 hashes per second, so every short or common password falls in hours.
-- It's **unsalted** here, so identical passwords have identical hashes, and precomputed tables crack them all at once.
-- It's **broken** for collisions, which doesn't matter much for password storage but matters a great deal for the reputation of anyone who still uses it.
+MD5 fails here for three separate reasons:
 
-The confusion behind it is old and common: people use "encrypt", "hash" and "encode" interchangeably. They're different tools.
+- It is **fast**. One modern GPU calculates billions of MD5 hashes per second, so every short or common password is found within hours.
+- It is **unsalted** here, so equal passwords have equal hashes. Ready-made lookup tables then crack them all at once.
+- It is **broken** for collisions (two inputs with the same hash). That does not matter much for storing passwords. It matters a lot for the reputation of anyone who still uses it.
+
+The confusion behind this is old and common. People use "encrypt", "hash" and "encode" as if they mean the same. They are different tools.
 
 | | Encoding | Encryption | Hashing (for passwords) |
 |---|---|---|---|
@@ -1141,7 +1207,7 @@ The confusion behind it is old and common: people use "encrypt", "hash" and "enc
 | VaultPay use | JWT segments, binary in JSON | Bank details at rest, with keys in Key Vault | Reseller portal passwords until migration |
 | Common mistake | "The token is Base64, so it's encrypted" | Storing the key next to the data | Using fast hashes such as MD5 or SHA-256 |
 
-> **Aha!** A password hash should be **deliberately slow and memory-hungry**. You compute it once per login, so 50 milliseconds is invisible to the user. An attacker computes it billions of times, so 50 milliseconds each makes the attack impractical. Memory-hardness (Argon2id, scrypt) defeats GPUs and custom hardware, which have lots of compute but little fast memory per core.
+> **Aha!** A password hash should be **slow and use a lot of memory, on purpose**. You calculate it once per login, so the user does not notice 50 milliseconds. An attacker calculates it billions of times, so 50 milliseconds each makes the attack impractical. Using much memory (Argon2id, scrypt) defeats GPUs and special hardware. They have a lot of computing power but little fast memory per core.
 
 **A real-life example: one 8-character lowercase password (illustrative numbers).** There are 26^8, about 209 billion, candidates.
 
@@ -1150,23 +1216,33 @@ The confusion behind it is old and common: people use "encrypt", "hash" and "enc
 | Unsalted MD5 on one GPU | 10 billion | About 21 seconds |
 | Argon2id at 50 ms, one core | 20 | About 330 years |
 
-Real attackers use many cores and try common passwords first, so the real gap is smaller. But "seconds versus centuries" is the right order of magnitude, and it's why the hash choice matters more than almost anything else in the table.
+Real attackers use many cores and try common passwords first, so the real difference is smaller. But "seconds against centuries" shows the right scale. That is why the choice of hash matters more than almost anything else in the table.
 
-The OWASP Password Storage Cheat Sheet's recommendation is **Argon2id** with a minimum of **m = 19 MiB, t = 2, p = 1** (19,456 KiB of memory, 2 iterations, 1 degree of parallelism), or one of its equivalent trade-offs such as 46 MiB with t = 1. Where Argon2id isn't available, it lists scrypt (N = 2^17, r = 8, p = 1), bcrypt (cost of at least 10, with a 72-byte input limit) and, for FIPS environments, PBKDF2-HMAC-SHA256 at 600,000 iterations.
+The OWASP Password Storage Cheat Sheet recommends **Argon2id** with at least **m = 19 MiB, t = 2, p = 1**. That means 19,456 KiB of memory, 2 rounds and 1 thread. An equal trade-off is also fine, such as 46 MiB with t = 1. Where Argon2id is not available, it lists:
 
-Password *policy* changed too. NIST SP 800-63B revision 4 requires at least **15 characters for a password used on its own** and 8 when it's one factor of MFA, says to allow at least 64, and forbids composition rules ("one uppercase, one symbol") and periodic rotation. Check new passwords against a blocklist of breached and common passwords instead.
+- scrypt (N = 2^17, r = 8, p = 1);
+- bcrypt (cost of at least 10, with a 72-byte input limit);
+- for FIPS environments, PBKDF2-HMAC-SHA256 with 600,000 rounds.
 
-> **Boundary check:** a slow hash protects **strong** passwords. `Summer2026!` falls to a dictionary attack under any hash, which is why the NIST blocklist check matters as much as Argon2id. And hashing does nothing for a password stolen by phishing.
+Password *rules* changed too. NIST SP 800-63B revision 4:
+
+- requires at least **15 characters for a password used alone**, and 8 when it is one part of MFA;
+- says to allow at least 64;
+- forbids mixing rules ("one uppercase, one symbol") and regular forced changes.
+
+Instead, check new passwords against a list of leaked and common passwords.
+
+> **Boundary check:** a slow hash protects **strong** passwords. `Summer2026!` falls to a dictionary attack with any hash. That is why the NIST list check matters as much as Argon2id. And hashing does nothing about a password stolen by phishing.
 
 **Edge cases and exceptions:**
 
-- **Huge passwords as a denial of service.** Argon2id's cost applies to every login attempt, so a 1 MB "password" or a flood of sign-ins can exhaust memory at 19 MiB per hash. Cap password length generously (NIST asks you to allow at least 64 characters) and rate-limit sign-in.
-- **bcrypt's 72-byte limit.** bcrypt silently ignores input after 72 bytes. If you must use it, don't feed it long passphrases or pre-hashes without understanding the trade-off.
-- **Unicode passwords.** The same visible password can arrive in different Unicode forms from different keyboards. Normalise before hashing, or users get locked out on a new device.
+- **Huge passwords used to block the service.** Argon2id's cost applies to every login attempt. So a 1 MB "password", or a flood of sign-ins, can use up memory at 19 MiB per hash. Set a generous maximum length (NIST asks you to allow at least 64 characters) and rate-limit sign-in.
+- **bcrypt's 72-byte limit.** bcrypt silently ignores input after 72 bytes. If you must use it, do not give it long passphrases or pre-hashes without understanding the trade-off.
+- **Unicode passwords.** The same visible password can arrive in different Unicode forms from different keyboards. Normalise it (make it one form) before hashing, or users get locked out on a new device.
 
 #### Migrating 31,000 MD5 hashes without a mass reset
 
-You can't rehash MD5 hashes into Argon2id directly, because you don't have the passwords. But you can **wrap** them today and **upgrade** them on the next login.
+You cannot turn MD5 hashes straight into Argon2id, because you do not have the passwords. But you can **wrap** them today and **upgrade** them at the next login.
 
 ```mermaid
 stateDiagram-v2
@@ -1180,7 +1256,7 @@ stateDiagram-v2
     Migrated --> [*]
 ```
 
-The day-1 batch job is the important part: within hours of the readout, there is **no MD5 hash left in the database**. Each row now holds `Argon2id(MD5(password))` with a per-user salt, which is as hard to crack as a native Argon2id hash for any attacker who steals the table. On the user's next sign-in, you verify through the wrapped scheme, then compute a fresh native Argon2id hash of the actual password and store it with a scheme marker.
+The batch job on day 1 is the important part. Within hours of the readout, there is **no plain MD5 hash left in the database**. Each row now holds `Argon2id(MD5(password))` with a salt for each user. For an attacker who steals the table, this is as hard to crack as a normal Argon2id hash. At the user's next sign-in, you check through the wrapped method. Then you calculate a new normal Argon2id hash of the real password and store it with a method marker.
 
 ```csharp
 // Shape only: Konscious.Security.Cryptography is one common .NET Argon2 library. Check its current API.
@@ -1219,23 +1295,25 @@ public sealed class PasswordHasherV2
 }
 ```
 
-Two details matter. `CryptographicOperations.FixedTimeEquals` avoids leaking how many bytes matched through timing. And the `_ => false` arm means an unknown or corrupted scheme marker fails closed instead of throwing an exception that some caller might catch and treat as success.
+Two details matter. `CryptographicOperations.FixedTimeEquals` avoids showing, through timing, how many bytes matched. And the `_ => false` arm means an unknown or damaged method marker fails closed. It does not throw an exception that some caller might catch and treat as success.
 
-If you stay on ASP.NET Core Identity instead, its default hasher uses PBKDF2. Check its iteration count against the current OWASP figure and raise it with `PasswordHasherOptions.IterationCount`.
+If you stay on ASP.NET Core Identity instead, its default hasher uses PBKDF2. Check its round count against the current OWASP number, and raise it with `PasswordHasherOptions.IterationCount`.
 
-The architectural answer, though, is that **VaultPay shouldn't store reseller passwords at all**. Aniket is moving resellers onto **Microsoft Entra External ID** ([Chapter 3](#sec-entra-authz)), which then owns hashing, breach detection, MFA and passkeys. Check the External ID docs for the current options for migrating users with existing passwords. Even with a just-in-time migration you'll keep this hasher for the tail, so it still has to be right.
+The design answer is that **VaultPay should not store reseller passwords at all**. Aniket is moving resellers to **Microsoft Entra External ID** ([Chapter 3](#sec-entra-authz)). It then handles hashing, leak detection, MFA and passkeys. Check the External ID docs for the current ways to move users who already have passwords. Even if you move them at their next sign-in, you keep this hasher for the last users, so it still must be right.
 
-Cryptographic failures aren't only about passwords. The same pen test confirmed that TLS 1.2+ was enforced everywhere at Front Door and APIM, but found one internal service-to-service call over plain HTTP inside the VNet. That's fixed with the Zero Trust rule from [Chapter 5](#sec-zero-trust): encrypt in transit everywhere, including inside the network. And card data is a different conversation entirely: the best encryption for a primary account number is not holding one. Use the payment processor's tokens and keep PANs out of scope.
+Cryptographic failures are not only about passwords. The same pen test confirmed that TLS 1.2+ was required everywhere at Front Door and APIM. But it found one internal call between services over plain HTTP inside the VNet. That is fixed with the Zero Trust rule from [Chapter 5](#sec-zero-trust): encrypt data in transit everywhere, including inside the network.
 
-> 🔗 **Deep dive:** PCI scope reduction through tokenisation is covered in the Enterprise Architecture track's [governance chapter](#ea-governance/h-pci-scope-reduction-don-t-protect-card-numbers-you-never-touch).
+Card data is a very different topic. The best encryption for a card number is not holding one. Use the payment processor's tokens and keep card numbers (PANs) out of scope.
+
+> 🔗 **Deep dive:** reducing PCI scope with tokenisation is covered in the Enterprise Architecture track's [governance chapter](#ea-governance/h-pci-scope-reduction-don-t-protect-card-numbers-you-never-touch).
 
 ### 10. Security misconfiguration and mishandled exceptions
 
-**In plain English:** when something goes wrong, the system should say little and do the safe thing. Leaking internals helps attackers; carrying on as if the check passed helps them more.
+**In plain English:** when something goes wrong, the system should say little and do the safe thing. Showing internal details helps attackers. Carrying on as if the check had passed helps them more.
 
-**The everyday analogy:** a shop whose card machine goes down, so the manager waves everyone through without paying "to keep the queue moving". Word gets round fast. The safe failure is a sign saying "cash only for now", not free shopping.
+**The everyday analogy:** a shop's card machine breaks, so the manager lets everyone leave without paying "to keep the queue moving". News spreads fast. The safe failure is a sign saying "cash only for now", not free shopping.
 
-F11 looked like a "medium" and almost got triaged to next quarter. It shouldn't have been. A `500` response from the reports service included the full exception: stack trace, the SQL statement text and the server name. That's how the tester discovered the `sort` parameter was concatenated (F5) in the first place. Misconfiguration findings are often the *map* that makes the critical findings cheap.
+F11 looked like "medium" and was almost left for next quarter. That would have been wrong. A `500` response from the reports service included the full exception: stack trace, the SQL command text and the server name. That is how the tester first found that the `sort` parameter was joined into the SQL (F5). Configuration findings are often the *map* that makes the critical findings cheap to reach.
 
 **A real-life example: one error, two responses.** The tester sends `sort=Number'` to invoice search.
 
@@ -1246,9 +1324,9 @@ F11 looked like a "medium" and almost got triaged to next quarter. It shouldn't 
 | What the tester learns | The sort value is pasted into SQL, and which server to target | That something failed; nothing about why |
 | What support can do | Read the stack trace from the customer's screenshot | Search the logs by `traceId` |
 
-The detail didn't disappear; it moved to where only VaultPay can read it.
+The detail did not disappear. It moved to where only VaultPay can read it.
 
-**A10 Mishandling of Exceptional Conditions** is new in Top 10:2025. It covers what your code does when things go wrong: leaking internals in errors, but also, more dangerously, **failing open**.
+**A10 Mishandling of Exceptional Conditions** is new in Top 10:2025. It covers what your code does when things go wrong. It covers showing internal details in errors. More dangerously, it covers **failing open** (allowing when a check breaks).
 
 ```csharp
 // VULNERABLE: fail-open. "Don't block customers if the risk service is down."
@@ -1264,7 +1342,7 @@ catch (Exception ex)
 }
 ```
 
-An attacker who can make the risk service slow (a large request, a burst of traffic) can now make every payout skip the risk check. The fix is to **fail closed** for security decisions and make the degraded path explicit and safe.
+An attacker who can make the risk service slow (a large request, a burst of traffic) can now make every payout skip the risk check. The fix is to **fail closed** for security decisions, and to make the reduced path clear and safe.
 
 ```csharp
 // FIXED: fail closed, degrade to a safe state
@@ -1280,7 +1358,7 @@ catch (Exception ex) when (ex is HttpRequestException or TimeoutRejectedExceptio
 }
 ```
 
-And for errors that reach the client, use **RFC 9457 Problem Details** with a trace ID that support can look up, and nothing else.
+For errors that reach the client, use **RFC 9457 Problem Details** (a standard error format) with a trace ID that support can look up, and nothing else.
 
 ```csharp
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx =>
@@ -1302,39 +1380,39 @@ if (app.Environment.IsDevelopment())
 }
 ```
 
-The Swagger UI half of F11 is also **API9 Improper Inventory Management**. The tester found `api-v1-old.vaultpay.example` still running last year's version with none of this year's fixes. Every API must be registered in APIM, every hostname in the DNS inventory must map to an owned workload, and retired versions are switched off, not forgotten.
+The Swagger UI part of F11 is also **API9 Improper Inventory Management** (not knowing which APIs you run). The tester found `api-v1-old.vaultpay.example` still running last year's version with none of this year's fixes. Every API must be registered in APIM. Every host name in the DNS list must belong to a workload with an owner. Old versions are switched off, not forgotten.
 
-> **Boundary check:** "fail closed" is for **security decisions**. Failing closed on everything (a down recommendations service blocking checkout) is an availability bug. Decide per dependency whether its failure should block, degrade or be ignored, and write it down.
+> **Boundary check:** "fail closed" is for **security decisions**. Failing closed on everything is an availability bug, for example when a broken recommendations service blocks checkout. Decide for each dependency whether its failure should block, reduce features or be ignored, and write it down.
 
 **Edge cases and exceptions:**
 
-- **Catching cancellation.** A broad `catch` can swallow the client's own cancellation and log it as a risk-service outage. Use exception filters, as the fixed code does, and don't treat a user hanging up as an attack.
-- **Health endpoints.** `/health` that lists dependency names, versions and connection status is the map F3 found on `payouts-internal`. Expose a bare "OK" publicly and the detail only on an internal port.
-- **Validation errors.** Problem Details for a `400` may list field names, which is fine, but never echo the submitted value; that's reflected content in a JSON response a careless client might render.
+- **Catching cancellation.** A broad `catch` can catch the client's own cancellation and log it as a risk service outage. Use exception filters, as the fixed code does. Do not treat a user who leaves as an attack.
+- **Health endpoints.** A `/health` that lists dependency names, versions and connection status is the map that F3 found on `payouts-internal`. Show a plain "OK" to the public, and the details only on an internal port.
+- **Validation errors.** Problem Details for a `400` may list field names, which is fine. But never send back the submitted value. That is reflected content in a JSON response, and a careless client might display it.
 
-> **Mini-challenge:** A developer's authorisation handler wraps the membership lookup in `try { ... } catch { context.Succeed(requirement); }`, "so a database blip doesn't lock merchants out". What's the risk, and what should the `catch` do?
+> **Mini-challenge:** A developer's authorisation handler puts the membership lookup in `try { ... } catch { context.Succeed(requirement); }`, "so a short database fault does not lock merchants out". What is the risk, and what should the `catch` do?
 
 <details><summary>Answer</summary>
 
-Any failure in the membership lookup, including one an attacker can provoke with a slow or malformed request, now grants access to any object: fail-open authorisation, A10 at its worst. The handler should log and return without calling `Succeed`, so the request is denied, and the endpoint returns a `503` or `404`, never the object.
+Any failure in the membership lookup now gives access to any object. An attacker can even cause one with a slow or badly formed request. This is fail-open authorisation, the worst case of A10. The handler should log and return without calling `Succeed`. Then the request is refused, and the endpoint returns a `503` or `404`, never the object.
 
 </details>
 
 ### 11. Rate limiting, resource consumption and business flows
 
-**In plain English:** every endpoint needs a sensible cap on how often, how much and how fast one caller can use it, and some business flows need caps even when every request looks normal.
+**In plain English:** every endpoint needs a sensible limit on how often, how much and how fast one caller can use it. Some business flows need limits even when every request looks normal.
 
-**The everyday analogy:** a nightclub with a bouncer counting people in at the door (the edge), a limit on drinks per person at the bar (the service), and a manager who notices one person buying a round for 400 strangers (the business flow). Each catches a different problem.
+**The everyday analogy:** a nightclub. A doorman counts people in (the edge). The bar limits drinks per person (the service). A manager notices one person buying drinks for 400 strangers (the business flow). Each one catches a different problem.
 
-F10 had two halves.
+F10 had two parts.
 
-The first was **brute force**. Changing payout bank details requires a 6-digit one-time code sent by SMS. `POST /api/auth/otp/verify` had no attempt limit. Six digits is a million combinations. At 50 requests per second from a handful of IPs, that's under six hours to try them all, and the code was valid for 24 hours.
+The first was **brute force** (trying every value). Changing payout bank details needs a 6-digit one-time code sent by SMS. `POST /api/auth/otp/verify` had no limit on attempts. Six digits means a million combinations. At 50 requests per second from a few IPs, all can be tried in under six hours, and the code was valid for 24 hours.
 
-The second was **resource consumption** (API4). The CSV export took a `pageSize` parameter with no maximum. `pageSize=5000000` held a database connection and 2 GB of memory for four minutes. Three of those in parallel took the reports service down.
+The second was **resource consumption** (API4). The CSV export took a `pageSize` parameter with no maximum. `pageSize=5000000` held a database connection and 2 GB of memory for four minutes. Three of these at once stopped the reports service.
 
-There's a third category hiding nearby: **API6 Unrestricted Access to Sensitive Business Flows**. Nothing was "broken" in a technical sense when a script created 4,000 trial merchants to farm referral credit last year. Every request was valid. The *flow* needed protecting: velocity limits per device and payment instrument, bot detection on sign-up, and delayed crediting.
+A third kind of problem is close by: **API6 Unrestricted Access to Sensitive Business Flows**. Last year a script created 4,000 trial merchants to collect referral credit. Nothing was "broken" technically, and every request was valid. The *flow* needed protection: speed limits per device and payment method, bot detection at sign-up, and delayed credit.
 
-The fixes stack in layers, and each layer handles a different shape of abuse.
+The fixes are stacked in layers, and each layer handles a different kind of abuse.
 
 | Layer | Control | Handles |
 |---|---|---|
@@ -1367,22 +1445,25 @@ app.UseRateLimiter();
 app.MapPost("/api/auth/otp/verify", VerifyOtp).RequireRateLimiting("otp-verify");
 ```
 
-> **Watch out!** Behind Azure Front Door and APIM, `HttpContext.Connection.RemoteIpAddress` is the proxy's address, not the client's. Partitioning by it puts every user in one bucket. Partition by authenticated identity where you can. Where you need the client IP, configure the forwarded-headers middleware with the known proxy ranges only, because anyone can send an `X-Forwarded-For` header to a service that trusts it blindly.
+> **Watch out!** Behind Azure Front Door and APIM, `HttpContext.Connection.RemoteIpAddress` is the proxy's address, not the client's. If you group by it, every user shares one limit. Group by the signed-in identity where you can. Where you need the client IP, set up the forwarded headers middleware with only the known proxy ranges. Anyone can send an `X-Forwarded-For` header to a service that trusts it blindly.
 
-**A real-life example: the OTP maths, before and after.** Before: a million codes, no attempt limit, 50 guesses a second, a 24-hour code, so the whole space falls in under six hours. After: 5 attempts per code, then the code is invalidated, and a code lives 10 minutes. Each code now gives an attacker a 5 in 1,000,000 chance, and getting a new code means triggering a new SMS that the real merchant sees.
+**A real-life example: the one-time code sums, before and after.**
 
-> **Boundary check:** per-user limits stop one user hammering one account. They don't stop **credential stuffing**, one attempt per account across 10,000 accounts, or abuse that stays politely under every limit. That needs edge signals (IP reputation, bot rules) and flow-level velocity limits.
+- Before: a million codes, no attempt limit, 50 guesses a second and a code valid for 24 hours. All codes can be tried in under six hours.
+- After: 5 attempts per code, then the code is cancelled, and a code lasts 10 minutes. Each code now gives an attacker a 5 in 1,000,000 chance. Getting a new code means sending a new SMS, which the real merchant sees.
+
+> **Boundary check:** limits per user stop one user attacking one account. They do not stop **credential stuffing** (trying leaked passwords), one attempt per account across 10,000 accounts, or abuse that stays just under every limit. That needs signals at the edge (IP reputation, bot rules) and speed limits on the whole flow.
 
 **Edge cases and exceptions:**
 
-- **SMS pumping.** An endpoint that sends an OTP SMS on request can be abused to send thousands of messages to premium-rate numbers, and VaultPay pays for each. Rate-limit code **issuance** per user, per destination number and per country, not just verification.
-- **Limits per instance.** The ASP.NET Core rate limiter counts in memory, per instance. With six instances, a limit of 5 becomes up to 30. Put the hard security limits (OTP attempts) in the data store with the code itself, and use in-memory limits for smoothing.
+- **SMS pumping.** An endpoint that sends an SMS code on request can be abused. It can send thousands of messages to premium-rate numbers, and VaultPay pays for each one. Rate-limit the **sending** of codes per user, per destination number and per country, not only the checking.
+- **Limits per instance.** The ASP.NET Core rate limiter counts in memory, on each instance. With six instances, a limit of 5 becomes up to 30. Put the strict security limits (code attempts) in the data store with the code itself. Use in-memory limits to smooth traffic.
 
-> 🔗 **Deep dive:** the algorithms (token bucket, sliding window) and distributed limiting with Redis are in the System Design track's [rate limiting chapter](#sd-resilience/h-part-a-rate-limiting), and the gateway placement is in the Services track's [gateways chapter](#services-gateways/h-rate-limiting-the-nightclub-bouncer).
+> 🔗 **Deep dive:** the methods (token bucket, sliding window) and shared limiting with Redis are in the System Design track's [rate limiting chapter](#sd-resilience/h-part-a-rate-limiting). Where to place it at the gateway is in the Services track's [gateways chapter](#services-gateways/h-rate-limiting-the-nightclub-bouncer).
 
 ### Where each control lives
 
-Putting it together: no single layer stops all eleven findings, and each layer stops some of them cheaply.
+To sum up: no single layer stops all eleven findings, and each layer stops some of them cheaply.
 
 ```mermaid
 flowchart TD
@@ -1399,13 +1480,15 @@ flowchart TD
     DEF -.->|"API discovery"| APIM
 ```
 
-The WAF catches the *generic* attacks: common SQL injection and XSS payload shapes, scanners and floods. It's valuable, and PCI DSS expects an automated solution in front of public-facing web apps. But look at which findings it **could not** have caught: BOLA, BFLA, mass assignment, CSRF, the CORS policy, the SSRF to an internal hostname, MD5 and fail-open. Those are logic and design bugs. Only code, configuration and architecture fix them.
+The WAF catches the *general* attacks: common SQL injection and XSS text patterns, scanners and floods. It is useful, and PCI DSS expects an automatic tool in front of public web apps. But look at the findings it **could not** have caught: BOLA, BFLA, mass assignment, CSRF, the CORS policy, the SSRF to an internal host name, MD5 and fail-open. Those are logic and design bugs. Only code, configuration and architecture fix them.
 
 > **Mini-challenge:** For F1, F3 and F6, name the **one** layer in the diagram that must fix it, and one layer that only helps.
 
 <details><summary>Answer</summary>
 
-F1 (BOLA): the invoices API must fix it with the tenant-scoped query and resource handler; Azure SQL row-level security only helps. F3 (SSRF): the fetcher's code and architecture must fix it (no user URLs, connect-time checks, no identity); Azure Firewall only helps, as the network backstop. F6 (CSRF): the legacy app's cookie settings and anti-forgery tokens must fix it; an `Origin` check at the BFF or gateway only helps.
+- **F1 (BOLA):** the invoices API must fix it, with the tenant-limited query and the resource handler. Azure SQL row-level security only helps.
+- **F3 (SSRF):** the fetcher's code and design must fix it (no user URLs, checks at connect time, no identity). Azure Firewall only helps, as the last defence in the network.
+- **F6 (CSRF):** the old app's cookie settings and anti-forgery tokens must fix it. An `Origin` check at the BFF or gateway only helps.
 
 </details>
 
@@ -1415,36 +1498,36 @@ F1 (BOLA): the invoices API must fix it with the tenant-scoped query and resourc
 
 ### When to use each control
 
-- **Resource-based authorisation handlers and tenant-scoped queries:** every API that returns or changes an object owned by a tenant, user or account. No exceptions for "internal" APIs, because SSRF and compromised services make internal callers untrusted too. The compliance trigger is direct: BOLA on cardholder or invoice data is a reportable confidentiality failure for SOC 2 and a PCI DSS access-control failure.
-- **Row-level security in Azure SQL:** multi-tenant tables where a cross-tenant leak is a headline. It's a second layer for the day the first one is forgotten.
+- **Resource-based authorisation handlers and tenant-limited queries:** every API that returns or changes an object owned by a tenant, user or account. No exceptions for "internal" APIs, because SSRF and taken-over services make internal callers untrusted too. The compliance reason is direct: BOLA on cardholder or invoice data is a confidentiality failure you must report under SOC 2, and a PCI DSS access control failure.
+- **Row-level security in Azure SQL:** tables shared by many tenants, where a leak between tenants would be in the news. It is a second layer for the day the first one is forgotten.
 - **Anti-forgery tokens and SameSite cookies:** any endpoint that authenticates with cookies. That means the BFF, the legacy MVC apps and anything using ASP.NET Core Identity cookies. Pure bearer-token APIs called by mobile apps and services don't need them.
-- **Strict CSP with nonces:** every HTML page VaultPay serves, starting with the support console and the payment pages, where the blast radius of XSS is highest.
-- **WAF (DRS 2.2) at Azure Front Door:** every public-facing web app and API. It's cheap breadth against generic attacks and scanners, and PCI DSS v4.0.1 expects an automated technical solution in front of public-facing web applications.
-- **Egress allow-listing through Azure Firewall:** any workload that makes outbound calls to destinations influenced by users or partners.
-- **Argon2id:** wherever VaultPay still verifies a password itself. The better choice is to stop doing that and let Entra External ID do it.
+- **Strict CSP with nonces:** every HTML page VaultPay serves. Start with the support console and the payment pages, where XSS would do the most damage.
+- **WAF (DRS 2.2) at Azure Front Door:** every public web app and API. It is cheap, wide protection against general attacks and scanners. PCI DSS v4.0.1 expects an automatic technical tool in front of public web applications.
+- **Egress allow lists through Azure Firewall:** any workload that makes outgoing calls to places that users or partners can influence.
+- **Argon2id:** wherever VaultPay still checks a password itself. The better choice is to stop doing that and let Entra External ID do it.
 
 ### When NOT to use it, or not alone
 
-- **A WAF as the fix for BOLA, BFLA or mass assignment.** It can't see ownership or business rules. A perfectly well-formed request for someone else's invoice looks identical to a legitimate one.
-- **A URL deny-list regex as the SSRF fix.** There are too many spellings of an IP address, and redirects and DNS rebinding go straight past string checks. Validate at connect time and control egress at the network.
-- **CSP in report-only mode forever.** It's a migration step, not a control.
-- **Mutual TLS between every internal service "for security"** when the problem is authorisation. mTLS proves which *workload* is calling. It doesn't prove which *merchant* the request is for. Managed identities with Entra tokens already prove the workload for most VaultPay paths, so add mTLS where a specific compliance or zero-trust requirement asks for it, not as a reflex.
-- **Unguessable IDs as an access control.** Use them to slow enumeration, never as the check.
-- **Homegrown crypto.** No custom hash constructions, no "XOR with a secret", no AES in ECB mode. Use library primitives (AES-GCM, Argon2id) and keys in Key Vault.
-- **CORS as an access control.** It only governs what browsers let pages read.
+- **A WAF as the fix for BOLA, BFLA or mass assignment.** It cannot see ownership or business rules. A correct request for someone else's invoice looks the same as an allowed one.
+- **A regex that blocks bad URLs as the SSRF fix.** There are too many ways to write an IP address, and redirects and DNS rebinding pass straight through text checks. Check at connect time and control egress in the network.
+- **CSP in report-only mode for ever.** It is a step during rollout, not a protection.
+- **mTLS between every internal service "for security"** when the problem is authorisation. mTLS proves which *workload* is calling. It does not prove which *merchant* the request is for. For most VaultPay paths, managed identities with Entra tokens already prove the workload. Add mTLS where a specific compliance or Zero Trust rule asks for it, not by habit.
+- **Hard-to-guess IDs as access control.** Use them to slow down searching, never as the check.
+- **Crypto you made yourself.** No own hash designs, no "XOR with a secret", no AES in ECB mode. Use library functions (AES-GCM, Argon2id) and keys in Key Vault.
+- **CORS as access control.** It controls only what browsers let pages read.
 
 ### Hard boundaries and security traps
 
-- **XSS defeats CSRF defences.** Script on your origin can read anti-forgery tokens. Fix XSS and deploy CSP, or your CSRF defences are theatre.
-- **`HttpOnly` stops theft, not use.** It's still worth having, because a stolen token works from anywhere for its whole lifetime, while XSS that *uses* a session only works while the victim's tab is open.
-- **SameSite is about *sites*, not *origins*.** `promo.vaultpay.example` and `app.vaultpay.example` are the **same site**. A subdomain takeover or an XSS on any sibling subdomain bypasses SameSite for the whole family. Keep anti-forgery tokens and Origin checks even with SameSite, and audit DNS for dangling CNAMEs.
-- **You can't parameterise identifiers.** Column names, sort directions and table names must come from an allow-list.
-- **Encoding is context-specific.** HTML-encoding a value that lands inside a JavaScript string or a URL attribute doesn't make it safe.
-- **403 versus 404.** Returning 403 for other tenants' objects confirms they exist. Use 404.
-- **Rate limiting by IP behind a proxy** limits the proxy, not the client. Trusting `X-Forwarded-For` from anyone lets clients choose their own bucket.
-- **WAF exclusions grow.** Each false positive tempts someone to exclude a whole path or rule group. Exclusions must be narrow (one rule, one field), reviewed and logged.
-- **Fail-open handlers.** A `catch` that returns `true` in an authorisation or risk decision is an A10 bug waiting for a slow dependency.
-- **Token replay.** Even a perfectly validated bearer token can be replayed if stolen. Short lifetimes help. Sender-constrained tokens (DPoP, RFC 9449) help more where clients support them. [Chapter 1](#sec-tokens) covers the token side.
+- **XSS defeats CSRF defences.** Script on your site can read anti-forgery tokens. Fix XSS and deploy CSP, or your CSRF defences are only for show.
+- **`HttpOnly` stops theft, not use.** It is still worth having. A stolen token works from anywhere for its whole life, but XSS that *uses* a session works only while the victim's tab is open.
+- **SameSite is about *sites*, not *origins*.** `promo.vaultpay.example` and `app.vaultpay.example` are the **same site**. A taken-over subdomain, or XSS on any related subdomain, gets past SameSite for all of them. Keep anti-forgery tokens and Origin checks even with SameSite. Check DNS for CNAMEs that point to nothing.
+- **You cannot parameterise names.** Column names, sort directions and table names must come from an allow list.
+- **Encoding depends on the place.** HTML-encoding a value that lands inside a JavaScript string or a URL attribute does not make it safe.
+- **403 or 404.** A 403 for another tenant's object confirms that it exists. Use 404.
+- **Rate limiting by IP behind a proxy** limits the proxy, not the client. If you trust `X-Forwarded-For` from anyone, clients can choose their own limit group.
+- **WAF exclusions grow.** Each false alarm tempts someone to exclude a whole path or rule group. Exclusions must be narrow (one rule, one field), reviewed and logged.
+- **Handlers that fail open.** A `catch` that returns `true` in an authorisation or risk decision is an A10 bug waiting for a slow dependency.
+- **Token replay.** Even a fully checked bearer token can be used again if stolen. Short lifetimes help. Sender-constrained tokens (DPoP, RFC 9449) help more where clients support them. [Chapter 1](#sec-tokens) covers tokens.
 
 ```mermaid
 quadrantChart
@@ -1468,11 +1551,11 @@ quadrantChart
     F11 Verbose errors: [0.9, 0.3]
 ```
 
-The chart is how Mukund explained the sequencing to Brijesh. Everything in the top-right was fixed and re-tested within ten working days. F10 and F11 were cheap wins done in the same sprint. Nothing went to the backlog without an owner and a date.
+Mukund used the chart to explain the order of work to Brijesh. Everything in the top-right was fixed and re-tested within ten working days. F10 and F11 were cheap, quick fixes done in the same sprint. Nothing went to the backlog without an owner and a date.
 
 ### How to choose: one rule
 
-**Decide on the server, as close to the data as possible, with a deny-by-default policy, and treat every input, header, URL and dependency failure as hostile.** Then add edge controls (WAF, APIM, CSP, firewall) as cheap breadth, never as the decision itself.
+**Decide on the server, as close to the data as possible, with a deny-by-default policy. Treat every input, header, URL and dependency failure as hostile.** Then add edge controls (WAF, APIM, CSP, firewall) as cheap, wide protection, never as the decision itself.
 
 ## Templates, policies and threat models
 
@@ -1494,7 +1577,7 @@ The chart is how Mukund explained the sequencing to Brijesh. Everything in the t
 
 ### Template 2: STRIDE view of the findings
 
-[Chapter 6](#sec-threat-modeling) gives the full STRIDE method. Here's how this pen test maps onto it, so the threat model for the next feature asks these questions *before* the testers do.
+[Chapter 6](#sec-threat-modeling) gives the full STRIDE method. Here is how this pen test fits into it. Then the threat model for the next feature asks these questions *before* the testers do.
 
 | STRIDE | What went wrong | Findings | The question to ask in design review |
 |---|---|---|---|
@@ -1502,12 +1585,15 @@ The chart is how Mukund explained the sequencing to Brijesh. Everything in the t
 | **T**ampering | Client changed fields or query structure | F5, F8 | Which inputs reach an interpreter or an entity, and through what channel? |
 | **R**epudiation | Payout email change had no audit event with the old value | F6 (impact) | Can we prove who changed a sensitive setting, from where, and what it was before? |
 | **I**nformation disclosure | Other tenants' data, internal hosts, stack traces | F1, F3, F7, F11 | For every object returned, who owns it and who checked? |
-| **D**enial of service | Unbounded exports, unlimited OTP attempts | F10 | What's the most expensive request a single caller can make, and how often? |
+| **D**enial of service | Exports with no limit, unlimited code attempts | F10 | What is the most costly request one caller can make, and how often? |
 | **E**levation of privilege | Merchant reached admin function; note ran as support agent | F2, F4 | Which functions are privileged, and which content crosses into privileged views? |
 
 ### Template 3: API authorisation test matrix
 
-Copy this into every API's test plan. Each cell is an automated test. `A` is merchant A's owner, `B` is merchant B's owner, `Acc-A` is merchant A's accountant, `Sup` is support staff without a grant and `Adm` is a platform admin.
+Copy this into every API's test plan. Each cell is an automated test.
+
+- `A` is merchant A's owner, `B` is merchant B's owner and `Acc-A` is merchant A's accountant.
+- `Sup` is support staff without a grant, and `Adm` is a platform admin.
 
 | Endpoint | A | B | Acc-A | Sup | Adm |
 |---|---|---|---|---|---|
@@ -1518,7 +1604,7 @@ Copy this into every API's test plan. Each cell is an automated test. `A` is mer
 | `PUT /api/admin/merchants/{A}/payout-limit` | 403 | 403 | 403 | 403 | 200 |
 | `GET /admin/merchants/{A}/notes` | 403 | 403 | 403 | 200 with ticket grant only | 200 |
 
-Generate the BOLA rows from the route table rather than writing them by hand, so a new route can't escape the matrix.
+Create the BOLA rows from the route table, do not write them by hand. Then a new route cannot escape the matrix.
 
 ```csharp
 public sealed class TenantIsolationTests : IClassFixture<VaultPayApiFactory>
@@ -1545,21 +1631,21 @@ public sealed class TenantIsolationTests : IClassFixture<VaultPayApiFactory>
 }
 ```
 
-`FillRoute` throwing for an unknown route parameter is the clever part. When a developer adds `/api/statements/{statementId}`, the test suite fails until someone teaches the seed data what a statement is and who owns it. The new route is covered the day it's written.
+The clever part is that `FillRoute` throws an error for an unknown route parameter. A developer may add `/api/statements/{statementId}`. Then the tests fail until someone teaches the seed data (test data) what a statement is and who owns it. The new route is tested on the day it is written.
 
 ### Template 4: secure code review checklist by category
 
-- **Object access:** Does every query on tenant data filter by a server-derived tenant ID? Is a resource handler called before returning or changing the object? Does a cross-tenant ID return 404?
-- **Function access:** Does the endpoint have a named policy? Would it be denied if the attribute were deleted (fallback policy)? Is it in the right API and audience?
-- **Properties:** Are request and response DTOs used, never entities? Are unknown JSON members rejected?
-- **Injection:** Any string-built SQL, Cosmos query, shell command, LDAP filter or template? Any `FromSqlRaw` with interpolation? Any identifier taken from input without an allow-list?
-- **Output:** Any `Html.Raw`, `dangerouslySetInnerHTML`, `bypassSecurityTrust*`, `innerHTML`, `eval` or user-controlled `href`? Each needs a sanitiser and a reviewer's name.
-- **Cookies:** `__Host-` prefix, `Secure`, `HttpOnly`, `SameSite=Lax` or `Strict`? Anti-forgery on every state change?
-- **CORS:** Exact origins only? Is a CORS policy even needed, or can a same-origin BFF remove it?
-- **Outbound calls:** Is the destination influenced by input? Is there a host allow-list, connect-time IP check, no redirects, timeouts and a size cap?
-- **Secrets and crypto:** Any password handling? Argon2id with OWASP parameters? Any custom crypto? Keys in Key Vault?
-- **Errors:** ProblemDetails with trace ID only? Any `catch` that grants access or skips a check?
-- **Limits:** Page-size cap? Rate-limit policy on the endpoint? Is this a sensitive business flow that needs velocity limits?
+- **Object access:** Does every query on tenant data filter by a tenant ID that the server worked out? Is a resource handler called before returning or changing the object? Does another tenant's ID return 404?
+- **Function access:** Does the endpoint have a named policy? Would it be refused if the attribute were deleted (fallback policy)? Is it in the right API and audience?
+- **Properties:** Are request and response DTOs used, never entities? Are unknown JSON fields rejected?
+- **Injection:** Is any SQL, Cosmos query, shell command, LDAP filter or template built by joining text? Any `FromSqlRaw` with interpolation? Any column or table name taken from input without an allow list?
+- **Output:** Any `Html.Raw`, `dangerouslySetInnerHTML`, `bypassSecurityTrust*`, `innerHTML`, `eval` or `href` that a user controls? Each needs a sanitiser and a reviewer's name.
+- **Cookies:** `__Host-` prefix, `Secure`, `HttpOnly`, `SameSite=Lax` or `Strict`? Anti-forgery on every change?
+- **CORS:** Exact origins only? Is a CORS policy needed at all, or can a same-origin BFF remove it?
+- **Outgoing calls:** Can input influence the destination? Is there a list of allowed hosts, an IP check at connect time, no redirects, timeouts and a size limit?
+- **Secrets and crypto:** Any password handling? Argon2id with OWASP settings? Any crypto you made yourself? Keys in Key Vault?
+- **Errors:** ProblemDetails with trace ID only? Any `catch` that gives access or skips a check?
+- **Limits:** Page size limit? Rate limit policy on the endpoint? Is this a sensitive business flow that needs speed limits?
 
 ### Template 5: outbound request (anti-SSRF) policy
 
@@ -1587,7 +1673,7 @@ Cross-Origin-Opener-Policy: same-origin
 Set-Cookie: __Host-vp=...; Path=/; Secure; HttpOnly; SameSite=Lax
 ```
 
-Only add `preload` to HSTS once every subdomain serves HTTPS, because it's hard to undo.
+Add `preload` to HSTS only when every subdomain serves HTTPS, because it is hard to undo.
 
 ### The remediation timeline
 
@@ -1613,7 +1699,7 @@ timeline
 
 ### The merchant API's `Program.cs`
 
-This pulls the chapter's controls into one place. It uses **Microsoft.Identity.Web 4.x**, which targets .NET 8 and later.
+This brings the chapter's controls into one place. It uses **Microsoft.Identity.Web 4.x**, which targets .NET 8 and later.
 
 ```csharp
 using Microsoft.Identity.Web;
@@ -1693,11 +1779,11 @@ app.Run();
 }
 ```
 
-The External ID instance and authority format above is shape only. Check the External ID docs for the exact authority for your tenant. `RequireScopeOrAppPermission` comes from Microsoft.Identity.Web. Check the overloads in the version you install.
+The External ID instance and authority format above shows the shape only. Check the External ID docs for the exact authority for your tenant. `RequireScopeOrAppPermission` comes from Microsoft.Identity.Web. Check the overloads in the version you install.
 
 ### APIM: the gateway's share of the work
 
-APIM validates tokens, enforces CORS in one place, caps sizes and rejects unexpected JSON properties before the request reaches a service. It's the second line, not the first: the services still enforce everything above.
+APIM checks tokens, applies CORS in one place, limits sizes and rejects unexpected JSON fields before the request reaches a service. It is the second line of defence, not the first. The services still enforce everything above.
 
 ```xml
 <!-- Merchant API, all operations. Shape only: check attribute names against the APIM policy reference. -->
@@ -1744,14 +1830,14 @@ APIM validates tokens, enforces CORS in one place, caps sizes and rejects unexpe
 </policies>
 ```
 
-For the CSV export operation only, add a daily quota so one merchant can't monopolise the reports service:
+For the CSV export only, add a daily quota, so one merchant cannot take over the reports service:
 
 ```xml
 <quota-by-key calls="20" renewal-period="86400"
     counter-key="@(context.Request.Headers.GetValueOrDefault("Authorization","").AsJwt()?.Subject)" />
 ```
 
-> 🔗 **Deep dive:** what belongs at the gateway versus in the service is argued in the Services track's [what a gateway must not do](#services-gateways/h-what-a-gateway-must-not-do) and the Design Patterns track's [Gatekeeper pattern](#dp-ops-security/h-pattern-gatekeeper).
+> 🔗 **Deep dive:** for what belongs at the gateway and what belongs in the service, see the Services track's [what a gateway must not do](#services-gateways/h-what-a-gateway-must-not-do) and the Design Patterns track's [Gatekeeper pattern](#dp-ops-security/h-pattern-gatekeeper).
 
 ### Front Door WAF with DRS 2.2 and a rate-limit rule (Bicep)
 
@@ -1838,7 +1924,7 @@ resource fetcherEgress 'Microsoft.Network/firewallPolicies/ruleCollectionGroups@
 }
 ```
 
-Everything else from that subnet hits the firewall's default deny and is logged.
+All other traffic from that subnet hits the firewall's default deny and is logged.
 
 ### az CLI: check the estate after the fixes
 
@@ -1859,58 +1945,116 @@ az webapp cors show --name app-reseller-legacy --resource-group rg-legacy
 az vmss identity show --name vmss-receipt-fetcher --resource-group rg-receipts
 ```
 
-Defender for Cloud adds two things on top. Its API security posture features discover APIs published through APIM and flag unauthenticated or externally exposed ones, which feeds the API9 inventory. Its recommendations flag misconfigurations such as public network access on storage and databases. Check the current Defender for APIs and Defender CSPM docs for exactly which plans include which features.
+Defender for Cloud adds two things:
+
+- Its API security features find APIs published through APIM. They flag those with no authentication or open to the outside. This helps the API9 inventory.
+- Its recommendations flag configuration mistakes, such as public network access on storage and databases.
+
+Check the current Defender for APIs and Defender CSPM docs for which plans include which features.
 
 ### Security checklist
 
-- [ ] Every API has a **fallback policy** that requires authentication, and every endpoint has a named policy.
-- [ ] Every tenant-owned object is loaded with a **server-derived tenant filter** and checked by a **resource-based handler**. Cross-tenant IDs return **404**.
-- [ ] Multi-tenant SQL tables have **row-level security** as a second layer.
-- [ ] Admin functions live in a **separate API and audience**.
-- [ ] Requests bind to **DTOs**. Unknown JSON members are rejected. Responses use per-audience records.
-- [ ] No string-built SQL, NoSQL queries or shell commands. Identifiers come from **allow-lists**.
-- [ ] Every framework escape hatch (`Html.Raw`, `dangerouslySetInnerHTML`, `bypassSecurityTrust*`, `innerHTML`) is flagged by static analysis and reviewed.
-- [ ] HTML responses carry a **nonce-based strict CSP** in enforce mode, plus the headers baseline.
-- [ ] Cookie-authenticated endpoints use `__Host-` cookies, **SameSite Lax or Strict**, anti-forgery tokens and Origin checks.
-- [ ] CORS uses an **exact origin list**, or is unnecessary because the BFF is same-origin.
-- [ ] No user-supplied URLs reach a server. Remaining outbound fetches use a host allow-list, **connect-time IP checks**, no redirects, limits and **firewall egress control**.
-- [ ] No workload that fetches external content holds a privileged managed identity.
+- [ ] Every API has a **fallback policy** that requires sign-in, and every endpoint has a named policy.
+- [ ] Every object owned by a tenant is loaded with a **tenant filter that the server worked out** and checked by a **resource-based handler**. Other tenants' IDs return **404**.
+- [ ] SQL tables shared by tenants have **row-level security** as a second layer.
+- [ ] Admin functions are in a **separate API and audience**.
+- [ ] Requests bind to **DTOs**. Unknown JSON fields are rejected. Responses use a record for each audience.
+- [ ] No SQL, NoSQL queries or shell commands built by joining text. Column and table names come from **allow lists**.
+- [ ] Every way round framework protection (`Html.Raw`, `dangerouslySetInnerHTML`, `bypassSecurityTrust*`, `innerHTML`) is flagged by code scanning and reviewed.
+- [ ] HTML responses have a **strict CSP with nonces** in enforce mode, plus the basic headers.
+- [ ] Endpoints that sign in with cookies use `__Host-` cookies, **SameSite Lax or Strict**, anti-forgery tokens and Origin checks.
+- [ ] CORS uses an **exact origin list**, or is not needed because the BFF is same-origin.
+- [ ] No URL from a user reaches a server. Any other outgoing fetches use a list of allowed hosts, **IP checks at connect time**, no redirects, limits and **firewall egress control**.
+- [ ] No workload that fetches outside content holds a powerful managed identity.
 - [ ] Passwords, where still stored, use **Argon2id at m = 19 MiB, t = 2, p = 1** or stronger. No MD5, SHA-1 or unsalted hashes anywhere.
 - [ ] Security decisions **fail closed**. Errors are ProblemDetails with a trace ID only.
-- [ ] Rate limits exist at the edge, gateway and service, partitioned by identity. Page sizes are capped. Sensitive flows have velocity limits.
-- [ ] Every API is in the APIM inventory. Old versions and hostnames are switched off. Swagger UI is off in production.
-- [ ] Azure Front Door runs **WAF DRS 2.2** in Prevention mode with reviewed, narrow exclusions.
-- [ ] A **cross-tenant authorisation test** generated from the route table runs in CI.
+- [ ] Rate limits exist at the edge, gateway and service, grouped by identity. Page sizes have a maximum. Sensitive flows have speed limits.
+- [ ] Every API is in the APIM inventory. Old versions and host names are switched off. Swagger UI is off in production.
+- [ ] Azure Front Door runs **WAF DRS 2.2** in Prevention mode, with reviewed, narrow exclusions.
+- [ ] A **cross-tenant authorisation test** built from the route table runs in CI.
 
 ## War stories
 
-> **War story:** *The WAF exclusion that ate a category.* After the WAF went into Prevention mode, merchants writing invoice notes containing phrases like "select one of the options below" kept getting blocked by SQL injection rules. To stop the support tickets, someone added an exclusion that disabled the whole SQL injection rule group for `/api/*`. For three weeks the WAF protected nothing against SQL injection on any API, including the reports endpoint that had F5. The fix: exclusions are scoped to **one rule and one request field** (for example, the `notes` property of one operation), they're created only through a reviewed IaC pull request, and a weekly query lists every exclusion with its owner. The lesson isn't "WAFs are useless". It's that a WAF tuned by frustration becomes a WAF in name only.
+> **War story:** *The WAF exclusion that removed a whole group.* The WAF went into Prevention mode. Then merchants' invoice notes with phrases like "select one of the options below" were blocked again and again by SQL injection rules. To stop the support tickets, someone added an exclusion that turned off the whole SQL injection rule group for `/api/*`.
+>
+> For three weeks the WAF gave no protection against SQL injection on any API, including the reports endpoint that had F5. The fix:
+>
+> - exclusions cover **one rule and one request field** (for example, the `notes` property of one operation);
+> - they are created only through a reviewed IaC (infrastructure as code) pull request;
+> - a weekly query lists every exclusion with its owner.
+>
+> The lesson is not "WAFs are useless". It is that a WAF changed out of frustration becomes a WAF in name only.
 
-> **War story:** *The CSP that broke the payment page.* The first enforced CSP on the merchant billing page blocked the payment provider's hosted-fields script, and checkouts failed for forty minutes. It had been tested in report-only mode, but only on the dashboard pages. VaultPay now rolls CSP out page by page, keeps report-only running on every page for two weeks with reports wired to an alert, and has a synthetic checkout test in the release pipeline. There's a compliance angle too. PCI DSS v4 asks for an inventory and authorisation of scripts on payment pages and a way to detect unauthorised changes. A strict CSP with reporting is a large part of the evidence. Check the standard for the exact wording.
+> **War story:** *The CSP that broke the payment page.* The first enforced CSP on the merchant billing page blocked the payment provider's hosted fields script. Checkouts failed for forty minutes. It had been tested in report-only mode, but only on the dashboard pages.
+>
+> Now VaultPay rolls CSP out page by page. It keeps report-only running on every page for two weeks, with reports linked to an alert. It also has an automated checkout test in the release pipeline.
+>
+> There is a compliance side too. PCI DSS v4 asks for a list and approval of scripts on payment pages, and a way to detect changes nobody approved. A strict CSP with reporting is a large part of the evidence. Check the standard for the exact wording.
 
-> **War story:** *SameSite didn't save them.* A team you advised before VaultPay had done everything right: `SameSite=Lax` session cookies, bearer tokens for APIs, a strict CSP. Then an old marketing subdomain's CNAME was left pointing at a deprovisioned cloud resource, and someone claimed it. The attacker now controlled `promo.theirapp.example`, which is the **same site** as `app.theirapp.example`. SameSite cookies were sent on requests from it, and a form there could change account settings. Anti-forgery tokens on the app would have stopped it, and so would a DNS hygiene check for dangling records. VaultPay has both now.
+> **War story:** *SameSite did not save them.* A team you advised before VaultPay had done everything right: `SameSite=Lax` session cookies, bearer tokens for APIs and a strict CSP. Then an old marketing subdomain's CNAME still pointed at a deleted cloud resource, and someone claimed it.
+>
+> The attacker now controlled `promo.theirapp.example`, which is the **same site** as `app.theirapp.example`. SameSite cookies were sent on requests from it, and a form there could change account settings. Anti-forgery tokens on the app would have stopped it. So would a DNS check for records that point to nothing. VaultPay has both now.
 
 ## Interview corner
 
 **Q1. What's the difference between BOLA, BFLA and BOPLA, and how do you prevent them across 20 microservices rather than one endpoint at a time?**
 
-BOLA (API1) is reaching *another user's object* by changing an ID. BFLA (API5) is reaching a *more privileged function*, such as an admin endpoint. BOPLA (API3) is reading or writing *fields* you shouldn't, which includes mass assignment. At scale, prevention has to be structural. Use a deny-by-default fallback policy so an unannotated endpoint is never open. Put admin functions in a separate API with its own audience. Use a shared resource-based authorisation handler and tenant-scoped data access so the check is the default path. Bind to DTOs and reject unknown fields. Then prove it with a cross-tenant test matrix generated from the route table, so new routes are tested on the day they're written. The gateway helps with authentication and coarse scopes but can't do object-level checks, because only the owning service knows who owns the object.
+- BOLA (API1) is reaching *another user's object* by changing an ID.
+- BFLA (API5) is reaching a *more powerful function*, such as an admin endpoint.
+- BOPLA (API3) is reading or writing *fields* you should not, which includes mass assignment.
+
+With many services, the protection must be built into the design:
+
+- Use a deny-by-default fallback policy, so an endpoint with no attribute is never open.
+- Put admin functions in a separate API with its own audience.
+- Use a shared resource-based authorisation handler and tenant-limited data access, so the check is the normal route.
+- Bind to DTOs and reject unknown fields.
+
+Then prove it with a cross-tenant test matrix built from the route table, so new routes are tested on the day they are written. The gateway helps with authentication and broad scopes. It cannot do checks on objects, because only the service that owns them knows who owns each one.
 
 **Q2. You've parameterised every query, but a pen tester still found SQL injection in a sort parameter. How, and what's the fix?**
 
-Parameters can only carry *values*. Column names, table names and keywords like `ASC` and `DESC` are *identifiers or syntax*, so developers concatenate them, and that's where the injection lives. The fix is to map user input through an allow-list (a dictionary from friendly names to known column names) and derive the direction from a boolean. Defence in depth adds a least-privilege database identity so a missed injection can read little and write nothing outside its schema. In EF Core, also watch for `FromSqlRaw` called with an interpolated string, which concatenates, versus `FromSql`, which parameterises.
+Parameters can only carry *values*. Column names, table names and words like `ASC` and `DESC` are *names or syntax*. So developers join them into the text, and that is where the injection is.
+
+The fix is to pass user input through an allow list. This is a dictionary from friendly names to known column names. Set the sort direction from a true/false value. As a second layer, give the database identity few rights. Then a missed injection can read little and write nothing outside its schema.
+
+In EF Core, also watch for `FromSqlRaw` called with an interpolated string, which joins the text. `FromSql` parameterises it.
 
 **Q3. Explain XSS versus CSRF. Does moving tokens into an HttpOnly cookie behind a BFF make you safer?**
 
-XSS runs attacker script on your origin. CSRF makes the victim's browser send a request to your origin from another site, relying on cookies being attached automatically. A token in `localStorage` is stolen by any XSS and works from anywhere until it expires. Moving tokens to the BFF with an `HttpOnly` session cookie means XSS can no longer *steal* them, though it can still *use* the session while the page is open. In exchange, you've reintroduced cookies, so you must add CSRF defences: SameSite Lax or Strict, anti-forgery tokens and Origin checks. It's a good trade, which is why RFC 10017 ranks the BFF first. CSRF can be defended completely, and token exfiltration through XSS can't. And you still need a strict CSP, because XSS beats CSRF defences.
+XSS runs attacker script on your site. CSRF makes the victim's browser send a request to your site from another site, relying on cookies being attached automatically.
+
+A token in `localStorage` can be stolen by any XSS and works from anywhere until it expires. If tokens move to the BFF with an `HttpOnly` session cookie, XSS can no longer *steal* them. It can still *use* the session while the page is open.
+
+In exchange, you bring back cookies, so you must add CSRF defences: SameSite Lax or Strict, anti-forgery tokens and Origin checks. It is a good trade, which is why RFC 10017 puts the BFF first. CSRF can be defended completely, and token theft through XSS cannot. And you still need a strict CSP, because XSS beats CSRF defences.
 
 **Q4. Design a safe "import from URL" feature on Azure.**
 
-First, ask whether it's needed. Direct upload to Blob Storage with a short-lived, write-only SAS removes SSRF entirely. If it's required, restrict to `https` on 443 and an allow-list of hosts. Resolve DNS and check the resulting IP **at connect time** (a `SocketsHttpHandler.ConnectCallback`), blocking loopback, private, link-local (including `169.254.169.254`), CGNAT and Azure platform addresses. That defeats redirects and DNS rebinding. Disable redirects, cap time and size, check the content type and return generic errors. Run the fetcher in an isolated subnet with no managed identity, or a minimal one, and force egress through Azure Firewall with an FQDN allow-list. Mention that IMDS requires the `Metadata: true` header and rejects `X-Forwarded-For`, which blunts many SSRF attempts, but don't rely on that alone.
+First, ask if it is needed. Direct upload to Blob Storage with a short-lived, write-only SAS removes SSRF completely.
+
+If it is required:
+
+- Allow only `https` on 443 and a list of allowed hosts.
+- Resolve DNS and check the IP **at connect time** (a `SocketsHttpHandler.ConnectCallback`). Block loopback, private, link-local (including `169.254.169.254`), CGNAT and Azure platform addresses. This beats redirects and DNS rebinding.
+- Turn off redirects, limit time and size, check the content type and return general errors.
+- Run the fetcher in a separate subnet with no managed identity, or a very small one.
+- Force egress through Azure Firewall with an FQDN allow list.
+
+Say that IMDS requires the `Metadata: true` header and rejects `X-Forwarded-For`, which weakens many SSRF attempts. But do not rely on that alone.
 
 **Q5. You find 31,000 unsalted MD5 password hashes. Walk me through the next 24 hours and the next six months.**
 
-In the first day, treat it as an exposure: check whether the table was ever accessed improperly, and if so, invoke incident response and force resets. Either way, run a batch job that replaces each MD5 hash with Argon2id of the MD5 value, with a per-user salt and OWASP's minimum parameters (19 MiB, t = 2, p = 1), and delete the MD5 values, so by the evening no fast hash remains. Over the next weeks, verify sign-ins through the wrapped scheme and rehash the real password natively on success. Force a reset for anything still wrapped after a deadline. Meanwhile, apply NIST SP 800-63B rev 4 policy (15 characters minimum when the password is the only factor, no composition rules, blocklist checks). Over six months, move those users to Entra External ID so the company stops storing passwords at all. Throughout, explain the difference: hashing is one-way and slow on purpose, encryption is reversible with a key, and encoding protects nothing.
+**First day.** Treat it as an exposure. Check whether anyone ever accessed the table wrongly. If so, start incident response and force password resets. In both cases, run a batch job that:
+
+- replaces each MD5 hash with Argon2id of the MD5 value;
+- uses a salt for each user and OWASP's minimum settings (19 MiB, t = 2, p = 1);
+- deletes the MD5 values, so by evening no fast hash remains.
+
+**Next weeks.** Check sign-ins through the wrapped method, and hash the real password normally when sign-in succeeds. Force a reset for anything still wrapped after a deadline. Also apply the NIST SP 800-63B rev 4 policy: at least 15 characters when the password is the only factor, no mixing rules, and checks against leaked password lists.
+
+**Six months.** Move those users to Entra External ID, so the company stops storing passwords at all.
+
+Through all of it, explain the difference. Hashing is one-way and slow on purpose. Encryption can be reversed with a key. Encoding protects nothing.
 
 ## Check your understanding
 
@@ -1918,7 +2062,7 @@ In the first day, treat it as an exposure: check whether the table was ever acce
 
 <details><summary>Answer</summary>
 
-Only F5, and only if the injected `sort` value matched a known SQL injection pattern. F1 (BOLA) and F8 (mass assignment) are well-formed requests that differ from legitimate ones only in whose data they touch, which a WAF can't know.
+Only F5, and only if the injected `sort` value matched a known SQL injection pattern. F1 (BOLA) and F8 (mass assignment) are correct requests. They differ from allowed ones only in whose data they touch, which a WAF cannot know.
 
 </details>
 
@@ -1926,7 +2070,7 @@ Only F5, and only if the injected `sort` value matched a known SQL injection pat
 
 <details><summary>Answer</summary>
 
-A 403 confirms the ID exists, turning the API into an enumeration oracle. A 404 looks exactly like a mistyped ID.
+A 403 confirms that the ID exists, so the API can be used to find which IDs are real. A 404 looks exactly like a mistyped ID.
 
 </details>
 
@@ -1934,7 +2078,7 @@ A 403 confirms the ID exists, turning the API into an enumeration oracle. A 404 
 
 <details><summary>Answer</summary>
 
-Yes. `SameSite` works on sites, not origins, so a compromised sibling subdomain is same-site and its requests carry the cookie. An `Origin` check or token stops that, and both are cheap.
+Yes. `SameSite` works on sites, not origins. So a taken-over related subdomain counts as the same site, and its requests carry the cookie. An `Origin` check or token stops that, and both are cheap.
 
 </details>
 
@@ -1942,7 +2086,7 @@ Yes. `SameSite` works on sites, not origins, so a compromised sibling subdomain 
 
 <details><summary>Answer</summary>
 
-The connect callback validates the proxy's address, which is allowed, so every target, including the metadata service, passes the check. Turn the proxy off for the fetcher, or validate the target before it reaches the proxy, and rely on the firewall as the backstop.
+The connect callback checks the proxy's address, which is allowed. So every target passes the check, including the metadata service. Turn the proxy off for the fetcher, or check the target before it reaches the proxy. Rely on the firewall as the last defence.
 
 </details>
 
@@ -1950,7 +2094,7 @@ The connect callback validates the proxy's address, which is allowed, so every t
 
 <details><summary>Answer</summary>
 
-The day-1 wrap: replace every MD5 value with Argon2id of the MD5 value and delete the MD5. It removes the fast hash from the database at once, without needing any user to sign in.
+The day 1 wrap: replace every MD5 value with Argon2id of the MD5 value, and delete the MD5. It removes the fast hash from the database at once, and no user needs to sign in.
 
 </details>
 
@@ -1958,22 +2102,22 @@ The day-1 wrap: replace every MD5 value with Argon2id of the MD5 value and delet
 
 <details><summary>Answer</summary>
 
-Up to 30 attempts, because each instance counts separately. The attempt counter belongs with the code itself in the data store, so the code is invalidated after 5 attempts whichever instance handles them.
+Up to 30 attempts, because each instance counts separately. The attempt counter belongs with the code itself in the data store. Then the code is cancelled after 5 attempts, whichever instance handles them.
 
 </details>
 
 ## Key takeaways
 
 - **Most OWASP findings are one mistake:** the server trusted something it should have checked. Name the trust, then remove it.
-- **Authorisation has four levels:** token, function, object and property. API2, API5, API1 and API3 map to them one-to-one. Every request walks all four, and only the service that owns the data can do the object check.
-- **Make the safe path the default path:** fallback policies, shared resource handlers, tenant-scoped data access, DTOs and a route-generated cross-tenant test.
-- **Injection and XSS are the same bug** in different interpreters. Keep code and data in separate channels, allow-list identifiers and encode for the output context.
-- **CSP with nonces is the seatbelt for XSS**, and XSS defeats CSRF defences. Fix XSS first, then add SameSite, anti-forgery tokens and Origin checks wherever cookies authenticate.
-- **CORS relaxes security; it never adds it.** Use exact origins, or remove CORS entirely with a same-origin BFF.
-- **SSRF is solved by architecture first:** don't fetch user URLs, validate at connect time, starve the fetcher of identity and route egress through Azure Firewall.
-- **Hash passwords with Argon2id** (at least m = 19 MiB, t = 2, p = 1), migrate legacy hashes by wrapping, and prefer not storing passwords at all.
-- **Fail closed and say little.** Mishandled exceptions (A10) are where fail-open authorisation and information leaks hide.
-- **A WAF is breadth, not depth.** DRS 2.2 at Front Door is worth having. It couldn't have caught seven of the eleven findings.
+- **Authorisation has four levels:** token, function, object and property. API2, API5, API1 and API3 match them one to one. Every request passes all four, and only the service that owns the data can check the object.
+- **Make the safe way the normal way:** fallback policies, shared resource handlers, tenant-limited data access, DTOs and a cross-tenant test built from routes.
+- **Injection and XSS are the same bug** in different interpreters. Keep code and data apart, use allow lists for names and encode for the place the output lands.
+- **CSP with nonces is the seat belt for XSS**, and XSS defeats CSRF defences. Fix XSS first, then add SameSite, anti-forgery tokens and Origin checks wherever cookies sign users in.
+- **CORS loosens security; it never adds it.** Use exact origins, or remove CORS with a same-origin BFF.
+- **Solve SSRF with design first:** do not fetch user URLs, check at connect time, give the fetcher no identity and send egress through Azure Firewall.
+- **Hash passwords with Argon2id** (at least m = 19 MiB, t = 2, p = 1). Move old hashes by wrapping them, and prefer not to store passwords at all.
+- **Fail closed and say little.** Badly handled errors (A10) are where fail-open authorisation and information leaks hide.
+- **A WAF is wide, not deep.** DRS 2.2 at Front Door is worth having. It could not have caught seven of the eleven findings.
 
 ## Sources
 

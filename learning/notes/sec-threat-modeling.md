@@ -7,44 +7,64 @@ summary: How to run a 60-minute threat-modelling session before code is written,
 
 ## In short
 
-Threat modelling is **thinking about what could go wrong while it's still cheap to change**. It's not a document for auditors, a tool you buy or a week-long workshop. At its smallest, it's four questions, asked by the people building the thing, before they build it:
+Threat modelling is **thinking about what could go wrong while it is still cheap to change**. It is not a document for auditors, a tool you buy or a week-long workshop. At its smallest, it is four questions. The people building the thing ask them, before they build it:
 
 1. **What are we working on?** Draw it: a data-flow diagram with trust boundaries.
-2. **What can go wrong?** Walk each element with STRIDE: Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege.
-3. **What are we going to do about it?** Mitigate, eliminate, transfer or accept each threat, with an owner.
-4. **Did we do a good enough job?** Check the mitigations exist, test them, and revisit the model when the design changes.
+2. **What can go wrong?** Check each element (part) with STRIDE: Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege.
+3. **What are we going to do about it?** For each threat: reduce it, remove it, pass it to someone else or accept it. Give each one an owner.
+4. **Did we do a good enough job?** Check the protections exist, test them, and look at the model again when the design changes.
 
-Those four questions come from Adam Shostack's work and the 2020 Threat Modeling Manifesto. Everything else in this chapter (DFDs, STRIDE tables, attack trees, risk scores, tools) is a way of answering one of them well.
+These four questions come from Adam Shostack's work and the 2020 Threat Modeling Manifesto. Everything else in this chapter (DFDs, STRIDE tables, attack trees, risk scores, tools) is a way to answer one of them well.
 
-This chapter follows VaultPay's **instant payouts** feature from "we ship on Monday" to a 60-minute session that found four launch-blocking threats, and on to a model that lives in the repository next to the code. You get:
+This chapter follows VaultPay's **instant payouts** feature. It starts at "we ship on Monday". Then comes a 60-minute session that found four threats serious enough to block the launch. It ends with a model that lives in the repository next to the code. You get:
 
 - a facilitator's agenda for a 60-minute session;
 - how to draw a DFD in Mermaid, with trust boundaries;
 - STRIDE per element, with the categories that apply to each element type;
 - attack trees for the goals that matter most;
-- risk scoring that's honest about its limits (and why DREAD fell out of favour);
-- mitigations mapped to OWASP, PCI DSS and SOC 2 controls;
+- risk scoring that is honest about its limits (and why DREAD is no longer popular);
+- protections matched to OWASP, PCI DSS and SOC 2 controls;
 - tools, including the Microsoft Threat Modeling Tool and threat modelling as code;
-- a **complete, filled-out threat model** with 25 threats, owners, residual risk and a review date;
+- a **complete, filled-out threat model** with 25 threats, owners, remaining risk and a review date;
 - a **blank template** you can copy into your own repository.
 
-> 🔗 **Deep dive:** threat modelling for AI agents (prompt injection, the lethal trifecta, excessive agency) is covered in Agentic SDLC: [Start with a threat model, not a settings file](#agentic-security/h-start-with-a-threat-model-not-a-settings-file), and for LLM applications in [Chapter 8](#sec-owasp-llm). Where accepted risks go after the session is covered in Enterprise Architecture: [Risk management: deciding which risks to keep, on purpose](#ea-governance/h-risk-management-deciding-which-risks-to-keep-on-purpose).
+> 🔗 **Deep dive:** threat modelling for AI agents (prompt injection, the lethal trifecta, excessive agency) is covered in Agentic SDLC: [Start with a threat model, not a settings file](#agentic-security/h-start-with-a-threat-model-not-a-settings-file). For LLM applications, see [Chapter 8](#sec-owasp-llm). Where accepted risks go after the session is covered in Enterprise Architecture: [Risk management: deciding which risks to keep, on purpose](#ea-governance/h-risk-management-deciding-which-risks-to-keep-on-purpose).
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Threat | Something bad that could happen |
+| Mitigation | A step that makes a threat less likely or less harmful |
+| STRIDE | Six kinds of threat, used as a checklist |
+| DFD | Data-flow diagram. A drawing of where data goes |
+| Trust boundary | A line where data moves to a more trusted place |
+| Element | One part of the drawing: a person, process, store or flow |
+| Asset | Something valuable that you must protect |
+| Spoofing | Pretending to be someone else |
+| Tampering | Changing data without permission |
+| Repudiation | Denying that you did something |
+| Residual risk | The risk left after your protections |
+| Attack tree | A diagram of the ways to reach an attacker's goal |
+| Webhook | A message a partner sends to your server |
+| Step-up | An extra sign-in check for a sensitive action |
+| Race condition | The result depends on which request gets there first |
 
 ## The breach or audit failure
 
 ### Month 4, Thursday 17:20: "We ship on Monday"
 
-It's 17:20 and the office is emptying. On the big screen by the payments team's desks, the launch checklist for Monday has eleven green ticks: load test passed, feature flag created, runbook written, support briefed. Row twelve says "Threat model: link" and the cell next to it is empty. Nobody has noticed, because nobody reads row twelve.
+It is 17:20 and the office is emptying. The big screen by the payments team shows the launch checklist for Monday. It has eleven green ticks: load test passed, feature flag created, runbook written, support briefed. Row twelve says "Threat model: link", and the cell next to it is empty. Nobody has noticed, because nobody reads row twelve.
 
-Instant payouts is VaultPay's most-requested feature. Today, merchants wait two working days for their balance to reach their bank. With instant payouts, they tap a button and the money arrives in seconds over Faster Payments, through a payout partner, for a 1% fee. Sales has three enterprise prospects who've made it a condition. Brijesh Talwar, the CEO, has promised one of them a live demo next Wednesday.
+Instant payouts is the feature VaultPay's merchants ask for most. Today, merchants wait two working days for their balance to reach their bank. With instant payouts, they tap a button and the money arrives in seconds. It goes over Faster Payments, through a payout partner, for a 1% fee. Sales has three large company prospects who require it. Brijesh Talwar, the CEO, has promised one of them a live demo next Wednesday.
 
-Revati Dixit's API team has built it in five weeks. The code is reviewed, the tests are green, and the launch is on the release calendar for Monday. On Thursday evening, Mukund Saran, the CISO, asks one question in the release channel: "Where's the threat model?"
+Revati Dixit's API team has built it in five weeks. The code is reviewed, the tests pass, and the launch is in the release calendar for Monday. On Thursday evening, Mukund Saran, the CISO, asks one question in the release channel: "Where is the threat model?"
 
-Revati's reply is honest: "We haven't done one. We'll do it after launch."
+Revati's reply is honest: "We have not done one. We will do it after launch."
 
 Usha Raman, the compliance and audit manager, replies before you do.
 
-> **Auditor's view:** A SOC 2 Type II auditor samples significant changes during the audit period and asks for evidence that risks were assessed before release (the risk-assessment criteria, CC3.1 to CC3.4, and change management, CC8.1). PCI DSS v4.0.1 asks for software engineering techniques that prevent or mitigate common attacks (requirement 6.2.4) and, for flexible requirements, a documented targeted risk analysis (12.3.1). "We'll do it after launch" is a finding in both. A threat model done *before* release, with owners and dates, is exactly the evidence they want.
+> **Auditor's view:** A SOC 2 Type II auditor samples important changes during the audit period. They ask for proof that risks were checked before release (the risk assessment criteria, CC3.1 to CC3.4, and change management, CC8.1). PCI DSS v4.0.1 asks for software engineering methods that prevent or reduce common attacks (requirement 6.2.4). For flexible requirements, it asks for a documented, focused risk analysis (12.3.1). "We will do it after launch" is a finding in both. A threat model done *before* release, with owners and dates, is exactly the evidence they want.
 
 You ask for 60 minutes on Friday morning with five people. Not a week. Not a committee. One hour.
 
@@ -52,70 +72,74 @@ You ask for 60 minutes on Friday morning with five people. Not a week. Not a com
 
 The room: Revati (who knows the code), Aniket Pawar (identity), Keshav Nanda (platform and network), the product manager for payouts, and you as facilitator. Mukund joins for the last ten minutes to hear the result.
 
-In 15 minutes, the group draws the data flows on the whiteboard. In 25 minutes, they walk each element with STRIDE. They find 25 threats. Most already have a control. Four don't, and each could lose real money in the first week:
+In 15 minutes, the group draws the data flows on the whiteboard. In 25 minutes, they check each element with STRIDE. They find 25 threats. Most already have a protection. Four do not, and each could lose real money in the first week:
 
-1. **Account takeover cash-out.** A merchant session stolen by phishing can change the payout bank account and request an instant payout in the same minute. There's no step-up authentication, no cooling-off period for a new bank account, and the money is gone in seconds. Instant payouts turns a slow, reversible fraud into a fast, irreversible one.
-2. **Spoofed partner webhook.** The payout partner calls VaultPay back with a status. The webhook endpoint accepts any POST with the right JSON shape. Worse, a "failed" status triggers an automatic retry. A forged "failed" for a payout that actually succeeded makes VaultPay pay twice.
-3. **The race.** The Payouts API reads the balance, checks it, then reserves funds in a separate call. Two requests sent at the same moment both pass the check. A merchant with £1,000 can withdraw £2,000.
-4. **Fail open.** If the risk service times out, the code logs a warning and carries on. During any risk-service outage, every payout skips fraud checks.
+1. **Account takeover cash-out.** A merchant session stolen by phishing can change the payout bank account and ask for an instant payout in the same minute. There is no step-up authentication (extra check) and no waiting time for a new bank account. The money is gone in seconds. Instant payouts turns a slow fraud you can reverse into a fast one you cannot.
+2. **Fake partner webhook.** The payout partner calls VaultPay back with a status. The webhook endpoint accepts any POST with the right JSON shape. Worse, a "failed" status starts an automatic retry. A fake "failed" for a payout that really succeeded makes VaultPay pay twice.
+3. **The race.** The Payouts API reads the balance, checks it, then reserves funds in a separate call. Two requests sent at the same moment both pass the check. A merchant with £1,000 can take out £2,000.
+4. **Fail open** (carry on when a check breaks). If the risk service times out, the code logs a warning and carries on. While the risk service is down, every payout skips the fraud checks.
 
-The product manager does the maths out loud: one bad weekend could cost more than the feature earns in a quarter. Mukund asks for a four-day delay. Brijesh isn't happy, but he agrees. The demo moves to Friday, and it goes well.
+The product manager does the maths aloud: one bad weekend could cost more than the feature earns in three months. Mukund asks for a four-day delay. Brijesh is not happy, but he agrees. The demo moves to Friday, and it goes well.
 
-> **Aha!** None of those four bugs would have been found by a code review. Each line of code was correct. The flaws were in the *design*: in how the pieces fit, in what each one assumed about the others. That's what threat modelling is for.
+> **Aha!** A code review would not have found any of those four bugs. Each line of code was correct. The flaws were in the *design*: how the parts fit, and what each one assumed about the others. That is what threat modelling is for.
 
 ### What changed after
 
-Three things changed at VaultPay, and they're the subject of this chapter:
+Three things changed at VaultPay. This chapter is about them:
 
-- **No significant feature reaches the release calendar without a threat model.** "Significant" has a definition (see [When to use it](#h-when-to-use-it)).
-- **The model lives in the repository**, as Markdown with a Mermaid DFD, next to the code it describes. It's reviewed in pull requests like code.
-- **Every accepted risk goes to the risk register** with an owner and an expiry date, so "we'll fix it later" has a date attached.
+- **No significant feature goes into the release calendar without a threat model.** "Significant" has a definition (see [When to use it](#h-when-to-use-it)).
+- **The model lives in the repository**, as Markdown with a Mermaid DFD, next to the code it describes. It is reviewed in pull requests like code.
+- **Every accepted risk goes to the risk register** with an owner and an expiry date. So "we will fix it later" has a date.
 
 ## The protocol and mechanism, step by step
 
 ### What threat modelling is, in plain English
 
-Think of a house you're about to build. Before the walls go up, you walk the plans with a locksmith. They don't look at the bricks. They look at the *doors and windows*: where can someone get in, what would they want, and what stops them? A back door hidden from the street, a garage that connects to the kitchen, a key under the mat. Moving a door on paper costs nothing. Moving it after the house is built costs a lot.
+Think of a house you are going to build. Before the walls go up, you go through the plans with a locksmith. They do not look at the bricks. They look at the *doors and windows*. Where can someone get in, what would they want, and what stops them? Examples are a back door hidden from the street, a garage that opens into the kitchen, a key under the mat. Moving a door on paper costs nothing. Moving it after the house is built costs a lot.
 
-A threat model is that walk-through for software. The plans are a **data-flow diagram**. The doors and windows are **trust boundaries**, the places where data crosses from something you trust less to something you trust more. The locksmith's checklist is **STRIDE**.
+A threat model is that check for software:
 
-Where the analogy breaks: a house keeps its doors where you put them. Software grows a new door most sprints: a webhook, an admin button, an SDK that phones home. So a threat model is a habit you repeat, not an inspection you pass once (see [Keeping models alive](#h-keeping-models-alive)).
+- the plans are a **data-flow diagram**;
+- the doors and windows are **trust boundaries**, where data moves from a place you trust less to a place you trust more;
+- the locksmith's checklist is **STRIDE**.
 
-**A worked example: one flaw, two timings.** Take T07, the balance race from the story. Numbers are illustrative.
+The picture has a limit. A house keeps its doors where you put them. Software gets a new door in most sprints: a webhook, an admin button, an SDK that sends data back to its maker. So a threat model is a habit you repeat, not a test you pass once (see [Keeping models alive](#h-keeping-models-alive)).
+
+**A worked example: one flaw found at two different times.** Take T07, the balance race from the story. Numbers are examples.
 
 | | Found at design time | Found after launch |
 |---|---|---|
 | Who finds it | Keshav, asking "what if two requests arrive at once?" | A fraud ring with a script that sends 50 requests in parallel |
-| What it costs | One sentence in the design doc: "reserve with a single conditional update" | Lost funds, an incident, a hotfix under pressure, a reconciliation of every balance, a note to the regulator |
+| What it costs | One sentence in the design document: "reserve with a single conditional update" | Lost money, an incident, a rushed fix, checking every balance again, a note to the regulator |
 | Time to fix | Ten minutes of talking | Days, while the feature is switched off |
 
-> **Boundary check:** a threat model finds flaws in the design **you describe**. It can't find code that doesn't match the design, a vulnerable package version or a resource someone misconfigured. Those need code review, dependency scanning and the pen test ([Chapter 7](#sec-owasp-web-api), [Chapter 9](#sec-devsecops)). And an element nobody draws gets no questions at all.
+> **Boundary check:** a threat model finds flaws in the design **you describe**. It cannot find code that does not match the design, a vulnerable package version or a resource someone set up wrongly. Those need code review, dependency scanning and the pen test ([Chapter 7](#sec-owasp-web-api), [Chapter 9](#sec-devsecops)). And if nobody draws an element, nobody asks questions about it.
 
 **Edge cases and exceptions:**
 
-- **You're buying, not building.** You still model it, but your elements are the integration points: single sign-on, the data you send, the webhooks back. For the vendor's internals, ask for their SOC 2 report and record it as an assumption.
-- **The system is already live.** A retrospective model still pays (it found the invoices BOLA in seconds; see [War stories](#h-war-stories)), but every finding is a rework ticket. Start with the flows that cross a trust boundary.
-- **The change is pure infrastructure.** A new VNet peering or firewall rule creates or removes a trust boundary. Give it 15 minutes against the platform model rather than skipping it.
+- **You are buying, not building.** You still model it. Your elements are the joining points: single sign-on, the data you send, the webhooks back. For the vendor's inside, ask for their SOC 2 report and record it as an assumption.
+- **The system is already live.** A model made afterwards is still worth it (it found the invoices BOLA in seconds; see [War stories](#h-war-stories)). But every finding means redoing work. Start with the flows that cross a trust boundary.
+- **The change is only infrastructure.** A new VNet peering or firewall rule creates or removes a trust boundary. Spend 15 minutes on it against the platform model. Do not skip it.
 
 ### Running a 60-minute session before code
 
-The most important word in that heading is **before**. A threat model done after the code is written still helps, but every finding is now a rework ticket competing with the next feature. Done at design time, a finding is a sentence changed in a design doc.
+The most important word in that heading is **before**. A threat model done after the code is written still helps. But every finding is then rework that competes with the next feature. Done at design time, a finding is one changed sentence in a design document.
 
-**The everyday analogy:** before the first cut, a surgical team stops for a "time out". Everyone says their name and role, the surgeon confirms the patient and the site, and the anaesthetist names the risks. It takes minutes and catches the mistake nobody would make on purpose. A threat-modelling session is that pause for a feature. Where the analogy breaks: the surgical checklist confirms **known** risks; a threat model hunts for ones nobody has named yet, so it needs open questions as well as a script.
+**The everyday analogy:** before the first cut, a surgical team stops for a "time out". Everyone says their name and role. The surgeon confirms the patient and the body part. The anaesthetist names the risks. It takes minutes and catches mistakes nobody would make on purpose. A threat modelling session is that pause for a feature. The picture has a limit: the surgical checklist confirms **known** risks. A threat model looks for risks nobody has named yet. So it needs open questions as well as a script.
 
 **Who's in the room (five to seven people):**
 
 | Role | Who at VaultPay | Job in the session |
 |---|---|---|
-| Facilitator | You, the security architect | Keeps time, asks the STRIDE questions, stops solutioning |
+| Facilitator | You, the security architect | Keeps time, asks the STRIDE questions, stops people designing fixes |
 | Builder | Revati Dixit, API lead | Knows how it really works, corrects the diagram |
 | Identity | Aniket Pawar | Knows how users and services authenticate |
 | Platform | Keshav Nanda | Knows the network, the pipelines and the cloud resources |
 | Product | Payouts product manager | Knows what the business is trying to do, and what a loss costs |
 | Scribe | Rotates | Writes every threat down as it's said, without judging |
-| Risk owner | Mukund Saran, for the last 10 minutes | Hears the top risks and accepts or rejects residual risk |
+| Risk owner | Mukund Saran, for the last 10 minutes | Hears the top risks and accepts or rejects the remaining risk |
 
-**What to bring:** the design doc or a rough architecture sketch, the list of data the feature touches, and the API contract if there is one. Don't bring a finished threat model to review; bring a blank one to fill.
+**What to bring:** the design document or a rough architecture drawing, the list of data the feature touches, and the API contract if there is one. Do not bring a finished threat model to review. Bring an empty one to fill.
 
 **The agenda:**
 
@@ -135,15 +159,15 @@ gantt
   Owners, blockers and next steps :a5, 09:52, 10:00
 ```
 
-**Ground rules the facilitator says out loud:**
+**Ground rules that the facilitator says aloud:**
 
-- **No solutioning in the break-it phase.** Write the threat down, move on. Designing the fix takes the time you need for finding the next threat.
-- **No blame.** "The design allows X" not "Revati forgot X".
-- **Every threat gets written down**, even if someone says "that's already handled". The scribe notes the existing control; that's evidence too.
-- **Dumb questions are the point.** "What stops someone just calling that endpoint?" has found more real bugs than any tool.
-- **Stop at 60 minutes.** If you're not done, schedule a second session on the part you didn't reach. Long sessions produce long lists and no action.
+- **No fixing while you look for problems.** Write the threat down and move on. Designing the fix now uses the time you need to find the next threat.
+- **No blame.** Say "The design allows X", not "Revati forgot X".
+- **Every threat is written down**, even if someone says "that is already handled". The scribe notes the existing protection. That is evidence too.
+- **Simple questions are the point.** "What stops someone just calling that endpoint?" has found more real bugs than any tool.
+- **Stop at 60 minutes.** If you are not finished, book a second session for the part you did not reach. Long sessions make long lists and no action.
 
-> **Watch out!** The most common way a threat-modelling programme dies is a four-hour session that produces 140 threats, a 30-page document, and no owners. Nobody reads it, nothing gets fixed, and the team learns that threat modelling is a waste of time. Small, frequent and owned beats big, rare and complete.
+> **Watch out!** This is the most common way a threat modelling programme dies. A four-hour session produces 140 threats, a 30-page document and no owners. Nobody reads it and nothing gets fixed. The team learns that threat modelling is a waste of time. Small, frequent and owned is better than big, rare and complete.
 
 **A worked example: where VaultPay's hour actually went.**
 
@@ -158,37 +182,37 @@ gantt
 
 **Edge cases and exceptions:**
 
-- **The session is remote.** Silence on a video call isn't agreement. Share one Mermaid file and ask each person by name.
-- **One senior voice dominates.** Ask the most junior builder first at every element. They often know where the shortcuts are.
-- **The builder can't come.** Move the session. Without someone who knows how it really works, you're modelling the design doc, not the system.
-- **It won't fit in an hour.** Split it by trust boundary (edge, payments spoke, staff zone), not by team, and book the second hour before you leave the room.
+- **The session is remote.** Silence on a video call does not mean agreement. Share one Mermaid file and ask each person by name.
+- **One senior voice takes over.** At every element, ask the most junior builder first. They often know where the shortcuts are.
+- **The builder cannot come.** Move the session. Without someone who knows how it really works, you model the design document, not the system.
+- **It will not fit in an hour.** Split it by trust boundary (edge, payments spoke, staff zone), not by team. Book the second hour before you leave the room.
 
-> **Boundary check:** one hour suits one feature. A whole platform, an acquisition or a new regulated product needs a series of sessions and a lighter platform model. And an hour finds the obvious design flaws, not every flaw: the pen test stays in the plan.
+> **Boundary check:** one hour suits one feature. A whole platform, a company purchase or a new regulated product needs several sessions and a lighter platform model. Also, an hour finds the clear design flaws, not every flaw. The pen test stays in the plan.
 
 ### Step 1: scope and assets
 
-Five minutes. Write down three lists on the whiteboard:
+Five minutes. Write three lists on the whiteboard:
 
-- **In scope:** what's being built or changed. For instant payouts: the payout request, the bank account (beneficiary) management it depends on, the payout adapter, the partner webhook, the ops console's "release held payout" action.
-- **Out of scope** (and modelled elsewhere): merchant sign-up and KYB, card acquiring, the general ledger's internals.
+- **In scope:** what is being built or changed. For instant payouts: the payout request, the management of the bank account (beneficiary) that it depends on, the payout adapter, the partner webhook, and the ops console's "release held payout" action.
+- **Out of scope** (modelled elsewhere): merchant sign-up and KYB (checking a business), card acquiring, the inside of the general ledger.
 - **Assets:** what an attacker wants, or what you can't afford to lose. Money (merchant balances, VaultPay's float), bank details, the partner credentials, the audit trail, and availability of payouts.
 
-Assets drive everything that follows. A threat to something nobody values isn't worth an hour.
+Assets decide everything that follows. A threat to something nobody values is not worth an hour.
 
-**The everyday analogy:** before a house move, you write down what can't be replaced (passports, the hard drive with the photos, the cat) and you carry those yourself. Everything else goes in the van. Assets are the passports: they decide what deserves your attention. Where the analogy breaks: you only list what **you** value. An attacker may value something you've never thought about, such as a sole trader's bank details, which are worth more to a fraudster than they are to VaultPay.
+**The everyday analogy:** before you move house, you write down what cannot be replaced (passports, the hard drive with the photos, the cat), and you carry those yourself. Everything else goes in the van. Assets are the passports: they decide what needs your attention. The picture has a limit. You list only what **you** value. An attacker may value something you never thought of. A sole trader's bank details are worth more to a fraudster than to VaultPay.
 
 **A worked example.** Usha added A4, the audit trail, because a payout dispute is decided on evidence. The product manager added A5, availability, because three enterprise contracts promise payout times. Neither appeared in the engineers' first list, and both produced threats (T08 and T14).
 
 **Edge cases and exceptions:**
 
-- **"Out of scope" leaks in.** KYB was out of scope, yet T21 only works if KYB is fooled. Out of scope means "its internals are modelled elsewhere", not "assume it works". Write the dependency down as an assumption.
-- **The neighbour's feature hijacks the hour.** Park it and book its own session.
+- **"Out of scope" leaks in.** KYB was out of scope, but T21 works only if KYB is fooled. Out of scope means "its inside is modelled elsewhere", not "assume it works". Write the dependency down as an assumption.
+- **The team next door's feature takes over the hour.** Set it aside and book its own session.
 
-> **Boundary check:** an asset list ranks what matters; it doesn't price it. "Irreversible money" and "evidence for disputes" are enough to steer the session.
+> **Boundary check:** an asset list puts things in order of importance. It does not put a price on them. "Money you cannot get back" and "evidence for disputes" are enough to guide the session.
 
 ### Step 2: draw the data-flow diagram
 
-A **data-flow diagram (DFD)** has only five kinds of shape. That's deliberate: it's simple enough to draw together in 15 minutes.
+A **data-flow diagram (DFD)** has only five kinds of shape. That is on purpose: it is simple enough to draw together in 15 minutes.
 
 | Element | What it is | VaultPay example | Mermaid shape used in this track |
 |---|---|---|---|
@@ -198,7 +222,7 @@ A **data-flow diagram (DFD)** has only five kinds of shape. That's deliberate: i
 | **Data flow** | Data moving between the above | "POST /payouts", "status webhook" | Labelled arrow |
 | **Trust boundary** | Where the level of trust changes | Internet to edge, edge to payments spoke | Subgraph box |
 
-Start with a **context diagram** (level 0): the whole feature as one bubble, with the outside world around it.
+Start with a **context diagram** (level 0): the whole feature as one circle, with the outside world around it.
 
 ```mermaid
 flowchart LR
@@ -210,7 +234,7 @@ flowchart LR
   IP -->|"token validation"| ENTRA["Microsoft Entra ID<br/>and External ID"]
 ```
 
-Then zoom in (level 1): split the bubble into the processes and stores that matter, number the flows, and draw the trust boundaries. Number everything: "DF6" is faster to say than "the arrow from the Payouts API to the queue".
+Then zoom in (level 1). Split the circle into the processes and stores that matter. Number the flows and draw the trust boundaries. Number everything: "DF6" is faster to say than "the arrow from the Payouts API to the queue".
 
 ```mermaid
 flowchart LR
@@ -250,34 +274,34 @@ flowchart LR
   ADP -->|"DF13 client certificate"| KV
 ```
 
-**Trust boundaries are where the threats cluster.** Every arrow that crosses a boundary box (DF1, DF2, DF8, DF9, DF11) deserves extra attention. Inside a boundary, components share a trust level; across one, something must be checked. A boundary that has no check on it is a finding before STRIDE even starts.
+**Trust boundaries are where the threats gather.** Every arrow that crosses a boundary box (DF1, DF2, DF8, DF9, DF11) needs extra attention. Inside a boundary, parts share a trust level. Across one, something must be checked. A boundary with no check on it is a finding, even before STRIDE starts.
 
-**The everyday analogy:** a hospital floor plan with the badge-controlled doors marked in red. Corridors are data flows, wards are processes, the pharmacy store is a data store, and every red door is a trust boundary where someone must check who's coming through. Where the analogy breaks: a floor plan shows space, not time. A DFD won't tell you the webhook can arrive before the payout row is saved. That's what the sequence walk in the next section is for.
+**The everyday analogy:** a hospital floor plan with the badge-controlled doors marked in red. Corridors are data flows, wards are processes, the pharmacy store is a data store, and every red door is a trust boundary where someone must check who comes through. The picture has a limit: a floor plan shows space, not time. A DFD will not tell you that the webhook can arrive before the payout row is saved. The sequence walk in the next section is for that.
 
-**A worked example: the arrow nobody drew.** The design doc showed the payout adapter talking to the partner. While drawing, Keshav asked: "Where does the adapter get its client certificate?" That added DF13, the read from Key Vault, and the question "who else can read that key?" became T12. One arrow, one threat, found in under a minute.
+**A worked example: the arrow nobody drew.** The design document showed the payout adapter talking to the partner. While drawing, Keshav asked: "Where does the adapter get its client certificate?" That added DF13, the read from Key Vault. The question "who else can read that key?" became T12. One arrow gave one threat, in under a minute.
 
 **Edge cases and exceptions:**
 
-- **Asynchronous flows.** Draw the queue as a data store, not as an arrow. Data rests there, and resting data can be read, tampered with or replayed (T06).
-- **Someone else's code inside your boundary.** A third-party SDK or browser script is a process you didn't write. Draw it, and ask what it can reach.
-- **Batch jobs and scripts.** The nightly reconciliation job that writes to balances is an actor with enormous privilege. If it's missing from the diagram, so are its threats.
-- **One deployment, two trust levels.** A service that serves both merchants and staff straddles a boundary. Split it on the diagram even if it's one container.
+- **Asynchronous flows (not waiting for a reply).** Draw the queue as a data store, not as an arrow. Data rests there, and resting data can be read, changed or sent again (T06).
+- **Someone else's code inside your boundary.** A third-party SDK or browser script is a process you did not write. Draw it, and ask what it can reach.
+- **Batch jobs and scripts.** The nightly job that checks and writes balances is an actor with very large rights. If it is missing from the diagram, so are its threats.
+- **One deployment, two trust levels.** A service that serves both merchants and staff sits on a boundary. Split it on the diagram, even if it is one container.
 
-> **Boundary check:** a DFD isn't a deployment diagram. It doesn't show regions, replicas or subnets, and it shouldn't. Draw at the level where trust changes. If you pass about 15 elements, you're modelling too much at once.
+> **Boundary check:** a DFD is not a deployment diagram. It does not show regions, replicas or subnets, and it should not. Draw at the level where trust changes. If you pass about 15 elements, you are modelling too much at once.
 
-> **Mini-challenge:** Keshav suggests deleting TB2 from the diagram: "The BFF and API Management are ours, so why is there a boundary between them and the payments spoke?" What would you lose?
+> **Mini-challenge:** Keshav suggests removing TB2 from the diagram: "The BFF and API Management are ours, so why is there a boundary between them and the payments spoke?" What would you lose?
 >
 > <details><summary>Answer</summary>
 >
-> TB2 marks where requests that started on the internet enter the zone that holds money. DF2 and DF3 still carry attacker-influenced data (amounts, IDs, beneficiary details), even though VaultPay owns both ends. Delete the boundary and the spoofing and tampering questions on those flows quietly disappear, along with the rule that each service validates the token again ([Chapter 5](#sec-zero-trust)). "We own both ends" describes who runs the code, not how far you trust the data.
+> TB2 marks where requests that started on the internet enter the zone that holds money. DF2 and DF3 still carry data an attacker can influence (amounts, IDs, bank account details), even though VaultPay owns both ends. If you delete the boundary, the spoofing and tampering questions on those flows quietly disappear. So does the rule that each service checks the token again ([Chapter 5](#sec-zero-trust)). "We own both ends" says who runs the code, not how much you trust the data.
 >
 > </details>
 
-> **Try this yourself:** Before the next sprint planning, draw the level-1 DFD for one feature your team is building, in Mermaid, in ten minutes. Then circle every arrow that crosses a boundary and write next to it what checks the data on the way in. Any arrow with nothing written next to it is your first threat.
+> **Try this yourself:** Before the next sprint planning, draw the level-1 DFD for one feature your team is building, in Mermaid, in ten minutes. Then circle every arrow that crosses a boundary. Next to it, write what checks the data on the way in. An arrow with nothing next to it is your first threat.
 
 ### Step 3: STRIDE per element
 
-STRIDE was created at Microsoft in 1999 by Loren Kohnfelder and Praerit Garg. Each letter is a kind of threat, and each one is the opposite of a security property you want:
+STRIDE was created at Microsoft in 1999 by Loren Kohnfelder and Praerit Garg. Each letter is a kind of threat. Each one is the opposite of a security property you want:
 
 ```mermaid
 mindmap
@@ -308,7 +332,7 @@ mindmap
       Over-privileged identity
 ```
 
-**STRIDE per element** is the trick that makes it fast. Not every category applies to every kind of element, so you only ask the questions that make sense:
+**STRIDE per element** is what makes it fast. Not every category applies to every kind of element. So you ask only the questions that make sense:
 
 | Element type | S | T | R | I | D | E |
 |---|---|---|---|---|---|---|
@@ -317,18 +341,18 @@ mindmap
 | Data store | | ✓ | ✓ (if it holds logs) | ✓ | ✓ | |
 | Data flow | | ✓ | | ✓ | ✓ | |
 
-So for the **Payouts API** (a process) you ask all six. For the **queue** (a data store) you ask about tampering, disclosure and denial of service. For **DF9** (the webhook flow) you ask about tampering, disclosure and denial of service *in transit*, and you ask about spoofing on the **Webhook receiver** process that accepts it.
+So for the **Payouts API** (a process) you ask all six. For the **queue** (a data store) you ask about tampering, disclosure and denial of service. For **DF9** (the webhook flow) you ask about tampering, disclosure and denial of service *while the data travels*. You ask about spoofing on the **Webhook receiver** process that accepts it.
 
-The facilitator's questions, one per letter:
+The facilitator's questions, one for each letter:
 
-- **S:** "How does this element know who's on the other end? What if they're lying?"
-- **T:** "Who can change this data, in transit or at rest? What if two things change it at once?"
+- **S:** "How does this element know who is on the other end? What if they are lying?"
+- **T:** "Who can change this data, while it travels or while stored? What if two things change it at once?"
 - **R:** "If someone denies doing this, what evidence do we have?"
 - **I:** "What could leak from here: in responses, logs, errors, timing?"
-- **D:** "What happens if this gets 1,000 times the traffic, or its dependency is down?"
-- **E:** "Can a caller do more here than they should? What can *this* element do if it's compromised?"
+- **D:** "What happens if this gets 1,000 times the traffic, or something it depends on is down?"
+- **E:** "Can a caller do more here than they should? What can *this* element do if someone takes it over?"
 
-**The everyday analogy:** airport security doesn't ask a suitcase for its passport, and it doesn't X-ray a pilot's licence. Each kind of thing gets the checks that make sense for it. STRIDE per element is the same idea: the element type tells you which questions to ask. Where the analogy breaks: airports check what comes **in**; the E question also asks what an element could do if someone took it over.
+**The everyday analogy:** airport security does not ask a suitcase for its passport, and does not X-ray a pilot's licence. Each kind of thing gets the checks that make sense for it. STRIDE per element is the same idea: the element type tells you which questions to ask. The picture has a limit. Airports check what comes **in**. The E question also asks what an element could do if someone took it over.
 
 **A worked example: all six letters on the Webhook receiver (P7).**
 
@@ -336,23 +360,23 @@ The facilitator's questions, one per letter:
 |---|---|---|
 | S | "How do we know it's the partner?" | We don't. Any POST is accepted (T02) |
 | T | "Can the body change on the way?" | Yes, behind any proxy. Needs a signature over the body |
-| R | "If the partner says it never sent this, what do we show?" | Nothing. Now the receiver logs the event ID and a hash of the raw body |
-| I | "What do our responses reveal?" | A 404 for unknown payout IDs told a caller which IDs exist. Now it returns the same response either way |
+| R | "If the partner says it never sent this, what do we show?" | Nothing. Now the receiver logs the event ID and a hash (fingerprint) of the raw body |
+| I | "What do our responses show?" | A 404 for unknown payout IDs told a caller which IDs exist. Now it returns the same response in both cases |
 | D | "What if it's flooded?" | T16 |
 | E | "What can its identity do?" | It could settle **any** reservation. Now it has `Ledger.Settle` only, for nothing else |
 
 **Edge cases and exceptions:**
 
-- **A threat fits two letters.** T20 is E and T; T25 is D and E. Don't debate the letter. The letter is a prompt to think, not a classification exam.
-- **"R only if it holds logs" is too narrow.** Ask R of any store used as evidence. The payouts table decides disputes, so it's evidence.
-- **You trust the partner by contract.** Still ask S. An attacker pretending to be the partner isn't bound by the contract.
-- **An element with no owning team.** A shared library or a forgotten legacy endpoint still gets threats. Park them on Shobha's platform backlog until a team claims them, rather than dropping them.
+- **A threat fits two letters.** T20 is E and T. T25 is D and E. Do not argue about the letter. The letter helps you think. It is not an exam about sorting.
+- **"R only if it holds logs" is too narrow.** Ask R about any store used as evidence. The payouts table decides disputes, so it is evidence.
+- **You trust the partner because of a contract.** Still ask S. An attacker who pretends to be the partner is not bound by the contract.
+- **An element with no owning team.** A shared library or a forgotten old endpoint still gets threats. Put them on Shobha's platform task list until a team claims them. Do not drop them.
 
-> **Boundary check:** STRIDE per element finds threats **to** elements. It's weak at threats that come from **combinations**: changing a bank account is fine, an instant payout is fine, both in one minute is T01. That's what the product manager's knowledge and attack trees add. STRIDE also covers privacy harms poorly; that's LINDDUN's job (see [Choosing a method](#h-choosing-a-method-stride-isn-t-the-only-one)).
+> **Boundary check:** STRIDE per element finds threats **to** elements. It is weak at threats that come from **combinations**. Changing a bank account is fine. An instant payout is fine. Both in one minute is T01. The product manager's knowledge and attack trees add that. STRIDE also covers privacy harm poorly. That is LINDDUN's job (see [Choosing a method](#h-choosing-a-method-stride-isn-t-the-only-one)).
 
 ### Walking a flow: where the threats sit
 
-DFDs show structure. For the most important flow, it also helps to draw the sequence and pin threats to the exact step. Think of it as following one parcel through the sorting office with a stopwatch: the floor plan tells you where the belts are, but only the walk shows the moment it sits unattended on a trolley. Here's the payout request, with the threat IDs from the full model below:
+DFDs show structure. For the most important flow, it also helps to draw the sequence and mark threats at the exact step. It is like following one parcel through a sorting office with a stopwatch. The floor plan shows where the belts are. Only the walk shows the moment the parcel sits alone on a trolley. Here is the payout request, with the threat IDs from the full model below:
 
 ```mermaid
 sequenceDiagram
@@ -382,7 +406,7 @@ sequenceDiagram
   BFF-->>M: 202 Accepted
 ```
 
-And the webhook, which is where threat T02 lived:
+And the webhook, which is where threat T02 was:
 
 ```mermaid
 sequenceDiagram
@@ -403,30 +427,40 @@ sequenceDiagram
   WH-->>PP: 204 No Content
 ```
 
-The fix for T02 has four layers. mTLS proves the caller is the partner. The HMAC proves the body wasn't changed. The timestamp and event ID stop replays. And re-fetching the status from the partner's API means even a perfectly forged webhook can only make VaultPay *ask*; it can't make VaultPay *act* on a lie.
+The fix for T02 has four layers:
 
-> **Aha!** Treat inbound webhooks as **notifications**, not **instructions**. "Something about payout po_8812 changed; go and look" is safe to accept from a less-trusted channel. "Payout po_8812 failed; retry it" isn't.
+- mTLS proves the caller is the partner;
+- the HMAC (a signature made with a shared key) proves the body was not changed;
+- the timestamp and event ID stop replays (sending it again);
+- fetching the status again from the partner's API means even a perfect fake webhook can only make VaultPay *ask*. It cannot make VaultPay *act* on a lie.
+
+> **Aha!** Treat incoming webhooks as **notifications**, not **instructions**. "Something about payout po_8812 changed; go and look" is safe to accept from a less trusted channel. "Payout po_8812 failed; retry it" is not.
 
 **Edge cases and exceptions:**
 
-- **Step-up repeats the request.** After step-up the browser sends the payout again. The BFF reuses the same `Idempotency-Key`, so the second POST returns the first payout instead of creating another.
-- **Webhooks arrive out of order.** "Completed" can land before "processing". The receiver keeps a state machine per payout and ignores moves backwards.
-- **The webhook beats the database.** A status can arrive before the payout row is committed. Answer with a retryable status so the partner sends it again (check the partner's redelivery contract), or let the re-fetch and the nightly reconciliation catch it.
-- **The partner's status API is down.** The receiver can't confirm, so it doesn't act. It parks the event and retries the re-fetch later. Acting on the webhook body alone would undo the whole design.
+- **Step-up repeats the request.** After step-up the browser sends the payout again. The BFF uses the same `Idempotency-Key`. So the second POST returns the first payout and does not create another.
+- **Webhooks arrive in the wrong order.** "Completed" can arrive before "processing". The receiver keeps a state machine (a list of allowed states and moves) per payout and ignores moves backwards.
+- **The webhook arrives before the database is ready.** A status can arrive before the payout row is saved. Answer with a status that means "retry", so the partner sends it again (check the partner's redelivery contract). Or let the second fetch and the nightly reconciliation catch it.
+- **The partner's status API is down.** The receiver cannot confirm, so it does not act. It stores the event and tries the fetch again later. Acting on the webhook body alone would undo the whole design.
 
-> **Boundary check:** walk the flows that move money or cross a boundary: the payout, the webhook, the ops release. Walking every read-only endpoint this way costs more than it finds.
+> **Boundary check:** walk through the flows that move money or cross a boundary: the payout, the webhook, the ops release. Walking every read-only endpoint this way costs more than it finds.
 
-> **Mini-challenge:** in the webhook sequence, the partner's API agrees with the webhook: the payout really did fail. Should the receiver now retry the payout automatically?
+> **Mini-challenge:** in the webhook sequence, the partner's API agrees with the webhook: the payout really failed. Should the receiver now retry the payout automatically?
 >
 > <details><summary>Answer</summary>
 >
-> Not automatically. First the ledger must confirm nothing settled for that reservation, and only then is the reservation released. A new attempt is a new payout command, raised by the merchant or by an ops rule, carrying the same idempotency key to the partner so a partner-side duplicate is impossible. That's the "no auto-retry without ledger check" in T02's mitigation. A "failed" that turns out to be "delayed" is exactly how double payouts happen.
+> No, not automatically. First the ledger must confirm that nothing settled for that reservation. Only then is the reservation released. A new attempt is a new payout command, started by the merchant or by an ops rule. It carries the same idempotency key to the partner, so the partner cannot create a duplicate. This is the "no auto-retry without ledger check" in T02's mitigation. A "failed" that is really "delayed" is exactly how double payouts happen.
 >
 > </details>
 
 ### Attack trees: thinking like the attacker's project plan
 
-STRIDE is defender-centric: it walks your design element by element. An **attack tree** is attacker-centric: it starts from what the attacker wants and works backwards through the ways to get it. Use one for the two or three goals that would hurt most. The root is the goal; children are ways to achieve it. An **OR** node means any child is enough; an **AND** node means all children are needed.
+STRIDE looks from the defender's side: it walks through your design one element at a time. An **attack tree** looks from the attacker's side. It starts from what the attacker wants and works backwards through the ways to get it. Use one for the two or three goals that would hurt most.
+
+- The root is the goal.
+- The children are ways to reach it.
+- An **OR** node means any one child is enough.
+- An **AND** node means all children are needed.
 
 ```mermaid
 flowchart TB
@@ -459,35 +493,35 @@ flowchart TB
   C --> C3
 ```
 
-Attack trees are good at showing **where one control breaks a whole branch**. On the "take over a real merchant" branch, all three steps are needed (AND). A 24-hour cooling-off period on new bank accounts breaks step A3 for most attacks, so it protects the whole branch, even if phishing still succeeds. That's why VaultPay chose it over trying to make phishing impossible.
+Attack trees are good at showing **where one protection breaks a whole branch**. On the "take over a real merchant" branch, all three steps are needed (AND). A 24-hour waiting time on new bank accounts breaks step A3 for most attacks. So it protects the whole branch, even if phishing still works. That is why VaultPay chose it, instead of trying to make phishing impossible.
 
-On the "make VaultPay pay twice" branch, any child is enough (OR), so you must close *every* leaf. One missing fix leaves the branch open.
+On the "make VaultPay pay twice" branch, any one child is enough (OR). So you must close *every* leaf (end point). One missing fix leaves the branch open.
 
-**The everyday analogy:** a heist film's planning scene. The crew's whiteboard lists every route into the vault, and each route needs every step to go right: the guard distracted **and** the code cracked **and** the van waiting. The defender only has to break one step per route. Where the analogy breaks: a film has one crew with one plan. Real attackers run many cheap attempts in parallel, so a branch that's merely expensive is still open to someone.
+**The everyday analogy:** the planning scene in a film about a bank robbery. The crew's whiteboard lists every route into the vault. Each route needs every step to go right: the guard distracted **and** the code broken **and** the van waiting. The defender only has to break one step on each route. The picture has a limit: a film has one crew with one plan. Real attackers make many cheap attempts at once. So a branch that is only expensive is still open to someone.
 
-**A worked example: pricing the leaves.** Effort ratings are illustrative, the kind of rough estimate the room makes in five minutes:
+**A worked example: putting a price on the leaves.** The effort ratings are examples, the kind of rough guess the room makes in five minutes:
 
 | Branch | Cheapest path before the fixes | Cheapest path after |
 |---|---|---|
-| Make VaultPay pay twice | Forge a "failed" webhook: one HTTP request, low effort | Steal the partner's private key **and** HMAC key, then beat the re-fetch: very high |
-| Take over a real merchant | Phish, change bank account, pay out at once: medium | Phish, change account, then wait 24 hours unnoticed through alerts: high |
+| Make VaultPay pay twice | Fake a "failed" webhook: one HTTP request, low effort | Steal the partner's private key **and** HMAC key, then beat the second fetch: very high |
+| Take over a real merchant | Phish, change bank account, pay out at once: medium | Phish, change account, then wait 24 hours without the alerts being noticed: high |
 | Abuse a merchant you control | Synthetic KYB plus stolen cards: medium | Same, plus 30 days of account age and caps: high |
 
-The attacker's best option moved from "one request" to "a month of patience". That shift is what you report to Mukund.
+The attacker's best option changed from "one request" to "a month of waiting". That change is what you report to Mukund.
 
 **Edge cases and exceptions:**
 
-- **AND nodes with a clock.** The cooling-off breaks A3 only if the merchant sees the alert and acts within 24 hours. A merchant on holiday satisfies the AND. That's why T01's residual risk is 8, not 2.
-- **Insiders need a collusion leaf.** Four-eyes approval breaks the insider branch unless two staff collude. Draw that leaf, so the accepted risk (T18) is visible.
-- **Leaves owned by someone else.** "Pass KYB" depends on the onboarding team's controls. Mark it as an assumption, and link their model.
+- **AND nodes with a time limit.** The waiting time breaks A3 only if the merchant sees the alert and acts within 24 hours. A merchant on holiday meets the AND. That is why T01's remaining risk is 8, not 2.
+- **Insiders need a leaf for two people working together.** Four-eyes approval (two people must agree) breaks the insider branch, unless two staff cheat together. Draw that leaf, so the accepted risk (T18) can be seen.
+- **Leaves owned by someone else.** "Pass KYB" depends on the onboarding team's checks. Mark it as an assumption, and link their model.
 
-> **Boundary check:** attack trees grow fast. Keep to the two or three goals that hurt most, and about three levels deep. They show **where** a single control breaks a branch; they don't give probabilities you can add up and trust.
+> **Boundary check:** attack trees grow fast. Keep to the two or three goals that hurt most, and about three levels deep. They show **where** one protection breaks a branch. They do not give probabilities that you can add up and trust.
 
-> **Attacker's view:** I don't care about your STRIDE categories. I care about the cheapest path to my goal. If your account takeover defences are excellent but your webhook takes anyone's JSON, I'll forge webhooks. Attack trees force you to price my options the way I do.
+> **Attacker's view:** I do not care about your STRIDE categories. I care about the cheapest way to my goal. If your account takeover defences are excellent but your webhook accepts anyone's JSON, I will fake webhooks. Attack trees make you price my options the way I do.
 
 ### Step 4: score the risk, honestly
 
-You'll have more threats than time. Scoring tells you which to fix first. Keep it simple: **likelihood × impact**, each on a 1 to 5 scale, written down with the *reason* for the number.
+You will have more threats than time. Scoring tells you which to fix first. Keep it simple: **likelihood × impact** (how probable × how bad), each on a 1 to 5 scale. Write down the *reason* for each number.
 
 | Score | Likelihood | Impact (illustrative £ for VaultPay) |
 |---|---|---|
@@ -497,7 +531,11 @@ You'll have more threats than time. Scoring tells you which to fix first. Keep i
 | 4 | Likely: known attack pattern, tooling exists | £100,000 to £1m, or regulator attention |
 | 5 | Almost certain: it's happening to peers now | Over £1m, licence risk, or loss of enterprise deals |
 
-Risk = likelihood × impact. **15 to 25 is High** (launch blocker unless the risk owner accepts it in writing), **8 to 14 is Medium** (fix within an agreed time, usually this quarter), **1 to 7 is Low** (fix when convenient or accept).
+Risk = likelihood × impact.
+
+- **15 to 25 is High:** blocks the launch, unless the risk owner accepts it in writing.
+- **8 to 14 is Medium:** fix within an agreed time, usually this quarter.
+- **1 to 7 is Low:** fix when convenient, or accept.
 
 ```mermaid
 quadrantChart
@@ -520,73 +558,90 @@ quadrantChart
   T16 webhook flood: [0.5, 0.25]
 ```
 
-**Why not DREAD?** DREAD scores Damage, Reproducibility, Exploitability, Affected users and Discoverability, each from 1 to 10, and averages them. It was popular in the early 2000s, and you'll still meet it in interviews. Its problems are well known:
+**Why not DREAD?** DREAD scores Damage, Reproducibility, Exploitability, Affected users and Discoverability, each from 1 to 10, and takes the average. It was popular in the early 2000s, and you may still be asked about it in interviews. Its problems are well known:
 
-- **The scores are subjective and unstable.** Two people rate the same threat 3 and 8. Averaging five unstable numbers produces a precise-looking unstable number.
-- **Discoverability rewards obscurity.** "Nobody will find it" lowers the score, which is security by obscurity in a spreadsheet. Many teams set it to 10 always, which tells you it's not doing anything.
-- **Reproducibility and exploitability overlap**, so the same factor gets counted twice.
-- **Averaging hides the extremes.** A threat with catastrophic damage and low reproducibility averages out to "medium".
+- **The scores are personal opinion and change easily.** Two people rate the same threat 3 and 8. The average of five unsteady numbers looks exact but is still unsteady.
+- **Discoverability rewards hiding.** "Nobody will find it" lowers the score. That is security by hiding, in a spreadsheet. Many teams always set it to 10, which shows it does nothing.
+- **Reproducibility and exploitability overlap**, so the same thing is counted twice.
+- **Averaging hides the extremes.** A threat with very bad damage and low reproducibility averages out to "medium".
 
-Microsoft's own SDL moved away from DREAD in the late 2000s, according to Adam Shostack's accounts. Likelihood × impact has the same subjectivity, but it's smaller, it maps straight onto a risk register, and the conversation it forces ("why do you think that's a 4?") is the useful part.
+Adam Shostack reports that Microsoft's own SDL (Security Development Lifecycle) stopped using DREAD in the late 2000s. Likelihood × impact is also a matter of opinion, but there is less of it. It fits straight into a risk register. And the talk it forces ("why do you think that is a 4?") is the useful part.
 
-**What about CVSS?** CVSS scores **vulnerabilities** that exist in shipped software. Threat modelling is about **design threats** that may never become vulnerabilities if you fix the design. Use CVSS for your pen-test findings in [Chapter 7](#sec-owasp-web-api); use likelihood × impact for your design.
+**What about CVSS?** CVSS scores **vulnerabilities** that exist in released software. Threat modelling is about **design threats**, which may never become vulnerabilities if you fix the design. Use CVSS for your pen test findings in [Chapter 7](#sec-owasp-web-api). Use likelihood × impact for your design.
 
-**The everyday analogy:** an A&E triage nurse. They don't diagnose; they sort, in about a minute per patient, using a crude, shared scale. The scale isn't precise, but it's consistent, and the short conversation catches the patient who looks fine but isn't. Scoring is triage for threats.
+**The everyday analogy:** a triage nurse in a hospital emergency room. The nurse does not diagnose. They sort patients, in about a minute each, using a simple shared scale. The scale is not exact, but it is used the same way every time. The short talk catches the patient who looks fine but is not. Scoring is triage for threats.
 
-**A worked example: scoring T07 out loud.** Revati opens with a likelihood of 2: "You'd need two requests in the same millisecond." Keshav disagrees: "A script sends 50 in parallel without trying. That's a known pattern with free tooling." The room settles on 4. Impact is 4: a merchant with £1,000 can withdraw £2,000, but the daily cap limits how far one account goes. R = 16, High. The scribe writes the **reason**, "parallel requests are trivial to script; loss bounded by the daily cap", because that sentence is what Mukund and the auditor will read.
+**A worked example: scoring T07 aloud.** Revati starts with a likelihood of 2: "You would need two requests in the same millisecond." Keshav disagrees: "A script sends 50 at once without trying. That is a known pattern, and the tools are free." The room agrees on 4.
+
+Impact is 4. A merchant with £1,000 can take out £2,000, but the daily limit caps how far one account can go. R = 16, High.
+
+The scribe writes the **reason**: "parallel requests are very easy to script; loss limited by the daily cap". Mukund and the auditor will read that sentence.
 
 **Edge cases and exceptions:**
 
-- **Rare but catastrophic.** T12, the partner key leak, scores 2 × 5 = 10, only Medium. Bands can understate tail risk, so VaultPay's rule is: any impact of 5 gets a named owner and a review date, whatever its band.
-- **A peer gets hit.** When a competitor's webhook is forged in public, likelihood for yours becomes "happening to peers now". Re-score that day, not at the six-month review.
-- **Many Lows on one element.** Five Low threats on the same webhook receiver can add up to one High exposure. Look at clusters as well as rows.
+- **Rare but very bad.** T12, the leak of the partner key, scores 2 × 5 = 10, only Medium. Bands can make rare, huge risks look small. So VaultPay's rule is: any impact of 5 gets a named owner and a review date, whatever its band.
+- **Another company is attacked.** When a competitor's webhook is faked in public, the likelihood for yours becomes "happening to similar companies now". Score it again that day, not at the six-month review.
+- **Many Lows on one element.** Five Low threats on the same webhook receiver can add up to a High total risk. Look at groups, not only single rows.
 
-> **Boundary check:** a score ranks threats **within** a model. Comparing VaultPay's payouts "16" with a marketing site's "16" only means something because the impact bands are shared with the risk register. Without shared bands, scores across teams are just numbers in different currencies.
+> **Boundary check:** a score puts threats in order **within** one model. Comparing VaultPay payouts' "16" with a marketing site's "16" means something only because the impact bands are shared with the risk register. Without shared bands, scores from different teams are like amounts in different currencies.
 
-> **Mini-challenge:** T13 (verbose errors) was scored 3 × 2 = 6, Low. During the pen test, the partner's error body turns out to include VaultPay's float balance and the partner's internal account reference. Re-score it, and say what changes.
+> **Mini-challenge:** T13 (error messages with too much detail) was scored 3 × 2 = 6, Low. During the pen test, the partner's error body turns out to include VaultPay's float balance and the partner's internal account reference. Score it again, and say what changes.
 >
 > <details><summary>Answer</summary>
 >
-> Likelihood stays about 3; the errors are easy to trigger. Impact rises to 3 or 4: the float balance is confidential business data, and the account reference helps an attacker impersonate VaultPay to the partner. R becomes 9 to 12, Medium, which means an owner and a target date this quarter. The fix is unchanged; the change log records the re-score and why.
+> Likelihood stays about 3, because the errors are easy to trigger. Impact rises to 3 or 4. The float balance is private business data, and the account reference helps an attacker pretend to be VaultPay to the partner. R becomes 9 to 12, Medium. So it needs an owner and a target date this quarter. The fix does not change. The change log records the new score and why.
 >
 > </details>
 
 ### Step 5: mitigations mapped to controls
 
-For each threat, choose one of four responses:
+For each threat, choose one of four answers:
 
 | Response | Meaning | VaultPay example |
 |---|---|---|
-| **Mitigate** | Add a control that reduces likelihood or impact | Step-up authentication for payout and bank account changes |
+| **Mitigate** | Add a protection that lowers likelihood or impact | Step-up authentication for payout and bank account changes |
 | **Eliminate** | Remove the feature or flow that creates the threat | Removed "auto-retry on failed webhook"; retries now need a ledger check |
 | **Transfer** | Move the risk to someone better placed to hold it | Partner's contract covers losses from their own API compromise; fraud insurance |
 | **Accept** | Decide, in writing, to live with it for now | Residual account-takeover risk accepted by Mukund until month 10, with monitoring |
 
-**Map every mitigation to a control framework** you're already audited against. It does three things: it proves to auditors that the threat model drives real controls, it stops you inventing controls that already exist, and it gives each mitigation a test. VaultPay maps to:
+**Match every mitigation to a control framework** that you are already audited against. This does three things:
 
-- **OWASP ASVS** (version 5.0 at the time of writing; check the current release) for application-level verification requirements;
-- **OWASP API Security Top 10 2023** for API-specific threats (API1 BOLA, API5 BFLA, API6 sensitive business flows);
+- it shows auditors that the threat model drives real protections;
+- it stops you inventing protections that already exist;
+- it gives each mitigation a test.
+
+VaultPay uses:
+
+- **OWASP ASVS** (version 5.0 at the time of writing; check the current release) for checks on application security;
+- **OWASP API Security Top 10 2023** for API threats (API1 BOLA, API5 BFLA, API6 sensitive business flows);
 - **PCI DSS v4.0.1** requirements, for anything touching payment data or the systems that can affect it;
 - **SOC 2 common criteria**, mainly CC6 (logical access), CC7 (system operations) and CC8 (change management).
 
-**The everyday analogy:** your house again. You can fit a better lock (mitigate), brick up the back door nobody uses (eliminate), buy insurance (transfer), or decide the garden shed isn't worth a lock (accept), and write that down so nobody later says you were careless. Where the analogy breaks: insurance moves money, not harm. If a fraudster empties a merchant's balance, the partner's contract may pay VaultPay back, but the merchant still went without their money and the regulator still asks VaultPay why.
+**The everyday analogy:** your house again. You can:
+
+- fit a better lock (mitigate);
+- brick up the back door nobody uses (eliminate);
+- buy insurance (transfer);
+- decide the garden shed is not worth a lock (accept), and write that down, so nobody later says you were careless.
+
+The picture has a limit: insurance moves money, not harm. If a fraudster empties a merchant's balance, the partner's contract may pay VaultPay back. But the merchant was still without their money, and the regulator still asks VaultPay why.
 
 **A worked example: the four options for T02.**
 
 | Option | What it would mean | Chosen? |
 |---|---|---|
 | Mitigate | mTLS, HMAC, timestamp and dedupe on the webhook | Yes |
-| Eliminate | Remove auto-retry on "failed" entirely | Yes, the strongest part of the fix |
-| Transfer | Ask the partner to cover losses from forged webhooks | No: the forgery isn't the partner's failure |
-| Accept | Ship as is and watch for double payouts | No: one weekend could cost more than a quarter's fees |
+| Eliminate | Remove auto-retry on "failed" completely | Yes, the strongest part of the fix |
+| Transfer | Ask the partner to cover losses from fake webhooks | No: the fake is not the partner's failure |
+| Accept | Ship as it is and watch for double payouts | No: one weekend could cost more than three months of fees |
 
 **Edge cases and exceptions:**
 
-- **A mitigation creates a threat.** The 24-hour cooling-off brings calls to support: "Why can't I get paid?" Callers will ask an agent to skip it. Write the rule now: support can't override it; only a step-up by the merchant can shorten it.
-- **Compensating controls must be tested.** T01's residual risk relies on a Sentinel rule. An untested rule is a hope, so it gets a monthly test event (see section 10 of [the complete model](#h-the-complete-threat-model-vaultpay-instant-payouts)).
-- **A transfer the contract doesn't support.** Read the partner's liability cap before you write "Transfer". A cap below a bad weekend's loss is a partial accept.
+- **A mitigation creates a threat.** The 24-hour waiting time brings support calls: "Why can I not get paid?" Callers will ask an agent to skip it. Write the rule now: support cannot override it. Only a step-up by the merchant can make it shorter.
+- **Backup protections must be tested.** T01's remaining risk relies on a Sentinel rule. An untested rule is only a hope. So it gets a test event every month (see section 10 of [the complete model](#h-the-complete-threat-model-vaultpay-instant-payouts)).
+- **A transfer the contract does not support.** Read the partner's limit on liability before you write "Transfer". If the limit is below the loss of a bad weekend, you are partly accepting the risk.
 
-The relationship between threats, mitigations and controls is many-to-many, and it's worth storing that way (more on that in [Keeping models alive](#h-keeping-models-alive)):
+Threats, mitigations and controls link in many-to-many ways. It is worth storing them that way (more in [Keeping models alive](#h-keeping-models-alive)):
 
 ```mermaid
 erDiagram
@@ -604,7 +659,7 @@ erDiagram
 
 ### Choosing a method: STRIDE isn't the only one
 
-STRIDE per element is the best default for engineering teams, because it's quick to learn and works on any DFD. Other methods earn their place for specific questions:
+STRIDE per element is the best default for engineering teams. It is quick to learn and works on any DFD. Other methods are worth using for certain questions:
 
 ```mermaid
 flowchart TD
@@ -627,37 +682,47 @@ flowchart TD
   Q4 -->|"No"| S
 ```
 
-In practice you combine them. VaultPay ran STRIDE per element on the whole feature, added an attack tree for the "steal money" goal, and did a short LINDDUN pass on the bank-details data store because it holds personal data.
+In practice you combine them. VaultPay ran STRIDE per element on the whole feature. It added an attack tree for the "steal money" goal. It did a short LINDDUN (privacy threat) pass on the bank details store, because it holds personal data.
 
-**The everyday analogy:** a toolbox. STRIDE is the screwdriver you use every day. LINDDUN is the stud finder you reach for when you're drilling near pipes, and PASTA is the surveyor you hire before buying the building. Most jobs need the screwdriver and one other tool.
+**The everyday analogy:** a toolbox. STRIDE is the screwdriver you use every day. LINDDUN is the tool you take out to find pipes before you drill. PASTA is the surveyor you hire before you buy a building. Most jobs need the screwdriver and one other tool.
 
-**A worked example: the 15-minute LINDDUN pass.** For a sole trader, an account name is often a person's name, so the bank-details store holds personal data. Walking the store with LINDDUN's privacy categories (check [linddun.org](https://linddun.org/) for the current list) found one thing STRIDE hadn't: every ops user could see full account numbers in the admin console. Now they're masked by default, and "reveal" needs a reason and is logged.
+**A worked example: the 15-minute LINDDUN pass.** For a sole trader (a one-person business), an account name is often a person's name. So the bank details store holds personal data. Checking the store with LINDDUN's privacy categories (check [linddun.org](https://linddun.org/) for the current list) found one thing STRIDE had not. Every ops user could see full account numbers in the admin console. Now they are hidden by default. "Reveal" needs a reason and is logged.
 
-> **Boundary check:** PASTA's seven stages take days and suit a business-wide risk analysis, not a sprint. And no method replaces the builder in the room: a method gives you questions, not knowledge of the system.
+> **Boundary check:** PASTA has seven stages, takes days and suits a risk study for a whole business, not a sprint. And no method replaces the builder in the room. A method gives you questions, not knowledge of the system.
 
 ### Tools: whiteboard, Microsoft Threat Modeling Tool, and threat modelling as code
 
-**A whiteboard and a Markdown file** is a perfectly good tool. Most of the value is in the conversation, and a tool that slows the conversation down costs more than it gives.
+**A whiteboard and a Markdown file** make a very good tool. Most of the value is in the talk. A tool that slows the talk costs more than it gives.
 
-**The Microsoft Threat Modeling Tool** is a free Windows desktop application. You draw a DFD with stencils (including Azure-specific ones), mark trust boundaries, and the tool **generates candidate threats** per element from STRIDE-based templates. You then triage each one: not applicable, mitigated, needs investigation. It exports an HTML report. It's useful for teams new to STRIDE, because the generated list prompts questions nobody thought to ask. Its limits: it's Windows-only, its `.tm7` files don't diff well in Git, and the generated lists are long and generic. Check the current docs for the latest release and templates.
+**The Microsoft Threat Modeling Tool** is a free Windows desktop app. You draw a DFD with ready-made shapes (some for Azure) and mark trust boundaries. The tool **suggests possible threats** for each element from STRIDE templates. You then sort each one: does not apply, already handled, needs checking. It exports an HTML report.
 
-**Threat modelling as code** keeps the model as text in the repository, so it's reviewed, versioned and diffed like code. Options, all hedged because maintenance status changes:
+It is useful for teams new to STRIDE, because the list raises questions nobody thought to ask.
 
-- **Markdown plus Mermaid** (VaultPay's choice): the DFD is a Mermaid block, threats are a Markdown table, and the file sits in `docs/threat-models/`. No new tooling, renders in GitHub and Azure DevOps.
-- **OWASP Threat Dragon:** an OWASP project with a web and desktop app that stores models as JSON. A good fit if you want a drawing tool and Git-friendly files.
-- **OWASP pytm:** describe the system in Python (actors, servers, data flows, boundaries); it generates DFDs and a list of threats from a rule library.
-- **Threagile:** describe the system in YAML; it runs risk rules and produces diagrams and reports. Check the project's current maintenance status before adopting it.
+Its limits:
 
-> **Watch out!** Tools that generate threats automatically produce *candidates*, not a threat model. Think of a recipe app: it suggests what to cook, but someone still has to taste the food. A generated list of 140 threats that nobody triaged is worse than a whiteboard list of 15 that the team understands and owns, because it looks like evidence of work that didn't happen.
+- it runs only on Windows;
+- its `.tm7` files are hard to compare in Git;
+- the lists it makes are long and general.
+
+Check the current docs for the latest release and templates.
+
+**Threat modelling as code** keeps the model as text in the repository. So it is reviewed, versioned and compared like code. The options below may change, because how well each is maintained changes:
+
+- **Markdown plus Mermaid** (VaultPay's choice): the DFD is a Mermaid block, threats are a Markdown table, and the file is in `docs/threat-models/`. No new tools, and it displays in GitHub and Azure DevOps.
+- **OWASP Threat Dragon:** an OWASP project with a web and desktop app that stores models as JSON. A good choice if you want a drawing tool and files that work well in Git.
+- **OWASP pytm:** you describe the system in Python (actors, servers, data flows, boundaries). It creates DFDs and a list of threats from a set of rules.
+- **Threagile:** you describe the system in YAML. It runs risk rules and produces diagrams and reports. Check whether the project is still maintained before you choose it.
+
+> **Watch out!** Tools that create threats automatically give *ideas*, not a threat model. Think of a recipe app: it suggests what to cook, but someone still has to taste the food. A generated list of 140 threats that nobody sorted is worse than a whiteboard list of 15 that the team understands and owns. It looks like proof of work that never happened.
 
 **Edge cases and exceptions:**
 
-- **Two people edit a `.tm7` file.** The merge is painful because it's not line-based text. Pick one owner per model, or use a text format.
-- **Generated threats assume defaults.** A stencil may flag "no encryption in transit" for a flow you know is TLS-only. Triage it as "mitigated" with the reason, so the next reader doesn't repeat the check.
+- **Two people edit a `.tm7` file.** Merging is painful, because the file is not line-based text. Choose one owner per model, or use a text format.
+- **Generated threats assume default settings.** A shape may flag "no encryption in transit" for a flow you know is TLS only. Mark it "mitigated" with the reason, so the next reader does not check it again.
 
 ### Keeping models alive
 
-A threat model is true on the day you write it. Then the design changes, and it slowly becomes fiction. VaultPay treats each model as having a lifecycle:
+A threat model is true on the day you write it. Then the design changes, and it slowly stops matching reality. VaultPay treats each model as having a life cycle:
 
 ```mermaid
 stateDiagram-v2
@@ -673,81 +738,94 @@ stateDiagram-v2
   Retired --> [*]
 ```
 
-**Triggers that make a model stale** (written into VaultPay's engineering standard):
+**Events that make a model out of date** (written into VaultPay's engineering standard):
 
-- a **new trust boundary** crossing: a new external partner, a new public endpoint, a new data store;
+- a **new trust boundary** to cross: a new outside partner, a new public endpoint, a new data store;
 - a **new kind of data**: personal data, payment data, credentials;
 - a **change to authentication or authorisation** for the feature;
 - a **security incident or pen-test finding** in the feature or a similar one;
-- a **dependency change** that alters trust: a new SDK that calls home, a new AI model with tool access;
+- a **dependency change** that changes trust: a new SDK that sends data back to its maker, a new AI model that can use tools;
 - **six months** with no review.
 
-A **delta session** takes 30 minutes: update the DFD, walk STRIDE only on the new or changed elements, re-score anything whose likelihood or impact moved. Most delta sessions find one or two threats. That's the point: one or two, every time, rather than 40 once a year.
+A **delta session** (a short update session) takes 30 minutes. Update the DFD, run STRIDE only on new or changed elements, and score again anything whose likelihood or impact moved. Most delta sessions find one or two threats. That is the point: one or two every time, not 40 once a year.
 
-**The everyday analogy:** a car's service book. The car changes as it ages, the stamps prove it was looked after, and a buyer notices a two-year gap straight away. The auditor is the buyer.
+**The everyday analogy:** a car's service book. The car changes as it gets older. The stamps show it was looked after, and a buyer notices a two-year gap at once. The auditor is the buyer.
 
-**A worked example: a delta session in 30 minutes.** Say the partner announces a second version of its webhook API with a different signing scheme, and both versions will run side by side for a quarter. That's a dependency change that alters trust, so a trigger fires. In the delta session, the room updates DF8 and DF9, walks only the Webhook receiver again, and finds two new threats: an attacker could pick whichever version is weaker during the overlap (a downgrade), and the receiver now holds two keys. Mitigations: the receiver accepts the old version only until a fixed date, and both keys are rotated on the same schedule. The model gets a new version line in its change log.
+**A worked example: a delta session in 30 minutes.** Say the partner announces a second version of its webhook API with a different signing method. Both versions will run side by side for three months. That changes trust, so a trigger fires.
+
+In the delta session, the room updates DF8 and DF9 and checks only the Webhook receiver again. They find two new threats:
+
+- an attacker could choose whichever version is weaker while both run (a downgrade);
+- the receiver now holds two keys.
+
+The mitigations: the receiver accepts the old version only until a fixed date, and both keys are rotated on the same plan. The model gets a new version line in its change log.
 
 **Edge cases and exceptions:**
 
-- **Silent drift.** A new data flow added to an existing route doesn't trip the CI route check. The pull-request checkbox and the reviewers have to catch it.
-- **The owner leaves.** Name the feature's tech lead **role** as owner, and update the model's front matter in the handover checklist.
-- **A mitigation is quietly removed.** "Done" in the table doesn't stop someone deleting the HMAC check. Linking each mitigation to a test means deleting the control fails CI.
+- **Silent changes.** A new data flow added to an existing route does not trigger the CI route check. The pull request checkbox and the reviewers have to catch it.
+- **The owner leaves.** Name the **role** of the feature's tech lead as owner, and update the model's front matter in the handover checklist.
+- **A mitigation is quietly removed.** "Done" in the table does not stop someone deleting the HMAC check. If each mitigation is linked to a test, deleting the protection makes CI fail.
 
-> **Boundary check:** a freshness check measures **age**, not **accuracy**. A model edited yesterday can still be wrong, and a three-month-old model can be perfectly right. The triggers matter more than the calendar.
+> **Boundary check:** a freshness check measures **age**, not **accuracy**. A model edited yesterday can still be wrong. A model three months old can be exactly right. The triggers matter more than the calendar.
 
-> **Mini-challenge:** which of these fire a trigger? (a) The Payouts API moves from App Service to Container Apps in the same spoke, keeping its managed identity and Private Endpoints. (b) Payouts are added to the mobile app. (c) The fraud team swaps the risk service's scoring model.
+> **Mini-challenge:** which of these are triggers? (a) The Payouts API moves from App Service to Container Apps in the same spoke, keeping its managed identity and Private Endpoints. (b) Payouts are added to the mobile app. (c) The fraud team changes the risk service's scoring model.
 >
 > <details><summary>Answer</summary>
 >
-> (a) Probably not a new trust boundary if the network path and identity really are unchanged, but check that claim in 10 minutes: new ingress settings or a new identity would make it one. (b) Yes: a new client type crosses TB1 a new way, so a delta session is due. (c) Not a trust change for payouts, so it belongs in the risk service's own model. Still confirm T25's assumptions hold: the 2-second timeout and fail-closed behaviour must survive a slower model.
+> - (a) Probably not a new trust boundary, if the network path and identity really are unchanged. But check that in 10 minutes. New incoming traffic settings or a new identity would make it one.
+> - (b) Yes. A new kind of client crosses TB1 in a new way, so a delta session is due.
+> - (c) It does not change trust for payouts, so it belongs in the risk service's own model. Still confirm that T25's assumptions hold: the 2-second timeout and fail-closed behaviour must still work with a slower model.
 >
 > </details>
 
-> **Auditor's view:** The best evidence isn't a perfect model. It's a model with a Git history: created before release, updated after a pen-test finding, reviewed six months later, with each High threat linked to a closed work item and each accepted risk linked to a register entry with an expiry. That history shows the control *operating over time*, which is what a Type II report tests.
+> **Auditor's view:** The best evidence is not a perfect model. It is a model with a Git history: created before release, updated after a pen test finding and reviewed six months later. Each High threat links to a closed work item. Each accepted risk links to a register entry with an expiry date. That history shows the control *working over time*, which is what a Type II report tests.
 
 ## Boundaries, trade-offs and traps
 
 ### When to use it
 
-VaultPay's definition of a **significant change** that needs a threat model before it reaches the release calendar:
+This is VaultPay's definition of a **significant change**. Such a change needs a threat model before it goes into the release calendar:
 
-- **Client type or trust boundary:** any new public endpoint, partner integration, webhook, mobile or browser client, or a new way for staff to act on customer data.
+- **Client type or trust boundary:** any new public endpoint, partner connection, webhook, mobile or browser client, or a new way for staff to act on customer data.
 - **Data:** any new store or flow of payment data, bank details, credentials, personal data or audit records.
 - **Money:** anything that moves, holds or calculates money, fees or limits.
 - **Identity:** any change to sign-in, tokens, roles, permissions or service-to-service authentication.
 - **AI:** any feature where a model reads untrusted input or can call tools.
-- **Compliance trigger:** anything that changes PCI DSS scope, or that a SOC 2 auditor would sample as a significant change.
+- **Compliance trigger:** anything that changes the PCI DSS scope, or that a SOC 2 auditor would sample as a significant change.
 
 ### When NOT to use it (or not yet)
 
-- **Don't threat model a copy change or a bug fix with no design impact.** A short "security considerations" line in the PR is enough.
-- **Don't run a full session on a spike or prototype that will be thrown away.** Do it when the prototype becomes the plan. Do make sure the prototype has no real data and no public endpoint.
-- **Don't model the whole platform in one session.** Model features, and keep a separate, lighter platform model that features can reference ("the edge is modelled in the platform model; this feature inherits TB1 and TB2").
-- **Don't let the threat model replace pen testing or code review.** It finds design flaws; they find implementation bugs. You need all three.
-- **Don't use a tool for a team's first session.** Use a whiteboard. Learn the questions first, then choose a tool if it helps.
+- **Do not threat model a text change or a bug fix with no effect on the design.** A short "security considerations" line in the PR is enough.
+- **Do not run a full session on a test experiment or prototype that will be thrown away.** Do it when the prototype becomes the plan. But make sure the prototype has no real data and no public endpoint.
+- **Do not model the whole platform in one session.** Model features. Keep a separate, lighter platform model that features can refer to ("the edge is modelled in the platform model; this feature takes TB1 and TB2 from it").
+- **Do not let the threat model replace pen testing or code review.** It finds design flaws. They find coding bugs. You need all three.
+- **Do not use a tool for a team's first session.** Use a whiteboard. Learn the questions first, then choose a tool if it helps.
 
 ### Hard boundaries and security traps
 
-- **Modelling the happy path only.** Threats live in the error paths: timeouts, retries, partial failures, "what if the risk service is down?". OWASP Top 10:2025 added **A10 Mishandling of Exceptional Conditions** for exactly this reason. Ask "and what if it fails?" at every arrow.
-- **Forgetting the humans and the pipeline.** Ops staff, support agents, CI/CD and administrators are actors with enormous privilege. VaultPay's T18 (phished ops admin) and T20 (pipeline compromise) were nearly left off.
-- **Trusting "internal".** An arrow inside a trust boundary still deserves a spoofing question. Chapter 5's whole story was an "internal" API that wasn't.
-- **Confusing authentication with authorisation.** "The user is logged in" isn't a mitigation for "the user can change another merchant's bank account". That's BOLA, the bug that started this track.
-- **Token replay and confused deputies** across service boundaries: a token issued for one API accepted by another. Pin audiences (see [Chapter 1](#sec-tokens)).
-- **XSS versus CSRF on the BFF.** The BFF moved tokens out of the browser (good for XSS), but cookie sessions bring CSRF back. Ask both questions on DF1.
-- **Broad RBAC on workload identities.** "What can *this* element do if it's compromised?" is the elevation question most teams skip.
-- **No owner, no date.** A threat without an owner is a wish. A mitigation without a date is a backlog item that will never be picked.
-- **Scores as precision.** A "16" isn't more accurate than a "15". Use the bands to decide, and spend the debate on the reason, not the digit.
+- **Modelling only the success path.** Threats live in the failure paths: timeouts, retries, partial failures, "what if the risk service is down?". OWASP Top 10:2025 added **A10 Mishandling of Exceptional Conditions** for exactly this reason. At every arrow ask "and what if it fails?".
+- **Forgetting the people and the pipeline.** Ops staff, support agents, CI/CD and administrators are actors with very large rights. VaultPay's T18 (phished ops admin) and T20 (pipeline taken over) were nearly left out.
+- **Trusting "internal".** An arrow inside a trust boundary still needs a spoofing question. All of Chapter 5's story was about an "internal" API that was not internal.
+- **Mixing up authentication and authorisation.** "The user is signed in" does not protect against "the user can change another merchant's bank account". That is BOLA, the bug that started this track.
+- **Token replay and confused deputies** (a service tricked into using its power for someone else) across service boundaries. A token made for one API is accepted by another. Fix the audience (see [Chapter 1](#sec-tokens)).
+- **XSS and CSRF on the BFF.** The BFF moved tokens out of the browser (good against XSS). But cookie sessions bring CSRF back. Ask both questions on DF1.
+- **Broad RBAC on workload identities.** "What can *this* element do if someone takes it over?" is the elevation question most teams skip.
+- **No owner, no date.** A threat without an owner is only a wish. A mitigation without a date is a task nobody will ever pick up.
+- **Scores treated as exact.** A "16" is not more correct than a "15". Use the bands to decide, and spend the discussion on the reason, not the digit.
 
 ### How to choose: one rule
 
-**Model before you build, model what crosses a trust boundary, and stop at one hour; a small model with owners beats a complete model without them.** If you only have time for one thing, draw the DFD and ask the six STRIDE questions at every arrow that crosses a boundary.
+**Model before you build. Model what crosses a trust boundary. Stop at one hour. A small model with owners is better than a complete model without them.** If you have time for only one thing, draw the DFD and ask the six STRIDE questions at every arrow that crosses a boundary.
 
-> **Mini-challenge:** three changes land in the same week. Which need a threat model before the release calendar? (a) Renaming "Instant payout" to "Pay me now" in the app. (b) Letting finance users, not just owners, add a beneficiary. (c) Raising the instant payout daily cap from one value to a higher one for enterprise merchants.
+> **Mini-challenge:** three changes arrive in the same week. Which need a threat model before the release calendar? (a) Renaming "Instant payout" to "Pay me now" in the app. (b) Letting finance users, not only owners, add a beneficiary. (c) Raising the daily limit for instant payouts to a higher value for large merchants.
 >
 > <details><summary>Answer</summary>
 >
-> (a) No: a copy change with no design impact, so a "security considerations" line in the PR is enough. (b) Yes: it changes authorisation on the riskiest action in the feature, and it reopens T17. (c) Yes, under "Money": limits are asset A6, and raising them changes the impact of T01 and T21. A 30-minute delta session covers both (b) and (c).
+> - (a) No. It is a text change with no effect on the design, so a "security considerations" line in the PR is enough.
+> - (b) Yes. It changes authorisation on the riskiest action in the feature, and it opens T17 again.
+> - (c) Yes, under "Money". Limits are asset A6, and raising them changes the impact of T01 and T21.
+>
+> One 30-minute delta session covers both (b) and (c).
 >
 > </details>
 
@@ -755,7 +833,7 @@ VaultPay's definition of a **significant change** that needs a threat model befo
 
 ### The complete threat model: VaultPay instant payouts
 
-This is the model as it sits in VaultPay's repository at `docs/threat-models/instant-payouts.md`, after the session and the four-day fix. Copy its structure.
+This is the model as it is in VaultPay's repository at `docs/threat-models/instant-payouts.md`, after the session and the four-day fix. Copy its structure.
 
 #### 1. Summary
 
@@ -804,11 +882,11 @@ This is the model as it sits in VaultPay's repository at `docs/threat-models/ins
 
 #### 5. Assumptions
 
-- Merchants are in the Entra External ID tenant and sign in through the BFF; tokens never reach the browser.
+- Merchants are in the Entra External ID tenant and sign in through the BFF. Tokens never reach the browser.
 - All services run in the payments spoke behind Private Endpoints, as in [Chapter 5](#sec-zero-trust).
-- The payout partner is contractually liable for losses caused by compromise of *its* systems.
-- Faster Payments payouts are effectively irreversible once accepted by the partner.
-- The Risk service is owned by the fraud analytics team and has its own model.
+- The payout partner is legally liable for losses caused when *its* systems are taken over.
+- Once the partner accepts a Faster Payments payout, it practically cannot be reversed.
+- The fraud analytics team owns the Risk service, and it has its own model.
 
 #### 6. Data-flow diagram and trust boundaries
 
@@ -824,7 +902,7 @@ The level-1 DFD is the diagram in [Step 2](#h-step-2-draw-the-data-flow-diagram)
 
 #### 7. STRIDE threat table
 
-L = likelihood, I = impact, R = risk (L × I) before mitigation. Res = residual risk after mitigation.
+L = likelihood, I = impact, R = risk (L × I) before mitigation. Res = residual (remaining) risk after mitigation.
 
 | ID | Element | STRIDE | Threat | L | I | R | Mitigation | Controls | Owner | Res | Status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -875,7 +953,7 @@ T21 was High, but existing KYB controls applied; the session extended them with 
 | T20 | 4 Low after month 5 | Artefact signing not live until month 5 | Accept interim, tracked to month 5 | Mukund Saran | Month 5 | RR-047 |
 | T23 | 4 Low after month 6 | Column encryption lands month 6 | Accept interim, tracked to month 6 | Mukund Saran | Month 6 | RR-048 |
 
-Accepted risks are recorded in the risk register using the format in [Template 5: risk register entry](#ea-governance/h-template-5-risk-register-entry), with expiry dates, as described in [Exceptions with an expiry date](#ea-governance/h-exceptions-with-an-expiry-date).
+Accepted risks are written in the risk register using the format in [Template 5: risk register entry](#ea-governance/h-template-5-risk-register-entry), with expiry dates, as described in [Exceptions with an expiry date](#ea-governance/h-exceptions-with-an-expiry-date).
 
 #### 10. Validation
 
@@ -893,7 +971,7 @@ Accepted risks are recorded in the risk register using the format in [Template 5
 
 ### The blank template
 
-Copy this into `docs/threat-models/[feature].md`. Delete the guidance in italics as you fill it in.
+Copy this into `docs/threat-models/[feature].md`. Delete the help text in italics as you fill it in.
 
 ```markdown
 ---
@@ -961,7 +1039,7 @@ The same template, in a one-page form, is in the [cheat sheet](#sec-cheatsheet).
 
 ### Facilitator's prompt cards
 
-Print these, or paste them into the meeting chat. One card per STRIDE letter, with questions tuned for cloud APIs.
+Print these, or paste them into the meeting chat. There is one card per STRIDE letter, with questions suited to cloud APIs.
 
 | Card | Ask at every... | Questions |
 |---|---|---|
@@ -974,15 +1052,23 @@ Print these, or paste them into the meeting chat. One card per STRIDE letter, wi
 
 ### A one-page policy for threat modelling
 
-> **Policy SEC-TM-01 (VaultPay).** Every significant change, as defined in the engineering standard, has a threat model in its repository before it's added to the release calendar. The model is reviewed by a security architect. Every High threat is mitigated or accepted in writing by the CISO before release. Every Medium threat has an owner and a target date. Accepted risks are recorded in the risk register with an expiry of at most six months. Models are reviewed on any listed trigger and at least every six months while the feature is live. Evidence (the model's Git history, linked work items and register entries) is retained for the audit period.
+> **Policy SEC-TM-01 (VaultPay).**
+>
+> - Every significant change, as defined in the engineering standard, has a threat model in its repository before it is added to the release calendar.
+> - A security architect reviews the model.
+> - Every High threat is mitigated, or accepted in writing by the CISO, before release.
+> - Every Medium threat has an owner and a target date.
+> - Accepted risks are written in the risk register with an expiry of at most six months.
+> - Models are reviewed on any listed trigger, and at least every six months while the feature is live.
+> - Evidence (the model's Git history, linked work items and register entries) is kept for the audit period.
 
 ## Microsoft Entra and Azure implementation
 
-Threat modelling is a practice, not a product. The Azure work is in two places: **storing and tracking the model** so it stays alive, and **implementing the mitigations** it calls for. Here are the pieces VaultPay built for instant payouts.
+Threat modelling is a practice, not a product. The Azure work is in two places: **storing and tracking the model** so it stays up to date, and **building the protections** it asks for. Here is what VaultPay built for instant payouts.
 
 ### Threat model as code in the repository
 
-The model is Markdown. A small CI job warns when code under a modelled path changes but the model hasn't been reviewed for six months, and fails the build when a new public route appears with no matching model. Shape only: adapt the paths and the date parsing to your repository.
+The model is Markdown. A small CI job warns when code under a modelled path changes and the model has not been reviewed for six months. It fails the build when a new public route appears with no matching model. Shape only: change the paths and the date reading to fit your repository.
 
 ```yaml
 # .github/workflows/threat-model-freshness.yml
@@ -1028,7 +1114,7 @@ jobs:
               done
 ```
 
-And a pull-request template line, so the question is asked every time:
+There is also a line in the pull request template, so the question is asked every time:
 
 ```markdown
 ## Security
@@ -1038,7 +1124,7 @@ And a pull-request template line, so the question is asked every time:
 
 ### Turning threats into work items
 
-Every High and Medium threat becomes a tracked issue with its threat ID, so auditors can trace threat to fix. With the GitHub CLI:
+Every High and Medium threat becomes a tracked issue with its threat ID, so auditors can follow a threat to its fix. With the GitHub CLI:
 
 ```bash
 gh issue create \
@@ -1054,7 +1140,7 @@ Done when: test with 20 parallel requests against a 1,000 balance reserves at mo
 
 ### A pytm sketch, for teams who prefer code
 
-If you'd rather generate the DFD and a candidate threat list from code, OWASP pytm describes the system in Python. Shape only: class and attribute names vary by version, so check the project's current docs.
+If you would rather create the DFD and a list of possible threats from code, OWASP pytm describes the system in Python. Shape only: class and attribute names differ between versions, so check the project's current docs.
 
 ```python
 from pytm import TM, Actor, Boundary, Dataflow, Datastore, Process
@@ -1093,11 +1179,11 @@ Dataflow(partner, payouts, "DF9 status webhook")
 tm.process()   # run with --dfd to emit a diagram, --report for threats
 ```
 
-Treat its output as a prompt list for the session, never as the model itself.
+Use its output as a list of questions for the session, never as the model itself.
 
 ### Mitigation T01: step-up in the BFF
 
-The BFF holds the merchant's session and ID token (tokens never reach the browser, per [Chapter 2](#sec-oauth-flows)). Before a payout or a beneficiary change, it checks how recently the merchant authenticated, and if it's too long ago, it sends them back through sign-in with `max_age` so the identity provider re-authenticates them, including MFA. Whether Conditional Access authentication context is available in your External ID tenant is worth checking in the current docs; this approach works either way.
+The BFF holds the merchant's session and ID token (tokens never reach the browser, as in [Chapter 2](#sec-oauth-flows)). Before a payout or a bank account change, it checks how long ago the merchant signed in. If it was too long ago, it sends them back through sign-in with `max_age`. Then the identity provider authenticates them again, including MFA. Check in the current docs whether Conditional Access authentication context is available in your External ID tenant. This method works either way.
 
 ```csharp
 using System.Security.Claims;
@@ -1132,17 +1218,17 @@ public static class StepUp
 // if (!StepUp.IsFresh(http.User)) return Results.Json(new { stepUp = true }, statusCode: 401);
 ```
 
-`max_age` needs mapping onto the OpenID Connect request (for example in `OnRedirectToIdentityProvider`, set `context.ProtocolMessage.MaxAge` from the property). Shape only: check the docs for your library version.
+`max_age` must be added to the OpenID Connect request. For example, in `OnRedirectToIdentityProvider`, set `context.ProtocolMessage.MaxAge` from the property. Shape only: check the docs for your library version.
 
-**The everyday analogy:** the cashpoint already has your card, but it still asks for your PIN again before a large withdrawal. Step-up is that second PIN: proof that the person is here **now**, not just that a session exists.
+**The everyday analogy:** the cash machine already has your card, but it still asks for your PIN again before a large withdrawal. Step-up is that second PIN. It proves the person is here **now**, not only that a session exists.
 
 **Edge cases and exceptions:**
 
-- **Token refresh isn't re-authentication.** When the BFF refreshes tokens silently, `auth_time` stays at the original sign-in. That's correct: a refreshed session is still an old sign-in.
-- **`auth_time` is missing.** `IsFresh` returns false, so the merchant is asked to sign in again. Safe, but if the claim never arrives the merchant loops; OpenID Connect requires `auth_time` when `max_age` was requested, so check the claim is in the ID token.
-- **Clocks disagree.** A little skew between the identity provider and the BFF can make a fresh sign-in look stale. Allow a small tolerance.
+- **Refreshing a token is not signing in again.** When the BFF refreshes tokens silently, `auth_time` (time of sign-in) stays at the first sign-in. That is correct: a refreshed session is still an old sign-in.
+- **`auth_time` is missing.** `IsFresh` returns false, so the merchant is asked to sign in again. That is safe. But if the claim never arrives, the merchant goes round in a loop. OpenID Connect requires `auth_time` when `max_age` was requested, so check the claim is in the ID token.
+- **Clocks disagree.** A small time difference between the identity provider and the BFF can make a new sign-in look old. Allow a small margin.
 
-> **Boundary check:** step-up defeats a stolen session cookie. It doesn't defeat a real-time phishing proxy that relays the MFA prompt while the merchant is fooled. That's why T01 keeps a residual risk of 8, and why the passkeys pilot is in the acceptance.
+> **Boundary check:** step-up defeats a stolen session cookie. It does not defeat a real-time phishing proxy that passes on the MFA prompt while the merchant is fooled. That is why T01 keeps a remaining risk of 8, and why the passkeys pilot is part of the acceptance.
 
 ### Mitigation T02: verifying the partner webhook
 
@@ -1183,19 +1269,19 @@ public interface IEventDedupeStore
 }
 ```
 
-After verification, the receiver **re-fetches the payout's status from the partner's API** and acts on that, not on the webhook body. The HMAC key lives in Key Vault, read with the receiver's managed identity.
+After checking, the receiver **fetches the payout's status again from the partner's API** and acts on that, not on the webhook body. The HMAC key is in Key Vault and is read with the receiver's managed identity.
 
 **Edge cases and exceptions:**
 
-- **The body was re-serialised.** The HMAC covers the exact bytes the partner sent. Read the raw body before any JSON model binding; reformatting the JSON, even reordering keys, breaks the signature.
-- **The event is recorded, then processing fails.** "First writer wins" means the partner's redelivery is ignored after a crash. Record events as "processing" and mark them done after the ledger call, or rely on the nightly reconciliation against the partner's API to catch the gap.
-- **Keys rotate.** During a rotation, accept a signature from either the old or the new key for a short, fixed overlap, and log which key matched.
+- **The body was rewritten.** The HMAC covers the exact bytes the partner sent. Read the raw body before any JSON model binding. Reformatting the JSON, even changing the key order, breaks the signature.
+- **The event is recorded, then processing fails.** "First writer wins" means that after a crash, the partner's redelivery is ignored. Record events as "processing" and mark them done after the ledger call. Or rely on the nightly reconciliation with the partner's API to find the gap.
+- **Keys rotate.** During a rotation, accept a signature from the old or the new key for a short, fixed period, and log which key matched.
 
-The same verify, store, acknowledge shape for a payment provider's webhooks is in Finance: [The webhook handler](#fin-payments/h-3-the-webhook-handler-verify-store-acknowledge).
+The same verify, store and acknowledge pattern for a payment provider's webhooks is in Finance: [The webhook handler](#fin-payments/h-3-the-webhook-handler-verify-store-acknowledge).
 
 ### Mitigation T07: the atomic reservation
 
-The bug was "read balance, check, then reserve" across two round trips. The fix is one statement that only succeeds if the funds are there, plus a unique index that makes a repeated idempotency key a no-op.
+The bug was "read balance, check, then reserve" in two trips to the database. The fix is one statement that works only if the money is there, plus a unique index that makes a repeated idempotency key do nothing.
 
 ```sql
 -- One-time: duplicates of the same request can't create two payouts
@@ -1218,14 +1304,14 @@ INSERT dbo.Payouts (PayoutId, MerchantId, IdempotencyKey, AmountMinor, Status)
 VALUES (@PayoutId, @MerchantId, @IdempotencyKey, @AmountMinor, 'Reserved');
 ```
 
-If the insert fails on the unique index, the transaction rolls back the reservation and the API returns the original payout for that idempotency key. (`SET XACT_ABORT ON` matters here: without it, a unique-key violation ends only the statement, and the reservation would survive unless the caller rolls back.) The general pattern is in Services: [How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works).
+If the insert fails on the unique index, the transaction undoes the reservation, and the API returns the first payout for that idempotency key. (`SET XACT_ABORT ON` matters here. Without it, a unique key error ends only the statement, and the reservation would stay unless the caller rolls back.) The general pattern is in Services: [How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works).
 
-**The everyday analogy:** a cinema box office that checks the seat is free and sells it in one motion. If two people ask for seat F7 at the same moment, one of them gets it and the other gets "sold out". Nobody is told "it's free" and then turned away at the door.
+**The everyday analogy:** a cinema ticket desk that checks the seat is free and sells it in one action. If two people ask for seat F7 at the same moment, one gets it and the other hears "sold out". Nobody is told "it is free" and then turned away at the door.
 
 **Edge cases and exceptions:**
 
-- **Read committed snapshot is on.** The conditional `UPDATE` still checks the row's latest committed value and locks it, so the race stays closed. A separate `SELECT` followed by an `UPDATE` wouldn't be safe; see [RCSI breaks a check-then-insert](#sa-m12/h-q586-rcsi-breaks-a-check-then-insert-policy-number).
-- **A hot merchant.** Every payout for one merchant updates one row, so their requests queue behind each other. That's fine at payout rates; it wouldn't be for card authorisations.
+- **Read committed snapshot is on.** The conditional `UPDATE` still checks the row's newest committed value and locks it, so the race stays closed. A separate `SELECT` then `UPDATE` would not be safe; see [RCSI breaks a check-then-insert](#sa-m12/h-q586-rcsi-breaks-a-check-then-insert-policy-number).
+- **A very busy merchant.** Every payout for one merchant updates one row, so their requests wait in a queue. That is fine at payout volumes. It would not be for card authorisations.
 
 ### Mitigation T25: fail closed on the risk check
 
@@ -1248,20 +1334,20 @@ public async Task<PayoutDecision> AssessAsync(PayoutRequest req, CancellationTok
 }
 ```
 
-The difference between this and the original is one line: the original returned `Proceed` in the `catch`. OWASP Top 10:2025's A10 (Mishandling of Exceptional Conditions) is full of one-line differences like this one.
+The difference from the original is one line: the original returned `Proceed` in the `catch`. OWASP Top 10:2025's A10 (Mishandling of Exceptional Conditions) has many one-line differences like this.
 
-**The everyday analogy:** a bank vault's time lock. If the power fails, the door stays shut. Nobody would design it to swing open during a power cut, yet that's what the original `catch` did.
+**The everyday analogy:** the time lock on a bank vault. If the power fails, the door stays shut. Nobody would design it to swing open in a power cut, but that is what the original `catch` did.
 
 **Edge cases and exceptions:**
 
-- **The holds pile up.** During a 30-minute risk outage, every payout lands in the review queue. Size the review team for it, and re-assess held payouts automatically when the risk service recovers.
-- **The merchant gave up.** If the caller's own token is cancelled, the payout is also held. That's harmless, but alert on the risk service's errors, not on the hold count, or abandoned requests will page someone.
+- **Held payouts pile up.** During a 30-minute risk service outage, every payout goes to the review queue. Make the review team big enough, and check held payouts again automatically when the risk service recovers.
+- **The merchant gave up.** If the caller's own token is cancelled, the payout is also held. That is harmless. But raise alerts on the risk service's errors, not on the number of holds, or abandoned requests will wake someone.
 
-> **Boundary check:** fail closed is right for actions that move money. For a read, such as showing a balance, failing closed just breaks the page; show a cached value with a timestamp instead. The general rule is in [Fail closed vs fail open](#azure-production/h-fail-closed-vs-fail-open).
+> **Boundary check:** fail closed is right for actions that move money. For a read, such as showing a balance, failing closed just breaks the page. Show a cached value with a time stamp instead. The general rule is in [Fail closed vs fail open](#azure-production/h-fail-closed-vs-fail-open).
 
 ### Detective control for residual T01: a Sentinel rule
 
-Residual risk is risk you've chosen to *watch*. This KQL, as a Microsoft Sentinel scheduled analytics rule, flags a beneficiary change followed by a payout within 30 minutes. It assumes the Payouts API writes custom events to a workspace-based Application Insights resource; event and property names are VaultPay's own.
+Residual risk is risk you have chosen to *watch*. This KQL query, as a Microsoft Sentinel scheduled analytics rule, flags a bank account change followed by a payout within 30 minutes. It assumes the Payouts API writes custom events to a workspace-based Application Insights resource. The event and property names are VaultPay's own.
 
 ```kusto
 let window = 30m;
@@ -1281,20 +1367,26 @@ AppEvents
 | project MerchantId, ChangedAt, RequestedAt, AmountGbp, PayoutId, ChangedBy
 ```
 
-With the 24-hour cooling-off in place, this should never fire for a *new* beneficiary. If it does, either the cooling-off has a bug or someone found a path around it. Either way, you want to know.
+With the 24-hour waiting time in place, this should never fire for a *new* bank account. If it does, either the waiting time has a bug or someone found a way round it. Either way, you want to know.
 
 **Edge cases and exceptions:**
 
-- **The rule's lookback is too short.** The `changes` side has no time filter of its own, so the rule's query period bounds it. Make the period longer than the 30-minute window plus the run frequency, or a change just before the last run is missed.
-- **Events arrive late.** Ingestion can lag. Overlapping query periods catch late events, at the cost of some duplicate alerts.
+- **The rule looks back too little.** The `changes` part has no time filter of its own, so the rule's query period limits it. Make the period longer than the 30-minute window plus the run frequency. Otherwise a change just before the last run is missed.
+- **Events arrive late.** Logs can take time to arrive. Overlapping query periods catch late events, but cause some repeated alerts.
 
-> **Boundary check:** this is a **detective** control. With instant payouts, the money has gone by the time it fires. It's there to prove the preventive control still works, and to start recovery fast, not to stop the loss.
+> **Boundary check:** this is a **detective** control (it finds, it does not stop). With instant payouts, the money is already gone when it fires. It is there to prove the preventive control still works, and to start recovery quickly, not to stop the loss.
 
-> **Mini-challenge:** A month after launch, product wants **scheduled payouts via API**: merchants' accounting systems call `POST /payout-schedules` with an API key the merchant creates in the portal. Name three new threats, with STRIDE letters, that this adds to the model, and the boundary they sit on.
+> **Mini-challenge:** A month after launch, the product team wants **scheduled payouts through an API**. Merchants' accounting systems call `POST /payout-schedules` with an API key that the merchant creates in the portal. Name three new threats, with STRIDE letters, that this adds to the model, and the boundary they are on.
 >
 > <details><summary>Answer</summary>
 >
-> It adds a new external entity (the accounting system) and a new flow across TB1. Likely threats: (1) **S**, a leaked or stolen API key lets anyone create schedules; mitigate with keys scoped to `Payouts.Schedule` only, short expiry, IP restrictions where possible, and preferably OAuth client credentials instead of static keys. (2) **E**, a schedule-creating key can also change beneficiaries (BFLA); mitigate by making beneficiary changes impossible with API keys, ever. (3) **R**, a merchant denies creating a schedule because "the integration did it"; mitigate by recording which key created it and who created the key. A strong answer also notes **D** (a buggy integration creating thousands of schedules) and that the cooling-off period must apply to scheduled payouts too. Then book a 30-minute delta session.
+> It adds a new external entity (the accounting system) and a new flow across TB1. Likely threats:
+>
+> 1. **S:** a leaked or stolen API key lets anyone create schedules. Mitigate with keys limited to `Payouts.Schedule` only, short expiry, IP limits where possible, and better, OAuth client credentials instead of fixed keys.
+> 2. **E:** a key that creates schedules can also change bank accounts (BFLA). Mitigate by never allowing bank account changes with API keys.
+> 3. **R:** a merchant denies creating a schedule because "the integration did it". Mitigate by recording which key created it and who created the key.
+>
+> A strong answer also notes **D** (a faulty integration creating thousands of schedules), and that the waiting time for new accounts must apply to scheduled payouts too. Then book a 30-minute delta session.
 >
 > </details>
 
@@ -1318,47 +1410,72 @@ With the 24-hour cooling-off in place, this should never fire for a *new* benefi
 
 ### The BOLA that a threat model would have asked about
 
-Back in week 1, before this track's story starts, the invoices API let one merchant read another's invoices by changing an ID. That's T05 and T11 in this chapter's language. Revati's team had a design doc, a code review and green tests. What they didn't have was anyone asking the **I** question at the invoices process: "Can one tenant see another tenant's data here?"
+Back in week 1, before this track's story starts, the invoices API let one merchant read another's invoices by changing an ID. In this chapter's terms, that is T05 and T11. Revati's team had a design document, a code review and passing tests. Nobody had asked the **I** question at the invoices process: "Can one tenant see another tenant's data here?"
 
-When you ran a retrospective threat model on the invoices API in month 4, that question was the third one asked, and the answer was obvious in seconds. Revati said it best: "We weren't missing skill. We were missing the question." That's why VaultPay's prompt cards put cross-tenant access under **I** and **E** for every process that takes an ID.
+In month 4 you ran a threat model on the invoices API after the fact. That question was the third one asked, and the answer was clear in seconds. Revati said it best: "We were not missing skill. We were missing the question." That is why VaultPay's prompt cards put access across tenants under **I** and **E** for every process that takes an ID.
 
-> 🔗 **Deep dive:** the exploit, the fix and the tests for BOLA are in [Chapter 7](#sec-owasp-web-api). The authorisation model that prevents it is in [Chapter 3](#sec-entra-authz).
+> 🔗 **Deep dive:** the attack, the fix and the tests for BOLA are in [Chapter 7](#sec-owasp-web-api). The authorisation model that prevents it is in [Chapter 3](#sec-entra-authz).
 
 ### The 140-threat document
 
-Before joining VaultPay, Mukund had seen a large retailer's threat-modelling programme fail. A consultancy ran a three-day workshop per system and delivered a 40-page document with 140 threats per system, generated mostly from a tool and triaged in a hurry. The documents went into a SharePoint library. A year later, an auditor asked how many of the Highs had been fixed. Nobody knew, because none of them had owners or tickets, and half no longer matched the architecture.
+Before joining VaultPay, Mukund had seen a large retailer's threat modelling programme fail. A consulting company ran a three-day workshop for each system. It delivered a 40-page document with 140 threats per system, mostly made by a tool and sorted in a hurry. The documents went into a SharePoint library. A year later, an auditor asked how many of the Highs had been fixed. Nobody knew, because none had owners or tickets, and half no longer matched the architecture.
 
-The programme was cancelled as "too expensive for the value". The lesson Mukund brought to VaultPay: **the unit of threat modelling is the owned mitigation, not the threat count.** A session that produces five owned fixes has done its job. A document with 140 unowned threats hasn't.
+The programme was stopped as "too expensive for the value". Mukund brought this lesson to VaultPay: **the unit of threat modelling is the mitigation with an owner, not the number of threats.** A session that produces five fixes with owners has done its job. A document with 140 threats and no owners has not.
 
 ### The webhook probe
 
-Three weeks after launch, Keshav notices a burst of failed TLS handshakes in the Application Gateway logs for the webhook listener: a few thousand over an hour, from a handful of IPs, with no client certificate. A mass scanner had found the hostname and was trying common webhook paths with JSON bodies that looked like popular payment providers' events.
+Three weeks after launch, Keshav notices a sudden group of failed TLS connections in the Application Gateway logs for the webhook listener. There were a few thousand in an hour, from a few IPs, with no client certificate. An automatic scanner had found the host name. It was trying common webhook paths with JSON bodies that looked like events from popular payment providers.
 
-Before the threat model, that endpoint accepted any well-formed JSON, and a "failed" status triggered an automatic retry. After it, the scanner never got past the handshake. Nobody can say for certain the scanner would have found the auto-retry. But T02's mitigation cost two days of work, and the alternative was finding out the expensive way.
+Before the threat model, that endpoint accepted any well-formed JSON, and a "failed" status started an automatic retry. After it, the scanner never got past the TLS connection. Nobody can say for sure that the scanner would have found the auto-retry. But T02's fix took two days of work. The other way was to find out at great cost.
 
-> **War story:** The most useful sentence in a threat-modelling session is often the product manager's, not the engineers'. At VaultPay, it was "Wait, can they really change the bank account and pay out in the same minute?" Engineers had built both features correctly, in different sprints, for different reasons. Only the person who knew what a fraudster *wanted* saw the combination.
+> **War story:** The most useful sentence in a threat modelling session often comes from the product manager, not the engineers. At VaultPay, it was "Wait, can they really change the bank account and pay out in the same minute?" Engineers had built both features correctly, in different sprints, for different reasons. Only the person who knew what a fraudster *wanted* saw the two together.
 
 ## Interview corner
 
 **Q1. What is STRIDE, and how do you use it in practice?**
 
-STRIDE is a mnemonic for six threat categories, each violating a security property: Spoofing (authenticity), Tampering (integrity), Repudiation (non-repudiation), Information disclosure (confidentiality), Denial of service (availability) and Elevation of privilege (authorisation). In practice you draw a data-flow diagram with trust boundaries, then apply STRIDE per element: external entities get S and R, processes get all six, data stores get T, I, D (and R if they hold logs), and data flows get T, I, D. You focus hardest on flows that cross trust boundaries. A strong answer mentions that STRIDE finds categories of threat, and you still need scoring, owners and follow-up.
+STRIDE is a memory word for six kinds of threat. Each one breaks a security property:
+
+- Spoofing (authenticity);
+- Tampering (integrity);
+- Repudiation (non-repudiation, so people cannot deny actions);
+- Information disclosure (confidentiality);
+- Denial of service (availability);
+- Elevation of privilege (authorisation).
+
+In practice you draw a data-flow diagram with trust boundaries, then apply STRIDE per element. External entities get S and R. Processes get all six. Data stores get T, I, D (and R if they hold logs). Data flows get T, I, D. You look hardest at flows that cross trust boundaries. A strong answer says that STRIDE finds kinds of threat, and you still need scoring, owners and follow-up.
 
 **Q2. How would you run a threat-modelling session for a new feature with a team that's never done one?**
 
-Keep it to 60 minutes and five to seven people: a facilitator, the builders, someone from identity and platform, product, and a scribe. Use the four questions: what are we working on, what can go wrong, what will we do about it, did we do a good job. Draw a DFD together on a whiteboard in 15 minutes, walk STRIDE per element for 25, score and assign owners in the last 15. No solutioning during the break-it phase and no blame. Use a whiteboard, not a tool, for the first session. Output: a short list of owned mitigations, launch blockers, and accepted risks with a risk owner's sign-off.
+Keep it to 60 minutes and five to seven people: a facilitator, the builders, someone from identity and platform, product, and a scribe.
+
+Use the four questions: what are we working on, what can go wrong, what will we do about it, did we do a good job. Draw a DFD together on a whiteboard in 15 minutes. Walk STRIDE per element for 25. Score and give owners in the last 15. No designing fixes while looking for problems, and no blame.
+
+Use a whiteboard, not a tool, for the first session. The output is a short list of mitigations with owners, launch blockers, and accepted risks signed off by a risk owner.
 
 **Q3. Why did DREAD fall out of favour, and what do you use instead?**
 
-DREAD's scores are subjective and unstable between people, Discoverability rewards security by obscurity, Reproducibility and Exploitability overlap, and averaging hides catastrophic-but-unlikely threats. Microsoft's own SDL moved away from it. Most teams now use likelihood times impact on 1 to 5 scales, with written reasons, mapped into bands (High, Medium, Low) that line up with the organisation's risk register. The number matters less than the conversation about why it's that number.
+DREAD's scores are personal opinion and differ between people. Discoverability rewards security by hiding. Reproducibility and Exploitability overlap. Averaging hides threats that are very bad but unlikely. Microsoft's own SDL stopped using it.
+
+Most teams now use likelihood times impact on 1 to 5 scales, with written reasons. They put the result into bands (High, Medium, Low) that match the organisation's risk register. The talk about why it is that number matters more than the number.
 
 **Q4. How do you keep a threat model from going stale?**
 
-Store it in the repository as text (Markdown with a Mermaid DFD) so it's reviewed in pull requests. Define triggers that make it stale: a new trust boundary, new data types, auth changes, incidents, risky dependency changes, or six months passing. Run 30-minute delta sessions on just the changed parts. Link every High and Medium threat to a work item and every accepted risk to a register entry with an expiry. Add a CI check that warns when modelled code changes and the model is old. Give the model a named owner, the feature's tech lead, not the security team.
+Store it in the repository as text (Markdown with a Mermaid DFD), so it is reviewed in pull requests. Define events that make it out of date: a new trust boundary, new data types, auth changes, incidents, risky dependency changes, or six months passing. Run 30-minute delta sessions on only the changed parts.
+
+Link every High and Medium threat to a work item, and every accepted risk to a register entry with an expiry. Add a CI check that warns when modelled code changes and the model is old. Give the model a named owner: the feature's tech lead, not the security team.
 
 **Q5. A partner sends you webhooks that change payout status. What threats do you model, and how do you mitigate them?**
 
-Spoofing (anyone can POST to the URL), tampering (body changed in transit or by a proxy), replay (an old valid webhook resent), denial of service (flooding), and the business-logic threat of acting on a false status, like retrying a payout that actually succeeded. Mitigate with mTLS or at least a signed payload (HMAC over timestamp and body, constant-time comparison), a timestamp tolerance and event-ID deduplication for replay, rate limits and body-size limits, and, most importantly, treat the webhook as a notification: re-fetch the status from the partner's API before acting, and never auto-retry money movement without checking the ledger.
+The threats:
+
+- spoofing (anyone can POST to the URL);
+- tampering (the body changed on the way or by a proxy);
+- replay (an old real webhook sent again);
+- denial of service (flooding);
+- the business logic threat of acting on a false status, such as retrying a payout that really succeeded.
+
+Mitigate with mTLS, or at least a signed payload (HMAC over time stamp and body, compared in constant time). Add a time stamp limit and removal of repeated event IDs against replay. Add rate limits and body size limits. Most important: treat the webhook as a notification. Fetch the status again from the partner's API before acting, and never retry money movement automatically without checking the ledger.
 
 ## Check your understanding
 
@@ -1374,7 +1491,7 @@ What are we working on? What can go wrong? What are we going to do about it? Did
 
 <details><summary>Answer</summary>
 
-Tampering, information disclosure and denial of service. A flow doesn't authenticate anything by itself; spoofing is asked of the process or entity at each end, which is where identity is checked.
+Tampering, information disclosure and denial of service. A flow does not authenticate anything by itself. Spoofing is asked of the process or entity at each end, which is where identity is checked.
 
 </details>
 
@@ -1382,7 +1499,7 @@ Tampering, information disclosure and denial of service. A flow doesn't authenti
 
 <details><summary>Answer</summary>
 
-Every payout during the outage skips fraud checks. An attacker who can slow the risk service down, or simply waits for an outage, gets unchecked payouts. That's T25, and the fix is to hold the payout for review.
+Every payout during the outage skips fraud checks. An attacker who can slow the risk service down, or just waits for an outage, gets payouts with no checks. That is T25, and the fix is to hold the payout for review.
 
 </details>
 
@@ -1390,7 +1507,7 @@ Every payout during the outage skips fraud checks. An attacker who can slow the 
 
 <details><summary>Answer</summary>
 
-Don't just file it as Low. Any impact of 5 gets a named owner and a review date, and you check the likelihood reason holds. Bands rank threats; they don't make catastrophic outcomes safe.
+Do not just file it as Low. Any impact of 5 gets a named owner and a review date, and you check that the reason for the likelihood is true. Bands put threats in order. They do not make very bad results safe.
 
 </details>
 
@@ -1398,7 +1515,7 @@ Don't just file it as Low. Any impact of 5 gets a named owner and a review date,
 
 <details><summary>Answer</summary>
 
-A whiteboard. The first session is about learning the questions and owning the answers. A tool's long generated list looks like work and often isn't triaged. Add a tool later if it helps.
+A whiteboard. The first session is about learning the questions and owning the answers. A tool's long generated list looks like work and often is not sorted. Add a tool later if it helps.
 
 </details>
 
@@ -1406,7 +1523,7 @@ A whiteboard. The first session is about learning the questions and owning the a
 
 <details><summary>Answer</summary>
 
-Because it comes over a less-trusted channel and can be forged, replayed or out of date. Accept it as "something changed", then re-fetch the truth from the partner's API before you move money.
+Because it comes over a less trusted channel and can be fake, repeated or out of date. Accept it as "something changed", then fetch the truth again from the partner's API before you move money.
 
 </details>
 
@@ -1414,13 +1531,13 @@ Because it comes over a less-trusted channel and can be forged, replayed or out 
 
 - **Threat modelling is four questions, asked before you build:** what are we working on, what can go wrong, what will we do, did we do enough.
 - **One hour, five to seven people, a whiteboard.** Small, frequent and owned beats big, rare and complete.
-- **Draw the DFD first, then circle every arrow that crosses a trust boundary.** That's where the threats cluster.
-- **Apply STRIDE per element**, and don't skip error paths, humans, pipelines or "internal" flows.
-- **Use attack trees for the goals that hurt most**, to find the single control that breaks a whole branch.
-- **Score with likelihood × impact and a written reason.** DREAD's precision is false; the conversation is the value.
+- **Draw the DFD first, then circle every arrow that crosses a trust boundary.** That is where the threats gather.
+- **Apply STRIDE per element**, and do not skip error paths, people, pipelines or "internal" flows.
+- **Use attack trees for the goals that hurt most**, to find the one protection that breaks a whole branch.
+- **Score with likelihood × impact and a written reason.** DREAD's exactness is false. The value is in the talk.
 - **Every threat ends in a decision:** mitigate, eliminate, transfer or accept, with an owner, a control mapping and a date.
 - **Accepted risks go to the risk register with an expiry.**
-- **Treat webhooks as notifications, fail closed on dependencies, and make check-and-change atomic.** Those three alone would have saved VaultPay's launch.
+- **Treat webhooks as notifications, fail closed when a dependency breaks, and make check-and-change one step.** Those three alone would have saved VaultPay's launch.
 - **Keep the model in the repository, with triggers and a review date.** A model with a Git history is the best audit evidence you can have.
 
 ## Sources
