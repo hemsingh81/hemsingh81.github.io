@@ -283,7 +283,7 @@
   const box = player;
   box.className = "player"; box.hidden = true; box.setAttribute("aria-label", "Listen to this chapter");
   box.innerHTML = `
-    <header title="Drag to move"><i class="pl-grip" aria-hidden="true"></i><span class="pl-msg" role="status"></span><button type="button" data-p="close" aria-label="Close the player" title="Close">✕</button></header>
+    <header title="Drag to move"><i class="pl-grip" aria-hidden="true"></i><span class="pl-msg" role="status"></span><button type="button" data-p="pin"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 3h8v2l-1 1v5l3 3v2h-5v5l-1 1-1-1v-5H6v-2l3-3V6L8 5z"/></svg></button><button type="button" data-p="close" aria-label="Close the player" title="Close">✕</button></header>
     <div class="pl-bar"><span></span></div>
     <div class="pl-get" hidden><p><b>Want a voice that sounds like a real person?</b> It is a free, one-time download of 326 MB and stays on this computer.</p>
       <div><button type="button" data-p="get" class="pl-pri">Get the natural voice</button><button type="button" data-p="basic">Use the basic voice</button></div></div>
@@ -316,16 +316,25 @@
     group("Voices on this device", dev.map((v) => opt("d:" + v.voiceURI, v.name)));
     sel.value = mode === "natural" ? "n:" + cfg.voice : "d:" + (dev.some((v) => v.voiceURI === cfg.device) ? cfg.device : (dev[0] || {}).voiceURI);
   };
-  // Stay inside the window, wherever it was dragged
+  // Pinned: a bar along the bottom that takes its own space. Floating: stay inside the window, wherever it was dragged
   const place = (x, y) => {
+    const pin = $('[data-p="pin"]');
+    box.classList.toggle("pinned", !!cfg.pin);
+    pin.setAttribute("aria-pressed", !!cfg.pin);
+    pin.title = cfg.pin ? "Unpin (let it float)" : "Pin to the bottom"; pin.setAttribute("aria-label", pin.title);
+    $("header").title = cfg.pin ? "" : "Drag to move";
+    document.body.style.setProperty("--pl-h", cfg.pin && !box.hidden ? box.offsetHeight + "px" : "0px");
+    if (cfg.pin) { box.style.left = box.style.top = ""; return; }
     const w = box.offsetWidth, h = box.offsetHeight;
     if (x == null) { x = innerWidth - w - 22; y = innerHeight - h - 84; }
     box.style.left = Math.max(8, Math.min(innerWidth - w - 8, x)) + "px";
     box.style.top = Math.max(8, Math.min(innerHeight - h - 8, y)) + "px";
   };
+  // A longer message can make the pinned bar taller
+  if (window.ResizeObserver) new ResizeObserver(() => { if (cfg.pin) place(); }).observe(box);
   const head = $("header");
   head.addEventListener("pointerdown", (e) => {
-    if (e.target.closest("button")) return;
+    if (cfg.pin || e.target.closest("button")) return;
     const r = box.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
     head.setPointerCapture(e.pointerId); box.classList.add("drag");
     const move = (m) => { cfg.x = m.clientX - dx; cfg.y = m.clientY - dy; place(cfg.x, cfg.y); };
@@ -350,7 +359,7 @@
     box.hidden = false; fillVoices(); draw(); place(cfg.x, cfg.y);
     if (!canNatural || cfg.asked) play();
   };
-  const close = () => { stop(); box.hidden = true; };
+  const close = () => { stop(); box.hidden = true; place(cfg.x, cfg.y); };
   box.addEventListener("click", (e) => {
     const b = e.target.closest("[data-p]"); if (!b) return;
     unlock();
@@ -360,6 +369,7 @@
     else if (p === "back") jump(-1);
     else if (p === "fwd") jump(1);
     else if (p === "close") close();
+    else if (p === "pin") { cfg.pin = !cfg.pin; save(); place(cfg.x, cfg.y); }
     else { cfg.asked = true; mode = cfg.mode = p === "get" ? "natural" : "device"; save(); fillVoices(); play(); draw(); place(cfg.x, cfg.y); }
   });
   $('[data-s="speed"]').addEventListener("change", (e) => { cfg.speed = +e.target.value; save(); audio.playbackRate = cfg.speed; if (state === "play" && mode === "device") go(i); });
