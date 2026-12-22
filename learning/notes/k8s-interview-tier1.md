@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Sixteen basic Kubernetes questions. They cover what a container really is, namespaces, cgroups, image layers, pods, workload controllers, Service types, probes, requests, limits, QoS, ConfigMaps, Secrets, labels, namespaces, kubectl debugging, the pod status decoder and the control plane, each with a CloudCart answer and 3 a.m. follow-ups.
 ---
 
+This page holds sixteen basic Kubernetes interview questions with full answers. Practise them to show that you understand how things work, not just their names.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how a container differs from a virtual machine.
+- Choose the right workload and Service type for a job.
+- Explain probes, requests, limits and eviction order.
+- Find why a pod is broken using `kubectl`.
+- Describe what happens after `kubectl apply`.
+
 ## In short
 
 This is part 1 of the Kubernetes and AKS interview questions: **Q1–Q16, the foundations**. Every platform interview starts here. Many end here too. A staff-level interviewer may spend fifteen minutes on "what's the difference between a request and a limit?" The answer shows whether you have been paged for an `OOMKilled` pod, or only read about one.
@@ -85,6 +97,8 @@ Keep the [AKS and kubectl cheat sheet](#k8s-cheatsheet) open while you practise.
 
 ### Q1. What is the difference between a container and a virtual machine?
 
+> **The idea:** The key is where the wall sits. A virtual machine brings its own operating system core. A container borrows the host's core and only gets a private view.
+
 **Short answer:** A virtual machine copies **hardware** in software. A hypervisor (the program that runs VMs) gives each VM its own virtual CPU, memory and disk. Each VM starts **its own kernel** (the core of the operating system). A container gives a separate **view of the operating system**. It is a normal Linux process on the host, and it shares the host's kernel. The kernel limits it with **namespaces** (what it can see) and **cgroups** (what it can use). So containers start in milliseconds and you can pack many on one machine. But the wall between them is the shared kernel, which is weaker than a hypervisor.
 
 **Full answer:**
@@ -149,6 +163,8 @@ Then I check Defender for Containers runtime alerts for real signs of escape: pr
 ---
 
 ### Q2. Which Linux features make a container? Explain namespaces and cgroups.
+
+> **The idea:** There is no single "container" feature in Linux. Separate features control what a process sees, what it uses and what it may do.
 
 **Short answer:** **Namespaces** control what a process can **see**. Each namespace type gives the process its own copy of one shared resource:
 
@@ -243,6 +259,8 @@ cat /sys/fs/cgroup/kubepods.slice/kubepods-burstable.slice/*/cpu.max 2>/dev/null
 
 ### Q3. How do image layers work, and why was CloudCart's .NET image 1.2 GB?
 
+> **The idea:** An image is a stack of file changes. Whatever a build step adds stays in its layer, so careless steps make images big.
+
 **Short answer:** An OCI image (the standard container image format) is a **manifest** (a list) plus a config (start command, settings, user). The manifest lists **layers**. Each layer is a compressed file of filesystem changes, named by its SHA-256 **digest** (a content hash). Each `RUN`, `COPY` and `ADD` instruction creates a new layer. When the container runs, containerd stacks the read-only layers with **overlayfs** and adds a thin writable layer. Layers are named by their content, so nodes can cache and share them.
 
 CloudCart's image was huge for three reasons:
@@ -336,6 +354,8 @@ ENTRYPOINT ["dotnet", "Basket.Api.dll"]
 
 ### Q4. Pod vs container: why does Kubernetes schedule pods, not containers?
 
+> **The idea:** Some programs must live together on one machine and share an address. The pod is the wrapper that keeps them together.
+
 **Short answer:** A **pod** is the smallest thing Kubernetes schedules (places on a node). It is one or more containers that **always run on the same node**. They **share a network namespace** (one IP, one set of ports, `localhost` between them) and can share **volumes** (folders). Kubernetes schedules pods because some programs only make sense together, such as an app and its proxy sidecar, or an app and its log sender. Most pods have one app container. Extra containers are **init containers** (they run and finish first) or **sidecars**, which are a built-in, ordered feature since Kubernetes 1.33.
 
 **Full answer:**
@@ -409,6 +429,8 @@ Native sidecars fix all three. They start before the app, keep running, and stop
 ---
 
 ### Q5. Deployment vs ReplicaSet vs StatefulSet vs DaemonSet vs Job: when do you use each?
+
+> **The idea:** Ask what the work needs. Does it finish? Does each copy need its own name and disk? Must it run on every node?
 
 **Short answer:**
 
@@ -489,6 +511,8 @@ sequenceDiagram
 ## Services and discovery
 
 ### Q6. What are the Service types, and how does traffic actually reach a pod?
+
+> **The idea:** Pods come and go, so callers need one stable address. The Service type says who can reach that address.
 
 **Short answer:** A Service gives a changing group of pods **one stable name and virtual IP**. The types are:
 
@@ -577,6 +601,8 @@ You fix it in Azure, not in Kubernetes.
 
 ### Q7. How do labels and selectors work, and how can one wrong label take a service down?
 
+> **The idea:** Kubernetes objects find each other by tags, not by name. A wrong tag breaks the link without any error message.
+
 **Short answer:** **Labels** are key-value tags on any object. **Selectors** are searches over labels. They connect things in Kubernetes. All of these use selectors:
 
 - a Service finds its pods;
@@ -649,6 +675,8 @@ kubectl get pods -n basket -L app.kubernetes.io/name                         # s
 ---
 
 ### Q8. What are Kubernetes namespaces for, and what don't they isolate?
+
+> **The idea:** A namespace groups names and rules. It is not a security wall by itself.
 
 **Short answer:** A Kubernetes **namespace** is a **named area for names and rules** inside one cluster. Two teams can each have a ConfigMap called `config`. You also attach these to a namespace: **RBAC** permissions, **ResourceQuotas**, **LimitRanges**, **NetworkPolicies** and **Pod Security Admission** labels.
 
@@ -741,6 +769,8 @@ spec:
 
 ### Q9. Explain startup, readiness and liveness probes. Why did CloudCart's liveness probe restart every pod?
 
+> **The idea:** Each probe asks one question and causes one action. Trouble starts when a restart check depends on something outside the pod.
+
 **Short answer:** A probe is a health check that the kubelet runs.
 
 - **Startup** probe: "has it finished starting?" Until it passes, the other two probes wait. So slow starters are not killed while they warm up.
@@ -832,6 +862,8 @@ containers:
 
 ### Q10. Requests vs limits: what does each one actually do?
 
+> **The idea:** A request reserves room and helps choose a node. A limit is a ceiling, and CPU and memory behave very differently there.
+
 **Short answer:** A **request** is a **reservation** that the **scheduler** uses. A pod only goes to a node with enough free, unreserved capacity. While it runs, the CPU request sets the container's **share** of CPU when CPU is busy (`cpu.weight`). A **limit** is a **maximum** that the **kernel** enforces:
 
 - over the CPU limit, the container is **throttled** (slowed down: CFS quota, `cpu.max`);
@@ -908,6 +940,8 @@ resources:
 
 ### Q11. What are the QoS classes, and who gets evicted or OOM-killed first?
 
+> **The idea:** When a node runs short of memory, something has to go. Your requests and limits decide which pods are most at risk.
+
 **Short answer:** Kubernetes works out a **QoS** (quality of service) **class** from requests and limits.
 
 - **Guaranteed:** every container has CPU and memory requests **equal** to limits.
@@ -977,6 +1011,8 @@ description: Nightly batch work; first to go under pressure.
 ## Configuration
 
 ### Q12. ConfigMap vs Secret: what's the real difference?
+
+> **The idea:** The two objects look almost the same. A Secret is not safe by itself; the protection you put around it makes it safer.
 
 **Short answer:** Both hold key-value data that pods read as **environment variables** or **mounted files**. A **ConfigMap** is for settings that are not sensitive. A **Secret** is for sensitive values. But a Secret is only **base64-encoded** (written in another form), not encrypted. Anyone who can `get` it, or read it from Git, can decode it with one command. What makes Secrets safer is what you put around them:
 
@@ -1051,6 +1087,8 @@ Tonight: `kubectl rollout restart deploy/checkout-api -n checkout`. Properly: su
 ## Operating and debugging
 
 ### Q13. A pod is broken. Walk me through your kubectl debugging basics.
+
+> **The idea:** Work from the outside to the inside. Check the status and events before you go into the container.
 
 **Short answer:** Work from the outside to the inside.
 
@@ -1143,6 +1181,8 @@ Then check the events for "Liveness probe failed". A worker that blocks its only
 
 ### Q14. Decode these pod statuses: CrashLoopBackOff, OOMKilled, ImagePullBackOff, Pending and Evicted.
 
+> **The idea:** Each status tells you which step went wrong. Read it as a clue about where to look next.
+
 **Short answer:**
 
 - **CrashLoopBackOff:** the container keeps stopping, and the kubelet waits longer between restarts (10 s, doubling, up to 5 minutes). Read the `--previous` logs and the exit code.
@@ -1223,6 +1263,8 @@ Exit 139 is 128 + 11, SIGSEGV: a segmentation fault (the program read memory it 
 ---
 
 ### Q15. What are the control plane components, and on AKS what does Microsoft run for you?
+
+> **The idea:** One part receives requests, one stores state, and others act on it. On AKS you share this work with Microsoft.
 
 **Short answer:** The control plane (the part that makes decisions) has these parts:
 
@@ -1309,6 +1351,8 @@ I would find the noisy client in the API server audit logs or the "requests by u
 ---
 
 ### Q16. What happens, step by step, between `kubectl apply` and a pod serving traffic?
+
+> **The idea:** Nothing calls the next part directly. Each part watches the API server, does one job and writes the result back.
 
 **Short answer:**
 
@@ -1429,6 +1473,15 @@ Everything works by **watching**. No part calls another directly. Each part watc
 - [AKS and kubectl cheat sheet](#k8s-cheatsheet) and [the CloudCart story](#k8s-story).
 - Chapters: [containers](#k8s-containers), [control plane](#k8s-control-plane), [pod lifecycle](#k8s-pod-lifecycle), [networking](#k8s-networking), [secrets and config](#k8s-secrets-config), [stateful storage](#k8s-stateful-storage), [security](#k8s-security).
 - Related tracks: [Services: where do services live?](#services-compute), [Services: zero-downtime deployments](#services-deployments), [Design Patterns: health endpoint monitoring](#dp-ops-security/h-pattern-health-endpoint-monitoring), [System Design: scaling out and statelessness](#sd-scaling), [Security: secure SDLC and image signing](#sec-devsecops).
+
+## Summary
+
+- A container is a Linux process that shares the host kernel; a virtual machine has its own.
+- Namespaces limit what it sees, and cgroups limit what it uses.
+- Readiness controls traffic; liveness restarts, so keep it about the process only.
+- Requests reserve capacity. Over the memory limit a container is killed; over the CPU limit it is slowed.
+- A Secret is only encoded, so protect it with other controls.
+- For a broken pod, check status, events and logs first.
 
 ## Sources
 

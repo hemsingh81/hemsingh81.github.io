@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: The four rules of the Kubernetes network model. How ClusterIP, NodePort, LoadBalancer and headless Services and EndpointSlices really work. kube-proxy in iptables, IPVS and eBPF modes. CoreDNS and the ndots:5 trap. The AKS network plugins (kubenet until its 2028 retirement, flat Azure CNI and its IP maths, dynamic pod subnets, CNI Overlay and Azure CNI Powered by Cilium with ACNS), with a chooser. IP planning inside a hub-and-spoke network, traffic out through Azure Firewall or a NAT gateway, and the internal load balancer.
 ---
 
+Every pod needs an address, and every pod must reach the others. This chapter shows how that works on AKS. It helps when pods wait for addresses or name lookups are slow.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the Kubernetes network model and who keeps its promises.
+- Choose a network plugin for an AKS cluster.
+- Plan IP ranges so you don't run out of addresses.
+- Describe how a Service and DNS find a pod.
+- Plan how traffic leaves the cluster.
+
 ## In short
 
 Kubernetes makes one big networking promise: **every pod gets its own IP address, and every pod can reach every other pod without NAT** (changing addresses on the way). Everything else (Services, DNS names, load balancers, ingress) is built on that promise. Kubernetes doesn't keep the promise itself. A **CNI plugin** (network plug-in) does. On AKS, your choice of plugin decides:
@@ -61,6 +73,8 @@ Key facts to remember:
 | conntrack | The kernel's table of open connections |
 
 ## The cluster crisis
+
+Pods stay waiting on a half-empty cluster here. The cause is addresses, not CPU, and a DNS problem hides behind it.
 
 ### Month 3, Saturday 02:07: Pending pods on a half-empty cluster
 
@@ -141,6 +155,10 @@ You list the decisions the team has to make, in order:
 The rest of this chapter explains how each part works, so the team understands what it is choosing.
 
 ## Under the hood
+
+This section builds the network from the bottom up. You'll see how pods get addresses, how Services work and how names are looked up.
+
+Then it compares the AKS plugins and shows how to plan ranges and outgoing traffic. A **Service** is a stable address in front of pods that change.
 
 ### The four rules of the Kubernetes network model
 
@@ -931,6 +949,13 @@ AKS manages one internal Standard Load Balancer per cluster for all internal Ser
 
 ## Boundaries, trade-offs and anti-patterns
 
+Five network decisions matter most. The first and the last are hard to change later.
+
+**Think of it like this:** house numbers are easy to plan before a street is built. Renumbering after people move in is painful.
+
+> [!IMPORTANT]
+> Don't build new clusters on kubenet. It retires on 2028-03-31.
+
 ```mermaid
 mindmap
   root((AKS networking decisions))
@@ -1004,6 +1029,8 @@ Costs to keep in mind:
 
 ## AKS vs Azure Container Apps lens
 
+Container Apps hides almost all of this. You give it a subnet, and the platform does the rest.
+
 Azure Container Apps (ACA) hides almost everything in this chapter. You give an ACA **environment** a subnet, and the platform does the rest. There is no CNI to choose, no pod CIDR, no kube-proxy, no CoreDNS to tune and no network policy objects. The wider comparison is in [3. Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment) and in the senior interview answer [Q36. Azure Container Apps vs AKS: how do you choose?](#services-interview-senior/h-q36-azure-container-apps-vs-aks-how-do-you-choose).
 
 | Networking concern | AKS: you decide | ACA: the platform decides |
@@ -1019,6 +1046,8 @@ Azure Container Apps (ACA) hides almost everything in this chapter. You give an 
 What you **gain** on ACA: the Saturday night incident in this chapter can't happen to you in that way. There is no `maxPods` maths to get wrong. What you **lose** is control of traffic between your own services. A security review may ask "can `loyalty` reach `checkout`'s database?" and want the answer enforced inside the platform. AKS with Cilium gives you a policy object to show. ACA gives you environment borders. This trade is one of Mahesh Ranganathan's twelve areas in [Chapter 11](#k8s-aks-vs-aca).
 
 ## Production YAML and commands
+
+These files and commands create the network, move an old cluster, expose Services, tune DNS and help you debug at night.
 
 ### 1. Creating the cluster: Overlay, Cilium, private egress
 
@@ -1364,6 +1393,11 @@ kubectl -n kube-system exec ds/cilium -- cilium-dbg status --brief
 
 ## War stories
 
+Read about a range that clashed with warehouses, one busy pod and a hidden outgoing limit.
+
+> [!WARNING]
+> A service range that is never routed can still clash. Write it into your IP address plan.
+
 > **War story:** *The service CIDR that swallowed the warehouses.* A team created a cluster with the default service CIDR, because "it's virtual, it doesn't matter". Months later, the gateway for the warehouses' handheld scanners moved to an on-premises range inside that same block. The node's Service rules caught every call from the pods to the gateway, and the calls went nowhere. There was no error, only timeouts. The cluster had to be rebuilt with a new service CIDR. **Lesson:** virtual ranges still need a line in IPAM. "Not routed" doesn't mean "can't clash".
 
 > **War story:** *One pod doing all the work.* `catalog-api` called the pricing service over gRPC. The team scaled pricing from 3 to 12 pods during a sale. CPU on one pricing pod stayed at 100% while the other eleven did nothing. kube-proxy balances **connections**, and each catalog pod held one long-lived HTTP/2 connection. So the new pods never got any. **Lesson:** for gRPC and HTTP/2, balance each request. You can balance in the client against a headless Service, renew connections regularly, or use a mesh or gateway that balances requests.
@@ -1371,6 +1405,8 @@ kubectl -n kube-system exec ds/cilium -- cilium-dbg status --brief
 > **War story:** *SNAT, the hidden limit.* Before the move to the firewall, a batch job called a partner API. It opened a new outgoing connection for each request, with no pooling. With the default load balancer outbound type, each node had a fixed number of SNAT ports to the same target. At around a few thousand new connections a minute per node, new connections started to time out. (This figure is illustrative; the real limit depends on the configuration.) CPU, memory and the partner were fine. **Lesson:** use connection pooling first. Then use a NAT gateway or more outgoing IPs for real volume. Add an alert on SNAT port use before the job runs at sale size.
 
 ## Interview corner
+
+These questions check the network basics that interviewers ask most. Try each one first.
 
 **Q1. What are the rules of the Kubernetes network model, and who implements them?**
 
@@ -1465,6 +1501,11 @@ The node's Service rules catch the traffic, so calls to the partner time out wit
 6. **`ndots:5` creates many extra DNS queries.** Lower it, write outside names in full, reuse connections and cache on the node.
 7. **Plan three kinds of range with the hub**: a node subnet that is routed, and pod and service CIDRs that are never routed but must never clash.
 8. **Plan outgoing traffic and keep incoming traffic private.** Going out: a UDR to Azure Firewall or a NAT gateway. Coming in: an internal load balancer with a fixed IP. Also set outgoing rules for each workload inside the cluster.
+
+## Next steps
+
+- [Chapter 5 · Ingress, Gateway API and TLS](#k8s-ingress-gateway)
+- [Chapter 8 · Zero Trust AKS security and identity](#k8s-security)
 
 ## Sources
 

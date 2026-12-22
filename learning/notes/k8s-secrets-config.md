@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Why a base64 Secret in Git is a readable secret in Git, how ConfigMaps reach a pod as environment variables or files and when each one sees an update, what etcd encryption and KMS with Key Vault do and don't protect, how the Secrets Store CSI driver with Workload Identity mounts and rotates Key Vault secrets every two minutes, how to reload apps after rotation, where Azure App Configuration, Sealed Secrets and External Secrets Operator fit, and the regular checks that keep secrets out of manifests for good.
 ---
 
+Every service needs settings, and some of them are secrets. This chapter shows where to keep each one on AKS. It matters because a secret in Git is open to anyone who can read it.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why base64 does not protect a secret.
+- Choose between a ConfigMap, a Secret, Key Vault and App Configuration.
+- Describe how a new value reaches a running app.
+- Remove secrets with Workload Identity where you can.
+- Keep secrets out of Git with regular checks.
+
 ## In short
 
 Every service needs two kinds of setting:
@@ -47,6 +59,8 @@ For configuration, the rules are simpler but just as important. **Git is the sou
 | Config drift | The cluster slowly differs from what Git says |
 
 ## The cluster crisis
+
+CloudCart finds secrets in Git that everyone thought were encrypted. A second problem is settings that differ without reason.
 
 ### Month 5, Tuesday 11:30: "it's fine, it's encrypted"
 
@@ -141,6 +155,10 @@ You write them on the whiteboard:
 6. **Every app reloads** when its mounted secret changes, or is restarted automatically.
 
 ## Under the hood
+
+This section shows the ways a setting reaches a pod, and what updates when it changes. Then it moves secrets into Key Vault.
+
+The **CSI driver** is a plugin that shows Key Vault secrets to a pod as files.
 
 ### Where settings come from: four doors into a pod
 
@@ -765,6 +783,13 @@ These are CloudCart's checks, and the reason for each:
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn which store fits which value, and which shortcuts cause trouble later.
+
+**Think of it like this:** the best way to protect a spare key is not to have one. Removing a secret beats hiding it well.
+
+> [!WARNING]
+> Don't commit Secret files to Git, even to a private repository. Base64 is not encryption.
+
 ### When to use it
 
 - **Workload Identity, no secret** for every Azure service that accepts Entra tokens: Service Bus, Storage, SQL, Cosmos DB, Key Vault, ACR. This should cover most of your list.
@@ -802,6 +827,8 @@ These are CloudCart's checks, and the reason for each:
 
 ## AKS vs Azure Container Apps lens
 
+Container Apps gives you much less to manage here. This section compares the two, job by job.
+
 Container Apps gives you much less to manage for configuration and secrets:
 
 | Concern | AKS | Azure Container Apps |
@@ -825,6 +852,8 @@ What you lose is control:
 Malini's loyalty team has three stateless APIs (they keep no data themselves) with four third-party secrets between them. For them, ACA is simpler and safer by default. She raises this in [Chapter 11](#k8s-aks-vs-aca). The comparison of the services is in [Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment).
 
 ## Production YAML and commands
+
+This is CloudCart's checkout setup: identity, Key Vault, settings files, the Deployment, access rules and checks.
 
 This is CloudCart's `checkout` setup after month 5. "Shape only" marks field names for AKS add-ons and third-party CRDs that change between releases. Check the current docs.
 
@@ -1246,6 +1275,11 @@ AKSAudit
 
 ## War stories
 
+These stories show that changing a secret is only half the job. The app and the network must also be ready.
+
+> [!IMPORTANT]
+> A new secret value doesn't help until the app reads it. Reload or restart the app after rotation.
+
 > **War story:** the secret that was changed but not used. Two weeks after the CSI setup, the payment provider key rotated on schedule. The CSI driver wrote the new file within two minutes. The rotation Function followed the old runbook and cancelled the old key ten minutes later. Checkout errors went up sharply. The service read the key once at start-up into the header of one shared `HttpClient`. The file had changed, but the program had not noticed. The code fix: read through `IOptionsMonitor` and build the header again for each request. The runbook fix: cancel only after a waiting time of hours, and only after checking that every pod's requests use the new key's ID. **A file that updates is only half of rotation.**
 
 > **War story:** the Key Vault firewall and the 3 a.m. scale-out. In month 6, Govind made the network rules on `kv-checkout-prod` stricter. By mistake, he removed the route that node traffic needed to reach the Private Endpoint. Running pods were fine: they already had their secrets, and the failed checks were only logged. At 03:10 the HPA (automatic scaling) added pods for a night promotion. Every new pod stayed in `ContainerCreating` with a mount error. Indira found the cause from the pod events in ten minutes. The lessons: **because of the CSI mount, pods need Key Vault to start**. So alert on mount failures (`FailedMount` events) and on the provider's error metrics. Test Key Vault network changes by starting a new pod, not by checking an old one.
@@ -1253,6 +1287,8 @@ AKSAudit
 > **War story:** the ConfigMap that was edited in three places. Before month 5, CloudCart's `catalog` team had a ConfigMap for search tuning. It was edited in Git, changed every night by a CronJob (a scheduled job) that "fixed" one value, and edited by hand during incidents. Nobody knew which value was live. Immutable ConfigMaps with hash names made this impossible. The API server refused the CronJob's change on the first night. This showed the third editor that everyone had forgotten. The team deleted the CronJob, moved its logic into the app, and the ConfigMap had one owner again.
 
 ## Interview corner
+
+These questions start with "are Secrets encrypted?". Give an exact answer, not a quick yes or no.
 
 **Q: Are Kubernetes Secrets encrypted?**
 Not because they are Secrets. Base64 is encoding. In storage, it depends on etcd encryption. On AKS you can add KMS with a Key Vault key. Anyone with `get`/`list` on secrets, or who can create a pod in the namespace, can read the plain text. Keep real secrets in Key Vault, and remove most of them with Workload Identity. See [Tier 1](#k8s-interview-tier1).
@@ -1329,6 +1365,11 @@ Pods that have not checked yet, or apps that have not reloaded, keep sending the
 - **KMS with Key Vault protects etcd storage, not the API.** RBAC decides who reads Secrets.
 - **App Configuration** is for flags and live switches, not a second home for everything in Git.
 - **Keep checking all the time**: push protection, CI checks, audit log alerts, an allowed list of Secrets, and an expiry date on every vault secret.
+
+## Next steps
+
+- [Chapter 8 · Zero Trust AKS security and identity](#k8s-security)
+- [Chapter 10 · GitOps with Flux and Argo CD](#k8s-gitops)
 
 ## Sources
 

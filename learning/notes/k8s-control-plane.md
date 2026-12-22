@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How the kube-apiserver, etcd, the scheduler and the controller manager turn a kubectl apply into a running pod, through admission, watches, Raft and reconciliation loops. What the kubelet, containerd and kube-proxy do on each node. What Azure manages and what you still own. How to choose between the Free, Standard and Premium tiers and AKS Automatic. How CloudCart separated system, app and batch node pools with taints and affinity, and learned to upgrade without fear.
 ---
 
+A cluster has a part that decides and a part that does the work. This chapter shows both, one piece at a time. It helps you when pods stay waiting, the API is slow or an upgrade stalls.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the job of each control plane part.
+- Describe what happens from `kubectl apply` to a running pod.
+- Choose an AKS tier and lay out node pools.
+- Plan upgrades that don't get stuck.
+- Explain what Microsoft manages and what you manage.
+
 ## In short
 
 A Kubernetes cluster has two kinds of machine and one rule between them. The **control plane** stores what you *want* and decides what should happen. The **worker nodes** do the work and report back. All parts talk only through the **API server**.
@@ -53,6 +65,8 @@ On **AKS**, Microsoft runs the control plane for you. You never see etcd or the 
 | Drain | Move all pods off a node before you work on it |
 
 ## The cluster crisis
+
+Four problems hit CloudCart here: a batch job that harms DNS, an uptime question, too many API requests and an upgrade nobody wants to start.
 
 ### Month 1, Thursday 01:40: the batch job that took DNS with it
 
@@ -155,6 +169,10 @@ The plan for month 1 is:
 To do this well, the team must first understand what is inside the cluster.
 
 ## Under the hood
+
+This section opens up the cluster. You'll meet the API server, etcd, the scheduler, the controllers and the node agents.
+
+It then covers the AKS choices: tiers, node pools, placement rules and upgrades. A **reconciliation loop** keeps comparing what you want with what exists.
 
 ### The anatomy in one picture
 
@@ -998,6 +1016,13 @@ Each round needs three extra `Standard_D8s_v5` VMs. That means 24 spare vCPUs of
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn which features are worth using, and which add work for little gain.
+
+**Think of it like this:** every extra node pool is like an extra car. It may be useful, but you must look after it.
+
+> [!IMPORTANT]
+> Use the Standard tier for production. The Free tier has no SLA, which means no uptime promise.
+
 ### When to use it
 
 - **Standard tier** for anything customers depend on, and for any cluster with more than a few nodes. The SLA and the extra control-plane capacity are the cheapest reliability you can buy.
@@ -1042,6 +1067,8 @@ Each round needs three extra `Standard_D8s_v5` VMs. That means 24 spare vCPUs of
 
 ## AKS vs Azure Container Apps lens
 
+Container Apps hides the control plane completely. This section shows what you gain and lose when you can't see it.
+
 Container Apps runs on Kubernetes-based systems that Microsoft operates, but it hides the control plane completely. There is no `kubectl`, no API server you can reach, no etcd, no node pools and no upgrades for you to plan.
 
 | Control-plane concern | On AKS | On ACA | What you gain or lose with ACA |
@@ -1073,6 +1100,8 @@ That is the main benefit of ACA: it takes the control plane out of your job. But
 > </details>
 
 ## Production YAML and commands
+
+These files and commands build the cluster CloudCart wants. They cover pools, priority, quotas, disruption budgets and upgrades.
 
 ### 1. Create the cluster: Standard tier, Entra only, three pools
 
@@ -1452,6 +1481,11 @@ kubectl top pods -A --sort-by=memory | head -20
 
 ## War stories
 
+These stories show how a safety tool or an upgrade can cause its own outage.
+
+> [!CAUTION]
+> A webhook that fails closed in every namespace can block its own repair. Leave out `kube-system` and its own namespace.
+
 > **War story:** *The webhook that blocked its own repair.* A team installed a policy tool with a validating webhook. It was set to `failurePolicy: Fail` for all namespaces. During a node pool upgrade, both webhook pods were drained at the same time. The API server could not reach the webhook, so it refused every create. That included the new webhook pods and the CoreDNS pods being moved. The cluster could not fix itself until someone deleted the webhook configuration. **Lesson:** leave out `kube-system` and the webhook's own namespace. Run three replicas with a PDB on the system pool. Choose `failurePolicy` for each rule, not for the whole tool.
 
 > **War story:** *The Friday upgrade with no room.* An upgrade with a large surge setting started on a Friday afternoon, when the region was very busy. Azure could not create the surge nodes. The subscription's vCPU quota for that VM family was almost used up. The flat-CNI subnet also had too few free IPs for the surge nodes' pods. The upgrade stayed half done over the weekend, with old and new node images side by side. **Lesson:** check quota and free IPs before upgrades. Run them in planned windows in the middle of the week. Let Fleet stages find problems in dev first.
@@ -1459,6 +1493,8 @@ kubectl top pods -A --sort-by=memory | head -20
 > **War story:** *Priority didn't save CoreDNS.* This chapter's problem happens at many companies. Teams think a high priority class protects a pod from eviction. It protects the pod during *scheduling*. When a node is short of memory, the kubelet first evicts pods that use more than they requested. **Lesson:** give critical pods accurate requests, keep them on their own pool, and treat priority as a tie-breaker, not as protection.
 
 ## Interview corner
+
+These questions test whether you know which part does what. Answer aloud first, then check.
 
 **Q1. Walk me through what happens between `kubectl apply` and a running pod.**
 
@@ -1575,6 +1611,11 @@ Premium with LTS, turned on, for that cluster only, with the LTS end date in the
 9. **Upgrade regularly**: N-1 default, one minor at a time, weekly node images, surge, sensible PDBs, maintenance windows and Fleet Manager update runs.
 
 > 🔗 **Deep dive:** [Chapter 3](#k8s-pod-lifecycle) looks closely at the end of the `kubectl apply` journey: pod phases, container states, probes, resources and the shutdown steps. The map of the whole track is in [The CloudCart story](#k8s-story). The commands in this chapter are collected in the [AKS and kubectl cheat sheet](#k8s-cheatsheet).
+
+## Next steps
+
+- [Chapter 3 · Pods, deployments and pod lifecycle](#k8s-pod-lifecycle)
+- [Chapter 9 · Autoscaling pods, nodes and events](#k8s-autoscaling)
 
 ## Sources
 

@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: The premise, cast, crisis map and platform before and after behind a story-driven Kubernetes and AKS masterclass, plus a map of where every related topic lives on this site, reading paths and the vocabulary you'll need.
 ---
 
+This page tells the story behind the Kubernetes and AKS track. You'll meet a company called CloudCart, its people and its problems. It also shows where to find each topic on this site.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Describe CloudCart and why it is moving to AKS.
+- Explain the five steps that every chapter follows.
+- Choose a reading path that fits your job.
+- Find the page that teaches a topic you need.
+
 ## In short
 
 This track teaches **Kubernetes and Azure Kubernetes Service (AKS)**. Kubernetes is a system that runs containers on many machines. AKS is Azure's managed version of it.
@@ -57,6 +68,8 @@ This page is the map. It shows the starting situation, the people, the eleven cr
 | ACA | Azure Container Apps, a simpler way to run containers |
 
 ## Week 1: the image, the CVEs and the root prompt
+
+This section follows your first week at CloudCart. Each day brings a real problem that a later chapter solves. A **CVE** is a published security flaw.
 
 ### Monday, 09:30: the pilot cluster
 
@@ -179,6 +192,8 @@ timeline
 
 ## The premise
 
+Here you learn what CloudCart sells and what runs behind it. You'll also see why the team chose AKS, and what this track doesn't cover.
+
 ### What CloudCart is
 
 CloudCart runs an online marketplace for groceries and household goods in the UK and the EU. Customers order on the web and in the mobile apps. Independent shops and local suppliers list their stock next to CloudCart's own. Delivery slots, replacement items and the loyalty scheme make the basket the most complex object in the business.
@@ -226,6 +241,8 @@ But "full control" means two things. You get to choose everything. You also have
 
 ## Meet the cast
 
+These are the people you'll meet on every page. Each one has a fixed role and cares about different things.
+
 Each person has one fixed role on every page of this track.
 
 | Who | Role | Where they help most | What they care about |
@@ -251,6 +268,8 @@ These are the people outside CloudCart, all named by their role:
 > **Watch out!** Bhaskar appears in Chapter 3 because his service was killed at midnight. He is not the bad person in the story. Nobody had set a standard, so his pod had no memory request or limit suited to its work. Kubernetes did exactly what it was told. A review after an incident should end with a better default, not a person's name. Otherwise the same incident happens again with a different name.
 
 ## The crisis map
+
+This table shows every chapter and the problem that starts it. Use it to jump to the trouble you have today.
 
 Every chapter opens with a cluster crisis. Here's the whole map, in story order:
 
@@ -319,6 +338,8 @@ quadrantChart
 > **Aha!** Many of the high risks aren't Kubernetes bugs at all. Kubernetes is doing exactly what it was told. It evicts (removes) a pod with no priority. It restarts a container whose probe failed. It won't place a pod that has no IP address to use. Most cluster incidents are caused by settings.
 
 ## CloudCart's platform, before and after
+
+This section compares the platform in week 1 with the platform in month 10. It shows what changes and which chapter teaches each change.
 
 This is the whiteboard from Friday of week 1, made tidy. Every weak point on it becomes a chapter.
 
@@ -496,6 +517,10 @@ journey
 
 ## The 5-step loop
 
+Every chapter has the same shape. Once you know it, you can find what you need quickly.
+
+**Think of it like this:** a good doctor's visit has the same order each time: what hurts, what is happening inside, then what to do.
+
 Every chapter uses the same five steps, in the same order:
 
 ```mermaid
@@ -548,6 +573,11 @@ Check the current docs before you build.
 
 ## Dates that shape the story
 
+Some problems arrive on a date, not with more traffic. This section lists the dates that CloudCart plans around.
+
+> [!IMPORTANT]
+> Products change fast. Check the current docs before you build on any date or version here.
+
 Many of CloudCart's crises are caused by dates, not by traffic. A platform team that doesn't track retirement dates learns about them from an outage. These are the dates this track uses most:
 
 ```mermaid
@@ -562,6 +592,8 @@ timeline
 > **Interview tip:** An interviewer may ask, "what would you change on an AKS cluster built two years ago?" The dates are half the answer. kubenet, managed NGINX, Azure NPM, Azure Linux 2.0 and pod-managed identity are all being removed or already gone. Name each one and its replacement. This shows you run real platforms, not only tutorials.
 
 ## The cross-link map
+
+Some topics are taught in other tracks. These tables tell you where, and what this track adds.
 
 This track has one main rule. **Explain what Kubernetes does once, here. Link to the full lesson where it already exists.** When a chapter touches a topic another track teaches, it does three things:
 
@@ -658,6 +690,8 @@ The [Observability and SRE track](#sre-story) covers observability (seeing what 
 
 ## Master table of contents
 
+This is the list of every page in the track, with one line about each.
+
 | # | Page | One line |
 |---|---|---|
 | — | [The CloudCart story and cross-link map](#k8s-story) | The premise, cast, crisis map, platform before and after, and every link out of this track (you are here) |
@@ -709,6 +743,8 @@ mindmap
 
 ## Choose your reading path
 
+You don't have to read in order. Pick the row that matches your job this month.
+
 Start from what you need this month:
 
 ```mermaid
@@ -751,6 +787,8 @@ flowchart TB
 
 ## Vocabulary
 
+This table gives a plain meaning for the main terms. Come back to it when a word is new.
+
 | Term | Plain meaning | Taught in |
 |---|---|---|
 | **Container** | A normal Linux process. The kernel separates it with namespaces and limits it with cgroups | [Ch 1](#k8s-containers) |
@@ -791,6 +829,8 @@ flowchart TB
 
 ## A promise before you begin
 
+This last section says what the track will and won't claim. It also gives the questions to ask about any workload.
+
 This track won't say that Kubernetes is simple. It also won't say it's too hard for anyone. It will show you exactly what happens under each command. Then "Kubernetes did something strange" becomes "the kubelet did exactly what the probe told it to do".
 
 It also won't pretend that CloudCart gets everything right:
@@ -811,6 +851,45 @@ The goal isn't to memorise `kubectl` options. The goal is to look at any workloa
 Back to week 1. A 1.2 GB image, hundreds of CVEs and a root prompt. Let's start with what a container really is.
 
 **Next:** [Chapter 1 · What a container really is: Linux internals and OCI images](#k8s-containers)
+
+## Check your knowledge
+
+**1. What are the five steps every chapter follows?**
+
+<details><summary>Show answer</summary>
+
+The cluster crisis, under the hood, boundaries, the AKS versus ACA lens, and production YAML and commands.
+
+</details>
+
+**2. Why does this track care so much about dates?**
+
+<details><summary>Show answer</summary>
+
+Many of CloudCart's crises come from retirement dates, not traffic. A team that doesn't track them learns about them from an outage.
+
+</details>
+
+**3. What does the track do when another track already teaches a topic?**
+
+<details><summary>Show answer</summary>
+
+It explains how the topic connects to a pod, a node or the API server. It gives a short summary and links to the full lesson.
+
+</details>
+
+## Summary
+
+- CloudCart runs an online marketplace and is moving 30 services to AKS.
+- AKS gives full control, so you must also make every choice yourself.
+- Every chapter follows the same five steps.
+- The track says plainly when Container Apps would do the job with less effort.
+- Retirement dates matter as much as traffic.
+
+## Next steps
+
+- [Chapter 1 · What a container really is](#k8s-containers)
+- [AKS and kubectl cheat sheet](#k8s-cheatsheet)
 
 ## Sources
 

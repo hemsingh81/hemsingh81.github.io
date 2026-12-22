@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: One page to keep open on call and in design reviews, with kubectl by task, az aks commands, a pod status decoder, probe and resource rules, the termination sequence, CNI, ingress and autoscaler choosers, Pod Security levels, an AKS vs Container Apps matrix and rules of thumb.
 ---
 
+This page is a quick reference for working with AKS. Use it to find a command, read a pod status or make a choice. The chapters explain the reasons behind each line.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Find the right `kubectl` or `az aks` command for a job.
+- Read a pod status and find the likely cause.
+- Choose probe, resource, network and scaling settings.
+- Decide whether a workload belongs on AKS.
+
 ## In short
 
 This is the page CloudCart's on-call engineers keep open in a second browser tab. It doesn't teach. The chapters do the teaching. This page helps you **decide and find the fault**:
@@ -35,6 +46,8 @@ The options of `az aks` also change between CLI versions. Treat every command he
 
 ## How to use this page
 
+Start with your question in the first column. Then follow the link to that section.
+
 | You're asking | Go to |
 |---|---|
 | "Which version, tier and date do I need to know?" | [Versions, tiers and dates](#k8s-cheatsheet/h-versions-tiers-and-dates) |
@@ -53,6 +66,11 @@ The options of `az aks` also change between CLI versions. Treat every command he
 | "Should this team use AKS or Container Apps?" | [AKS vs ACA quick matrix](#k8s-cheatsheet/h-aks-vs-aca-quick-matrix) |
 
 ## Versions, tiers and dates
+
+This table lists versions, tiers and dates that affect your choices.
+
+> [!IMPORTANT]
+> These values were true at the time of writing. Check the current docs before you act on them.
 
 | Item | Value at the time of writing | Notes | Chapter |
 |---|---|---|---|
@@ -93,6 +111,8 @@ timeline
 ```
 
 ## kubectl by task
+
+These commands are grouped by the question you're asking. Replace CloudCart's names with your own.
 
 Every command here uses CloudCart's names. Replace them with your own.
 
@@ -311,6 +331,8 @@ kubectl get deploy -n basket basket-api -o yaml | kubectl neat       # plugin: s
 
 ## az aks commands
 
+These commands create and manage an AKS cluster. Option names can change, so check the help on your own CLI.
+
 Option names change between Azure CLI versions, and some below are new. Treat each block as the outline of the command. Check `az aks <command> --help` on your CLI before you run it.
 
 ### Create CloudCart's baseline cluster
@@ -467,6 +489,8 @@ az aks show -g rg-cloudcart-prod-uks -n aks-cloudcart-prod-uks \
 
 ## Pod status decoder
 
+Use this when a pod isn't running well. It turns a status or exit code into likely causes.
+
 A pod has a **phase** (Pending, Running, Succeeded, Failed, Unknown). Each container in it has a **state** (Waiting, Running, Terminated) with a **reason**. The STATUS column in `kubectl get pods` shows whichever tells you the most. So it mixes phases (`Pending`) with reasons (`CrashLoopBackOff`).
 
 The pod's phases:
@@ -572,6 +596,8 @@ A tainted `system` pool and requests on every container made it impossible to ha
 
 ## Probe rules
 
+A **probe** is a health check. This section shows what each of the three probes should and shouldn't check.
+
 There are three probes, and each asks a different question. Mixing them up caused CloudCart's month 2 storm of `CrashLoopBackOff` restarts.
 
 | Probe | The question it answers | On failure | Check | Never check |
@@ -628,6 +654,8 @@ readinessProbe:
 
 ## Resource rules
 
+Requests reserve room for a container, and limits cap what it can use.
+
 **Requests** are what the scheduler sets aside for a container. **Limits** are the maximum that the kernel allows. They do completely different jobs.
 
 | | CPU | Memory |
@@ -677,6 +705,8 @@ resources:
 ```
 
 ## The termination sequence
+
+This explains why a rollout can drop connections, and how to stop it.
 
 A pod is deleted during a rollout, a scale-in or a drain. Then two things start **at the same time**:
 
@@ -739,6 +769,8 @@ spec:
 
 ## CNI chooser
 
+The **CNI** is the network plugin. Use this to pick where pod addresses come from.
+
 The CNI decides where pod IP addresses come from. This one choice decides:
 
 - how many pods you can run;
@@ -788,6 +820,8 @@ Two related choices:
 > 🔗 **Deep dive:** How to size the VNet and subnets that hold a cluster is in [Azure Infrastructure Ch 3 · CIDR planning and IPAM: the decision you can't undo](#az-hub-spoke/h-cidr-planning-and-ipam-the-decision-you-can-t-undo). The default max-pods value for each CNI changes between releases. Check the current docs before you decide how many nodes you need.
 
 ## Ingress and Gateway chooser
+
+Use this to pick the way traffic gets into your cluster.
 
 CloudCart's month 4 problem had two parts:
 
@@ -846,6 +880,8 @@ Each Gateway API resource in one sentence:
 
 ## Autoscaler comparison
 
+Each autoscaler answers a different question. This table shows what each one changes and how fast.
+
 There are five autoscalers, and each answers a different question. CloudCart's flash sale in month 8 needed four of them working together.
 
 | Autoscaler | Scales | On what signal | Typical reaction time | Scale to zero? | On AKS |
@@ -903,6 +939,8 @@ gantt
 
 ## Secrets, identity and storage quick picks
 
+Find your need in the first column, then see what to use and what to avoid.
+
 | You need | Use | Not this | Chapter |
 |---|---|---|---|
 | Settings that are not secret | ConfigMap, created for each environment by Kustomize | Values built into the image | [Ch 6](#k8s-secrets-config) |
@@ -917,6 +955,8 @@ gantt
 > 🔗 **Deep dive:** The federation (trust link) itself, with issuer, subject and audience, is taught in [Security Ch 4 · 7. AKS: Workload ID for a pod](#sec-managed-identity/h-7-aks-workload-id-for-a-pod).
 
 ## Pod Security Admission levels
+
+These levels control what a pod is allowed to do in a namespace.
 
 Pod Security Admission is built into Kubernetes (GA since 1.25). You put a level and a mode as labels on a namespace. The API server then checks every pod against them.
 
@@ -964,6 +1004,8 @@ securityContext:
 
 ## AKS vs ACA quick matrix
 
+This is a short comparison of the two platforms, point by point.
+
 Mahesh's month 10 debate compared the two platforms on 12 points. The short version:
 
 | Dimension | AKS | Azure Container Apps |
@@ -1007,6 +1049,8 @@ CloudCart's rule in one line: **use ACA by default for new workloads. Use AKS on
 > 🔗 **Deep dive:** The wider choice between App Service, Functions, ACA and AKS is in [Services Ch 8 · The giant comparison table](#services-compute/h-the-giant-comparison-table). The interview version is [Services interview · Q36 Azure Container Apps vs AKS](#services-interview-senior/h-q36-azure-container-apps-vs-aks-how-do-you-choose).
 
 ## Rules of thumb
+
+These are short rules to check before a design or a release.
 
 **Images and containers**
 
@@ -1060,6 +1104,11 @@ CloudCart's rule in one line: **use ACA by default for new workloads. Use AKS on
 33. Limit the number of copies to what your database's connection limit can handle.
 34. If it isn't in Git, it isn't real. Flux keeps the cluster matching Git, and people review pull requests.
 35. Choose ACA when the team needs containers, not Kubernetes. Choose AKS when you need what only the Kubernetes API gives you, and you have people to run it.
+
+## Next steps
+
+- [The CloudCart story and cross-link map](#k8s-story)
+- [Chapter 1 · What a container really is](#k8s-containers)
 
 ## Sources
 

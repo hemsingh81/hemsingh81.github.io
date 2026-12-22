@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Why CloudCart had to leave managed NGINX after its patches stopped on 2026-11-30, how L7 routing by host and path works inside a cluster, why the Ingress API stopped growing, how Gateway API v1.5 splits the job between platform and app teams, how AKS app routing on Istio and Application Gateway for Containers use it, where Front Door and the AGC WAF fit, how cert-manager and Key Vault stop certificates expiring, and a tested step-by-step guide to move every Ingress to an HTTPRoute with canary weights.
 ---
 
+All customer requests reach your cluster through one front door. This chapter shows how that door chooses a service and secures the connection. It also explains why CloudCart must move off NGINX.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what an L7 router does with a request.
+- Compare the Ingress API with Gateway API.
+- Choose between app routing, Application Gateway for Containers and Front Door.
+- Keep TLS certificates renewed and watched.
+- Move from Ingress to Gateway API with a way back.
+
 ## In short
 
 Every customer request to CloudCart comes in through one entry point. Behind it are thirty services in five namespaces (separate areas inside a cluster). Something must read each request and choose the service for it.
@@ -55,6 +67,8 @@ This chapter's second lesson is about **TLS**. A certificate has a fixed expiry 
 | Front Door | Azure's global entry service |
 
 ## The cluster crisis
+
+Two problems arrive together here: the old NGINX router is ending, and a certificate expires on a Saturday.
 
 ### Month 4, Monday 09:10: the calendar entry
 
@@ -168,6 +182,10 @@ This is the result. Later sections explain each choice:
 - **Every route** is an HTTPRoute. **Every certificate** comes from cert-manager or Key Vault. Expiry is a Prometheus metric with an alert.
 
 ## Under the hood
+
+This section follows a request from the internet to a pod. Then it explains Ingress, Gateway API, the Azure products and certificates.
+
+**TLS** is the encryption that protects a connection. A **certificate** proves the server is who it says it is.
 
 ### L7 routing: the post room analogy
 
@@ -813,6 +831,13 @@ Be careful about three things:
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn which product fits which job, and which mistakes to avoid.
+
+**Think of it like this:** two guards who check every visitor with different rules cause confusion. One clear check is easier to fix.
+
+> [!WARNING]
+> Don't start new work on NGINX ingress. The managed NGINX got no patches after 2026-11-30.
+
 ### When to use it
 
 - **Gateway API for every new HTTP route on AKS.** It is the standard, it is typed, and it moves easily between app routing Istio, AGC and other products.
@@ -868,6 +893,8 @@ quadrantChart
 
 ## AKS vs Azure Container Apps lens
 
+Container Apps gives every app a built-in entry point. This section shows what you no longer manage, and what you give up.
+
 Azure Container Apps (ACA) gives every app a **built-in ingress, based on Envoy**. You set `ingress.external`, a target port and, if you want, your own domain. ACA does the rest:
 
 | Concern | AKS with Gateway API | Azure Container Apps |
@@ -893,6 +920,8 @@ What you lose is the routing model. One host name in front of thirty services, s
 > </details>
 
 ## Production YAML and commands
+
+These are CloudCart's real gateway files, certificate setup, debugging commands and migration steps. Check the current docs before you copy them.
 
 CloudCart runs everything below on `aks-cloudcart-prod-uks`. "Shape only" marks names specific to AKS or AGC that change between releases. Check the current docs before you copy them.
 
@@ -1501,6 +1530,11 @@ timeline
 
 ## War stories
 
+Read about an expired certificate, a route that nearly stole checkout, and two firewalls blocking partners.
+
+> [!IMPORTANT]
+> Set an alert for certificates that will expire soon. Automatic renewal can fail without anyone noticing.
+
 > **War story:** the Saturday certificate. CloudCart's expired `api` certificate is this chapter's crisis. The lesson applies everywhere: **the real cause was not the expiry, but the missing process**. The fix was not "set a reminder". The fix was to stop people doing issuing and renewal, and to alert on a metric. Six weeks later, cert-manager renewed 19 certificates during a holiday weekend and nobody noticed. That is the goal.
 
 > **War story:** the route that almost took `/checkout`. In week 3, someone wrote a test HTTPRoute in the `loyalty` namespace to try a new rewards banner. It listed `hostnames: [api.cloudcart.example]` and a `PathPrefix` of `/`. On the old NGINX, a wide rule like that from any namespace was merged in without warning. The new Gateway rejected it. `loyalty` did not yet have the `cloudcart.io/public-gateway` label, and `kubectl describe` showed `NotAllowedByListeners`. One line of `allowedRoutes` protected checkout. Think about this before you relax it. Precedence (longest prefix wins) would have protected `/checkout` from a `/` route, but not from a second `/checkout` route.
@@ -1508,6 +1542,8 @@ timeline
 > **War story:** the double WAF. A month after launch, the partner team reported 403 errors from time to time on large order uploads. The partner API had been sent through Front Door for a while, *and* the AGC WAF was still attached. Front Door's DRS 2.2 policy had an exception for the upload body. AGC's DRS 2.1 policy did not. Nobody read AGC's logs because "the WAF is at the edge". The fix was the rule from the start: one WAF per path, with an owner. Removing the AGC policy from that route took a minute. Finding the problem took two days.
 
 ## Interview corner
+
+These questions cover the choices you just read about. Explain your reason, not only the product name.
 
 **Q: Ingress or Gateway API for a new AKS platform today, and why?**
 Gateway API. Upstream ingress-nginx is retired, and the AKS managed NGINX got no patches after 2026-11-30. The bigger reason is the split of roles. Gateway owns listeners and certificates. HTTPRoute owns paths. ReferenceGrant gives clear access across namespaces. You get typed filters, weights and status conditions instead of vendor annotations. See [Tier 2](#k8s-interview-tier2).
@@ -1576,6 +1612,11 @@ Use both together. Anyone who learns the ID can fake the header. The network lim
 - **Certificates expire.** Use cert-manager with DNS-01 and workload identity, or Key Vault auto-renewal, plus an expiry alert. Never make a TLS Secret by hand.
 - **Canaries are weights in an HTTPRoute**, with header rules for testers, and weight 0 to roll back.
 - **Migrate with two gateways side by side and edge weights**, so you can undo every step.
+
+## Next steps
+
+- [Chapter 6 · ConfigMaps, Secrets and Key Vault](#k8s-secrets-config)
+- [Chapter 8 · Zero Trust AKS security and identity](#k8s-security)
 
 ## Sources
 

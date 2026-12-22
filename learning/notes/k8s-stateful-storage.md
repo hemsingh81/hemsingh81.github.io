@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Why a StatefulSet lost its disk during a routine node drain, how PersistentVolumes, claims, StorageClasses and CSI drivers really attach Azure Disks and Azure Files to pods, why an LRS disk keeps a pod in one zone, when ZRS, Premium SSD v2, Azure Files NFS or Azure Container Storage fit, how snapshots and Azure Backup for AKS protect volumes, and why most databases and message brokers belong in managed Azure services, not in your cluster.
 ---
 
+A container forgets its files when it is replaced. This chapter shows how to keep data safe on AKS. It also shows when the data should not live in the cluster at all.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain volumes, claims, storage classes and StatefulSets.
+- Choose between Azure Disks and Azure Files.
+- Predict how a zonal disk limits where a pod can run.
+- Back up volumes and test that you can restore them.
+- Decide when a managed service is better than a StatefulSet.
+
 ## In short
 
 A container's own filesystem is like a whiteboard. It is wiped every time the container is replaced. Kubernetes replaces containers often: after a crash, a rollout, a node upgrade or a scale-down. Anything you need to keep must live in a place that lasts longer than the pod. In Kubernetes, that place is a **PersistentVolume**. On AKS it is almost always an **Azure Disk** or an **Azure Files** share, attached by a **CSI driver** (a storage plugin).
@@ -48,6 +60,8 @@ This chapter follows CloudCart through month 6. A routine node image upgrade cos
 | `fsync` | A command that forces data onto the disk |
 
 ## The cluster crisis
+
+A normal maintenance window breaks CloudCart's service here. The review then finds more data in the cluster than anyone knew about.
 
 ### Month 6, Saturday 02:00: the boring maintenance window
 
@@ -185,6 +199,8 @@ flowchart TD
 The rest of this chapter explains what Kubernetes and Azure really did at each step. Then you can make your own choices and not just accept the defaults.
 
 ## Under the hood
+
+This section explains how Kubernetes asks for storage and attaches it to a pod. It then compares the Azure choices and backup tools.
 
 ### Stateless and stateful: hotel rooms and houses
 
@@ -930,6 +946,13 @@ The open-source option is **Velero**. It does the same job with your own setting
 
 ## Boundaries, trade-offs and anti-patterns
 
+Running data on Kubernetes is possible, but you take on more work. This section says when it is worth it.
+
+**Think of it like this:** keeping a pet needs someone who feeds it every day. A database in the cluster needs the same steady care.
+
+> [!CAUTION]
+> Never delete a PVC just to unstick a pod. With a delete reclaim policy, the data goes with it.
+
 ### When to use it
 
 Run a StatefulSet with persistent volumes on AKS only when **all** of these are true:
@@ -1045,6 +1068,8 @@ These are the bad habits, in one list:
 
 ## AKS vs Azure Container Apps lens
 
+Container Apps does not want your app to keep data. This section shows what it offers instead.
+
 Azure Container Apps has a clear view on data: **it does not want your app to keep any.** It has no StatefulSets, no lasting block disks for each copy and no volume claims. It offers this:
 
 **The everyday analogy:** a serviced apartment. You get a wardrobe for the week and a shared laundry, but you can't install your own water heater.
@@ -1069,6 +1094,11 @@ On ACA you lose the *option* to run a search engine, broker or database next to 
 > **Boundary check:** ACA's temporary storage belongs to one replica and disappears with it, like an `emptyDir`. Anything written there is gone when the app scales down. If a workload needs that data to stay, it is not ready for ACA.
 
 ## Production YAML and commands
+
+These files come from CloudCart's fix: safer storage classes, the search StatefulSet, snapshots, restore commands and a moved database.
+
+> [!IMPORTANT]
+> A snapshot is not a backup until it is stored elsewhere and you have restored one.
 
 Everything below comes from CloudCart's month 6 fix. Names match the rest of the track: cluster `aks-cloudcart-prod-uks`, registry `crcloudcart`, namespaces `catalog` and `platform`.
 
@@ -1456,6 +1486,8 @@ flowchart LR
 
 ## War stories
 
+Three short stories cover forgotten disks, a zone problem and a template that would not change.
+
 > **War story:** *The disks that outlived the project.* Some months after a retailer switched to `Retain`, a finance review found about 140 unused Premium disks in a node resource group. They came from test environments that had been deleted with `kubectl delete namespace`. `Retain` had done its job: nothing was lost. Nobody had done the other half of the job: nothing was cleaned up. The bill was a few thousand pounds a month (illustrative). **Lesson:** `Retain` and a check for unused disks are one control, not two. Tag disks with the namespace and claim (the CSI driver can add tags through StorageClass settings; check the docs). Report unused disks weekly, and delete them after an agreed waiting time.
 
 > **War story:** *The zone outage that wasn't an outage, then was.* A team ran their own database as a StatefulSet with one copy on an LRS disk in zone 1. During a problem in that zone, the node became unreachable. The pod stayed in `Terminating`, and the StatefulSet rightly refused to start a second copy. Even after a force delete, the new pod could not be placed anywhere else, because the disk was in the failed zone. The database was down as long as the zone was. **Lesson:** one copy on a zone-bound disk is only as available as that zone, whatever the cluster's SLA (uptime promise) says. Use copies spread across zones, a ZRS disk, or a managed service with zone-redundant HA.
@@ -1463,6 +1495,8 @@ flowchart LR
 > **War story:** *The template that wouldn't change.* A team needed bigger, faster disks for a StatefulSet and edited `volumeClaimTemplates` in the Helm values. The upgrade failed: `spec: Forbidden: updates to statefulset spec for fields other than ... are forbidden`. A colleague "fixed" it by deleting the StatefulSet and installing it again. The chart was set to delete PVCs with the set, so the claims were deleted too. **Lesson:** to resize existing claims, edit each PVC (with `allowVolumeExpansion`). To change the template, use `kubectl delete statefulset --cascade=orphan` and then create it again, so pods and claims are not touched. Practise on a copy first.
 
 ## Interview corner
+
+These questions are about pods that can't move and data that must survive. Think about zones first.
 
 **Q1. A StatefulSet pod is stuck in Pending after a node drain with "volume node affinity conflict". What's happening and what do you do?**
 
@@ -1531,6 +1565,11 @@ Application (database) backups with point-in-time restore. A disk snapshot only 
 5. **A snapshot is not a backup until it is stored elsewhere and you have restored one.** Use Azure Backup for AKS for namespaces and volumes, and application backups for point-in-time recovery.
 6. **The best stateful workload is often a managed service.** Move databases to Azure Database for PostgreSQL or Azure SQL, and queues to Service Bus. Use AKS only for the few things that really need to be there.
 7. **Never delete a PVC to unstick a pod.**
+
+## Next steps
+
+- [Chapter 8 · Zero Trust AKS security and identity](#k8s-security)
+- [Chapter 9 · Autoscaling pods, nodes and events](#k8s-autoscaling)
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Twenty-two practical AKS questions. They cover Azure CNI Overlay, Cilium, IP planning, kubenet retirement, kube-proxy modes, CoreDNS ndots, Gateway API, the ingress-nginx migration, AGC, cert-manager, Workload ID, Key Vault CSI, network policies, PSA, Entra RBAC, HPA, KEDA, VPA, NAP, PDBs, Flux, Argo CD, Kustomize, Helm and Gateway API canaries, each with a CloudCart answer and 3 a.m. follow-ups.
 ---
 
+This page holds twenty-two interview questions on networking, identity, safety, scaling and delivery. They go one level deeper than the basics, into design choices and failures.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose a network plugin and plan IP addresses for AKS.
+- Explain Gateway API, certificates and the move from ingress-nginx.
+- Describe how pods get identity and secrets without stored passwords.
+- Compare the scaling tools and avoid clashes between them.
+- Explain GitOps releases, canaries and rollback.
+
 ## In short
 
 This is part 2 of the Kubernetes and AKS interview questions: **Q17–Q38**. [Tier 1](#k8s-interview-tier1) asked "do you know what a pod, a probe and a limit really are?" Tier 2 asks a harder question: **can you run AKS in production for 40 engineers without being paged every night?** Here, people who have run clusters sound different from people who have only passed a certificate.
@@ -75,6 +87,8 @@ Keep the [AKS and kubectl cheat sheet](#k8s-cheatsheet) open, with its guides fo
 
 ### Q17. Azure CNI vs Azure CNI Overlay vs Azure CNI Powered by Cilium: how do you choose?
 
+> **The idea:** Two questions hide here. Where do pod addresses come from, and what moves the packets?
+
 **Short answer:** A CNI is the plugin that gives pods their network.
 
 - **Azure CNI (node subnet, "flat")** gives every pod a **real VNet IP**. Peered VNets and company data centres can reach pods directly. But it uses up VNet addresses fast.
@@ -137,6 +151,8 @@ Tonight: expose `catalog-api` through an **internal LoadBalancer Service** or th
 ---
 
 ### Q18. How do you plan IP addresses for an AKS cluster? Do the arithmetic for CloudCart's /24.
+
+> **The idea:** A cluster needs the most addresses during growth and upgrades. Count that peak, including what each node reserves.
 
 **Short answer:** Plan for the **peak**, not for today. Add up:
 
@@ -224,6 +240,8 @@ Tomorrow, plan the move to Overlay (Q19 covers the in-place way).
 
 ### Q19. kubenet retires on 2028-03-31. How do you migrate a kubenet cluster, and why does it matter?
 
+> **The idea:** kubenet needs a routing table to connect pods across nodes, and it has an end date. The move changes how the nodes' network works, so plan it.
+
 **Short answer:** kubenet gives pods IPs from a private range. It uses **user-defined routes** in the node subnet's route table to reach pods on other nodes. This limits cluster size (the route table holds only so many entries), has no future for Azure network policy, and kubenet **retires on 2028-03-31**. Move to **Azure CNI Overlay**. It keeps the same idea ("pods do not use VNet IPs") without the route table. AKS supports an **in-place upgrade** from kubenet to Overlay with `az aks update`. This reimages (rebuilds) the nodes, so treat it like an upgrade: a maintenance window, PDBs in place and a practice run on a non-production cluster first. Add the Cilium data plane at the same time or as a second step.
 
 **Full answer:**
@@ -289,6 +307,8 @@ az aks update -g rg-cloudcart-prod-uks -n aks-cloudcart-prod-uks --network-datap
 
 ### Q20. What does kube-proxy actually do, and how do iptables, IPVS, nftables and eBPF modes differ?
 
+> **The idea:** A Service address is not a real machine. Something on each node must swap it for a real pod address.
+
 **Short answer:** kube-proxy runs on every node. It **watches Services and EndpointSlices** and sets up the node's kernel. Then traffic to a ClusterIP or NodePort is **DNAT-ed** (the destination address is rewritten) **to a ready pod IP**. kube-proxy does not carry packets itself. The modes are:
 
 - **iptables:** writes chains of rules and picks a pod at random. The number of rules grows with Services × endpoints, so updates get slow on big clusters.
@@ -347,6 +367,8 @@ sequenceDiagram
 ---
 
 ### Q21. Why is DNS slow in Kubernetes? Explain CoreDNS and `ndots:5`.
+
+> **The idea:** A pod may try several wrong names before the right one. Each wrong try costs time and adds load.
 
 **Short answer:** Every pod's `/etc/resolv.conf` points to **CoreDNS** (the cluster's DNS server). It lists **search domains** (`<ns>.svc.cluster.local`, `svc.cluster.local`, `cluster.local`, plus the node's own domain) with **`options ndots:5`**. A name with **fewer than five dots** is tried with **every search domain first**, and only then as written. So `login.microsoftonline.com` (two dots) causes several failed lookups. Each is often doubled, for A (IPv4) and AAAA (IPv6) records. At high request rates this multiplies the load on CoreDNS and adds milliseconds to every outgoing call. Lost UDP packets can also add 5-second delays.
 
@@ -446,6 +468,8 @@ Start a busybox pod with `kubectl run`. Compare `nslookup kubernetes.default` wi
 ## Ingress, Gateway API and TLS
 
 ### Q22. Ingress vs Gateway API: what's the difference, and why is the industry moving?
+
+> **The idea:** Ingress describes very little, so each product added its own extras. Gateway API builds more into the standard and splits it by owner.
 
 **Short answer:** **Ingress** is one very small resource: host and path rules that point to Services, plus TLS (encryption). Everything else (timeouts, rewrites, header matching, canary weights, rate limits) sits in **annotations that only one controller understands**. So manifests do not move between controllers, and one team's annotation can break another team's routing.
 
@@ -563,6 +587,8 @@ The answer is almost always in these conditions. This is the big practical advan
 
 ### Q23. ingress-nginx is retired and AKS managed NGINX patches ended on 2026-11-30. How do you migrate CloudCart?
 
+> **The idea:** Your public entry point needs security fixes. Build the new path beside the old one, then move traffic in steps you can undo.
+
 **Short answer:** Treat it as a security deadline that has **already passed**. The open-source **ingress-nginx** project stopped releases and CVE (security flaw) fixes after **March 2026**. The AKS **app routing add-on's managed NGINX** got patches only until **2026-11-30**. The AKS replacement is **app routing Gateway API on Istio** (`--enable-app-routing-istio`) with **managed Gateway API CRDs** (`--enable-gateway-api`). Both are GA since AKS release **v20260428**.
 
 Migrate side by side, not in place:
@@ -639,6 +665,8 @@ Tonight, move that hostname's weight back to NGINX in Front Door (seconds, no de
 
 ### Q24. When would you choose Application Gateway for Containers over app routing Gateway API on Istio?
 
+> **The idea:** The main difference is where the proxy runs. One sits outside your nodes and Azure manages it; the other runs inside the cluster.
+
 **Short answer:** **Application Gateway for Containers (AGC)** is an **L7 (HTTP level) load balancer outside the cluster that Azure manages**. The **ALB Controller** controls it from Kubernetes through Gateway API (or Ingress). Its traffic-handling part is not on your nodes and scales on its own. It supports traffic splitting and mTLS (two-way TLS) to backends, and its **WAF (web firewall) went GA in November 2025** (DRS 2.1).
 
 **App routing Gateway API on Istio** runs the proxy **inside the cluster** as an add-on that AKS manages.
@@ -698,6 +726,8 @@ flowchart LR
 ---
 
 ### Q25. How does cert-manager work, and how do you make sure a certificate never expires in production again?
+
+> **The idea:** Certificates expire on a known date. You need automatic renewal, and also a warning for when renewal fails.
 
 **Short answer:** **cert-manager** is a Kubernetes controller that **issues and renews certificates**. It stores them as **TLS Secrets** that Gateways read. You declare two things:
 
@@ -811,6 +841,8 @@ Also check ACME rate limits if someone has been retrying again and again.
 
 ### Q26. How does Workload ID work? Walk through the token exchange.
 
+> **The idea:** The pod has no password. It shows a short-lived signed token, and Entra ID trusts it because of a rule you set.
+
 **Short answer:** **Microsoft Entra Workload ID** lets a pod get Entra tokens **without any secret**. The steps are:
 
 1. The cluster runs an **OIDC issuer** (a service that publishes the keys used to check its tokens).
@@ -908,6 +940,8 @@ spec:
 ---
 
 ### Q27. How does the Key Vault CSI driver work, and what actually happens on rotation?
+
+> **The idea:** The driver brings secrets into the pod as files. A new value in the file helps only if the app reads it again.
 
 **Short answer:** The **Secrets Store CSI driver** with the **Azure Key Vault provider** (the `azure-keyvault-secrets-provider` add-on) mounts Key Vault secrets, keys and certificates as **files in memory (tmpfs)** when the pod starts. It signs in with **Workload ID**. A **`SecretProviderClass`** says which items to fetch. It can also **copy** them into a Kubernetes Secret (`secretObjects`). You need that for env vars or a Gateway's TLS reference.
 
@@ -1013,6 +1047,8 @@ Fix the cause. Meanwhile, do not restart the healthy old pods, because they woul
 
 ### Q28. Network policies: what's the default, and how do you roll out default-deny without an outage?
 
+> **The idea:** At first every pod can talk to every pod. Learn the real traffic before you block the rest.
+
 **Short answer:** By default, Kubernetes networking is **flat: every pod can reach every pod**, in every namespace. It can also reach whatever the node can reach, including the **Instance Metadata Service (IMDS)** at 169.254.169.254. A **NetworkPolicy** selects pods and lists the incoming (ingress) and outgoing (egress) traffic that is **allowed**. Once a policy selects a pod for one direction, everything else in that direction is blocked. Policies need an **engine that enforces them**. On AKS this is **Cilium** (with Azure CNI Powered by Cilium) or Calico. Azure NPM on Linux retires on **2028-09-30**.
 
 Roll out default-deny (block everything) **one namespace at a time**:
@@ -1112,6 +1148,8 @@ Outgoing traffic to Azure services (Private Endpoints in the VNet) uses `ipBlock
 
 ### Q29. What is Pod Security Admission, and how do you move a cluster from privileged to restricted?
 
+> **The idea:** Kubernetes can check new pods against safety levels. You can warn first and enforce later, so nothing breaks by surprise.
+
 **Short answer:** **Pod Security Admission (PSA)** is the built-in check (GA since 1.25) that compares new pods with the **Pod Security Standards**:
 
 - **privileged:** anything is allowed;
@@ -1194,6 +1232,8 @@ The server-side dry run (a test that saves nothing) prints a warning for every r
 ---
 
 ### Q30. How do you integrate Kubernetes RBAC with Microsoft Entra ID, and what did "everyone has cluster-admin" really mean?
+
+> **The idea:** Separate who you are from what you may do. A shared admin file skips both, so nobody can tell who did what.
 
 **Short answer:** Turn on **AKS-managed Entra integration**, so `kubectl` users sign in with Entra (through **kubelogin**). Then **disable local accounts**, so the fixed admin kubeconfig from `az aks get-credentials --admin` stops working. Then choose how permissions work:
 
@@ -1298,6 +1338,8 @@ roleRef:
 
 ### Q31. HPA vs KEDA vs VPA: what does each scale, and when do they fight?
 
+> **The idea:** One changes the number of pods and another changes their size. Trouble starts when two tools react to the same signal.
+
 **Short answer:**
 
 - The **HPA** (Horizontal Pod Autoscaler) changes the **number of replicas** from metrics: CPU and memory use compared with **requests**, or custom and outside metrics.
@@ -1367,6 +1409,8 @@ behavior:
 ---
 
 ### Q32. Design KEDA scaling for CloudCart's `order-worker`: 0 to 500 pods on Service Bus queue depth.
+
+> **The idea:** For a queue worker, waiting messages are a better signal than CPU. The design must also protect what the workers write to.
 
 **Short answer:** Use these parts:
 
@@ -1469,6 +1513,8 @@ Tonight, `kubectl scale deploy/order-worker --replicas=20` processes the waiting
 
 ### Q33. Cluster autoscaler vs Node Auto Provisioning: what's the difference?
 
+> **The idea:** One adds copies of machines you chose earlier. The other picks a machine to fit the pods that are waiting.
+
 **Short answer:** The **cluster autoscaler** grows and shrinks **existing node pools** (VM scale sets) between a minimum and maximum, when pods are Pending or nodes are under-used. You choose every pool's VM size in advance. **Node Auto Provisioning (NAP)** is GA since **2025-07-17** and based on **Karpenter**. It looks at what the Pending pods need (CPU, memory, CPU type, zone, GPU, spot) and **creates nodes of the right size** from the VM families you allow. It then **consolidates**: it replaces under-used nodes with cheaper ones. NAP is the default in AKS Automatic. It does not support **Windows** node pools or **IPv6**. CloudCart uses NAP for `apps` and `batch` and a fixed `system` pool.
 
 **Full answer:**
@@ -1544,6 +1590,8 @@ spec:
 ---
 
 ### Q34. How do PodDisruptionBudgets work during AKS upgrades, and how can they block one?
+
+> **The idea:** A budget says how many pods may be taken away on purpose. If it allows none, the upgrade has to wait.
 
 **Short answer:** A **PodDisruptionBudget (PDB)** limits **planned** disruptions (drains for upgrades, consolidation, `kubectl drain`). It sets `minAvailable` or `maxUnavailable` for the pods it selects. The **eviction API** refuses to remove a pod if that would break the budget, so the drain waits. An AKS upgrade adds **surge** (extra) nodes, then cordons and drains old nodes in groups, and respects PDBs. There are two ways it fails:
 
@@ -1629,6 +1677,8 @@ kubectl get pdb -A -o custom-columns=NS:.metadata.namespace,NAME:.metadata.name,
 
 ### Q35. GitOps with Flux vs Argo CD: how do they work, and how do you choose?
 
+> **The idea:** Both tools keep the cluster matching Git from inside the cluster. They differ mostly in how you work with them.
+
 **Short answer:** GitOps means Git holds the wanted setup, and a tool applies it. Both Flux and Argo CD are **pull-based** controllers inside the cluster. They keep **reconciling** (making equal) the real state with what Git (or an OCI registry) declares. They undo drift (manual changes) and report health.
 
 - **Flux v2** is a set of small controllers (source, kustomize, helm, notification, image automation), set up with CRDs such as `GitRepository`, `OCIRepository`, `Kustomization` and `HelmRelease`. You use it through the API. It has no built-in screen. On AKS it is a GA **cluster extension** (`microsoft.flux`).
@@ -1689,6 +1739,8 @@ az k8s-configuration flux create -g rg-cloudcart-prod-uks -c aks-cloudcart-prod-
 ---
 
 ### Q36. Kustomize vs Helm: what's the difference, and when do you use each?
+
+> **The idea:** One fills in templates and ships a package. The other changes plain YAML with small patches.
 
 **Short answer:** **Helm** is a **package manager and template tool**. A chart is Go templates plus `values.yaml`, installed as a versioned **release** with install, upgrade, rollback and hooks. It is very good for **sharing** software with many options (cert-manager, KEDA, a vendor's agent). **Kustomize** **patches YAML without templates**: plain YAML **bases** plus **overlays** that change them for each environment. It is built into `kubectl -k`. It is very good for **your own** services across dev, test and prod. CloudCart uses Helm for outside software (through Flux `HelmRelease`) and Kustomize bases and overlays for its 30 services.
 
@@ -1760,6 +1812,8 @@ configMapGenerator:
 
 ### Q37. How do you handle secrets in a GitOps repository?
 
+> **The idea:** Git should describe secrets without holding them in readable form. Better still, remove the secret altogether.
+
 **Short answer:** Never commit plain or base64 Secrets. There are three patterns:
 
 - **Point to it, do not store it:** Key Vault plus the CSI driver or External Secrets Operator. Git holds only the **name** of the secret. CloudCart prefers this.
@@ -1821,6 +1875,8 @@ flowchart LR
 ---
 
 ### Q38. How do you run a canary release with Gateway API, and roll back automatically?
+
+> **The idea:** Send a little real traffic to the new version and watch it. Weights in the route let you go forward or back quickly.
 
 **Short answer:** A canary release sends a small share of traffic to the new version first. Run the new version as a **separate Deployment and Service** (`basket-api-canary`). Give the **HTTPRoute** two `backendRefs` with **weights** (for example 95 and 5). Raise the weight in steps (5, 25, 50, 100) while you watch the canary's own error rate and latency. If they pass a limit, set the canary's weight back to 0. To do this **automatically**, use a progressive delivery controller: **Argo Rollouts** (with its Gateway API plugin) or **Flagger** (which works with Flux), driven by metric analysis. Weighted routing is in the Gateway API **standard** channel. So the same method works on app routing Istio and AGC.
 
@@ -1927,6 +1983,15 @@ The rollback takes seconds, and nobody needs to be awake.
 - [AKS and kubectl cheat sheet](#k8s-cheatsheet) and [the CloudCart story](#k8s-story).
 - Chapters: [networking](#k8s-networking), [ingress, Gateway API and TLS](#k8s-ingress-gateway), [secrets and config](#k8s-secrets-config), [security](#k8s-security), [autoscaling](#k8s-autoscaling), [GitOps](#k8s-gitops), [AKS vs ACA](#k8s-aks-vs-aca).
 - Related tracks: [Azure: hub-and-spoke and IP planning](#az-hub-spoke), [Azure: private endpoints and DNS](#az-private-endpoints-dns), [Azure: Bicep vs Terraform and secretless pipelines](#az-iac/h-secretless-ci-cd-with-workload-identity-federation), [Security: managed identities and Key Vault](#sec-managed-identity), [Security: Zero Trust](#sec-zero-trust), [Messaging: Dapr and KEDA](#messaging-dapr-keda), [Services: zero-downtime deployments](#services-deployments), [Services Q36: ACA vs AKS](#services-interview-senior/h-q36-azure-container-apps-vs-aks-how-do-you-choose).
+
+## Summary
+
+- Azure CNI Overlay saves VNet addresses; plan IPs for the peak, including surge nodes.
+- Gateway API splits routing by role and replaces the ageing Ingress approach.
+- Workload ID and Key Vault remove most stored passwords.
+- Roll out default-deny and stricter pod rules in steps, not all at once.
+- Match the scaling tool to the signal, and check that disruption budgets allow upgrades.
+- In GitOps, Git holds the wanted state, and rollback is a change in Git.
 
 ## Sources
 

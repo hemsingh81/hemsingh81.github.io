@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How a month 7 pen test went from a shell in one pod to the node's identity, every other pod and cluster-admin, and how to close each door on AKS with Entra ID and local accounts off, Azure RBAC and Kubernetes RBAC at least privilege, Microsoft Entra Workload ID, blocked IMDS, default-deny network policies with Cilium and ACNS, Pod Security Admission restricted, Azure Policy, signed images, Defender for Containers and a private API server.
 ---
 
+Assume one of your pods will be broken into one day. This chapter shows how to limit what an attacker can reach from there. It covers identity, access, the network and safe pod settings.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the two doors into a cluster and how to close them.
+- Give people and pods only the access they need.
+- Block pod traffic by default, then allow real flows.
+- Choose safe pod settings and admission rules.
+- Find attacks that get past your controls.
+
 ## In short
 
 A Kubernetes cluster has two front doors and many inside corridors.
@@ -68,6 +80,8 @@ Key facts to remember:
 | PIM | Privileged Identity Management: extra rights for a short time, on request |
 
 ## The cluster crisis
+
+A planned attack test starts with one shell in one pod. It shows how far an attacker can get.
 
 ### Month 7, Monday 09:00: "assume I already have a shell"
 
@@ -185,6 +199,10 @@ Mahesh leads the review, and Shekhar starts it: "Nobody here did anything carele
 - **You** write the target design: a cluster where the same four-hour test ends at 09:06 with a refused connection.
 
 ## Under the hood
+
+This section goes through the layers one by one: sign-in, rights, pod identity, network rules, pod rules, image checks and alerts.
+
+**Authentication** asks who you are. **Authorisation** asks what you may do.
 
 ### Two doors and the request pipeline
 
@@ -1061,6 +1079,13 @@ All three are cheap and make a big difference. Default-deny needs flow logs and 
 
 ## Boundaries, trade-offs and anti-patterns
 
+Most of these controls are the minimum for production. A few can cause trouble if you push them too far.
+
+**Think of it like this:** lock the front door and the inside doors too. One lost key then doesn't open the whole building.
+
+> [!IMPORTANT]
+> When you block all traffic by default, allow DNS first. Without DNS, services can't find each other.
+
 ### When to use it
 
 Almost everything in this chapter is the minimum for any production AKS cluster, not an optional extra:
@@ -1105,6 +1130,8 @@ It is easy to overdo some controls:
 | Defender for Containers is billed per worker vCore | Cost grows with cluster size. Check current pricing. |
 
 ## AKS vs Azure Container Apps lens
+
+Container Apps removes many of the things this chapter protects. This section shows what is still your job.
 
 Azure Container Apps (ACA) removes most of this chapter, because it removes the things the chapter protects.
 
@@ -1155,6 +1182,8 @@ quadrantChart
 *Illustrative. The top-left box holds the cheap and powerful controls. It closed four of Shekhar's five findings.*
 
 ## Production YAML and commands
+
+These are CloudCart's fixes in the order they were applied. They go from cluster settings to a weekly security check.
 
 These are the month 7 fixes, in the order CloudCart applied them. The names match the track: cluster `aks-cloudcart-prod-uks` in resource group `rg-cloudcart-prod-uks`, registry `crcloudcart`.
 
@@ -1580,6 +1609,11 @@ az aks show -g $RG -n $AKS --query disableLocalAccounts
 
 ## War stories
 
+These stories show how a security change can break services, or lock out the people who need in.
+
+> [!WARNING]
+> Don't apply default-deny to every namespace at once. Roll it out one namespace at a time.
+
 > **War story:** *Default-deny, default-down.* A platform team applied a default-deny policy to every namespace on a Friday afternoon. They added allow rules for every documented connection. Within minutes every service failed its health checks. The documented connections were all correct. DNS was not documented, because nobody thinks of DNS as a connection. **Lesson:** the first allow rule is always DNS to CoreDNS, on UDP *and* TCP. Then roll out default-deny one namespace at a time, after you watch the flow logs to see what would be dropped.
 
 > **War story:** *The break-glass that did not work.* A company disabled local accounts and gave cluster-admin only to an Entra group through PIM. Months later, a wrong Conditional Access setting blocked all sign-ins from outside the office. There was an urgent production problem, and nobody could reach the cluster. The break-glass accounts were covered by the same Conditional Access rules as everyone else. **Lesson:**
@@ -1591,6 +1625,8 @@ az aks show -g $RG -n $AKS --query disableLocalAccounts
 > **War story:** *Read-only, read nothing.* A team turned on `readOnlyRootFilesystem` across 30 .NET services in one release. Twelve of them crashed. Some crashed at start-up, and some only on the first request that wrote a temporary file. Nothing in the YAML looked wrong. **Lesson:** mount an `emptyDir` at `/tmp` in the same change. Run the services through a full test suite with the setting on. Use `warn` and `audit` modes before `enforce`. Chiseled images make this easier, because they are designed to run without writing to the image.
 
 ## Interview corner
+
+The first question starts with an attacker inside a pod. Answer it layer by layer.
 
 **Q1. An attacker has a shell in one pod on AKS. What can they reach, and how do you limit it?**
 
@@ -1696,6 +1732,11 @@ Azure Policy at the management group. PSA does not look at where images come fro
 5. **`restricted` everywhere apps run**, plus a read-only root filesystem with an `emptyDir` for `/tmp`.
 6. **Admission is the last gate.** Azure Policy for estate-wide rules, approved registries and signed images by digest.
 7. **Detect what you miss** with Defender for Containers and audit logs. **Reduce who can reach the API server** with a private endpoint, VNet integration or authorised IPs.
+
+## Next steps
+
+- [Chapter 10 · GitOps with Flux and Argo CD](#k8s-gitops)
+- [Chapter 6 · ConfigMaps, Secrets and Key Vault](#k8s-secrets-config)
 
 ## Sources
 

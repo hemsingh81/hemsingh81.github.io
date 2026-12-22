@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Why a container is an ordinary Linux process wearing namespaces, cgroups v2 and an OverlayFS root filesystem, how the OCI specs, containerd and runc turn an image into that process, why root in a container is not a breakout, and how CloudCart cut 1.2 GB .NET images to about 90 MB with multi-stage chiseled builds, scanning and a private, geo-replicated Azure Container Registry pulled through the kubelet's managed identity.
 ---
 
+A container looks like a small computer, but it isn't one. This chapter shows what it really is on Linux. That helps you fix slow starts, big images and security worries.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain a container as a Linux process with namespaces and cgroups.
+- Describe how an image becomes a running process.
+- Compare containers with virtual machines and choose between them.
+- Build a small, safe image for a .NET service.
+- Find why a pod fails to start or pull its image.
+
 ## In short
 
 A container is **not a small virtual machine**. It is an ordinary Linux process (a running program). An ordinary system call (a request to the kernel) starts it. The kernel (the core of Linux) then shows it a limited, private view of the machine. Three kernel features do this. Once you can name them, you can find the fault in almost anything a container does:
@@ -65,6 +77,8 @@ Key facts to remember:
 | Digest | A fingerprint that names exact content |
 
 ## The cluster crisis
+
+This section shows three problems from CloudCart's first week. Images are too big, scaling is slow, and a root shell scares the team.
 
 ### Week 1, Monday 09:30: the 1.2 GB image
 
@@ -189,6 +203,10 @@ flowchart LR
 *One wrong idea caused three different incidents. Correct the idea and the fixes follow.*
 
 ## Under the hood
+
+Here you look inside a container, one Linux feature at a time. You'll see what the process can see, what it can use, and where its files come from.
+
+Then you'll follow the path from image to running process, and learn to build smaller images.
 
 ### A container is a process in a costume
 
@@ -1190,6 +1208,13 @@ The new cluster has a new kubelet identity, unless the Bicep supplies a user-ass
 
 ## Boundaries, trade-offs and anti-patterns
 
+This section says when containers fit and when they don't. The key point is that all pods on a node share one kernel.
+
+**Think of it like this:** flats in one building have their own doors, but they share the same foundations. A crack below affects everyone.
+
+> [!WARNING]
+> Don't run untrusted code on shared nodes. A namespace wall is not enough to protect the other pods.
+
 ### When to use it
 
 Containers are the right packaging when:
@@ -1231,6 +1256,8 @@ Chiseled or distroless bases are right for every production .NET and Node.js ser
 > </details>
 
 ## AKS vs Azure Container Apps lens
+
+The same Linux features work on Azure Container Apps. This section shows what you can still see and change there.
 
 Everything in this chapter still happens on Azure Container Apps (ACA). ACA runs your OCI image on Kubernetes-based systems that Microsoft operates. So namespaces, cgroups and OverlayFS are all there. What changes is **who can see them and change them**.
 
@@ -1275,6 +1302,11 @@ No. The image is the one thing ACA can't improve for you. On ACA a big image hur
 The image work in this chapter is **the same on every platform**. A 90 MB chiseled image, built from a multi-stage Dockerfile and downloaded privately with a managed identity, is right for AKS, ACA and App Service. The kernel work (namespaces, cgroups, debug containers on nodes) is something you can only touch on AKS. Mahesh's month 10 debate in [Chapter 11](#k8s-aks-vs-aca) weighs exactly that. The wider compute choice is in [Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment) and [Q36. Azure Container Apps vs AKS: how do you choose?](#services-interview-senior/h-q36-azure-container-apps-vs-aks-how-do-you-choose).
 
 ## Production YAML and commands
+
+These are CloudCart's real files and commands: a Dockerfile, a registry, a hardened Deployment and checks you can run.
+
+> [!TIP]
+> Deploy images by digest, a fixed fingerprint of the content. A tag can point to a different image later.
 
 ### 1. The .NET 10 Dockerfile
 
@@ -1613,6 +1645,8 @@ kubectl get pods -o name | grep "node-debugger-$NODE" | xargs -r kubectl delete
 
 ## War stories
 
+These short stories show two easy mistakes: a shell script that lost the stop signal, and a registry change that broke downloads.
+
 > **War story:** *The `sh -c` that ate SIGTERM.* A team put a small shell script around their service's start command to set environment variables. Every rollout dropped requests for exactly 30 seconds per pod.
 > - The shell was PID 1. It didn't catch `SIGTERM` and didn't pass it to the .NET process.
 > - So .NET never began a clean shutdown.
@@ -1623,6 +1657,8 @@ kubectl get pods -o name | grep "node-debugger-$NODE" | xargs -r kubectl delete
 > **War story:** *The registry that was private everywhere except one VNet.* On a Friday afternoon, a platform team added a private endpoint to their registry and turned off public access. On Monday, a new node pool in a second VNet couldn't download anything: `dial tcp: lookup myregistry.westeurope.data.azurecr.io: no such host`. The private DNS zone was linked to the first VNet only. Nobody had tested the data endpoint, because the old nodes already had every image saved. **Lesson:** after any registry network change, test a download from an empty node in every VNet. Remember the data endpoints. This is a general Azure pattern; the details are in [Fix 1: link the zone to every spoke](#az-private-endpoints-dns/h-fix-1-link-the-zone-to-every-spoke).
 
 ## Interview corner
+
+Practise explaining containers aloud here. Try each question before you read the answer.
 
 **Q1. What is a container, at the Linux level?**
 
@@ -1737,6 +1773,11 @@ Network, and more exactly DNS. The `privatelink.azurecr.io` zone isn't linked to
 8. **The registry is part of running the app.** Use Premium ACR with geo-replication, and private endpoints with DNS for data endpoints. Rebuild on base-image changes with ACR Tasks. Pull with AcrPull through the kubelet's managed identity.
 
 > 🔗 **Deep dive:** Next, [Chapter 2](#k8s-control-plane) follows one `kubectl apply` from your laptop to the containerd calls you've just learned. It goes through the API server, etcd, the scheduler and the kubelet. The whole story starts in [The CloudCart story](#k8s-story). The commands from this chapter are collected in the [AKS and kubectl cheat sheet](#k8s-cheatsheet).
+
+## Next steps
+
+- [Chapter 2 · Control plane vs worker nodes](#k8s-control-plane)
+- [Chapter 8 · Zero Trust AKS security and identity](#k8s-security)
 
 ## Sources
 

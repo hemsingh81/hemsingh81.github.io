@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How CloudCart survived its month-8 flash sale by understanding the HPA algorithm and its behaviour policies, right-sizing with VPA and in-place resize, scaling order workers from 0 to 500 pods on Service Bus queue depth with KEDA and workload identity, choosing between the cluster autoscaler and Node Auto Provisioning, keeping warm capacity with pause pods, scaling down safely with PDBs, and using Spot node pools without losing orders.
 ---
 
+Traffic goes up and down, and your cluster should follow it. This chapter shows how pods and nodes are added and removed. It matters most on the day a big sale starts.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the three scaling loops and their speeds.
+- Choose between the HPA, VPA and KEDA.
+- Compare the cluster autoscaler with Node Auto Provisioning.
+- Scale down without losing orders.
+- Plan spare capacity for a sudden peak.
+
 ## In short
 
 Autoscaling (adding or removing capacity automatically) on Kubernetes is not one feature. It is **three feedback loops, one on top of another**. A feedback loop measures, acts, then measures again. Each loop is slower than the one above it:
@@ -45,6 +57,8 @@ The key facts for this chapter:
 | Backlog | Work that is waiting to be done |
 
 ## The cluster crisis
+
+A sale notification goes out, and traffic jumps within seconds. The scaling that looked fine before is too slow.
 
 ### Month 8, Friday 18:55: five minutes before the sale
 
@@ -143,6 +157,8 @@ Sarita takes the actions. By the next sale, in month 9, the platform will have:
 The rest of this chapter explains how each of these works inside.
 
 ## Under the hood
+
+This section explains each scaling tool and the signal it uses. It ends by following one traffic peak from metric to pod to node.
 
 ### Three loops, three speeds
 
@@ -1004,6 +1020,13 @@ The front end never waited for a VM. The queue reached 9,000 messages at most an
 
 ## Boundaries, trade-offs and anti-patterns
 
+Autoscaling has limits you can't tune away. This section says which tool fits and where to stop.
+
+**Think of it like this:** opening more shop tills doesn't help if there is only one card machine. The slowest part sets the pace.
+
+> [!IMPORTANT]
+> Set `maxReplicas` from what the downstream system can take. More pods can overload a database.
+
 ### When to use it
 
 - **HPA** for any stateless (keeps no data of its own) service driven by requests, with correct requests set. Add an early metric (requests per second, requests in progress) beside CPU.
@@ -1055,6 +1078,8 @@ mindmap
 
 ## AKS vs Azure Container Apps lens
 
+Container Apps runs KEDA for you. This section shows which scaling jobs are left to you on each platform.
+
 **Azure Container Apps** (ACA) has KEDA built in and runs it for you.
 
 - A scale rule on a container app *is* a KEDA scaler.
@@ -1087,6 +1112,8 @@ There are no nodes to keep ready, so pause pods do not apply. The matching tool 
 </details>
 
 ## Production YAML and commands
+
+These files switch on the tools and set up scaling for the order worker and the catalogue.
 
 ### 1. Enable the add-ons and NAP
 
@@ -1411,6 +1438,11 @@ kubectl get vpa -A -o custom-columns=NAME:.metadata.name,TARGET:.status.recommen
 
 ## War stories
 
+Three stories show scaling that used the wrong signal, stopped too far or moved pods at a bad time.
+
+> [!CAUTION]
+> Scaling down can lose work in progress. Use disruption budgets and a graceful shutdown.
+
 > **War story:** *The HPA that scaled on the wrong pods.* A team added a sidecar (helper container) with a very large CPU request to every pod. The HPA calculated utilisation over the whole pod. So the idle sidecar lowered the result of the busy app container, and the HPA never scaled. The fix was a `ContainerResource` metric that looks only at the app container, plus a correct request for the sidecar.
 
 > **War story:** *Scale to zero, scale to nothing.* A KEDA worker that ran overnight scaled to zero as designed. But someone had deleted its federated credential while tidying up. KEDA could not read the queue. It logged errors that nobody watched, and never started the worker. By morning, messages had expired and moved to the dead-letter queue. Alert on KEDA scaler errors and on the age of messages in the queue, not only on pod health.
@@ -1418,6 +1450,8 @@ kubectl get vpa -A -o custom-columns=NAME:.metadata.name,TARGET:.status.recommen
 > **War story:** *Consolidation at lunchtime.* Node consolidation was turned on with no disruption budget. At 12:30 it decided that three half-empty nodes could become one. It moved 40 pods at once, in the middle of the busy lunch orders. The fix was a `nodes: "10%"` budget and a schedule that blocks consolidation during trading hours.
 
 ## Interview corner
+
+Start with why a CPU-based autoscaler reacts slowly. The other questions build on that idea.
 
 **Q1. Why did a CPU-based HPA react so slowly to a 10× spike?** Three reasons that add up:
 
@@ -1503,6 +1537,11 @@ Not only on autoscaling. Before 19:00, raise replicas and headroom on a schedule
 6. **NAP picks better nodes. It does not start them faster.** No Windows, no IPv6.
 7. **Data loss hides in scale-down.** Use PDBs, graceful shutdown and careful opt-outs.
 8. **Set `maxReplicas` from the downstream limit**, never from hope.
+
+## Next steps
+
+- [Chapter 10 · GitOps with Flux and Argo CD](#k8s-gitops)
+- [Chapter 11 · AKS versus Azure Container Apps](#k8s-aks-vs-aca)
 
 ## Sources
 

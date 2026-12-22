@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How CloudCart ended month-9 configuration drift by moving from push-based kubectl deployments to pull-based GitOps, covering the reconciliation loop, removing cluster-admin credentials from CI, repository structure with Kustomize overlays and Helm values, the AKS Flux v2 extension and the Argo CD extension, image automation, Argo Rollouts canaries with Gateway API traffic splitting, secrets that never sit in Git, multi-cluster delivery with Fleet Manager, and rollback by git revert.
 ---
 
+With GitOps, Git says what the cluster should look like. A program inside the cluster makes it match. This chapter shows how that stops surprise changes and makes rollback simple.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the difference between push and pull releases.
+- Describe how a controller finds and fixes drift.
+- Organise a config repository for several environments.
+- Release safely with canaries and roll back with Git.
+- Choose what should not be managed by GitOps.
+
 ## In short
 
 **GitOps** is a way of releasing software with one rule. **The wanted state of the cluster lives in Git, and an agent (program) inside the cluster keeps making the cluster match it.** Nobody changes the cluster directly, neither a person nor a pipeline. They change Git, and the cluster follows.
@@ -50,6 +62,8 @@ Other tools work around them:
 | Break-glass | Emergency access, used only when really needed |
 
 ## The cluster crisis
+
+A fixed problem comes back, and someone applies files from a laptop. Then nobody can say what is really running.
 
 ### Month 9, Tuesday 12:15: the timeout that came back
 
@@ -133,6 +147,10 @@ You present the plan:
 Indira asks the question that everyone has in mind: "So next sale, when I need to change a timeout at 19:20, I open a pull request?" Yes. And the platform team makes that take under three minutes, from start to finish. The end of the chapter shows how.
 
 ## Under the hood
+
+This section explains the pull model, the repository layout and the two main tools. Then it covers images, canaries, secrets, many clusters and rollback.
+
+**Drift** means the cluster no longer matches what is in Git.
 
 ### Push versus pull: the courier and the butler
 
@@ -758,6 +776,13 @@ And one habit to stop: **do not use `kubectl rollout undo` or `helm rollback` in
 
 ## Boundaries, trade-offs and anti-patterns
 
+GitOps fits some things well and others badly. This section helps you draw the line.
+
+**Think of it like this:** a shared recipe book works if everyone cooks from it. Private notes in one kitchen soon break it.
+
+> [!IMPORTANT]
+> Treat the config repository like production. Anyone who can change it can change the cluster.
+
 ### When to use it
 
 - **Any cluster that more than one person changes.** Drift starts with the second engineer.
@@ -786,6 +811,8 @@ And one habit to stop: **do not use `kubectl rollout undo` or `helm rollback` in
 
 ## AKS vs Azure Container Apps lens
 
+Container Apps has no GitOps controller inside it. This section shows how releases work there instead.
+
 Azure Container Apps (ACA) has **no GitOps controller to install inside the environment**, because there is no cluster API to sync against. It releases by **pushing through Azure Resource Manager**. A pipeline, `az containerapp update` or Bicep creates a new **revision** (version of the app). You then set **traffic weights** (shares) between revisions, for blue-green or canary.
 
 | Concern | AKS with GitOps | Azure Container Apps |
@@ -808,6 +835,8 @@ On ACA you lose the **constant** correction and the automatic canary check. You 
 > </details>
 
 ## Production YAML and commands
+
+These files lock down the cluster, connect Flux, set up releases and show what to do in an emergency.
 
 ### 1. Lock the cluster down, then connect Flux
 
@@ -1237,6 +1266,11 @@ kubectl argo rollouts get rollout checkout-api -n checkout --watch
 
 ## War stories
 
+Read how a folder rename deleted a namespace, and how two owners of one setting fought each other.
+
+> [!WARNING]
+> Pruning deletes things that disappear from Git. Check a renamed path carefully before you merge.
+
 > **War story:** *The rename that deleted a namespace.* A platform engineer renamed `apps/overlays/prod` to `apps/overlays/production`. They changed the path in the same commit, but in the wrong cluster file. For production, Flux built an empty path, saw that everything in its inventory was missing, and pruned it all. Pods disappeared in 40 seconds. The fix was quick (revert), but the lesson stayed. CloudCart now protects namespaces with `prune: disabled`, and needs a second reviewer for any change under `clusters/`.
 
 > **War story:** *Flux versus the HPA.* After the migration, `catalog-api` moved between 6 and 40 replicas every five minutes. The base manifest still had `replicas: 6`. Each sync set 6, the HPA set 40, and pods were created and killed every time. Removing one line from Git ended it. The same fight happens with requests managed by VPA, if Git and the VPA both set them.
@@ -1244,6 +1278,8 @@ kubectl argo rollouts get rollout checkout-api -n checkout --watch
 > **War story:** *The suspension nobody resumed.* During an incident, someone suspended the `apps` Kustomization in staging and went home. For three weeks staging ignored every merge, and the squads tested against old code. Now, if a Kustomization stays suspended for more than four hours, the on-call lead is paged.
 
 ## Interview corner
+
+The first question asks what GitOps adds to a good pipeline. Think about credentials and drift.
 
 **Q1. What problem does GitOps solve that a good CI/CD pipeline does not?** Two things: the direction of credentials, and drift. Push pipelines need write access to the cluster and apply only once, so manual changes stay and nobody sees them. With pull, a controller inside the cluster is the only writer. It syncs all the time, and every change is a reviewed commit. More in [Tier 2](#k8s-interview-tier2).
 
@@ -1308,6 +1344,11 @@ The rolling update. At 5% the canary gets about one request a minute, so its che
 7. **Canaries need metrics you trust**, and they never protect your database structure.
 8. **Rollback is `git revert`.** Practise it, and keep a fast route for on-call.
 9. **The Flux extension is GA. Check the Argo CD extension's status** before you make it standard.
+
+## Next steps
+
+- [Chapter 11 · AKS versus Azure Container Apps](#k8s-aks-vs-aca)
+- [Interview bank · Tier 2, including GitOps](#k8s-interview-tier2)
 
 ## Sources
 

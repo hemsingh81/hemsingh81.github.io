@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Why Kubernetes schedules the pod and not the container. How init containers and native sidecars start and stop. What pod phases and container states really mean. How a Deployment rolls out with maxSurge and maxUnavailable. Why a liveness probe that checks the database can restart a whole cluster. How a timing race during shutdown drops connections and how a preStop sleep fixes it. How requests, limits, QoS classes, CFS throttling, OOMKilled, in-place resize and .NET GC settings decide whether a pod survives midnight.
 ---
 
+A pod starts, proves it is healthy, gets replaced and stops. Most service problems happen in one of these moments. This chapter shows how to control each one.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what a pod is and how a Deployment manages it.
+- Choose the right check for startup, readiness and liveness probes.
+- Stop rollouts from dropping user requests.
+- Set CPU and memory requests and limits.
+- Find why a pod was killed or restarted.
+
 ## In short
 
 A **pod** is the smallest thing Kubernetes runs. It isn't a container. It is a small group of containers that share one network identity and one set of volumes. They are scheduled together, started together and killed together. Almost every problem with a service on Kubernetes is in the **lifecycle** (life story) of its pod:
@@ -58,6 +70,8 @@ Key facts to remember:
 | p99 latency | 99 out of 100 requests are faster than this |
 
 ## The cluster crisis
+
+CloudCart's services start to fail in four ways here. A database switch, a memory kill, slow requests and errors on every rollout all have lifecycle causes.
 
 CloudCart moved its first nine services to `aks-cloudcart-prod-uks` in month 1. The cluster survived its first month after Sarita Paranjape split the one node pool into `system`, `apps` and `batch` (see [Chapter 2](#k8s-control-plane)). In month 2 the services themselves start to fail. Four separate problems arrive in the same week. For two days everyone believes they are one problem.
 
@@ -159,6 +173,8 @@ flowchart LR
 The rest of this chapter is what you teach the team over the next two weeks, and the template you release at the end.
 
 ## Under the hood
+
+This section follows a pod through its whole life. You'll see start-up, states, rollouts, health checks, shutdown, resources and .NET settings.
 
 ### The pod, not the container, is the unit
 
@@ -1148,6 +1164,13 @@ The fix had three parts, and only one was in Bhaskar's code:
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn which tool to use for which problem, and what each safety step costs.
+
+**Think of it like this:** a smoke alarm should test the room it is in. A fire somewhere else is no reason to knock down your wall.
+
+> [!WARNING]
+> Don't let a liveness probe check a database or another service. One short fault there can restart many healthy pods.
+
 ### When to use it
 
 - **Startup probes** for anything that takes more than a few seconds to start. Examples: .NET services with heavy start-up, or anything that fills a cache or loads a model.
@@ -1191,6 +1214,8 @@ Costs to remember:
 
 ## AKS vs Azure Container Apps lens
 
+Container Apps runs on Kubernetes but hides most pod details. This section shows the lifecycle in both places.
+
 Azure Container Apps (ACA) runs on Kubernetes, but it hides most of this chapter. Whether that is good or bad depends on the team. The basic comparison of compute services is in [3. Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment) and [4. Azure Kubernetes Service (AKS): owning the building](#services-compute/h-4-azure-kubernetes-service-aks-owning-the-building). Here is the lifecycle view.
 
 | Lifecycle concern | AKS: you own | ACA: the platform owns |
@@ -1230,6 +1255,8 @@ What you **gain** on ACA:
 What you **lose**: fine control of probes, shutdown order and resources. You also lose the ability to fix CFS throttling by changing how limits are set. A team that never had any of this chapter's four problems will be happier on ACA. In [Chapter 11](#k8s-aks-vs-aca), Mahesh Ranganathan's month-10 debate weighs exactly this.
 
 ## Production YAML and commands
+
+These are CloudCart's templates for one service. They cover the Deployment, disruption budget, migrations, shutdown code and useful commands.
 
 This is the template CloudCart releases at the end of month 2, shown for `basket-api`. It is built around the pod lifecycle. Every service now starts from it and changes the numbers, not the structure. [Chapter 8](#k8s-security) adds identity (Workload ID) and network policy. [Chapter 9](#k8s-autoscaling) adds the HPA.
 
@@ -1606,11 +1633,18 @@ az aks nodepool upgrade -g rg-cloudcart-prod-uks --cluster-name aks-cloudcart-pr
 
 ## War stories
 
+Read how a readiness check stopped checkout, and why an exit after exactly 30 seconds is a clue.
+
+> [!TIP]
+> Exit code 137 at exactly the grace period often means your app never got the stop signal.
+
 > **War story:** *The readiness probe that stopped checkout.* A team read "readiness should check dependencies" and followed it exactly. They pointed `checkout-api`'s readiness probe at the payment provider's status page. One afternoon that status page took 3 seconds to answer, while payments still worked. Every checkout pod became unready within 15 seconds. The Service had no addresses, and customers got connection errors instead of a working checkout. **Lesson:** readiness asks whether **this pod** can serve. For a shared dependency that every pod sees the same way, use timeouts, circuit breakers and alerts, not the kubelet.
 
 > **War story:** *Exit 137 at exactly 30 seconds.* A Node.js service took exactly 30 seconds to stop on every rollout and always ended with exit 137. Memory was fine. The Dockerfile used `CMD npm start`, so PID 1 was `npm`. It started `node` as a child and didn't pass on `SIGTERM`. The app never got it, kept serving until the grace period ended, and died by `SIGKILL`. Running requests were lost. **Lesson:** exit 137 with reason `Error`, at exactly the grace period, means "the signal never arrived". Make the app PID 1 with an exec-form entrypoint.
 
 ## Interview corner
+
+These questions are very common in interviews. Say each answer aloud before you open it.
 
 **Q1. What's the difference between liveness, readiness and startup probes, and what should each check?**
 
@@ -1700,6 +1734,11 @@ Every eviction is refused, so the drain can't finish. The upgrade gets stuck or 
 6. **Native sidecars (stable since 1.33)** fix the start and stop order. **In-place resize (GA since 1.35)** changes resources without a new pod, but runtimes must notice.
 7. **Requests are bookings; limits are top limits.** Memory over the limit kills (exit 137); CPU over the limit throttles. Measure first, then size.
 8. **.NET understands containers, but it can't guess**: set `DOTNET_PROCESSOR_COUNT` without CPU limits, write GC percentages in hex, and prefer .NET 9+ for DATAS.
+
+## Next steps
+
+- [Chapter 4 · Kubernetes networking and Azure CNI](#k8s-networking)
+- [Chapter 9 · Autoscaling pods, nodes and events](#k8s-autoscaling)
 
 ## Sources
 

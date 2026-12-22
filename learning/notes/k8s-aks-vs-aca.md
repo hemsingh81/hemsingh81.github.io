@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Mahesh's month-10 debate turned into rules. It covers what Azure Container Apps really is inside (managed Kubernetes with KEDA, Envoy and Dapr, workload profiles, Consumption and Dedicated plans), twelve points where AKS and ACA differ, an illustrative cost crossover, a decision playbook with real examples, and how CloudCart runs both platforms side by side on one VNet, one registry, one identity model and one Git repository.
 ---
 
+Both AKS and Azure Container Apps can run your containers. This chapter helps you choose between them for each workload. The choice affects cost, speed and who looks after the platform.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what Container Apps hides from you.
+- List the hard needs that require AKS.
+- Compare the two platforms on cost, control and effort.
+- Write simple rules that a team lead can follow.
+- Run both platforms on one shared foundation.
+
 ## In short
 
 Azure Container Apps (ACA) **is** Kubernetes. Microsoft runs it for you. The parts most teams never touch are removed. Three open-source projects are added:
@@ -61,6 +73,8 @@ Key facts to remember:
 | GitOps | Git holds the wanted setup, and a tool applies it |
 
 ## The cluster crisis
+
+A team waits eleven days for a namespace. That starts an honest debate about who really needs AKS.
 
 ### Month 10, Monday 09:00: the eleven-day namespace
 
@@ -189,6 +203,8 @@ The evidence from the meeting, in short:
 The rest of this chapter explains these findings and the rules that came from them.
 
 ## Under the hood
+
+This section looks inside a Container Apps environment. It then lists what AKS lets you see that Container Apps does not.
 
 ### The serviced apartment and the building you own
 
@@ -493,6 +509,13 @@ No, it is by design. The replicas were replaced one at a time. Each new one pass
 
 ## Boundaries, trade-offs and anti-patterns
 
+Running two platforms can be sensible. This section says when, and which mistakes make it costly.
+
+**Think of it like this:** you may rent one home and own another. You don't need two sets of family rules.
+
+> [!IMPORTANT]
+> Don't choose a platform because of team politics. Choose by what the workload needs.
+
 ### When to use it
 
 In this chapter, "it" means the **two-platform model**: ACA for some workloads, AKS for others, with a shared base. Use it when:
@@ -546,6 +569,8 @@ No. The state can be rebuilt from a safe source in 90 seconds. That is a warm-up
 </details>
 
 ## AKS vs Azure Container Apps lens
+
+This is the heart of the chapter. It compares the two on twelve questions and turns the result into rules.
 
 In most chapters, this section shows what ACA hides for one topic. In this chapter it **is** the topic. Here are the twelve points from Mahesh's meeting, with what CloudCart found for each.
 
@@ -1133,6 +1158,8 @@ On AKS, Flux sees the difference at its next check and puts the Git value back. 
 
 ## Production YAML and commands
 
+Here one worker is deployed both ways. You can see how much more the AKS version needs.
+
 Here is the same workload, `rewards-worker`, on both platforms. It reads `order-placed` events from a Service Bus topic subscription. It adds points in Cosmos DB. It scales on the number of waiting messages in the subscription. CloudCart runs it on ACA. The AKS version shows how it would look after a move up. All core services already follow that pattern.
 
 ### ACA: the shared environment and the app in Bicep
@@ -1434,11 +1461,18 @@ union
 
 ## War stories
 
+Two stories show a slow first request that broke a partner, and a second platform nobody owned.
+
+> [!WARNING]
+> Scaling to zero makes the first caller wait while the app starts. Check how long your callers will wait.
+
 > **War story:** *The cold start that broke the partner.* A team moved a webhook receiver to a platform that scales to zero, and was happy about the saving. The partner's webhook client had a four-second timeout and no retries for one event type. The first event after every quiet night arrived during a cold start of about six seconds. It timed out and was lost. Nobody noticed for three weeks, until the partner's data check showed the missing events. **Lesson:** scale to zero moves cost from your bill to your first caller's waiting time. Before you set min replicas to zero, read your callers' timeout and retry rules. Also alert on the first request after an idle time.
 
 > **War story:** *The second platform nobody owned.* A company let one squad use a serverless container platform "as an experiment". Two years later, 40 services ran there. They had their own registry and their own way of storing secrets (connection strings in app settings). Half had public ingress, and there was no on-call runbook. A security test found more problems there in one day than in the Kubernetes setup in a year. **Lesson:** a second platform is fine. A second set of foundations is how you get hacked. Decide the landing zone, identity, registry and policy for the second platform before the first service goes live, and give it an owner.
 
 ## Interview corner
+
+These questions test your reasons, not your favourite. Name the need that drives each choice.
 
 **Q1. Azure Container Apps is "built on Kubernetes". Why wouldn't you just use AKS for everything?**
 
@@ -1554,6 +1588,11 @@ Two scaling models, two probe setups and two rollout systems would fight over on
 - Two compute platforms are fine. Two sets of foundations are dangerous. Share the VNet, registry, identity, Key Vault, monitoring and Git.
 - Write rules a team lead can use alone: default to ACA, AKS only on a written hard requirement, one service on one platform, move up on a trigger.
 - Do not quote ACA limits from memory. Check the current docs and test the one that matters to you.
+
+## Next steps
+
+- [AKS and kubectl cheat sheet](#k8s-cheatsheet)
+- [Interview bank · Tier 3, including AKS versus ACA](#k8s-interview-tier3)
 
 ## Sources
 

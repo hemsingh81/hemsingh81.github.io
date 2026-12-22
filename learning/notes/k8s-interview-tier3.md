@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Eighteen principal-level Kubernetes and AKS scenarios (Q39 to Q56). They cover CrashLoopBackOff, OOMKilled, NotReady nodes, DNS delay, the 502-during-rollout timing problem, surge upgrades, PDB deadlocks, blue-green clusters, the ingress-nginx migration, multi-region disaster recovery with Fleet Manager and GitOps, running out of IPs, sudden cost growth, multi-tenancy and AKS vs ACA for a whole organisation. Each is answered with CloudCart diagrams, YAML, red flags and hard follow-ups.
 ---
 
+This page holds eighteen hard interview questions about real incidents, upgrades, recovery and platform design. They test how you think when there is no simple answer.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Investigate a production failure step by step.
+- Plan upgrades and migrations that customers don't notice.
+- Design multi-region recovery from business needs.
+- Explain how to share a platform between many teams.
+- Give and defend a platform design on a whiteboard.
+
 ## In short
 
 [Tier 1](#k8s-interview-tier1) checked that you know what a pod, a probe and a request are. [Tier 2](#k8s-interview-tier2) checked that you can set up Azure CNI, Gateway API, Workload Identity, KEDA and Flux. Tier 3 checks whether **people can trust you with a production platform on its worst day**. For example: pods die and nobody knows why, an upgrade is stuck at 2 a.m., a whole region goes down, or the CTO asks whether the company should use Kubernetes at all.
@@ -69,6 +81,8 @@ Each question below has a **Short answer**, a **Full answer** with CloudCart dia
 ## Part A · Production forensics
 
 ### Q39. At 14:05, 60 per cent of CloudCart's pods across seven namespaces go into `CrashLoopBackOff` within two minutes. Walk me through it, end to end.
+
+> **The idea:** When many unrelated pods fail together, look for one thing they all share. Don't debug them one by one.
 
 **Short answer:** Many unrelated pods crashing at once means **one shared cause**, not 30 separate bugs. The usual causes are:
 
@@ -191,6 +205,8 @@ Also add a guardrail. A policy rule in the GitOps pipeline fails a pull request 
 
 ### Q40. Bhaskar's `basket-api` is `OOMKilled` every night at about midnight, but its dashboards show memory comfortably below the limit five minutes before. Explain what's happening, end to end.
 
+> **The idea:** A graph shows samples, but the kernel watches all the time. A short memory jump can happen between two samples.
+
 **Short answer:** `OOMKilled` means the **kernel** killed the container because its cgroup reached `memory.max` (the limit). Dashboards that measure once a minute miss a spike that lasts a few seconds. They also often show a different number (working set) from the one the kernel enforces. At midnight, `basket-api` loads the next day's promotion rules into a memory cache with no size limit. Since the loyalty campaign started, the cache grew from 40,000 to 310,000 rules. During the reload, the old and new caches exist together for a short time, so memory jumps past the 512 MiB limit for a few seconds.
 
 The fix:
@@ -309,6 +325,8 @@ flowchart LR
 ---
 
 ### Q41. During the month 8 flash sale, two `apps` nodes go `NotReady` and 40 pods are stuck. What happened inside the node, and what do you do in the first 15 minutes?
+
+> **The idea:** The control plane judges a node by its reports. Silence can mean a sick agent, a full resource or a broken network path.
 
 **Short answer:** `NotReady` means the control plane no longer hears from the **kubelet** (or the kubelet says it is not healthy). After a short grace period, the node controller taints the node. After the pods' waiting period (toleration, 300 seconds by default), their pods are evicted and placed elsewhere. StatefulSet pods are different: they wait until the node is confirmed gone. Common causes:
 
@@ -439,6 +457,8 @@ For code you really cannot trust or predict, use a separate node pool, or a sand
 
 ### Q42. After moving to a new partner API, `checkout-api`'s p99 latency jumps by 400 ms, and traces show the time is spent before the TCP connection even starts. Diagnose it.
 
+> **The idea:** Delay before a connection begins points to finding the address. Look at how the pod turns the name into an address.
+
 **Short answer:** Time spent before the connection starts is **DNS** (name lookup). In Kubernetes, each pod's `/etc/resolv.conf` has `ndots:5` by default. So a name with fewer than five dots is first tried with every **search domain**. `api.partner.example.com` becomes up to five lookups, each for both A and AAAA records, and most of them are sure to fail. Add a busy CoreDNS, queries passed on to Azure DNS, and sometimes a lost UDP packet because of a conntrack race (the resolver then waits 5 seconds), and p99 becomes very high.
 
 The fix:
@@ -547,6 +567,8 @@ spec:
 ### Q43. During a rolling deployment on AKS, your monitoring shows a 30-second spike of `502 Bad Gateway` errors every single time, even though Readiness probes pass. Walk through the exact Linux/kube-proxy/Ingress termination race condition causing this and the exact YAML fix.
 
 > *"During a rolling deployment on AKS, your monitoring shows a 30-second spike of `502 Bad Gateway` errors every single time, even though Readiness probes pass. Walk through the exact Linux/kube-proxy/Ingress termination race condition causing this and the exact YAML fix."*
+
+> **The idea:** A pod is told to stop while traffic is still being sent to it. The fix is to keep it serving for a short while.
 
 **Short answer:** Readiness probes only control when a pod **joins** the load balancer's list. They have nothing to do with how it **leaves**. When a pod is deleted, Kubernetes does two things **at the same time**:
 
@@ -770,6 +792,8 @@ Then the dashboard alert on 5xx during deploys catches a step backwards, instead
 
 ### Q44. Plan CloudCart's next AKS minor-version upgrade so that customers notice nothing. What's your plan, step by step?
 
+> **The idea:** A quiet upgrade comes from order and checks. Test first, then change one layer at a time.
+
 **Short answer:** Upgrade in a fixed order with checks at each step:
 
 1. Read the release notes and the list of **deprecated APIs** (old APIs being removed).
@@ -872,6 +896,8 @@ These things decide whether "customers notice nothing":
 
 ### Q45. The production upgrade has been stuck for 40 minutes on one node. `kubectl get events` shows "Cannot evict pod as it would violate the pod's disruption budget". What's going on, and how do you prevent it?
 
+> **The idea:** The drain is waiting for permission to remove a pod. The budget says no pod may leave right now.
+
 **Short answer:** This is a **PodDisruptionBudget deadlock**. The drain asks the eviction API to remove a pod. The API refuses with HTTP 429, because the PDB allows zero disruptions right now. The drain retries until its timeout. Common causes:
 
 - a one-replica Deployment with `minAvailable: 1` (or `maxUnavailable: 0`);
@@ -964,6 +990,8 @@ spec:
 
 ### Q46. When would you replace a cluster instead of upgrading it in place, and how do you do a blue-green cluster cutover with no downtime?
 
+> **The idea:** Some changes are hard to undo on a running cluster. A second cluster gives you a safe way back.
+
 **Short answer:** Blue-green means you build a second (green) cluster next to the current (blue) one and then move traffic. Use it when the change is **risky, cannot be undone in place, or touches the cluster's base**: a network plugin or dataplane change you are not sure of, a big version jump after falling behind, a new node OS or identity model, a region move, or a cluster whose manual changes you no longer trust.
 
 The steps:
@@ -1044,6 +1072,8 @@ These details decide success:
 ---
 
 ### Q47. The AKS app routing managed NGINX stopped getting patches on 2026-11-30, and upstream ingress-nginx has had no releases since March 2026. Plan CloudCart's migration with zero downtime.
+
+> **The idea:** Start by listing what the old setup does, including its hidden extras. Then run old and new side by side.
 
 **Short answer:** Treat it as a security deadline, not as code tidying.
 
@@ -1156,6 +1186,8 @@ Remember that NGINX says **502** where Envoy says **503** when a connection to t
 
 ### Q48. Mahesh asks for "multi-region AKS". Active-active or active-passive, and how do you decide?
 
+> **The idea:** The choice comes from how long the business can be down and how much data it can lose. Data is harder than clusters.
+
 **Short answer:** Active-active means both regions serve traffic. Active-passive means one serves and one waits. Start from **RTO and RPO for each business capability**, not from clusters. RTO is how long you may be down. RPO is how much data you may lose. Clusters are the easy part, because you can rebuild them from Git. The hard part is **data**.
 
 - Run stateless layers **active-active** where the data layer supports writes in several regions or accepts slightly old reads (browsing the catalogue, the basket on a multi-region database).
@@ -1227,6 +1259,8 @@ Front Door moves stateless traffic automatically. A person decides for the datab
 ---
 
 ### Q49. CloudCart now has five clusters: dev, staging, two production regions and a data cluster. When does Azure Kubernetes Fleet Manager earn its place, and what does it do?
+
+> **The idea:** With one cluster you make a change once. With many, the order and consistency of changes become a job of their own.
 
 **Short answer:** Fleet Manager is worth it when **coordinating changes across clusters** becomes real work: upgrades in a safe order, the same basic resources on every cluster, and one view of versions.
 
@@ -1303,6 +1337,8 @@ When it is not worth it: one or two clusters with a simple upgrade order. A runb
 ---
 
 ### Q50. "If `aks-cloudcart-prod-uks` disappeared right now, how long until checkout works again?" Design the GitOps-driven rebuild and prove the number.
+
+> **The idea:** A cluster you can rebuild from code is easier to lose. A recovery time counts only when you have measured it.
 
 **Short answer:** Treat the cluster as **replaceable** ("cattle, not pets"). Everything you need to rebuild it is in two places:
 
@@ -1384,6 +1420,8 @@ The search index (Q51) was rebuilt at the same time. By design, checkout did not
 
 ### Q51. The search index runs as a StatefulSet on Premium SSD disks. Design its disaster recovery, and tell me when stateful workloads shouldn't be on AKS at all.
 
+> **The idea:** First ask whether this data can be rebuilt from somewhere else. That answer decides how much protection it needs.
+
 **Short answer:** First decide what kind of data it is. Is it **authoritative** (the only copy) or **derived** (you can rebuild it from a true source)? CloudCart's search index is derived from the catalogue database. So its disaster recovery is a **rebuild plus a recent snapshot** (a disk copy) to make the rebuild faster. It does not need live copying between regions.
 
 - Inside a region, use **ZRS disks** (copied across zones) or replicas spread across zones, so a zone failure does not leave a volume stuck.
@@ -1452,6 +1490,8 @@ Run databases on Kubernetes only with an operator you trust, a team that knows t
 ## Part D · The platform at scale
 
 ### Q52. At 02:00, new pods stay `Pending` with "failed to allocate IP" while nodes have plenty of CPU. Explain the IP maths, and design addressing for CloudCart's next three years.
+
+> **The idea:** A node can reserve addresses before any pod uses them. So a subnet can be full while the machines look idle.
 
 **Short answer:** With **flat Azure CNI**, every pod gets a VNet IP. Each node **reserves** IPs for its maximum number of pods when it joins. CloudCart's first `snet-aks` subnet was a /24. That is 251 usable addresses after Azure keeps five. Each node needs 31 (30 pods plus the node). So only **8 nodes** fit, including surge nodes. At 02:00 on a Saturday the autoscaler tried to add a ninth node for the nightly price import, and the node image upgrade needed a surge node. Neither could get addresses. The fix is **Azure CNI Overlay** (pods get addresses from a private pod range that uses no VNet space; only nodes do) with **Cilium**. Also make an address plan that counts every user of VNet IPs: nodes, surge, internal load balancers, private endpoints, gateways and ACA environments.
 
@@ -1526,6 +1566,8 @@ Each needs its own metric and alert.
 
 ### Q53. The finance partner forwards an invoice: AKS-related spend went from about £42,000 to about £79,000 (illustrative) in one month. Find the money.
 
+> **The idea:** Don't guess from the total. Split the cost by type and by owner, and the cause usually shows.
+
 **Short answer:** Split the bill by **meter (type of charge) and by owner** before you guess. Sudden Kubernetes cost growth usually has a few causes:
 
 - **requests set too high**, so NAP or the autoscaler buys nodes nobody uses;
@@ -1593,6 +1635,8 @@ To see it early next time: AKS cost analysis (an add-on that splits cluster cost
 ---
 
 ### Q54. Five product squads, a data team and the platform team share CloudCart's clusters. Namespaces or separate clusters per team? Design the tenancy model.
+
+> **The idea:** Decide by trust and damage. Ask who could cause harm, and how far that harm could spread.
 
 **Short answer:** Tenancy means how teams share or separate. Decide from **who could attack or make mistakes, and how far the damage spreads**, not from the company chart. CloudCart's teams are trusted internal teams. So **namespaces as soft tenancy** suit most of them:
 
@@ -1667,6 +1711,8 @@ That is the limit. When a tenant needs more separation, give it a node pool with
 
 ### Q55. Mahesh asks: "Should CloudCart standardise on AKS or Azure Container Apps for the whole organisation?" Give the principal answer.
 
+> **The idea:** The question offers two choices, but you can agree the shared base and rules instead. Then each workload gets the platform it needs.
+
 **Short answer:** Do not standardise the **compute**. Standardise the **foundations** and the **rules**.
 
 - Use ACA by default for stateless services, workers and jobs whose teams do not need Kubernetes.
@@ -1736,6 +1782,8 @@ Then Shekhar runs the same security test checklist on both platforms twice a yea
 ## Part E · Live architecture round
 
 ### Q56. You have 45 minutes and a whiteboard. CloudCart will triple to 120 engineers, launch in two EU countries and add an AI recommendations product over three years. Design the container platform.
+
+> **The idea:** Ask about the limits before you draw. Data location, recovery targets, skills and budget shape the whole design.
 
 **Short answer:** First ask about the limits (where data must stay, RTO and RPO for each capability, team skills, budget). Then:
 
@@ -1894,6 +1942,14 @@ Each result could change the plan, so they come first.
 | Understand the databases behind the clusters | The Databases in Depth track, starting at [the ShopScale story](#db-story) |
 
 Alerting based on SLOs (service level targets) for the investigations in Part A is covered in the [Observability and SRE track](#sre-story).
+
+## Summary
+
+- Many failures at once usually share one cause.
+- Upgrades and migrations go safely in small, ordered steps with a way back.
+- Recovery design starts from business targets, and data is the hard part.
+- A recovery time or a saving counts only after you measure it.
+- Share the foundations and rules; choose compute by each workload's need.
 
 ## Sources
 
