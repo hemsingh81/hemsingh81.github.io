@@ -273,6 +273,11 @@ window.LabPractice = ((c) => {
     const h = of(a, "labs", "Lab") + of(b, "mock", "Mock interview");
     return h ? `<div class="px-more"><p><b>Now do it yourself</b></p><div>${h}</div></div>` : "";
   };
+  // "I'm sleepy": one lab and one interview, first those of this chapter, first those you haven't done
+  const suggest = async (slug) => {
+    const [a, b] = await Promise.all([list("labs"), list("mock")]), one = (xs, done) => { const s = xs.map((x) => [(x.read.includes(slug) ? 0 : 2) + (done(x) ? 1 : 0) + Math.random() / 2, x]).sort((p, q) => p[0] - q[0]); return s[0] && s[0][1]; };
+    return { lab: one(a, (x) => labs[x.id] && labs[x.id].ok), mock: one(b, (x) => mocks[x.id]) };
+  };
   // From the console: every lab's starter must fail and its solution must pass, in this browser
   const checkAll = async (kinds = ["sql", "yaml", "js"], ids = null) => {
     const bad = []; let n = 0;
@@ -292,5 +297,5 @@ window.LabPractice = ((c) => {
     const newer = (a, b) => { Object.entries(b || {}).forEach(([k, v]) => { if (v && v.t && (!a[k] || v.t > a[k].t)) a[k] = { ...v, ...(a[k] && a[k].ok ? { ok: 1 } : {}) }; }); return a; };
     store.set("lab-mock", mocks = newer(mocks, d.mock)); store.set("lab-labs", labs = newer(labs, d.labs)); store.set("lab-code", { ...(d.code || {}), ...store.get("lab-code", {}) });
   };
-  return { show, cardsOf, title: async (id) => ((await list("mock")).find((x) => x.id === id) || { title: id }).title, forChapter, counts, backup, merge, checkAll };
+  return { show, cardsOf, title: async (id) => ((await list("mock")).find((x) => x.id === id) || { title: id }).title, forChapter, suggest, counts, backup, merge, checkAll };
 })(window.LabPracticeKit);

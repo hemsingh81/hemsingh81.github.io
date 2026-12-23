@@ -866,7 +866,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261320a";
+  const V = "20261321a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -1748,7 +1748,7 @@ const OVERLAPS = [
     // Floating dock: previous / current / next section, and back to top
     const allSteps = heads.filter((h) => h.tagName === "H3").length >= 5 ? heads.filter((h) => h.tagName === "H3") : heads;
     let steps = allSteps;                          // story mode folds some of them away
-    const onMode = () => { if (!pane.isConnected) return document.removeEventListener("lab-mode", onMode); steps = pane.classList.contains("story-mode") ? heads.filter((h) => !hiddenNow(h)) : allSteps; onScroll(); };
+    const onMode = () => { if (!pane.isConnected) return document.removeEventListener("lab-mode", onMode); steps = pane.matches(".story-mode, .st-on") ? heads.filter((h) => !hiddenNow(h)) : allSteps; onScroll(); };
     document.addEventListener("lab-mode", onMode);
     const dock = document.createElement("div");
     dock.className = "dock";
@@ -1756,6 +1756,7 @@ const OVERLAPS = [
       <button type="button" class="dk-cur" aria-haspopup="true" aria-expanded="false" title="Contents (c)">${icon("layers")}<span>Contents</span></button>
       <button type="button" class="dk-next" aria-label="Next section" title="Next section (j)">›</button>
       <button type="button" class="listen-btn dk-listen" aria-label="Listen from here" title="Listen from here">🎧</button>
+      <button type="button" class="dk-zz" aria-label="I'm sleepy" title="I'm sleepy">😴</button>
       <button type="button" class="dk-top" aria-label="Back to top" title="Back to top">↑</button>
       <div class="toc-pop" hidden><p>On this page</p>${tocList}</div>`;
     pane.append(dock);
@@ -1781,6 +1782,7 @@ const OVERLAPS = [
     };
     dock.querySelector(".dk-prev").addEventListener("click", () => step(-1));
     dock.querySelector(".dk-next").addEventListener("click", () => step(1));
+    dock.querySelector(".dk-zz").addEventListener("click", () => LabStudy.sleepy());
     dock.querySelector(".dk-top").addEventListener("click", () => { detail.scrollTop = 0; });
     cur.addEventListener("click", () => setPop(pop.hidden));
     pop.addEventListener("click", (e) => { if (e.target.closest("a")) setPop(false); });
@@ -1812,7 +1814,7 @@ const OVERLAPS = [
   /* ---------- Back and Forward come back to where you were reading ---------- */
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   let saveT;
-  const saveY = () => { try { history.replaceState({ ...(history.state || {}), y: Math.round(detail.scrollTop) }, ""); } catch (e) { /* rate-limited */ } };
+  const saveY = () => { try { history.replaceState({ ...(history.state || {}), y: Math.round(detail.scrollTop), pt: window.LabStudy ? LabStudy.partNow() : null }, ""); } catch (e) { /* rate-limited */ } };
   detail.addEventListener("scroll", () => { clearTimeout(saveT); saveT = setTimeout(saveY, 250); }, { passive: true });
   // Reading progress: a thin bar under the top bar, "Continue reading" on the overview, and read at the end
   const rbar = document.createElement("div");
@@ -1822,7 +1824,7 @@ const OVERLAPS = [
   let touchT;
   const onRead = () => {
     const max = detail.scrollHeight - detail.clientHeight;
-    const p = shown && max > 200 ? Math.min(1, detail.scrollTop / max) : 0;
+    const pn = shown && detail.querySelector(".pane"), in1 = shown && max > 200 ? Math.min(1, detail.scrollTop / max) : 0, p = pn && pn.through ? pn.through(in1) : in1;
     rbar.firstChild.style.width = `${Math.round(p * 100)}%`;
     if (!shown || !detail.querySelector(".prose svg, .prose p:not(.note-loading)")) return;
     const slug = shown;
@@ -1845,11 +1847,12 @@ const OVERLAPS = [
   let picks = store.get("lab-picks", {});         // slug -> { d: letter, dr: 1 if right, g: letter, gr: 1 if right }
   const picked = (k) => Object.values(picks).filter((v) => v[k] != null);
   const IN_STORY = /^h-(previously-on-|[137]-|the-root-cause|phase-a-|saarthi-s-diary|key-takeaways)/;
-  const hiddenNow = (el) => !!el.closest(".story-mode .prose > .long-only");
+  const hiddenNow = (el) => !!el.closest(".story-mode .prose > .long-only, .prose > .st-off");
   // A link or a search result can point into a part that is folded away
   const unfold = (el) => {
     const d = el.closest("details"); if (d) d.open = true;
-    const pane = el.closest(".pane"); if (pane && pane.setStory && hiddenNow(el)) pane.setStory(false);
+    const pane = el.closest(".pane"); if (pane && pane.toPart) pane.toPart(el);
+    if (pane && pane.setStory && hiddenNow(el)) pane.setStory(false);
   };
   const wordsIn = (el) => el.textContent.split(/\s+/).filter(Boolean).length;
   const choices = (x, prose, ul, kind, best, after) => {
@@ -1976,11 +1979,14 @@ const OVERLAPS = [
       bar.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", (b.dataset.m === "story") === story));
       document.dispatchEvent(new Event("lab-mode"));
     };
+    pane.showStory = show;
     pane.setStory = (story) => { store.set("lab-mode", story ? "story" : "full"); show(story); };
     bar.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) pane.setStory(b.dataset.m === "story"); });
     show(!direct && store.get("lab-mode", "full") === "story");
   };
 
+  const studyKit = { logDay, isRead: (s) => isRead(s), questionsOf: (s) => questionsOf(s), practice, films, comeBack: (k) => { cards[k] = { b: 0, d: dayNo() + 1, t: Date.now() }; saveCards(); },
+    openFilm: (f) => { const b = detail.querySelector(`.film-btn[data-slug="${f.id}"]`); if (b) b.click(); } };
   const showTopic = async (x, section, y, query) => {
     const id = ++loadId;
     const rp = resumeP; resumeP = null;
@@ -1989,7 +1995,7 @@ const OVERLAPS = [
     const jump = () => {
       if (id !== loadId) return;
       if (y != null) { detail.scrollTop = y; return; }
-      if (rp != null) { detail.scrollTop = rp * (detail.scrollHeight - detail.clientHeight); return; }
+      if (rp != null) { if (!detail.querySelector(".st-on")) detail.scrollTop = rp * (detail.scrollHeight - detail.clientHeight); return; }
       const el = section && document.getElementById(section);
       if (el) { unfold(el); el.scrollIntoView(); }
     };
@@ -2088,6 +2094,10 @@ const OVERLAPS = [
     storyTools(x, pane, prose, meta, mins, section || query);
     jump();
     filmButtons(x, pane, prose);
+    // Short parts with a question after each (study.js). Search results show the whole chapter
+    if (window.LabStudy && LabStudy.start(studyKit, x, pane, prose, { whole: !!query, section, resume: rp, mins })) {
+      if (pane.classList.contains("st-on")) { const r = pane.querySelector(".resume-here"); if (r) r.remove(); if (section || y != null) jump(); }
+    }
     practice().then((p) => p.forChapter(x.slug)).then((h) => { if (h && id === loadId) pane.querySelector(".done-box").insertAdjacentHTML("beforebegin", h); }).catch(() => {});
     if (!blocks.length) return;
     try {
@@ -2115,7 +2125,7 @@ const OVERLAPS = [
       new MutationObserver(() => draw(true)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
       const onMode = async () => {
         if (!pane.isConnected) return document.removeEventListener("lab-mode", onMode);
-        await new Promise(requestAnimationFrame);  // after the page has scrolled to its new place
+        await new Promise((ok) => { requestAnimationFrame(ok); setTimeout(ok, 150); });  // after the page has scrolled to its new place
         const top = detail.getBoundingClientRect().top, at = [...prose.children].find((e) => e.getBoundingClientRect().bottom > top + 90);
         const was = at && at.getBoundingClientRect().top;
         await draw();
@@ -2385,7 +2395,7 @@ const OVERLAPS = [
       b.addEventListener("click", (e) => { e.preventDefault(); if (touch) show(); else { clearTimeout(tipT); play(); } });
       h.append(b);
     });
-    LabReader.sync();
+    LabReader.sync(); if (window.LabStudy) LabStudy.refresh();
   };
 
   // Called once a note has rendered: paint saved marks, wire selection, section asks and the rating
@@ -2921,7 +2931,7 @@ const OVERLAPS = [
         // Same note already open: no reload, just move (and re-highlight if the words changed)
         if ((pane.dataset.q || null) !== query) searchBar(pane, detail.querySelector(".prose"), query, sec);
         const el = sec && document.getElementById(sec);
-        if (st.y != null) detail.scrollTop = st.y; else if (el) { unfold(el); el.scrollIntoView(); } else if (!sec) detail.scrollTop = 0;
+        if (st.y != null) { if (pane.openPart) pane.openPart(st.pt); detail.scrollTop = st.y; } else if (el) { unfold(el); el.scrollIntoView(); } else if (!sec) detail.scrollTop = 0;
       } else {
         detail.scrollTop = 0;
         showTopic(x, sec, st.y, query);

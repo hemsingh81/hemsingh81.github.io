@@ -102,7 +102,7 @@
 
   /* ---------- 2. The page → a list of things to say ----------
      Each item: { say, gap: silence after it (seconds), el, s, e: where it sits in el's text (none = all of el) } */
-  const NOT_TEXT = "button, svg, .sec-ask, .mermaid, .fig-bar, script, style, .pick-msg, .mode-bar, .skipped, .spoil[hidden], details.ending:not([open]), .story-mode .prose > .long-only";
+  const NOT_TEXT = "button, svg, .sec-ask, .mermaid, .fig-bar, script, style, .pick-msg, .mode-bar, .skipped, .spoil[hidden], details.ending:not([open]), .story-mode .prose > .long-only, .prose > .st-off";
   const nodesOf = (el) => {
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest(NOT_TEXT) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
     const out = []; while (w.nextNode()) out.push(w.currentNode); return out;
@@ -362,18 +362,21 @@
       if (el.textContent.trim()) add(el, 0.4);
     };
     const h1 = pane.querySelector(".note-head h1"), ld = pane.querySelector(".note-head .lead");
-    if (h1) add(h1, 0.7, { as: (x) => {
+    const st = window.LabStudy && LabStudy.voice(pane);      // short parts: only the open part is read, then its question
+    if (st && st.k) items.push({ el: st.bar, say: st.k === st.n - 1 ? `Here comes the last part, part ${st.k + 1}.` : `Part ${st.k + 1} of ${st.n}.`, gap: 0.5, top: true });
+    if (h1 && !(st && st.k)) add(h1, 0.7, { as: (x) => {
       const m = x.match(/^(Chapter|Ch|Case|Module) (\d+)( answers)?,? (.+)$/i);
       return m ? `Hello, and welcome. This is ${m[1].replace(/^ch$/i, "chapter")} ${m[2]}${m[3] || ""}, and it's about ${join(" ", m[4]).trim()}` : join("Hello, and welcome. Today's topic is ", x);
     } });
-    if (ld) {
+    if (ld && !(st && st.k)) {
       add(ld, 0.8, { as: (x) => (/^(how|why|what)\b/i.test(x) ? join("Today you'll see ", x) : x) });
       for (let k = items.length - 1; k > 0; k--) if (/^(explained|written) (simply |here )?for /i.test(items[k].say)) items.splice(k, 1);
     }
     // Tell the plan first, and offer a rest in the middle
     const parts = [...pane.querySelectorAll(".prose > h2")].filter((h) => !h.matches(NOT_TEXT) && !/^(sources|references|learning objectives|in short)$/i.test(h.textContent.trim()));
-    const teach = why.size || blk.size, half = teach && parts.length > 5 ? parts[parts.length >> 1] : null;
-    if (teach && parts.length > 2 && items.length) items.push({ el: ld || h1, say: `There are ${parts.length} parts today, so we'll go slowly, one part at a time. If you want to think about something, just pause me.`, gap: 0.8, ex: true, top: true });
+    const teach = why.size || blk.size, half = teach && !st && parts.length > 5 ? parts[parts.length >> 1] : null;
+    if (st) { if (!st.k) items.push({ el: ld || h1, say: `We take this chapter in ${st.n} short parts. After each part I ask you one question, and you answer it aloud. So stay with me.`, gap: 0.8, ex: true, top: true }); }
+    else if (teach && parts.length > 2 && items.length) items.push({ el: ld || h1, say: `There are ${parts.length} parts today, so we'll go slowly, one part at a time. If you want to think about something, just pause me.`, gap: 0.8, ex: true, top: true });
     let skip = false;
     [...pane.querySelector(".prose").children].forEach((e) => {
       if (e.tagName === "H2") { section = e.textContent.trim().toLowerCase(); skip = /^(sources|references)$/.test(section); if (skip) flush(); }
@@ -383,6 +386,8 @@
     flush();
     items.forEach((x) => { x.say = tidy(x.say); });
     setTones(pane, items);
+    if (st) items.push({ el: st.card, say: st.kind === "say" ? "Okay, stop here for a moment. It's your turn to speak." : "Okay, stop here for a moment. I have a question for you.", gap: 0.5, wait: 0.4, tone: "l", force: 1, brk: true, top: true }, ...talk(st.card, st.ask, { gap: 0.5 }).map((x) => ({ ...x, ex: false, tone: "q", force: 1 })));
+    if (st && st.k < st.n - 1) return items;
     items.push(...recap(pane));
     const end = pane.querySelector(".done-box");
     if (end) items.push({ el: end, say: "And that's the end of this chapter. Well done! If it's clear to you, mark it as done, and I'll see you in the next one.", gap: 0.3, brk: true });
@@ -521,12 +526,14 @@
     return at;                                                    // nobody here: more people than voices, so the own voice
   };
   const natural = (k, n, j) => { const pool = (k === "w" ? WOMEN : MEN).filter((v) => v !== cfg.voice && v !== teachN()); return j ? [...pool, ...SPARE[k]][j - 1] : pool[n % pool.length]; };
+  // "Livelier": the plain and the calm sentences get more life, and everything is a little faster. Films keep their own way
+  const lively = () => cfg.live !== false && !movie, awake = (it) => lively() && !it.who && !it.demo && (!it.tone || /[cw]/.test(it.tone)) && TONES.l;
   const dress = () => { const at = seats(natural, items.map((it) => !it.who && it.voice).filter(Boolean)); items.forEach((it) => {
-    const t = cfg.tone !== false && TONES[it.tone], who = cfg.people !== false && it.who;
+    const up = awake(it), t = up || (cfg.tone !== false && TONES[it.tone]), f = up ? 0.7 : it.force, who = cfg.people !== false && it.who;
     if (who) it.nv = natural(...personOf(who), at[who] || 0);
     else it.nv = it.voice || (it.ex ? teachN() : cfg.voice);
     const mix = t && (/^.m/.test(it.nv) ? t.m : t.f);
-    it.mix = mix && mix[0] !== it.nv ? [mix[0], mix[1] * it.force] : null; it.pace = (t ? 1 + (t.pace - 1) * it.force : 1) * (it.film ? 0.96 : 1);
+    it.mix = mix && mix[0] !== it.nv ? [mix[0], mix[1] * f] : null; it.pace = (t ? 1 + (t.pace - 1) * f : 1) * (it.film ? 0.96 : lively() ? 1.05 : 1);
     it.vk = `${it.nv}|${it.mix || ""}|${it.pace}`;
   }); };
   // The same for the voices of this device: they can change their pitch and pace
@@ -540,7 +547,7 @@
       const at = seats((k, n, j) => { const [x, p] = pick(k, n, j); return x ? x.voiceURI + p : ""; });
       [v, pitch] = pick(...personOf(it.who), at[it.who] || 0);
     }
-    return { v, pitch: pitch * (t ? 1 + (t.pitch - 1) * f : 1), rate: t ? 1 + (t.rate - 1) * f : 1 };
+    return { v, pitch: pitch * (t ? 1 + (t.pitch - 1) * f : 1), rate: (t ? 1 + (t.rate - 1) * f : 1) * (lively() ? 1.05 : 1) };
   };
   const regroup = () => {
     dress();
@@ -689,7 +696,9 @@
   const next = () => {
     if (items[i] && items[i].ask) { pause(); note = "Your turn: choose A, B or C"; draw(); return movie.ask(); }     // a film waits for your answer
     if (i + 1 < items.length) return go(i + 1);
-    const m = movie; stop(); note = m ? "The end" : items[i] && items[i].demo ? "Those were the voices" : solo ? (items[i] && items[i].part ? "That was the recap." : "That was the explanation.") : pane && pane.matches(".prac-pane") ? "That is all of it." : "End of the chapter."; draw(); if (m) m.end(); };
+    const m = movie; stop(); note = m ? "The end" : items[i] && items[i].demo ? "Those were the voices" : solo ? (items[i] && items[i].part ? "That was the recap." : "That was the explanation.") : pane && pane.matches(".prac-pane") ? "That is all of it." : "End of the chapter.";
+    if (!m && !solo && pane && window.LabStudy && LabStudy.ended(pane)) note = "Your turn: answer aloud, then go to the next part";
+    draw(); if (m) m.end(); };
   const sound = (resume) => {
     const m = here();
     if (!m) return draw();
@@ -880,6 +889,7 @@
     <label>Explains it <select data-c="teach"></select></label>
     <label class="on"><input type="checkbox" data-c="people"> People in the stories have their own voices</label>
     <label class="on"><input type="checkbox" data-c="tone"> The tone changes with the topic</label>
+    <label class="on"><input type="checkbox" data-c="live"> Livelier and a little faster, to keep you awake</label>
     <button type="button" data-c="try" class="try">▶ Hear the voices and tones</button>`;
   document.body.append(panel);
   const gauge = document.createElement("div");
@@ -930,7 +940,7 @@
     sel.hidden = read.parentElement.hidden = teach.parentElement.hidden = !canNatural; box.classList.toggle("one-voice", !canNatural);
     sel.innerHTML = read.innerHTML = opts; sel.value = read.value = cfg.voice;
     teach.innerHTML = `<option value="">Chosen for you</option><option value="same">The same voice</option>${opts}`; teach.value = cfg.teach || "";
-    panel.querySelector('[data-c="people"]').checked = cfg.people !== false; panel.querySelector('[data-c="tone"]').checked = cfg.tone !== false;
+    panel.querySelector('[data-c="people"]').checked = cfg.people !== false; panel.querySelector('[data-c="tone"]').checked = cfg.tone !== false; panel.querySelector('[data-c="live"]').checked = cfg.live !== false;
   };
   // Pinned: a bar along the bottom that takes its own space. Floating: stay inside the window, wherever it was dragged
   const place = (x, y) => {
@@ -1068,5 +1078,5 @@
   cfg.voice = NATURAL.some(([v]) => v === cfg.voice) ? cfg.voice : "af_heart";
   setSpeed(cfg.speed);
   checked.then(() => { if (canNatural && cfg.mode === "natural") mode = "natural"; if (!box.hidden) { fillVoices(); draw(); } });
-  window.LabReader = { voicesOf: () => { dress(); return items.map((it) => [it.who, it.nv, cfg.people !== false && it.who && deviceVoices().length ? (({ v, pitch }) => v && v.name + pitch)(deviceFor({ ...it, tone: "" })) : ""]); }, setCast: (c) => { cast = c || {}; }, from, explain, film, say, close, sync, greet, explains, talks, build, speak, splits };       // from, explain, sync, explains: used by learning.js; the rest: checks from the console
+  window.LabReader = { open: () => { unlock(); open(); }, pause, quiet: () => { if (state !== "stop" && !movie) stop(); }, playing: () => state === "play", voicesOf: () => { dress(); return items.map((it) => [it.who, it.nv, cfg.people !== false && it.who && deviceVoices().length ? (({ v, pitch }) => v && v.name + pitch)(deviceFor({ ...it, tone: "" })) : ""]); }, setCast: (c) => { cast = c || {}; }, from, explain, film, say, close, sync, greet, explains, talks, build, speak, splits };       // from, explain, sync, explains: used by learning.js; the rest: checks from the console
 })();
