@@ -506,9 +506,9 @@ const TRACKS = [
     shelf: "ai",
     level: "Beginner to advanced",
     title: "The AI Chronicles",
-    blurb: "Case studies told as stories: one small company, six clients and a very confident assistant. Learn to scale, measure, train, guard, tune and slowly free an AI project, one disaster at a time.",
+    blurb: "Case studies told as stories: one small company, nine clients and a very confident assistant. Learn to scale, measure, train, guard and improve an AI project, and then to make it useful for real people, one disaster at a time.",
     topics: [
-      { group: "Start here", title: "Series map: one company, six clients, nineteen chapters", desc: "The company, the cast, the six clients, how every chapter works, and where each idea appears.", status: "done", md: "aic-story" },
+      { group: "Start here", title: "Series map: one company, nine clients, twenty-six chapters", desc: "The company, the cast, the nine clients in two seasons, how every chapter works, and where each idea appears.", status: "done", md: "aic-story" },
       { group: "Part 1 · Scale it: Baraat Brothers, weddings", title: "Ch 1 · The demo that danced", desc: "A perfect stage demo, then 40 real families. Choosing the use case, pilot against production, exit gates and handing over to a person.", status: "done", md: "aic-c01" },
       { group: "Part 1 · Scale it: Baraat Brothers, weddings", title: "Ch 2 · Eleven thousand weddings, one night", desc: "The busiest wedding night brings 429 errors and three layers of retries. Capacity in tokens, queues, prompt caching, model routing and safe cache keys.", status: "done", md: "aic-c02" },
       { group: "Part 1 · Scale it: Baraat Brothers, weddings", title: "Ch 3 · Fourteen bots, one bill", desc: "Every team built its own bot, and two of them argued all weekend. AI gateway, budgets, step limits, owners and cost per solved task.", status: "done", md: "aic-c03" },
@@ -528,6 +528,13 @@ const TRACKS = [
       { group: "Part 6 · Let it learn, heal and improve: Triveni Mela", title: "Ch 17 · The rumour that became a fact", desc: "41,000 people walk around a bridge that is open. Safe feedback loops, memory, sources, quarantine, poisoned data and forgetting on purpose.", status: "done", md: "aic-c17" },
       { group: "Part 6 · Let it learn, heal and improve: Triveni Mela", title: "Ch 18 · The prompt that wrote itself", desc: "A record score, and two sisters who can't find each other. Prompt optimisation, held-out sets, the ladder of autonomy and the stop switch.", status: "done", md: "aic-c18" },
       { group: "Finale · Everything at once", title: "Ch 19 · The night of ten million", desc: "Game day, incident review, the master blueprint, a maturity ladder, checklists and a 45-minute interview outline.", status: "done", md: "aic-c19" },
+      { group: "Season 2 · Part 7 · Help people decide: Gullak Bank", title: "Ch 20 · The green tick", desc: "41 wrong letters, all accepted by the most careful clerks in the bank. Trust and over-trust, calibration, showing the source, and screens that make people look.", status: "done", md: "aic-c20" },
+      { group: "Season 2 · Part 7 · Help people decide: Gullak Bank", title: "Ch 21 · The parrot who said yes", desc: "Pension callers get wrong answers, and everybody suspects a parrot. Voice assistants, turn-taking, delays, word errors, read-back and safe confirmations.", status: "done", md: "aic-c21" },
+      { group: "Season 2 · Part 7 · Help people decide: Gullak Bank", title: "Ch 22 · The no without a reason", desc: "One tailor, six letters and five different reasons. Honest explanations, decision records, consent, appeals and a simple map of the rules.", status: "done", md: "aic-c22" },
+      { group: "Season 2 · Part 8 · Find it and change it: Dastavez Bhavan", title: "Ch 23 · The page that was almost right", desc: "An old record keeper races the search, with a stopwatch and a cat. Cutting documents well, filters, hybrid search, reranking, recall, MRR and nDCG.", status: "done", md: "aic-c23" },
+      { group: "Season 2 · Part 8 · Find it and change it: Dastavez Bhavan", title: "Ch 24 · The new brain on Monday", desc: "The new model wins every test, and asks everybody the same question three times. Model retirement, prompt archaeology, contracts, shadow tests and an exit plan.", status: "done", md: "aic-c24" },
+      { group: "Season 2 · Part 9 · Work together and prove it: Yatra Setu", title: "Ch 25 · Six helpers and sixty-four stairs", desc: "Six perfect agents plan one impossible holiday. When a team of agents pays, hand-offs, shared records, safe booking and MCP.", status: "done", md: "aic-c25" },
+      { group: "Season 2 · Part 9 · Work together and prove it: Yatra Setu", title: "Ch 26 · Where did the hours go?", desc: "11,000 hours saved each month, and people still go home late. Baselines, fair comparisons, the slowest step, full cost, and when to stop a project.", status: "done", md: "aic-c26" },
     ],
   },
   {
@@ -747,8 +754,8 @@ const PATHS = [
     steps: ["azs-story", "azs-chooser", "az-story", "az-hierarchy-alz", "az-hub-spoke", "az-private-endpoints-dns", "sec-story", "sec-managed-identity", "az-bcdr", "sre-slos", "az-cost", "az-cheatsheet"] },
   { id: "ai-apps", icon: "sparkles", title: "Build AI apps on Azure", blurb: "How models think, grounding them with your data, agents, a reference architecture, evaluation and safety.",
     steps: ["azure-big-picture", "azure-how-ai-thinks", "rag-fundamentals", "azure-rag-search", "rag-chunking", "rag-hybrid-rerank", "azure-agents", "arch-ai-integration", "llmops-why", "llmops-rag-eval", "sec-owasp-llm", "azure-production"] },
-  { id: "ai-stories", icon: "present", title: "Run an AI project, told as stories", blurb: "Scale it, measure it, train it, guard it and let it improve itself: nine chapters from The AI Chronicles, each with the page that goes deeper.",
-    steps: ["aic-story", "aic-c01", "aic-c02", "aic-c04", "llmops-golden-datasets", "aic-c06", "aic-c07", "aic-c10", "llmops-guardrails", "aic-c13", "aic-c16", "aic-c18", "aic-c19"] },
+  { id: "ai-stories", icon: "present", title: "Run an AI project, told as stories", blurb: "Scale it, measure it, train it, guard it let it improve itself and prove its value: twelve chapters from The AI Chronicles, each with the page that goes deeper.",
+    steps: ["aic-story", "aic-c01", "aic-c02", "aic-c04", "llmops-golden-datasets", "aic-c06", "aic-c07", "aic-c10", "llmops-guardrails", "aic-c13", "aic-c16", "aic-c18", "aic-c19", "aic-c20", "aic-c24", "aic-c26"] },
   { id: "distributed", icon: "flow", title: "Distributed systems that stay up", blurb: "Scaling, caching, consistency, reliable messaging, sagas, resilience and multi-region, in the order they bite.",
     steps: ["sd-scaling", "sd-caching", "sd-consistency", "messaging-delivery", "messaging-outbox", "dp-saga", "dp-resilience", "services-resilience", "sd-multi-region", "sre-burn-rate"] },
   { id: "interview-sprint", icon: "book", title: "Interview sprint: two weeks", blurb: "The 45-minute framework, the cheat sheets, the Tier 2 banks and the 1,000-question index.",
@@ -777,16 +784,16 @@ const OVERLAPS = [
   ["Schema changes and migrations", "db-schema-migrations", "net-efcore", "messaging-schemas"],
   ["Sharding and partitioning", "sd-replication-sharding", "dp-sharding-index-static", "db-cosmos-partitioning"],
   ["Multi-region and disaster recovery", "sd-multi-region", "az-bcdr", "dp-geode-stamps"],
-  ["Cloud and AI cost", "az-cost", "ea-finops", "llmops-finops", "aic-c03"],
+  ["Cloud and AI cost", "az-cost", "ea-finops", "llmops-finops", "aic-c03", "aic-c26"],
   ["Evaluating AI answers and agents", "aic-c04", "aic-c05", "aic-c06", "llmops-golden-datasets", "llmops-llm-judge", "llmops-agent-eval", "agentic-evals"],
   ["AI guards and prompt injection", "aic-c10", "aic-c11", "aic-c13", "llmops-guardrails", "agentic-security", "sec-owasp-llm"],
-  ["Fine-tuning and choosing a model", "aic-c07", "aic-c08", "aic-c09", "azure-models", "rag-vs-long-context"],
+  ["Fine-tuning and choosing a model", "aic-c07", "aic-c08", "aic-c09", "aic-c24", "azure-models", "rag-vs-long-context"],
   ["Caching", "sd-caching", "net-http-resilience", "arch-data-workflow-patterns"],
   ["Choosing a pattern", "arch-decision-matrix", "dp-selection-matrix", "dp-cheatsheet"],
 ];
 
 (() => {
-  const V = "20261248a";
+  const V = "20261249a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;

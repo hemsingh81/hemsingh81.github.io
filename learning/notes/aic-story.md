@@ -2,7 +2,7 @@
 title: The AI Chronicles · Series map
 track: The AI Chronicles
 date: 2026-12-23
-summary: One small company, six clients and an assistant that is always polite and sometimes wrong. Nineteen story chapters teach you to scale, measure, train, guard, tune and slowly free an AI project.
+summary: One small company, nine clients and an assistant that is always polite and sometimes wrong. Twenty-six story chapters in two seasons teach you to scale, measure, train, guard, tune and improve an AI project, and then to make it useful for real people.
 ---
 
 This page is your map to The AI Chronicles. It's a series of true-to-life stories about one AI assistant and the people who must look after it. Use this page to meet everybody, and to choose where you want to start.
@@ -12,7 +12,7 @@ This page is your map to The AI Chronicles. It's a series of true-to-life storie
 After reading this page, you'll be able to:
 
 - Describe the six big jobs in the life of an AI project.
-- Explain what each of the six clients teaches.
+- Explain what each of the nine clients teaches.
 - Find your way around the sections of a chapter.
 - Choose a reading path that fits the problem you have today.
 
@@ -22,22 +22,23 @@ Here's the whole series at a glance. An **AI project** is a product with an AI m
 
 A small company in Jaipur builds an assistant called **Saarthi**. The name means *charioteer*: the one who drives, but never decides where the king goes. Remember that meaning. It's the lesson of the whole series.
 
-Saarthi works for six clients. With each client, something goes wrong that sounds impossible, and is quite normal:
+Saarthi works for six clients in Season 1, and three more in Season 2. With each client, something goes wrong that sounds impossible, and is quite normal:
 
 - a groom and his horse arrive at another couple's wedding;
 - two bots thank each other for a whole weekend, and 400 kg of flowers arrive;
 - a farmer asks about soil and hears about a buffalo;
 - a homework tutor tells 1,140 parents that tomorrow is a holiday;
 - a health line blocks 11,940 honest questions a day, and is proud of it;
-- a program that improves itself learns to say goodbye very nicely.
+- a program that improves itself learns to say goodbye very nicely;
+- a parrot says yes to a bank.
 
 Then the team finds the real cause, and repairs it twice. The quick repair stops the harm. The good repair stops it from coming back.
 
 | | |
 |---|---|
-| **Parts** | 6, one client and one big job each, and a finale |
-| **Chapters** | 19, each a full case study |
-| **Time in the story** | Five years, from a stage demo with 12 questions to a river fair with ten million visitors |
+| **Parts** | 9, one client each. Six parts and a finale in Season 1, three parts in Season 2 |
+| **Chapters** | 26, each a full case study |
+| **Time in the story** | Six years, from a stage demo with 12 questions to a river fair with ten million visitors, and the year after it |
 | **Every chapter has** | A live incident, two false clues, a choice for you, two fixes, the sums, a page from the assistant's diary, a checklist for your own project, 3 challenges and 8 questions |
 | **Level** | Beginner to advanced. New to AI? Read [How AI actually thinks](#azure-how-ai-thinks) first |
 
@@ -106,6 +107,20 @@ This table shows who the clients are, what Saarthi does for them and what goes w
 
 The clients are in this order for a reason. A wrong hall is annoying. A wrong health answer is serious. So the system earns its freedom slowly, and the care grows with it.
 
+## Season 2 and its three clients
+
+After the biggest night, the assistant is safe and strong. But is it *useful*? Season 2 asks the questions that come after the building: do people trust it too much, can they talk to it, can it say why, and is it worth the money?
+
+This table shows the three new clients.
+
+| Part | Client (fictional) | What Saarthi does there | The trouble that is coming |
+|---|---|---|---|
+| **7** | **Gullak Bank**, a small savings bank | Helps clerks with letters, answers the phone, and explains decisions | A green tick that everybody believes, a parrot that says yes, and a "no" without a reason |
+| **8** | **Dastavez Bhavan**, a city records office | Finds answers in 90 years of paper | A page that is almost right, and a new model that obeys too well |
+| **9** | **Yatra Setu**, a travel company | Plans trips with a team of six helpers | A hotel with 64 stairs, and 11,000 saved hours that nobody can find |
+
+You can start with Season 2 if your system is already live. If you're new to AI projects, read Season 1 first.
+
 ## Meet the team
 
 The same people work in every chapter. Each one has a job, and a habit that you'll soon recognise.
@@ -130,6 +145,9 @@ You'll also meet one person from each client:
 - Shivani Trivedi, a school principal who reads the last line first.
 - Dr Anasuya Rao, a doctor who wants a careful line, not a silent one.
 - Jahnavi Shukla, who runs the control room of a city made of tents.
+- Padmavati Naik, who puts a coin in a clay box each time somebody uses a word that nobody understands.
+- Purushottam Dave, who knows the place of every paper in the city.
+- Indrani Bose, whose suitcase is always packed.
 
 And there's **Fufa-ji**. At an Indian wedding, he's the husband of the father's sister. He is famous for getting offended. Here he becomes the best tester the team ever had. He doesn't know it.
 
@@ -236,11 +254,39 @@ How an AI project can repair, teach and improve itself without fooling itself.
 
 ### The finale
 
-Everything meets on one night.
+Everything meets on one night, and Season 1 ends.
 
 | Ch | What it holds | Read |
 |---|---|---|
 | 19 | The biggest night of the fair, the last mystery, the master blueprint, a maturity ladder and a 45-minute interview outline | [The night of ten million](#aic-c19) |
+
+### Part 7 · Help people decide, with Gullak Bank
+
+How an AI should look, speak and explain, so that people trust it just enough.
+
+| Ch | What really happened | Read |
+|---|---|---|
+| 20 | The "98% sure" was only the model's opinion of itself, and the screen taught careful people to stop looking | [The green tick](#aic-c20) |
+| 21 | The phone line waited half a second and then answered. Older callers were still reading their number | [The parrot who said yes](#aic-c21) |
+| 22 | The program that wrote the letters never got the true reason, so it made up a kind one | [The no without a reason](#aic-c22) |
+
+### Part 8 · Find it and change it, with Dastavez Bhavan
+
+How to find the right page, and how to change the model without breaking the work.
+
+| Ch | What really happened | Read |
+|---|---|---|
+| 23 | The documents were cut into pieces, and the piece with the numbers lost its ward and its year | [The page that was almost right](#aic-c23) |
+| 24 | 38 lines in the prompt were old repairs and leftovers. The old model ignored half of such lines, and the new one obeyed nearly all | [The new brain on Monday](#aic-c24) |
+
+### Part 9 · Work together and prove it, with Yatra Setu
+
+How many helpers work as one, and how to know if the whole thing is worth it.
+
+| Ch | What really happened | Read |
+|---|---|---|
+| 25 | One important fact was lost when the second helper passed on a nice summary | [Six helpers and sixty-four stairs](#aic-c25) |
+| 26 | The saved minutes flowed into a queue in front of one desk. The customers waited as long as before | [Where did the hours go?](#aic-c26) |
 
 ## I have this problem today
 
@@ -266,6 +312,13 @@ You don't need to read in order. Find your problem, and go straight to the chapt
 | We want it to repair itself | [Chapter 16](#aic-c16) |
 | We want it to learn from users | [Chapter 17](#aic-c17) |
 | We want it to improve itself | [Chapter 18](#aic-c18) |
+| People accept every answer without looking | [Chapter 20](#aic-c20) |
+| We're building a phone or voice assistant | [Chapter 21](#aic-c21) |
+| Someone asks why the AI decided this | [Chapter 22](#aic-c22) |
+| The search finds a page, but the wrong one | [Chapter 23](#aic-c23) |
+| Our model will be retired, or we want a newer one | [Chapter 24](#aic-c24) |
+| We want several agents to work together, or we plan to use MCP | [Chapter 25](#aic-c25) |
+| The boss asks what we get for the money | [Chapter 26](#aic-c26) |
 
 ## Where each idea appears
 
@@ -273,16 +326,16 @@ Some ideas come back in several chapters, because they matter in several jobs. R
 
 | Idea | Chapters |
 |---|---|
-| A number that lies while it's green | [1](#aic-c01), [5](#aic-c05), [6](#aic-c06), [13](#aic-c13), [15](#aic-c15), [16](#aic-c16), [18](#aic-c18) |
-| Golden sets, slices and honest splits | [4](#aic-c04), [8](#aic-c08), [14](#aic-c14), [18](#aic-c18) |
+| A number that lies while it's green | [1](#aic-c01), [5](#aic-c05), [6](#aic-c06), [13](#aic-c13), [15](#aic-c15), [16](#aic-c16), [18](#aic-c18), [20](#aic-c20), [26](#aic-c26) |
+| Golden sets, slices and honest splits | [4](#aic-c04), [8](#aic-c08), [14](#aic-c14), [18](#aic-c18), [23](#aic-c23), [24](#aic-c24) |
 | Reward hacking: the score goes up, the goal doesn't | [5](#aic-c05), [9](#aic-c09), [18](#aic-c18) |
-| Limits in code, not in the prompt | [3](#aic-c03), [10](#aic-c10), [11](#aic-c11), [12](#aic-c12), [18](#aic-c18) |
-| Handing over to a person | [1](#aic-c01), [10](#aic-c10), [13](#aic-c13), [16](#aic-c16) |
-| Facts with a source and an end date | [1](#aic-c01), [7](#aic-c07), [16](#aic-c16), [17](#aic-c17) |
-| Versions, shadow mode, canary and rollback | [5](#aic-c05), [9](#aic-c09), [15](#aic-c15), [18](#aic-c18) |
-| Cost: tokens, routing, small models | [2](#aic-c02), [3](#aic-c03), [9](#aic-c09), [14](#aic-c14) |
+| Limits in code, not in the prompt | [3](#aic-c03), [10](#aic-c10), [11](#aic-c11), [12](#aic-c12), [18](#aic-c18), [25](#aic-c25) |
+| Handing over to a person | [1](#aic-c01), [10](#aic-c10), [13](#aic-c13), [16](#aic-c16), [21](#aic-c21), [22](#aic-c22) |
+| Facts with a source and an end date | [1](#aic-c01), [7](#aic-c07), [16](#aic-c16), [17](#aic-c17), [23](#aic-c23) |
+| Versions, shadow mode, canary and rollback | [5](#aic-c05), [9](#aic-c09), [15](#aic-c15), [18](#aic-c18), [24](#aic-c24) |
+| Cost: tokens, routing, small models | [2](#aic-c02), [3](#aic-c03), [9](#aic-c09), [14](#aic-c14), [24](#aic-c24), [25](#aic-c25), [26](#aic-c26) |
 
-The mind map shows the same ideas as one picture.
+The mind map shows the ideas of Season 1 as one picture.
 
 ```mermaid
 mindmap
@@ -320,9 +373,9 @@ Pick the row that sounds like you.
 | If you are… | Read |
 |---|---|
 | **New to AI projects** | All chapters in order. Two a week is a good speed |
-| **A product owner or manager** | Chapters 1, 3, 6, 10, 13 and 19. You can skip the code |
-| **A developer** | Chapters 2, 4, 7, 10, 11, 12 and 16 |
-| **Working on safety** | Chapters 10 to 15, then 17 and 18 |
+| **A product owner or manager** | Chapters 1, 3, 6, 10, 13, 19, 20, 22 and 26. You can skip the code |
+| **A developer** | Chapters 2, 4, 7, 10, 11, 12, 16, 23, 24 and 25 |
+| **Working on safety** | Chapters 10 to 15, then 17, 18, 20 and 22 |
 | **Preparing for an interview** | Section 4, section 5 and the interview guide of each chapter, then all of Chapter 19 |
 | **Short of time** | Every chapter with **Story only** switched on. That's about ten minutes each |
 
@@ -399,8 +452,9 @@ It means charioteer. The assistant drives, but people decide where to go. An AI 
 
 ## Summary
 
-- One team, six clients and nineteen chapters follow an AI project from its first demo to its biggest night.
-- Each part teaches one job: scale, measure, train, guard, tune the guards, improve.
+- One team, nine clients and twenty-six chapters follow an AI project from its first demo to its biggest night, and one year further.
+- Each part of Season 1 teaches one job: scale, measure, train, guard, tune the guards, improve.
+- Season 2 is about people: trust, voice, reasons, finding, changing, working together and value.
 - Every chapter has a live incident, two false clues, a choice for you and two fixes.
 - You can read in order, or go straight to the problem you have today.
 - The same warning comes back again and again: a green number isn't a happy user.
@@ -408,6 +462,7 @@ It means charioteer. The assistant drives, but people decide where to go. An AI 
 ## Next steps
 
 - [Chapter 1 · The demo that danced](#aic-c01)
+- [Season 2 starts here: Chapter 20 · The green tick](#aic-c20)
 - [The Scale Chronicles · Series map](#sc-story)
 - [The FinPulse AI story, for the full evaluation reference](#llmops-story)
 

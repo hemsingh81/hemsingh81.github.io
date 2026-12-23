@@ -7,7 +7,7 @@ guess: B
 decide: B
 ---
 
-This is the last chapter. Ten million visitors come to the river, and everything the team has built must work at the same time. You'll also learn who caller 38 is.
+This is the last chapter of Season 1. Ten million visitors come to the river, and everything the team has built must work at the same time. You'll also learn who caller 38 is.
 
 ## Learning objectives
 
@@ -676,7 +676,7 @@ Tonight, for 19 minutes, I couldn't help people. So I said, "Please go to the ye
 
 ## 7 · The cliffhanger
 
-There's no trouble at the end of this chapter. There's only a morning.
+There's no trouble at the end of this chapter. There's only a morning, and a phone call.
 
 **Thursday, day 25, 06:10. The river bank.**
 
@@ -725,11 +725,11 @@ Sulochana looks at the river, the lamps and the people walking home.
 
 In the small tent by the path, somebody has put the plug back in. One tiny bell rings. Once.
 
-**→ Back to the map: [The AI Chronicles](#aic-story)**
+**→ Next: [Chapter 20 · The green tick](#aic-c20)**, where Season 2 begins. Or go back to the map: [The AI Chronicles](#aic-story)
 
 ## The maths, step by step
 
-These are the last sums of the story.
+These are the last sums of Season 1.
 
 **1. The night's traffic.**
 
@@ -1020,8 +1020,9 @@ It started a practised plan that works for *any* cause. People left their screen
 
 ## What next?
 
-The story is over, but the map has many more roads.
+Season 1 is over. The phone call is the start of Season 2.
 
+- **Next chapter:** [Chapter 20 · The green tick](#aic-c20). Why do the most careful people in a bank press Accept?
 - **Series map:** [The AI Chronicles](#aic-story), to read a part again or find a topic.
 - **More stories and tracks:**
   - [The Scale Chronicles](#sc-story): how a video start-up grows to millions of users.
