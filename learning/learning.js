@@ -406,7 +406,7 @@ const TRACKS = [
   {
     id: "databases",
     icon: "database",
-    shelf: "azure",
+    shelf: "data",
     level: "Advanced",
     title: "Databases in Depth",
     blurb: "Storage engines, execution plans, PostgreSQL, Cosmos DB and zero-downtime migrations on Azure.",
@@ -598,7 +598,7 @@ const TRACKS = [
   {
     id: "data",
     icon: "flow",
-    shelf: "ai",
+    shelf: "data",
     level: "Intermediate",
     title: "Data Engineering and Data Platforms",
     blurb: "From fragile nightly scripts to idempotent ELT, CDC, the lakehouse, warehouses and vector pipelines on Azure.",
@@ -795,8 +795,9 @@ const TRACKS = [
 const SHELVES = [
   { id: "daily", title: "Daily practice and career", blurb: "Habits, communication and the CV behind them." },
   { id: "foundations", title: "Foundations: how systems are built", blurb: "Start with Architecture Patterns if you are new, then System Design." },
-  { id: "azure", title: "Azure platform and engineering", blurb: "The services, the platform, security, data stores, operations and the .NET code that runs on them." },
-  { id: "ai", title: "Data and AI", blurb: "From your first prompt to production RAG, agents, evaluation and data pipelines." },
+  { id: "azure", title: "Azure platform and engineering", blurb: "The services, the platform, security, operations and the .NET code that runs on them." },
+  { id: "data", title: "Data", blurb: "How databases work inside, and how to build data pipelines, a lakehouse and warehouses." },
+  { id: "ai", title: "AI", blurb: "From your first prompt to production RAG, agents and evaluation." },
   { id: "frontend", title: "Frontend", blurb: "Modern Angular and React, each told as one product's story." },
   { id: "lead", title: "Leadership and domain", blurb: "Enterprise architecture, influence and the finance domain." },
   { id: "interview", title: "Interview prep", blurb: "1,500 production scenarios with architect-level answers, including a 500-question performance engineering bank." },
@@ -865,7 +866,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261316a";
+  const V = "20261317a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -880,7 +881,7 @@ const OVERLAPS = [
   }).filter(Boolean);
   // The row of films on the home page: one course at a time; the films of all interview pages share one tab
   const filmRow = (id) => {
-    const xs = films(), at = (t) => t.id === "war" ? 100 : t.id === "interview" ? 99 : TRACKS.indexOf(t), ts = [...new Map(xs.map((f) => [f.tab.id, f.tab])).values()].sort((a, b) => at(a) - at(b)), on = ts.find((t) => t.id === id) || ts[0], name = (t) => esc(t.title.replace(/^The /, ""));
+    const xs = films(), at = (t) => t.id === "war" ? 100 : t.id === "interview" ? 99 : SHELVES.findIndex((s) => s.id === t.shelf) + TRACKS.indexOf(t) / 1000, ts = [...new Map(xs.map((f) => [f.tab.id, f.tab])).values()].sort((a, b) => at(a) - at(b)), on = ts.find((t) => t.id === id) || ts[0], name = (t) => esc(t.title.replace(/^The /, ""));
     return `<div class="film-tabs">${ts.map((t) => `<button type="button" data-films="${t.id}" aria-pressed="${t === on}">${name(t)} <em>${xs.filter((f) => f.tab.id === t.id).length}</em></button>`).join("")}</div>
           <div class="film-row" tabindex="0" role="region" aria-label="Short films: ${name(on)}">${xs.filter((f) => f.tab.id === on.id).sort((a, b) => TRACKS.indexOf(a.x.track) - TRACKS.indexOf(b.x.track) || a.x.track.topics.indexOf(a.x) - b.x.track.topics.indexOf(b.x) || a.n - b.n).map((f) => `<a class="film-card" href="#${f.x.slug}" data-film="${f.id}"><i aria-hidden="true">${f.icon}</i><b>${esc(f.title)}</b><small>▶ ${f.min} min · ${esc(on.id === "interview" || on.id === "war" ? f.x.track.title.replace(/^The /, "") : f.small)}</small></a>`).join("")}</div>`;
   };

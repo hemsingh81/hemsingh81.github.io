@@ -479,6 +479,7 @@
   const synth = window.speechSynthesis;
   const FUN = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley/i;
   const rank = (v) => (/natural|premium|siri/i.test(v.name) ? 0 : /enhanced|neural/i.test(v.name) ? 1 : /^google/i.test(v.name) ? 2 : /samantha|daniel|karen|rishi|aman|moira|ava|zoe/i.test(v.name) ? 3 : 4);
+  // Only for phones and browsers that can't run the natural voices: they speak with their own voice, there is nothing to choose
   const deviceVoices = () => (synth ? synth.getVoices().filter((v) => /^en/i.test(v.lang) && !FUN.test(v.name)).sort((a, b) => rank(a) - rank(b)).slice(0, 10) : []);
   let canNatural = false;
   const phone = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
@@ -504,24 +505,40 @@
   const WOMEN = ["af_heart", "af_sarah", "bf_emma", "af_kore", "af_aoede", "bf_isabella", "af_bella"], MEN = ["am_michael", "am_fenrir", "bm_george", "am_puck", "bm_fable"];
   const teachN = () => (cfg.teach === "same" ? cfg.voice : cfg.teach || (cfg.voice === "bf_emma" ? "af_heart" : "bf_emma"));
   const HE = /\b(daniel|rishi|aman|alex|arthur|fred|oliver|tom|male|guy|ryan|david|mark|george|james)\b/i;
-  const mainD = () => { const all = deviceVoices(); return all.find((x) => x.voiceURI === cfg.device) || all[0]; };
-  const teachD = () => { const all = deviceVoices(), m = mainD(); if (!m || cfg.teachD === "same") return m; return all.find((x) => x.voiceURI === cfg.teachD) || all.find((x) => x !== m && HE.test(x.name) !== HE.test(m.name)) || m; };
+  const mainD = () => deviceVoices()[0];
+  const teachD = () => { const all = deviceVoices(), m = mainD(); return m && all.find((x) => x !== m && HE.test(x.name) !== HE.test(m.name)) || m; };
+  const unasked = () => canNatural && mode !== "natural";        // the download of the voices needs a yes first
   const personOf = (who) => { const c = cast[who] || (who.length % 2 ? "w" : "m") + who.charCodeAt(0) % 5; return [c[0], +c.slice(1) || 0]; };
-  const dress = () => items.forEach((it) => {
+  // Two people on one page or in one film never share a voice. Everybody keeps the own voice if it's free, whoever
+  // speaks most comes first; the others take the next free one. key(k, n, j): the voice of try j, "" if there is none
+  const SPARE = { w: ["af_nova", "af_alloy", "af_sky"], m: ["bm_lewis", "am_onyx", "am_echo", "am_eric"] };
+  const seats = (key, taken = []) => {
+    const said = {}, used = new Set(taken), at = {};
+    items.forEach((it) => { if (it.who) said[it.who] = (said[it.who] || 0) + 1; });
+    const all = Object.keys(said).sort((a, b) => said[b] - said[a]);
+    const sit = (who, j) => { const v = key(...personOf(who), j); if (!v || used.has(v)) return false; used.add(v); at[who] = j; return true; };
+    all.filter((who) => !sit(who, 0)).forEach((who) => { let j = 1; while (j < 40 && !sit(who, j)) j++; });
+    return at;                                                    // nobody here: more people than voices, so the own voice
+  };
+  const natural = (k, n, j) => { const pool = (k === "w" ? WOMEN : MEN).filter((v) => v !== cfg.voice && v !== teachN()); return j ? [...pool, ...SPARE[k]][j - 1] : pool[n % pool.length]; };
+  const dress = () => { const at = seats(natural, items.map((it) => !it.who && it.voice).filter(Boolean)); items.forEach((it) => {
     const t = cfg.tone !== false && TONES[it.tone], who = cfg.people !== false && it.who;
-    if (who) { const [k, n] = personOf(who), pool = (k === "w" ? WOMEN : MEN).filter((v) => v !== cfg.voice && v !== teachN()); it.nv = pool[n % pool.length]; }
+    if (who) it.nv = natural(...personOf(who), at[who] || 0);
     else it.nv = it.voice || (it.ex ? teachN() : cfg.voice);
     const mix = t && (/^.m/.test(it.nv) ? t.m : t.f);
     it.mix = mix && mix[0] !== it.nv ? [mix[0], mix[1] * it.force] : null; it.pace = (t ? 1 + (t.pace - 1) * it.force : 1) * (it.film ? 0.96 : 1);
     it.vk = `${it.nv}|${it.mix || ""}|${it.pace}`;
-  });
+  }); };
   // The same for the voices of this device: they can change their pitch and pace
   const deviceFor = (it) => {
     const all = deviceVoices(), t = cfg.tone !== false && TONES[it.tone], f = it.force || 0; let v = it.ex ? teachD() : mainD(), pitch = it.pitch || 1;
     if (it.like) v = all.find((x) => it.like.test(x.name)) || v;
     else if (cfg.people !== false && it.who) {
-      const [k, n] = personOf(it.who), pool = all.filter((x) => HE.test(x.name) === (k === "m")), rest = pool.filter((x) => x !== mainD());
-      const from = rest.length ? rest : pool.length ? pool : all; v = from[n % from.length]; pitch = [1, 1.14, 0.88, 1.06, 0.94][n % 5];
+      const PITCH = [1, 1.14, 0.88, 1.06, 0.94], pools = {};
+      const from = (k) => { if (!pools[k]) { const pool = all.filter((x) => HE.test(x.name) === (k === "m")), rest = pool.filter((x) => x !== mainD()); pools[k] = rest.length ? rest : pool.length ? pool : all; } return pools[k]; };
+      const pick = (k, n, j) => { const L = from(k).length, more = j - 5 * L; return more < 0 ? [from(k)[(n + j) % L], PITCH[(n + j + Math.floor(j / 5)) % 5]] : [from(k)[n % L], [1.22, 0.8, 1.3, 0.74][more % 4]]; };      // many people, few voices: a wider range
+      const at = seats((k, n, j) => { const [x, p] = pick(k, n, j); return x ? x.voiceURI + p : ""; });
+      [v, pitch] = pick(...personOf(it.who), at[it.who] || 0);
     }
     return { v, pitch: pitch * (t ? 1 + (t.pitch - 1) * f : 1), rate: t ? 1 + (t.rate - 1) * f : 1 };
   };
@@ -633,7 +650,7 @@
     worker = new Worker("voice-worker.js" + V, { type: "module" });
     const fail = (msg) => {
       worker.terminate(); worker = null; ready = loading = false; forget();
-      useDevice(`${msg}. Using this device's own voice for now.`);
+      pause(); note = `${msg}. Press play to try again.`; draw();
     };
     worker.onerror = () => fail("The natural voice could not start");
     worker.onmessage = ({ data: d }) => {
@@ -652,10 +669,6 @@
     worker.postMessage({ type: "load", voice: cfg.voice });
   };
   let prog = 0, note = "";
-  const useDevice = (msg) => {
-    mode = "device"; note = msg || "";
-    if (state === "play") go(i); else draw();
-  };
 
   // An inaudible signal keeps the speaker or headphones awake between sentences.
   // Returns how long to wait (ms) before the first word, when they were asleep
@@ -701,6 +714,7 @@
   });
   let utter = null, dud = 0;                       // utter is kept, or Chrome may drop it before it ends
   const go = (k) => {
+    if (unasked()) { wanted = true; return draw(); }
     quiet(); spokenAt = 0;
     i = Math.max(0, Math.min(items.length - 1, k)); state = "play";
     const it = items[i], my = token;
@@ -720,7 +734,7 @@
         const took = (performance.now() - t0) / 1000;
         dud = took < 0.08 ? dud + 1 : 0;
         if (e.type === "end" && took > 1) learn(size(it.say), took * cfg.speed);
-        if (dud > 1) { dud = 0; pause(); note = "This voice isn't working here. Please choose another one."; return draw(); }
+        if (dud > 1) { dud = 0; pause(); note = "The sound isn't working in this browser."; return draw(); }
         if (e.type === "error" && e.error === "not-allowed") return pause();
         gapT = setTimeout(() => { if (my === token) next(); }, it.gap * 1000 / cfg.speed);
       };
@@ -848,8 +862,8 @@
   box.innerHTML = `
     <header title="Drag to move"><i class="pl-grip" aria-hidden="true"></i><span class="pl-msg" role="status"></span><span class="pl-seg" role="group" aria-label="Where the player sits"><button type="button" data-p="float" title="Float: drag it anywhere">Float</button><button type="button" data-p="pin" title="Pin: fixed at the bottom of the page">📌 Pin</button></span><button type="button" data-p="close" aria-label="Close the player" title="Close">✕</button></header>
     <div class="pl-seek"><span class="pl-now" title="Time done">0:00</span><span class="pl-line"><i class="pl-marks" aria-hidden="true"></i><input type="range" min="0" max="1" value="0" step="1" aria-label="Place in this chapter"></span><button type="button" data-p="left" class="pl-left"></button></div>
-    <div class="pl-get" hidden><p><b>Want a voice that sounds like a real person?</b> It is a free, one-time download of 326 MB and stays on this computer.</p>
-      <div><button type="button" data-p="get" class="pl-pri">Get the natural voice</button><button type="button" data-p="basic">Use the basic voice</button></div></div>
+    <div class="pl-get" hidden><p><b>The voices sound like real people.</b> They are a free, one-time download of 326 MB and stay on this computer.</p>
+      <div><button type="button" data-p="get" class="pl-pri">Get the voices</button><button type="button" data-p="later">Not now</button></div></div>
     <div class="pl-main"><div class="pl-btns">
       <button type="button" data-p="prev" aria-label="Previous part" title="Previous part">${ICO.prev}</button>
       <button type="button" data-p="back" aria-label="Back 10 seconds" title="Back 10 seconds">${ICO.back}</button>
@@ -857,7 +871,7 @@
       <button type="button" data-p="fwd" aria-label="Forward 10 seconds" title="Forward 10 seconds">${ICO.fwd}</button>
       <button type="button" data-p="next" aria-label="Next part" title="Next part">${ICO.nxt}</button>
       <button type="button" data-p="stop" aria-label="Stop" title="Stop">${ICO.stop}</button></div>
-      <div class="pl-opts"><select data-s="speed" aria-label="Reading speed">${[0.75, 0.85, 1, 1.15, 1.3, 1.5, 1.75, 2].map((n) => `<option value="${n}">${n}×</option>`).join("")}</select><select data-s="voice" aria-label="Voice"></select><button type="button" data-p="ex" aria-label="Explain each topic">💡<span> Explain</span></button><button type="button" data-p="cast" aria-expanded="false" aria-controls="pl-cast" title="Voices and tone">🎭<span> Voices</span></button></div></div>`;
+      <div class="pl-opts"><button type="button" data-p="speed" aria-expanded="false" aria-controls="pl-speed" title="Reading speed">1×</button><select data-s="voice" aria-label="Voice"></select><button type="button" data-p="ex" aria-label="Explain each topic">💡<span> Explain</span></button><button type="button" data-p="cast" aria-expanded="false" aria-controls="pl-cast" title="Voices and tone">🎭<span> Voices</span></button></div></div>`;
   document.body.append(box);
   const panel = document.createElement("div");
   panel.className = "pl-cast"; panel.id = "pl-cast"; panel.hidden = true; panel.setAttribute("role", "group"); panel.setAttribute("aria-label", "Voices and tone");
@@ -868,6 +882,10 @@
     <label class="on"><input type="checkbox" data-c="tone"> The tone changes with the topic</label>
     <button type="button" data-c="try" class="try">▶ Hear the voices and tones</button>`;
   document.body.append(panel);
+  const gauge = document.createElement("div");
+  gauge.className = "pl-speed"; gauge.id = "pl-speed"; gauge.hidden = true; gauge.setAttribute("role", "group"); gauge.setAttribute("aria-label", "Reading speed");
+  gauge.innerHTML = `<b></b><button type="button" data-v="0.05" aria-label="A little faster">+</button><input type="range" min="0.5" max="2" step="0.05" aria-orientation="vertical" aria-label="Reading speed"><button type="button" data-v="-0.05" aria-label="A little slower">−</button><button type="button" data-v="1">Normal</button>`;
+  document.body.append(gauge);
   const $ = (s) => box.querySelector(s);
   const range = $(".pl-seek input"), hms = (s) => { s = Math.max(0, Math.round(s)); const h = s / 3600 | 0, m = (s % 3600) / 60 | 0, x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
   const inWords = (s) => { const m = Math.round(s / 60); return m < 1 ? "less than a minute" : m === 1 ? "1 minute" : `${m} minutes`; };
@@ -892,7 +910,7 @@
     const on = state === "play", waiting = on && mode === "natural" && !here();
     const b = $('[data-p="play"]'), want = on ? "pause" : "play";
     if (b.dataset.i !== want) { b.dataset.i = want; b.innerHTML = ICO[want]; b.title = on ? "Pause" : "Play"; b.setAttribute("aria-label", b.title); }
-    const asking = canNatural && !cfg.asked && wanted;
+    const asking = unasked() && wanted;
     const ex = $('[data-p="ex"]'), pr = detail.querySelector(".prose"), some = !!(pr && (pr.why || pr.talk));
     ex.disabled = !some || !!movie; ex.setAttribute("aria-pressed", some && cfg.ex !== false);
     ex.title = some ? "Explain each topic, diagram, table and list, with examples" : "This page has no spoken explanations yet";
@@ -907,16 +925,11 @@
     if (navigator.mediaSession) navigator.mediaSession.playbackState = on ? "playing" : state === "pause" ? "paused" : "none";
   };
   const fillVoices = () => {
-    const dev = deviceVoices(), opt = (v, l) => { const o = document.createElement("option"); o.value = v; o.textContent = l; return o; };
-    const sel = $('[data-s="voice"]'); sel.textContent = "";
-    const group = (l, os) => { if (!os.length) return; const g = document.createElement("optgroup"); g.label = l; g.append(...os); sel.append(g); };
-    if (canNatural) group("Natural voices", NATURAL.map(([v, l]) => opt("n:" + v, l)));
-    group("Voices on this device", dev.map((v) => opt("d:" + v.voiceURI, v.name)));
-    sel.value = mode === "natural" ? "n:" + cfg.voice : "d:" + (dev.some((v) => v.voiceURI === cfg.device) ? cfg.device : (dev[0] || {}).voiceURI);
-    const read = panel.querySelector('[data-c="read"]'), teach = panel.querySelector('[data-c="teach"]'), nat = mode === "natural";
-    read.innerHTML = sel.innerHTML; read.value = sel.value;
-    teach.textContent = ""; teach.append(opt("", "Chosen for you"), opt("same", "The same voice"), ...(nat ? NATURAL.map(([v, l]) => opt(v, l)) : dev.map((v) => opt(v.voiceURI, v.name))));
-    teach.value = (nat ? cfg.teach : cfg.teachD) || "";
+    const opts = NATURAL.map(([v, l]) => `<option value="${v}">${l}</option>`).join(""), sel = $('[data-s="voice"]');
+    const read = panel.querySelector('[data-c="read"]'), teach = panel.querySelector('[data-c="teach"]');
+    sel.hidden = read.parentElement.hidden = teach.parentElement.hidden = !canNatural; box.classList.toggle("one-voice", !canNatural);
+    sel.innerHTML = read.innerHTML = opts; sel.value = read.value = cfg.voice;
+    teach.innerHTML = `<option value="">Chosen for you</option><option value="same">The same voice</option>${opts}`; teach.value = cfg.teach || "";
     panel.querySelector('[data-c="people"]').checked = cfg.people !== false; panel.querySelector('[data-c="tone"]').checked = cfg.tone !== false;
   };
   // Pinned: a bar along the bottom that takes its own space. Floating: stay inside the window, wherever it was dragged
@@ -953,7 +966,7 @@
   const pick = (v) => {
     const was = state;
     quiet(); forget(); note = ""; heardC = heardT = 0;
-    if (v.startsWith("n:")) { mode = "natural"; cfg.voice = v.slice(2); cfg.mode = "natural"; startWorker(); } else { mode = "device"; cfg.device = v.slice(2); cfg.mode = "device"; }
+    cfg.voice = v; if (mode === "natural") startWorker();
     save(); regroup();
     if (was === "play") go(i); else { if (was === "pause") state = "pause"; draw(); }
   };
@@ -964,20 +977,40 @@
     await checked;
     wanted = true; if (cfg.shut) { cfg.shut = false; save(); }
     box.hidden = false; fillVoices(); draw(); place(cfg.x, cfg.y);
-    if (!canNatural || cfg.asked) play();
+    if (!unasked()) play();
   };
   const from = (range) => { unlock(); startAt = range; open(); };
   // A film is a list of lines with pictures (film.js); the player speaks them, and tells the film which line it is
   const film = (m) => { unlock(); startAt = startEx = null; startFilm = m; box.classList.add("cinema"); open(); };
   const say = (k, text) => { if (!movie) return; if (text) { items[k].say = text; forget(); regroup(); } note = ""; go(k); };
   const explain = (h) => { unlock(); startAt = null; startEx = h; open(); };
-  const close = () => { const f = movie || startFilm; stop(); startAt = startEx = startFilm = null; if (movie) { const m = movie; movie = null; m.closed(); pane = null; items = []; i = 0; solo = false; forget(); clock(); draw(); } box.hidden = true; place(cfg.x, cfg.y); if (f) greet(); };
+  const close = () => { const f = movie || startFilm; stop(); startAt = startEx = startFilm = null; if (movie) { const m = movie; movie = null; m.closed(); pane = null; items = []; i = 0; solo = false; forget(); clock(); draw(); } box.hidden = true; place(cfg.x, cfg.y); showSpeed(false); if (f) greet(); };
   const showCast = (on) => {
     panel.hidden = !on; $('[data-p="cast"]').setAttribute("aria-expanded", on);
     if (!on) return;
     fillVoices(); const r = box.getBoundingClientRect(), up = r.top > panel.offsetHeight + 16;
     panel.style.right = Math.max(10, innerWidth - r.right + 14) + "px"; panel.style.top = (up ? r.top - panel.offsetHeight - 8 : Math.min(r.bottom + 8, innerHeight - panel.offsetHeight - 8)) + "px";
   };
+  // Speed: any point between half and double. You hear it while you drag; a phone's own voice starts its sentence again
+  const speedBar = gauge.querySelector("input");
+  const setSpeed = (v, done) => {
+    cfg.speed = Math.round(Math.max(0.5, Math.min(2, v)) * 100) / 100; const l = cfg.speed + "×";
+    speedBar.value = cfg.speed; speedBar.setAttribute("aria-valuetext", l); gauge.querySelector("b").textContent = l;
+    const b = $('[data-p="speed"]'); b.textContent = l; b.setAttribute("aria-label", "Reading speed " + l);
+    audio.playbackRate = cfg.speed; times();
+    if (done) { save(); if (state === "play" && mode === "device") go(i); }
+  };
+  const showSpeed = (on) => {
+    gauge.hidden = !on; const b = $('[data-p="speed"]'); b.setAttribute("aria-expanded", on);
+    if (!on) return;
+    showCast(false); const r = b.getBoundingClientRect(), h = gauge.offsetHeight, w = gauge.offsetWidth;
+    gauge.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px";
+    gauge.style.top = Math.max(8, r.top - h - 8 > 0 ? r.top - h - 8 : Math.min(r.bottom + 8, innerHeight - h - 8)) + "px"; speedBar.focus({ preventScroll: true });
+  };
+  speedBar.addEventListener("input", () => setSpeed(+speedBar.value));
+  speedBar.addEventListener("change", () => setSpeed(+speedBar.value, true));
+  gauge.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setSpeed(b.dataset.v === "1" ? 1 : cfg.speed + +b.dataset.v, true); });
+  document.addEventListener("pointerdown", (e) => { if (!gauge.hidden && !e.target.closest('.pl-speed, [data-p="speed"]')) showSpeed(false); });
   // Say it again in the new way, from the same sentence
   const again = () => { save(); const was = state; quiet(); forget(); regroup(); if (was === "play") go(i); else { state = was; draw(); } };
   const TRY = [["", "This is the voice that reads the page to you."], ["w", "And I'm the one who explains it. Welcome!", 1], ["l", "Imagine a parcel that crows like a rooster!", 1], ["q", "Now, who would notice if nothing happens?", 1], ["c", "Let's go through this slowly, one step at a time.", 1], ["t", "Monday, twenty past four. The payment is taken, and nobody comes."], ["s", "Be careful. A missing step makes no noise.", 1], ["k", "Remember this: somebody must notice the silence.", 1], ["", "Hello! I'm a person in one of the stories.", 0, "w1"], ["", "And so am I. We all sound a little different.", 0, "m1"]];
@@ -991,17 +1024,17 @@
   panel.addEventListener("change", (e) => {
     const c = e.target.dataset.c, v = e.target.value;
     if (c === "read") return pick(v), fillVoices();
-    if (c === "teach") cfg[mode === "natural" ? "teach" : "teachD"] = v; else cfg[c] = e.target.checked;
+    if (c === "teach") cfg.teach = v; else cfg[c] = e.target.checked;
     if (c === "people" && pane && !solo) { save(); return sync(); }
     again();
   });
   document.addEventListener("pointerdown", (e) => { if (!panel.hidden && !e.target.closest(".pl-cast, .player")) showCast(false); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) showCast(false); });
+  document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (!gauge.hidden) { e.stopPropagation(); showSpeed(false); $('[data-p="speed"]').focus(); } else if (!panel.hidden) showCast(false); }, true);
   box.addEventListener("click", (e) => {
     const b = e.target.closest("[data-p]"); if (!b) return;
     unlock();
     const p = b.dataset.p;
-    if (p === "play") state === "play" ? pause() : canNatural && !cfg.asked ? open() : play();
+    if (p === "play") state === "play" ? pause() : unasked() ? open() : play();
     else if (p === "stop") stop();
     else if (p === "back") skip(-10);
     else if (p === "fwd") skip(10);
@@ -1012,9 +1045,10 @@
     else if (p === "close") { cfg.shut = true; save(); close(); }
     else if (p === "ex") { cfg.ex = cfg.ex === false; save(); sync(); }
     else if (p === "pin" || p === "float") { cfg.pin = p === "pin"; save(); place(cfg.x, cfg.y); }
-    else { cfg.asked = true; mode = cfg.mode = p === "get" ? "natural" : "device"; save(); fillVoices(); play(); draw(); place(cfg.x, cfg.y); }
+    else if (p === "speed") showSpeed(gauge.hidden);
+    else if (p === "later") { wanted = false; close(); }
+    else { mode = cfg.mode = "natural"; save(); fillVoices(); play(); draw(); place(cfg.x, cfg.y); }
   });
-  $('[data-s="speed"]').addEventListener("change", (e) => { cfg.speed = +e.target.value; save(); audio.playbackRate = cfg.speed; if (state === "play" && mode === "device") go(i); else times(); });
   $('[data-s="voice"]').addEventListener("change", (e) => pick(e.target.value));
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".listen-btn")) return;
@@ -1026,14 +1060,13 @@
     if (!box.hidden && state === "stop" && !startFilm && !detail.querySelector(".listen-btn, .prac-pane")) { box.hidden = true; place(cfg.x, cfg.y); }     // nothing to listen to here
   }).observe(detail, { childList: true });
   document.addEventListener("lab-mode", sync);
-  if (synth) synth.addEventListener?.("voiceschanged", () => { if (!box.hidden) fillVoices(); });
   addEventListener("pagehide", () => synth && synth.cancel());
   if (navigator.mediaSession) [["play", () => play()], ["pause", pause], ["stop", stop], ["previoustrack", () => part(-1)], ["nexttrack", () => part(1)], ["seekbackward", () => skip(-10)], ["seekforward", () => skip(10)]].forEach(([a, f]) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) { /* not supported */ } });
 
   if (!cfg.first) { cfg.first = 1; cfg.pin = true; save(); }        // pinned from the start; "Float" is remembered after that
   cfg.speed = cfg.speed || 1;
   cfg.voice = NATURAL.some(([v]) => v === cfg.voice) ? cfg.voice : "af_heart";
-  $('[data-s="speed"]').value = cfg.speed;
-  checked.then(() => { if (canNatural && cfg.mode === "natural") mode = "natural"; });
-  window.LabReader = { setCast: (c) => { cast = c || {}; }, from, explain, film, say, close, sync, greet, explains, talks, build, speak, splits };       // from, explain, sync, explains: used by learning.js; the rest: checks from the console
+  setSpeed(cfg.speed);
+  checked.then(() => { if (canNatural && cfg.mode === "natural") mode = "natural"; if (!box.hidden) { fillVoices(); draw(); } });
+  window.LabReader = { voicesOf: () => { dress(); return items.map((it) => [it.who, it.nv, cfg.people !== false && it.who && deviceVoices().length ? (({ v, pitch }) => v && v.name + pitch)(deviceFor({ ...it, tone: "" })) : ""]); }, setCast: (c) => { cast = c || {}; }, from, explain, film, say, close, sync, greet, explains, talks, build, speak, splits };       // from, explain, sync, explains: used by learning.js; the rest: checks from the console
 })();
