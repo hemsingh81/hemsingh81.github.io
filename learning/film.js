@@ -113,6 +113,9 @@
     vasanth: ["m47", "Vasanth, a cooking creator", {style: "short", hair: "#1f1b1a", moustache: "#2a211d", cloth: "#c8912f", trim: "#fffaf0", skin: "#a96b3d"}],
     amma: ["w47", "Amma, Gokul's mother", {style: "knot", hair: "#8d8681", bindi: 1, cloth: "#4f7a55", shawl: "#7ea37f", skin: "#b97a4b"}],
     rupali: ["w80", "Rupali, mobile developer", {style: "bob", hair: "#1f1b1a", bindi: 1, cloth: "#3f74a8", skin: "#bd8050"}],
+    madhavi: ["w81", "Madhavi, the interviewer", {style: "bun", hair: "#3b3331", glasses: true, cloth: "#5a6fa8", shawl: "#d9c7a3", skin: "#c08a5a"}],
+    tanay: ["m86", "Tanay, who has an interview today", {style: "side", hair: "#1e1a19", cloth: "#3c8a78", skin: "#b67a4c"}],
+    chitralekha: ["w82", "Chitralekha, engineer on call", {style: "plait", hair: "#1d1716", bindi: 1, cloth: "#c96f4a", skin: "#a9713f"}],
     anasuya: ["w30", "Dr Anasuya Rao, medical lead", {cloth: "#e9eef0", trim: "#4f7a55", skin: "#b97a4b", style: "knot", hair: "#8d8681", glasses: 1}],
     urmila: ["w5", "Urmila, the wedding planner", {cloth: "#7a3558", skin: "#b97a4b", style: "knot", hair: "#6b5a50", shawl: "#d9b45a", bindi: 1}],
     yashoda: ["w33", "Yashoda, chief librarian", {cloth: "#3d6f8e", skin: "#b97a4b", style: "plait", shawl: "#dcc48c", bindi: 1, hair: "#8d8681"}],
@@ -336,7 +339,7 @@
     box.innerHTML = `<header><b>🎬 ${esc(name || f.title)}</b><button type="button" data-f="full" title="Full screen" aria-label="Full screen">⛶</button><button type="button" data-f="close" title="Close the film" aria-label="Close the film">✕</button></header>
       <div class="fl-mid"><div class="fl-stage"><svg class="fl-svg" viewBox="0 0 640 400" aria-hidden="true"></svg><i class="fl-light"></i></div>
       <div class="fl-cap"><p><span class="fl-who"></span><span class="fl-say"></span></p><div class="fl-ask" hidden></div>
-      <div class="fl-end" hidden><button type="button" data-f="again">Watch again</button><button type="button" data-f="read" class="main">Read the chapter</button></div></div></div>`;
+      <div class="fl-end" hidden><button type="button" data-f="again">Watch again</button><button type="button" data-f="read" class="main">Read the ${/-q\d+$/.test(slug) ? "answer" : "chapter"}</button></div></div></div>`;
     document.body.append(box); document.body.classList.add("filming");
     document.querySelectorAll(REST).forEach((e) => { e.inert = true; });
     if (!document.documentElement.requestFullscreen) $('[data-f="full"]').hidden = true;

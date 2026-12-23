@@ -2624,7 +2624,7 @@ Content-Type: application/json
 ```
 
 2. **Find any compliant device.** A staff laptop managed in Intune meets the rule. One administrator can sign in through a supported browser on that laptop and set the policy to report-only.
-3. **Get the keys.** Call building management or security to open the office. This is slow but certain.
+3. **Get the keys.** Call building management or security to open the office. This is slow. And the policy still covers the emergency accounts, so use the keys on a compliant device.
 4. **Microsoft support.** Learn documents no way to get round it yourself. Community answers say Microsoft's support and data protection teams can help after you prove you own the tenant, and it can take days. Open the case at the same time, and check your support contract.
 
 **Then redesign:**

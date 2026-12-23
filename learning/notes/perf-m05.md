@@ -203,7 +203,7 @@ Azure SQL limits the log rate for each service objective (size and tier).
 | Business Critical | 12 MiB/s for each vCore, up to 96 MiB/s |
 | Hyperscale | 100 or 150 MiB/s, depending on hardware |
 
-So a 6-vCore General Purpose database stops at 27 MiB/s. That is exactly where this limit appears.
+So a 6-vCore General Purpose database stops at 27 MiB/s. That is very close to our 24.6, so there is almost no room left.
 
 Where does 14 KB come from?
 

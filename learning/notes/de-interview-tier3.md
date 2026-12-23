@@ -1761,8 +1761,8 @@ The rewrite that is safe to repeat, in Spark SQL:
 
 ```sql
 INSERT INTO omni.gold.fact_sales
-REPLACE WHERE sale_date = DATE'2026-11-30'
-SELECT * FROM omni.silver.sales_for_gold WHERE sale_date = DATE'2026-11-30';
+REPLACE WHERE sale_date = DATE'2026-11-29'
+SELECT * FROM omni.silver.sales_for_gold WHERE sale_date = DATE'2026-11-29';
 ```
 
 Run it once or five times; the day's result is the same.
