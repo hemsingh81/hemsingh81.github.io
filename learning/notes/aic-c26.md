@@ -177,7 +177,7 @@ This time the incident is slow. It lasts 30 days.
 | 2 | The team takes the 11,000 apart. 2,250 hours are left |
 | 3 | The log shows: offers are written faster, but don't arrive sooner |
 | 4 | An offended customer with an umbrella gets his offer. He has sat beside the approval desk since Monday |
-| 5 | The jar is opened. 214 papers. The team finds the queue, and the reason why the desk exists |
+| 5 | The jar is opened. 214 papers. One sentence comes back again and again |
 | 8 | A fair comparison starts in four offices |
 | 11 | A complaint: "Offices three and four are treated unfairly!" (They are the ones where nothing changes) |
 | 19 | Abhimanyu asks for a meeting about his own project |
@@ -198,7 +198,7 @@ indrani.bose      14:29  450
 balram.chauhan    14:30  phone 3%. is this an incident? nothing is broken
 sulochana.d       14:31  that is what worries me
 sahadev.barua     14:33  maybe the students don't come to class. who really uses it?
-arundhati.sen     14:35  or it's simply too dear. 11.8 lakh a month
+arundhati.sen     14:35  or it's simply too expensive. 11.8 lakh a month
 vaidehi.rathore   14:36  we could buy the bigger licence and train everybody!
 kamlesh.agrawal   14:37  (reads the price of the bigger licence aloud) (nobody claps)
 abhimanyu.tiwari  14:40  but why do we count hours at all? who wanted hours?
@@ -252,7 +252,7 @@ xychart-beta
   bar [11029, 5963, 3600, 2250]
 ```
 
-2,250 hours are 2.0% of all working time. That's no shame. A large study in Denmark, with about 25,000 workers, found average savings of about 2.8%.
+2,250 hours are 2.0% of all working time. That's no shame. In a large study in Denmark, with about 25,000 workers, users reported average savings of about 2.8%. That's also a feeling and not a clock, but it isn't 47 minutes a day.
 
 "So it's 2,250," says Vaidehi, a little pale. "That's still good!"
 
@@ -413,8 +413,8 @@ Kamlesh owns the measuring. Nobody else may touch it, not even with a better sli
 def reasons_for_a_person(offer) -> list[str]:
     """Empty list: the offer may go out now. All numbers come from the price system."""
     reasons = []
-    if not 0.7 <= offer.price / offer.usual_price <= 1.4:
-        reasons.append("unusual price")              # the missing zero from Goa
+    if not offer.usual_price or not 0.7 <= offer.price / offer.usual_price <= 1.4:
+        reasons.append("unusual or unknown price")   # the missing zero from Goa
     if offer.margin < offer.lowest_margin:
         reasons.append("margin too low")
     if offer.total > 150_000:
@@ -437,7 +437,7 @@ Nirupama writes the rules herself. "You're taking my work away," she says on the
 
 **3. Teach the job, not the buttons.** People learn in two hours where Saarthi is good, where it's often wrong, and how to check in one minute. Bindiya teaches it, with real offers. People believe a colleague more than a brochure.
 
-**4. Measure with a fair comparison.** Four offices of similar size take part. Two change, two go on as before. The desk splits its people in the same share as the offers, so no group borrows time from the other.
+**4. Measure with a fair comparison.** Four offices of similar size take part. All four already use Saarthi, so this test measures the open desk. Two change, two go on as before. A coin decides which ones, so nobody can pick the best offices. Kamlesh also looks at the 8 weeks before. Both pairs moved in the same way. Without that, the comparison would mean nothing. The desk splits its people in the same share as the offers, so no group borrows time from the other.
 
 They compare 8 weeks before with 3 weeks after.
 
@@ -446,7 +446,7 @@ They compare 8 weeks before with 3 weeks after.
 | Request until offer | 3.2 → 0.4 days | 3.2 → 3.2 days | **−2.8 days** |
 | Customers who say yes | 21.0% → 25.6% | 21.4% → 22.0% | **+4.0 points** |
 | Going home | 19:50 → 18:55 | 19:50 → 19:45 | **50 minutes earlier** |
-| Wrong prices that reached a customer | 2 of 1,350 | 2 of 1,350 | no difference seen |
+| Wrong prices that reached a customer | 2 of 1,350 | 2 of 1,350 | too few to judge, so the sample goes on |
 
 This is a **difference-in-differences**. The changed offices gained 4.6 points. But the others gained 0.6 as well, because the holidays were coming. So only 4.0 points belong to the change.
 
@@ -462,7 +462,7 @@ This is a **difference-in-differences**. The changed offices gained 4.6 points. 
 
 "That's not a number," says Subhadra later. "That's a weather forecast."
 
-"Yes," says Kamlesh. "But the first one had no clouds at all."
+"Yes," says Kamlesh. "But the 11,000 was a forecast that promised only sun."
 
 **6. Draw the value tree.** Each arrow must be shown with data. If one arrow is missing, the value stays below it.
 
@@ -532,7 +532,7 @@ They stop it the way you say goodbye to a good colleague:
 
 Sulochana gives the meeting a nine. She has never given a nine to a meeting.
 
-**9. Write the stop line first.** The running cost is ₹9.5 lakh. One point more "yes" is worth ₹7.4 lakh. So the change needs about 1.3 points to pay for itself. They write into the plan, *before* the next test: "If the gain is under 1.3 points after 90 days, we stop."
+**9. Write the stop line first.** The running cost is ₹9.5 lakh. One point more "yes" is worth ₹7.4 lakh. So the change needs about 1.3 points to pay for itself. They write into the plan, *before* the next test: "If the gain is under 1.3 points after 90 days, we stop." Under this line, Saarthi couldn't pay for itself, even if the whole gain came from Saarthi.
 
 ### The design after the fix
 
@@ -605,7 +605,7 @@ Three weeks showed clearly that offers arrive sooner. They showed only roughly w
 
 **Short answer:** yes for many tasks, and much less often for a whole company. So measure your own.
 
-- The Danish study found small savings, about 2.8% of working time. It found no measurable effect on pay or recorded hours.
+- In the Danish study, users reported small savings, about 2.8% of working time. It found no measurable effect on pay or recorded hours.
 - In early 2025, a study by METR found that experienced developers were 19% *slower* with AI, although they felt faster. In February 2026, METR said that this is out of date. Speed-ups now seem likely, but the new data is weak evidence.
 
 Remember one thing from this: **feeling faster and being faster are two different measurements.**
@@ -648,7 +648,7 @@ Kamlesh stands up. He has his sheet, and today he isn't holding it like a sad po
 
 "The 90 days are over," he says. "Twelve offices with the open desk, four still waiting. The gain is 3.2 points. The stop line was 1.3." He looks at the paper. "The low end of the range is 1.4. So I've used ink."
 
-He reads it aloud. *What it cost: ₹9.5 lakh a month. What it gave back: ₹23.8 lakh, once all sixteen offices have it.*
+He reads it aloud. *What it cost: ₹9.5 lakh a month. What it gave back: ₹23.8 lakh, once all sixteen offices have it.* Below it, there's a small line in pencil: *This is Saarthi and the open desk together. How much is Saarthi alone? The test with two teams is still running.*
 
 "So it was worth it?" asks Subhadra.
 
@@ -758,7 +758,7 @@ All numbers of the chapter, one sum at a time. All rupees are illustrative.
 **4. The desk after the fix.**
 
 - 28% of 450 = 126 offers × 15 minutes = 31.5 hours.
-- Sample: 324 ÷ 20 = about 16 × 6.4 minutes = 1.7 hours.
+- Sample: 324 ÷ 20 = about 16 × 6.4 minutes = 1.7 hours. (A check takes 6 minutes. With the change to the next offer it's 480 ÷ 75 = 6.4.)
 - 33.2 of 48 hours = 69% busy. At 100% busy, a queue never gets shorter.
 
 **5. Difference-in-differences.**
@@ -778,10 +778,16 @@ All numbers of the chapter, one sum at a time. All rupees are illustrative.
 - 3.2 points × 9,900 = 317 more trips a month in all offices. × ₹7,500 = **₹23.8 lakh**.
 - Many more offers were counted: about 21,600 in the twelve offices and 7,200 in the four, in 64 working days. So the standard error falls to about 0.9.
 - The range is 3.2 ± 1.96 × 0.9 = 1.4 to 5.0 points.
+- This simple sum treats each offer as independent. Offers from the same office are alike, so the true range is wider. In your own project, compare office by office, or ask a statistician.
 - 23.8 − 9.5 = ₹14.3 lakh a month.
 - If half of it belongs to Saarthi: ₹11.9 lakh, against ₹8.9 lakh for its three assistants. It still pays.
 
-**8. Payback.**
+**8. Postcard.**
+
+- 85 ÷ 1,200 = 7.1% with the card, 86 ÷ 1,200 = 7.2% without. The difference is −0.1 points, and the range is about −2.1 to +2.0.
+- About 2,079 trips are sold each month. One point more is 21 trips × ₹7,500 = ₹1.56 lakh. So Postcard needs 2.9 ÷ 1.56 = about 1.9 points. Only the very best case would pay for it.
+
+**9. Payback.**
 
 - The change cost ₹21.5 lakh once. 21.5 ÷ 14.3 = 1.5 months.
 - With the first build of ₹90 lakh: 111.5 ÷ 14.3 = 7.8 months.
@@ -808,7 +814,7 @@ Then choose what fits your case.
 | Faster work, but no better result | Follow one piece of work from start to end and note the waiting |
 | One step blocks everything | Rules for the simple cases, people for the hard ones, a sample for both |
 | No control group is possible | Start in waves. The later teams are your control group |
-| Useful, but dear | Smaller model, shorter prompts, cache ([Chapter 2](#aic-c02)) |
+| Useful, but too expensive | Smaller model, shorter prompts, cache ([Chapter 2](#aic-c02)) |
 | No proven effect after a fair test | Stop it kindly, with the five steps above |
 
 **On Monday, do these five things:**

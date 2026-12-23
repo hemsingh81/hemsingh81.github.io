@@ -311,6 +311,8 @@
       const own = n.querySelector(".nodeLabel") || n.querySelector(".label") || n, w = words((own.innerText || own.textContent).split("\n").filter((x) => x.trim())[0] || "").slice(0, 4);
       if (w.length && w.every(has)) n.classList.add("pointed");
     });
+    const box = el.querySelector(".mermaid.wide"), first = box && box.querySelector(".pointed");   // a wide drawing: bring that part into view
+    if (first) { const r = first.getBoundingClientRect(), b = box.getBoundingClientRect(); if (r.left < b.left || r.right > b.right) box.scrollBy({ left: r.left + r.width / 2 - b.left - b.width / 2, behavior: "smooth" }); }
   };
   const light = (it, force) => {
     unlight();

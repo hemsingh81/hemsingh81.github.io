@@ -7,7 +7,7 @@ guess: B
 decide: B
 ---
 
-Season 2 begins in a bank, with a clerk who hasn't made a mistake in 31 years. This chapter shows what happens when a screen tells good people that they can stop looking. You'll learn how to design trust between a person and an AI.
+Season 2 begins in a bank, with a clerk who hasn't made a mistake in 31 years. In one month, 41 wrong letters go out, and careful people accepted every one. You'll learn how to design trust between a person and an AI.
 
 ## Learning objectives
 
@@ -134,7 +134,7 @@ Here are the numbers of the first month.
 | Wrong risky drafts that Saarthi wrote | 50 |
 | Caught by a clerk | 9 |
 | **Sent to a customer** | **41** |
-| Clerk's experience | At least 8 years, 16 years in the middle |
+| Clerk's experience | At least 8 years. Half of them have 16 years or more |
 | Cost of one draft | ₹0.80, illustrative |
 
 **The business goal.** The clerks write letters until seven in the evening. The bank wants them home at five. But a savings bank has only one product, and it isn't letters. It's the feeling that your money is safe there.
@@ -438,7 +438,7 @@ This was done between Monday night and Wednesday.
 | Hide the tick and the percent for all drafts | Some clerks trust nothing now. In week one they rewrite 31% of the easy letters, and 99% of those were right |
 | For risky kinds, show the customer's sentence next to the draft | The screen looks full again. Each risky letter takes about a minute |
 | No button is chosen at the start, and Enter does nothing | Clerks press Enter anyway for two days. One of them hits it quite hard |
-| Hold account changes for 24 hours, so they can be undone | Customers wait one day longer for a real change |
+| Hold account changes for 24 hours, so they can be undone. Only a stopped payment acts at once | Customers wait one day longer for a real change |
 | Call the 41 customers, repair the accounts, give back lost interest | 41 difficult calls. Harishankar asks to make Sarojini's himself |
 
 Sarojini's deposit is open again by Wednesday, with all its interest. She asks if Harishankar can sing. He says no. She says that everyone can.
@@ -465,6 +465,7 @@ risky:                         # money moves, or a name changes
   kinds: [close_deposit, change_nominee, change_details, stop_payment]
   accept: after_question_answered
   hold_hours: 24
+  no_hold: [stop_payment]      # a late stop is no stop: act now, undo later if it was wrong
 unknown_kind: risky            # not sure what it is? treat it as risky
 ```
 
@@ -483,7 +484,7 @@ quadrantChart
   quadrant-4 Hold for a while
   "Opening hours": [0.12, 0.10]
   "Balance letter": [0.22, 0.25]
-  "New card": [0.38, 0.45]
+  "New card": [0.38, 0.55]
   "Address change": [0.62, 0.72]
   "Close a deposit": [0.80, 0.80]
   "Change nominee": [0.90, 0.92]
@@ -508,11 +509,11 @@ def evidence(request, draft, account) -> dict:
     return {
         "source_line": find_sentence(request.text, draft.account_change),  # exact words only
         "checks": checks,                       # facts, not opinions
-        "not_checked": ["signature", "does the customer know the cost?"],
+        "not_checked": NOT_CHECKED[draft.kind],  # by kind: a line that never changes becomes invisible
     }
 ```
 
-- `find_sentence` returns words that really stand in the request. If it finds none, there's no draft.
+- `find_sentence` returns words that really stand in the request. If it finds none, `source_line` is empty, and the screen must not show the draft.
 - `read_wish` is a separate model call. It sees only the request, never the draft, so it can't simply agree.
 - The first three checks use the bank's own records. They're worth far more than a model's opinion.
 
@@ -524,7 +525,7 @@ This is the same case on the new screen:
 
 ```plaintext
 +--------------------------------------------------------------------+
-|  Request 4418                RISKY: closes a deposit                |
+|  Request 4418                RISKY: a fixed deposit                 |
 |                                                                    |
 |  The customer wrote:                                               |
 |   "Please don't close my fixed deposit before May.                 |
@@ -533,7 +534,7 @@ This is the same case on the new screen:
 |  What does the customer want?                                      |
 |   ( ) close it now   ( ) keep it open   ( ) I can't tell           |
 |                                                                    |
-|  ---- the draft appears after your answer ----                     |
+|  ---- the draft and checks appear after your answer ----           |
 |                                                                    |
 |  CHECKED      account number, name, amount and date                |
 |  DIFFERENT    two readings of this request don't agree             |
@@ -558,7 +559,7 @@ Which part does the work? The team tested the parts, with 40 planted mistakes ea
 > **Wait, why this?** Vaidehi asks: *"If the question works so well, why don't we use it for every letter?"*
 >
 > **Reasons and costs** (Sulochana, with the red notebook):
-> - **Attention is a small purse.** If we ask 25 times a day, people answer without reading. Then we've built a second Accept button.
+> - **Attention is limited.** If we ask 25 times a day, people answer without reading. Then we've built a second Accept button.
 > - **Time.** One minute for each of 126,000 drafts is 2,100 hours a month.
 > - **People like it less.** In a study with 199 people, such designs reduced wrong trust, but people liked them less. So use them where they're worth it.
 > - *When the other option is better:* in a small, dangerous job where every case is risky, ask every time. And with new staff, ask more in the first month.
@@ -570,7 +571,7 @@ The number isn't useless. It was only untested, and shown to the wrong reader. T
 | Source | How it works | How far to trust it |
 |---|---|---|
 | The model says it | "How sure are you?" in the prompt | Least. It tends to be too high |
-| Word probabilities | How likely each word was for the model | Says how smooth the text is, not if it's true |
+| Word probabilities | How likely each word was for the model | Can help for one short answer. For a whole letter, it mostly says how usual the words are |
 | Agreement | Ask several times, compare the meaning | Useful, but five readings can share one mistake |
 | Checks | Compare with records and rules | Strong, for the things you can check |
 | Trained scorer | A small model learns from checked results | Best, while the new cases look like the old ones |
@@ -608,7 +609,7 @@ def screen_health(rows) -> dict:
     return {
         "catch_rate":    sum(r.caught for r in planted) / len(planted),    # over-trust if low
         "override_rate": sum(r.changed for r in real) / len(real),
-        "wasted_edits":  sum(r.changed and r.was_right for r in real) / len(real),  # under-trust if high
+        "wasted_edits":  sum(r.changed and r.was_right for r in real) / sum(r.was_right for r in real),  # under-trust if high
         "median_seconds": median(r.seconds for r in real),
     }
 # alarm for risky kinds: catch_rate < 0.85, or median_seconds falls by half
@@ -658,7 +659,7 @@ After four weeks with the new screen, the bank counts again. By luck, there were
 
 Two wrong letters still went out. In one case, the 24-hour hold stopped the money. Eighteen is a small number, so the true catch rate could be anywhere from about 67% to 97%. That's why the planted mistakes go on.
 
-Kamlesh does the time sum. In January, each wrong letter cost 3.5 hours of repair, about 144 hours together. The new way costs about 22 hours. He writes it in a sheet with two columns. The first is "What it cost". The second is "What it gave back".
+Kamlesh does the time sum. In January, each wrong letter cost 3.5 hours of repair, about 144 hours together. The new way costs about 38 hours, and 16 of them are for the planted mistakes. He writes it in a sheet with two columns. The first is "What it cost". The second is "What it gave back".
 
 "And do the clerks go home at five now?" he asks.
 
@@ -804,9 +805,9 @@ So the numbers are wrong by 17 points on average.
 
 **4. The new scorer.**
 
-- 365 ÷ 375 = 97.3%, so 0.007 × 0.75 = 0.005.
-- 72 ÷ 80 = 90%, so 0.02 × 0.16 = 0.003.
-- 27 ÷ 45 = 60%, so 0.05 × 0.09 = 0.005.
+- Score near 98%: 365 ÷ 375 = 97.3% right. Distance 0.007, weight 0.75 → 0.005.
+- Score near 92%: 72 ÷ 80 = 90% right. Distance 0.02, weight 0.16 → 0.003.
+- Score near 65%: 27 ÷ 45 = 60% right. Distance 0.05, weight 0.09 → 0.005.
 - Together: **0.013**, about 1 point.
 - Without the lowest group: 375 + 80 = 455 drafts, and 10 + 8 = **18** wrong.
 
@@ -821,7 +822,8 @@ So the numbers are wrong by 17 points on average.
 - January: 41 × 3.5 hours of repair = **143.5 hours**.
 - March, extra reading: 455 × (70 − 4) seconds = 8.3 hours.
 - By hand: 45 × 9 minutes = 6.8 hours. Repair: 2 × 3.5 = 7 hours.
-- Together: **22 hours**.
+- Planted mistakes: 210 clerks × 4 × 70 seconds = 16.3 hours.
+- Together: **38 hours**.
 - The question for *every* draft: 126,000 × 1 minute = **2,100 hours**.
 
 ## Use it in your own project
@@ -873,6 +875,7 @@ She doesn't throw the bag away. She puts a small list on the door: *What's speci
 - **People need time to trust.** After an incident, they reject good drafts too. Show them checked results, not advertising.
 - **A calibrated score gets old.** New kinds of letters or a new model make it wrong again. Test it after each change.
 - **Source lines can mislead.** The right sentence without its neighbour can say the opposite. Show the sentence before and after it as well.
+- **Too many planted mistakes change the result.** Here a clerk sees about 4 planted letters a month and only 2 or 3 real risky ones. People then expect a test, and look harder. So also read a sample of real accepted letters again.
 - **Planted mistakes must never escape.** Mark them in the system, not in the text, and block them at the last step, in code.
 
 ## How to use this in an interview

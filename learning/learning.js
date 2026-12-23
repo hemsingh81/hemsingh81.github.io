@@ -793,7 +793,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261249a";
+  const V = "20261250a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -1186,6 +1186,7 @@ const OVERLAPS = [
   const apply = () => {
     const el = inner.firstElementChild;
     if (!el) return;
+    el.style.minWidth = 0;
     el.style.width = Math.round(natW * scale) + "px";
     el.style.height = Math.round(natH * scale) + "px";
     pct.textContent = Math.round(scale * 100) + "%";
@@ -1980,6 +1981,13 @@ const OVERLAPS = [
         const light = document.documentElement.dataset.theme === "light";
         mermaid.initialize({ startOnLoad: false, theme: "base", securityLevel: "strict", themeVariables: diagramColours(light), flowchart: { useMaxWidth: true, padding: 12 } });
         await mermaid.run({ nodes }).finally(() => nodes.filter(hiddenNow).forEach((d) => { d.removeAttribute("data-processed"); d.textContent = d.dataset.src; }));
+        // Never smaller than about 11 px text: a wide drawing scrolls sideways inside its box
+        nodes.forEach((d) => {
+          const svg = d.querySelector("svg"); if (!svg) return;
+          svg.style.minWidth = Math.round(svg.viewBox.baseVal.width * .7) + "px";
+          d.classList.toggle("wide", d.scrollWidth > d.clientWidth + 4);
+          if (d.classList.contains("wide")) d.tabIndex = 0;
+        });
       }).catch(() => {}));
       await draw();
       jump();

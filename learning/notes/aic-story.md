@@ -38,7 +38,7 @@ Then the team finds the real cause, and repairs it twice. The quick repair stops
 |---|---|
 | **Parts** | 9, one client each. Six parts and a finale in Season 1, three parts in Season 2 |
 | **Chapters** | 26, each a full case study |
-| **Time in the story** | Six years, from a stage demo with 12 questions to a river fair with ten million visitors, and the year after it |
+| **Time in the story** | Six years: five from a stage demo with 12 questions to a river fair with ten million visitors, and the year after it |
 | **Every chapter has** | A live incident, two false clues, a choice for you, two fixes, the sums, a page from the assistant's diary, a checklist for your own project, 3 challenges and 8 questions |
 | **Level** | Beginner to advanced. New to AI? Read [How AI actually thinks](#azure-how-ai-thinks) first |
 

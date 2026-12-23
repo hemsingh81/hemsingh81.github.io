@@ -65,7 +65,7 @@ You met passages and citations in [Chapter 7](#aic-c07). These words go one floo
 | Reranker | A model that reads the question and each found piece together, and sorts them again |
 | Metadata | Facts about a piece: which ward, which years, which status |
 | Parent and child | Search with a small piece (child), then read the bigger section around it (parent) |
-| Recall@k | In how many questions is the right piece among the first k results? |
+| Recall@k | What share of the right pieces is among the first k results? With one right piece per question, it's the share of questions where that piece is found (also called hit rate). |
 | MRR | Mean reciprocal rank: how near the top is the first right piece? |
 | nDCG | A score for the whole order, when some pieces are more useful than others |
 | As-of date | The day that a question is about. It's often not today. |
@@ -193,7 +193,7 @@ Three choices led here, and each one was sensible.
 
 **1. 500 tokens is a normal starting size.** It's a fine place to *start*. But the team never tried a second way on the real documents.
 
-**2. The trial used mostly short notices.** There, the heading and the table fit into one piece. The long notices came later, with two pages of legal text in between.
+**2. The trial used mostly short notices.** They worked well. The long notices came later, and nobody ran the trial again.
 
 **3. The check asked, "Is the number on the page?"** That stops invented numbers. But nobody asked, "Is it the *right* page for this person?"
 
@@ -216,7 +216,7 @@ Here's the day when Bhagirath came with his money.
 | 16:05 | Balram turns the silver cup over and finds a card. |
 | 16:30 | Decision about the night. |
 
-**Effect:** about 5,100 answers for the wrong place or time. 264 people had already paid: 151 too much and 113 too little. The city returned the extra money, and it didn't ask the others for more.
+**Effect:** at least 5,100 answers for the wrong place or time. 264 people had already paid: 151 too much and 113 too little. The city returned the extra money, and it didn't ask the others for more.
 
 ### The war room
 
@@ -378,7 +378,7 @@ The same search, the same model, the same scans. Only the cut is different. (Why
 
 Some of the 200 test questions were incomplete at first, so the staff had phoned the visitors. "Incomplete?" asks Arundhati. "How often is that?"
 
-The team reads 500 live questions. In **190 of them (38%)**, the ward or the year is missing. Saarthi asked back in **0** of those 190.
+The team reads 500 live questions that need a page. In **190 of them (38%)**, the ward or the year is missing. Saarthi asked back in **0** of those 190.
 
 So there's a second hole. Even a perfect search can't find *your* ward if you don't say it.
 
@@ -474,18 +474,18 @@ In Chapter 7 the filter was "current version only". Here people ask about 2001. 
 ```python
 def ward_and_day(ward: int, day: str) -> str:
     return (f"ward eq {ward} and valid_from le {day} "
-            f"and (valid_to eq null or valid_to gt {day})")
+            f"and (valid_to eq null or valid_to ge {day})")
 ```
 
 - `day` is the as-of date: 2001 for Bhagirath, today for a new house.
-- `ward` is a number and `day` is a checked date, so nobody can put other text into the filter.
+- `ward` is a number and `day` is a checked date, so nobody can put other text into the filter. Some engines want the full form, such as `2001-06-01T00:00:00Z`.
 - Check *when* your engine filters. Before or during the vector search keeps the recall high. After it, the list can be empty.
 
 **4. Two searches, then a careful sorter.**
 
 Vector search is good with meaning: "how high may I build" finds "maximum height". Keyword search is good with codes such as "Form 7B". So the team runs both and joins the lists by rank.
 
-Then a reranker reads the question together with each of the best 50 pieces. The best 4 parents go to the model.
+Then a reranker reads the question together with each of the best 50 pieces. The best 5 pieces win. They bring their parents, usually 4 different ones, and those go to the model.
 
 **5. Ask back, in code.**
 
@@ -495,7 +495,7 @@ A small model takes the ward and the date out of the question and returns them a
 def next_step(slots: dict, asked_before: bool) -> dict:
     missing = [s for s in ("ward", "as_of") if slots.get(s) is None]
     if missing and not asked_before:
-        return {"do": "ask", "slot": missing[0]}          # one short question
+        return {"do": "ask", "slots": missing}            # one question for all that's missing
     if missing:
         return {"do": "handover", "why": "ward_or_year_unknown"}
     return {"do": "search", **slots}
@@ -505,11 +505,11 @@ If the visitor doesn't know the ward, Saarthi asks for the street and looks it u
 
 **6. "I can't find it" is a good answer.**
 
-If the best piece gets a low score from the reranker, Saarthi says so: "I can't find this record. Room 4 can look for you." The team chose the limit with 30 questions that have *no* answer in the index.
+If the best piece gets a low score from the reranker, Saarthi says so: "I can't find this record. Room 4 can look for you." The team chose the limit with 60 *other* questions: 30 with an answer in the index and 30 without. Never choose a limit on the questions that you test with.
 
 **7. A search test that runs every night.**
 
-The 200 questions stay, each tied to its right piece. 60 trick questions join them: 30 without ward or year, and 30 without an answer in the index.
+The 200 questions stay, each tied to its right piece. The team used them for every decision, so the score may be a little too kind. Each month, 50 fresh questions check it. 60 trick questions join them: 30 without ward or year, and 30 without an answer in the index.
 
 **8. Build the new index next to the old one.**
 
@@ -544,7 +544,7 @@ xychart-beta
 ```
 
 - The biggest jump came from a table that three students typed in 2009.
-- The reranker adds only 4 questions to recall. But look at MRR: it pushes the right piece to the *top*.
+- The reranker adds only 4 questions to recall, and that could be luck. But look at MRR: it pushes the right piece to the *top*.
 
 ### The design after the fix
 
@@ -652,7 +652,7 @@ There's a second race. This time Purushottam asked for it. There's no banner. Th
 | 2. Smallest gap to the road today, Ward 9 | 4 min 30 s | 4.2 s, right |
 | 3. Fee for a new water pipe | 3 min 40 s, "Which ward?" | 4.6 s, "Which ward?" and then right |
 | 4. House tax rate in 2001, Ward 12, Zone B, 900 sq ft | 6 min 20 s | 4.5 s, **right** |
-| 5. A land paper from 1941 | 6 min 30 s | 4.3 s, "I can't find this record. Room 4 can look for you." |
+| 5. A land paper from 1941, Ward 3 | 6 min 30 s | 4.3 s, "I can't find this record. Room 4 can look for you." |
 
 At question 3, both ask the same thing at the same moment. Purushottam stops walking. He looks at the screen as if it has said good morning to him.
 
@@ -720,6 +720,7 @@ Madhavan is already looking for the red marker.
 
 - 15 days × 3,400 = 51,000 questions. Half need a page: 25,500.
 - 25,500 × 20% = **5,100**.
+- This is the lowest guess. In the test, every question had a ward and a year. In real life, 38% didn't.
 
 **7. Cost (illustrative).** Input text costs ₹300 per million tokens in this story.
 
@@ -774,6 +775,8 @@ So grandmother writes the name on the *tin*. And when you come in and shout, "Gi
 
 - **Borders change.** In 1995, Ward 12 lost six streets to Ward 47. A question about an old year needs the *old* map. Keep the history of the wards as data too.
 - **Changes to changes.** A notice from 2016 says the greatest height, and a page from 2022 changes one line of it. Link them in the stamp, and bring both. In the first race, the change was only at rank 5.
+- **A year isn't a day.** A new notice starts on 1 April. So "2004" fits two notices. Ask for the month, or show both tables with their dates.
+- **Some rules are for the whole city.** They have no ward, so a filter for Ward 12 hides them. Give them the ward value 0, and let the filter accept 12 or 0.
 - **A filter can be wrong too.** If the small model reads "Ward 21" from "house 21", the right page can't be found at all. That's why every answer says its ward.
 - **Sums over many rows.** "Which ward had the highest tax in 2001?" needs all 48 tables. Search brings only a few. Put the tables into a database and let code compare them.
 - **All 11 million pages.** At the same rate that's about 29 million pieces. With 1,024 numbers per vector, the raw vectors need about 120 GB. Then you need compression, and you should ask if every page deserves a vector.

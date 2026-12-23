@@ -211,7 +211,7 @@ One Monday, from the ribbon to the way back.
 | 10:20 | First comments: "Such beautiful sentences." |
 | 11:05 | Dwarka says "12" for the third time. |
 | 11:40 | The queue at the terminals grows from 14 people to 40. |
-| 12:30 | Answers take 40 seconds. The provider returns error 429: too many tokens a minute. |
+| 12:30 | Answers take 40 seconds. Since ten, the provider has returned error 429: too many tokens a minute. Quiet retries hid it until now. |
 | 13:15 | The register clerk asks why so few forms have come since ten. |
 | 14:30 | War room. Balram's phone is at 3%. The ribbon is still on the laptop. |
 | 14:40 | Kamlesh remembers his ticket: "Delete the old deployment, today, 18:00. Saves money." |
@@ -227,9 +227,9 @@ One Monday, from the ribbon to the way back.
 #inc-new-brain                                         Monday 24 September
 
 vaidehi     14:30  the newspaper is still in the building. what is happening
-balram      14:31  no crash. but we are over the token limit since 12:30. 429s
+balram      14:31  no crash. but we are over the token limit since ten. 429s. the retries hid them
 kamlesh     14:32  I was told "13% cheaper per token". I would like to read something.
-                   three times. it costs three times as much per question
+                   three times. the model part costs three times as much per question
 sahadev     14:33  impossible. it is the best student I ever had
 sulochana   14:34  I sat with visitors for one hour. it asks the ward three times
 sulochana   14:34  then it writes an essay
@@ -258,7 +258,7 @@ Choose before you open the box.
 
 <details><summary>What happens if you choose…</summary>
 
-**A. More lines.** The team tried it on Tuesday, away from the visitors. The score rose from 48% to 54% of the test cases. The prompt now said "ask three times" *and* "don't ask three times". The model tried to be polite to both.
+**A. More lines.** The team tried it later that week, away from the visitors. The score rose from 48% to 54% of the test cases. The prompt now said "ask three times" *and* "don't ask three times". The model tried to be polite to both.
 
 **B. Go back.** Right. The old model has its faults, but the whole system was built around them. It's one line and a few minutes. And 41 days is enough time, if you start on Tuesday.
 
@@ -301,7 +301,7 @@ Nobody has read all 61 lines in one go since they were written. Madhavan asks Pu
 
 Everybody looks at everybody.
 
-"Dabba Junction," says Abhimanyu at last. "The meals company. Year 2. The bot once promised a free dessert to 300 people."
+"Dabba Junction," says Abhimanyu at last. "The meals company. Year 2. The bot once promised a free sweet in 1,940 chats."
 
 "And why is it in *my* office?"
 
@@ -328,7 +328,7 @@ Layer 1 holds real fossils. Line 7 is about fertiliser. Line 9 says to be extra 
 
 And line 26 has a date and a time: 9 August, 23:50.
 
-"That was me," says Balram. "The old model didn't ask at all. So I shouted. Then it asked once. It was midnight. I was happy with once."
+"That was me," says Balram. "The old model often didn't ask. So I shouted. Then it asked once. It was midnight. I was happy with once."
 
 Abhimanyu stops writing. "You said three," he says slowly, "to get one."
 
@@ -340,13 +340,13 @@ Now they have an idea, and they test it. They take ten of the repair lines. For 
 |---|---|---|
 | Line followed | 208 of 400 = **52%** | 388 of 400 = **97%** |
 
-There it is. The old model listened to every second line, so people shouted. The new model listens to everything. Nobody had told it that half of the lines were only shouting.
+There it is. The old model followed only about half of the lines, so people shouted. The new model listens to everything. Nobody had told it that half of the lines were only shouting.
 
 It isn't only this office. One model maker writes in its guide that newer models react more strongly to the system prompt. It advises calmer words in place of capital letters and "MUST".
 
 ### Step 5 · Thursday: take out one line at a time
 
-For each of the 38 lines, they remove it and run the test on both models. This picture shows how they sort a line.
+For each of the 38 lines, they remove it and run the test on both models. Two lines can do the same job, and then each one alone looks useless. So at the end they remove all the "useless" lines together and test once more. This picture shows how they sort a line.
 
 ```mermaid
 flowchart TD
@@ -439,7 +439,7 @@ form:
 refuse:
   private_record: "hand over to Room 4"
 limits:
-  tokens_per_question: 9000
+  tokens_per_question: 12000
   first_words_within_s: 3
 ```
 
@@ -455,7 +455,7 @@ The tests come from the contract: the 200 page questions, the 60 trick questions
   "properties": {
     "name":  {"type": "string"},
     "ward":  {"type": "integer", "minimum": 1, "maximum": 48},
-    "year":  {"type": "integer"},
+    "year":  {"type": ["integer", "null"]},
     "paper": {"type": "string", "enum": ["land", "birth", "house_tax"]}
   },
   "required": ["name", "ward", "year", "paper"],
@@ -464,8 +464,9 @@ The tests come from the contract: the 200 page questions, the 60 trick questions
 ```
 
 - `ward` is a number, so "12 (confirmed 3 times)" can't exist.
+- `year` may be `null`. It means "the visitor didn't say it", and then the app asks. Without this, the model must invent a year.
 - `additionalProperties: false` means no notes, however friendly.
-- Services differ in the parts of a schema that they support. So your own check has the last word.
+- Services differ in the parts of a schema that they support. Some don't take `minimum` and `maximum`. Then leave them out of the version that you send, and test 1 to 48 in your own check.
 
 **3. Every line gets a name tag.**
 
@@ -480,7 +481,7 @@ The prompt is now built from small rules. A rule without a reason and a test can
   models: [old, new]
 - id: ask-loudly
   text: ASK AGAIN. ASK THREE TIMES IF YOU MUST.
-  reason: The old model skips the question.
+  reason: The code asks first. When it misses a case, the old model needs this push.
   owner: Balram
   test: contract/asks_back
   models: [old]                 # goes away with the old model
@@ -516,20 +517,22 @@ The team runs all four combinations on the 300 cases.
 | **Old model** | **282, 94%** | 248, 83% |
 | **New model** | 144, 48% | **291, 97%** |
 
-- Read the table across the corners. Each model is good with *its own* prompt.
+- Look at two corners of the table: top left and bottom right. Each model is good with *its own* prompt.
 - The clean prompt makes the old model worse, because 9 lines really helped it.
 - Between the two good corners, 14 cases got better and 5 got worse. People read all five. None was dangerous.
 
 **6. Shadow, then canary.**
 
-On Friday and Saturday, the new model answers all 6,800 real questions in secret. Both models agree on page and number in 6,494 cases (95.5%). On Sunday, Sulochana's team reads 100 of the 306 differences, blind. The new model is right in 61, the old one in 22. In 17, both are wrong or it's unclear.
+On Friday and Saturday, the new model answers all 6,800 real questions in secret. Its forms stop at the check and never reach the register.
+
+Shadow mode has one blind spot: the visitor answers the *old* model. So it can't show a second or third question. The robot visitor and the canary must find that. Both models give the same answer in 6,494 cases (95.5%). On Sunday, Sulochana's team reads 100 of the 306 differences, blind. The new model is right in 61, the old one in 22. In 17, both are wrong or it's unclear.
 
 Then real people get it, in steps. One visitor always stays with one model, so nobody meets two brains in one talk.
 
 | Day | Share on the new model | Go on only if |
 |---|---|---|
-| Mon 1 Oct | 5% (about 170 questions a day) | calls per question under 1.6, forms rejected under 2%, no 429 |
-| Thu 4 Oct | 25% | the same, plus 100 answers read by people |
+| Mon 1 Oct | 5% (about 170 questions a day) | calls per question under 1.6, at most 2 rejected forms of about 45, no 429 |
+| Thu 4 Oct | 25% | the same for calls and 429, rejected forms under 4%, plus 100 answers read by people |
 | Mon 8 Oct | 50% | the same, plus cost per question under ₹3.51 |
 | Thu 11 Oct | 100% | the old model stays ready for 24 more days |
 
@@ -583,6 +586,7 @@ flowchart LR
 | Measure | Old model, old prompt | New model, Monday 24 September | New model, new prompt |
 |---|---|---|---|
 | Contract cases passed (300) | 282 | 144 | **291** |
+| Forms that the register accepts (40) | 39 | 4 | **40** |
 | Model calls per question | 1.3 | 3.2 | **1.2** |
 | Tokens per call, in and out | 5,600 + 180 | 6,440 + 620 | **5,129 + 200** |
 | Tokens a minute (limit 90,000) | 42,600 | 128,000 | **36,200** |
@@ -635,7 +639,7 @@ The token *limit* also counts tokens. So the same thing that raised the bill als
 
 *Abhimanyu asks this. "But why?" is already on the page.*
 
-**Short answer:** no. "It's newer" isn't a reason. Move when something is ending, failing or too dear.
+**Short answer:** no. "It's newer" isn't a reason. Move when something is ending, failing or too expensive.
 
 Good reasons to move: a retirement date, a contract case that the old model can't pass, a clear gain in cost or time, or a safety problem. Good reasons to stay: all tests are green, the end is far away, and the team has more useful work.
 
@@ -842,7 +846,7 @@ A common question is: "Your provider retires the model in 60 days. What's your p
 - Price per token: × 0.80. Tokens: × 1.10. Calls: 1.5 ÷ 1.2 = × 1.25.
 - 0.80 × 1.10 × 1.25 = **1.10**.
 
-It's 10% dearer per question. First ask why it needs more calls. Perhaps one line of your prompt causes it.
+It's 10% more expensive per question. First ask why it needs more calls. Perhaps one line of your prompt causes it.
 
 </details>
 
@@ -857,7 +861,7 @@ It's 10% dearer per question. First ask why it needs more calls. Perhaps one lin
 
 </details>
 
-> **Mini-challenge:** Your form passes the schema on both models. In shadow mode, the new model fills "year" with the year of today when the visitor gives none. The old one left it out, and the check asked back. Which part of the contract was missing?
+> **Mini-challenge:** Your form passes the schema on both models. In shadow mode, the new model fills "year" with the year of today when the visitor gives none. The old model asked the visitor first. Which part of the contract was missing?
 
 <details><summary>Answer</summary>
 

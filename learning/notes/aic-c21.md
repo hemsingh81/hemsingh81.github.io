@@ -7,7 +7,7 @@ guess: C
 decide: C
 ---
 
-A 74-year-old woman calls her bank, and somebody else says yes for her. This chapter is about assistants that listen and speak. You'll learn why a voice line fails in the silences, not in the words.
+A 74-year-old woman calls her bank, and somebody else says yes for her. This chapter is about assistants that listen and speak. You'll learn how to find out why a voice line fails, and how to repair it.
 
 ## Learning objectives
 
@@ -15,7 +15,7 @@ After reading this page, you'll be able to:
 
 - Choose between a chain of speech-to-text, model and voice, and one model that hears and speaks.
 - Plan the time from the caller's last word to the first sound of the answer.
-- Set the end of a turn so that slow speakers aren't cut off.
+- Decide when the line should speak, and when it should wait.
 - Work out the word error rate, and explain why one wrong digit matters more.
 - Design confirmation, interruption and hand-over for a phone line that touches money.
 
@@ -110,7 +110,7 @@ Sulochana moves the notebook to her other side.
 
 "Tell us about the call," Arundhati says gently.
 
-"I wanted to know if my pension had come," says Lajwanti. "I had my little book. I read the number. I read it slowly, because it's long. And that boy started to talk." She holds her cup with both hands. "I taught my children not to do that. I began again, and he talked again. Then he wanted to send money to Nandan. My grandson! I hadn't said a word about Nandan."
+"I wanted to know if my pension had come," says Lajwanti. "I had my little book. I read the number. I read it slowly, because it's long. And that boy started to talk." She holds her cup with both hands. "I taught my children not to do that. I went on, and he talked again. Then he wanted to send money to Nandan. My grandson! I hadn't said a word about Nandan."
 
 "What did you think?"
 
@@ -127,7 +127,7 @@ Here are the numbers of the line, from its first 26 days.
 | **Helped** (right answer, or passed to a person) | **88%** | **52%** |
 | Wrong answer | 5% | 17% |
 | Caller hung up | 7% | 31% |
-| Length of a call | 3 minutes in the middle | 3 minutes in the middle |
+| Length of a call | 3 minutes on average | 3 minutes on average |
 | Cost of one minute | ₹2.20, illustrative | the same |
 
 "All together, that's 63%," says Sahadev. In the first weekly report, that number stood alone, without the two groups. It looked like a normal start.
@@ -366,7 +366,7 @@ He's come to say that his tea had too little sugar. Then he sees the telephone.
 
 "You people," says Fufa-ji, "have never once asked how *I* am." Then he falls silent. It's his famous silence. At weddings, it makes three uncles run for sweets.
 
-"I'm fine, thank you!" says Saarthi after half a second. "How can I help?"
+"I'm fine, thank you!" says Saarthi after little more than a second. "How can I help?"
 
 Fufa-ji stares at the phone. His mouth is open. In 30 years of weddings, nobody has interrupted that silence.
 
@@ -455,19 +455,22 @@ The end of a turn is now a small decision, not a fixed number. It looks at three
 
 ```python
 def turn_is_over(waiting_for, text, silence_ms, sounds_complete, slow_factor=1.0) -> str:
-    if waiting_for == "pension_number":
-        digits = only_digits(text)
-        if len(digits) == 12:
-            return "answer_now"                       # complete: no need to wait at all
+    if not text:
+        return "keep_listening"                       # nothing said yet: she's looking for the book
+    digits = only_digits(text)
+    if waiting_for == "pension_number" and digits:
+        if len(digits) >= 12:
+            return "answer_now"                       # 12: read back. More than 12: ask again
         if silence_ms >= 3000 * slow_factor:
             return "encourage"                        # "I have eight digits. Please go on."
         return "keep_listening"
-    limit = 300 if sounds_complete else 1500          # normal talk
+    limit = 300 if sounds_complete else 1500          # normal talk, also "I can't find my book"
     return "answer_now" if silence_ms >= limit * slow_factor else "keep_listening"
 ```
 
 - With 12 digits, the line answers *faster* than before. Waiting is only needed when something is missing.
 - "Encourage" keeps the first eight digits. The caller doesn't start again.
+- If the caller hasn't said anything, a separate and longer timer asks once, and then offers a person.
 - `sounds_complete` comes from **semantic turn detection**. "I wanted to ask about my..." isn't complete. "Has my pension come?" is.
 - `slow_factor` is the slow mode. If a caller's pauses are long, it grows to 1.5 for this call, and the voice speaks a little slower too. It follows the caller's behaviour, never the age in the record.
 
@@ -475,7 +478,9 @@ def turn_is_over(waiting_for, text, silence_ms, sounds_complete, slow_factor=1.0
 
 The line repeats "four one zero seven, eight zero zero zero, two three one six". If the caller corrects one group, only that group is read again.
 
-Then Arundhati asks her question. "And what if someone lies?" A stranger could read a found pension book. So the line doesn't say, "Is that Lajwanti?" It asks for the year of birth, and compares. **Don't give away the fact that should prove who's calling.** And a voice isn't a password, because voices can be copied.
+Then Arundhati asks her question. "And what if someone lies?" A stranger could read a found pension book. So the line doesn't say, "Is that Lajwanti?"
+
+It asks for the year of birth, and compares. That's a weak proof, because family and neighbours may know it. So it opens only small things, and after two wrong answers a person takes over. **Don't give away the fact that should prove who's calling.** And a voice isn't a password, because voices can be copied.
 
 **3. How much is a "yes" worth?**
 
@@ -802,7 +807,7 @@ These services may fit. Names, languages and defaults change, so check the curre
 - **Your telephone provider** sends keypad digits as events. Ask how, because it isn't the same everywhere.
 - **Application Insights** can keep the time of each part. Hide pension numbers before you store anything.
 
-This is a Voice Live setting for normal talk. Your own code still has to handle the number mode.
+This is a Voice Live setting for normal talk. A separate setting, end-of-utterance detection, helps the line wait when a sentence sounds unfinished. Its fields differ by version, so check the current docs. Your own code still has to handle the number mode.
 
 ```json
 {
@@ -854,7 +859,7 @@ A typical question is: **"Design a voice assistant for a bank's phone line."** M
 
 | Red flag | Strong answer |
 |---|---|
-| "We'll use a faster model." | "Half of the wait is turn detection. Let's look at that first." |
+| "We'll use a faster model." | "More than a third of the wait is turn detection. Let's look at that first." |
 | "Older people don't like bots." | "They're cut off more than ten times as often. Here's the count." |
 | "It asks for confirmation." | "Whose yes is it, and what can it start?" |
 | "The error rate is 9%, so it's fine." | "How many full account numbers are right?" |

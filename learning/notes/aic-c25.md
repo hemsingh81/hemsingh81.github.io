@@ -2,12 +2,12 @@
 title: Yatra Setu · Ch 25 · Six helpers and sixty-four stairs
 track: The AI Chronicles
 date: 2026-12-23
-summary: Six AI helpers plan a family trip, and each one does its job almost perfectly. Then a grandmother in a wheelchair stands in front of 64 stairs. Follow one small fact through six pairs of hands and find out who dropped it. You'll learn when a team of agents pays, and how to run one safely.
+summary: Six AI helpers plan a family trip, and each one does its job almost perfectly. Then a grandmother in a wheelchair stands in front of 64 stairs. All six say that they did well, so what went wrong? You'll learn when a team of agents pays, and how to run one safely.
 guess: A
 decide: A
 ---
 
-A travel company lets six AI helpers plan its trips. One finds trains, one finds hotels, one counts the money. Each gets excellent marks. Together they send a grandmother in a wheelchair to a beautiful house with 64 stairs and no lift. This chapter shows what happens to a fact on its way from hand to hand.
+A travel company lets six AI helpers plan its trips. One finds trains, one finds hotels, one counts the money. Each gets excellent marks. Together they send a grandmother in a wheelchair to a beautiful house with 64 stairs and no lift. How can six good helpers make one bad trip?
 
 ## Learning objectives
 
@@ -370,7 +370,7 @@ Nobody laughs for a moment. Then everybody does.
 
 Now Indrani writes three needs on a paper label and ties it to the suitcase. The suitcase goes from hand to hand. Everybody adds something. At the end, Kamlesh reads the label. All three needs are there, in Malati's words.
 
-"Same people," says Indrani. "Same message. I only took it out of their mouths."
+"Same people," says Indrani. "Same message. But this time nobody had to retell it."
 
 ### Step 6 · Do the sum that nobody did
 
@@ -426,6 +426,7 @@ Each action helps, and each one costs something.
 | 11:00 | Five of the ten rooms are cancelled, with an apology | Kamlesh's poem gets a second verse |
 | 17:45 – 21:20 | Indrani and four advisers call the 23 families | Two families say: "It's fine, but how kind of you to ask" |
 | Evening | Each plan gets a **label**: the must-haves in the customer's own words, on top of every note | The helpers' notes become longer |
+| Friday and Saturday | The other 1,200 plans are checked too, trips with the nearest date first. About 90 more families get a call | Twelve advisers do nothing else for two days |
 | From then on | A person reads the first message next to each finished plan | 100 plans × 4 minutes = almost 7 hours a day |
 
 Bindiya does the first evening. After 30 plans she says something useful. "I don't read the plan any more. I read the label, and then I *search* for each need."
@@ -456,7 +457,7 @@ It takes three weeks. Madhavan owns the design, Abhimanyu the record, Arundhati 
 }
 ```
 
-- `words` is copied from the message. No helper can edit it.
+- `words` is copied from the message. Code checks that exactly these words are in `first_message`. No helper can edit them.
 - `applies_to` comes from a small table that people keep. A wheelchair concerns five parts of a trip. A food rule concerns two.
 - `parts` has a separate answer for each part. "Met" for the train says nothing about the hotel.
 
@@ -486,7 +487,7 @@ def open_needs(record: dict) -> list[tuple[str, str]]:
             if n["parts"].get(p, {}).get("status") != "met"]
 ```
 
-"Proof" means a field from a tool, such as `steps_to_entrance: 0`. A sentence that sounds good isn't proof. (You may remember the goat from [Chapter 12](#aic-c12).)
+"Proof" means a field from a tool, such as `steps_to_entrance: 0`. A sentence that sounds good isn't proof. The short code above only checks that a proof is there. The real one also looks for this field in the saved tool result. (You may remember the goat from [Chapter 12](#aic-c12).)
 
 **3. Fewer helpers.** They ask one question for each of the six: *does this job need its own model?*
 
@@ -518,11 +519,11 @@ If either check finds something, a person decides. And the family sees its needs
 
 ```python
 def hold(trip_id: str, part: str, version: int, details: dict) -> str:
-    key = f"{trip_id}:{part}:v{version}"          # same plan, same key
+    key = f"{trip_id}:{part}:v{version}"          # version of this part, not of the whole plan
     return partner_api.hold(details, idempotency_key=key, minutes=60)
 ```
 
-If the partner sees the same key twice, it returns the first booking. If a partner doesn't support such keys, we first ask: "Do you have a booking with our number?" Only then do we try again.
+The version belongs to one part. It goes up only when this part changes, or when its hold has ended. If only the hotel changes, the train keeps its key. If the partner sees the same key twice, it returns the first booking. If a partner doesn't support such keys, we first ask: "Do you have a booking with our number?" Only then do we try again.
 
 A trip now goes through clear states.
 
@@ -564,14 +565,14 @@ mcp_servers:
     allowed_tools: [search_hotels, get_hotel]      # the partner offers 11
     rights: read only
     token: made for this server only, short life
-    description_hash: "sha256 of the text we reviewed"
-    if_description_changes: stop the tool, open a ticket
+    definition_hash: one per tool, over name, text, input and output fields
+    if_definition_changes: stop the tool, open a ticket
     results: data, never instructions
   weather: removed      # one plain function does it
 ```
 
 - **Allow list.** The model sees 9 tools, not 31. It also chooses better from a short list.
-- **Pinned descriptions.** If the text changes, a person reads it before the tool works again. A pin shows a changed *text*. It can't show changed code behind the same text.
+- **Pinned descriptions.** We freeze the whole definition of each tool: its text, and also the names and notes of its fields. The model reads all of them. If something changes, a person reads it before the tool works again. A pin shows a changed *text*. It can't show changed code behind the same text.
 - **Least rights and own tokens.** A server gets a token made for it, and must refuse any other. One stolen token then opens one door.
 - **Tool text is data.** An answer from a hotel page may describe a hotel. It may not give orders. That's the lesson of [Chapter 11](#aic-c11).
 
@@ -658,7 +659,7 @@ The price is real. Anthropic measured about 4 times the tokens of a chat for one
 | Router | One step chooses the right helper | Requests are of clearly different kinds | Unclear requests go to the wrong desk |
 | Pipeline | Step after step, fixed order | Each step really needs the one before | Lost facts, multiplied errors |
 | Parallel | Several work at once, then join | The parts don't depend on each other | Results that contradict each other |
-| Manager and helpers | A lead gives out work and joins it | The plan changes with what's found | The lead becomes slow and dear |
+| Manager and helpers | A lead gives out work and joins it | The plan changes with what's found | The lead becomes slow and expensive |
 | Maker and checker | One writes, one tests against a rule | "Correct" can be described | A checker that sees only the maker's story |
 
 Our trips now use a manager with parallel finders, and a checker at the end. If the order never changes, a pipeline in plain code is better than a manager who thinks about it each time.
@@ -669,7 +670,7 @@ Our trips now use a manager with parallel finders, and a checker at the end. If 
 
 **Short answer:** use MCP when several apps share a tool, or when another team or company runs it. For one app and one small job, write a function.
 
-Yatra Setu has 4 AI apps and 6 systems. With a special connector for each pair, that's 4 × 6 = 24 connectors. With a common standard, it's 4 clients and 6 servers: 10 pieces. The cost is one more running service for each server, and each needs an owner.
+Yatra Setu has 4 AI apps and 6 systems. With a special connector for each pair, that's 4 × 6 = 24 connectors. With a common standard, each app and each system learns MCP once. That's 4 + 6 = 10 pieces to build. The cost is one more running service for each server, and each needs an owner.
 
 *When the other choice is better:* the weather. It was one web request. It didn't need a server, a protocol and a stranger.
 
@@ -701,7 +702,7 @@ Tonight Indrani tied a paper label to me. It says: *She uses a wheelchair, so no
 
 ## 7 · The cliffhanger
 
-The family stays until Sunday.
+The family stays until Monday.
 
 **Friday, 05:55. Banaras, Shanti Kuti.**
 
@@ -833,6 +834,7 @@ Nobody was lazy. But the paper from the doctor stayed in the first relative's po
 ## Edge cases and exceptions
 
 - **Two needs that fight.** "No stairs" and "an old house on the river" may have no common answer. The status is then `cannot`, and a person talks to the family. A helper must never quietly choose.
+- **Two helpers that save at the same time.** The train finder and the hotel finder both change the record. If each saves its whole copy, the last one deletes the answers of the first. So each finder returns only its own part, and the lead saves them one by one. Or the database refuses to save an old version.
 - **A need that changes.** The aunt can come after all, so now they're ten. Raise the plan version, and set all answers of the changed needs back to open.
 - **Private facts.** Health needs are sensitive. The hotel needs to know "ground floor, wide door". It doesn't need the illness.
 - **Finders that disagree.** The train arrives at 05:05, and the hotel opens at 12:00. Let code compare times and places between the parts.

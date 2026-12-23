@@ -152,6 +152,8 @@ body.lab { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-
 .figure { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
 .prose .mermaid { text-align: center; overflow-x: auto; }
 .prose .mermaid svg { height: auto; }
+.prose .mermaid.wide { text-align: left; padding-bottom: 6px; }
+.figure:has(> .wide)::after { content: "↔ Wide drawing: move it sideways, or use Enlarge"; display: block; margin-top: 8px; text-align: center; font-size: .78rem; color: var(--dim); }
 .prose .figure img { display: block; margin: 0 auto; border: 0; cursor: zoom-in; }
 .zoom-btn {
   position: absolute; top: 10px; right: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 6px;
@@ -432,7 +434,7 @@ a.stat-link b { font-family: var(--display); font-size: 1.3rem; margin-right: 6p
 .mi-note { margin: 8px 0 0; font-size: .88rem; color: var(--text); }
 .mi-note::before { content: "Your note: "; color: var(--dim); }
 .mi-act { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
-.mi-act button { padding: 4px 10px; border-radius: 8px; font-size: .78rem; color: var(--muted); background: transparent; border: 1px solid var(--line); }
+.mi-act button { padding: 4px 10px; border-radius: 8px; font-size: .78rem; color: var(--dim); background: transparent; border: 1px solid var(--line); }
 .me-more { margin-top: 12px; } .me-more summary { cursor: pointer; color: var(--muted); font-size: .9rem; margin-bottom: 10px; }
 .empty-note { color: var(--dim); font-size: .9rem; }
 .rated { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }

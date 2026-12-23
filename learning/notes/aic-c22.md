@@ -36,7 +36,7 @@ Sunaina's loan was refused six times in eleven weeks. She got six letters with f
 
 **The fix**
 
-- People send the recorded reasons the same day, and look again at every refused person.
+- From the same day, people send the recorded reasons, and look again at every refused person.
 - Reason codes now come from the decision. The model may only put them into kind words, and a check compares the letter with the record.
 - Each letter says what would change the answer. For Sunaina it was one box on the form: 18 months to pay back, not 12.
 - Phone data is out of the score, and a person can really change a no.
@@ -48,7 +48,7 @@ Sunaina's loan was refused six times in eleven weeks. She got six letters with f
 | Traffic | 5,200 small-loan applications in 11 weeks, about 473 a week |
 | Model calls | 1 for each refusal letter, about 147 a week. The score itself isn't a language model |
 | Target | Every letter names only reasons that are in the decision record |
-| Monthly AI cost | ₹0.6 lakh for the letters (illustrative; one lakh is 100,000) |
+| Monthly AI cost | About ₹500 for the letters, at ₹0.80 each (illustrative) |
 
 > **Related tracks:** [Data lineage: the family tree of every answer](#llmops-governance/h-data-lineage-the-family-tree-of-every-answer) · [The EU AI Act, as amended](#llmops-governance/h-the-eu-ai-act-as-amended-by-the-digital-omnibus) · [Forgetting by design](#rag-memory-security/h-forgetting-gdpr-by-design) · [The bot with the red pen](#aic-c12)
 
@@ -94,7 +94,7 @@ Almost every letter has papers pinned behind it. Letter one has a stamp from the
 
 "How many times?" asks Padmavati.
 
-"Six. In eleven weeks. I lost the order that I wanted the machine for. 240 school uniforms." She says it calmly, as one gives a measurement. "There's a second order, for winter. If I start in three weeks, I can still do it."
+"Six. In eleven weeks. I lost the order that I wanted the machine for. 240 school uniforms." She says it calmly, like a measurement. "There's a second order, for winter. If I start in three weeks, I can still do it."
 
 Padmavati reads the letters. They're warm. They use Sunaina's name. They wish her luck.
 
@@ -452,7 +452,7 @@ These are the first actions, and the new problem that each one makes.
 
 | When | Action | Side effect it creates |
 |---|---|---|
-| Tuesday 16:10 | Saarthi stops writing reasons. The risk desk sends them from the log, in fixed sentences | Letters take up to three days again, not four minutes |
+| Tuesday 16:10 | Saarthi stops writing reasons. The risk desk sends them from the log, in fixed sentences | Letters take up to three days, not four minutes |
 | Tuesday 16:30 | No refusal may depend on phone data. The row is switched off, and the pass mark becomes 54 of 90 for now | A quick new pass mark. It needs a proper test |
 | Tuesday 17:00 | Deleting of points older than 90 days is paused for these cases | Private data stays longer. The pause gets an end date: 60 days |
 | Wednesday 09:00 | 20 trained people look again at all 1,328 refused people | More than two full days of their work |
@@ -510,12 +510,12 @@ Each decision writes one record, at the moment it's made. Not later, and not fro
      "source": "account.avg_in"}
   ],
   "reason_codes": ["INSTALMENT_HIGH", "MONEY_IN_LOW"],
-  "offer": {"amount": 60000, "months": 18, "points": 58},
-  "made_at": "Tue 10:42", "reviewed_by": null
+  "offers": [{"amount": 60000, "months": 18, "points": 58}, {"amount": 50000, "months": 12, "points": 58}],
+  "made_at": "Year 6, 3 July, 10:42 IST", "reviewed_by": null
 }
 ```
 
-- The example shows two of the five rows.
+- This is Sunaina's first form, scored again with the new version as a test. The example shows two of the five rows.
 - The version matters. You must explain a decision with the rules of *that* day.
 - `source` says where each value came from. With it, the phone row would have been found on day one.
 
@@ -609,6 +609,7 @@ phone_recharge:
   keep_days: 180
 decision_record:
   allowed_for: [explain_decision, appeal, audit]
+  keep_days: 1095              # example: as long as somebody may appeal. Ask your lawyer
 ```
 
 - The phone row leaves the score, and its copies leave the training tables.
@@ -683,7 +684,7 @@ Look at the last row. People like the true letters a little less. They're better
 
 *Vaidehi asks. Temperature is the setting for how much a model varies its answers.*
 
-**Short answer:** Then she'd get the same *wrong* reason every time.
+**Short answer:** Then she'd get the same *wrong* reason nearly every time.
 
 **Reasons:**
 
@@ -713,7 +714,7 @@ Look at the last row. People like the true letters a little less. They're better
 
 ### Q3. Why tell people how to pass? Won't they play the system?
 
-*Kamlesh asks. He protects the bank's money like his own lunch.*
+*Kamlesh asks. He guards the bank's money as carefully as his own lunch.*
 
 **Short answer:** We only offer changes that make the loan truly safer for both sides.
 
@@ -878,9 +879,10 @@ This table shows which kind of explanation fits which need.
 
 | Where | What it says, in simple words | What to do now |
 |---|---|---|
-| India, RBI's fair practices code for lenders | Lenders tell the main reasons for a refused loan in writing | Store the reasons with the decision |
+| India, RBI's fair practices code for lenders | Lenders tell the main reasons for a refused loan in writing. In 2025 the RBI put many such rules into new Directions, so check the current one for your kind of bank | Store the reasons with the decision |
 | India, data protection (DPDP Rules 2025) | Notified in November 2025, in steps. Most duties for companies come 18 months later, in May 2027 | Know the purpose and consent for each field now |
 | India, RBI committee report on responsible AI (FREE-AI, August 2025) | Advice, not law. Being able to explain is one of its principles | A good checklist for a small bank |
+| EU, GDPR Article 22 and case C-634/21 (7 December 2023) | People have special protection when a machine alone makes an important decision. A credit score can count as such a decision, if the lender relies on it strongly | Give people a real reviewer who can change the answer. A Confirm button isn't enough |
 | EU, Court of Justice, case C-203/22 (27 February 2025) | A person may ask for a clear explanation of the procedure and principles really applied to their data. Handing over an algorithm isn't enough | A true reason in plain words, not a formula |
 | EU, AI Act | Credit scoring of people is on the high-risk list. After the 2026 change, these duties start on 2 December 2027 | Records and tests need time, so start early |
 
@@ -911,7 +913,7 @@ The best answer is a kind uncle who first looks into the notebook.
 ## Edge cases and exceptions
 
 - **Yes also needs a record.** Some people passed only because of the phone row. The bank keeps their loans, because the mistake was the bank's. But it must know who they are.
-- **Many small reasons.** If somebody loses four points in every row, no row stands out. Say so: "No single reason. Together they were not enough." Don't pick a winner.
+- **Many small reasons.** If somebody loses eight points in every row, no row stands out. Say so: "No single reason. Together they were not enough." Don't pick a winner. The small `reason_codes` program would pick two, so it needs one more rule for this case.
 - **A true reason can hurt or reveal.** A letter may be opened by a husband, a parent or a landlord. Put the headline in the letter, and private details behind a call or a login.
 - **The offer can go old.** Income changes and rules change. Write until which date the offer holds, and check it again when the customer comes.
 - **Two decisions, two records.** If a person changes the machine's answer, keep both.
@@ -1005,7 +1007,7 @@ Abhimanyu sent the same refusal 20 times without any change. All five reasons ca
 
 <details><summary>Answer</summary>
 
-It makes the answer steady, not true. The real reason still isn't in the prompt, so she'd get the same guess every time.
+It makes the answer steady, not true. The real reason still isn't in the prompt, so she'd get nearly the same guess every time.
 
 </details>
 
@@ -1068,6 +1070,7 @@ See the whole journey on the [series map](#aic-story).
 - Reserve Bank of India, fair practices code for lenders: https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=3315
 - Reserve Bank of India, FREE-AI committee report: https://rbi.org.in/Scripts/PublicationReportDetails.aspx?ID=1306
 - Government of India, DPDP Rules 2025, press note: https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/nov/doc20251117695301.pdf
+- Court of Justice of the European Union, C-634/21 (SCHUFA): https://eur-lex.europa.eu/eli/C/2024/913/oj/eng
 - Court of Justice of the European Union, press release on C-203/22: https://curia.europa.eu/jcms/upload/docs/application/pdf/2025-02/cp250022en.pdf
 - EU AI Act, the 2026 change (Digital Omnibus): https://artificialintelligenceact.eu/ai-act-explorer/digital-omnibus/
 - Moffatt v. Air Canada, 2024 BCCRT 149: https://decisions.civilresolutionbc.ca/crt/crtd/en/525448/1/document.do
