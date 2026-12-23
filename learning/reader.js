@@ -504,7 +504,7 @@
     if (who) { const [k, n] = personOf(who), pool = (k === "w" ? WOMEN : MEN).filter((v) => v !== cfg.voice && v !== teachN()); it.nv = pool[n % pool.length]; }
     else it.nv = it.voice || (it.ex ? teachN() : cfg.voice);
     const mix = t && (/^.m/.test(it.nv) ? t.m : t.f);
-    it.mix = mix && mix[0] !== it.nv ? [mix[0], mix[1] * it.force] : null; it.pace = t ? 1 + (t.pace - 1) * it.force : 1;
+    it.mix = mix && mix[0] !== it.nv ? [mix[0], mix[1] * it.force] : null; it.pace = (t ? 1 + (t.pace - 1) * it.force : 1) * (it.film ? 0.96 : 1);
     it.vk = `${it.nv}|${it.mix || ""}|${it.pace}`;
   });
   // The same for the voices of this device: they can change their pitch and pace
@@ -575,6 +575,15 @@
     return best.filter(Boolean).reduce((a, b) => (b.c < a.c ? b : a)).path;
   };
 
+  // Sound of a film: every voice equally loud, less sharp "s" sounds, no rumble, and a soft start and end
+  const soften = (x, rate) => {
+    const y = new Float32Array(x.length), a = 1 - Math.exp(-2 * Math.PI * 2600 / rate), b = 1 - Math.exp(-2 * Math.PI * 70 / rate);
+    let lo = 0, deep = 0, sum = 0, n = 0;
+    for (let k = 0; k < x.length; k++) { lo += a * (x[k] - lo); deep += b * (x[k] - deep); y[k] = lo + 0.5 * (x[k] - lo) - deep; if (Math.abs(y[k]) > 0.012) { sum += y[k] * y[k]; n++; } }
+    const up = n ? Math.max(0.5, Math.min(2.2, 0.095 / Math.sqrt(sum / n))) : 1, start = rate * 0.02, end = rate * 0.09;
+    for (let k = 0; k < y.length; k++) { const v = y[k] * up, m = Math.abs(v); y[k] = (m > 0.6 ? Math.sign(v) * (0.6 + 0.35 * Math.tanh((m - 0.6) / 0.35)) : v) * Math.min(1, k / start, (y.length - k) / end); }
+    return y;
+  };
   const wav = (pcm, rate, its) => {
     // Trim the model's own silence, then add the pause a person would make. A fifth of a second stays
     // before the first word: speakers and headphones swallow a sound that starts at once
@@ -582,7 +591,7 @@
     while (a < b && Math.abs(pcm[a]) < 0.008) a++;
     while (b > a && Math.abs(pcm[b - 1]) < 0.008) b--;
     a = Math.max(0, a - rate * 0.2 | 0); b = Math.min(pcm.length, b + rate * 0.08 | 0);
-    const x = pcm.subarray(a, b), cuts = its.length > 1 ? splits(x, rate, its.map((it) => it.say)) : [];
+    const x = its[0].film ? soften(pcm.subarray(a, b), rate) : pcm.subarray(a, b), cuts = its.length > 1 ? splits(x, rate, its.map((it) => it.say)) : [];
     // Pieces of sound, each followed by some silence
     const parts = [], t = [0]; let from = 0, len = 0;
     cuts.forEach(([p, q], k) => {
@@ -777,7 +786,7 @@
     note = "";
     if (startFilm) {
       const m = startFilm; startFilm = null; load(p); solo = true; movie = m;
-      items = m.steps.map((s, k) => { const c = m.cast[s.by] || {}; return { el: p, step: k, say: s.say, gap: s.gap, ask: s.ask, part: s.part, tone: s.tone || cue(s.say), force: 1, voice: c.voice, like: c.like, pitch: c.pitch, brk: true, top: true }; });
+      items = m.steps.map((s, k) => { const c = m.cast[s.by] || {}; return { el: p, step: k, say: s.say, gap: s.gap, ask: s.ask, part: s.part, tone: s.tone || (s.by ? cue(s.say) : "w"), force: 0.5, film: true, who: cast[s.by] ? s.by : null, voice: c.voice, like: cast[s.by] ? null : c.like, pitch: c.pitch, brk: true, top: true }; });      // people sound as in the chapters; the storyteller is always warm
       regroup();
     }
     if (movie && !startAt && !startEx) {

@@ -11,32 +11,43 @@
   const text = (x, y, t, { size = 20, fill = "#22303c", w = 600, a = "middle", id = "", c = "" } = {}) =>
     `<text x="${x}" y="${y}" text-anchor="${a}" font-size="${size}" font-weight="${w}" fill="${fill}"${id ? ` data-id="${id}"` : ""} class="${c}">${esc(t)}</text>`;
 
+  // Soft light: laid over skin, cloth, walls and tables, so flat colours get a little depth
+  const DEFS = `<defs>
+    <radialGradient id="fl-skin" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#3a1408" stop-opacity=".34"/></radialGradient>
+    <linearGradient id="fl-cloth" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
+    <linearGradient id="fl-down" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".25" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>
+    <radialGradient id="fl-room" cx=".84" cy=".12" r="1.1"><stop offset="0" stop-color="#fff6dc" stop-opacity=".62"/><stop offset=".45" stop-color="#fff6dc" stop-opacity=".08"/><stop offset="1" stop-color="#2a1a10" stop-opacity=".26"/></radialGradient>
+    <radialGradient id="fl-board" cx=".5" cy=".42" r=".8"><stop offset="0" stop-color="#6f95c4" stop-opacity=".3"/><stop offset="1" stop-color="#000" stop-opacity=".26"/></radialGradient></defs>`;
   const HAIR = {
     short: (h) => `<path d="M-33 -74C-38 -116 38 -116 33 -74C28 -90 14 -95 0 -94C-14 -95 -28 -90 -33 -74Z" fill="${h}"/>`,
     old: (h) => `<path d="M-33 -68C-42 -92 -28 -106 -20 -104C-26 -92 -30 -82 -30 -70ZM33 -68C42 -92 28 -106 20 -104C26 -92 30 -82 30 -70Z" fill="${h}"/>`,
     bun: (h) => `<circle cx="0" cy="-116" r="14" fill="${h}"/><path d="M-34 -66C-40 -116 40 -116 34 -66C30 -88 12 -96 0 -98C-12 -96 -30 -88 -34 -66Z" fill="${h}"/><path d="M-4 -101C-14 -99 -26 -90 -31 -76" stroke="#d9dbe0" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-24 -126L22 -108" stroke="#e8a33d" stroke-width="5" stroke-linecap="round"/><path d="M22 -108l6 2.4" stroke="#33302c" stroke-width="4" stroke-linecap="round"/>`,
+    knot: (h) => `<circle cx="0" cy="-116" r="14" fill="${h}"/><path d="M-34 -66C-40 -116 40 -116 34 -66C30 -88 12 -96 0 -98C-12 -96 -30 -88 -34 -66Z" fill="${h}"/>`,
     curly: (h) => `<g fill="${h}"><circle cx="-27" cy="-88" r="11"/><circle cx="-17" cy="-102" r="13"/><circle cx="2" cy="-107" r="14"/><circle cx="19" cy="-101" r="13"/><circle cx="28" cy="-87" r="11"/><circle cx="0" cy="-96" r="14"/></g>`,
     plait: (h) => `<path d="M-34 -62C-42 -118 42 -118 34 -62C31 -88 10 -95 -4 -99C-14 -93 -30 -86 -34 -62Z" fill="${h}"/><path d="M31 -72C44 -54 40 -34 36 -20C32 -4 38 8 34 26" stroke="${h}" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M30 -40l14 5M29 -22l14 5M29 -4l13 4" stroke="#0003" stroke-width="2.5"/><circle cx="34" cy="28" r="5" fill="#e5484d"/>`,
+    long: (h) => `<path d="M-37 -58C-46 -120 46 -120 37 -58C40 -34 40 -12 34 4L22 -8C30 -40 30 -66 24 -80C8 -84 -8 -92 -14 -98C-20 -88 -28 -78 -28 -60C-30 -36 -28 -20 -22 -8L-34 4C-40 -12 -40 -34 -37 -58Z" fill="${h}"/>`,
+    bob: (h) => `<path d="M-37 -58C-46 -120 46 -120 37 -58C39 -46 38 -36 33 -30C26 -30 24 -38 27 -48C30 -62 28 -76 24 -80C8 -84 -8 -92 -14 -98C-20 -88 -28 -78 -28 -60C-28 -50 -27 -42 -25 -34C-30 -28 -36 -34 -37 -42C-38 -48 -38 -54 -37 -58Z" fill="${h}"/>`,
+    side: (h) => `<path d="M-34 -70C-40 -114 30 -122 35 -78C36 -72 34 -70 33 -68C30 -84 20 -90 6 -90C-10 -90 -24 -94 -28 -90C-31 -84 -32 -78 -34 -70Z" fill="${h}"/>`,
     cap: (h) => `<path d="M-32 -62V-82M32 -62V-82" stroke="${h}" stroke-width="7" stroke-linecap="round"/><path d="M-35 -84C-36 -120 36 -120 35 -84C20 -90 -20 -90 -35 -84Z" fill="#7a4b2a"/><path d="M-35 -84C-20 -91 20 -91 35 -84L35 -79C20 -86 -20 -86 -35 -79Z" fill="#5f3820"/>`,
   };
   const person = (id, x, y, { skin = "#b97a4b", hair = "#1f1b1a", style = "short", cloth = "#3b6ea5", trim = "#fff5", moustache = "", beard = "", glasses = false, bindi = false, tired = false, shawl = "", tag = "", s = 1, c = "" }) => g(id, x, y, `
-    <path d="M-66 70C-66 18 -52 -8 -20 -16L20 -16C52 -8 66 18 66 70Z" fill="${cloth}"/>
+    <path d="M-66 70C-66 18 -52 -8 -20 -16L20 -16C52 -8 66 18 66 70Z" fill="${cloth}"/><path d="M-66 70C-66 18 -52 -8 -20 -16L20 -16C52 -8 66 18 66 70Z" fill="url(#fl-cloth)"/><path d="M-40 70C-42 48 -44 34 -40 20M42 70C43 50 45 36 41 20M8 70C6 52 10 38 6 24" stroke="#0002" stroke-width="2.5" fill="none" stroke-linecap="round"/>
     <path d="M-14 -18L0 8L14 -18Z" fill="${skin}"/><path d="M-16 -17L0 12L16 -17" fill="none" stroke="${trim}" stroke-width="4"/>
-    ${shawl ? `<path d="M-60 30C-50 -4 -34 -14 -18 -16C-10 14 6 44 34 70L-10 70C-34 58 -50 46 -60 30Z" fill="${shawl}"/>` : ""}
-    <rect x="-11" y="-44" width="22" height="32" rx="9" fill="${skin}"/><path d="M-11 -30C-4 -22 4 -22 11 -30L11 -36L-11 -36Z" fill="#0002"/>
+    ${shawl ? `<path d="M-60 30C-50 -4 -34 -14 -18 -16C-10 14 6 44 34 70L-10 70C-34 58 -50 46 -60 30Z" fill="${shawl}"/><path d="M-60 30C-50 -4 -34 -14 -18 -16C-10 14 6 44 34 70L-10 70C-34 58 -50 46 -60 30Z" fill="url(#fl-cloth)"/><path d="M-44 0C-34 28 -14 52 12 70M-32 -8C-22 22 -4 48 22 70" stroke="#0002" stroke-width="2" fill="none"/>` : ""}
+    <rect x="-11" y="-44" width="22" height="32" rx="9" fill="${skin}"/><path d="M-11 -26C-5 -17 7 -17 11 -26L11 -38L-11 -38Z" fill="#3a140838"/>
     <g class="head">
       <circle cx="-32" cy="-68" r="7" fill="${skin}"/><circle cx="32" cy="-68" r="7" fill="${skin}"/>
-      <path d="M-32 -76C-32 -112 32 -112 32 -76C32 -50 18 -32 0 -32C-18 -32 -32 -50 -32 -76Z" fill="${skin}"/>
+      <path d="M-32 -76C-32 -112 32 -112 32 -76C32 -50 18 -32 0 -32C-18 -32 -32 -50 -32 -76Z" fill="${skin}"/><path d="M-34 -70q-3 4 0 7M34 -70q3 4 0 7" stroke="#3a14084d" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M-32 -76C-32 -112 32 -112 32 -76C32 -50 18 -32 0 -32C-18 -32 -32 -50 -32 -76Z" fill="url(#fl-skin)"/><ellipse cx="-19" cy="-57" rx="7" ry="4.5" fill="#d8453022"/><ellipse cx="19" cy="-57" rx="7" ry="4.5" fill="#d8453022"/>
       ${beard ? `<path d="M-32 -68C-31 -44 -18 -30 0 -30C18 -30 31 -44 32 -68C26 -56 16 -56 0 -57C-16 -56 -26 -56 -32 -68Z" fill="${beard}"/>` : ""}
-      ${HAIR[style](hair)}
-      <g class="eyes" fill="#1d1a19"><ellipse cx="-12" cy="-70" rx="3.5" ry="4.5"/><ellipse cx="12" cy="-70" rx="3.5" ry="4.5"/></g>
+      ${HAIR[style](hair)}${/old|cap|curly/.test(style) ? "" : `<path d="M-19 -98C-9 -104 8 -105 18 -99" stroke="#fff" stroke-opacity=".17" stroke-width="4" fill="none" stroke-linecap="round"/>`}
+      <g class="eyes"><path d="M-19 -69Q-12 -77 -5 -69Q-12 -63.5 -19 -69ZM5 -69Q12 -77 19 -69Q12 -63.5 5 -69Z" fill="#fbf6f0"/><g class="gaze"><circle cx="-12" cy="-69.6" r="3.7" fill="#3b2416"/><circle cx="12" cy="-69.6" r="3.7" fill="#3b2416"/><circle cx="-10.8" cy="-71" r="1.1" fill="#fff"/><circle cx="13.2" cy="-71" r="1.1" fill="#fff"/></g><path d="M-19.5 -69Q-12 -78 -4.5 -69M4.5 -69Q12 -78 19.5 -69" stroke="#24140d" stroke-width="1.9" fill="none" stroke-linecap="round"/></g>
       ${tired ? `<path d="M-18 -74h12M6 -74h12" stroke="${skin}" stroke-width="5"/><path d="M-17 -72h11M6 -72h11" stroke="#0006" stroke-width="1.8"/><path d="M-17 -61q5 3 10 0M7 -61q5 3 10 0" stroke="#0003" stroke-width="2" fill="none"/>` : ""}
       <path class="brows" d="M-19 -81q7 -4 13 0M6 -81q6 -4 13 0" stroke="${style === "curly" ? hair : hair === "#e4e4e4" ? "#bbb" : hair}" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <path d="M0 -68q5 8 -1 10" stroke="#0004" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M1.500 -69q4 8 .5 11q-3 2 -6 0" stroke="#3a140866" stroke-width="1.9" fill="none" stroke-linecap="round"/><path d="M-1 -70v8" stroke="#fff" stroke-opacity=".16" stroke-width="3" stroke-linecap="round"/>
       ${bindi ? `<circle cx="0" cy="-84" r="2.6" fill="#c8243b"/>` : ""}
       ${glasses ? `<g fill="#ffffff2e" stroke="#2b2b2b" stroke-width="2.4"><circle cx="-12" cy="-69" r="10"/><circle cx="12" cy="-69" r="10"/><path d="M-2 -70h4M-22 -71l-9 -2M22 -71l9 -2"/></g>` : ""}
-      <path class="smile" d="M-8 -48q8 6 16 0" stroke="#5b2a22" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <ellipse class="mouth" cx="0" cy="-46" rx="8" ry="6" fill="#5b1f1c"/>
+      <g class="smile"><path d="M-9 -48.500q9 7 18 0q-9 2.500 -18 0Z" fill="#a4483c"/><path d="M-9.500 -48.700q9.500 4.400 19 0" stroke="#6b2a22" stroke-width="1.8" fill="none" stroke-linecap="round"/></g>
+      <g class="mouth"><path d="M-9 -48Q0 -52 9 -48Q7 -39 0 -39Q-7 -39 -9 -48Z" fill="#571d1a"/><path d="M-6.500 -48.300Q0 -50.500 6.500 -48.300L6 -46.300H-6Z" fill="#fff"/><path d="M-9 -48Q0 -52 9 -48Q7 -39 0 -39Q-7 -39 -9 -48Z" fill="none" stroke="#a4483c" stroke-width="1.8" stroke-linejoin="round"/></g>
       ${moustache ? `<path d="M0 -55C-6 -60 -17 -58 -20 -50C-13 -52 -6 -50 0 -52C6 -50 13 -52 20 -50C17 -58 6 -60 0 -55Z" fill="${moustache}"/>` : ""}
     </g>
     ${tag ? `<g transform="translate(-34 26) rotate(-4)"><rect x="-2" width="46" height="24" rx="4" fill="#fff"/><rect x="-2" width="46" height="7" rx="3" fill="#e5484d"/><path d="M4 15h32M4 19h20" stroke="#8793a0" stroke-width="2"/></g>` : ""}`, { s, c: "person " + c });
@@ -52,11 +63,169 @@
     <circle cx="4" cy="-36" r="38" fill="#2ba36c"/><g class="rhead"><path d="M-36 -100C-34 -116 -26 -112 -24 -104C-20 -118 -10 -114 -11 -103C-4 -112 4 -106 0 -94Z" fill="#e5484d"/><path d="M-38 -50C-44 -92 -8 -112 6 -84C12 -70 8 -54 4 -46Z" fill="#f08c2e"/><path d="M-36 -82L-54 -76L-36 -70Z" fill="#ffc531"/><path class="beak" d="M-36 -72L-50 -70L-35 -64Z" fill="#e6a817"/><circle cx="-20" cy="-84" r="5" fill="#fff"/><circle cx="-21" cy="-84" r="2.6" fill="#111"/><path d="M-34 -64q-3 12 4 14q6 -4 2 -14z" fill="#e5484d"/></g>
     <circle cx="6" cy="-30" r="25" fill="#fff" stroke="#155c3e" stroke-width="4"/><g stroke="#155c3e" stroke-width="3" stroke-linecap="round"><path d="M6 -50v4M6 -14v4M-14 -30h4M22 -30h4"/><path class="hand" d="M6 -30v-15"/><path d="M6 -30l10 6"/></g>`, { s, c });
   const clockFace = (x, y, r, col, k) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#fffaf0" stroke="${col}" stroke-width="${r / 5}"/><g class="hands" style="--d:${-k * 3.7}s"><path d="M0 0V${-r * 0.62}" stroke="#333" stroke-width="${r / 11}" stroke-linecap="round"/></g><path d="M0 0L${r * 0.36} ${r * 0.18}" stroke="#333" stroke-width="${r / 8}" stroke-linecap="round"/><circle r="${r / 11}" fill="#c0392b"/></g>`;
-  const node = (id, x, y, label, { w = 124, h = 54, fill = "#f4f7fb", ink = "#1f2f45", icon = "", c = "" } = {}) => g(id, x, y, `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="12" fill="${fill}" stroke="#0002" stroke-width="2"/>${icon ? `<text x="${-w / 2 + 21}" y="7" font-size="20" text-anchor="middle">${icon}</text>` : ""}${text(icon ? 14 : 0, 7, label, { size: 18.5, w: 700, fill: ink })}<circle class="lamp" cx="${w / 2 - 4}" cy="${-h / 2 + 4}" r="8" fill="#35c46a" stroke="#0f2138" stroke-width="3"/>`, { c: "node " + c });
+  const places = new Map();                              // boxes and people of the picture: id → [x, y, half width, half height]
+  const node = (id, x, y, label, { w = 124, h = 54, fill = "#f4f7fb", ink = "#1f2f45", icon = "", c = "" } = {}) => (places.set(id, [x, y, w / 2, h / 2]), 0) || g(id, x, y, `<rect x="${-w / 2 + 2}" y="${-h / 2 + 5}" width="${w - 4}" height="${h}" rx="13" fill="#0003"/><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="12" fill="${fill}"/><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="12" fill="url(#fl-down)" fill-opacity=".6"/>${icon ? `<text x="${-w / 2 + 21}" y="7" font-size="20" text-anchor="middle">${icon}</text>` : ""}${text(icon ? 14 : 0, 7, label, { size: 18.5, w: 700, fill: ink })}<circle class="lamp" cx="${w / 2 - 4}" cy="${-h / 2 + 4}" r="8" fill="#35c46a" stroke="#0f2138" stroke-width="3"/>`, { c: "node " + c });
   const wire = (id, x1, y1, x2, y2, c = "") => `<path data-id="${id}" class="wire ${c}" d="M${x1} ${y1}L${x2} ${y2}"/>`;
   const bubble = (id, x, y, t, { fill = "#dff5e3", w = 0 } = {}) => { const W = w || t.length * 9.6 + 26; return g(id, x, y, `<path d="M${-W / 2 + 10} -18H${W / 2 - 10}Q${W / 2} -18 ${W / 2} -8V8Q${W / 2} 18 ${W / 2 - 10} 18H${-W / 2 + 26}L${-W / 2 + 8} 28L${-W / 2 + 12} 18H${-W / 2 + 10}Q${-W / 2} 18 ${-W / 2} 8V-8Q${-W / 2} -18 ${-W / 2 + 10} -18Z" fill="${fill}" stroke="#0002"/>${text(0, 6, t, { size: 17, w: 600 })}`, { c: "h" }); };
   const bike = (id, x, y, s = 1) => g(id, x, y, `<circle cx="-26" cy="0" r="14" fill="none" stroke="#e8eef7" stroke-width="5"/><circle cx="28" cy="0" r="14" fill="none" stroke="#e8eef7" stroke-width="5"/><path d="M-26 0L-8 -22L16 -22L28 0M-8 -22L4 0L-26 0" stroke="#ff9f43" stroke-width="6" fill="none" stroke-linejoin="round"/><path d="M16 -22l-2 -14h10" stroke="#ff9f43" stroke-width="5" fill="none"/><path d="M-12 -26C-14 -50 0 -56 6 -46L14 -32" stroke="#ffd54a" stroke-width="14" fill="none" stroke-linecap="round"/><circle cx="6" cy="-64" r="11" fill="#b97a4b"/><path d="M-6 -66A12 12 0 0 1 18 -66Z" fill="#e5484d"/><rect x="-42" y="-44" width="24" height="22" rx="3" fill="#c48d4c"/>`, { s });
-  const draw = { g, text, person, parcel, crow, rooster, clockFace, node, wire, bubble, bike, esc };
+
+  // The people of the two story courses: always the same face and the same voice
+  const M1 = /daniel|george|arthur/i, M2 = /rishi|aman|alex/i, W1 = /tessa|moira/i, W2 = /karen|samantha/i;
+  const team = {
+    gargi: { name: "Gargi, principal architect", color: "#7fe0d8", voice: "bf_emma", like: W1, pitch: 0.95, face: { style: "bun", hair: "#2a2422", cloth: "#12777a", shawl: "#e8a33d", bindi: true, skin: "#b27446" } },
+    nachiket: { name: "Nachiket, junior architect", color: "#ffb08a", voice: "am_fenrir", like: M2, pitch: 1.3, face: { style: "curly", hair: "#241c1a", cloth: "#e2703a", skin: "#c58a5a" } },
+    lopamudra: { name: "Lopamudra, data architect", color: "#ff9fcb", voice: "af_bella", like: W2, pitch: 1.1, face: { style: "plait", hair: "#1d1716", cloth: "#a5366f", glasses: true, bindi: true, skin: "#bd8050" } },
+    tukaram: { name: "Tukaram, operations lead", color: "#b9dda9", voice: "bm_george", like: M1, pitch: 1, face: { style: "cap", hair: "#cfcfcf", beard: "#dcdcdc", cloth: "#4d6b45", skin: "#9a5f37" } },
+    dhananjay: { name: "Dhananjay, performance and cost", color: "#ffd98a", voice: "bm_fable", like: M1, pitch: 0.9, face: { style: "side", hair: "#1f1a18", glasses: true, moustache: "#1f1a18", cloth: "#59616d", trim: "#ffd54a", skin: "#a8693c" } },
+    maitreyi: { name: "Maitreyi, quality architect", color: "#c9b6ff", voice: "af_sarah", like: W1, pitch: 1.1, face: { style: "bob", hair: "#211a1c", cloth: "#5b4aa0", skin: "#c48a5b" } },
+    falguni: { name: "Falguni, head of the game studio", color: "#ffc98f", voice: "af_aoede", like: W2, pitch: 1, face: { style: "long", hair: "#2b1c18", cloth: "#d2452f", trim: "#ffd54a", bindi: true, skin: "#bb7b4a" } },
+    harishchandra: { name: "Harishchandra, head of the platform", color: "#9cc7ff", voice: "am_michael", like: M2, pitch: 0.9, face: { style: "old", hair: "#d9d9d9", moustache: "#e6e6e6", cloth: "#2f5d8c", skin: "#a96b3d" } },
+    janardan: { name: "Janardan, field head", color: "#c7e59a", voice: "am_michael", like: M2, pitch: 0.92, face: { style: "short", hair: "#8d8780", beard: "#9b958d", cloth: "#7a6a35", trim: "#e9dca8", skin: "#95592f" } },
+    mandakini: { name: "Mandakini, head of finance", color: "#ffb3c7", voice: "bf_isabella", like: W1, pitch: 0.9, face: { style: "knot", hair: "#6b6460", cloth: "#7b2d52", shawl: "#d9b45a", glasses: true, bindi: true, skin: "#b87a4a" } },
+    damayanti: { name: "Damayanti, founder of Tala Chabi", color: "#ffd08a", voice: "bf_isabella", like: W1, pitch: 0.92, face: { style: "knot", hair: "#3a3432", cloth: "#8c3b2e", shawl: "#d8c08a", bindi: true, skin: "#b57748" } },
+    trivikram: { name: "Trivikram, identity and access", color: "#b7d7ff", voice: "bm_george", like: M1, pitch: 1, face: { style: "short", hair: "#2a2523", beard: "#2f2a27", cloth: "#34586e", tag: "x", skin: "#94592f" } },
+    kalindi: { name: "Kalindi, application tester", color: "#a9ecc4", voice: "af_heart", like: W2, pitch: 1.12, face: { style: "plait", hair: "#1c1615", cloth: "#2f8f6b", bindi: true, skin: "#c08652" } },
+    ratnakar: { name: "Ratnakar, incident lead", color: "#ffe08a", voice: "bm_fable", like: M1, pitch: 0.88, face: { style: "side", hair: "#77716c", moustache: "#77716c", glasses: true, cloth: "#6a5a3c", skin: "#a3683d" } },
+    padmaja: { name: "Padmaja, cloud engineer", color: "#d5b8ff", voice: "af_kore", like: W1, pitch: 1.12, face: { style: "bob", hair: "#1b1517", cloth: "#7a3fa0", skin: "#a96c40" } },
+    somnath: { name: "Somnath, junior analyst", color: "#ff9f9f", voice: "am_puck", like: M2, pitch: 1.28, face: { style: "curly", hair: "#1f1816", glasses: true, cloth: "#c23b3b", skin: "#c18755" } },
+    digambar: { name: "Digambar, who sells tea", color: "#e3d3b5", voice: "am_michael", like: M2, pitch: 0.92, face: { style: "cap", hair: "#5a5450", moustache: "#5a5450", cloth: "#e7e2d6", trim: "#b9a88a", skin: "#8f5630" } },
+    kamakshi: { name: "Kamakshi, head of operations", color: "#ffbf9f", voice: "af_sarah", like: W1, pitch: 1, face: { style: "long", hair: "#231a18", cloth: "#c2572b", bindi: true, skin: "#b47546" } },
+    vaijayanti: { name: "Vaijayanti, head of finance", color: "#f3b6e2", voice: "af_aoede", like: W2, pitch: 0.95, face: { style: "knot", hair: "#241d1b", cloth: "#9c2f7a", shawl: "#f0c75e", bindi: true, skin: "#b97a4b" } },
+    mandira: { name: "Mandira, director of services", color: "#a8dfff", voice: "bf_emma", like: W1, pitch: 0.95, face: { style: "bob", hair: "#4a4240", glasses: true, cloth: "#2a6f97", bindi: true, skin: "#c08757" } },
+    narayani: { name: "Narayani, managing director", color: "#ffd3a1", voice: "af_bella", like: W2, pitch: 0.92, face: { style: "knot", hair: "#8d8681", cloth: "#2e6b4a", shawl: "#e6d6ae", bindi: true, skin: "#ad6f42" } },
+  };
+  // Everybody else gets a face and a voice from the number behind their name in explain/cast.json ("w12", "m5"): always the same
+  const CLOTH = ["#3d6f8e", "#a6583c", "#4f7a55", "#7d5a94", "#b0812f", "#2f7f7c", "#94485f", "#5c6f9e", "#7c7a3e", "#8a5b3f", "#46698a", "#a0567a"], SKIN = ["#b97a4b", "#a96b3d", "#c58a5a", "#94592f", "#bd8050"], INK = ["#1f1b1a", "#2a211d", "#241a18", "#3a302b", "#1c1817"];
+  const people = (list) => { Object.entries(list).forEach(([id, [code, name, more]]) => {
+    if (team[id]) return;
+    const w = code[0] === "w", n = +code.slice(1), old = n % 11 === 7;
+    const face = more && more.style ? more : { style: (w ? ["plait", "long", "knot", "bob", "bun"] : ["short", "side", "curly", "short", "old"])[n % 5].replace("bun", "knot"), hair: old || (!w && n % 5 === 4) ? "#a8a29c" : INK[n % 5], cloth: CLOTH[(n * 5 + (w ? 3 : 0)) % 12], skin: SKIN[(n * 3 + 1) % 5], glasses: n % 4 === 1, ...(w ? { bindi: n % 3 !== 1, shawl: n % 5 === 2 ? "#dcc48c" : "" } : { moustache: n % 3 === 0 ? (n % 5 === 4 ? "#d9d5d0" : INK[n % 5]) : "", beard: n % 7 === 5 ? INK[n % 5] : "" }), ...more };
+    team[id] = { name, color: ["#ffd08a", "#a8dfff", "#b9e3b0", "#ffbfa8", "#d8c2ff", "#f6c6dd", "#a6e6dc"][n % 7], voice: (w ? ["af_heart", "af_sarah", "bf_emma", "af_kore", "af_aoede", "bf_isabella", "af_bella"] : ["am_michael", "am_fenrir", "bm_george", "am_puck", "bm_fable"])[n % (w ? 7 : 5)], like: w ? [W1, W2][n % 2] : [M1, M2][n % 2], pitch: [1, 1.12, 0.92, 1.05][n % 4], face };
+  }); return team; };
+  people({      // the other courses: one face and one voice for each person, in every film
+    yashoda: ["w33", "Yashoda, chief librarian", {cloth: "#3d6f8e", skin: "#b97a4b", style: "plait", shawl: "#dcc48c", bindi: 1, hair: "#8d8681"}],
+    pundalik: ["m25", "Pundalik, head of the laundry", {cloth: "#7d5a94", skin: "#c58a5a", style: "short", hair: "#a09891", moustache: "#a09891"}],
+    bhargavi: ["w66", "Bhargavi, head of lending", {cloth: "#94485f", skin: "#bd8050", style: "long", shawl: "#c9b6d6", bindi: 1, hair: "#2a211d"}],
+    sudama: ["m29", "Sudama, head of the shop app", {cloth: "#8a5b3f", skin: "#a96b3d", style: "side", hair: "#2a211d", beard: "#2a211d", glasses: 1}],
+    mrinalini: ["w61", "Mrinalini, product owner", {cloth: "#4f7a55", skin: "#94592f", style: "knot", glasses: 1, hair: "#3a302b"}],
+    devdutt: ["m72", "Devdutt, film producer", {cloth: "#2f7f7c", skin: "#b97a4b", style: "side", hair: "#a09891"}],
+    vasundhara: ["w59", "Vasundhara, technology head", {cloth: "#7c7a3e", skin: "#c58a5a", style: "bob", bindi: 1, hair: "#1f1b1a"}],
+    narottam: ["m73", "Narottam, head of operations", {cloth: "#a6583c", skin: "#bd8050", style: "old", hair: "#a09891", moustache: "#a09891"}],
+    kadambari: ["w57", "Kadambari, developer", {cloth: "#b0812f", skin: "#a96b3d", style: "plait", shawl: "#dcc48c", bindi: 1, hair: "#2a211d"}],
+    madhusudan: ["m76", "Madhusudan, head of IT", {cloth: "#5c6f9e", skin: "#94592f", style: "side", hair: "#2a211d", beard: "#2a211d"}],
+    chitrangada: ["w69", "Chitrangada, product head", {cloth: "#3d6f8e", skin: "#b97a4b", style: "long", hair: "#3a302b"}],
+    ambalika: ["w60", "Ambalika, head of the cold chain", {cloth: "#7d5a94", skin: "#c58a5a", style: "knot", bindi: 1, glasses: 1, hair: "#1f1b1a"}],
+    shakuntala: ["w63", "Shakuntala, service head", {cloth: "#94485f", skin: "#bd8050", style: "bob", shawl: "#e0b58a", bindi: 1, hair: "#2a211d"}],
+    lakshmikant: ["m30", "Lakshmikant, head of the project", {cloth: "#8a5b3f", skin: "#a96b3d", style: "side", hair: "#332a26", glasses: 1}],
+    vikramaditya: ["m75", "Vikramaditya, the client", {cloth: "#4f7a55", skin: "#94592f", style: "short", hair: "#1f1b1a", moustache: "#1f1b1a"}],
+    sharmistha: ["w33", "Sharmistha, product head", {cloth: "#7d5a94", skin: "#c58a5a", style: "bob", hair: "#2a211d", shawl: "", glasses: 1, bindi: 1}],
+    gopinath: ["m74", "Gopinath, the founder", {cloth: "#7c7a3e", skin: "#c58a5a", style: "side", hair: "#332a26"}],
+    urvashi: ["w32", "Urvashi, head of ticketing", {cloth: "#a6583c", skin: "#bd8050", style: "plait", bindi: 1, hair: "#1f1b1a"}],
+    bhairav: ["m71", "Bhairav, platform lead", {cloth: "#b0812f", skin: "#a96b3d", style: "short", hair: "#1f1b1a", moustache: "#1f1b1a"}],
+    shrinivas: ["m23", "Shrinivas, the client", {cloth: "#5c6f9e", skin: "#94592f", style: "side", hair: "#2a211d", beard: "#2a211d"}],
+    suvarna: ["w62", "Suvarna, head of operations", {cloth: "#3d6f8e", skin: "#b97a4b", style: "long", shawl: "#c9b6d6", bindi: 1, hair: "#2a211d"}],
+    indumati: ["w31", "Indumati, the client", {cloth: "#7d5a94", skin: "#c58a5a", style: "knot", glasses: 1, hair: "#3a302b"}],
+    vaidehi: ["w1", "Vaidehi, founder", {cloth: "#94485f", skin: "#bd8050", style: "plait", bindi: 1, hair: "#1f1b1a"}],
+    madhavan: ["m3", "Madhavan, technology head", {cloth: "#8a5b3f", skin: "#a96b3d", style: "short", hair: "#1f1b1a", moustache: "#1f1b1a"}],
+    sulochana: ["w0", "Sulochana, head of AI quality", {cloth: "#4f7a55", skin: "#94592f", style: "long", shawl: "#c9b6d6", bindi: 1, hair: "#8d8681"}],
+    sahadev: ["m6", "Sahadev, trains the models", {cloth: "#2f7f7c", skin: "#b97a4b", style: "side", hair: "#2a211d", beard: "#2a211d", glasses: 1}],
+    arundhati: ["w4", "Arundhati, head of AI safety", {cloth: "#7c7a3e", skin: "#c58a5a", style: "knot", glasses: 1, hair: "#3a302b"}],
+    balram: ["m1", "Balram, on call", {cloth: "#a6583c", skin: "#bd8050", style: "side", hair: "#332a26"}],
+    abhimanyu: ["m0", "Abhimanyu, junior AI engineer", {cloth: "#b0812f", skin: "#a96b3d", style: "curly", hair: "#1f1b1a"}],
+    kamlesh: ["m11", "Kamlesh, finance", {cloth: "#5c6f9e", skin: "#94592f", style: "side", hair: "#a09891", beard: "#a09891"}],
+    trilok: ["m24", "Trilok, head of operations", {cloth: "#3d6f8e", skin: "#b97a4b", style: "old", hair: "#a09891", glasses: 1}],
+    savitri: ["w21", "Savitri, head of field teams", {cloth: "#7d5a94", skin: "#c58a5a", style: "bob", bindi: 1, hair: "#1f1b1a"}],
+    shivani: ["w18", "Shivani, principal", {cloth: "#94485f", skin: "#bd8050", style: "plait", shawl: "#dcc48c", bindi: 1, hair: "#2a211d"}],
+    jahnavi: ["w16", "Jahnavi, control room", {cloth: "#8a5b3f", skin: "#a96b3d", style: "long", hair: "#3a302b"}],
+    padmavati: ["w19", "Padmavati, head of branches", {cloth: "#4f7a55", skin: "#94592f", style: "knot", shawl: "#b9d2c0", bindi: 1, glasses: 1, hair: "#8d8681"}],
+    indrani: ["w25", "Indrani, head of trips", {cloth: "#2f7f7c", skin: "#b97a4b", style: "bob", shawl: "#e0b58a", bindi: 1, hair: "#2a211d"}],
+    purushottam: ["m38", "Purushottam, record keeper", {cloth: "#7c7a3e", skin: "#c58a5a", style: "short", hair: "#a09891", moustache: "#a09891"}],
+    lajwanti: ["w48", "Lajwanti, a customer", {cloth: "#a6583c", skin: "#bd8050", style: "plait", shawl: "#dcc48c", hair: "#8d8681"}],
+    sunaina: ["w56", "Sunaina, a tailor", {cloth: "#b0812f", skin: "#a96b3d", style: "long", bindi: 1, hair: "#1f1b1a"}],
+    ganpat: ["m53", "Ganpat, volunteer", {cloth: "#5c6f9e", skin: "#94592f", style: "curly", hair: "#2a211d"}],
+    kavita: ["w78", "Kavita, teacher", {cloth: "#3d6f8e", skin: "#b97a4b", style: "knot", bindi: 1, glasses: 1, hair: "#2a211d"}],
+    harishankar: ["m44", "Harishankar, a customer", {cloth: "#7d5a94", skin: "#c58a5a", style: "side", hair: "#a09891"}],
+    fufa: ["m28", "Fufa-ji, the guest", {cloth: "#94485f", skin: "#bd8050", style: "old", hair: "#a09891", moustache: "#a09891", glasses: 1}],
+    prabhu: ["m16", "Prabhu, staff engineer", {cloth: "#8a5b3f", skin: "#a96b3d", style: "short", hair: "#1f1b1a", moustache: "#1f1b1a"}],
+    ajay: ["m18", "Ajay, junior developer", {cloth: "#4f7a55", skin: "#94592f", style: "curly", hair: "#2a211d", glasses: 1}],
+    shyam: ["m20", "Shyam, founder", {cloth: "#2f7f7c", skin: "#b97a4b", style: "side", hair: "#332a26"}],
+    bhavani: ["w8", "Bhavani, on call", {cloth: "#7c7a3e", skin: "#c58a5a", style: "plait", bindi: 1, hair: "#1f1b1a"}],
+    sharada: ["w15", "Sharada, technology head", {cloth: "#a6583c", skin: "#bd8050", style: "long", shawl: "#c9b6d6", bindi: 1, hair: "#2a211d"}],
+    murali: ["m4", "Murali, on call", {cloth: "#b0812f", skin: "#a96b3d", style: "short", hair: "#1f1b1a", moustache: "#1f1b1a"}],
+    raghunath: ["m67", "Raghunath, staff engineer", {cloth: "#5c6f9e", skin: "#94592f", style: "side", hair: "#a09891", beard: "#a09891"}],
+    pavitra: ["w14", "Pavitra, junior developer", {cloth: "#3d6f8e", skin: "#b97a4b", style: "knot", glasses: 1, hair: "#3a302b"}],
+    gokul: ["m19", "Gokul, founder", {cloth: "#7d5a94", skin: "#c58a5a", style: "side", hair: "#332a26", glasses: 1}],
+    damini: ["w70", "Damini, live events", {cloth: "#94485f", skin: "#bd8050", style: "bob", bindi: 1, hair: "#1f1b1a"}],
+    keerthi: ["w6", "Keerthi, on call", {cloth: "#8a5b3f", skin: "#a96b3d", style: "plait", shawl: "#dcc48c", bindi: 1, hair: "#2a211d"}],
+    kalyani: ["w23", "Kalyani, founder", {cloth: "#4f7a55", skin: "#94592f", style: "long", hair: "#3a302b"}],
+    kishore: ["m15", "Kishore, junior developer", {cloth: "#2f7f7c", skin: "#b97a4b", style: "curly", hair: "#1f1b1a"}],
+    ramesh: ["m17", "Ramesh, technology head", {cloth: "#7c7a3e", skin: "#c58a5a", style: "side", hair: "#2a211d", beard: "#2a211d"}],
+    lalita: ["w13", "Lalita, staff engineer", {cloth: "#a6583c", skin: "#bd8050", style: "knot", bindi: 1, glasses: 1, hair: "#1f1b1a"}],
+    gauravi: ["w27", "Gauravi, trust and safety", {cloth: "#b0812f", skin: "#a96b3d", style: "bob", shawl: "#e0b58a", bindi: 1, hair: "#2a211d"}],
+    hari: ["m14", "Hari, staff engineer", {cloth: "#5c6f9e", skin: "#94592f", style: "side", hair: "#a09891"}],
+    shankar: ["m21", "Shankar, founder", {cloth: "#3d6f8e", skin: "#b97a4b", style: "short", hair: "#1f1b1a", moustache: "#1f1b1a", glasses: 1}],
+    sahana: ["w17", "Sahana, technology head", {cloth: "#7d5a94", skin: "#c58a5a", style: "plait", hair: "#3a302b"}],
+    kumud: ["w20", "Kumud, junior developer", {cloth: "#94485f", skin: "#bd8050", style: "long", bindi: 1, hair: "#1f1b1a"}],
+    naveen: ["m7", "Naveen, on call", {cloth: "#8a5b3f", skin: "#a96b3d", style: "side", hair: "#2a211d", beard: "#2a211d"}],
+    bhavesh: ["m46", "Bhavesh, a big client", {cloth: "#4f7a55", skin: "#94592f", style: "side", hair: "#332a26"}],
+    nirmala: ["w26", "Nirmala, head of rules", {cloth: "#2f7f7c", skin: "#b97a4b", style: "knot", shawl: "#b9d2c0", bindi: 1, glasses: 1, hair: "#8d8681"}],
+    vimala: ["w12", "Vimala, staff engineer", {cloth: "#7c7a3e", skin: "#c58a5a", style: "bob", shawl: "#e0b58a", hair: "#8d8681"}],
+    arvind: ["m68", "Arvind, technology head", {cloth: "#a6583c", skin: "#bd8050", style: "short", hair: "#1f1b1a", moustache: "#1f1b1a"}],
+    padma: ["w22", "Padma, founder", {cloth: "#b0812f", skin: "#a96b3d", style: "plait", bindi: 1, hair: "#1f1b1a"}],
+    mallika: ["w10", "Mallika, on call", {cloth: "#5c6f9e", skin: "#94592f", style: "long", shawl: "#c9b6d6", bindi: 1, hair: "#2a211d"}],
+    jaya: ["w64", "Jaya, finance", {cloth: "#3d6f8e", skin: "#b97a4b", style: "knot", shawl: "#b9d2c0", glasses: 1, hair: "#8d8681"}],
+    subhash: ["m22", "Subhash, junior developer", {cloth: "#7d5a94", skin: "#c58a5a", style: "curly", hair: "#2a211d", glasses: 1}],
+    ketan: ["m70", "Ketan, fraud and risk", {cloth: "#94485f", skin: "#bd8050", style: "side", hair: "#332a26"}],
+    ganesh: ["m51", "Ganesh, lead developer", {cloth: "#8a5b3f", skin: "#a96b3d", style: "short", hair: "#1f1b1a", moustache: "#1f1b1a"}],
+    sudhir: ["m69", "Sudhir, principal architect", {cloth: "#4f7a55", skin: "#94592f", style: "old", hair: "#a09891", beard: "#a09891", glasses: 1}],
+    pournima: ["w24", "Pournima, junior developer", {cloth: "#2f7f7c", skin: "#b97a4b", style: "plait", bindi: 1, hair: "#1f1b1a"}],
+    milind: ["m43", "Milind, product manager", {cloth: "#7c7a3e", skin: "#c58a5a", style: "side", hair: "#332a26"}],
+    ujwala: ["w46", "Ujwala, founder", {cloth: "#a6583c", skin: "#bd8050", style: "long", shawl: "#c9b6d6", bindi: 1, hair: "#2a211d"}],
+    rajendra: ["m42", "Rajendra, operations", {cloth: "#b0812f", skin: "#a96b3d", style: "short", hair: "#1f1b1a", moustache: "#1f1b1a"}],
+    ishaan: ["m31", "Ishaan, founder", {cloth: "#5c6f9e", skin: "#94592f", style: "side", hair: "#2a211d", beard: "#2a211d"}],
+    ira: ["w34", "Ira, technology head", {cloth: "#3d6f8e", skin: "#b97a4b", style: "knot", glasses: 1, hair: "#3a302b"}],
+    sid: ["m40", "Sid, backend engineer", {cloth: "#7d5a94", skin: "#c58a5a", style: "side", hair: "#332a26", glasses: 1}]
+  });
+  const who = (id, x, y, s = 1.2, more = {}) => person(id, x, y, { ...team[id].face, s, ...more });
+
+  /* Ready parts for scenes. T() measures a text roughly, so a sign is always wide enough */
+  const T = (t, size) => t.length * size * 0.56;
+  const grid = (fill = "#1d3550") => `<rect width="640" height="400" fill="${fill}"/><g stroke="#ffffff0a">${Array.from({ length: 16 }, (_, k) => `<path d="M${k * 42} 0V400M0 ${k * 42}H640"/>`).join("")}</g><rect width="640" height="400" fill="url(#fl-board)"/>`;
+  const sign = (id, x, y, t, { fill = "#fff", ink = "#22303c", size = 20, c = "h" } = {}) => { const L = [].concat(t), W = Math.max(...L.map((l) => T(l, size))) + 34, H = L.length * size * 1.3 + 18; return g(id, x, y, `<rect x="${-W / 2}" y="${-H / 2}" width="${W}" height="${H}" rx="12" fill="${fill}" stroke="#0002" stroke-width="2"/>${L.map((l, k) => text(0, -H / 2 + 9 + size * 1.3 * (k + 0.77), l, { size, w: 750, fill: ink })).join("")}`, { c }); };
+  const table = (y = 326, col = "#a8743f") => `<path d="M0 ${y}H640V400H0Z" fill="${col}"/><path d="M0 ${y}H640V400H0Z" fill="url(#fl-down)"/><path d="M0 ${y}H640V${y + 9}H0Z" fill="#fff3"/>`;
+  const cups = (...xs) => xs.map((x) => `<path d="M${x} 340h22l-3 25h-16z" fill="#fff"/><path d="M${x + 2} 345h18l-1 7h-16z" fill="#a85f2c"/>`).join("");
+  const windowOf = (x, y, sky) => `<rect x="${x}" y="${y}" width="112" height="96" rx="6" fill="${sky}" stroke="#7a4b2a" stroke-width="7"/><path d="M${x + 56} ${y}v96M${x} ${y + 48}h112" stroke="#7a4b2a" stroke-width="4"/>`;
+  // Naksha House: the big paper book on the wall and the "it depends" jar. Tala Chabi: the board with the old keys
+  const naksha = (sky = "#bfe0f2") => `<rect width="640" height="400" fill="#f3e2c4"/><path d="M0 250H640V400H0Z" fill="#dcc095"/>${windowOf(500, 24, sky)}<g transform="translate(66 28)"><path d="M0 4Q46 -8 92 4V88Q46 76 0 88ZM92 4Q138 -8 184 4V88Q138 76 92 88Z" fill="#fffdf6" stroke="#8a5a35" stroke-width="5"/><path d="M16 26h54M16 42h40M16 58h50M112 24l22 26l26 -20M116 62h50" stroke="#9fb3c4" stroke-width="4" fill="none"/></g><g transform="translate(412 112)"><path d="M-46 0H46" stroke="#8a5a35" stroke-width="7"/><path d="M-20 -46H20L23 -4H-23Z" fill="#cfe8efcc"/><path d="M-22 -18H22L23 -4H-23Z" fill="#e0a93a"/><rect x="-21" y="-52" width="42" height="8" rx="3" fill="#7a4b2a"/></g><rect width="640" height="400" fill="url(#fl-room)"/>`;
+  const tala = (sky = "#bfe0f2") => `<rect width="640" height="400" fill="#e3d3cf"/><path d="M0 250H640V400H0Z" fill="#c4a9a1"/>${windowOf(500, 24, sky)}<g transform="translate(60 24)"><rect width="230" height="94" rx="6" fill="#7a4b2a"/><rect x="6" y="6" width="218" height="82" rx="3" fill="#96643c"/>${[0, 1, 2, 3, 4, 5].map((k) => `<g transform="translate(${26 + k * 35} 20)"><circle r="7" fill="none" stroke="#f1cf6a" stroke-width="4"/><path d="M0 7V38M0 30h7M0 37h7" stroke="#f1cf6a" stroke-width="4"/><rect x="-11" y="46" width="22" height="13" rx="2" fill="#fffdf6"/></g>`).join("")}</g><rect width="640" height="400" fill="url(#fl-room)"/>`;
+  const night = () => `<rect width="640" height="400" fill="#1c2140"/><circle cx="540" cy="76" r="34" fill="#ffe9b0"/><circle cx="526" cy="68" r="30" fill="#1c2140"/><g fill="#fff">${[[60, 60], [130, 110], [24, 126], [250, 170], [420, 150], [600, 160], [40, 190], [470, 150]].map(([x, y], k) => `<circle cx="${x}" cy="${y}" r="${1.6 + (k % 3) * 0.6}" class="fl-lamp" style="--d:${k * 0.37}s"/>`).join("")}</g><path d="M0 330C120 300 240 320 360 312C480 304 560 322 640 308V400H0Z" fill="#2b3160"/>`;
+  const title = (l1, l2, y = 66) => text(320, y, l1, { size: 40, w: 800, fill: "#fff", id: "t1" }) + text(320, y + 46, l2, { size: 40, w: 800, fill: "#ffd54a", id: "t2" });
+  // A screen (laptop) and a phone: inner is drawn from the middle; the laptop has 200 x 118 and the phone 92 x 160 of room
+  const laptop = (id, x, y, inner = "", { s = 1, c = "", glass = "#20303f" } = {}) => g(id, x, y, `<rect x="-108" y="-68" width="216" height="134" rx="10" fill="#39434f"/><rect x="-100" y="-60" width="200" height="118" rx="4" fill="${glass}"/><path d="M-128 66H128L118 80H-118Z" fill="#aab4bf"/>${inner}`, { s, c });
+  const phone = (id, x, y, inner = "", { s = 1, c = "", glass = "#eef4fa" } = {}) => g(id, x, y, `<rect x="-54" y="-94" width="108" height="188" rx="17" fill="#23282f"/><rect x="-46" y="-80" width="92" height="160" rx="6" fill="${glass}"/><rect x="-14" y="-89" width="28" height="5" rx="2.5" fill="#4d5661"/>${inner}`, { s, c });
+  const lamp = (id, x, y, on = true, r = 11) => g(id, x, y, `<circle r="${r}" fill="${on ? "#35c46a" : "#e5484d"}" class="fl-lamp"/><circle r="${r}" fill="none" stroke="#0003" stroke-width="2"/>`);
+  const page = (id, x, y, lines, { s = 1, c = "", head = "", col = "#3b6ea5" } = {}) => g(id, x, y, `<rect x="-60" y="-76" width="120" height="152" rx="6" fill="#fff" stroke="#0002" stroke-width="2"/><rect x="-60" y="-76" width="120" height="28" rx="6" fill="${col}"/>${text(0, -56, head, { size: 16, w: 800, fill: "#fff" })}${lines.map((l, k) => text(-48, -26 + k * 24, l, { size: 15, w: 600, a: "start" })).join("")}`, { s, c });
+  const stopwatch = (h, m, t) => `<rect width="640" height="400" fill="#2a2350"/><circle cx="320" cy="196" r="180" fill="#352c66"/><g transform="translate(320 186)"><circle r="104" fill="#fffaf0" stroke="#ffd54a" stroke-width="13"/>${Array.from({ length: 12 }, (_, k) => `<path d="M0 -89v-11" transform="rotate(${k * 30})" stroke="#2a2350" stroke-width="5"/>`).join("")}<path d="M0 0V-54" transform="rotate(${(h % 12) * 30 + m / 2})" stroke="#2a2350" stroke-width="10" stroke-linecap="round"/><path d="M0 0V-80" transform="rotate(${m * 6})" stroke="#2a2350" stroke-width="7" stroke-linecap="round"/><circle r="9" fill="#e5484d"/></g>${text(320, 344, t, { size: 23, w: 700, fill: "#fff" })}`;
+  // The cause in two lines over everything, and the last picture with the lesson: ids rule, l1, l2, l3
+  const rule = (a, b) => g("rule", 320, 200, `<rect x="-330" y="-210" width="660" height="420" fill="#13263ff2"/>${text(0, -34, a, { size: 30, w: 800, fill: "#fff" })}${text(0, 22, b, { size: 30, w: 800, fill: "#ffd54a" })}`, { c: "h" });
+  const lesson = (head, l1, l2, l3, thing = "") => `<rect width="640" height="400" fill="#f6e7cf"/>${table(318)}${thing}<g transform="translate(408 172)"><rect x="-206" y="-138" width="412" height="262" rx="12" fill="#fffdf6" stroke="#e2cfa8" stroke-width="3"/>${text(0, -96, head, { size: 22, w: 700, fill: "#8a6a3a" })}<path d="M-170 -80H170" stroke="#e2cfa8" stroke-width="2"/>${g("l1", 0, -26, [].concat(l1).map((l, k, a) => text(0, (k - (a.length - 1) / 2) * 30, l, { size: 24, w: 800 })).join(""), { c: "h" })}${g("l2", 0, 34, text(0, 0, l2, { size: 21, w: 700, fill: "#46586a" }), { c: "h" })}${g("l3", 0, 90, `<rect x="-190" y="-30" width="380" height="46" rx="10" fill="#ffd54a"/>${text(0, 0, l3, { size: 20, w: 800 })}`, { c: "h" })}</g>`;
+  // A room of the story: wall, floor, window, and what you add on the wall
+  const room = (wall = "#dfe7ea", floor = "#b9c6cc", { sky = "#bfe0f2", extra = "" } = {}) => `<rect width="640" height="400" fill="${wall}"/><path d="M0 250H640V400H0Z" fill="${floor}"/>${windowOf(500, 24, sky)}${extra}<rect width="640" height="400" fill="url(#fl-room)"/>`;
+  // People behind a table; one to four names. more: { name: { tired: true } }
+  const talk = (back, names, { more = {}, extra = "", tea = true, y = 326, col } = {}) => { const X = [[320], [210, 430], [130, 320, 510], [92, 244, 396, 548]][names.length - 1], s = [1.36, 1.3, 1.22, 1.1][names.length - 1]; return `${back}${names.map((n, k) => who(n, X[k], y - 66, s, more[n])).join("")}${table(y, col)}${tea ? cups(...X.slice(1).map((x, k) => (x + X[k]) / 2 - 11)) : ""}${extra}`; };
+  // Boxes in 4 columns and 4 rows, and lines between them: system({ pay: [1, 2, "Payments", "💳"] }, ["pay>pickup"]); a line has the id "pay-pickup"
+  const system = (boxes, lines = [], extra = "", back = grid()) => {
+    const top = Object.entries(boxes).map(([id, [c, row, label, icon = "", o = {}]]) => node(id, 92 + (c - 1) * 152, 70 + (row - 1) * 88, label, { icon, w: Math.min(146, Math.max(96, T(label, 18.5) + (icon ? 58 : 34))), ...o })).join("");
+    const wires = lines.map((l) => { const [a, b] = l.split(">"), [x1, y1, w1, h1] = places.get(a), [x2, y2, w2, h2] = places.get(b), dx = x2 - x1, dy = y2 - y1, f = (w, h) => Math.min(dx ? w / Math.abs(dx) : 9, dy ? h / Math.abs(dy) : 9), p = f(w1, h1), q = f(w2, h2); return wire(`${a}-${b}`, x1 + dx * p, y1 + dy * p, x2 - dx * q, y2 - dy * q); }).join("");
+    return back + wires + top + extra;
+  };
+  const num = (id, x, y, n, t, { fill = "#fffdf6", ink = "#22303c", c = "h" } = {}) => { const W = Math.max(T(n, 40), T(t, 18)) + 40; return g(id, x, y, `<rect x="${-W / 2 + 2}" y="-42" width="${W - 4}" height="92" rx="16" fill="#0003"/><rect x="${-W / 2}" y="-47" width="${W}" height="92" rx="15" fill="${fill}"/>${text(0, 0, n, { size: 40, w: 800, fill: ink })}${text(0, 29, t, { size: 18, w: 600, fill: ink })}`, { c }); };
+  // Bars to compare: bars("b", 60, 120, 520, [["Wanted to play", 300, "300,000", "#8fc1ff"], …])
+  const bars = (id, x, y, w, rows, { c = "h", ink = "#fff" } = {}) => { const m = Math.max(...rows.map((o) => o[1])); return g(id, x, y, rows.map(([l, v, t, fill], k) => { const W = Math.max(6, (v / m) * w); return `${text(0, k * 66, l, { size: 18, a: "start", fill: ink })}<rect x="0" y="${k * 66 + 10}" width="${W}" height="28" rx="8" fill="${fill}"/><rect x="0" y="${k * 66 + 10}" width="${W}" height="28" rx="8" fill="url(#fl-down)"/>${W > T(t, 19) + 20 ? text(W - 10, k * 66 + 31, t, { size: 19, w: 800, a: "end", fill: "#1b2733" }) : text(W + 10, k * 66 + 31, t, { size: 19, w: 800, a: "start", fill: ink })}`; }).join(""), { c }); };
+  const then = (a, b, y = 352) => g("before", 170, y, `<rect x="-146" y="-26" width="292" height="52" rx="14" fill="#ffffff1c"/>${text(0, 7, a, { size: Math.min(22, 270 / (a.length * 0.56)), w: 800, fill: "#ffc4b8" })}`, { c: "h" }) + g("after", 470, y, `<rect x="-146" y="-26" width="292" height="52" rx="14" fill="#ffffff1c"/>${text(0, 7, b, { size: Math.min(22, 270 / (b.length * 0.56)), w: 800, fill: "#a9ecc4" })}`, { c: "h" });
+  // Somebody without a face, for security stories
+  const visitor = (id, x, y, s = 1.2, c = "h") => g(id, x, y, `<path d="M-66 70C-66 18 -52 -8 -20 -16C-40 -30 -40 -104 0 -106C40 -104 40 -30 20 -16C52 -8 66 18 66 70Z" fill="#56657a" fill-opacity=".55" stroke="#e8eef7" stroke-opacity=".7" stroke-width="3" stroke-dasharray="7 7"/>${text(0, -44, "?", { size: 42, w: 800, fill: "#f3f5fb" })}`, { s, c });
+  const draw = { room, talk, system, num, bars, then, visitor, g, text, person, who, parcel, crow, rooster, clockFace, node, wire, bubble, bike, esc, grid, sign, table, cups, naksha, tala, night, title, laptop, phone, lamp, page, stopwatch, rule, lesson };
 
   /* ---------- 2. The stage ---------- */
   let box = null, film = null, cur = -1, scene = null, live = false, runs = 0, chosen = null, before = null;
@@ -71,6 +240,9 @@
     move: (id, x, y, s = 1) => { const e = it(id); if (e) e.style.transform = `translate(${x}px, ${y}px) scale(${s})`; },
     // The camera looks at a point, closer or further away
     cam: (x = 320, y = 200, z = 1) => { x = Math.max(320 / z, Math.min(640 - 320 / z, x)); y = Math.max(200 / z, Math.min(400 - 200 / z, y)); $(".fl-cam").style.transform = `translate(${320 - x * z}px, ${200 - y * z}px) scale(${z})`; },
+    // The camera goes to a box or a person; go("pay", "pickup") sends something from one box to another
+    look: (id, z = 1.3) => { const p = spot(id); if (p) api.cam(p[0], p[1] - (p[2] ? 0 : 40), z); },
+    go: (a, b, o = {}) => { const p = spot(a), q = spot(b); return p && q ? api.send([p, q].map((x) => x.slice(0, 2)), { ms: 1300, ...o }) : null; },
     // Something travels along a line of points. Only when the film really plays this moment
     send: async (points, { t = "", fill = "#ffd54a", wait = 0, ms = 750, stop = false, w = 0 } = {}) => {
       if (!live || still.matches) return;
@@ -78,22 +250,26 @@
       e.innerHTML = `<rect x="${-W / 2}" y="-14" width="${W}" height="28" rx="7" fill="${fill}" stroke="#0004" stroke-width="2"/>${t ? text(0, 6, t, { size: 16, w: 700 }) : `<path d="M${-W / 2 + 3} -11L0 3L${W / 2 - 3} -11" fill="none" stroke="#0006" stroke-width="2.5"/>`}`;
       e.style.opacity = 0; $(".fl-fx").append(e);
       const at = ([x, y]) => `translate(${x}px, ${y}px)`, n = points.length - 1;
-      const a = e.animate([{ transform: at(points[0]), opacity: 0 }, ...points.slice(0, -1).flatMap((p, k) => [{ transform: at(p), opacity: 1, offset: (k + 0.08) / n }, { transform: at(points[k + 1]), opacity: 1, offset: Math.min(0.98, (k + 0.9) / n) }]), { transform: at(points[n]), opacity: stop ? 1 : 0 }], { duration: n * ms, delay: wait, fill: "both", easing: "linear" });
+      const a = e.animate([{ transform: at(points[0]), opacity: 0 }, ...points.slice(0, -1).flatMap((p, k) => [{ transform: at(p), opacity: 1, offset: (k + 0.08) / n }, { transform: at(points[k + 1]), opacity: 1, offset: Math.min(0.98, (k + 0.9) / n) }]), { transform: at(points[n]), opacity: stop ? 1 : 0 }], { duration: n * ms * 1.25, delay: wait, fill: "both", easing: n > 1 ? "linear" : "cubic-bezier(.45, .05, .35, 1)" });
       a.playbackRate = speed();
       try { await a.finished; } catch (x) { return; }
-      if (stop && my === runs) { const b = e.animate([{ transform: at(points[n]) }, { transform: at([points[n][0] - 26, points[n][1] + 4]), offset: 0.25 }, { transform: at([points[n][0] - 34, points[n][1] + 90]) + " rotate(24deg)", opacity: 0 }], { duration: 1500, fill: "both", easing: "ease-in" }); b.playbackRate = speed(); try { await b.finished; } catch (x) { return; } }
+      if (stop && my === runs) { const b = e.animate([{ transform: at(points[n]) }, { transform: at([points[n][0] - 22, points[n][1] + 3]), offset: 0.3 }, { transform: at([points[n][0] - 30, points[n][1] + 70]) + " rotate(12deg)", opacity: 0 }], { duration: 2200, fill: "both", easing: "ease-in-out" }); b.playbackRate = speed(); try { await b.finished; } catch (x) { return; } }
       e.remove();
     },
   };
 
+  const spot = (id) => { if (places.has(id)) return places.get(id); const e = it(id), m = e && (e.parentNode.getAttribute("transform") || "").match(/translate\(([-\d.]+) ([-\d.]+)/); return m ? [+m[1], +m[2]] : null; };
   const steps = () => film.steps;
   const setScene = (s, soft) => {
     scene = s; runs++;
-    const svg = $(".fl-svg");
-    svg.innerHTML = `<g class="fl-cam">${s.draw(draw)}<g class="fl-fx"></g></g>`;
-    svg.classList.remove("fade"); if (soft) { void svg.getBoundingClientRect(); svg.classList.add("fade"); }
+    const svg = $(".fl-svg"), was = $(".fl-old"); if (was) was.remove();
+    if (soft && svg.innerHTML && !still.matches) {          // the old picture stays on top and fades away slowly
+      const old = svg.cloneNode(true); old.classList.add("fl-old"); svg.after(old); setTimeout(() => old.remove(), 1400);
+    }
+    places.clear();
+    svg.innerHTML = `${DEFS}<g class="fl-drift"><g class="fl-cam">${s.draw(draw)}<g class="fl-fx"></g></g></g>`;
   };
-  const act = (k) => { const s = steps()[k]; if (s.do) s.do(api); };
+  const act = (k) => { const s = steps()[k]; if (s.do) s.do(api); else if (s.scene.auto) s.by && it(s.by) ? api.look(s.by, 1.2) : api.cam(); };
   const show = (k) => {
     const s = steps()[k], fresh = s.scene !== scene || k !== cur + 1;
     live = false; box.classList.add("jump");
@@ -105,7 +281,8 @@
     } else { runs++; $(".fl-fx").innerHTML = ""; }
     box.classList.remove("jump"); live = true; cur = k; act(k);
     box.querySelectorAll(".person.talk").forEach((e) => e.classList.remove("talk"));
-    const who = film.cast[s.by] || {}, e = it(s.by); if (e) e.classList.add("talk");
+    const who = film.cast[s.by] || {}, e = it(s.by), at = e && spot(s.by); if (e) e.classList.add("talk");
+    box.querySelectorAll(".fl-svg:not(.fl-old) .person").forEach((p) => { const q = spot(p.dataset.id); p.style.setProperty("--look", at && q && p !== e ? `${Math.sign(at[0] - q[0]) * 2.6}px` : "0px"); });     // the others look at the one who speaks
     $(".fl-who").textContent = who.name || ""; $(".fl-who").style.setProperty("--who", who.color || "#8fb7ff"); $(".fl-who").hidden = !who.name;
     $(".fl-say").textContent = s.cap || s.say;
     const ask = $(".fl-ask"); ask.hidden = !s.ask; $(".fl-end").hidden = true;
@@ -114,7 +291,7 @@
       if (chosen) ask.querySelector(`[data-pick="${chosen}"]`).classList.add("mine");
     }
   };
-  const lineOf = (k, l) => { const s = steps()[k]; if (!s.answers) return; const o = s.answers[l]; s.say = o; s.cap = null; };
+  const lineOf = (k, l) => { const s = steps()[k]; if (!s.answers) return; const o = s.answers[l]; s.say = o.say || o; s.cap = o.cap || null; };
 
   /* ---------- 3. Opening and closing ---------- */
   const REST = ".lab-top, .lab-shell, .dock, .skip";
@@ -135,12 +312,12 @@
   const open = (slug) => {
     const f = films[slug]; if (!f || box) return;
     before = document.querySelector(`.film-btn[data-slug="${slug}"]`); film = { ...f, steps: [] }; chosen = null;
-    f.scenes.forEach((s) => s.lines.forEach((l) => film.steps.push({ ...l, scene: s, part: s.name })));
+    f.scenes.forEach((s) => s.lines.forEach((l) => film.steps.push({ ...l, gap: (l.gap || 0.4) + 0.12, scene: s, part: s.name })));
     film.steps.forEach((s, k) => { if (s.answers) lineOf(k, s.best); });
     box = document.createElement("section");
     box.className = "film jump"; box.setAttribute("role", "region"); box.setAttribute("aria-label", `Film: ${f.title}`);
     box.innerHTML = `<header><b>🎬 ${esc(f.title)}</b><button type="button" data-f="full" title="Full screen" aria-label="Full screen">⛶</button><button type="button" data-f="close" title="Close the film" aria-label="Close the film">✕</button></header>
-      <div class="fl-mid"><div class="fl-stage"><svg class="fl-svg" viewBox="0 0 640 400" aria-hidden="true"></svg></div>
+      <div class="fl-mid"><div class="fl-stage"><svg class="fl-svg" viewBox="0 0 640 400" aria-hidden="true"></svg><i class="fl-light"></i></div>
       <div class="fl-cap"><p><span class="fl-who"></span><span class="fl-say"></span></p><div class="fl-ask" hidden></div>
       <div class="fl-end" hidden><button type="button" data-f="again">Watch again</button><button type="button" data-f="read" class="main">Read the chapter</button></div></div></div>`;
     document.body.append(box); document.body.classList.add("filming");
@@ -164,5 +341,5 @@
       end: () => { if (box) { $(".fl-end").hidden = false; $(".fl-end .main").focus({ preventScroll: true }); } },
     });
   };
-  window.LabFilm = { films, open };
+  window.LabFilm = { films, team, people, open };
 })();

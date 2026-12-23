@@ -865,13 +865,15 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261257a";
+  const V = "20261258a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
   // Chapters with a short film (film.js and films/<slug>.js are loaded when you open one)
-  const FILMS = { "atl-c08": "3 min" };
+  const FILMS = { "atl-c08": "🐓", "atl-c09": "🪁", "atl-c10": "🚢", "atl-c14": "🐒", "atl-c16": "🦜", "lock-c01": "🚌", "lock-c03": "🧵", "lock-c08": "👟", "lock-c11": "🍪" };
+  let filmNext = "";                                   // a film card on the home page: open the chapter, then its film
   const script = (src) => new Promise((ok, no) => { const s = document.createElement("script"); s.src = `${src}?v=${V}`; s.onload = ok; s.onerror = no; document.head.append(s); });
+  document.addEventListener("click", (e) => { const a = e.target.closest(".film-card"); if (a) filmNext = a.dataset.film; });
   document.addEventListener("click", async (e) => {
     const b = e.target.closest(".film-btn"); if (!b || b.disabled) return;
     b.disabled = true;
@@ -1085,6 +1087,8 @@ const OVERLAPS = [
           return `<a class="cont" href="#${x.slug}" data-resume="${r.p}"><span class="cont-t">${icon(x.track.icon)}<span><small>${esc(x.track.title)}</small>${esc(x.title)}</span></span>
             <span class="cont-p"><i style="width:${Math.round(r.p * 100)}%"></i></span><em>${Math.round(r.p * 100)}% · Resume ›</em></a>`;
         }).join("")}</div></section>` : ""}
+        <section class="ov-sec"><h2>Short films</h2><p class="ov-sub">A whole story in three minutes, with voices and one decision for you.</p>
+          <div class="film-row" tabindex="0" role="region" aria-label="Short films">${Object.keys(FILMS).map((s) => bySlug.get(s)).filter(Boolean).map((x) => `<a class="film-card" href="#${x.slug}" data-film="${x.slug}"><i aria-hidden="true">${FILMS[x.slug]}</i><b>${esc(x.title.replace(/^(Ch|Case) \d+ · /, ""))}</b><small>▶ 3 min · ${esc(x.track.title.replace(/^The /, ""))}</small></a>`).join("")}</div></section>
         <section class="ov-sec"><h2>Not sure where to start? Follow a path</h2>
           <p class="ov-sub">Short routes across tracks, in reading order. Your place is remembered in this browser.</p>
           <div class="ov-grid">${paths.map(pathCard).join("")}</div></section>
@@ -1934,7 +1938,9 @@ const OVERLAPS = [
     bar.className = "mode-bar"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "How much to read");
     bar.innerHTML = `<button type="button" data-m="story">Story only <em>${Math.max(1, Math.round(n / 220))} min</em></button><button type="button" data-m="full">Full chapter <em>${mins} min</em></button>`;
     pane.querySelector(".note-head").after(bar);
-    if (FILMS[x.slug]) bar.insertAdjacentHTML("beforebegin", `<button type="button" class="film-btn" data-slug="${x.slug}"><i aria-hidden="true">▶</i><b>Watch the film <em>${FILMS[x.slug]}</em></b><span>The whole story, with one decision for you. It shows the ending.</span></button>`);
+    if (FILMS[x.slug]) bar.insertAdjacentHTML("beforebegin", `<button type="button" class="film-btn" data-slug="${x.slug}"><i aria-hidden="true">▶</i><b>Watch the film <em>3 min</em></b><span>The whole story, with one decision for you. It shows the ending.</span></button>`);
+    if (filmNext === x.slug && FILMS[x.slug]) pane.querySelector(".film-btn").click();
+    filmNext = "";
     const show = (story) => {
       pane.classList.toggle("story-mode", story);
       bar.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", (b.dataset.m === "story") === story));
