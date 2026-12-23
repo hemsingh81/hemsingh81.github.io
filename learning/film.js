@@ -421,8 +421,8 @@
         if (k === "left" || k === "right") { const n = K.row ? K.row[k]++ : S.bad(`{${k}} only in @compare`) && 9; if (n > 3) return S.bad(`more than 4 {${k}}`) && null; return put(k + n, (o) => g(o, k === "left" ? 165 : 475, 206 + n * 46, `<rect x="-130" y="-19" width="260" height="38" rx="10" fill="#efe6d2"/>${text(0, 6, rest, { size: fit(rest, 19, 244), w: 700 })}`, { c: "h" })); }
         if (k === "clear") { const all = Object.values(slot); return (s) => s.hide(...all); }
         if (k === "rule") { const [a, b] = rest.split("|").map((x) => x.trim()); over.push(rule(a, b || "").replace(/font-size="30"/g, `font-size="${Math.min(30, 580 / (Math.max(a.length, (b || "").length) * 0.54))}"`)); return (s) => s.show("rule"); }
+        if (k === "cut") { const w = rest.replace(/\s/g, "").split(">"); return w.length === 2 && w.map(known).every(Boolean) ? (s) => { s.show(w.join("-")); s.on(w.join("-"), "dead"); } : null; }
         const ids = r.map(known).filter(Boolean);
-        if (k === "cut") { const w = rest.replace(">", "-").replace(/\s/g, ""); return (s) => { s.show(w); s.on(w, "dead"); }; }
         if (!ids.length) return S.bad(`{${tok}}: I don't know this`) && null;
         if (k === "show") return (s) => s.show(...ids); if (k === "hide") return (s) => s.hide(...ids);
         if (k === "ok" || k === "no") return (s) => { ids.forEach((x) => s.hide(`${k === "ok" ? "no" : "ok"}-${x}`)); s.show(...ids.map((x) => `${k}-${x}`)); };
