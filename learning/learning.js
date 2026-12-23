@@ -865,12 +865,12 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261261a";
+  const V = "20261262a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
   // Chapters with a short film (film.js and films/<slug>.js are loaded when you open one)
-  const FILMS = { "atl-c08": "🐓", "atl-c09": "🪁", "atl-c10": "🚢", "atl-c14": "🐒", "atl-c16": "🦜", "lock-c01": "🚌", "lock-c03": "🧵", "lock-c08": "🗄️", "lock-c11": "🍪", "aic-c21": "🦜", "sc-s1-c1": "👟", "arch-cqrs": "🏟️", "sd-case-flash-sale": "🧥", "atl-c01": "🕰️", "atl-c02": "🧦", "atl-c03": "🐈", "atl-c04": "🚪", "atl-c05": "🍋", "atl-c06": "🐪", "atl-c07": "🔑", "atl-c11": "🪣", "atl-c12": "🖊️", "atl-c13": "🐓", "atl-c15": "🐃", "atl-c17": "📮", "atl-c18": "✂️", "atl-c19": "🐎", "lock-c02": "🥒", "lock-c04": "🗃️", "lock-c05": "🌶️", "lock-c06": "🐊", "lock-c07": "🐶", "lock-c09": "🦆", "lock-c10": "🔔", "lock-c12": "🐘", "aic-c01": "🎠", "aic-c02": "💒", "aic-c03": "🌼", "aic-c04": "🍱", "aic-c05": "⚖️", "aic-c06": "🥄", "aic-c07": "🚜", "aic-c08": "🐃", "aic-c09": "👍" };
+  const FILMS = { "atl-c08": "🐓", "atl-c09": "🪁", "atl-c10": "🚢", "atl-c14": "🐒", "atl-c16": "🦜", "lock-c01": "🚌", "lock-c03": "🧵", "lock-c08": "🗄️", "lock-c11": "🍪", "aic-c21": "🦜", "sc-s1-c1": "👟", "arch-cqrs": "🏟️", "sd-case-flash-sale": "🧥", "atl-c01": "🕰️", "atl-c02": "🧦", "atl-c03": "🐈", "atl-c04": "🚪", "atl-c05": "🍋", "atl-c06": "🐪", "atl-c07": "🔑", "atl-c11": "🪣", "atl-c12": "🖊️", "atl-c13": "🐓", "atl-c15": "🐃", "atl-c17": "📮", "atl-c18": "✂️", "atl-c19": "🐎", "lock-c02": "🥒", "lock-c04": "🗃️", "lock-c05": "🌶️", "lock-c06": "🐊", "lock-c07": "🐶", "lock-c09": "🦆", "lock-c10": "🔔", "lock-c12": "🐘", "aic-c01": "🎠", "aic-c02": "💒", "aic-c03": "🌼", "aic-c04": "🍱", "aic-c05": "⚖️", "aic-c06": "🥄", "aic-c07": "🚜", "aic-c08": "🐃", "aic-c09": "👍", "aic-c10": "🔐", "aic-c11": "🐫", "aic-c12": "🐐", "aic-c13": "🛡️", "aic-c14": "🗣️", "aic-c15": "🥛", "aic-c16": "🚉" };
   // The row of films on the home page: one course at a time
   const filmRow = (id) => {
     const xs = Object.keys(FILMS).map((s) => bySlug.get(s)).filter(Boolean), ts = [...new Set(xs.map((x) => x.track))].sort((a, b) => TRACKS.indexOf(a) - TRACKS.indexOf(b)), on = ts.find((t) => t.id === id) || ts[0], name = (t) => esc(t.title.replace(/^The /, ""));

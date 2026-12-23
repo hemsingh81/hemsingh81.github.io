@@ -112,6 +112,7 @@
     kunal: ["m7", "Kunal, a young customer", {style: "curly", hair: "#1f1b1a", cloth: "#d9a92f", skin: "#c98d5b"}],
     vasanth: ["m47", "Vasanth, a cooking creator", {style: "short", hair: "#1f1b1a", moustache: "#2a211d", cloth: "#c8912f", trim: "#fffaf0", skin: "#a96b3d"}],
     amma: ["w47", "Amma, Gokul's mother", {style: "knot", hair: "#8d8681", bindi: 1, cloth: "#4f7a55", shawl: "#7ea37f", skin: "#b97a4b"}],
+    rupali: ["w80", "Rupali, mobile developer", {style: "bob", hair: "#1f1b1a", bindi: 1, cloth: "#3f74a8", skin: "#bd8050"}],
     anasuya: ["w30", "Dr Anasuya Rao, medical lead", {cloth: "#e9eef0", trim: "#4f7a55", skin: "#b97a4b", style: "knot", hair: "#8d8681", glasses: 1}],
     urmila: ["w5", "Urmila, the wedding planner", {cloth: "#7a3558", skin: "#b97a4b", style: "knot", hair: "#6b5a50", shawl: "#d9b45a", bindi: 1}],
     yashoda: ["w33", "Yashoda, chief librarian", {cloth: "#3d6f8e", skin: "#b97a4b", style: "plait", shawl: "#dcc48c", bindi: 1, hair: "#8d8681"}],
