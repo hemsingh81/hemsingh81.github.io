@@ -416,7 +416,7 @@ flowchart LR
 
 A full picture of the layout, with the cached part shaded, is in the Playbook's [prompt caching layout](#azure-tokens-cost/h-prompt-caching-layout-visually) section.
 
-**A real-life worked example: the 29% and the 2%.** Pulse Assist's fixed start is 2,000 of a 6,000-token budget. So at most a third of input tokens can be cached. Month 9 measured 29%, close to that maximum. Then a "Today's date is …" line was added at the top of the system prompt (the third war story below). Now the first tokens of every request were different. The cached share fell to 2% overnight. Nothing else changed: same model, same traffic, same answers, and a bigger bill.
+**A real-life worked example: the 29% and the 2%.** Pulse Assist's fixed start is 2,000 of a 6,000-token budget. So at most a third of input tokens can be cached. Month 9 measured 29%, close to that maximum. Then a "Today's date and time is …" line was added at the top of the system prompt (the third war story below). Now the first tokens of every request were different. The cached share fell to 2% overnight. Nothing else changed: same model, same traffic, same answers, and a bigger bill.
 
 > **Boundary check:** prompt caching gives a discount only on the *start* of the prompt. It does nothing for the changing part after it, which is usually most of a RAG request. If your fixed start is under 1,024 tokens, nothing can be cached. Adding filler text only to reach the minimum is rarely worth it.
 
@@ -1614,7 +1614,7 @@ These short stories show what went wrong elsewhere. Each one ends with a lesson 
 
 > **War story:** *The cascade that looked like a win.* The first cascade cut model cost by 61% in a week. Two weeks later, Sunil's team noticed unclear answers to "how do I raise my limit?". The cheap checks passed. But Relevance on that intent had fallen from 4.3 to 3.4, fewer problems were solved, and cost per resolved ticket on that intent *rose*. The fix was an escaped-error gate per intent and sending limit questions to the large model. Measure a cascade by cost per resolved ticket, never by cost per call.
 
-> **War story:** *The prompt that stopped caching.* The prompt cache share fell from 29% to 2% overnight, and the prefix hash on the spans had changed. Someone had added "Today's date is …" to the first line of the system prompt. Moving the date into the changing part fixed it the same day. CI now warns whenever the first 1,024 tokens of a prompt change.
+> **War story:** *The prompt that stopped caching.* The prompt cache share fell from 29% to 2% overnight, and the prefix hash on the spans had changed. Someone had added "Today's date and time is …" to the first line of the system prompt. So the first line was new for every request. Moving it into the changing part fixed it the same day. CI now warns whenever the first 1,024 tokens of a prompt change.
 
 ## Interview corner
 

@@ -115,6 +115,9 @@
     rupali: ["w80", "Rupali, mobile developer", {style: "bob", hair: "#1f1b1a", bindi: 1, cloth: "#3f74a8", skin: "#bd8050"}],
     madhavi: ["w81", "Madhavi, the interviewer", {style: "bun", hair: "#3b3331", glasses: true, cloth: "#5a6fa8", shawl: "#d9c7a3", skin: "#c08a5a"}],
     tanay: ["m86", "Tanay, who has an interview today", {style: "side", hair: "#1e1a19", cloth: "#3c8a78", skin: "#b67a4c"}],
+    raghunandan: ["m92", "Raghunandan, who tells the stories", {style: "side", hair: "#a39d96", moustache: "#a39d96", glasses: true, cloth: "#5f7350", skin: "#b67a4c"}],
+    jyotsna: ["w93", "Jyotsna, new in the job", {style: "bob", hair: "#1f1a19", bindi: 1, cloth: "#d08a3a", skin: "#bd8050"}],
+    phoolchand: ["m94", "Phoolchand, the tea seller", {style: "short", hair: "#3a322e", moustache: "#3a322e", cloth: "#8c4a52", trim: "#e8d9b8", skin: "#9c6238"}],
     chitralekha: ["w82", "Chitralekha, engineer on call", {style: "plait", hair: "#1d1716", bindi: 1, cloth: "#c96f4a", skin: "#a9713f"}],
     anasuya: ["w33", "Dr Anasuya Rao, medical lead", {cloth: "#e9eef0", trim: "#4f7a55", skin: "#b97a4b", style: "knot", hair: "#8d8681", glasses: 1}],
     urmila: ["w7", "Urmila, the wedding planner", {cloth: "#7a3558", skin: "#b97a4b", style: "knot", hair: "#6b5a50", shawl: "#d9b45a", bindi: 1}],
@@ -215,6 +218,10 @@
   const naksha = (sky = "#bfe0f2") => `<rect width="640" height="400" fill="#f3e2c4"/><path d="M0 250H640V400H0Z" fill="#dcc095"/>${windowOf(500, 24, sky)}<g transform="translate(66 28)"><path d="M0 4Q46 -8 92 4V88Q46 76 0 88ZM92 4Q138 -8 184 4V88Q138 76 92 88Z" fill="#fffdf6" stroke="#8a5a35" stroke-width="5"/><path d="M16 26h54M16 42h40M16 58h50M112 24l22 26l26 -20M116 62h50" stroke="#9fb3c4" stroke-width="4" fill="none"/></g><g transform="translate(412 112)"><path d="M-46 0H46" stroke="#8a5a35" stroke-width="7"/><path d="M-20 -46H20L23 -4H-23Z" fill="#cfe8efcc"/><path d="M-22 -18H22L23 -4H-23Z" fill="#e0a93a"/><rect x="-21" y="-52" width="42" height="8" rx="3" fill="#7a4b2a"/></g><rect width="640" height="400" fill="url(#fl-room)"/>`;
   const tala = (sky = "#bfe0f2") => `<rect width="640" height="400" fill="#e3d3cf"/><path d="M0 250H640V400H0Z" fill="#c4a9a1"/>${windowOf(500, 24, sky)}<g transform="translate(60 24)"><rect width="230" height="94" rx="6" fill="#7a4b2a"/><rect x="6" y="6" width="218" height="82" rx="3" fill="#96643c"/>${[0, 1, 2, 3, 4, 5].map((k) => `<g transform="translate(${26 + k * 35} 20)"><circle r="7" fill="none" stroke="#f1cf6a" stroke-width="4"/><path d="M0 7V38M0 30h7M0 37h7" stroke="#f1cf6a" stroke-width="4"/><rect x="-11" y="46" width="22" height="13" rx="2" fill="#fffdf6"/></g>`).join("")}</g><rect width="640" height="400" fill="url(#fl-room)"/>`;
   const night = () => `<rect width="640" height="400" fill="#1c2140"/><circle cx="540" cy="76" r="34" fill="#ffe9b0"/><circle cx="526" cy="68" r="30" fill="#1c2140"/><g fill="#fff">${[[60, 60], [130, 110], [24, 126], [250, 170], [420, 150], [600, 160], [40, 190], [470, 150]].map(([x, y], k) => `<circle cx="${x}" cy="${y}" r="${1.6 + (k % 3) * 0.6}" class="fl-lamp" style="--d:${k * 0.37}s"/>`).join("")}</g><path d="M0 330C120 300 240 320 360 312C480 304 560 322 640 308V400H0Z" fill="#2b3160"/>`;
+  // The tea stall in the evening, where the war stories are told: people behind the counter (y 262, table 326), roof and kettle stay in the picture
+  const stall = (extra = "") => `<rect width="640" height="400" fill="#39406b"/><rect y="150" width="640" height="176" fill="#6a5a7c"/><rect y="230" width="640" height="96" fill="#a8766f"/><g fill="#2c3157"><path d="M0 326V214h54v-26h46v52h40v-30h52v116zM640 326V206h-46v-24h-54v44h-44v-20h-48v120z"/></g><g fill="#ffd98a" opacity=".8"><path d="M14 236h12v14H14zM66 208h12v14H66zM156 232h12v14h-12zM604 226h12v14h-12zM556 202h12v14h-12zM508 246h12v14h-12z"/></g><circle cx="320" cy="150" r="190" fill="#ffcf7a" opacity=".16"/><path d="M22 60V400M618 60V400" stroke="#6b4329" stroke-width="12"/><path d="M0 0H640V52H0Z" fill="#b9543f"/>${[0, 1, 2, 3, 4, 5, 6, 7].map((k) => `<path d="M${k * 80} 0h40v52a20 14 0 0 1 -40 0z" fill="#f3e2c4"/><path d="M${k * 80 + 40} 0h40v52a20 14 0 0 1 -40 0z" fill="#c8614a"/>`).join("")}<path d="M320 60V84" stroke="#4a3020" stroke-width="3"/><path d="M306 84h28l6 30h-40z" fill="#ffe3a0" class="fl-lamp"/><path d="M302 114h36v6h-36zM310 80h20v5h-20z" fill="#4a3020"/>${extra}`;
+  // Kettle and glasses for the counter: put it over the table
+  const kettle = (id = "kettle", x = 590, y = 322) => g(id, x, y, `<path d="M-26 0Q-32 -34 0 -36Q32 -34 26 0Z" fill="#b9bfc6"/><path d="M-26 0Q-32 -34 0 -36Q-14 -18 -10 0Z" fill="#dfe4e8"/><path d="M-25 -14L-44 -30l6 -4L-22 -24Z" fill="#a5acb4"/><path d="M-16 -36Q0 -62 16 -36" fill="none" stroke="#4a3020" stroke-width="5"/><circle cy="-39" r="4" fill="#4a3020"/><path d="M-42 -38q-7 -9 0 -18t0 -18" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/>`, { c: "" });
   const title = (l1, l2, y = 66) => text(320, y, l1, { size: 40, w: 800, fill: "#fff", id: "t1" }) + text(320, y + 46, l2, { size: 40, w: 800, fill: "#ffd54a", id: "t2" });
   // A screen (laptop) and a phone: inner is drawn from the middle; the laptop has 200 x 118 and the phone 92 x 160 of room
   const laptop = (id, x, y, inner = "", { s = 1, c = "", glass = "#20303f" } = {}) => g(id, x, y, `<rect x="-108" y="-68" width="216" height="134" rx="10" fill="#39434f"/><rect x="-100" y="-60" width="200" height="118" rx="4" fill="${glass}"/><path d="M-128 66H128L118 80H-118Z" fill="#aab4bf"/>${inner}`, { s, c });
@@ -242,7 +249,7 @@
   const then = (a, b, y = 352) => g("before", 170, y, `<rect x="-146" y="-26" width="292" height="52" rx="14" fill="#ffffff1c"/>${text(0, 7, a, { size: Math.min(22, 270 / (a.length * 0.56)), w: 800, fill: "#ffc4b8" })}`, { c: "h" }) + g("after", 470, y, `<rect x="-146" y="-26" width="292" height="52" rx="14" fill="#ffffff1c"/>${text(0, 7, b, { size: Math.min(22, 270 / (b.length * 0.56)), w: 800, fill: "#a9ecc4" })}`, { c: "h" });
   // Somebody without a face, for security stories
   const visitor = (id, x, y, s = 1.2, c = "h") => g(id, x, y, `<path d="M-66 70C-66 18 -52 -8 -20 -16C-40 -30 -40 -104 0 -106C40 -104 40 -30 20 -16C52 -8 66 18 66 70Z" fill="#56657a" fill-opacity=".55" stroke="#e8eef7" stroke-opacity=".7" stroke-width="3" stroke-dasharray="7 7"/>${text(0, -44, "?", { size: 42, w: 800, fill: "#f3f5fb" })}`, { s, c });
-  const draw = { drum, wallClock, room, talk, system, num, bars, then, visitor, g, text, person, who, parcel, crow, rooster, clockFace, node, wire, bubble, bike, esc, grid, sign, table, cups, naksha, tala, night, title, laptop, phone, lamp, page, stopwatch, rule, lesson };
+  const draw = { drum, wallClock, room, talk, system, num, bars, then, visitor, g, text, person, who, parcel, crow, rooster, clockFace, node, wire, bubble, bike, esc, grid, sign, table, cups, naksha, tala, night, stall, kettle, title, laptop, phone, lamp, page, stopwatch, rule, lesson };
 
   /* ---------- 2. The stage ---------- */
   let box = null, film = null, cur = -1, scene = null, live = false, runs = 0, chosen = null, before = null;
@@ -339,7 +346,7 @@
     box.innerHTML = `<header><b>🎬 ${esc(name || f.title)}</b><button type="button" data-f="full" title="Full screen" aria-label="Full screen">⛶</button><button type="button" data-f="close" title="Close the film" aria-label="Close the film">✕</button></header>
       <div class="fl-mid"><div class="fl-stage"><svg class="fl-svg" viewBox="0 0 640 400" aria-hidden="true"></svg><i class="fl-light"></i></div>
       <div class="fl-cap"><p><span class="fl-who"></span><span class="fl-say"></span></p><div class="fl-ask" hidden></div>
-      <div class="fl-end" hidden><button type="button" data-f="again">Watch again</button><button type="button" data-f="read" class="main">Read the ${/-q\d+$/.test(slug) ? "answer" : /-case\d+$/.test(slug) ? "case" : "chapter"}</button></div></div></div>`;
+      <div class="fl-end" hidden><button type="button" data-f="again">Watch again</button><button type="button" data-f="read" class="main">Read the ${/-q\d+$/.test(slug) ? "answer" : /-case\d+$/.test(slug) ? "case" : /-war\d+$/.test(slug) ? "story" : "chapter"}</button></div></div></div>`;
     document.body.append(box); document.body.classList.add("filming");
     document.querySelectorAll(REST).forEach((e) => { e.inert = true; });
     if (!document.documentElement.requestFullscreen) $('[data-f="full"]').hidden = true;
@@ -356,7 +363,7 @@
     $('[data-f="close"]').focus({ preventScroll: true });
     window.LabReader.film({
       steps: film.steps, cast: film.cast, show, closed: close,
-      state: (s) => { if (!box) return; box.classList.toggle("quiet", s !== "play"); $(".fl-svg").getAnimations({ subtree: true }).forEach((a) => { if (a.playState === "finished" || a instanceof CSSTransition) return; s === "play" ? a.play() : a.pause(); }); },
+      state: (s) => { if (!box) return; box.classList.toggle("quiet", s !== "play"); $(".fl-svg")[s === "play" && !still.matches ? "unpauseAnimations" : "pauseAnimations"](); $(".fl-svg").getAnimations({ subtree: true }).forEach((a) => { if (a.playState === "finished" || a instanceof CSSTransition) return; s === "play" ? a.play() : a.pause(); }); },
       ask: () => { const b = $(".fl-ask button"); if (b) b.focus({ preventScroll: true }); },
       end: () => { if (box) { $(".fl-end").hidden = false; $(".fl-end .main").focus({ preventScroll: true }); } },
     });

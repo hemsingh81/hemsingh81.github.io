@@ -1288,7 +1288,7 @@ Read what happens when a long discount is bought for machines that the team soon
 > [!CAUTION]
 > A long commitment is a design decision. Check the plans for the workload before you buy.
 
-> **War story:** **The Reservation nobody could use.** Two years before you arrived, an earlier platform lead bought 3-year Reservations for one VM family to "save 40%". Six months later, the team moved those workloads to AKS on a different VM family. Nobody told Finance. For eighteen months, NexaCorp paid for capacity nobody used. Utilisation was 41%, and the "saving" was a loss.
+> **War story:** **The Reservation nobody could use.** Two years before you arrived, an earlier platform lead bought 3-year Reservations for one VM family to "save 40%". Six months later, the team moved those workloads to AKS on a different VM family. Nobody told Finance. For eighteen months, NexaCorp paid for much more capacity than it used. Utilisation was 41%, and the "saving" was a loss.
 >
 > **Lesson:** commitments are design decisions. Every commitment proposal now goes through you. The ADR template has a line: "Does this change affect any commitment?"
 

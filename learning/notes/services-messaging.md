@@ -1086,7 +1086,7 @@ sequenceDiagram
 
 These stories show what goes wrong with messages.
 
-> **Production war story: the poison message that froze one order.** *(Illustrative.)* A Promotions bug published an `OrderPlaced` with no `currency`. The Delivery consumer threw `NullReferenceException`, abandoned the message and got it back. Ten times. The subscription used **sessions**. So every later message for that order (`OrderPaid`, then `OrderCancelled`) waited behind it for nearly an hour, and the customer's refund was late.
+> **Production war story: the poison message that froze one order.** *(Illustrative.)* A Promotions bug published an `OrderPlaced` with no `currency`. The Delivery consumer threw `NullReferenceException`, waited a few minutes, abandoned the message and got it back. Ten times. The subscription used **sessions**. So every later message for that order (`OrderPaid`, then `OrderCancelled`) waited behind it for nearly an hour, and the customer's refund was late.
 >
 > **Lesson:** sort your exceptions into types. Validation and data errors go to the DLQ on the first try. Retry only short-lived errors. And alert on the DLQ size.
 

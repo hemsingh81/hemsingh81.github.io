@@ -1,0 +1,68 @@
+/* War story film: the rooster and the Sunday clock (time zones and tests) */
+(() => {
+  const T = window.LabFilm.people({});
+  const STALL = ["raghunandan", "jyotsna", "phoolchand"];
+  // the rooster, a real one without words; feet at 0,0, looking left
+  const cock = (d, id, x, y, s = 1, eye = true) => d.g(id, x, y, `<path d="M30 -52C78 -112 112 -48 62 -26C100 -46 90 2 44 -14Z" fill="#1f6f5b"/><path d="M36 -56C66 -100 80 -60 52 -36Z" fill="#2f9a7a"/><path d="M-10 -14V0M16 -14V0M-22 1h18M6 1h18" stroke="#e8a33d" stroke-width="5" stroke-linecap="round"/><ellipse cx="6" cy="-42" rx="46" ry="34" fill="#c8612f"/><path d="M-6 -52Q34 -66 40 -34Q14 -14 -6 -52Z" fill="#a5451f"/><path d="M-40 -46C-46 -90 -38 -108 -18 -108C2 -108 4 -84 4 -66Q-8 -48 -40 -46Z" fill="#f0a23c"/><path d="M-36 -104C-40 -124 -26 -122 -24 -112C-22 -128 -8 -124 -10 -112C0 -122 10 -108 -2 -100Z" fill="#d93a3a"/><path d="M-37 -92L-60 -84L-37 -78Z" fill="#ffc531"/><path d="M-36 -78q-6 16 4 19q8 -5 1 -19Z" fill="#d93a3a"/>${eye ? `<circle cx="-22" cy="-92" r="6" fill="#fff"/><circle cx="-23" cy="-92" r="3.2" fill="#111"/>` : `<path d="M-28 -92q6 5 12 0" stroke="#3a1408" stroke-width="2.5" fill="none"/>`}`, { s });
+  const clock = (x, y, r, h, m, rim = "#8a5a35") => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#fffaf0" stroke="${rim}" stroke-width="${r / 7}"/>${[0, 90, 180, 270].map((a) => `<path d="M0 ${-r * 0.84}v${r * 0.16}" transform="rotate(${a})" stroke="#7a6a5c" stroke-width="3"/>`).join("")}<path d="M0 0V${-r * 0.46}" transform="rotate(${(h % 12) * 30 + m / 2})" stroke="#333" stroke-width="${r / 9}" stroke-linecap="round"/><path d="M0 0V${-r * 0.7}" transform="rotate(${m * 6})" stroke="#333" stroke-width="${r / 13}" stroke-linecap="round"/><circle r="${r / 11}" fill="#c0392b"/></g>`;
+  const tick = (x, y, r = 11) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#35c46a"/><path d="M${x - r / 2} ${y}l${r * 0.35} ${r * 0.4}l${r * 0.65} ${-r * 0.8}" stroke="#fff" stroke-width="3.5" fill="none"/>`;
+  const chip = (d, id, x, y, t, fill = "#ffd54a", c = "h", W = t.length * 11 + 24) => d.g(id, x, y, `<rect x="${-W / 2}" y="-17" width="${W}" height="34" rx="9" fill="${fill}"/>${d.text(0, 6, t, { size: 18, w: 800 })}`, { c });
+  const card = (d, id, inner) => d.g(id, 420, 86, `<rect x="-76" y="-32" width="152" height="68" rx="14" fill="#fffdf6" stroke="#0002" stroke-width="2"/><path d="M40 35l24 16l-2 -16Z" fill="#fffdf6"/>${inner}`, { c: "h" });
+  const calPage = (x, y) => `<g transform="translate(${x} ${y})"><rect x="-70" y="-36" width="140" height="76" rx="8" fill="#fffdf6"/><rect x="-70" y="-36" width="140" height="20" rx="7" fill="#c8614a"/><path d="M-40 -44v16M40 -44v16" stroke="#dfe4e8" stroke-width="6" stroke-linecap="round"/></g>`;
+
+  // the middle line of the lesson is long: put it on two lines, so it stays easy to read
+  const two = (d, html, a, b) => html.replace(/<text[^>]*>@@<\/text>/, d.text(0, -11, a, { size: 21, w: 700, fill: "#46586a" }) + d.text(0, 16, b, { size: 21, w: 700, fill: "#46586a" }));
+
+  window.LabFilm.films["net-testing-war4"] = { title: "The rooster and the Sunday clock", cast: { ...T },
+    scenes: [
+      { name: "The rooster", draw: (d) => `${d.night().replace('cx="540" cy="76"', 'cx="66" cy="180"').replace('cx="526" cy="68"', 'cx="52" cy="172"')}${d.title("The rooster", "and the Sunday clock")}<path d="M440 400V190H580V400Z" fill="#4a4a78"/><path d="M428 192L510 140L592 192Z" fill="#7a3f55"/>${clock(510, 252, 46, 11, 56)}<path d="M0 316H390M0 356H390" stroke="#8a5a35" stroke-width="13"/>${[26, 86, 146, 206, 266, 326, 380].map((x) => `<path d="M${x - 9} 400V300l9 -12l9 12v100z" fill="#a8743f"/>`).join("")}${cock(d, "r", 226, 309, 1.35, false)}${d.g("eye", 226, 309, `<g transform="scale(1.35)"><circle cx="-22" cy="-92" r="7" fill="#fff"/><circle cx="-23" cy="-92" r="3.6" fill="#111"/></g>`, { c: "h" })}${d.sign("who", 330, 200, "?", { size: 40 })}`,
+        lines: [ { say: "One Sunday, the clocks go back one hour. But who tells the rooster?", gap: 0.8, do: (s) => s.show("eye", "who") } ] },
+      { name: "The tea stall", draw: (d) => d.talk(d.stall(), STALL, { extra: d.kettle() + d.g("cal", 440, 90, `<rect x="-104" y="-33" width="208" height="68" rx="8" fill="#fffdf6"/><rect x="-104" y="-33" width="208" height="24" rx="7" fill="#c8614a"/>${d.text(0, -15, "October", { size: 17, w: 800, fill: "#fff" })}${d.text(-52, 22, "Saturday", { size: 17, w: 600, fill: "#8793a0" })}<rect x="4" y="2" width="90" height="28" rx="14" fill="#ffd54a"/>${d.text(49, 22, "Sunday", { size: 18, w: 800 })}`, { c: "h" }) }),
+        lines: [
+          { by: "raghunandan", say: "It was the last Sunday of October. In many countries, the clocks change that night.", do: (s) => s.cam(250, 230, 1.08) },
+          { by: "raghunandan", say: "A team had a scheduler, a program that plans deliveries for tomorrow.", do: (s) => { s.cam(); s.show("cal"); } },
+          { by: "phoolchand", say: "Tomorrow is easy. It comes after today.", gap: 0.8, do: (s) => { s.hide("cal"); s.cam(390, 230, 1.08); } } ] },
+      { name: "The night", draw: (d) => `${d.room("#3a4068", "#2c3157", { sky: "" })}<rect x="262" y="40" width="116" height="90" rx="6" fill="#141a38" stroke="#7a4b2a" stroke-width="7"/><circle cx="346" cy="72" r="18" fill="#ffe9b0"/><circle cx="338" cy="68" r="16" fill="#141a38"/>${d.wallClock(80, 110, 0, 30, 1.5)}${d.text(80, 184, "00:30", { size: 24, w: 800, fill: "#fff" })}
+        <rect x="140" y="320" width="330" height="12" rx="4" fill="#8a5a35"/><g transform="translate(560 330)"><path d="M-74 -14V-88H4V-14Z" fill="#e8eef7"/><path d="M4 -66H40L60 -40V-14H4Z" fill="#4f86c6"/><path d="M12 -60h24l14 18H12z" fill="#cfe4f7"/><circle cx="-46" cy="-10" r="15" fill="#20242c"/><circle cx="30" cy="-10" r="15" fill="#20242c"/><circle cx="-46" cy="-10" r="6" fill="#aab4bf"/><circle cx="30" cy="-10" r="6" fill="#aab4bf"/></g>
+        ${[0, 1, 2].map((k) => `<g transform="translate(${195 + k * 108} 320)"><rect x="-44" y="-62" width="88" height="62" rx="4" fill="#c48d4c"/><rect x="-8" y="-62" width="16" height="62" fill="#e7cc92"/></g>`).join("")}
+        ${[0, 1, 2].map((k) => chip(d, "mon" + k, 195 + k * 108, 290, "Monday", "#fffdf6", "", 90) + chip(d, "sun" + k, 195 + k * 108, 290, "Sunday", "#ffb3a0", "h", 90)).join("")}
+        <circle cx="104" cy="240" r="12" fill="#55687d"/>${d.g("lamp", 104, 240, `<circle r="12" fill="#35c46a"/><circle r="22" fill="#35c46a" opacity=".3"/>`, { c: "h" })}${d.g("papers", 140, 214, [0, 1, 2].map((k) => `<g transform="translate(${k * 108 + 44} -4) rotate(${k * 6 - 6})"><rect x="-14" y="-18" width="28" height="36" rx="3" fill="#fffdf6"/><path d="M-8 -8h16M-8 0h16M-8 8h10" stroke="#9fb3c4" stroke-width="2.5"/></g>`).join(""), { c: "h" })}
+        ${d.sign("wrong", 500, 150, "Wrong day!", { size: 30, fill: "#ffe0d6", ink: "#8c2f22" })}${d.g("tests", 320, 372, `<rect x="-170" y="-24" width="340" height="46" rx="10" fill="#fffdf6"/>${d.text(-116, 6, "Tests", { size: 22, w: 800 })}${[0, 1, 2, 3, 4, 5].map((k) => tick(-46 + k * 38, -1, 13)).join("")}`, { c: "h" })}`,
+        lines: [
+          { say: "After midnight, the program starts its jobs.", do: (s) => { s.show("lamp", "papers"); s.move("papers", 0, 34); } },
+          { say: "But each job between midnight and one o'clock works for the wrong day.", cap: "But each job between 00:00 and 01:00 works for the wrong day.", gap: 0.8, do: (s) => { s.hide("papers"); s.show("wrong", "sun0", "sun1", "sun2"); [0, 1, 2].forEach((k) => s.move("mon" + k, 0, -76)); } },
+          { say: "And the tests? They were green all year.", gap: 0.8, do: (s) => { s.hide("mon0", "mon1", "mon2"); s.show("tests"); } } ] },
+      { name: "How it works", draw: (d) => d.system({ clk: [1, 2, "Clock", "🕛"], sch: [2, 2, "Scheduler"], job: [4, 2, "Jobs"], tst: [2, 3, "Tests"] }, ["clk>sch", "sch>job", "tst>sch"], `${chip(d, "day", 244, 100, "Day?")}${chip(d, "tom", 244, 100, "Tomorrow", "#a9ecc4")}${d.sign("right", 92, 226, "Right!", { fill: "#dff5e3", size: 24 })}`),
+        lines: [
+          { say: "The program asks a clock: which day is it?", do: (s) => { s.show("day"); s.move("day", -152, 0); s.go("sch", "clk", { t: "Day?" }); } },
+          { say: "Then it adds one day. That's tomorrow.", do: (s) => { s.hide("day"); s.show("tom"); s.move("tom", 304, 0); s.go("sch", "job", { t: "Tomorrow" }); } },
+          { say: "The clock was right, and the sum was right. So why the wrong day?", gap: 0.8, do: (s) => { s.hide("tom"); s.show("right"); s.cam(200, 190, 1.35); } } ] },
+      { name: "Back at the stall", draw: (d) => d.talk(d.stall(), STALL, { extra: d.kettle() + card(d, "two", clock(-34, 2, 25, 0, 30) + clock(34, 2, 25, 7, 0, "#3b6ea5")) + d.g("rg", 172, 292, `<circle cx="11" cy="22" r="13" fill="#b67a4c"/><path d="M0 0h22l-3 25h-16z" fill="#fff"/><path d="M2 5h18l-1 7h-16z" fill="#a85f2c"/>`) }),
+        lines: [
+          { by: "jyotsna", say: "The clocks changed, so an hour got lost! Just add it again.", do: (s) => s.cam(320, 230, 1.08) },
+          { by: "phoolchand", say: "Hm. When I open my stall, my cousin in another country still sleeps. Whose clock did the program ask?", gap: 0.8, do: (s) => { s.cam(390, 215, 1.08); s.show("two"); } },
+          { by: "raghunandan", say: "That's the right question.", gap: 0.8, do: (s) => { s.cam(250, 230, 1.08); s.move("rg", 0, 48); } } ] },
+      { name: "You decide", draw: (d) => d.stopwatch(0, 30, "00:30 here. Which day is it?"),
+        lines: [
+          { say: "Now you. The jobs after midnight get the wrong day. What do you do?", ask: [ { l: "A", t: "Move the jobs to the morning" }, { l: "B", t: "Always add one hour" }, { l: "C", t: "Use the local time zone" } ] },
+          { best: "C", say: "", gap: 0.7, answers: {
+            A: "That helps for a moment. But the next job after midnight gets the wrong day again. C is better: use the local time zone, and test this Sunday.",
+            B: "It's right for a part of the year. Then the clocks change, and the hour is wrong. C is better: use the local time zone, and test this Sunday.",
+            C: "Good choice! The program asks for the day where the parcels are. And a test tries this Sunday." } } ] },
+      { name: "The cause", draw: (d) => `<rect width="640" height="400" fill="#222a52"/><rect y="340" width="640" height="60" fill="#2b3160"/>${clock(150, 130, 72, 23, 30, "#4f86c6")}${clock(490, 130, 72, 0, 30, "#e8a33d")}${d.text(150, 238, "World clock", { size: 24, w: 800, fill: "#fff" })}${d.text(490, 238, "Our town", { size: 24, w: 800, fill: "#fff" })}${calPage(150, 298)}${calPage(490, 298)}${d.g("sat", 150, 310, d.text(0, 0, "Saturday", { size: 24, w: 800 }), { c: "h" })}${d.g("sun", 490, 310, d.text(0, 0, "Sunday", { size: 24, w: 800 }), { c: "h" })}<path d="M262 342h116" stroke="#8a5a35" stroke-width="12" stroke-linecap="round"/>${cock(d, "r", 312, 335, 1.05)}${d.sign("utc", 150, 34, "UTC", { fill: "#cfe4f7", size: 24 })}${d.g("tk", 216, 70, tick(0, 0, 22), { c: "h" })}${d.rule("A day belongs to a place.", "Always say which place.")}`,
+        lines: [
+          { say: "Here's the cause. The program asked the world clock. It's called UTC, and it never changes.", cap: "Here's the cause. The program asked the world clock: UTC. It never changes.", do: (s) => { s.cam(260, 170, 1.08); s.show("utc"); } },
+          { say: "In our town, it was already Sunday. For the world clock, it was still Saturday.", gap: 0.8, do: (s) => { s.cam(); s.show("sat", "sun"); } },
+          { say: "The tests used the world clock too. So they never saw a difference.", gap: 0.8, do: (s) => s.show("tk") },
+          { say: "A day belongs to a place. Always say which place.", gap: 1.1, do: (s) => s.show("rule") } ] },
+      { name: "The repair", draw: (d) => d.system({ clk: [1, 2, "Clock", "🕛"], tz: [2, 1, "Our time zone"], sch: [3, 2, "Scheduler"], job: [4, 2, "Jobs"], tst: [3, 3, "Tests"] }, ["clk>tz", "tz>sch", "sch>job", "tst>sch"], `${chip(d, "utc", 92, 100, "UTC", "#cfe4f7")}${chip(d, "sun", 320, 108, "Sunday")}${d.g("c1", 222, 252, clock(0, 0, 32, 9, 0), { c: "h" })}${d.g("c2", 222, 252, clock(0, 0, 32, 23, 58), { c: "h" })}${d.sign("days", 396, 320, "Clock change days", { fill: "#fff3c9" })}`)
+          + d.g("les", 0, 0, two(d, d.lesson("Told at the tea stall", "Ask which place the day belongs to.", "@@", "The rooster needs no clock.", `${clock(96, 140, 54, 0, 30)}<path d="M40 322h120" stroke="#8a5a35" stroke-width="12" stroke-linecap="round"/>${cock(d, "lr", 100, 316, 1.1)}`), "Keep the clock change Sundays", "in your tests, for ever."), { c: "h" }),
+        lines: [
+          { say: "Now the program changes the world time into the time of the town.", do: (s) => { s.show("utc"); s.move("utc", 40, -52); s.show("sun"); s.move("sun", 76, 0); s.send([[92, 158], [244, 70]], { t: "UTC", fill: "#cfe4f7" }); s.send([[244, 70], [396, 158]], { t: "Sunday", wait: 1100 }); } },
+          { say: "And a test can set the clock, to any night.", do: (s) => { s.hide("utc", "sun"); s.show("c1"); s.hide("c1"); s.show("c2", "days"); s.cam(320, 215, 1.04); } },
+          { by: "raghunandan", say: "Ask which place the day belongs to.", do: (s) => { s.cam(); s.hide("clk", "tz", "sch", "job", "tst", "days", "c2"); s.show("les", "l1"); } },
+          { say: "Keep the clock change Sundays in your tests, for ever.", do: (s) => s.show("l2") },
+          { by: "phoolchand", say: "And the rooster? He's never read a clock.", gap: 0.8, do: (s) => { s.show("l3"); s.move("lr", 0, 0, 1.18); } },
+          { say: "That's the story in two minutes. The details are on the page.", do: (s) => s.cam(320, 200, 1.04) } ] },
+    ] };
+})();

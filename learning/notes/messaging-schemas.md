@@ -1372,7 +1372,7 @@ This is your chance to try the ideas yourself. Run the steps and watch what happ
 
 These short incidents show what happens when this chapter's ideas are missed, and what they teach.
 
-> **Production war story: the enum that became free text.** A team changed `OrderStatus` from an enum (`Placed`, `Paid`, `Shipped`) to a free-text string. The aim was to let a new market add `"Paid (pending review)"`. JSON Schema said it was still a string, so every check passed. Six consumers compared it with `"Paid"` exactly. Orders in the new market were never shipped. **Lesson:** a change of meaning passes every schema check. Contract tests with real values caught the next one. So did a rule that enums only get new values through a reviewed change.
+> **Production war story: the enum that became free text.** A team changed `OrderStatus` from an enum (`Placed`, `Paid`, `Shipped`) to a free-text string. The aim was to let a new market add `"Paid (pending review)"`. JSON Schema said it was still a string, so every check passed. Six consumers compared it with `"Paid"` exactly. Orders in the new market were never shipped. **Lesson:** a change of meaning can pass a schema check. Contract tests with real values caught the next one. So did a rule that enums only get new values through a reviewed change.
 
 > **Production war story: the reader nobody mentioned.** During NorthStar's Phase 3, the old RabbitMQ cluster was switched off a week early "because everything is on Service Bus now". A finance month-end job had been reading a `stats` queue with a shovel into a spreadsheet macro. The month-end reports came out blank. **Lesson:** find every reader before you retire anything. There is always one nobody mentioned. The 30-day read-only period exists for this.
 

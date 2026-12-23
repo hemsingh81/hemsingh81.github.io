@@ -1507,7 +1507,7 @@ This incident shows why effects that copy values are risky.
 
 > **Production war story:** *The effect that kept starting itself.* A month after the rebuild, Yash added an "edit order note" panel. One effect copied the selected order into a `draft` signal. A second effect copied `draft` back into the store "to keep the list the same". Each write started the other effect. At 14:20 on a Tuesday, Gopal's dashboard used a whole CPU core at 100% and froze. The fix removed both effects. The draft became a `linkedSignal` over `selectedOrder`, and saving became a clear `save()` command. New review rule: **an effect that writes a signal must explain why it cannot be a `computed` or `linkedSignal`.**
 
-> **Production war story:** *The counter that stopped at 37.* One morning, the "late" counter on carrier lane 4 stayed at 37 for an hour. But the lane was clearly getting empty. A helper did `lane.orders.push(order)` on an array held inside a signal. The reference was the same, so there was no notification. The saved value stayed 37. The quick fix was a spread (`...`) to copy the array. The lasting fix was to type all signal state as `readonly`, so the compiler rejects `push`.
+> **Production war story:** *The counter that stopped at 37.* One morning, the "late" counter on carrier lane 4 stayed at 37 for an hour. But the lane was clearly getting empty. A helper did `lane.orders.splice(i, 1)` on an array held inside a signal, to take out a finished order. The reference was the same, so there was no notification. The saved value stayed 37. The quick fix was a spread (`...`) to copy the array. The lasting fix was to type all signal state as `readonly`, so the compiler rejects `splice` and `push`.
 
 ## Interview corner
 

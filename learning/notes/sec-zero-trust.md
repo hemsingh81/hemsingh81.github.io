@@ -1505,7 +1505,7 @@ The hub's DNS sent `privatelink.*` zones through the DNS Private Resolver. Vault
 
 In month 3, week 3, the Front Door WAF moves from Detection to Prevention on DRS 2.2. Within an hour, Sonal Gokhale's mobile team reports that payout requests from Android fail with 403. The WAF log shows an SQL injection rule matching the `reference` field in the JSON body. Merchants were typing payment references like `INV-0042 OR 0043`.
 
-The easy fix is to turn the rule off. The right fix is a **narrow exclusion**. Exclude the JSON body field `reference` from that one rule, on that one path, with a ticket that names Revati as owner.
+The easy fix is to turn the rule off. The right fix is a **narrow exclusion**. Exclude the JSON body field `reference` from that one rule, on that one path, with a ticket that names Revati as owner. (An exclusion belongs to a rule, not to a path. So this path gets its own WAF policy. Check the current docs.)
 
 The Payouts API already uses parameterised queries (input is kept apart from the SQL), so the field was never open to injection. The WAF was the second line of defence, not the first. VaultPay also changed how it rolls out rules.
 
