@@ -2,7 +2,9 @@
 title: Dabba Junction · Ch 4 · The bot that scored 96
 track: The AI Chronicles
 date: 2026-12-23
-summary: A meal company's bot scores 96 out of 100 on its own exam and still makes customers angry, because the exam is easy, old and partly printed inside the bot's prompt, so Saarthi Labs learns to build an exam that tells the truth.
+summary: A meal company's bot scores 96 out of 100 in its exam. Its customers give it 2.1 stars out of 5. Who is right? You'll learn how to build an exam for AI that tells the truth.
+guess: B
+decide: A
 ---
 
 A new client joins the story: Dabba Junction, a company that cooks 96,000 lunches a day. Its bot has a certificate on the wall and a crowd of angry customers. This chapter shows how both can be true, and how to build a test you can trust.
@@ -22,7 +24,7 @@ After reading this page, you'll be able to:
 Here's the whole chapter in plain words. A **golden set** is a list of test questions with answers that experts have checked.
 
 > [!TIP]
-> Want to solve the mystery yourself? Jump to section 1 and come back here later.
+> The ending is closed below, so you can solve the mystery yourself. Open it now if you want to know the whole story first.
 
 Dabba Junction's old bot scores 96 out of 100 on its exam. Its customers give it 2.1 stars out of 5. Saarthi Labs is asked to find out why.
 
@@ -132,6 +134,12 @@ Here are the numbers behind that room.
 **The business goal.** Trilok wants hungry people to get a true, useful answer in under a minute. Only the difficult cases should reach his 60 support people. He'll pay for a new assistant, but only if somebody can prove it's better.
 
 That last part is the hard part. How do you prove it?
+
+**Your guess.** The bot has 96 marks in its exam, and 2.1 stars from its customers. What's the reason?
+
+- **A.** People are angry about the food, not about the bot.
+- **B.** The exam doesn't ask what real customers ask.
+- **C.** The bot gets slow and tired at lunchtime.
 
 ## 2 · The design before it breaks
 
@@ -270,19 +278,19 @@ madhavan.k       11:25  decision needed in 15 minutes. options on the whiteboard
 
 It's 11:25. The wrong answers are still going out. Lunch begins in an hour. Madhavan writes three options on the whiteboard, and asks who has taken the red marker.
 
-- **A.** Undo the gateway move. The bot was fine before Wednesday.
+- **A.** Stop the bot from answering any food question. Send those to people. Then read 50 real chats by hand before changing anything else.
 - **B.** Add the fasting questions to the prompt as new examples. Run the exam, and release when it's 95 or more.
-- **C.** Stop the bot from answering any food question. Send those to people. Then read 50 real chats by hand before changing anything else.
+- **C.** Undo the gateway move. The bot was fine before Wednesday.
 
 Choose one before you read on.
 
 <details><summary>What happens if you choose…</summary>
 
-**A.** You lose 40 minutes and nothing improves. The same bot with the same prompt gives the same wrong "Yes!". You also lose the good logs, which you need for the search at 11:40.
+**A.** This is the best choice. Food questions are only 9% of chats, so people can take them: about 1,080 a day. The danger stops in minutes. And the 50 real chats show you something the exam never could: what customers really ask.
 
 **B.** This feels like real work. The exam goes up to 97, because one of your new examples is close to an exam question. But the bot still can't see today's menu. It has learned one more sentence, not one more fact. Next week the same thing happens with a nut question.
 
-**C.** This is the best choice. Food questions are only 9% of chats, so people can take them: about 1,080 a day. The danger stops in minutes. And the 50 real chats show you something the exam never could: what customers really ask.
+**C.** You lose 40 minutes and nothing improves. The same bot with the same prompt gives the same wrong "Yes!". You also lose the good logs, which you need for the search at 11:40.
 
 </details>
 
@@ -414,7 +422,7 @@ The first two causes make 92 of the 156, or 59%. Neither needs a smarter model. 
 
 ### Red herring: "The customers are angry about the food, not the bot"
 
-A red herring is a false clue. This one was very tempting, because kitchens do make mistakes.
+This idea was very tempting, because kitchens do make mistakes.
 
 Trilok's team took 500 chats with one or two stars and checked each order. In **290 of the 500 (58%)** the food was right and on time. Those people came with a normal question and left angry. **Ruled out as the main cause.** Food problems are real, but they can't explain more than half of the bad ratings.
 

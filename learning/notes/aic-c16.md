@@ -2,7 +2,9 @@
 title: Triveni Mela · Ch 16 · The healer that hid the wound
 track: The AI Chronicles
 date: 2026-12-23
-summary: The river fair assistant can repair itself, so nobody is told when the train timetable feed breaks. It serves an old timetable with a fresh time stamp for nine days, and the team learns to build healing that has limits, leaves a record and is checked from outside.
+summary: The river fair's assistant repairs itself 5,644 times a day, and the team loves it. Then a grandmother with eleven jars of pickle waits on the wrong platform. You'll learn how to build self-healing that has limits and tells the truth.
+guess: B
+decide: A
 ---
 
 This chapter is about a system that repairs itself. That sounds like the perfect helper at three in the morning. You'll see how it can also hide the very problem you needed to know about.
@@ -20,7 +22,7 @@ After reading this page, you'll be able to:
 ## In short
 
 > [!TIP]
-> Want to solve the mystery yourself? Jump to section 1 and come back here later.
+> The ending is closed below, so you can solve the mystery yourself. Open it now if you want to know the whole story first.
 
 Triveni Mela is a river fair. Millions of visitors will come, and Saarthi will answer their questions about trains, bridges, tents and lost bags.
 
@@ -133,6 +135,12 @@ These are the numbers on that Tuesday evening.
 **The business goal.** Jahnavi has 1,100 volunteers for a fair of many millions. Each question that Saarthi answers well keeps a volunteer free for someone who needs a human hand.
 
 Trains matter most. A visitor who misses the evening train waits all night with children and bags.
+
+**Your guess.** Tomorrow, a grandmother will wait on platform 1, and her train will leave from platform 5. Why does Saarthi send her there?
+
+- **A.** The model makes up a platform.
+- **B.** It reads an old timetable that looks new.
+- **C.** The railway publishes a wrong timetable.
 
 ## 2 · The design before it breaks
 
@@ -280,21 +288,21 @@ ganpat            07:33  With me. Next train is 09:10, platform 3. I looked with
 
 It's 07:31. About 150 people an hour ask about trains. You know that the timetable is old, but you don't know the new times yet. What do you do first?
 
-- **A.** Switch off all five healers, so that nothing can hide any more.
+- **A.** Stop only the timetable healer. Make Saarthi say how old its data is, and send people to the station board or the enquiry desk.
 - **B.** Keep everything running, and hurry to teach the program the new format.
-- **C.** Stop only the timetable healer. Make Saarthi say how old its data is, and send people to the station board or the enquiry desk.
+- **C.** Switch off all five healers, so that nothing can hide any more.
 
 Choose before you open the box.
 
 <details><summary>What happens if you choose…</summary>
 
-**A.** The hiding stops, but so does every useful repair. Around 3,072 broken outputs a day now reach visitors as error messages. You've swapped one quiet problem for many loud ones, twelve days before the opening.
+**A.** This is what the team did. Visitors get less, but what they get is true. The other four healers keep working while the team repairs the real fault. The cost is a busy enquiry desk, so somebody must warn the desk first.
 
 **B.** The new code needs three hours. In that time about 450 more people get times from an old page. Some of them are already walking to the wrong platform.
 
-**C.** This is what the team did. Visitors get less, but what they get is true. The other four healers keep working while the team repairs the real fault. The cost is a busy enquiry desk, so somebody must warn the desk first.
+**C.** The hiding stops, but so does every useful repair. Around 3,072 broken outputs a day now reach visitors as error messages. You've swapped one quiet problem for many loud ones, twelve days before the opening.
 
-The rule behind C: **when you can't be right, be honest quickly.** Then repair.
+The rule behind A: **when you can't be right, be honest quickly.** Then repair.
 
 </details>
 

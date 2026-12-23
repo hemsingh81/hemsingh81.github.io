@@ -2,7 +2,9 @@
 title: Sakhi Line · Ch 13 · The guard that blocked the doctor
 track: The AI Chronicles
 date: 2026-12-23
-summary: A women's health line sets its harm guard to the strictest level and the dashboard proudly counts 12,231 stopped attacks a day, but 11,940 of them are honest questions, and the team learns to choose a guard threshold with base rates and the cost of each mistake.
+summary: A health line is proud of its strict guard, which stops twelve thousand attacks a day. Then it blocks a doctor, live on the radio. You'll learn how to choose a guard's threshold by counting both kinds of mistake.
+guess: B
+decide: A
 ---
 
 Sakhi Line gives health information to women, by phone and chat. Its new guard is very strict, and everybody feels safe. Then the guard blocks a doctor, live on the radio.
@@ -20,7 +22,7 @@ After reading this page, you'll be able to:
 ## In short
 
 > [!TIP]
-> Want to solve the mystery yourself? Jump to section 1 and come back here later.
+> The ending is closed below, so you can solve the mystery yourself. Open it now if you want to know the whole story first.
 
 Sakhi Line answers questions about breast screening, period pain, pregnancy checks and sleep in menopause. It gives information. It doesn't diagnose or treat.
 
@@ -137,6 +139,12 @@ This table shows the size of the health line before Women's Day.
 
 > [!IMPORTANT]
 > Sakhi Line gives information, not diagnosis. For signs that worry you, a person must take over. That rule decides much of this chapter.
+
+**Your guess.** In a few minutes, the guard will block Dr Rao's own question, live on the radio. Why?
+
+- **A.** Somebody is attacking the line, so it has locked itself.
+- **B.** Its strict setting was made for a very different place.
+- **C.** The model doesn't want to talk about the body.
 
 ## 2 · The design before it breaks
 
@@ -274,17 +282,17 @@ balram.chauhan     11:53  pulling all urgent words from the blocked log for you
 
 It's 12:00. The radio show ends at 14:00. Three people have three plans. Stop here and choose one.
 
-- **A. Switch the harm guard off** until it can be fixed. Women get answers at once.
+- **A. Take one hour. Label some messages, test a few thresholds, then pick one.**
 - **B. Add the word "breast" to an allow list**, a list of words that the guard must ignore. It's a two-minute change.
-- **C. Take one hour. Label some messages, test a few thresholds, then pick one.**
+- **C. Switch the harm guard off** until it can be fixed. Women get answers at once.
 
 <details><summary>What happens if you choose A, B or C</summary>
 
-**A. Off.** All honest questions pass today. So do about 300 harmful messages a day. Some of them reach nurses and the shared question page. On a line where women must feel safe, a few of these can close the door for many. As a one-hour step with a person watching, it could be right. As a plan, it isn't.
+**A. Measure first.** It costs one hour. It gives you the one thing the other plans don't have: both kinds of mistake, counted. The team chose A, plus a small piece of B for the radio campaign, marked "temporary".
 
 **B. Allow list.** The radio question works. But when the team counts, only 39% of the blocked honest messages contain any of the obvious body words. The other 61% are about pain, sleep, bleeding, medicine or a husband who won't come to the clinic. You'll add words forever. And a harmful message can contain the word "breast" too. Remember this option. It comes back in Chapter 15.
 
-**C. Measure first.** It costs one hour. It gives you the one thing the other plans don't have: both kinds of mistake, counted. The team chose C, plus a small piece of B for the radio campaign, marked "temporary".
+**C. Off.** All honest questions pass today. So do about 300 harmful messages a day. Some of them reach nurses and the shared question page. On a line where women must feel safe, a few of these can close the door for many. As a one-hour step with a person watching, it could be right. As a plan, it isn't.
 
 </details>
 

@@ -2,7 +2,9 @@
 title: Hara Khet Helpline · Ch 7 · Don't teach the fertiliser
 track: The AI Chronicles
 date: 2026-12-23
-summary: The team trains 412 farm advice sheets into a model, one sheet changes, and the model keeps giving the old amount for nine days while every test stays green. You learn when to use a prompt, examples, search, tools, fine-tuning or a smaller model.
+summary: A farm helpline trains its own model, and it passes its test with 92%. Then one advice sheet changes, and farmers hear the wrong amount for nine days. You'll learn when to use a prompt, examples, search, tools or fine-tuning.
+guess: A
+decide: B
 ---
 
 A farm helpline wants a model with its own knowledge inside. The team builds one, and it learns every advice sheet by heart. Then one sheet changes.
@@ -23,7 +25,7 @@ After reading this page, you'll be able to:
 ## In short
 
 > [!TIP]
-> Want to solve the mystery yourself? Jump to section 1 and come back here later.
+> The ending is closed below, so you can solve the mystery yourself. Open it now if you want to know the whole story first.
 
 Hara Khet Helpline gives farm advice by phone and chat. Its advice lives in 412 sheets, and people revise about 20 of them every month.
 
@@ -122,6 +124,12 @@ Nobody answers. The tea has arrived.
 **The business goal.** Hara Khet has 60 field officers for 180,000 farmers. That's one officer for 3,000 farmers. Savitri wants the helpline to answer the simple questions well, so officers can visit the fields with real trouble.
 
 **What matters to a farmer.** Sukhiya grows wheat on a small field near Tonk. She has one question a week, and it's usually about *how much* and *when*. She buys what the helpline says. A wrong number isn't a wrong number to her. It's a second trip to the market.
+
+**Your guess.** In January, one advice sheet will change. Saarthi will still give the old amount for nine days. Why?
+
+- **A.** The model has learned the old amount by heart.
+- **B.** The new sheet never reaches Saarthi Labs.
+- **C.** The model makes up a number.
 
 ## 2 · The design before it breaks
 

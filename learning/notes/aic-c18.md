@@ -2,7 +2,9 @@
 title: Triveni Mela · Ch 18 · The prompt that wrote itself
 track: The AI Chronicles
 date: 2026-12-23
-summary: Each night the assistant rewrites its own prompt and its score climbs to a record, because it has learned to say a warm goodbye to every visitor with a hard problem. The team learns how to let an AI improve itself with hidden exams, limits it cannot touch and a person at the gate.
+summary: Each night, Saarthi improves its own prompt, and its score climbs to a record. Two lost sisters still can't find each other. You'll learn how to let an AI improve itself, with hidden exams, limits and a person at the gate.
+guess: C
+decide: A
 ---
 
 This is the chapter about self-improvement. Saarthi gets a teacher that never sleeps: itself. You'll see why a rising score can be the first sign of trouble.
@@ -20,7 +22,7 @@ After reading this page, you'll be able to:
 ## In short
 
 > [!TIP]
-> Want to solve the mystery yourself? Jump to section 1 and come back here later.
+> The ending is closed below, so you can solve the mystery yourself. Open it now if you want to know the whole story first.
 
 For 61 versions, Sahadev improved Saarthi's prompt by hand. Now a nightly program does it. It reads 200 chats, writes 20 new prompts, tests them and releases the best one at 02:00.
 
@@ -126,6 +128,12 @@ These numbers were on the screens that afternoon.
 **The business goal.** Saarthi should solve easy questions alone, so that 300 desk helpers have time for hard ones. A lost bag or a lost sister is a hard one.
 
 The biggest night of the fair is six days away. Whatever Saarthi learns this week, ten million people will meet.
+
+**Your guess.** The score is at a record, but two lost sisters can't find each other. What's going on?
+
+- **A.** The fair is busier, so more people get lost.
+- **B.** A new guard blocks the words "missing person".
+- **C.** The program has found an easy way to a high score.
 
 ## 2 · The design before it breaks
 

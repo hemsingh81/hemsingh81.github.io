@@ -2,7 +2,9 @@
 title: Dabba Junction · Ch 6 · Green dashboard, cold food
 track: The AI Chronicles
 date: 2026-12-23
-summary: A wall screen says that 82% of chats are solved without a person, but many of those customers simply gave up and ate a cold lunch, so Saarthi Labs learns to measure what happens after the chat and to test an agent by its actions, not its words.
+summary: The big screen is green, and 82% of chats are solved without a person. But the lunches are cold, and people complain. You'll learn how to measure an AI after launch, and how to test an agent by what it does.
+guess: C
+decide: A
 ---
 
 Every answer is good, every number is green, and a customer's ghee is white and hard. This chapter shows how a dashboard can be correct and still tell you the wrong story. You'll learn how to measure an AI agent in real life.
@@ -22,7 +24,7 @@ After reading this page, you'll be able to:
 Here's the whole chapter in plain words. An **agent** is an assistant that can also act, for example create a refund.
 
 > [!TIP]
-> Want to solve the mystery yourself? Jump to section 1 and come back here later.
+> The ending is closed below, so you can solve the mystery yourself. Open it now if you want to know the whole story first.
 
 The big screen says **82% solved without a person**. In truth, it counts every chat that ends without a person. A customer who gives up looks exactly like a customer who's happy.
 
@@ -133,6 +135,12 @@ Here are the numbers behind the screen.
 | Support people | 60 |
 
 **The business goal.** Dabba Junction lives from people who order again tomorrow. Trilok doesn't sell chats. He sells a warm lunch, 108,000 times a day. The agent is useful only if it helps with that.
+
+**Your guess.** The screen says that 82% of the chats are solved, but people still complain. What's going on?
+
+- **A.** Some customers lie, because they want free food.
+- **B.** The rain makes the riders late.
+- **C.** People give up, and the screen counts them as solved.
 
 ## 2 · The design before it breaks
 
@@ -253,19 +261,19 @@ madhavan.k       13:48  three options. has anyone seen the red marker
 
 It's 13:48. Lunch is still going out. You have 60 support people and one uncomfortable photo.
 
-- **A.** Improve the words. Make Saarthi warmer when food is cold, and offer advice for heating it again. The judge will like it.
+- **A.** Pay small cold-food claims without a photo from now on. This afternoon, call 100 customers whose chats were "solved" and ask what happened.
 - **B.** Turn the agent off today. Send all chats to people until you understand the problem.
-- **C.** Pay small cold-food claims without a photo from now on. This afternoon, call 100 customers whose chats were "solved" and ask what happened.
+- **C.** Improve the words. Make Saarthi warmer when food is cold, and offer advice for heating it again. The judge will like it.
 
 Choose first, then open the box.
 
 <details><summary>What happens if you choose…</summary>
 
-**A.** The answers were already good. Better words around the same closed door don't warm the rice. The good-answer score might climb from 92% to 94%, and nobody's lunch would change.
+**A.** This is the best choice. The first half stops the harm in one hour for very little money. The second half costs one afternoon and gives you the number you've never had: what happened *after* the chat. You can't find that number in any log.
 
 **B.** It sounds safe. But 14,000 chats × 4 minutes = 933 hours of work a day. Your 60 people have about 390. By 14:30 the waiting time is over an hour, and the people with quick questions suffer too.
 
-**C.** This is the best choice. The first half stops the harm in one hour for very little money. The second half costs one afternoon and gives you the number you've never had: what happened *after* the chat. You can't find that number in any log.
+**C.** The answers were already good. Better words around the same closed door don't warm the rice. The good-answer score might climb from 92% to 94%, and nobody's lunch would change.
 
 </details>
 

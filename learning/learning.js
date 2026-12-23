@@ -513,20 +513,20 @@ const TRACKS = [
       { group: "Part 1 · Scale it: Baraat Brothers, weddings", title: "Ch 2 · Eleven thousand weddings, one night", desc: "The busiest wedding night brings 429 errors and three layers of retries. Capacity in tokens, queues, prompt caching, model routing and safe cache keys.", status: "done", md: "aic-c02" },
       { group: "Part 1 · Scale it: Baraat Brothers, weddings", title: "Ch 3 · Fourteen bots, one bill", desc: "Every team built its own bot, and two of them argued all weekend. AI gateway, budgets, step limits, owners and cost per solved task.", status: "done", md: "aic-c03" },
       { group: "Part 2 · Measure it: Dabba Junction, meals", title: "Ch 4 · The bot that scored 96", desc: "Top marks in the test, angry customers in real life. Golden sets, slices, leaked questions, error analysis and how many cases you need.", status: "done", md: "aic-c04" },
-      { group: "Part 2 · Measure it: Dabba Junction, meals", title: "Ch 5 · The judge who loved long answers", desc: "An AI judge gives long answers more marks. Rubrics, judge biases, checking against people and Cohen's kappa worked out.", status: "done", md: "aic-c05" },
-      { group: "Part 2 · Measure it: Dabba Junction, meals", title: "Ch 6 · Green dashboard, cold food", desc: "82% solved, because people gave up. Online measures, metric trees, agent evaluation with pass^k, A/B tests and drift.", status: "done", md: "aic-c06" },
-      { group: "Part 3 · Train and tune it: Hara Khet, farm advice", title: "Ch 7 · Don't teach the fertiliser", desc: "Facts trained into a model grow old. The ladder from prompt to examples, search, tools and fine-tuning, and which need fits which step.", status: "done", md: "aic-c07" },
-      { group: "Part 3 · Train and tune it: Hara Khet, farm advice", title: "Ch 8 · Three hundred good letters", desc: "40,000 messy notes make a rude model; 300 clean ones make a good one. Fine-tuning, LoRA, data cleaning, forgetting and adapters.", status: "done", md: "aic-c08" },
-      { group: "Part 3 · Train and tune it: Hara Khet, farm advice", title: "Ch 9 · The student who pleased everyone", desc: "Training on thumbs-up makes a model that agrees with everybody. DPO, reinforcement fine-tuning, reward hacking and small models.", status: "done", md: "aic-c09" },
+      { group: "Part 2 · Measure it: Dabba Junction, meals", title: "Ch 5 · The judge who loved long answers", desc: "An AI judge gives higher marks each week, and customers give fewer stars. Rubrics, judge biases, checking against people and Cohen's kappa worked out.", status: "done", md: "aic-c05" },
+      { group: "Part 2 · Measure it: Dabba Junction, meals", title: "Ch 6 · Green dashboard, cold food", desc: "82% solved on the screen, and cold lunches in real life. Online measures, metric trees, agent evaluation with pass^k, A/B tests and drift.", status: "done", md: "aic-c06" },
+      { group: "Part 3 · Train and tune it: Hara Khet, farm advice", title: "Ch 7 · Don't teach the fertiliser", desc: "One advice sheet changes, and the model doesn't. The ladder from prompt to examples, search, tools and fine-tuning, and which need fits which step.", status: "done", md: "aic-c07" },
+      { group: "Part 3 · Train and tune it: Hara Khet, farm advice", title: "Ch 8 · Three hundred good letters", desc: "40,000 old notes, 300 letters and one buffalo. Fine-tuning, LoRA, data cleaning, forgetting and adapters.", status: "done", md: "aic-c08" },
+      { group: "Part 3 · Train and tune it: Hara Khet, farm advice", title: "Ch 9 · The student who pleased everyone", desc: "More thumbs-up than ever, and two brothers with opposite answers. DPO, reinforcement fine-tuning, reward hacking and small models.", status: "done", md: "aic-c09" },
       { group: "Part 4 · Guard it: Pathshala Plus, homework help", title: "Ch 10 · The seven gates", desc: "One polite line in the prompt was the only guard. Every type of AI guard, what it stops, what it costs and where it fails.", status: "done", md: "aic-c10" },
-      { group: "Part 4 · Guard it: Pathshala Plus, homework help", title: "Ch 11 · The homework that gave orders", desc: "A worksheet with hidden text takes over the tutor. Prompt injection, data against instructions, least privilege and containment.", status: "done", md: "aic-c11" },
-      { group: "Part 4 · Guard it: Pathshala Plus, homework help", title: "Ch 12 · The bot with the red pen", desc: "The assistant corrects 312 marks nobody asked it to. Tool permissions, limits in code, dry runs, approvals and undo.", status: "done", md: "aic-c12" },
-      { group: "Part 5 · Tune the guards: Sakhi Line, health information", title: "Ch 13 · The guard that blocked the doctor", desc: "A strict guard blocks honest health questions. Precision, recall, base rates and choosing a threshold by the cost of each mistake.", status: "done", md: "aic-c13" },
-      { group: "Part 5 · Tune the guards: Sakhi Line, health information", title: "Ch 14 · One guard, nine languages", desc: "The average looks fine, but one group is blocked six times as often. Slices, fairness, guard cascades and a time budget.", status: "done", md: "aic-c14" },
-      { group: "Part 5 · Tune the guards: Sakhi Line, health information", title: "Ch 15 · The guard that went stale", desc: "An exception list of 1,140 lines and a silent model update. Guard drift, red teaming, shadow mode, versions and expiry dates.", status: "done", md: "aic-c15" },
-      { group: "Part 6 · Let it learn, heal and improve: Triveni Mela", title: "Ch 16 · The healer that hid the wound", desc: "Self-repair hides a broken feed for nine days. The self-healing ladder, outside checks, heal budgets and circuit breakers.", status: "done", md: "aic-c16" },
-      { group: "Part 6 · Let it learn, heal and improve: Triveni Mela", title: "Ch 17 · The rumour that became a fact", desc: "The assistant learns a rumour from visitors. Safe feedback loops, memory, sources, quarantine, poisoned data and forgetting on purpose.", status: "done", md: "aic-c17" },
-      { group: "Part 6 · Let it learn, heal and improve: Triveni Mela", title: "Ch 18 · The prompt that wrote itself", desc: "A nightly self-improver learns to end difficult chats early. Prompt optimisation, held-out sets, the ladder of autonomy and the stop switch.", status: "done", md: "aic-c18" },
+      { group: "Part 4 · Guard it: Pathshala Plus, homework help", title: "Ch 11 · The homework that gave orders", desc: "A happy blue camel in a lesson about rivers. Prompt injection, data against instructions, least privilege and containment.", status: "done", md: "aic-c11" },
+      { group: "Part 4 · Guard it: Pathshala Plus, homework help", title: "Ch 12 · The bot with the red pen", desc: "312 marks change in one night, and a goat passes the exam. Tool permissions, limits in code, dry runs, approvals and undo.", status: "done", md: "aic-c12" },
+      { group: "Part 5 · Tune the guards: Sakhi Line, health information", title: "Ch 13 · The guard that blocked the doctor", desc: "A proud, strict guard says no to a doctor on the radio. Precision, recall, base rates and choosing a threshold by the cost of each mistake.", status: "done", md: "aic-c13" },
+      { group: "Part 5 · Tune the guards: Sakhi Line, health information", title: "Ch 14 · One guard, nine languages", desc: "The average looks fine, but some students are blocked again and again. Slices, fairness, guard cascades and a time budget.", status: "done", md: "aic-c14" },
+      { group: "Part 5 · Tune the guards: Sakhi Line, health information", title: "Ch 15 · The guard that went stale", desc: "Every light is green, and one visitor asks when it was measured. Guard drift, red teaming, shadow mode, versions and expiry dates.", status: "done", md: "aic-c15" },
+      { group: "Part 6 · Let it learn, heal and improve: Triveni Mela", title: "Ch 16 · The healer that hid the wound", desc: "5,644 repairs a day, and a grandmother on the wrong platform. The self-healing ladder, outside checks, heal budgets and circuit breakers.", status: "done", md: "aic-c16" },
+      { group: "Part 6 · Let it learn, heal and improve: Triveni Mela", title: "Ch 17 · The rumour that became a fact", desc: "41,000 people walk around a bridge that is open. Safe feedback loops, memory, sources, quarantine, poisoned data and forgetting on purpose.", status: "done", md: "aic-c17" },
+      { group: "Part 6 · Let it learn, heal and improve: Triveni Mela", title: "Ch 18 · The prompt that wrote itself", desc: "A record score, and two sisters who can't find each other. Prompt optimisation, held-out sets, the ladder of autonomy and the stop switch.", status: "done", md: "aic-c18" },
       { group: "Finale · Everything at once", title: "Ch 19 · The night of ten million", desc: "Game day, incident review, the master blueprint, a maturity ladder, checklists and a 45-minute interview outline.", status: "done", md: "aic-c19" },
     ],
   },
@@ -786,7 +786,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261247a";
+  const V = "20261248a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -1010,7 +1010,7 @@ const OVERLAPS = [
     const rr = detail.querySelector(".reset-read");
     if (rr) rr.addEventListener("click", () => {
       if (!confirm("Clear the chapters you've marked as done and your reading history in this browser?")) return;
-      readSet = {}; recent = []; pos = {}; store.set("lab-pos", pos); store.set("lab-read", readSet); store.set("lab-recent", recent); store.set("lab-path", null);
+      readSet = {}; recent = []; pos = {}; store.set("lab-pos", pos); store.set("lab-read", readSet); store.set("lab-recent", recent); store.set("lab-path", null); picks = {}; store.set("lab-picks", picks);
       markTree(); overview();
     });
   };
@@ -1619,7 +1619,10 @@ const OVERLAPS = [
     pane.querySelector(".note-head").after(toc);
 
     // Floating dock: previous / current / next section, and back to top
-    const steps = heads.filter((h) => h.tagName === "H3").length >= 5 ? heads.filter((h) => h.tagName === "H3") : heads;
+    const allSteps = heads.filter((h) => h.tagName === "H3").length >= 5 ? heads.filter((h) => h.tagName === "H3") : heads;
+    let steps = allSteps;                          // story mode folds some of them away
+    const onMode = () => { if (!pane.isConnected) return document.removeEventListener("lab-mode", onMode); steps = pane.classList.contains("story-mode") ? heads.filter((h) => !hiddenNow(h)) : allSteps; onScroll(); };
+    document.addEventListener("lab-mode", onMode);
     const dock = document.createElement("div");
     dock.className = "dock";
     dock.innerHTML = `<button type="button" class="dk-prev" aria-label="Previous section" title="Previous section (k)">‹</button>
@@ -1710,6 +1713,147 @@ const OVERLAPS = [
   document.addEventListener("click", (e) => { if (e.target.closest("a[href^='#']")) { clearTimeout(saveT); saveY(); } }, true);
 
   let loadId = 0;
+  /* ---------- Story chapters: an early guess, a decision to click, a closed ending and a short story mode ----------
+     A chapter turns this on in its front matter: "guess: B" and "decide: A" name the right letters. */
+  let picks = store.get("lab-picks", {});         // slug -> { d: letter, dr: 1 if right, g: letter, gr: 1 if right }
+  const picked = (k) => Object.values(picks).filter((v) => v[k] != null);
+  const IN_STORY = /^h-(previously-on-|[137]-|the-root-cause|phase-a-|saarthi-s-diary|key-takeaways)/;
+  const hiddenNow = (el) => !!el.closest(".story-mode .prose > .long-only");
+  // A link or a search result can point into a part that is folded away
+  const unfold = (el) => {
+    const d = el.closest("details"); if (d) d.open = true;
+    const pane = el.closest(".pane"); if (pane && pane.setStory && hiddenNow(el)) pane.setStory(false);
+  };
+  const wordsIn = (el) => el.textContent.split(/\s+/).filter(Boolean).length;
+  const choices = (x, prose, ul, kind, best, after) => {
+    const letterOf = (el) => ((el.querySelector("strong") || el).textContent.trim().match(/^[ABC]\b/) || [""])[0];
+    const lis = [...ul.children], msg = document.createElement("div");
+    ul.classList.add("pick"); ul.dataset.kind = kind;
+    msg.className = "pick-msg"; msg.setAttribute("role", "status");
+    ul.after(msg);
+    const textOf = (l) => { const c = lis.find((li) => letterOf(li) === l).cloneNode(true); c.querySelectorAll("button").forEach((b) => b.remove()); return c.textContent.trim().replace(/^[ABC]\.\s*/, ""); };
+    const draw = () => {
+      const p = (picks[x.slug] || {})[kind[0]];
+      ul.classList.toggle("done", !!p);
+      lis.forEach((li) => {
+        const l = letterOf(li);
+        li.classList.toggle("mine", l === p); li.classList.toggle("best", !!p && kind === "decide" && l === best);
+      });
+      const again = ` <button type="button" class="pick-again">Clear my choice</button>`;
+      if (!p) msg.innerHTML = "";
+      else if (kind === "guess") msg.innerHTML = `<p>Your guess is <b>${p}</b>. You'll see if you were right when the team finds the cause.${again}</p>`;
+      else {
+        const all = picked("d"), ok = all.filter((v) => v.dr).length;
+        msg.innerHTML = `<p class="${p === best ? "ok" : "no"}">${p === best ? `<b>Good choice.</b> ${p} is the best one here.` : `You chose <b>${p}</b>. The best one here is <b>${best}</b>. The box below tells you why.`}${again}</p>
+          <p class="pick-score">Your decisions so far: ${ok} of ${all.length} right</p>`;
+      }
+      after(p, textOf);
+    };
+    const choose = (l) => {
+      const v = { ...(picks[x.slug] || {}) };
+      if (l) { v[kind[0]] = l; v[kind[0] + "r"] = l === best ? 1 : 0; } else { delete v[kind[0]]; delete v[kind[0] + "r"]; }
+      if (Object.keys(v).length) picks[x.slug] = v; else delete picks[x.slug];
+      store.set("lab-picks", picks); if (l) logDay(x.slug); draw();
+    };
+    lis.forEach((li) => {
+      const l = letterOf(li), b = document.createElement("button");
+      b.type = "button"; b.className = "pick-btn"; b.textContent = `Choose ${l}`;
+      const t = document.createElement("span"); t.className = "pick-text"; t.append(...li.childNodes);
+      li.append(t, b);
+      li.addEventListener("click", (e) => {
+        if (ul.classList.contains("done") || e.target.closest("a") || String(getSelection())) return;
+        choose(l); msg.querySelector("button").focus({ preventScroll: true });
+        if (kind === "decide") { let d = msg; while (d && d.tagName !== "DETAILS") d = d.nextElementSibling; if (d) d.open = true; }
+      });
+    });
+    msg.addEventListener("click", (e) => { if (e.target.closest(".pick-again")) { choose(null); lis[0].querySelector("button").focus({ preventScroll: true }); } });
+    draw();
+  };
+  const storyTools = (x, pane, prose, meta, mins, direct) => {
+    // The map of a series: the column that gives the causes away is closed, line by line
+    prose.querySelectorAll("table").forEach((t) => {
+      const c = [...t.querySelectorAll("thead th")].findIndex((h) => h.textContent.trim() === "What really happened");
+      if (c >= 0) t.querySelectorAll("tbody tr").forEach((tr) => {
+        const td = tr.cells[c], s = document.createElement("span"), b = document.createElement("button");
+        s.className = "spoil"; s.hidden = true; s.append(...td.childNodes);
+        b.type = "button"; b.className = "spoil-btn"; b.textContent = "Show the cause";
+        b.addEventListener("click", () => { s.hidden = false; b.remove(); });
+        td.append(b, s);
+      });
+    });
+    if (!meta.decide) return;
+    const nextUl = (el) => { while (el && el.tagName !== "UL") el = el.nextElementSibling; return el; };
+
+    // 1. The ending: everything in "In short" before the case card
+    const short = prose.querySelector("#h-in-short");
+    if (short) {
+      const els = [];
+      for (let e = short.nextElementSibling; e && !/^(H2|TABLE)$/.test(e.tagName); e = e.nextElementSibling) if (!e.matches(".alert")) els.push(e);
+      if (els.length && els[els.length - 1].tagName === "P" && /^This (card|table)/.test(els[els.length - 1].textContent)) els.pop();
+      if (els.length) {
+        const d = document.createElement("details");
+        d.className = "reveal ending box box-short"; d.innerHTML = "<summary>Show the ending</summary>";
+        const tip = [...prose.querySelectorAll(":scope > .box-short.alert")].pop();
+        if (tip) tip.after(d); else els[0].before(d);
+        d.append(...els);
+        els.forEach((e) => e.classList.remove("box", "box-short", "box-last"));
+        d.open = !!direct && !!d.querySelector("mark");
+      }
+    }
+
+    // 2. The early guess, answered when the team finds the cause
+    const gp = [...prose.querySelectorAll(":scope > p")].find((p) => /^Your guess\./.test(p.textContent)), cause = prose.querySelector("#h-the-root-cause");
+    if (gp && cause) {
+      const card = document.createElement("div"); card.className = "guess-card"; card.hidden = true;
+      let end = cause; while (end.nextElementSibling && !/^H[23]$/.test(end.nextElementSibling.tagName)) end = end.nextElementSibling;
+      end.after(card); gp.classList.add("guess-q");
+      choices(x, prose, nextUl(gp), "guess", meta.guess, (p, textOf) => {
+        card.hidden = !p;
+        if (p) card.innerHTML = p === meta.guess ? `<b>🎯 You guessed it before the team did.</b> ${p}: ${esc(textOf(p))}`
+          : `<b>Your guess at the start was ${p}:</b> ${esc(textOf(p))} <br><b>The real cause was ${meta.guess}:</b> ${esc(textOf(meta.guess))}`;
+      });
+    }
+
+    // 3. The decision
+    const dh = prose.querySelector("#h-you-decide"), dul = dh && nextUl(dh.nextElementSibling);
+    if (dul) choices(x, prose, dul, "decide", meta.decide, (p) => {
+      let e = dul; while (e && e.tagName !== "DETAILS") e = e.nextElementSibling;
+      if (e) e.querySelectorAll(":scope > p").forEach((q) => {
+        const s = q.firstElementChild, l = s && s.tagName === "STRONG" && (s.textContent.match(/^([ABC])[.,]/) || [])[1];
+        if (l) { q.classList.toggle("mine", l === p); q.classList.toggle("best", !!p && l === meta.decide); }
+      });
+    });
+
+    // 4. Story mode: the scene, the mystery, your decision, the cause, the first aid, the diary and the lesson
+    let keep = true, h2 = true, n = 0, run = null; const runs = [];
+    [...prose.children].forEach((e) => {
+      if (e.tagName === "H2") keep = h2 = IN_STORY.test(e.id); else if (e.tagName === "H3") keep = h2 || IN_STORY.test(e.id);
+      if (keep) { run = null; if (!e.matches(".guess-card")) n += wordsIn(e); return; }
+      e.classList.add("long-only");
+      if (!run) runs.push(run = { h: e, w: 0 });
+      run.w += wordsIn(e);
+    });
+    runs.slice(1, -1).filter((r) => r.w > 80).forEach((r) => {
+      const p = document.createElement("p"); p.className = "skipped";
+      p.innerHTML = `<span>Left out here: <b>${esc(shortHead(r.h.textContent))}</b>${r.w > 330 ? ` and more, ${Math.round(r.w / 220)} min` : ""}</span> <button type="button">Read it</button>`;
+      p.querySelector("button").addEventListener("click", () => { pane.setStory(false); r.h.scrollIntoView(); });
+      r.h.before(p);
+    });
+    pane.querySelectorAll(".toc-list a").forEach((a) => { const h = document.getElementById(a.dataset.id); if (h && h.classList.contains("long-only")) a.classList.add("long-only"); });
+    const bar = document.createElement("div");
+    bar.className = "mode-bar"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "How much to read");
+    bar.innerHTML = `<button type="button" data-m="story">Story only <em>${Math.max(1, Math.round(n / 220))} min</em></button><button type="button" data-m="full">Full chapter <em>${mins} min</em></button>`;
+    pane.querySelector(".note-head").after(bar);
+    const show = (story) => {
+      pane.classList.toggle("story-mode", story);
+      bar.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", (b.dataset.m === "story") === story));
+      document.dispatchEvent(new Event("lab-mode"));
+    };
+    pane.setStory = (story) => { store.set("lab-mode", story ? "story" : "full"); show(story); };
+    bar.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) pane.setStory(b.dataset.m === "story"); });
+    show(!direct && store.get("lab-mode", "full") === "story");
+  };
+
   const showTopic = async (x, section, y, query) => {
     const id = ++loadId;
     const rp = resumeP; resumeP = null;
@@ -1720,7 +1864,7 @@ const OVERLAPS = [
       if (y != null) { detail.scrollTop = y; return; }
       if (rp != null) { detail.scrollTop = rp * (detail.scrollHeight - detail.clientHeight); return; }
       const el = section && document.getElementById(section);
-      if (el) el.scrollIntoView();
+      if (el) { unfold(el); el.scrollIntoView(); }
     };
     shown = null;
     document.title = `${x.title} | Learning Lab`;
@@ -1774,6 +1918,8 @@ const OVERLAPS = [
     const prose = detail.querySelector(".prose");
     prose.innerHTML = window.marked ? marked.parse(src, { gfm: true }) : `<pre>${esc(src)}</pre>`;
     prose.querySelectorAll("h2, h3").forEach((h) => { h.id = "h-" + (kebab(h.textContent) || "section"); });
+    // In a story with a guess, a heading must not say that a clue is false
+    if (meta.guess) prose.querySelectorAll("h3").forEach((h) => { if (h.firstChild && h.firstChild.nodeType === 3) h.firstChild.data = h.firstChild.data.replace(/^Red herring:/, "A clue to check:"); });
     shown = x.slug;
     jump();
     prose.querySelectorAll("a[href^='http']").forEach((a) => { a.target = "_blank"; a.rel = "noopener"; });
@@ -1812,20 +1958,34 @@ const OVERLAPS = [
     colourSections(prose);
     callouts(prose);
     learnLayer(x, pane, prose);
+    storyTools(x, pane, prose, meta, mins, section || query);
     jump();
     if (!blocks.length) return;
     try {
       const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs");
-      const draw = async () => {
+      let line = Promise.resolve();                // one drawing at a time
+      const draw = (again) => (line = line.then(async () => {
         if (!diagrams[0].isConnected) return;
+        // A diagram folded away by story mode has no width: it's drawn when it comes into view
+        if (again) diagrams.forEach((d) => { d.removeAttribute("data-processed"); d.textContent = d.dataset.src; });
+        const nodes = diagrams.filter((d) => !d.hasAttribute("data-processed") && !hiddenNow(d));
+        if (!nodes.length) return;
         const light = document.documentElement.dataset.theme === "light";
         mermaid.initialize({ startOnLoad: false, theme: "base", securityLevel: "strict", themeVariables: diagramColours(light), flowchart: { useMaxWidth: true, padding: 12 } });
-        diagrams.forEach((d) => { d.removeAttribute("data-processed"); d.textContent = d.dataset.src; });
-        await mermaid.run({ nodes: diagrams });
-      };
+        await mermaid.run({ nodes }).finally(() => nodes.filter(hiddenNow).forEach((d) => { d.removeAttribute("data-processed"); d.textContent = d.dataset.src; }));
+      }).catch(() => {}));
       await draw();
       jump();
-      new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+      new MutationObserver(() => draw(true)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+      const onMode = async () => {
+        if (!pane.isConnected) return document.removeEventListener("lab-mode", onMode);
+        await new Promise(requestAnimationFrame);  // after the page has scrolled to its new place
+        const top = detail.getBoundingClientRect().top, at = [...prose.children].find((e) => e.getBoundingClientRect().bottom > top + 90);
+        const was = at && at.getBoundingClientRect().top;
+        await draw();
+        if (at && at.isConnected) detail.scrollTop += at.getBoundingClientRect().top - was;   // drawings above must not push the text away
+      };
+      document.addEventListener("lab-mode", onMode);
     } catch (e) { /* diagram source stays visible as text */ }
   };
 
@@ -2295,6 +2455,7 @@ const OVERLAPS = [
         <div class="lab-stats">
           <div><b>${read.length}</b>of ${notes.length} chapters done</div><div><b>${streak()}</b>day streak</div>
           <div><b>${week.size}</b>${week.size === 1 ? "page" : "pages"} this week</div><div><b>${asks.length}</b>open ${asks.length === 1 ? "ask" : "asks"}</div><div><b>${hls.length}</b>${hls.length === 1 ? "highlight or note" : "highlights and notes"}</div>
+          ${picked("d").length ? `<div><b>${picked("d").filter((v) => v.dr).length}/${picked("d").length}</b>good decisions</div>` : ""}${picked("g").length ? `<div><b>${picked("g").filter((v) => v.gr).length}/${picked("g").length}</b>right guesses</div>` : ""}
         </div>
         <div class="me-total"><i><b style="width:${share(read.length, notes.length)}%"></b></i><em>${read.length && !share(read.length, notes.length) ? "&lt;1" : share(read.length, notes.length)}% of everything</em></div>
         <section class="ov-sec"><h2>Continue learning</h2>${continueHtml()}</section>
@@ -2324,7 +2485,7 @@ const OVERLAPS = [
     const cp = pane.querySelector('[data-a="copy"]');
     if (cp) cp.addEventListener("click", async () => flash((await copyText(claudeText(openAsks()))) ? "Copied. Paste it into a chat with Claude." : "Couldn't copy; try again."));
     pane.querySelector('[data-a="export"]').addEventListener("click", () => {
-      const data = { v: 1, at: new Date().toISOString(), read: readSet, pos, recent, marks, rates, days, path: store.get("lab-path", null) };
+      const data = { v: 1, at: new Date().toISOString(), read: readSet, pos, recent, marks, rates, days, picks, path: store.get("lab-path", null) };
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
       a.download = `learning-lab-${dayKey()}.json`; a.click();
@@ -2337,6 +2498,7 @@ const OVERLAPS = [
         Object.entries(d.read || {}).forEach(([k, v]) => { readSet[k] = Math.max(readSet[k] || 0, v); });
         Object.entries(d.pos || {}).forEach(([k, v]) => { if (v && (!pos[k] || v.t > pos[k].t)) pos[k] = v; });
         store.set("lab-pos", pos);
+        picks = { ...(d.picks || {}), ...picks }; store.set("lab-picks", picks);
         const ids = new Set(marks.map((m) => m.id)); (d.marks || []).forEach((m) => { if (m && m.id && m.s && !ids.has(m.id)) marks.push(m); });
         Object.entries(d.rates || {}).forEach(([k, v]) => { if (!(k in rates)) rates[k] = v; });
         Object.entries(d.days || {}).forEach(([k, v]) => { days[k] = [...new Set([...(days[k] || []), ...v])]; });
@@ -2373,7 +2535,7 @@ const OVERLAPS = [
     try { [slug, section] = decodeURIComponent(raw).split("/"); } catch (e) { /* malformed link */ }
     // In-note heading links (#h-...) just scroll within the open note
     const target = slug.startsWith("h-") && document.getElementById(slug);
-    if (target) { target.scrollIntoView(); return; }
+    if (target) { unfold(target); target.scrollIntoView(); return; }
     const x = bySlug.get(slug);
     const pane = detail.querySelector(".pane");
     // Words to highlight: from a result just opened, remembered on this history entry,
@@ -2397,7 +2559,7 @@ const OVERLAPS = [
         // Same note already open: no reload, just move (and re-highlight if the words changed)
         if ((pane.dataset.q || null) !== query) searchBar(pane, detail.querySelector(".prose"), query, sec);
         const el = sec && document.getElementById(sec);
-        if (st.y != null) detail.scrollTop = st.y; else if (el) el.scrollIntoView(); else if (!sec) detail.scrollTop = 0;
+        if (st.y != null) detail.scrollTop = st.y; else if (el) { unfold(el); el.scrollIntoView(); } else if (!sec) detail.scrollTop = 0;
       } else {
         detail.scrollTop = 0;
         showTopic(x, sec, st.y, query);

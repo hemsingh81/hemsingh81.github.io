@@ -2,7 +2,9 @@
 title: Baraat Brothers · Ch 2 · Eleven thousand weddings, one night
 track: The AI Chronicles
 date: 2026-12-23
-summary: On the busiest wedding night of the year, Saarthi runs out of tokens, three layers of retries make it worse, and a quick semantic cache sends one groom to another couple's hall. The team learns to plan capacity in tokens, cut prompts, route questions, queue fairly and build cache keys that are safe.
+summary: It's the busiest wedding night of the year. Most families get no answer, and one groom arrives at another couple's wedding. You'll learn how to plan capacity, cut prompts, route questions and build a cache that is safe.
+guess: C
+decide: A
 ---
 
 One night in November, 11,000 weddings happen at almost the same hour. Every family asks Saarthi where to go. This chapter shows how an AI system runs out of capacity, and how a clever quick fix can hurt people more than the first problem.
@@ -22,7 +24,7 @@ After reading this page, you'll be able to:
 Here's the whole chapter in plain words. A **token** is a piece of a word. A model provider limits how many tokens you may use in one minute.
 
 > [!TIP]
-> Want to solve the mystery yourself? Jump to section 1 and come back here later.
+> The ending is closed below, so you can solve the mystery yourself. Open it now if you want to know the whole story first.
 
 Two things go wrong on the same night.
 
@@ -120,6 +122,12 @@ These are the numbers the team wrote down before the night.
 **The business goal.** Tonight brings a quarter of Baraat Brothers' yearly income. A family that can't find its hall won't remember the flowers. Urmila needs every "where" and "when" to be answered in seconds.
 
 Look at the last row of the table again. The team knew the limit in tokens. It never worked out how many tokens a question needs.
+
+**Your guess.** Tonight, a groom, his horse and 140 guests will arrive at the wrong wedding. What could cause that?
+
+- **A.** Two halls have almost the same name.
+- **B.** The model is overloaded, so it invents a hall.
+- **C.** Saarthi gives him an answer that it saved for another family.
 
 ## 2 · The design before it breaks
 
@@ -254,17 +262,17 @@ Nobody answered the last message. But Abhimanyu wrote the number 27 in his noteb
 
 Go back to 19:33. Success is 31%, and the busiest minutes are still ahead. Choose one before you read on.
 
-- **A.** Ask the provider for a higher limit, and add more chat servers.
+- **A.** Stop the extra work first. Turn off retries and the album job, and answer "where" and "when" straight from the table.
 - **B.** Turn on a semantic cache for all questions, so repeated questions cost nothing.
-- **C.** Stop the extra work first. Turn off retries and the album job, and answer "where" and "when" straight from the table.
+- **C.** Ask the provider for a higher limit, and add more chat servers.
 
 <details><summary>What happens if you choose…</summary>
 
-**A, more limit and more servers.** The request for a higher limit goes into a queue at the provider. Nobody can promise an answer tonight. The new servers don't help, because the servers were never busy. They send even more calls to a limit that's already full.
+**A, stop the extra work.** This looks too simple, almost like giving up. But the retries and the album job eat capacity that real questions need. And the answers to "where" and "when" are already in the `current_fact` table, checked by a planner. No model is needed. The team does this at 20:06, after the wrong groom.
 
 **B, the cache for all questions.** This is what the team did. Errors fall fast, and everybody feels better for 20 minutes. But the cache looks only at the meaning of a question. "Which hall is our wedding in?" has the same meaning for 11,000 families and 11,000 different answers.
 
-**C, stop the extra work.** This looks too simple, almost like giving up. But the retries and the album job eat capacity that real questions need. And the answers to "where" and "when" are already in the `current_fact` table, checked by a planner. No model is needed. The team does this at 20:06, after the wrong groom.
+**C, more limit and more servers.** The request for a higher limit goes into a queue at the provider. Nobody can promise an answer tonight. The new servers don't help, because the servers were never busy. They send even more calls to a limit that's already full.
 
 </details>
 

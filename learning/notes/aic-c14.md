@@ -2,7 +2,9 @@
 title: Sakhi Line · Ch 14 · One guard, nine languages
 track: The AI Chronicles
 date: 2026-12-23
-summary: The average number of a health line's guard looks fine, but women who type Hindi in English letters are blocked six times as often, and four checks standing in a line make everybody wait, so the team learns to measure each group, use a two-step guard and check answers while they stream.
+summary: The guard's numbers look fine, and the poster promises the same care for all. But some students are blocked again and again, and everybody waits too long. You'll learn how to measure each group, and how to make guards fast.
+guess: A
+decide: C
 ---
 
 The guard of Sakhi Line has a beautiful average. Then 40 colleges join in one morning. Suddenly the average isn't beautiful, and every answer is slow too.
@@ -20,7 +22,7 @@ After reading this page, you'll be able to:
 ## In short
 
 > [!TIP]
-> Want to solve the mystery yourself? Jump to section 1 and come back here later.
+> The ending is closed below, so you can solve the mystery yourself. Open it now if you want to know the whole story first.
 
 In the last chapter the team tuned the guard. Only 1.5% of honest questions were blocked. The target was under 2%, so the dashboard was green.
 
@@ -139,6 +141,12 @@ It takes 19 minutes to pass the four desks. Desk three can't start until desk tw
 **The business goal.** First-year students are 18 and 19. Many live away from home for the first time, and they ask a phone before they ask a person. Dr Rao wants them to learn one thing this year: asking is normal.
 
 Vaidehi's poster says: "Nine languages. One Sakhi. The same care for all."
+
+**Your guess.** Today, some students will be blocked again and again, although their questions are honest. Which students?
+
+- **A.** Those who type Hindi in English letters.
+- **B.** Those who play jokes on the line.
+- **C.** Those with slow college wifi.
 
 ## 2 · The design before it breaks
 

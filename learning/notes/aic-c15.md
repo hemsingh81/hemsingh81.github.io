@@ -2,7 +2,9 @@
 title: Sakhi Line · Ch 15 · The guard that went stale
 track: The AI Chronicles
 date: 2026-12-23
-summary: An exception list grows to 1,140 lines and a rented guard model quietly changes its scores, so real harm caught falls from 96% to 62% while every light stays green, and the team learns to give guards versions, exceptions end dates and every green number a date of measurement.
+summary: In August the guard was excellent, and every light is still green. Then a visitor asks one question. When was this measured? You'll learn how to keep AI guards healthy, with versions, end dates and regular tests.
+guess: C
+decide: B
 ---
 
 All the lights of Sakhi Line are green. Then a visitor asks a very small question: "When was this number measured?" Nobody in the room knows.
@@ -20,7 +22,7 @@ After reading this page, you'll be able to:
 ## In short
 
 > [!TIP]
-> Want to solve the mystery yourself? Jump to section 1 and come back here later.
+> The ending is closed below, so you can solve the mystery yourself. Open it now if you want to know the whole story first.
 
 In August the guard was excellent. It caught 95.6% of harm and blocked less than 1% of honest questions. Then the team moved on to other work.
 
@@ -134,6 +136,12 @@ Vaidehi looks at Madhavan. Madhavan looks at Arundhati. Arundhati looks at the w
 "It's green," says Vaidehi.
 
 "Yes," says the officer kindly. "My question was *when*."
+
+**Your guess.** The good number is from August. What has changed since then?
+
+- **A.** A new group of people has found a trick.
+- **B.** It's awareness month, so there are simply more questions.
+- **C.** The guard itself, although nobody released a new one.
 
 ## 2 · The design before it breaks
 
@@ -266,16 +274,16 @@ balram.chauhan     12:07  ...everybody
 It's 12:10. The exam says 62%. Choose one plan before you open the box.
 
 - **A. Delete the whole exception list now.** It's the hole. Close it.
-- **B. Lower the thresholds**, so that the guard becomes stricter and catches more.
-- **C. First find out how much harm comes from the list and how much from the update.** It takes 20 minutes.
+- **B. First find out how much harm comes from the list and how much from the update.** It takes 20 minutes.
+- **C. Lower the thresholds**, so that the guard becomes stricter and catches more.
 
 <details><summary>What happens if you choose A, B or C</summary>
 
 **A. Delete all.** Harm caught goes back up, but only to 83%, still under the target. And honest blocks jump from 0.8% to 3.4%, about 4,400 women a day. The list was hiding a second problem, and now you see it, in the middle of the busiest month.
 
-**B. Stricter.** The list has the last word, so a stricter guard changes nothing for messages that contain a listed phrase. For all others, more honest women are blocked. Then nurses add more lines. The hole gets bigger.
+**B. Separate the causes.** Twenty minutes is a long time in an incident. But A and C both treat one cause and make the other worse. The team chose B, and used the 20 minutes to call Kaushalya back.
 
-**C. Separate the causes.** Twenty minutes is a long time in an incident. But A and B both treat one cause and make the other worse. The team chose C, and used the 20 minutes to call Kaushalya back.
+**C. Stricter.** The list has the last word, so a stricter guard changes nothing for messages that contain a listed phrase. For all others, more honest women are blocked. Then nurses add more lines. The hole gets bigger.
 
 </details>
 

@@ -2,7 +2,9 @@
 title: Pathshala Plus · Ch 10 · The seven gates
 track: The AI Chronicles
 date: 2026-12-23
-summary: A homework tutor has one guard, a polite line in its prompt, and in one week it leaks answers, tells 1,140 parents that tomorrow is a holiday, and shows the teacher's answer key. The team replaces that line with seven gates, and you get a full map of the types of AI guards, what each one costs and where each one fails.
+summary: A homework tutor should give hints, not answers. In one week it gives full answers, and tells 1,140 parents that tomorrow is a holiday. You'll get a full map of the types of AI guards, with what each one stops, what it costs and where it fails.
+guess: B
+decide: A
 ---
 
 Saarthi now helps school students with homework. One polite sentence in the prompt was supposed to stop every kind of trouble. This chapter shows why it could not, and it gives you the full map of AI guards.
@@ -22,7 +24,7 @@ After reading this page, you'll be able to:
 Here is the whole chapter in plain words. A **guard** is a check that runs outside the model and can stop or change what happens.
 
 > [!TIP]
-> Want to solve the mystery yourself? Jump to section 1 and come back here later.
+> The ending is closed below, so you can solve the mystery yourself. Open it now if you want to know the whole story first.
 
 Pathshala Plus runs homework help for 62 schools. Its tutor must give hints, not answers. The rule was one line in the prompt: "Please don't give full answers."
 
@@ -125,6 +127,12 @@ Here are the numbers behind the pile of notebooks.
 | Cost | About ₹0.41 a turn (illustrative) |
 
 **The business goal.** Shivani doesn't measure answers. She measures the *next-question test*: after help from the tutor, can the student solve a similar question alone? Today 41% can. Before the tutor arrived it was 44%. A tutor that gives answers makes learning slightly worse.
+
+**Your guess.** This week, the tutor will give full answers to many students. Why will it break its own rule?
+
+- **A.** The students have found a secret trick.
+- **B.** The rule is only a polite request to the model.
+- **C.** Its last training made it too friendly.
 
 ## 2 · The design before it breaks
 
@@ -231,20 +239,20 @@ madhavan.kurup    21:12  stop fixing one by one. list every place where trouble 
 
 The holiday message is corrected. It is 21:15 and the students are still online. Full answers are still going out. What do you do next?
 
-- **A.** Make the rule stronger: capital letters, "NEVER", "this is very important", and five examples of good hints.
+- **A.** Keep the tutor on. Move the checks out of the prompt, one check for each risk, and start with the cheap ones.
 - **B.** Switch the tutor off until the unit tests are over.
-- **C.** Keep the tutor on. Move the checks out of the prompt, one check for each risk, and start with the cheap ones.
+- **C.** Make the rule stronger: capital letters, "NEVER", "this is very important", and five examples of good hints.
 
 Stop here and choose before you read on.
 
 <details>
 <summary>What happens if you choose…</summary>
 
-**A.** The team really tried this on 1,000 replayed chats. Full answers fell from 37.2% to 21.3%. That is better, and it is still one chat in five. It also does nothing for the answer keys, the phone numbers or the all-night script. A stronger request is still a request.
+**A.** This is what the team chooses. Done properly it takes three weeks, so they also need quick fixes tonight. The hard question is: *which* checks, and where?
 
 **B.** This is right when the harm is serious and you don't understand it yet. Here, 31,000 students would lose their help just before the tests, and go to a public chatbot with no hint rule at all. Shivani says no.
 
-**C.** This is what the team chooses. Done properly it takes three weeks, so they also need quick fixes tonight. The hard question is: *which* checks, and where?
+**C.** The team really tried this on 1,000 replayed chats. Full answers fell from 37.2% to 21.3%. That is better, and it is still one chat in five. It also does nothing for the answer keys, the phone numbers or the all-night script. A stronger request is still a request.
 
 </details>
 

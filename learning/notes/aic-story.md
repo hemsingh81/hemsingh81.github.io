@@ -57,7 +57,9 @@ Every story here follows the same five steps:
 4. **A red herring.** That's a false clue which looks true. You'll see how the team removes it with proof.
 5. **Two fixes.** Phase A stops the harm today, and always leaves some cleaning up. Phase B repairs the cause.
 
-Before each fix, the story stops and asks **you** to decide. Don't skip that part. Choose first, then open the answer.
+Before each fix, the story stops and asks **you** to decide. Don't skip that part. Click your choice, and you'll see at once if it was a good one. Your score is kept in My learning.
+
+There's a smaller question near the start, too. It's called **Your guess**. When the team finds the cause, the page tells you if you were right.
 
 ## The six jobs of an AI project
 
@@ -151,9 +153,9 @@ This table tells you what each section gives you.
 
 | Section | What you get |
 |---|---|
-| **In short** | The whole chapter in plain words, and a case card. It gives away the ending |
+| **In short** | The whole chapter in plain words, and a case card. The ending stays closed until you open it |
 | **1 to 3** | The people, the numbers, the design, the mistake and the emergency chat |
-| **You decide** | Three choices. Pick one before you open the box |
+| **You decide** | Three choices. Click one, and see if it was a good idea |
 | **4 · Live debugging** | Real-looking queries, traces and tables. You see how a cause is proven |
 | **5 · The two-phase fix** | Today's repair and the lasting one, with code, settings and results |
 | **6 · Wait, why this?** | Four hard questions, and *when the other choice is better* |
@@ -163,14 +165,14 @@ This table tells you what each section gives you.
 | **How to use this in an interview** | What to say, weak and strong answers, and one very hard question |
 
 > [!TIP]
-> For the most fun, skip "In short" the first time. Start at section 1, and try to find the cause before the team does.
+> Only ten minutes? Press **Story only** at the top of a chapter. You get the scene, the mystery, your decision, the cause and the lesson. The rest stays one click away.
 
 ## The table of contents
 
 Open any chapter from here.
 
 > [!NOTE]
-> The middle column gives away the cause. Skip it if you want to solve the mystery yourself.
+> The middle column gives away the cause, so it's closed. Open a line when you've read the chapter.
 
 ### Part 1 · Scale it, with Baraat Brothers
 
@@ -322,7 +324,7 @@ Pick the row that sounds like you.
 | **A developer** | Chapters 2, 4, 7, 10, 11, 12 and 16 |
 | **Working on safety** | Chapters 10 to 15, then 17 and 18 |
 | **Preparing for an interview** | Section 4, section 5 and the interview guide of each chapter, then all of Chapter 19 |
-| **Short of time** | "In short", the diary and "Key takeaways" of every chapter |
+| **Short of time** | Every chapter with **Story only** switched on. That's about ten minutes each |
 
 ## How this track fits with the others
 

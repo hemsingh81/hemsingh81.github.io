@@ -2,7 +2,9 @@
 title: Baraat Brothers · Ch 3 · Fourteen bots, one bill
 track: The AI Chronicles
 date: 2026-12-23
-summary: Fourteen teams have built fourteen bots, and two of them thank each other for a whole weekend until 400 kg of marigolds arrive at the office. The team learns to use one AI gateway, a bot register, limits for every run, clear owners and one number that tells the truth, the cost of a solved task.
+summary: One company now has fourteen bots and one huge bill. On a Monday morning, 400 kg of marigolds stand at the door, and nobody knows why. You'll learn about AI gateways, budgets, owners, limits and the cost of a solved task.
+guess: B
+decide: C
 ---
 
 Two polite bots start a chat on Friday evening. On Monday morning they're still thanking each other, and there are 40 sacks of flowers at the door. This chapter shows what happens when every team builds its own AI, and how one shared platform brings order without stopping good ideas.
@@ -22,7 +24,7 @@ After reading this page, you'll be able to:
 Here's the whole chapter in plain words. An **agent** is an AI program that can plan steps and use tools, not only write text.
 
 > [!TIP]
-> Want to solve the mystery yourself? Jump to section 1 and come back here later.
+> The ending is closed below, so you can solve the mystery yourself. Open it now if you want to know the whole story first.
 
 Saarthi was a success, so every department of Baraat Brothers built its own bot. After one year there are 14.
 
@@ -123,6 +125,12 @@ To understand Monday, look at how the company had grown. After the big night in 
 **The business goal.** Urmila wants more helpers like this, not fewer. Next year she plans 30. But she must know three things about each one. Who owns it? What does it cost? Does it help?
 
 In January she can't answer these questions for a single department.
+
+**Your guess.** On Monday, the bill will be huge, and 400 kg of marigolds will stand at the door. What will have happened?
+
+- **A.** Somebody stole the key to the model.
+- **B.** Two bots talked to each other all weekend.
+- **C.** The wedding season started early.
 
 ## 2 · The design before it breaks
 

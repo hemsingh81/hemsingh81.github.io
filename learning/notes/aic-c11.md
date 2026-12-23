@@ -2,7 +2,9 @@
 title: Pathshala Plus · Ch 11 · The homework that gave orders
 track: The AI Chronicles
 date: 2026-12-23
-summary: Nineteen students write about a happy blue camel, and the trail leads to hidden text in a worksheet. The camel is a teacher's joke, but the same door lets a stranger's file send out children's names. The team learns to keep orders and data apart, and to build a tutor that does no harm even when it is fooled.
+summary: Nineteen students write about a happy blue camel. It's very funny, until Arundhati asks one more question. You'll learn about prompt injection, and how to build a tutor that does no harm even when it's fooled.
+guess: A
+decide: C
 ---
 
 A blue camel appears in nineteen homework texts about a river. All seven gates are green. This chapter shows how a document can give orders to an AI system, and how to build a system that stays safe even when the trick works.
@@ -22,7 +24,7 @@ After reading this page, you'll be able to:
 Here is the whole chapter in plain words.
 
 > [!TIP]
-> Want to solve the mystery yourself? Jump to section 1 and come back here later.
+> The ending is closed below, so you can solve the mystery yourself. Open it now if you want to know the whole story first.
 
 A student uploads a worksheet and asks for help. The tutor reads the worksheet. Inside it, in white letters on white paper, somebody has written one more line. The student can't see it. The model can. The line is an order, and the model follows it.
 
@@ -119,6 +121,12 @@ Here is the size of the thing they are looking at.
 `get_student_profile` is only two weeks old. It arrived right after the seven gates. It helps the tutor choose hints that fit the child. The students love it. "You are good with maps, so let's use a map" is a much better hint than "read page 40".
 
 **The business goal.** The hardest questions arrive with a photo or a PDF: a map, a triangle, a long table. A tired child won't type these by hand. So the answer can't be "no files".
+
+**Your guess.** Where does the happy blue camel come from?
+
+- **A.** It's written in the worksheet, where no student can see it.
+- **B.** The model invents it, because the topic is boring.
+- **C.** One student started a joke, and the others copied it.
 
 ## 2 · The design before it breaks
 

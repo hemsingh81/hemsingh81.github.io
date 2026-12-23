@@ -2,7 +2,9 @@
 title: Baraat Brothers · Ch 1 · The demo that danced
 track: The AI Chronicles
 date: 2026-12-23
-summary: Saarthi answers 12 rehearsed questions perfectly on a stage in Jaipur, then meets 40 real families and gives only about 58% good answers. The team learns to pick one job, write down what success means, give the facts an owner, hand hard questions to a person and pass exit gates before growing.
+summary: Saarthi answers 12 questions perfectly on a stage in Jaipur, and a toy horse dances. Three weeks later, 63 relatives stand outside a locked hall. Can you find out why? You'll learn how to take an AI project from a good demo to a real pilot.
+guess: A
+decide: B
 ---
 
 Saarthi Labs shows its new wedding assistant on a big stage, and everybody claps. Then 40 real families start to use it, and 63 relatives arrive at a locked hall. This chapter shows why a good demo proves very little, and what you need before you grow an AI project.
@@ -22,7 +24,7 @@ After reading this page, you'll be able to:
 Here's the whole chapter in plain words. A **pilot** is a small, real test with real users, before you open the system to everybody.
 
 > [!TIP]
-> Want to solve the mystery yourself? Jump to section 1 and come back here later.
+> The ending is closed below, so you can solve the mystery yourself. Open it now if you want to know the whole story first.
 
 Saarthi Labs builds a wedding assistant for Baraat Brothers, a company of wedding planners.
 
@@ -124,6 +126,12 @@ Three weeks later the pilot starts. These are its numbers.
 **The business goal.** Each planner answers the same kinds of question all day. When is the ceremony? What's on the menu? Has the tent been paid? Urmila wants her planners to have more time for the families. Baraat Brothers works with 1,150 planners in 70 cities, so a small saving becomes a big one.
 
 But look at what's missing from the table. There's no line that says how good the answers must be. Nobody noticed that in February.
+
+**Your guess.** In week 3, Saarthi will tell a family the wrong time for their music evening. What will be the main reason?
+
+- **A.** The real folders are much messier than the demo folder.
+- **B.** The model is too weak for real questions.
+- **C.** Families ask things that nobody could expect.
 
 ## 2 · The design before it breaks
 
@@ -249,16 +257,16 @@ The man who asked about paneer (a soft white cheese) is **Fufa-ji**. In many Ind
 It's Saturday, 18:30. The pilot has one week left. Vaidehi asks you what to do. Choose one before you read on.
 
 - **A.** Change to a bigger, stronger model tonight. The demo showed that the idea works.
-- **B.** Stop the whole pilot. Tell Urmila that AI isn't ready for weddings.
-- **C.** Keep the pilot, but make it smaller. A planner checks each answer before it's sent, while you find out what "good" means.
+- **B.** Keep the pilot, but make it smaller. A planner checks each answer before it's sent, while you find out what "good" means.
+- **C.** Stop the whole pilot. Tell Urmila that AI isn't ready for weddings.
 
 <details><summary>What happens if you choose…</summary>
 
 **A, the bigger model.** The team really tried this on Monday, with the same 300 questions. Good answers went from 174 to 183. That's 58% to 61%. The cost for each question grew about four times. The bigger model read the old plan more fluently, and gave the same wrong time in better sentences.
 
-**B, stop everything.** Nobody else waits in the rain. That's a real benefit. But you also lose the chance to learn, and Urmila's planners still lose 120 hours each month. Stopping is right when the job itself has no value or is too dangerous. You don't know that yet.
+**B, make it smaller.** Families are safe from tonight, because a person reads each answer. You collect real questions and real corrections. It costs planner time for a few weeks. The team chose this one.
 
-**C, make it smaller.** Families are safe from tonight, because a person reads each answer. You collect real questions and real corrections. It costs planner time for a few weeks. The team chose this one.
+**C, stop everything.** Nobody else waits in the rain. That's a real benefit. But you also lose the chance to learn, and Urmila's planners still lose 120 hours each month. Stopping is right when the job itself has no value or is too dangerous. You don't know that yet.
 
 </details>
 
@@ -382,15 +390,15 @@ Kamlesh reads the model bill aloud. "One thousand four hundred and forty rupees,
 
 ### Red herring: "We need a stronger model"
 
-A red herring is a false clue. This one is very tempting, because models improve all the time and changing one takes an hour.
+This idea is very tempting, because models improve all the time and changing one takes an hour.
 
-The proof against it:
+Here's what the team finds:
 
 - With the same 300 questions, the bigger model gave 183 good answers instead of 174. That's 61%.
 - Only 12 of the 126 bad answers were reading mistakes. A perfect reader can't fix more than those 12, plus a few others.
 - With an old paper in front of it, a stronger model still reads the old paper.
 
-**Ruled out as the main cause.** A better model can help later, when the papers are right.
+**Ruled out as the main cause.** A false clue like this is called a **red herring**. A better model can help later, when the papers are right.
 
 ### Red herring: "The families ask strange questions"
 

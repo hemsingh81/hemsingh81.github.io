@@ -2,7 +2,9 @@
 title: Hara Khet Helpline · Ch 8 · Three hundred good letters
 track: The AI Chronicles
 date: 2026-12-23
-summary: Training on 40,000 raw call notes makes the model rude, forgetful and less safe. Then 300 careful letters do what the 40,000 couldn't. You learn data cleaning, LoRA adapters, honest validation, forgetting, and safety checks after fine-tuning.
+summary: Savitri wants an assistant that speaks like a friendly field officer, and the team finds 40,000 old notes to train it. Soon a farmer asks about soil and hears about a buffalo. You'll learn about data cleaning, LoRA adapters, honest validation and safety checks.
+guess: B
+decide: C
 ---
 
 The facts are right now, but farmers still don't understand the voice. There are 40,000 old call notes in a cupboard. This chapter shows why more training data can make a model much worse.
@@ -23,7 +25,7 @@ After reading this page, you'll be able to:
 ## In short
 
 > [!TIP]
-> Want to solve the mystery yourself? Jump to section 1 and come back here later.
+> The ending is closed below, so you can solve the mystery yourself. Open it now if you want to know the whole story first.
 
 Farmers need a short, warm, local voice. The team decides to train that habit into the model.
 
@@ -118,6 +120,12 @@ They call the new model **Boli-1**. *Boli* means the way people speak in one pla
 **The business goal.** Hara Khet loses the farmer in the first ten seconds. If the answer sounds like a bank letter, people hang up and call an officer. Savitri wants 85% to understand the first time.
 
 **What it means for one person.** Ramdhari is 61. He grows wheat on rented land and pays for diesel by the hour to run his pump. If rain comes on Friday and he waters on Thursday, that money is gone. He needs one short sentence, in time.
+
+**Your guess.** Soon, a farmer will ask about soil and hear about a buffalo. What will be the reason?
+
+- **A.** The training runs too fast, and something breaks.
+- **B.** The model learns from the wrong kind of text.
+- **C.** The supplier changes the base model without telling anyone.
 
 ## 2 · The design before it breaks
 
@@ -247,8 +255,8 @@ kamlesh     09:06  I will read the refund list later. it rhymes
 It's 08:57. You have three ideas on the table.
 
 - **A.** Keep Boli-1 and add "Be polite, warm and careful" to the prompt.
-- **B.** Turn the adapter off and go back to the base model, even though only 54% understand it.
-- **C.** Delete rude words and the word "buffalo" from the notes, and train again tonight.
+- **B.** Delete rude words and the word "buffalo" from the notes, and train again tonight.
+- **C.** Turn the adapter off and go back to the base model, even though only 54% understand it.
 
 Choose one, then open the box.
 
@@ -256,9 +264,9 @@ Choose one, then open the box.
 
 **A. A polite prompt.** The team tried it later on a test copy. Rude answers fell from 36.6% to 19%. So one in five was still rude, and the safety score didn't move. A prompt asks. Training has already taught.
 
-**B. Adapter off.** Right. It takes 20 seconds, because an adapter is a separate small file. The voice is boring again, but it's safe, and the facts are correct. This is one of the best reasons to use adapters.
+**B. Delete the bad words.** This feels like cleaning. It's really only sweeping the visible part. The other notes are still notes *about* farmers. And there's a trap inside it: Hara Khet also helps people with *real* buffaloes. You'll meet that trap in Phase B.
 
-**C. Delete the bad words.** This feels like cleaning. It's really only sweeping the visible part. The other notes are still notes *about* farmers. And there's a trap inside it: Hara Khet also helps people with *real* buffaloes. You'll meet that trap in Phase B.
+**C. Adapter off.** Right. It takes 20 seconds, because an adapter is a separate small file. The voice is boring again, but it's safe, and the facts are correct. This is one of the best reasons to use adapters.
 
 </details>
 

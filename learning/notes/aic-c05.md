@@ -2,7 +2,9 @@
 title: Dabba Junction · Ch 5 · The judge who loved long answers
 track: The AI Chronicles
 date: 2026-12-23
-summary: An AI judge replaces 80 hours of hand marking a week, but it gives more marks to longer answers, so the bot turns into a novelist and promises 1,940 free sweets, and Saarthi Labs learns to test the judge before it trusts the marks.
+summary: An AI judge marks a week of answers in 11 minutes. Its marks go up every week, and the customers' stars go down. You'll learn how to build an AI judge, and how to test it before you trust it.
+guess: A
+decide: C
 ---
 
 Marking 600 answers by hand takes 80 hours a week, so an AI starts to mark the AI. The marks go up every week. So does the number of words. This chapter shows how to build an AI judge, how it can fool you, and how to check it with real numbers.
@@ -22,7 +24,7 @@ After reading this page, you'll be able to:
 Here's the whole chapter in plain words. An **LLM judge** is a language model that marks the answers of another model.
 
 > [!TIP]
-> Want to solve the mystery yourself? Jump to section 1 and come back here later.
+> The ending is closed below, so you can solve the mystery yourself. Open it now if you want to know the whole story first.
 
 Saarthi Labs builds an AI judge. It gives each answer a mark from 1 to 10. It does a week of marking in 11 minutes. In a quick check it agrees with Sulochana on 44 of 50 answers.
 
@@ -133,6 +135,12 @@ These are the numbers on that day.
 | Cost of one chat | ₹2.60 (in May: ₹1.25), illustrative |
 
 **The business goal.** Trilok wants to test every improvement in one afternoon, not in one week. That goal is right. The judge really does make it possible. It just isn't ready for the power it was given.
+
+**Your guess.** The judge gives higher marks each week, and the customers give fewer stars. Why?
+
+- **A.** The judge likes something that customers don't.
+- **B.** It's 43°C, and hot people give fewer stars.
+- **C.** The new app design hides the answers.
 
 ## 2 · The design before it breaks
 

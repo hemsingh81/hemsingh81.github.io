@@ -102,7 +102,7 @@
 
   /* ---------- 2. The page → a list of things to say ----------
      Each item: { say, gap: silence after it (seconds), el, s, e: where it sits in el's text (none = all of el) } */
-  const NOT_TEXT = "button, svg, .sec-ask, .mermaid, .fig-bar, script, style";
+  const NOT_TEXT = "button, svg, .sec-ask, .mermaid, .fig-bar, script, style, .pick-msg, .mode-bar, .skipped, .spoil[hidden], details.ending:not([open]), .story-mode .prose > .long-only";
   const nodesOf = (el) => {
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest(NOT_TEXT) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
     const out = []; while (w.nextNode()) out.push(w.currentNode); return out;
@@ -201,6 +201,8 @@
       if (on) items.push({ el, say: on, gap: 0.4, ex: true, lab: LAB[b.type] });
     };
     const after = (el, b) => { if (b) items.push(...talk(el, b.a, { gap: 0.8, think: 1.6, see: b.type === "fig", lab: LAB[b.type], fig: b.type === "fig" })); };
+    // A guess or a decision: wait until the listener has chosen
+    const yours = (el) => { if (el.matches(".pick:not(.done)")) items.push({ el, say: el.dataset.kind === "guess" ? "What's your guess? Choose one now." : "What would you do? Choose one now, before we go on.", gap: 5, solo: true }); };
     const BLOCK = "p, ul, ol, pre, table, blockquote, details, figure, div, h1, h2, h3, h4, h5, h6";
     const walk = (el) => {
       if (el.matches(NOT_TEXT) || el.hidden) return;
@@ -223,8 +225,9 @@
       if ((t === "UL" || t === "OL") && blk.has(el)) {
         const b = blk.get(el);
         before(el, b); [...el.children].forEach((li, k) => { walk(li); during(li, b, k + 1); });
-        return after(el, b);
+        after(el, b); return yours(el);
       }
+      if (el.matches(".pick")) { [...el.children].forEach(walk); return yours(el); }
       if (t === "SUMMARY") {
         if (/^(show |see )?(the )?(answers?|solution|hint)\.?$/i.test(el.textContent.trim())) return void items.push({ el, say: T.answer(), gap: 0.4, wait: 0.6, top: true });
         return add(el, 0.5);
@@ -245,7 +248,7 @@
         after(el, b);
         return;
         function row(tr) {
-          const cells = [...tr.cells], label = (i) => (i && cells.length > 2 && heads[i] ? speak(heads[i]) + ": " : "");
+          const cells = [...tr.cells].filter((c) => !c.querySelector(".spoil[hidden]")), label = (i) => (i && cells.length > 2 && heads[i] ? speak(heads[i]) + ": " : "");
           // A short row is one sentence ("Event: a fact"), a long one is read cell by cell
           const line = cells.map((c, i) => [label(i), speak(c.textContent)]).filter(([, t]) => /[\p{L}\p{N}]/u.test(t));
           // "Producer. That's the app that sends the message."
@@ -268,7 +271,7 @@
       for (let k = items.length - 1; k > 0; k--) if (/^(explained|written) (simply |here )?for /i.test(items[k].say)) items.splice(k, 1);
     }
     // Tell the plan first, and offer a rest in the middle
-    const parts = [...pane.querySelectorAll(".prose > h2")].filter((h) => !/^(sources|references|learning objectives|in short)$/i.test(h.textContent.trim()));
+    const parts = [...pane.querySelectorAll(".prose > h2")].filter((h) => !h.matches(NOT_TEXT) && !/^(sources|references|learning objectives|in short)$/i.test(h.textContent.trim()));
     const teach = why.size || blk.size, half = teach && parts.length > 5 ? parts[parts.length >> 1] : null;
     if (teach && parts.length > 2 && items.length) items.push({ el: ld || h1, say: `There are ${parts.length} parts today, so we'll go slowly, one part at a time. If you want to think about something, just pause me.`, gap: 0.8, ex: true, top: true });
     let skip = false;
@@ -703,6 +706,7 @@
   });
   // Leaving the page stops the reading
   new MutationObserver(() => { if (pane && !pane.isConnected) { stop(); forget(); pane = null; items = []; draw(); } }).observe(detail, { childList: true });
+  document.addEventListener("lab-mode", sync);
   if (synth) synth.addEventListener?.("voiceschanged", () => { if (!box.hidden) fillVoices(); });
   addEventListener("pagehide", () => synth && synth.cancel());
   if (navigator.mediaSession) [["play", () => play()], ["pause", pause], ["stop", stop], ["previoustrack", () => jump(-1)], ["nexttrack", () => jump(1)]].forEach(([a, f]) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) { /* not supported */ } });

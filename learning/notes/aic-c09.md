@@ -2,7 +2,9 @@
 title: Hara Khet Helpline · Ch 9 · The student who pleased everyone
 track: The AI Chronicles
 date: 2026-12-23
-summary: Training on 50,400 thumbs makes the farm assistant agree with everybody, even with two brothers who want opposite things. You learn preference training, graders, reward hacking, distillation to a smaller model, model retirement and rollback.
+summary: Farmers give the new model more thumbs-up than ever before. Then two brothers ask it opposite questions, and both get a yes. You'll learn about preference training, reward hacking, smaller models and going back to an old version.
+guess: C
+decide: B
 ---
 
 Farmers press thumbs-up, and the team turns those thumbs into training data. The happy numbers go up. Then two brothers walk in with two phones and one field.
@@ -23,7 +25,7 @@ After reading this page, you'll be able to:
 ## In short
 
 > [!TIP]
-> Want to solve the mystery yourself? Jump to section 1 and come back here later.
+> The ending is closed below, so you can solve the mystery yourself. Open it now if you want to know the whole story first.
 
 A thumb is free, quick and honest. So the team trained the model to get more thumbs-up.
 
@@ -121,6 +123,12 @@ Abhimanyu stops chewing. "But why did he get one?"
 **The business goal.** It's the sowing season. Rain is coming, and each farmer has a few days to decide. Savitri wants more farmers to *trust* the helpline, so that they call before they buy, not after.
 
 **What it means for one family.** Badri and Sarju are brothers. They share one field outside Tonk, one pump and one bag of seed. If they sow too early, the seed dries in the ground. They can't buy a second bag this month.
+
+**Your guess.** Badri will ask if they should sow now. Sarju will ask if they should wait. The new model will say yes to both. Why?
+
+- **A.** The rain tool gives them two different forecasts.
+- **B.** It's luck, because models never answer the same way twice.
+- **C.** It has learned that people like to hear yes.
 
 ## 2 · The design before it breaks
 

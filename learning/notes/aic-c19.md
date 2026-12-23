@@ -2,7 +2,9 @@
 title: Triveni Mela · Ch 19 · The night of ten million
 track: The AI Chronicles
 date: 2026-12-23
-summary: On the biggest night of the river fair, small faults from all six parts of the story arrive together. Most are caught, one gets through on a path that nobody owned, and the team draws the master blueprint of a safe AI system that serves millions.
+summary: It's the biggest night of the river fair, with ten million people. The team is ready for everything, except for one caller that nobody knows. You'll learn the master blueprint of a safe AI system that serves millions.
+guess: B
+decide: B
 ---
 
 This is the last chapter. Ten million visitors come to the river, and everything the team has built must work at the same time. You'll also learn who caller 38 is.
@@ -20,7 +22,7 @@ After reading this page, you'll be able to:
 ## In short
 
 > [!TIP]
-> Want to solve the mystery yourself? Jump to section 1 and come back here later.
+> The ending is closed below, so you can solve the mystery yourself. Open it now if you want to know the whole story first.
 
 In the morning the team plays a practice with 12 planted faults, two from each part of this story. All 12 are caught.
 
@@ -135,6 +137,12 @@ This table shows the plan for the night.
 | Nightly improver | stopped until Friday, stop switch tested |
 
 **The business goal.** Nobody should walk for an hour because of a wrong answer. And nobody who has lost someone should be alone with a machine that can't help.
+
+**Your guess.** Caller 38 sends one tiny request a minute, and nobody knows who it is. What's your guess?
+
+- **A.** An attacker who tests all the doors.
+- **B.** An old machine that somebody forgot.
+- **C.** The lost property desk, with an old key.
 
 ## 2 · The design before it breaks
 

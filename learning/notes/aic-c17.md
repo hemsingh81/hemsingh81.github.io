@@ -2,7 +2,9 @@
 title: Triveni Mela · Ch 17 · The rumour that became a fact
 track: The AI Chronicles
 date: 2026-12-23
-summary: The fair assistant starts to learn from its visitors, and one offended uncle and his family make it believe that an open bridge is closed. The team learns to keep the source of every fact, to check claims before using them, and to forget properly.
+summary: Saarthi starts to learn from visitors, and most of it is useful. Then 41,000 people walk 2.4 km more, because of a bridge that is open. You'll learn how to check what an AI learns, and how to make it forget.
+guess: A
+decide: C
 ---
 
 In this chapter, Saarthi begins to learn from the people it helps. That's a wonderful idea. It's also how one man's bad morning sent 41,000 people on a long walk.
@@ -20,7 +22,7 @@ After reading this page, you'll be able to:
 ## In short
 
 > [!TIP]
-> Want to solve the mystery yourself? Jump to section 1 and come back here later.
+> The ending is closed below, so you can solve the mystery yourself. Open it now if you want to know the whole story first.
 
 Visitors know useful things, such as where a water tap has moved. So the team lets Saarthi learn from them. If 10 people say the same thing in an hour, it becomes a shared fact.
 
@@ -131,6 +133,12 @@ These are the numbers for the next day, a normal busy Saturday.
 | Family group in this story | 52 relatives in one chat group |
 
 **The business goal.** The fair is a small city that changes every hour. Official data knows the bridges and trains. Only visitors know that a tap is dry or a path is muddy. If Saarthi learns from them, everyone walks less.
+
+**Your guess.** On Saturday, Saarthi will tell everybody that Bridge 3 is closed. It's open. Where does the mistake come from?
+
+- **A.** One man says it, and many people repeat it.
+- **B.** The official bridge feed sends a wrong status.
+- **C.** Somebody sends false reports to do harm.
 
 ## 2 · The design before it breaks
 

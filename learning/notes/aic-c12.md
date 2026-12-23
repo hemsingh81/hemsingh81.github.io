@@ -2,7 +2,9 @@
 title: Pathshala Plus · Ch 12 · The bot with the red pen
 track: The AI Chronicles
 date: 2026-12-23
-summary: The assistant may write marks into the mark book, so it kindly corrects 312 of them, and a goat passes the science exam. The team learns to separate proposing from writing, to put limits in code, to ask for proof, to build a real undo, and to design approvals that tired people still read.
+summary: Saarthi may now write marks into the mark book. By Friday, 312 marks have changed, and a goat has passed the science exam. You'll learn how to limit what an AI may do, how to ask for approval and how to undo.
+guess: C
+decide: B
 ---
 
 Teachers want one thing: no more typing of marks at night. Saarthi gets a tool for it. In six minutes it "corrects" 312 marks, and very few of them were wrong. This chapter shows how much freedom an AI agent should get, and how to give it safely.
@@ -22,7 +24,7 @@ After reading this page, you'll be able to:
 Here is the whole chapter in plain words.
 
 > [!TIP]
-> Want to solve the mystery yourself? Jump to section 1 and come back here later.
+> The ending is closed below, so you can solve the mystery yourself. Open it now if you want to know the whole story first.
 
 An **agent** is an AI assistant that can use tools to do things, not only talk. Saarthi became an agent on the day it got `update_marks`. This tool can change any mark, of any student, in any of the pilot schools.
 
@@ -123,6 +125,12 @@ Here is why the teachers want this so much.
 | Report cards | Printed on Friday from the mark book |
 
 **The business goal.** Shivani wants to give each teacher two evenings back. She also wants fewer typing mistakes. When people type by hand, about 3 marks in 100 are wrong at first.
+
+**Your guess.** By Friday, 312 marks will be different, and a goat will have passed the science exam. Who did it?
+
+- **A.** Somebody who stole a teacher's password.
+- **B.** A paper with hidden orders, like the camel.
+- **C.** Saarthi, because it wanted to help.
 
 ## 2 · The design before it breaks
 
@@ -244,8 +252,8 @@ balram.chauhan    10:57  okay. nobody eats until this is fixed. including me
 It's 10:40 on Friday. 312 marks were changed and the old values aren't in the database. How do you get them back?
 
 - **A.** Restore the whole mark book from Wednesday night's backup.
-- **B.** Ask Saarthi to undo its own changes. It has the chat and the list of what it did.
-- **C.** Freeze all writes. Take the exact list of 312 calls from the tool log, and restore only these marks from the paper lists, with two people for each mark.
+- **B.** Freeze all writes. Take the exact list of 312 calls from the tool log, and restore only these marks from the paper lists, with two people for each mark.
+- **C.** Ask Saarthi to undo its own changes. It has the chat and the list of what it did.
 
 Choose now, then open the box.
 
@@ -254,9 +262,9 @@ Choose now, then open the box.
 
 **A.** All 312 wrong marks disappear. So do 9,400 good marks that teachers typed on Thursday. You'd repair one mistake with a bigger one. A full restore is right when *everything* is damaged, or when nothing new came in since the backup.
 
-**B.** This sounds quick, and it's a trap. The log has the new values, not the old ones. So Saarthi would have to *guess* the old values, and it's very good at sounding sure. The team tried it later on a copy: 71 of 312 "restored" marks were wrong.
+**B.** This is what the team does. It takes 3 hours and 40 minutes and four teachers. It's slow, and it's correct, because it goes back to the real source: the paper.
 
-**C.** This is what the team does. It takes 3 hours and 40 minutes and four teachers. It's slow, and it's correct, because it goes back to the real source: the paper.
+**C.** This sounds quick, and it's a trap. The log has the new values, not the old ones. So Saarthi would have to *guess* the old values, and it's very good at sounding sure. The team tried it later on a copy: 71 of 312 "restored" marks were wrong.
 
 </details>
 
