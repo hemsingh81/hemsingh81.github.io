@@ -408,7 +408,7 @@
       const S = { t: tt.split(" / "), icon, few: ["left", "right"].every((x) => q.rows.join(" ").split(`{${x} `).length <= 3), pal: PAL[(code + si) % PAL.length], dark: DARK[code % DARK.length], bad: (m) => { problems.push(`scene ${si + 1} @${q.type}: ${m}`); return []; } };
       if (!KIT[q.type]) { S.bad("unknown kind of scene"); return null; }
       const K = KIT[q.type](q.head, S), over = [], slot = {}, known = (x) => /^\d$/.test(x) ? (K.X && +x <= K.X.length ? "p" + x : S.bad(`{${x}}: no such thing`) && null) : K.ids && K.ids[x] ? x : S.bad(`"${x}": no such box`) && null;
-      const put = (kind, svg) => { const oid = `o${over.length}`; over.push(svg(oid)); const was = slot[kind]; slot[kind] = oid; return (s) => { if (was) s.hide(was); s.show(oid); }; };
+      const put = (kind, svg) => { const oid = `o${over.length}`; over.push(svg(oid)); const was = [kind, ...({ top: ["before", "after"], before: ["top"], after: ["top"] }[kind] || [])].map((x) => slot[x]).filter(Boolean); slot[kind] = oid; return (s) => { s.hide(...was); s.show(oid); }; };
       const act1 = (tok, li) => {
         let m = tok.match(/^(\w+)>(\w+)\s*(.*)$/); const mid = (K.at || {}).y || 60;
         if (m) { const a = known(m[1]), b = known(m[2]), t = m[3]; return a && b ? (s) => K.X ? s.send([a, b].map((x) => [K.X[+x.slice(1) - 1], 250]), { t, ms: 1300 }) : s.go(a, b, { t }) : null; }
