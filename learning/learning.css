@@ -665,6 +665,7 @@ body.lab { --d1: #1d3a3a; --d2: #2d2a4d; --d3: #3d3222; }
 @keyframes ex-glow { 50% { box-shadow: 0 0 0 6px rgba(236, 190, 70, .3); } }
 @media (prefers-reduced-motion: reduce) { .explaining .sec-ex { animation: none; } }
 .figure > .sec-ex { position: absolute; left: 10px; top: 10px; margin: 0; z-index: 1; }
+.prose .figure:has(> .mermaid) { padding-top: 48px; } /* room for the bulb and Enlarge */
 .pointed { filter: drop-shadow(0 0 3px #e0a100) drop-shadow(0 0 7px #ffcf40); }   /* the part of a diagram that is being explained */
 .ex-tip { position: fixed; z-index: 60; width: min(400px, calc(100vw - 20px)); max-height: 50vh; overflow: auto; padding: 14px 16px; border-radius: 14px; border: 1px solid #ecd9a0; background: #fffbee; color: #3b3420; box-shadow: 0 14px 40px rgba(20, 30, 50, .2); font: 400 .9rem/1.6 var(--font); }
 [data-theme="dark"] .ex-tip { background: #2a2618; color: #eee4c8; border-color: #5d5230; }
